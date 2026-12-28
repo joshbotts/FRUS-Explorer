@@ -511,6 +511,11 @@ public enum ArchiveVisitDerivation {
 /// (``ArchiveVisitOverlay/divided``). A row on a box whose documents have left the visit still answers for its series, which its
 /// key names (``sameTarget(stored:derived:)``).
 ///
+/// **So does a row on the Central Intelligence Agency's records** (the owner's answer 950). They had one key, `coll|Central
+/// Intelligence Agency|`, whichever jobs they were from, and each job has its own now. A row on the old key answers for the one
+/// target where a visit's notes cite one job, and for none where they cite two or more, or print no number in some: 103 of the 138
+/// volumes with such notes cite several.
+///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a
 /// re-spelled row beside one minted on the new spelling. The target shows one of them
@@ -537,6 +542,7 @@ public enum ArchiveVisitDerivation {
 ///          their file's mark was joined follows them there (``textKeys(of:)``)
 ///   1.8 — 2026-12-28 (row L182, the owner's answer 930, "By series"): the National Archives' targets are its series
 ///          (``entryKeys(_:)``), and a row stored on a box follows its documents to theirs
+///   1.9 — 2026-12-28 (row L182, the owner's answer 950, "An entry per job"): and the Central Intelligence Agency's are its jobs
 public enum ArchiveVisitTargetKeys {
 
     /// `key` with every space removed — the form the #1421 re-join cannot change, since it
@@ -548,15 +554,17 @@ public enum ArchiveVisitTargetKeys {
     /// The prefix of a central-file class's key (`TripPacketBuilder.targetKey(for:category:parsed:)`).
     static let classPrefix = "class|"
 
-    /// The prefix of a key of the National Archives' series and accessions.
-    static let entryPrefix = "coll|\(TripPacketBuilder.nationalArchives)|"
+    /// The prefixes of the keys of targets that go by what their notes say of a place (`ArchivalPlace`): the National Archives'
+    /// series and accessions, and the Central Intelligence Agency's jobs.
+    static let entryPrefixes = [TripPacketBuilder.nationalArchives, TripPacketBuilder.centralIntelligenceAgency].map { "coll|\($0)|" }
 
-    /// Whether `key` is one of the National Archives' series or accessions, or of a box of one.
-    static func isEntryKey(_ key: String) -> Bool { key.hasPrefix(entryPrefix) }
+    /// Whether `key` is one of the National Archives' series or accessions, or of a box of one, or a job of the Central
+    /// Intelligence Agency's.
+    static func isEntryKey(_ key: String) -> Bool { entryPrefixes.contains { key.hasPrefix($0) } }
 
-    /// The key a packet lists each of the National Archives' targets under, by what the target's notes share
-    /// (`ArchivalPlace.identity`): the key most of its notes give, a tie going to the one that sorts first, as a class printed
-    /// two ways is keyed (``sharedClassKeys(_:)``). Over a full index at version 81, a visit of a whole volume listed one
+    /// The key a packet lists each of the National Archives' and the Central Intelligence Agency's targets under, by what the target's
+    /// notes share (`ArchivalPlace.identity`): the key most of its notes give, a tie going to the one that sorts first, as a class
+    /// printed two ways is keyed (``sharedClassKeys(_:)``). Over a full index at version 81, a visit of a whole volume listed one
     /// series two ways or more in 35 cases, nearly all by a dash or a space ("Central Files 1970-73", "Central Files 1970–73").
     ///
     /// Where a name is a series of two record groups, each key names its own ("Executive Secretariat, RG 59"): both would
@@ -586,11 +594,11 @@ public enum ArchiveVisitTargetKeys {
                    options: [.regularExpression, .caseInsensitive]) != nil
     }
 
-    /// The name in a key of the National Archives', without the box a key could end in, or `nil` where that is all it holds.
-    private static func entryName(ofKey key: String) -> String? {
-        guard isEntryKey(key) else { return nil }
-        let name = key.dropFirst(entryPrefix.count).replacingOccurrences(of: #"(?:^|, )Box [^,]*$"#, with: "", options: .regularExpression)
-        return name.isEmpty ? nil : name
+    /// The name in such a key, without the box a key could end in, or `nil` where that is all it holds; and whose key it is.
+    private static func entry(ofKey key: String) -> (prefix: String, name: String)? {
+        guard let prefix = entryPrefixes.first(where: { key.hasPrefix($0) }) else { return nil }
+        let name = key.dropFirst(prefix.count).replacingOccurrences(of: #"(?:^|, )Box [^,]*$"#, with: "", options: .regularExpression)
+        return name.isEmpty ? nil : (prefix, name)
     }
 
     /// A central-file class with what only its printing changes taken out (L105, #2073): the class's one spelling
@@ -671,7 +679,8 @@ public enum ArchiveVisitTargetKeys {
     /// at ``IndexingPipeline/foreignArchiveSeriesLength`` characters where the shorter, once spaces
     /// are removed, begins the longer: the cut takes more of the printed text once its spaces are
     /// gone, so the two agree only as far as the shorter reaches. Or two keys of the National Archives' that name one
-    /// series or one accession, either of them with a box (`ArchivalPlace.namesOneEntry(_:_:)`, row L182).
+    /// series or one accession, either of them with a box, or two of the Central Intelligence Agency's that name one job
+    /// (`ArchivalPlace.namesOneEntry(_:_:)`, row L182).
     ///
     /// The `class|` rule is index version 69's: `POL 1 US - USSR` was stored as `POL 1 US USSR`
     /// and is `POL 1 US-USSR`. It is read character for character, so two keys of different
@@ -688,7 +697,8 @@ public enum ArchiveVisitTargetKeys {
             == classFold(String(derived.dropFirst(classPrefix.count))) {
             return true
         }
-        if let one = entryName(ofKey: stored), let other = entryName(ofKey: derived), ArchivalPlace.namesOneEntry(one, other) {
+        if let one = entry(ofKey: stored), let other = entry(ofKey: derived), one.prefix == other.prefix,
+           ArchivalPlace.namesOneEntry(one.name, other.name) {
             return true
         }
         let a = spacingInsensitive(stored), b = spacingInsensitive(derived)
@@ -718,7 +728,8 @@ public enum ArchiveVisitTargetKeys {
     /// joined (L171, the owner's answer 766): `class|800.51W` for the target `class|800.51W89` that `800.51 W 89/—`
     /// is in. A seeding whose class has not moved gives none.
     ///
-    /// And, since row L182, the keys a National Archives target's documents had while each box was a target of its own.
+    /// And, since row L182, the keys a National Archives target's documents had while each box was a target of its own, and the one key
+    /// that all of the Central Intelligence Agency's had.
     public static func textKeys(of targets: [TripPacketModel.Target]) -> [String: Set<String>] {
         var keys: [String: Set<String>] = [:]
         for target in targets {
@@ -740,8 +751,8 @@ public enum ArchiveVisitTargetKeys {
     /// text, the one target that text sits in now; else the one derived key it
     /// ``sameTarget(stored:derived:)``s or whose seedings' text it equals once spaces are removed; else,
     /// for a class, the one target whose notes gave it before their file's mark was joined (index
-    /// version 81) — and nothing when that is ambiguous. A National Archives key is read first by where the documents that had
-    /// it are now (row L182), and nothing else is asked of it when they are in several targets.
+    /// version 81) — and nothing when that is ambiguous. A National Archives key, or the Central Intelligence Agency's, is read first
+    /// by where the documents that had it are now (row L182), and nothing else is asked of it when they are in several targets.
     ///
     /// A stored key that names two derived keys resolves to neither: which target a row's state
     /// lands on must never be a guess, and an unresolved row is an orphan, which the plan

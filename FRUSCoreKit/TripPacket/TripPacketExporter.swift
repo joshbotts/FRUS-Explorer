@@ -196,6 +196,8 @@ enum TripPacketEnglish {
 ///          "Confirm before you travel", and no target the app's index gives could reach it
 ///   2.18 — 2026-12-28 (row L182, the owner's answer 949): a library's collection has every line of its boxes, in the email's list
 ///          too, where the plan opens on the first six; and so do a lot cited through the Department of State and an agency's own files
+///   2.19 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records have a group of their own after the
+///          repositories, a target for each job number, with what to do said once; the email to the National Archives leaves them out
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -282,6 +284,9 @@ public struct TripPacketExporter {
         if deliverables.includeTargets, facilityScope == nil, !stateDepartmentTargets.isEmpty {
             sections.append(stillAtTheDepartmentOfState)
         }
+        if deliverables.includeTargets, facilityScope == nil, !intelligenceTargets.isEmpty {
+            sections.append(atTheCentralIntelligenceAgency)
+        }
         if deliverables.includeInquiry { sections.append(inquiryDrafts) }
         if deliverables.includeTargets, facilityScope == nil, !unplacedTargets.isEmpty {
             sections.append(confirmBeforeYouTravel)
@@ -317,14 +322,20 @@ public struct TripPacketExporter {
     /// Included targets no repository can serve — the confirm-prompt set (D11), reported rather
     /// than dropped: a collection the packet cannot place is exactly what the reader must ring
     /// ahead about. A target the reader excluded is not listed (#1459); the coverage report
-    /// counts it as excluded instead. What the Department of State still holds is no such target: where it is, is known.
+    /// counts it as excluded instead. What the Department of State still holds, or the Central Intelligence Agency has, is no such
+    /// target: where it is, is known.
     public var unplacedTargets: [TripPacketModel.Target] {
-        includedTargets.filter { !$0.canHeadChapter && !$0.isStillAtState }
+        includedTargets.filter(\.isUnplaced)
     }
 
     /// Included targets whose records the Department of State still holds (row L175).
     public var stateDepartmentTargets: [TripPacketModel.Target] {
         includedTargets.filter(\.isStillAtState)
+    }
+
+    /// Included targets whose records are at the Central Intelligence Agency (row L182, the owner's answer 950).
+    public var intelligenceTargets: [TripPacketModel.Target] {
+        includedTargets.filter(\.isAtTheCIA)
     }
 
     // MARK: - Header
@@ -525,8 +536,8 @@ public struct TripPacketExporter {
 
         let placeable = scopedTargets
         if placeable.isEmpty {
-            // A target the Department of State still holds is placed, and at no repository.
-            out.append((stateDepartmentTargets.isEmpty
+            // A target the Department of State still holds, or the Central Intelligence Agency has, is placed, and at no repository.
+            out.append((stateDepartmentTargets.isEmpty && intelligenceTargets.isEmpty
                         ? "FRUS Explorer could not place any target in this packet at a repository, so it has "
                           + "no inquiry to draft."
                         : "No target in this packet is at a repository, so FRUS Explorer has no inquiry to draft.")
@@ -738,6 +749,30 @@ public struct TripPacketExporter {
         return out.joined(separator: "\n")
     }
 
+    // MARK: - At the Central Intelligence Agency
+
+    /// The heading of the group for the Central Intelligence Agency's records, in the packet and in the plan
+    /// (`ArchiveVisitCounts.intelligenceSectionHeading`).
+    static let intelligenceHeading = "At the Central Intelligence Agency"
+
+    /// Where they are, and what to do, said once for the group: in the packet, and under the plan's section
+    /// (`ArchiveVisitCounts.intelligenceSectionNote`). It says where FRUS's editors found them, which stays true if any have passed to the
+    /// National Archives since. Two ways to ask are named, since the law lets the Agency leave its operational files out of a search
+    /// under the Freedom of Information Act (50 U.S.C. § 3141), and FRUS cites some of those.
+    static let intelligenceNote = "The editors of FRUS found these records at the CIA, not at the National Archives. Look first in its CREST "
+        + "database, at cia.gov/readingroom, which holds declassified CIA documents. For a record that is not there, ask the CIA to review "
+        + "it for release, under the Freedom of Information Act or by mandatory declassification review, and give its job number, box, "
+        + "and folder."
+
+    /// The targets whose records are at the Central Intelligence Agency (row L182, the owner's answer 950): where they are, and what
+    /// to do, said once, then each job with its boxes and its documents, as under a repository.
+    public var atTheCentralIntelligenceAgency: String {
+        var out = ["## " + Self.intelligenceHeading, "", Self.intelligenceNote, ""]
+        for target in inTierOrder(intelligenceTargets) { out.append(contentsOf: targetRows(target)) }
+        while out.last == "" { out.removeLast() }
+        return out.joined(separator: "\n")
+    }
+
     // MARK: - Confirm before you travel
 
     /// D11: what no repository can serve gets A12's actual ask, not a drafted letter — a records
@@ -866,8 +901,8 @@ public struct TripPacketExporter {
         let resolved = all.filter {
             $0.resolution != nil || $0.lots.contains { $0.resolution != nil }
         }.count
-        let unplaced = all.filter { !$0.canHeadChapter && !$0.isStillAtState }.count
-        let atState = all.filter(\.isStillAtState).count
+        let unplaced = all.filter(\.isUnplaced).count
+        let atState = all.filter(\.isStillAtState).count, atTheCIA = all.filter(\.isAtTheCIA).count
         var targetsLine = "This plan has " + TripPacketEnglish.count(all.count, "research target", "research targets")
             + "." + (resolved == 0
                      ? " FRUS Explorer found no NARA series for these targets."
@@ -880,6 +915,10 @@ public struct TripPacketExporter {
             targetsLine += " NARA says that the Department of State still holds the records of "
                 + TripPacketEnglish.count(atState, "target", "targets") + "."
                 + whereListed(stateDepartmentTargets.count, of: atState, under: Self.stateDepartmentHeading)
+        }
+        if atTheCIA > 0 {
+            targetsLine += " The editors of FRUS found the records of " + TripPacketEnglish.count(atTheCIA, "target", "targets") + " at the CIA."
+                + whereListed(intelligenceTargets.count, of: atTheCIA, under: Self.intelligenceHeading)
         }
         out.append(targetsLine)
         if let facilityScope {

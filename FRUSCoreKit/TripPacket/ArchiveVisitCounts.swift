@@ -26,6 +26,7 @@ import Foundation
 ///          is unchanged
 ///   1.3 — 2026-12-23 (row L175, the owner's answer 816): a section for what the Department of State still holds, and a
 ///          summary of its own for a plan with no target at a repository, which read "3 targets across 0 repositories."
+///   1.4 — 2026-12-28 (row L182, the owner's answer 950): a section for the Central Intelligence Agency's records
 public enum ArchiveVisitCounts {
 
     /// "1 target" / "N targets".
@@ -77,24 +78,49 @@ public enum ArchiveVisitCounts {
                defaultValue: "NARA says that the Department of State still holds its central files from 1980 on, and NARA sends requests for film numbers from P80 on there too. To see these records, send the Department a request under the Freedom of Information Act.")
     }
 
-    /// The Targets-list section a target is drawn under: its repository, the Department of State's group, or the
-    /// unplaced one.
+    /// The heading of the Targets list's group for the Central Intelligence Agency's records (row L182, the owner's answer 950), the
+    /// packet's section of the same name. Like the Department of State's, it is never counted as a repository.
+    public static var intelligenceSectionHeading: String {
+        String(localized: "archiveVisit.section.intelligence", defaultValue: "At the Central Intelligence Agency")
+    }
+
+    /// What that group says once, in the plan's section as in the packet's: where the records are, and how to ask for them.
+    public static var intelligenceSectionNote: String {
+        String(localized: "archiveVisit.section.intelligence.note",
+               defaultValue: "The editors of FRUS found these records at the CIA, not at the National Archives. Look first in its CREST database, at cia.gov/readingroom, which holds declassified CIA documents. For a record that is not there, ask the CIA to review it for release, under the Freedom of Information Act or by mandatory declassification review, and give its job number, box, and folder.")
+    }
+
+    /// What a section says once under its heading, or `nil` for a repository's and for the unplaced group's: the Department of State's
+    /// and the Central Intelligence Agency's say where the records are and how to ask for them.
+    public static func sectionNote(under heading: String) -> String? {
+        switch heading {
+        case stateDepartmentSectionHeading: return stateDepartmentSectionNote
+        case intelligenceSectionHeading: return intelligenceSectionNote
+        default: return nil
+        }
+    }
+
+    /// The Targets-list section a target is drawn under: its repository, the Department of State's group, the Central Intelligence
+    /// Agency's, or the unplaced one.
     ///
     /// - Parameter target: A derived research target.
     /// - Returns: The section heading.
     public static func sectionHeading(for target: TripPacketModel.Target) -> String {
-        target.facility.chapterHeading ?? (target.isStillAtState ? stateDepartmentSectionHeading : unplacedSectionHeading)
+        target.facility.chapterHeading ?? (target.isStillAtState ? stateDepartmentSectionHeading
+                                           : target.isAtTheCIA ? intelligenceSectionHeading : unplacedSectionHeading)
     }
 
     /// The Targets list's sections, in drawing order: every repository once, in the model's
-    /// facility order, then the Department of State's group and the unplaced one, each when any target falls in it.
+    /// facility order, then the Department of State's group, the Central Intelligence Agency's and the unplaced one, each when any
+    /// target falls in it.
     ///
     /// - Parameter targets: The plan's derived targets.
     /// - Returns: The section headings.
     public static func sectionHeadings(of targets: [TripPacketModel.Target]) -> [String] {
         var headings = TripPacketModel.repositoryNames(of: targets)
         if targets.contains(where: \.isStillAtState) { headings.append(stateDepartmentSectionHeading) }
-        if targets.contains(where: { !$0.canHeadChapter && !$0.isStillAtState }) { headings.append(unplacedSectionHeading) }
+        if targets.contains(where: \.isAtTheCIA) { headings.append(intelligenceSectionHeading) }
+        if targets.contains(where: \.isUnplaced) { headings.append(unplacedSectionHeading) }
         return headings
     }
 

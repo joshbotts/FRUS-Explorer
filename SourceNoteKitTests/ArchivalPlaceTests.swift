@@ -16,6 +16,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L182, the owner's answer 930)
+///   1.1 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's jobs
 @Suite("Where a National Archives note puts its document (row L182)")
 struct ArchivalPlaceTests {
 
@@ -81,13 +82,68 @@ struct ArchivalPlaceTests {
         #expect(place.identity == "group|263")
     }
 
-    @Test("Only a National Archives note with a record group has a place", arguments: [
+    @Test("Only a National Archives note with a record group, or the Central Intelligence Agency's, has a place", arguments: [
         "Source: Department of State, Central Files, 788.00/4–855. Confidential. Repeated to London, Meshed, Isfahan, and Tabriz.",     // frus1955-57v12 d304
         "Source: Eisenhower Library, Whitman File, NSC Series, Box 4, 135th Meeting of the National Security Council. Top Secret; Security Information; Eyes Only. Drafted by Gleason on March 5.",  // frus1951-54Iran d171
-        "Source: Central Intelligence Agency, DDO Files, Job 80–01701R, Box 3, Folder 7, TPAJAX Vol. I. Top Secret; Security Information.",  // frus1951-54Iran d227
+        "Source: Department of State, Office of the Secretariat Staff, Cyrus R. Vance, Secretary of State—1977–1980, Lot 84D241, Box 10, unlabeled folder. Secret; Nodis.",  // frus1977-80v20 d147
     ])
     func otherNotes(note: String) {
         #expect(SourceNoteParser.place(of: note, parsed: SourceNoteParser().parse(note)) == nil)
+    }
+
+    // MARK: The Central Intelligence Agency's jobs
+
+    @Test("A note of the Agency's goes by its job number, with its box and the files it names first", arguments: [
+        ("Source: Central Intelligence Agency, DDO Files, Job 79–01228A, Box 11, Folder 14. Iran 1951–1953. Secret.", "79--1228-A", "79–01228A", "11", "DDO Files"), // frus1951-54Iran d4
+        // The parse stops at a space, and the index has "80" and "79" for these two (frus1958-60v19 d368, frus1961-63v19 d29).
+        ("Source: Central Intelligence Agency, DCI (Dulles) Files: Job 80 M 01009 A, Box 9, Folder 11, Dulles Correspondence with White House, Jan–June 1959. Secret.",
+         "80-M-1009-A", "80 M 01009 A", "9", "DCI (Dulles) Files"),
+        ("Source: Central Intelligence Agency, Job 79 R 01012A, ODDI Registry of NIE and SNIE Files, Box 184. Secret.", "79-R-1012-A", "79 R 01012A", "184", ""),
+        ("Source: Central Intelligence Agency, Job Number 79–T00830A, Office of Current Intelligence, Box 4, Colombia, The ANAPO: What is it? No. 0505/70. Secret; No Foreign Dissem.",
+         "79-T-830-A", "79–T00830A", "4", ""),                                                  // frus1969-76ve10 d159
+        ("Source: Central Intelligence Agency, DDO Files, Job 78–5505, Box 4/4, Folder 79. Secret.", "78--5505-", "78–5505", "4/4", "DDO Files"), // frus1964-68v32 d163
+        ("Source: Central Intelligence Agency, Job-01025A, Box 8, Folder 12. Secret; Routine; RYBAT; JMSWAG.", "--1025-A", "01025A", "8", ""), // frus1952-54Guat d142
+        // An abstract prints its citation last (frus1961-63v07-09mSupp d150 and d135).
+        ("Meeting with Dr. Teller on nuclear testing program. Top Secret. 2 pp. CIA Files, JOB 80B01285A, DCI Memos for the Record, 9/24/62–12/31/62.", "80-B-1285-A", "80B01285A", nil, "Files"),
+        ("Discussion of Soviet refusal to allow on-site inspections and Geneva negotiating strategy. Secret. 2 pp. CIA Files, Job 01676R, DCI Files, ER Subject Files, NSC etc, 7/1/62–7/31/62.",
+         "--1676-R", "01676R", nil, "Files"),
+        // A parenthesis that never closes hides nothing (frus1969-76ve14p2 d196), and a number can stand with no "Job" (frus1969-76ve04 d31).
+        ("Source: Central Intelligence Agency, OP 10 (Executive Registry Subject Files (DCI Area), Job 79M00467A, Box 25, Folder 472, NSC Under Secretaries Committee, 010176–311276. Secret.",
+         "79-M-467-A", "79M00467A", "25", "OP 10 (Executive Registry Subject Files (DCI Area)"),
+        ("Source: Central Intelligence Agency, 80 B 01285 A, Box 11, Folder 9, DCI (Helms), Memo for the Record, 01 January 1965–31 December 1972. Secret.", "80-B-1285-A", "80 B 01285 A", "11", ""),
+        // A number in none of the Agency's forms is a job by itself (frus1961-63v07-09mSupp d261).
+        ("Background and genesis of the “Counter-Guerrilla Warfare Task Force Report.” Secret. 3 pp. CIA Files, Job 8300D30R.", "8300d30r", "8300D30R", nil, "Files"),
+    ] as [(String, String, String, String?, String)])
+    func aJob(note: String, identity: String, printed: String, box: String?, files: String) throws {
+        let place = try Self.place(note)
+        #expect(place.unit == .job(IntelligenceJob(identity: identity, printed: printed)), "\(place.unit)")
+        #expect(place.box == box && place.wordsBeforeNumber == files && place.recordGroup.isEmpty, "\(place)")
+    }
+
+    @Test("One job is one, however its number is printed", arguments: [
+        ["79R01012A", "79-R01012A", "79–R01012A", "79 R 01012A", "79–R 01012A", "79R–01012A", "79R1012A"],
+        ["80–B01285A", "80 B 01285A", "80–B 1285A", "80 BO 1285A", "80–BO1285A"], ["83–00036", "83–0036"], ["79–207A", "79–00207A"],
+    ])
+    func oneJobInSeveralForms(numbers: [String]) {
+        #expect(Set(numbers.map { IntelligenceJob.first(in: "Job \($0), Box 3")?.job.identity }).count == 1, "\(numbers.map { IntelligenceJob.first(in: "Job \($0)")?.job.identity ?? "none" })")
+        for number in numbers { #expect(ArchivalPlace.namesOneEntry("Job \(numbers[0])", "Job \(number)"), "a stored key in either form") }
+    }
+
+    @Test("Numbers that differ in a letter or a digit are different jobs", arguments: [
+        ("80B01285A", "80B01285"), ("80–R01731R", "80–B01731R"), ("83–00036", "83–00036R"), ("79–01025A", "79–01228A"), ("80–01795R", "80B01795R"),
+    ])
+    func differentJobs(one: String, other: String) {
+        #expect(IntelligenceJob.first(in: "Job \(one)")?.job.identity != IntelligenceJob.first(in: "Job \(other)")?.job.identity)
+        #expect(!ArchivalPlace.namesOneEntry("Job \(one)", "Job \(other)"))
+    }
+
+    @Test("A note of the Agency's with no job number has none, and keeps its box and the words before it", arguments: [
+        ("Source: Central Intelligence Agency, History Staff Files, CSHP 208. Secret. 8 pages not declassified.", nil, ""),                       // frus1951-54Iran d214
+        ("Source: Central Intelligence Agency, DCI (McCone) Files, DCI Meetings with the President, 01 January–30 April 1964, Box 6. No classification marking.",
+         "6", "DCI (McCone) Files, DCI Meetings with the President, 01 January–30 April 1964"),   // frus1964-68v10 d2
+    ] as [(String, String?, String)])
+    func noJob(note: String, box: String?, words: String) throws {
+        #expect(try Self.place(note) == ArchivalPlace(unit: .agency, recordGroup: "", box: box, wordsBeforeBox: words))
     }
 
     // MARK: Accessions

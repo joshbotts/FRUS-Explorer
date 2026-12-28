@@ -105,6 +105,8 @@ import SwiftData
 ///   1.21 — 2026-12-28 (row L182): a target that FRUS cites at the Washington National Records Center says so
 ///   1.22 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too, the first six lines of them
 ///         and a button for the rest; and so do a lot cited through the Department of State and an agency's own files
+///   1.23 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records have a section of their own, which
+///         says where they are and how to ask for them, with a link to CREST, and a target for each job number
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -1019,12 +1021,20 @@ struct ArchiveVisitEditorView: View {
                                derived: ArchiveVisitDerivation.Derived) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(heading)
-            if heading == ArchiveVisitCounts.stateDepartmentSectionHeading {
-                // Why, and what to do, once for the group, as the packet says it (row L175).
-                Text(ArchiveVisitCounts.stateDepartmentSectionNote)
+            if let note = ArchiveVisitCounts.sectionNote(under: heading) {
+                // Where the records are, and what to do, once for the group, as the packet says it (rows L175 and L182).
+                Text(note)
                     .font(.caption)
                     .textCase(nil)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if heading == ArchiveVisitCounts.intelligenceSectionHeading {
+                // Source Explorer's own button for a CIA record whose job it doesn't know.
+                Link(destination: NARACatalogClient.ciaReadingRoomURL) {
+                    Text(SourceExplorerCopy.crestLabel(jobNumber: nil)).multilineTextAlignment(.leading)
+                }
+                .font(.caption)
+                .textCase(nil)
             }
             let row = RepositoryFactTable.current.row(forHeading: heading)
             if let row {

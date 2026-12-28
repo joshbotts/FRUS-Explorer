@@ -17,6 +17,8 @@ import Foundation
 //   1.0 — 2026-12-28 (row L182, the owner's answer 930): initial implementation
 //   1.1 — 2026-12-28 (row L182, the owner's answer 949): the boxes a library's note prints (``PrintedBoxes``)
 //   1.2 — 2026-12-28 (row L182): and those of a lot cited through the Department of State, and of an agency's own files
+//   1.3 — 2026-12-28 (row L182, the owner's answer 950, "An entry per job"): a Central Intelligence Agency note's place, by its job
+//         number (``IntelligenceJob``)
 
 // MARK: - RecordsCenterAccession
 
@@ -117,13 +119,64 @@ public struct RecordsCenterAccession: Equatable, Sendable {
     private static let formerly = Pattern(#"(?i)\bformerly\s*$"#)
 }
 
+// MARK: - IntelligenceJob
+
+/// A job number of the Central Intelligence Agency's, as a source note prints it: `Job 80–B01676R`.
+///
+/// It is the Agency's own number for a set of boxes, as an accession is a records center's (``RecordsCenterAccession``), and a
+/// request to the Agency names it with the box (row L182, the owner's answer 950).
+///
+/// **One number is printed several ways.** Read over the notes of a full index at version 81 that print one, two forms of one number
+/// differ in no more than this:
+/// - the dashes and the spaces: `79–R01012A`, `79R01012A` and `79 R 01012A`. The parse stops at a space, so the index has 25
+///   documents under a job "80" and 13 under a job "79";
+/// - the zeros before the last part: `80B1676R` and `80B01676R`;
+/// - a letter O for a zero: `80 BO 1285A`.
+///
+/// **Two numbers that differ in anything else are two jobs**, `80B01285` and `80B01285A` among them.
+public struct IntelligenceJob: Equatable, Sendable {
+
+    /// What two notes that cite one job share, however each prints its number: `80-B-1676-R`.
+    public let identity: String
+
+    /// The number as the note prints it, after its "Job": `80–B01676R`.
+    public let printed: String
+
+    /// The first job number `text` prints, and the words it is cited in: `Job 80–B01676R`.
+    ///
+    /// A number in none of the Agency's forms, a misprint most likely, is a job by itself, as printed: `Job 8300D30R`
+    /// (`frus1961-63v07-09mSupp` d261).
+    static func first(in text: String) -> (job: IntelligenceJob, cited: String)? {
+        for match in numbered.matches(in: text) {
+            guard let cited = match[0]?.text, let number = match[1]?.text else { continue }
+            // The number alone, or the year, its letter and the number; and the letter after either.
+            func part(_ index: Int) -> String { match[index]?.text ?? "" }
+            let letter = part(4).hasSuffix("O") ? String(part(4).dropLast()) : part(4)
+            guard let serial = Int((part(2) + part(5)).replacingOccurrences(of: "O", with: "0")) else { continue }
+            return (IntelligenceJob(identity: [part(3), letter, String(serial), part(6)].joined(separator: "-"), printed: number), cited)
+        }
+        guard let match = unread.groups(in: text), let cited = match[0]?.text, let number = match[1]?.text else { return nil }
+        return (IntelligenceJob(identity: ArchivalPlace.compared(number), printed: number), cited)
+    }
+
+    /// "Job", "JOB", "Job No.", as the notes lead up to a number with them.
+    private static let lead = #"\b(?i:Jobs?)(?:\.?\s+|[–—-])(?:(?i:Nos?\.?|Numbers?|#)\s*)?"#
+    /// A year of two digits, a letter in most, and a number of two to six digits; or, in four notes, the number alone, no more than six
+    /// digits run together (`01676R`). Two notes print a whole one with no "Job", right after the Agency's name (`frus1969-76ve04` d31).
+    private static let numbered = Pattern(
+        #"(?:\#(lead)|(?<=^Central Intelligence Agency, |^Central Intelligence Agency Files, )(?=\d{2}[\s–—-]*[A-Z]?[\s–—-]*\d{5}\s?[A-Z]\b))"#
+        + #"((?:(\d{4,6})(?!\d)|(\d{2})[\s–—-]*(?:([A-Z]{1,2})[\s–—-]*)?([\dO]{2,6}))(?:\s?([A-Z]))?)(?![A-Za-z0-9])"#)
+    private static let unread = Pattern(#"\#(lead)([\w–—/-]*\d[\w–—/-]*)"#)
+}
+
 // MARK: - ArchivalPlace
 
-/// Where a National Archives source note says its document is, as an Archives Visit lists it: the unit an entry goes by, the
-/// box, and what the note prints between the two (row L182, the owner's answer 930).
+/// Where a source note of the National Archives' or of the Central Intelligence Agency's says its document is, as an Archives
+/// Visit lists it: the unit an entry goes by, the box, and what the note prints between the two (row L182, the owner's answers 930
+/// and 950).
 ///
-/// ``ParsedSourceNote`` gives such a note's series as the words after its record group, and its box apart. An entry needs
-/// more in three cases, of the 10,173 notes of a full index at version 81:
+/// ``ParsedSourceNote`` gives a National Archives note's series as the words after its record group, and its box apart. An entry
+/// needs more in three cases, of the 10,173 notes of a full index at version 81:
 /// - **An accession in place of a series.** `OSD Files: FRC 330–76–0197, Box 70` names no series when no "RG 330" stands
 ///   before it, and where one does, the series it gives is the office and the number together. 1,510 notes go by the number.
 /// - **A series' whole name.** The parse stops at 60 characters, so 130 notes with a longer name give none: "Records of
@@ -142,19 +195,24 @@ public struct ArchivalPlace: Equatable, Sendable {
         case accession(RecordsCenterAccession)
         /// The record group, where the note names nothing in it.
         case recordGroup
+        /// A job number of the Central Intelligence Agency's.
+        case job(IntelligenceJob)
+        /// The Central Intelligence Agency, where the note prints no job number.
+        case agency
     }
 
     /// What the entry goes by.
     public let unit: Unit
-    /// The note's record group, as a number: `84`.
+    /// The note's record group, as a number: `84`. Empty for the Central Intelligence Agency's.
     public let recordGroup: String
     /// The box, as the note prints it, or `nil` where it prints none.
     public let box: String?
     /// What the note prints between the unit and the box: "1950–1952, classified general records". Empty where it prints
     /// nothing, or no box.
     public let wordsBeforeBox: String
-    /// What the note prints before an accession's number, past the archive and the record group: "Department of the Treasury,
-    /// Office of the Assistant Secretary for International Affairs". Empty where it prints nothing there, and for any other unit.
+    /// What the note prints before an accession's number or a job's, past the archive and the record group: "Department of the
+    /// Treasury, Office of the Assistant Secretary for International Affairs", "DDO Files". Empty where it prints nothing there, and
+    /// for any other unit.
     public let wordsBeforeNumber: String
 
     /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
@@ -166,14 +224,16 @@ public struct ArchivalPlace: Equatable, Sendable {
         self.wordsBeforeNumber = wordsBeforeNumber
     }
 
-    /// What two notes of one entry share: a series' name and its record group, by ``compared(_:)``; an accession's number;
-    /// or the record group. Two record groups never share a series: *Executive Secretariat* is the State Department's in
+    /// What two notes of one entry share: a series' name and its record group, by ``compared(_:)``; an accession's number, or a
+    /// job's; or the record group. Two record groups never share a series: *Executive Secretariat* is the State Department's in
     /// Record Group 59 and the Treasury's in 56.
     public var identity: String {
         switch unit {
         case .series(let name): "series|\(recordGroup)|\(Self.compared(name))"
         case .accession(let accession): "accession|\(accession.identity)"
         case .recordGroup: "group|\(recordGroup)"
+        case .job(let job): "job|\(job.identity)"
+        case .agency: "agency"
         }
     }
 
@@ -198,12 +258,13 @@ public struct ArchivalPlace: Equatable, Sendable {
         return folded
     }
 
-    /// Whether `one` and `other`, each a name an entry is known by, are one entry's: one accession, in whichever form each
+    /// Whether `one` and `other`, each a name an entry is known by, are one entry's: one accession or one job, in whichever form each
     /// prints it, or one series by ``compared(_:)``. A record group that only one of them names keeps no two apart, since an
     /// entry's name leaves it out where it needs none: "FRC 330 69 A 7425" is "OSD Files: FRC 69 A 7425", and "Executive
     /// Secretariat" is "Executive Secretariat, RG 59".
     public static func namesOneEntry(_ one: String, _ other: String) -> Bool {
         func parts(_ name: String) -> (accession: String?, series: String, group: String) {
+            if name.hasPrefix("Job "), let job = IntelligenceJob.first(in: name)?.job { return ("job|\(job.identity)", "", "") }
             if let accession = RecordsCenterAccession.first(in: name, recordGroup: ""), !SourceNoteParser.namesPost(name) {
                 let number = accession.accession.identity.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
                 return (String(number[1]), "", String(number[0]))
@@ -300,12 +361,13 @@ public struct ArchivalPlace: Equatable, Sendable {
 extension SourceNoteParser {
 
     /// Where `sourceNote` says its document is, as an Archives Visit lists it (``ArchivalPlace``), or `nil` for a note that is
-    /// not the National Archives' with a record group.
+    /// neither the National Archives' with a record group nor the Central Intelligence Agency's.
     ///
     /// - Parameters:
     ///   - sourceNote: The note as the index stores it.
     ///   - parsed: Its parse, whose series and box it takes where the parse has them.
     public static func place(of sourceNote: String, parsed: ParsedSourceNote) -> ArchivalPlace? {
+        if case .ciaCollection(_, let box, _) = parsed { return intelligencePlace(of: sourceNote, box: box) }
         guard case .naraCollection(let recordGroup, let series, _, let box) = parsed else { return nil }
         let text = archiveClaim(of: citationText(of: sourceNote)).text
         let unit: ArchivalPlace.Unit, end: String.Index
@@ -331,6 +393,27 @@ extension SourceNoteParser {
             words = ArchivalPlace.withoutMarks(String(text[end..<range.lowerBound]))
         }
         return ArchivalPlace(unit: unit, recordGroup: recordGroup, box: box, wordsBeforeBox: words, wordsBeforeNumber: office)
+    }
+
+    /// Where a note of the Central Intelligence Agency's says its document is: in a job, by its number, or in none that it prints.
+    ///
+    /// The number is looked for outside parentheses, as the parse looks for it, since a copy's can stand in them, and the words around
+    /// it are read with theirs: "DCI (McCone) Files".
+    private static func intelligencePlace(of sourceNote: String, box: String?) -> ArchivalPlace {
+        let claim = archiveClaim(of: citationText(of: sourceNote)), text = claim.text
+        let agency = intelligenceAgency.ranges(in: text).first?.upperBound ?? text.startIndex
+        let found = IntelligenceJob.first(in: claim.searched)
+        let cited = found.flatMap { text.range(of: $0.cited) }
+        var office = "", words = ""
+        if let cited {
+            office = ArchivalPlace.withoutMarks(String(text[(agency <= cited.lowerBound ? agency : text.startIndex)..<cited.lowerBound]))
+        }
+        let end = cited?.upperBound ?? agency
+        if box != nil, let printed = boxNumberRegex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let range = Range(printed.range, in: text), end <= range.lowerBound {
+            words = ArchivalPlace.withoutMarks(String(text[end..<range.lowerBound]))
+        }
+        return ArchivalPlace(unit: found.map { .job($0.job) } ?? .agency, recordGroup: "", box: box, wordsBeforeBox: words, wordsBeforeNumber: office)
     }
 
     /// Whether `sourceNote` puts its document at the Washington National Records Center, in Suitland, Maryland, which keeps agencies'
@@ -387,6 +470,7 @@ extension SourceNoteParser {
     static func namesPost(_ words: String) -> Bool { post.matches(words) }
 
     private static let post = Pattern(#"\b(?:Embassy|Consulate|Legation)\b"#)
+    private static let intelligenceAgency = Pattern(#"\bCentral Intelligence Agency\b|\bCIA\b"#)
     /// "Washington National Records Center" at the head of a citation, with the forms it is misprinted in: "Record Center",
     /// "Federal Records Center".
     private static let recordsCenter = Pattern(#"^(?i:(?:Washington\s+)?(?:National|Federal)\s+Records?\s+Center\b|WNRC\b)"#)

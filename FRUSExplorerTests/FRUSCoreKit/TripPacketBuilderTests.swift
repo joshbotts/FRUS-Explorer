@@ -1284,8 +1284,9 @@ struct TripPacketBuilderTests {
             lotFile: "83–00036", seriesName: nil,
             rawText: "Source: Central Intelligence Agency Records, Job 83–00036, Box 3, Folder 16. Secret; American Eyes.",
             citationEra: "structured")
+        // Its target goes by the job since row L182 (the owner's answer 950). "Records" alone names no files.
         #expect(await Self.labels([note])
-                == ["coll|Central Intelligence Agency|": "Job 83–00036, Central Intelligence Agency"])
+                == ["coll|Central Intelligence Agency|Job 83–00036": "Job 83–00036, Central Intelligence Agency"])
     }
 
     // MARK: - A lot cited through the National Archives (#1692)

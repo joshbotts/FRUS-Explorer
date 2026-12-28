@@ -1911,6 +1911,68 @@ struct TripPacketExporterTests {
         #expect(Self.coverage(model).contains("the Department of State's central files") == expected, "\(key)")
     }
 
+    // MARK: - At the Central Intelligence Agency (row L182, the owner's answer 950)
+
+    /// A lot at College Park, a job of the Central Intelligence Agency's and its records with no job number, one document the Department of
+    /// State still holds, and a target nothing places. The counts' suite reads it too.
+    static func intelligencePlan(lot: Bool = true) -> TripPacketModel {
+        var groups: [(key: String, label: String, category: SourceProvenanceCategory?, repository: String?, lotAsPrinted: String?,
+                      resolution: ArchivalResolution?, documents: [TripPacketModel.Group.DocumentRef])] = [
+            (key: "coll|Central Intelligence Agency|Job 79–01228A", label: "DDO Files, Job 79–01228A, Central Intelligence Agency", category: .intelligence,
+             repository: "Central Intelligence Agency", lotAsPrinted: nil, resolution: nil, documents: refs(2, volume: "frus1951-54Iran")),
+            (key: "coll|Central Intelligence Agency|No job number", label: "No job number, Central Intelligence Agency", category: .intelligence,
+             repository: "Central Intelligence Agency", lotAsPrinted: nil, resolution: nil, documents: refs(1, volume: "frus1964-68v23")),
+        ]
+        if lot {
+            groups += [
+                (key: "r|1982", label: "Central Foreign Policy File, RG 59, Department of State", category: .centralForeignPolicyFile,
+                 repository: "Department of State", lotAsPrinted: nil, resolution: nil, documents: refs(1, volume: "frus1981-88v13")),
+                (key: "lot|60D1", label: "Lot 60 D 1", category: .lotFile, repository: "Department of State",
+                 lotAsPrinted: "60 D 1", resolution: nil, documents: refs(2, volume: "frus1958-60v01")),
+                (key: "r|Quai d'Orsay", label: "Archives of the French Ministry of Foreign Affairs", category: .foreignArchive,
+                 repository: nil, lotAsPrinted: nil, resolution: nil, documents: refs(1, volume: "frus1981-88v05")),
+            ]
+        }
+        return TripPacketModel.build(
+            groups: groups, documentYears: [1951, 1965], unresolvedLotCount: 0, unresolvedDocumentCount: 0, researchQuestion: nil,
+            table: .current, facts: { _ in nil }, substitutes: { _ in .init(rows: [], documentsTested: 0, documentsWithSubstitute: 0,
+                                                                           partiallyDigitizedCount: 0, matchesByDocument: [:]) },
+            references: [], referenceCoverage: .init(documentsWithReferences: 0, documentsScanned: 0), claimants: { _ in nil },
+            lotResolution: { _ in nil }, stillAtState: ["r|1982"],
+            boxes: ["coll|Central Intelligence Agency|Job 79–01228A": .init(lines: [.init(words: "", boxes: ["11", "29"])])])
+    }
+
+    /// The Agency's records were listed at College Park, and the email asked for them there.
+    @Test("The CIA's records have a section of their own, a job with its boxes, and stay out of the email")
+    func intelligenceTargetsHaveASectionOfTheirOwn() throws {
+        let text = TripPacketExporter(model: Self.intelligencePlan(), projectName: "P").export()
+        #expect(text.contains("\n5 research targets across 1 repository · 7 documents published from them\n"), "\(text.prefix(300))")
+        let section = try #require(Self.section(of: text, headed: "## At the Central Intelligence Agency"), "\(text)")
+        #expect(section.hasPrefix("\nThe editors of FRUS found these records at the CIA, not at the National Archives. Look first in its CREST database, at "
+                                  + "cia.gov/readingroom, which holds declassified CIA documents. For a record that is not there, ask the CIA to review it for "
+                                  + "release, under the Freedom of Information Act or by mandatory declassification review, and give its job number, box, and "
+                                  + "folder.\n\n### DDO Files, Job 79–01228A, Central Intelligence Agency\n\n2 documents published from this file\nBoxes 11 and 29\n"),
+                "\(section)")
+        #expect(section.contains("\n### No job number, Central Intelligence Agency\n\n1 document published from this file\n"))
+        // After the repositories and the Department of State's group, before the email and what nothing places.
+        let order = ["## National Archives at College Park", "## Still at the Department of State", "## At the Central Intelligence Agency",
+                     "## Advance inquiry", "### Confirm before you travel"].compactMap { text.range(of: "\n\($0)\n")?.lowerBound }
+        #expect(order.count == 5 && order == order.sorted(), "\(text)")
+        for heading in ["## National Archives at College Park", "## Advance inquiry", "### Confirm before you travel"] {
+            let other = try #require(Self.section(of: text, headed: heading), "\(heading)")
+            #expect(!other.contains("Central Intelligence Agency"), "\(heading) lists the Agency's:\n\(other)")
+        }
+        #expect(text.contains(" The editors of FRUS found the records of 2 targets at the CIA. Those targets are listed under \"At the Central Intelligence Agency.\""), "\(text)")
+        #expect(text.contains("It could not place 1 target at any repository."), "the Agency's are not among them")
+    }
+
+    @Test("With every target at the CIA, the packet says that there is no email to draft")
+    func intelligenceTargetsAloneDraftNoEmail() throws {
+        let text = TripPacketExporter(model: Self.intelligencePlan(lot: false), projectName: "P").export()
+        #expect(text.contains("No target in this packet is at a repository, so FRUS Explorer has no inquiry to draft."), "\(text)")
+        #expect(!text.contains("could not place"))
+    }
+
     // MARK: - Still at the Department of State (row L175, the owner's answer 816)
 
     /// A lot at College Park, two documents of the Central Foreign Policy File that the Department still holds, and, with

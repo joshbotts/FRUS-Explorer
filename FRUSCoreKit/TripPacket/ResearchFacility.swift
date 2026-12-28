@@ -23,16 +23,17 @@ import SourceNoteKit
 /// app cannot say (#830 T-1, decisions D2 and D3).
 ///
 /// ## Why this is a sum type and not a `String?`
-/// The four outcomes are not degrees of confidence in one answer, they are different KINDS of
+/// The outcomes are not degrees of confidence in one answer, they are different KINDS of
 /// answer, and a packet that flattened them would print each in the same voice:
 ///
 /// - ``derived`` is NARA's own reference unit for a series, read out of `series-facts-index.json`.
 ///   It is data. Measured across that index, **881 of 883 series** name "National Archives at
 ///   College Park — Textual Reference", which is what let D2 scope hand-curation down to the tail.
-/// - ``servedAt`` is a citation naming a **creating agency**, not a place. *Department of State*
-///   and *Central Intelligence Agency* are agencies; the records are consulted at College Park.
-///   D3's rule is that the agency is named as **provenance and never as a destination** — CIA-cited
-///   material is read as CREST at NACP, not at CIA.
+/// - ``servedAt`` is a citation naming a **creating agency**, not a place. *Department of State* is an agency; its records
+///   are consulted at College Park. D3's rule is that the agency is named as **provenance and never as a destination**.
+/// - ``centralIntelligenceAgency`` is where D3 was wrong of the Agency's own records (the owner's answer 950, row L182). It sent them
+///   to College Park too, where CREST could be read. CREST has been on the Agency's website since January 17, 2017, and holds copies of
+///   what the Agency has released, not the jobs that FRUS cites, which the volumes' lists of sources place at the Agency.
 /// - ``curated`` is a repository the owner has curated a row for in ``RepositoryFactTable``: one of
 ///   the ten presidential libraries the corpus cites, or College Park itself, when a citation the
 ///   parser typed as a library names the National Archives (the table's fold reads any string
@@ -88,16 +89,22 @@ public enum ResearchFacility: Equatable, Sendable {
     /// College Park, and the email asked for them there.
     case stateDepartment
 
+    /// The Central Intelligence Agency has the records: FRUS cites them there, by its job numbers (row L182, the owner's answer 950). A
+    /// reader looks in CREST, on its website, and asks the Agency to review what isn't there, so this heads no chapter and the email to the
+    /// National Archives leaves them out. Until then all 2,562 such documents were listed at College Park, and the email asked
+    /// for them there. The National Archives' own Record Group 263, which holds what the Agency has passed to it, is College Park's.
+    case centralIntelligenceAgency
+
     /// The app cannot name a facility. Not a failure to render — a fact about the citation.
     case unknown
 
     /// The heading a packet chapter may use, or `nil` when there is no visitable place to head it
     /// with.
     ///
-    /// `nil` for ``unknown``, ``confirmBeforeTravelling`` and ``stateDepartment``, and the last two are the ones worth
-    /// stating: a records centre is a real institution, and heading a chapter with it would still
-    /// send a researcher somewhere the records may no longer be; and the Department has the records but no reading room for
-    /// them.
+    /// `nil` for ``unknown``, ``confirmBeforeTravelling``, ``stateDepartment`` and ``centralIntelligenceAgency``, and the last three
+    /// are the ones worth stating: a records centre is a real institution, and heading a chapter with it would still
+    /// send a researcher somewhere the records may no longer be; and the Department and the Agency have the records but no
+    /// reading room for them.
     public var chapterHeading: String? {
         switch self {
         case .derived(let facility):        return facility
@@ -105,6 +112,7 @@ public enum ResearchFacility: Equatable, Sendable {
         case .curated(let repository):      return repository
         case .confirmBeforeTravelling:      return nil
         case .stateDepartment:              return nil
+        case .centralIntelligenceAgency:    return nil
         case .unknown:                      return nil
         }
     }
@@ -129,6 +137,8 @@ public enum ResearchFacility: Equatable, Sendable {
 ///          like the other two central filing systems
 ///   1.4 — 2026-11-23 (FRUS Explorer Light, S30a): moved into FRUSCoreKit, public; `facility`'s series-facts
 ///          lookup has no default, which named the app's store, and every caller passed one already
+///   1.5 — 2026-12-28 (row L182, the owner's answer 950): a citation of the Central Intelligence Agency's resolves to
+///          ``ResearchFacility/centralIntelligenceAgency``, not College Park
 public enum ResearchFacilityResolver {
 
     /// The one place a researcher is served for records whose citation names an agency rather than
@@ -144,9 +154,10 @@ public enum ResearchFacilityResolver {
     private static let agencyStrings: [String: String] = [
         "department of state": "Department of State",
         "state department": "Department of State",
-        "central intelligence agency": "Central Intelligence Agency",
-        "cia": "Central Intelligence Agency",
     ]
+
+    /// Repository strings that name the Central Intelligence Agency, where its records are (the owner's answer 950).
+    private static let intelligenceStrings: Set<String> = ["central intelligence agency", "cia"]
 
     /// Repository strings naming a records centre whose holdings may since have moved (D3).
     ///
@@ -194,6 +205,7 @@ public enum ResearchFacilityResolver {
             if recordsCentreStrings.contains(key) {
                 return .confirmBeforeTravelling(named: repository ?? "")
             }
+            if intelligenceStrings.contains(key) { return .centralIntelligenceAgency }
             if let agency = agencyStrings[key] {
                 return .servedAt(facility: collegePark, provenance: agency)
             }
@@ -257,9 +269,7 @@ public enum ResearchFacilityResolver {
             || category == .namedFileSeries {
             return .servedAt(facility: collegePark, provenance: "Department of State")
         }
-        if category == .intelligence {
-            return .servedAt(facility: collegePark, provenance: "Central Intelligence Agency")
-        }
+        if category == .intelligence { return .centralIntelligenceAgency }
 
         // 7. A citation of no recognised category — an unparsed note, a legacy row with no
         //    citation era — that nevertheless names a curated repository is filed there. This is the

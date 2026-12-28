@@ -56,6 +56,12 @@ private struct Note {
         (lot, series, era, self.text) = (nil, files, "named_series", text)
     }
 
+    /// The Central Intelligence Agency's, whose job number the index stores where it stores a lot's, as far as its first space.
+    init(_ volume: String, _ document: String, job: String?, _ text: String) {
+        (self.volume, self.document, repository, recordGroup) = (volume, document, "Central Intelligence Agency", nil)
+        (lot, series, era, self.text) = (job, nil, "structured", text)
+    }
+
     var key: String { "\(volume)/\(document)" }
     /// The key the document's target had in 1.1.1.
     var formerKey: String { "coll|\(repository ?? "")|\(series ?? "")" }
@@ -166,6 +172,16 @@ private let defense = [
     ("d85", "FRC 330–800024, Box 2, Morocco. Secret."), ("d118", "FRC 330–800025, Box 2, Tunisia. Confidential."),
 ].map { Note("frus1969-76ve09p1", $0.0, files: "OSD Files", "Source: Washington National Records Center, OSD Files: " + $0.1) }
 
+/// The Central Intelligence Agency's, in `frus1951-54Iran`: one job in one box, one in two, and two notes that print no number.
+private let agency = [
+    Note("frus1951-54Iran", "d3", job: "79T00937A", "Source: Central Intelligence Agency, DDI Files, Job 79T00937A, Box 1, Folder 1, Staff Memoranda—1951. Secret."),
+    Note("frus1951-54Iran", "d4", job: "79–01228A", "Source: Central Intelligence Agency, DDO Files, Job 79–01228A, Box 11, Folder 14. Iran 1951–1953. Secret."),
+    Note("frus1951-54Iran", "d184", job: "79–01228A", "Source: Central Intelligence Agency, DDO Files, Job 79–01228A, Box 29, Folder 1, Outlines and Renewals of Projects. Secret; Eyes Only."),
+    Note("frus1951-54Iran", "d214", job: nil, "Source: Central Intelligence Agency, History Staff Files, CSHP 208. Secret. 8 pages not declassified."),
+    Note("frus1951-54Iran", "d189", job: nil, "Source: Central Intelligence Agency. Secret."),
+]
+private let agencyKeys = ["Job 79T00937A", "Job 79–01228A", "No job number"].map { "coll|Central Intelligence Agency|" + $0 }
+
 @MainActor
 private struct Stub: TripPacketReferenceDataSource {
     var sources: [CollectionGeneratedBlocks.SourceRecord]
@@ -201,6 +217,7 @@ private func model(_ notes: [Note]) async -> TripPacketModel {
 ///   1.0 — 2026-12-28 (row L182)
 ///   1.1 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too
 ///   1.2 — 2026-12-28 (row L182): and so do a lot cited through the Department of State and an agency's own files
+///   1.3 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records go by job
 @Suite("An Archives Visit by series")
 @MainActor
 struct ArchiveVisitSeriesTests {
@@ -443,6 +460,67 @@ struct ArchiveVisitSeriesTests {
         #expect(council.targets.first?.boxes == [.init(words: "", boxes: ["SR–088", "SR–090"])])
     }
 
+    // MARK: The Central Intelligence Agency's records, by job (the owner's answer 950)
+
+    @Test("Each job number is a target with its boxes, called by its files and its number, and the notes that print none share one")
+    func eachJobIsATarget() async throws {
+        let visit = await model(agency)
+        let targets = Dictionary(uniqueKeysWithValues: visit.targets.map { ($0.key, $0) })
+        try #require(Set(targets.keys) == Set(agencyKeys), "\(targets.keys)")
+        #expect(agencyKeys.map { targets[$0]?.label } == ["DDI Files, Job 79T00937A, Central Intelligence Agency", "DDO Files, Job 79–01228A, Central Intelligence Agency",
+                                                          "No job number, Central Intelligence Agency"])
+        let boxes: [[TripPacketModel.BoxLine]?] = [[.init(words: "", boxes: ["1"])], [.init(words: "", boxes: ["11", "29"])], []]
+        #expect(agencyKeys.map { targets[$0]?.boxes } == boxes)
+        #expect(visit.targets.allSatisfy { $0.facility == .centralIntelligenceAgency && $0.isAtTheCIA && !$0.isUnplaced && $0.resolution == nil })
+        #expect(visit.targets.allSatisfy { $0.formerKeys == ["coll|Central Intelligence Agency|"] }, "the one key they all had")
+        #expect(ArchiveVisitCounts.sectionHeadings(of: visit.targets) == ["At the Central Intelligence Agency"] && visit.repositoryNames.isEmpty)
+    }
+
+    @Test("A job printed two ways is one target, under the form most of its notes print, and one the parse cut short has its whole number")
+    func oneJobTwoForms() async {
+        let visit = await model([
+            Note("frus1951-54Iran", "d13", job: "79R01012A", "Source: Central Intelligence Agency, NIC Files, Job 79R01012A, Box 2, Folder 5, NIE –6: Iran. Secret."),
+            Note("frus1969-76v07", "d9", job: "79–R01012A", "Source: Central Intelligence Agency, NIC Files: Job 79–R01012A, Box 390, SNIE 57–70, Outlook for Cambodia. Secret; Spoke."),
+            Note("frus1969-76v10", "d111", job: "79–R01012A", "Source: Central Intelligence Agency, NIC Files, Job 79–R01012A, Box 469, National Intelligence Estimates, Folder 1, NIE 53/14.3–73. Secret."),
+            Note("frus1961-63v19", "d29", job: "79", "Source: Central Intelligence Agency, Job 79 R 01012A, ODDI Registry of NIE and SNIE Files, Box 184. Secret."),
+        ])
+        #expect(visit.targets.map(\.key) == ["coll|Central Intelligence Agency|Job 79–R01012A"], "\(visit.targets.map(\.key))")
+        #expect(visit.targets.first?.label == "NIC Files, Job 79–R01012A, Central Intelligence Agency")
+        #expect(visit.targets.first?.boxes == [.init(words: "", boxes: ["2", "184", "390", "469"])])
+        // A choice saved under another form of the number is still this job's.
+        #expect(ArchiveVisitTargetKeys.sameTarget(stored: "coll|Central Intelligence Agency|Job 79R1012A", derived: "coll|Central Intelligence Agency|Job 79–R01012A"))
+        #expect(!ArchiveVisitTargetKeys.sameTarget(stored: "coll|Central Intelligence Agency|Job 79R01012", derived: "coll|Central Intelligence Agency|Job 79–R01012A"))
+    }
+
+    /// `frus1964-68v10` prints McCone's files with no job number, each in a box.
+    @Test("The notes that print no job number list their boxes under what they print before them")
+    func boxesWithNoJob() async {
+        let visit = await model([
+            Note("frus1964-68v10", "d2", job: nil, "Source: Central Intelligence Agency, DCI (McCone) Files, DCI Meetings with the President, 01 January–30 April 1964, Box 6. No classification marking."),
+            Note("frus1951-54Iran", "d189", job: nil, "Source: Central Intelligence Agency. Secret."),
+        ])
+        #expect(visit.targets.first?.boxes == [.init(words: "DCI (McCone) Files, DCI Meetings with the President, 01 January–30 April 1964", boxes: ["6"])])
+        #expect(visit.targets.first?.documentsWithoutBox == 1)
+    }
+
+    /// The Agency's records had one target, so a visit that cites several jobs has nowhere to show what was saved on it.
+    @Test("A choice saved on the Agency's one target follows its documents to one job, and to none where they are in several")
+    func theAgencysChoice() async {
+        let row = Self.stored("coll|Central Intelligence Agency|", tier: Self.dayOne, included: false, note: "File a request")
+        let one = await Self.derive([agency[1], agency[2]], [row])
+        #expect(one.overlay.tier(for: agencyKeys[1]) == Self.dayOne && one.overlay.notes[agencyKeys[1]] == "File a request")
+        #expect(one.overlay.excludedKeys == [agencyKeys[1]] && one.overlay.orphanKeys.isEmpty)
+        let several = await Self.derive(agency, [row])
+        #expect(several.overlay.divided == ["coll|Central Intelligence Agency|": .init(targetKeys: agencyKeys.sorted(), excluded: true)])
+        #expect(several.overlay.orphanKeys == ["coll|Central Intelligence Agency|"] && several.overlay.excludedKeys.isEmpty, "kept under Stored targets, and nothing leaves the packet")
+        #expect(several.overlay.notes == ["coll|Central Intelligence Agency|": "File a request"])
+        // The notes that print no number are no exception: what was saved on every record isn't theirs alone.
+        let none = await Self.derive([agency[1], agency[3]], [row])
+        #expect(none.overlay.divided["coll|Central Intelligence Agency|"]?.targetKeys == [agencyKeys[1], agencyKeys[2]].sorted())
+        #expect(ArchiveVisitCopy.storedTargetName(forKey: "coll|Central Intelligence Agency|") == "Central Intelligence Agency")
+        #expect(ArchiveVisitCopy.storedTargetName(forKey: agencyKeys[1]) == "Job 79–01228A, Central Intelligence Agency", "what a device on 1.1.1 calls a new one")
+    }
+
     // MARK: The packet
 
     private static func rows(_ notes: [Note]) async throws -> [String] {
@@ -573,10 +651,10 @@ struct ArchiveVisitSeriesTests {
 
     /// The visit whose packet `ExportProofTests` prints: a series with its boxes and a lot's, two accessions, a central file some of
     /// whose notes print a box, a series some of whose notes print none, two notes that name only a record group, two libraries'
-    /// collections, one of them with a note that prints no box, a lot cited through the Department of State and an agency's own files;
-    /// with a tier and a note saved in 1.1.1 on box 29 and on "Box 70".
+    /// collections, one of them with a note that prints no box, a lot cited through the Department of State and an agency's own files, and
+    /// the Central Intelligence Agency's, by job; with a tier and a note saved in 1.1.1 on box 29 and on "Box 70".
     static func visitForTheProof() async -> ArchiveVisitDerivation.Derived {
-        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence + carter + [johnson[0], johnson[8]] + vance + defense,
+        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence + carter + [johnson[0], johnson[8]] + vance + defense + agency,
                      [stored(Tehran.d42.formerKey, tier: dayOne, note: "Ask for this box first"), stored("coll|National Archives|Box 70", tier: dayTwo)])
     }
 

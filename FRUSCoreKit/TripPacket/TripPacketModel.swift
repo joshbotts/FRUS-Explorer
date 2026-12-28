@@ -204,6 +204,8 @@ public struct TripPacketTopicSentence: Equatable, Sendable {
 ///          (`Target.documentsAtRecordsCenter`), which is not where the app sends a reader for them
 ///   2.13 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too; and so do a lot cited through the
 ///          Department of State and an agency's own files
+///   2.14 — 2026-12-28 (row L182, the owner's answer 950): a job of the Central Intelligence Agency's is a target, and its targets are a
+///          group of their own (`Target.isAtTheCIA`), listed after the Department of State's
 public struct TripPacketModel: Equatable, Sendable {
 
     /// One archival group the reading list touches.
@@ -562,6 +564,12 @@ public struct TripPacketModel: Equatable, Sendable {
         /// Whether the Department of State still holds the target's records (``ResearchFacility/stateDepartment``), which puts
         /// it in a group of its own, neither at a repository nor unplaced.
         public var isStillAtState: Bool { facility == .stateDepartment }
+        /// Whether the target's records are at the Central Intelligence Agency (``ResearchFacility/centralIntelligenceAgency``), which puts
+        /// it in the group of its own that the plan and the packet have for them.
+        public var isAtTheCIA: Bool { facility == .centralIntelligenceAgency }
+        /// Whether the app can't say where the target's records are: no repository serves them, and neither the Department of State
+        /// nor the Central Intelligence Agency is known to have them.
+        public var isUnplaced: Bool { !canHeadChapter && !isStillAtState && !isAtTheCIA }
 
         /// A3's four-field records line — shared composition with ``Group/recordsLine``.
         public var recordsLine: String? {
@@ -664,7 +672,9 @@ public struct TripPacketModel: Equatable, Sendable {
     /// Reported rather than dropped: a collection the packet cannot place is exactly what the
     /// reader must ring ahead about, and silently omitting it would leave part of their reading
     /// unplanned. A presidential library with a curated row is not among them since #1459.
-    public var needingConfirmation: [Group] { groups.filter { !$0.canHeadChapter && $0.facility != .stateDepartment } }
+    public var needingConfirmation: [Group] {
+        groups.filter { !$0.canHeadChapter && $0.facility != .stateDepartment && $0.facility != .centralIntelligenceAgency }
+    }
 
     /// Assembles the packet.
     ///
@@ -878,10 +888,10 @@ public struct TripPacketModel: Equatable, Sendable {
         // and deterministic. The user's priority tiers are a render-time overlay applied by
         // `ArchiveVisitOverlay.tierOrderIndex` (TripPacketExporter, ArchiveVisitEditorView),
         // never by this derivation, so they do not belong in this sort.
-        // The repositories first, then what the Department of State still holds, then what nothing places: the order the
-        // packet's groups and the editor's sections are drawn in.
+        // The repositories first, then what the Department of State still holds, then the Central Intelligence Agency's, then what
+        // nothing places: the order the packet's groups and the editor's sections are drawn in.
         func place(_ target: Target) -> String {
-            target.facility.chapterHeading ?? (target.isStillAtState ? "\u{FFFE}" : "\u{FFFF}")
+            target.facility.chapterHeading ?? (target.isStillAtState ? "\u{FFFD}" : target.isAtTheCIA ? "\u{FFFE}" : "\u{FFFF}")
         }
         targets.sort {
             let left = place($0)
