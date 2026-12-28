@@ -40,7 +40,8 @@ import SwiftData
 ///         quotation mark
 ///   1.4 — 2026-12-28 (row L186, #2356): a row for each volume that updates added documents to, which opens their list
 ///         (``NewDocumentsView``). Until then nothing named them, and an update that did nothing else read "No changes
-///         waiting". It reads again as each update ends, and not only once the last has
+///         waiting". The line for changes to documents that carry none of the reader's research has a **Mark Reviewed**,
+///         without which it stayed for good. It reads again as each update ends, and not only once the last has
 struct VolumeUpdateReviewSection: View {
 
     @Environment(AppState.self) private var appState
@@ -105,8 +106,9 @@ struct VolumeUpdateReviewSection: View {
                         detail: Self.summaryDetail(totals),
                         state: totals.annotatedDocuments > 0 ? .warning : .ok
                     ) {
-                        if totals.annotatedDocuments > 0 { openResearchButton }
+                        if totals.annotatedDocuments > 0 { openResearchButton } else { markChangesReviewedButton(all) }
                     }
+                    .accessibilityIdentifier("settings.updateReview.summary")
                     let annotated = all.filter { $0.annotatedDocuments > 0 }
                     ForEach(annotated.prefix(Self.rowCap)) { volume in
                         volumeRow(volume)
@@ -215,7 +217,7 @@ struct VolumeUpdateReviewSection: View {
             Button(String(localized: "settings.updateReview.markVolume.confirm", defaultValue: "Mark Reviewed")) {
                 let id = volume.volumeId
                 volumeToReview = nil
-                Task { await markVolumeReviewed(id) }
+                Task { await markReviewed([id]) }
             }
             Button(String(localized: "settings.updateReview.markVolume.cancel", defaultValue: "Cancel"), role: .cancel) {
                 volumeToReview = nil
@@ -226,7 +228,7 @@ struct VolumeUpdateReviewSection: View {
         }
     }
 
-    /// Stamps the volume, then reloads and tells the other readers.
+    /// Stamps the volumes, then reloads and tells the other readers.
     ///
     /// **One ledger row per changed document (R-5 P3b-2), and the fan-out is deliberate.** The
     /// review is per document — that is the grain the reader's other devices need — so a volume
@@ -234,41 +236,44 @@ struct VolumeUpdateReviewSection: View {
     /// They are small and byte-identical across devices, and `markVolumeRevisionsReviewed`
     /// returns only a count, so the rows are minted from the revisions this section already holds
     /// rather than from its result.
-    private func markVolumeReviewed(_ volumeId: String) async {
+    ///
+    /// - Parameter volumeIds: The volumes, one of them or every one that updates changed.
+    private func markReviewed(_ volumeIds: Set<String>) async {
         guard let pipeline = appState.indexingPipeline else { return }
-        for revision in revisions where revision.volumeId == volumeId
-            && revision.changedAt != nil && revision.reviewedAt == nil && !revision.contentHash.isEmpty {
-            AnnotationReviewStore.record(kind: .document, volumeId: revision.volumeId,
-                                         documentId: revision.documentId,
-                                         contentHash: revision.contentHash,
-                                         changeKind: revision.changeKind, context: modelContext)
-        }
+        AnnotationReviewStore.record(revisions.filter { volumeIds.contains($0.volumeId) }, context: modelContext)
         try? modelContext.save()
-        _ = try? await pipeline.markVolumeRevisionsReviewed(volumeId: volumeId)
+        for volumeId in volumeIds { _ = try? await pipeline.markVolumeRevisionsReviewed(volumeId: volumeId) }
         await reload()
         appState.revisionReviewToken += 1
     }
 
     /// Puts a volume's new documents away, and tells the other readers (L186).
     ///
-    /// One ledger row for each document listed, as for a changed one (``markVolumeReviewed(_:)``), so that the reader's
+    /// One ledger row for each document listed, as for a changed one (``markReviewed(_:)``), so that the reader's
     /// other devices put them away too. They hold the same text once they have the same update, and until then, or on a
     /// device whose version of the app names no new documents, a row matches nothing.
     private func markNewReviewed(_ volume: VolumeUpdateReview.NewDocuments) async {
         guard let pipeline = appState.indexingPipeline else { return }
         let listed = Set(volume.documents.map(\.documentId))
         let rows = (try? await pipeline.documentRevisions(forVolumeId: volume.volumeId)) ?? []
-        for revision in rows where listed.contains(revision.documentId) && revision.recordsAddition
-            && revision.reviewedAt == nil && !revision.contentHash.isEmpty {
-            AnnotationReviewStore.record(kind: .document, volumeId: revision.volumeId,
-                                         documentId: revision.documentId,
-                                         contentHash: revision.contentHash,
-                                         changeKind: revision.changeKind, context: modelContext)
-        }
+        AnnotationReviewStore.record(rows.filter { listed.contains($0.documentId) && $0.recordsAddition && $0.reviewedAt == nil },
+                                     context: modelContext)
         try? modelContext.save()
         _ = try? await pipeline.markNewDocumentsReviewed(volumeId: volume.volumeId)
         await reload()
         appState.revisionReviewToken += 1
+    }
+
+    /// Puts away the changes to documents that carry none of the reader's research, which had no button and so stayed for
+    /// good (L186). It asks nothing first, since nothing of the reader's is at stake.
+    ///
+    /// - Parameter volumes: Every volume with a changed document, none of which carries the reader's research.
+    private func markChangesReviewedButton(_ volumes: [VolumeUpdateReview.VolumeSummary]) -> some View {
+        Button(String(localized: "settings.updateReview.markVolumeReviewed", defaultValue: "Mark Reviewed")) {
+            Task { await markReviewed(Set(volumes.map(\.volumeId))) }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
     }
 
     private var openResearchButton: some View {

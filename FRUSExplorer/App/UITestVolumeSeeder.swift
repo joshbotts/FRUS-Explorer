@@ -249,7 +249,8 @@ enum UITestVolumeSeeder {
         }
     }
 
-    /// ``fixtureXML(volumeId:withFrontLists:)`` with the added chapter after its compilation.
+    /// ``fixtureXML(volumeId:withFrontLists:)`` with the added chapter after its compilation, and a word more in the second of
+    /// its nested documents, so that the update changes one document too.
     ///
     /// - Parameter volumeId: The volume ID.
     static func updatedFixtureXML(volumeId: String) -> String {
@@ -262,7 +263,8 @@ enum UITestVolumeSeeder {
                 </div>
             """
         }.joined(separator: "\n")
-        return fixtureXML(volumeId: volumeId).replacingOccurrences(of: "</body>", with: """
+        let corrected = fixtureXML(volumeId: volumeId).replacingOccurrences(of: "nested document 2.", with: "nested document 2, corrected.")
+        return corrected.replacingOccurrences(of: "</body>", with: """
             <div type="chapter" xml:id="uitestadded">
               <head>\(addedChapterTitle)</head>
             \(documents)

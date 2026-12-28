@@ -1790,10 +1790,12 @@ enum DownloadSeamWalk {
 // MARK: - UpdateReviewNewDocumentsTests
 
 /// Settings ▸ Volumes & Storage ▸ After an Update, once an update has added documents to a volume (L186, #2356): the volume's
-/// row, the list it opens, a document opened from the list, and the list put away.
+/// row, the list it opens, a document opened from the list, and the list put away. Then the line for a document it changed,
+/// which carries none of the reader's research, put away by a button of its own.
 ///
-/// `FRUS_UI_TEST_SEED_UPDATE=1` has the app take in the browse fixture and then the same file with one more chapter, through
-/// the pipeline's own passes, before Settings can be opened. Which passes name a document is `UpdateAdditionsTests`' to say.
+/// `FRUS_UI_TEST_SEED_UPDATE=1` has the app take in the browse fixture and then the same file with one more chapter and one
+/// document corrected, through the pipeline's own passes, before Settings can be opened. Which passes name a document is
+/// `UpdateAdditionsTests`' to say.
 ///
 /// On the code before L186 the section reads "No changes waiting", and the suite fails at the volume's row.
 ///
@@ -1882,10 +1884,18 @@ final class UpdateReviewNewDocumentsTests: XCTestCase {
         app.buttons["settings.updateReview.new.markReviewed"].tap()
         XCTAssertTrue(app.navigationBars["Volumes & Storage"].waitForExistence(timeout: 10), "Mark Reviewed left the list open")
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the volume's row is still there")
+
+        // The new documents alone were put away. The changed one's line is a single element, its button at its top right.
+        let line = app.descendants(matching: .any)["settings.updateReview.summary"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "the changed document's line went with the new ones. Tree:\n\(app.debugDescription)")
+        XCTAssertTrue(line.label.contains("1 document changed in 1 updated volume. It doesn’t carry your research."), "the line reads \"\(line.label)\"")
+        bring(line)
+        line.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0)).withOffset(CGVector(dx: -40, dy: 14)).tap()
         XCTAssertTrue(text("No changes waiting").waitForExistence(timeout: 10), """
             Nothing is left to review, and the section doesn't say so. Tree:
             \(app.debugDescription)
             """)
+        XCTAssertFalse(line.exists, "the line is still there")
     }
 }
 

@@ -103,6 +103,29 @@ struct AnnotationReviewTests {
         #expect(try context.fetchCount(FetchDescriptor<AnnotationReview>()) == 1)
     }
 
+    /// A line over many volumes is marked in one press (L186), and the ledger is read once for all of its documents.
+    @Test("Many documents marked at once make the rows that one at a time would, and none twice (L186)")
+    @MainActor
+    func recordMany() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let first = try #require(AnnotationReviewStore.record(kind: .document, volumeId: "v1", documentId: "d1",
+                                                              contentHash: "H1", changeKind: "body", context: context))
+        let marked = [("v1", "d1", "H1", "body"), ("v1", "d2", "H2", "apparatus"), ("v2", "d1", "H3", "vanished"), ("v2", "d2", "", "body")].map {
+            IndexingPipeline.DocumentRevision(volumeId: $0.0, documentId: $0.1, contentHash: $0.2, bodyHash: "", changedAt: "2026-12-28T05:00:00Z",
+                                              changeKind: $0.3, reviewedAt: nil)
+        }
+        AnnotationReviewStore.record(marked, context: context)
+        AnnotationReviewStore.record(marked, context: context)
+        try context.save()
+        let rows = try context.fetch(FetchDescriptor<AnnotationReview>())
+        #expect(rows.count == 3, "the one held already isn't made again, and one with no hash is left out")
+        #expect(Set(rows.map(\.id)) == Set([first.id] + marked[1...2].map {
+            AnnotationReview.derivedId(kind: .document, annotationId: nil, volumeId: $0.volumeId, documentId: $0.documentId,
+                                       contentHash: $0.contentHash, changeKind: $0.changeKind)
+        }))
+    }
+
     // MARK: - The reconcile, through the real pipeline
 
     /// **The case the feature exists for.** Another device reviewed this document at the text this
