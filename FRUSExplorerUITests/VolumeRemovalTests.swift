@@ -1913,6 +1913,7 @@ final class UpdateReviewNewDocumentsTests: XCTestCase {
 final class BrowseFilterWordsTests: XCTestCase {
 
     private var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator(app: { self.app })
 
     private func launch(downloadedOnly: Bool) {
         continueAfterFailure = false
@@ -1923,6 +1924,8 @@ final class BrowseFilterWordsTests: XCTestCase {
         app.launch()
         // A fresh install indexes the fixture at its first launch, and the guide that opens meanwhile takes a tap on Browse.
         DownloadSeamWalk.settleAfterLaunch(in: app)
+        // The app can come back on the tab where the simulator's last test left it.
+        XCTAssertTrue(navigator.select(.browse, resolveTimeout: 20).tapped, "The Browse tab could not be selected")
     }
 
     override func tearDown() async throws {

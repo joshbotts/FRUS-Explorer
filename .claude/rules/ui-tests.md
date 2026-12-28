@@ -70,6 +70,8 @@ is the index, not the entry.
 | `SearchHitAreaTests` (in `SearchTipsSheetTests.swift`) | iPhone 17, iPhone SE (3rd generation) and iPad Pro 13-inch (M5) | 7 tests, 7 passed on each; never skips; the menus' four are the guard; allow 600 s a test |
 | `AuxWindowCloseTests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, made for the run | 15 tests, 14 passed and 1 skipped: `testAWindowClosedWithDoneIsNotBackAtTheNextLaunch`, which is run alone on the iPad erased again; iPad-only; the floating window's case skips in Full Screen Apps; which cases guard depends on the multitasking mode; allow 720 s |
 | `VolumeRemovalTests` | an iPad on iOS 27 and one on iOS 26, full screen | 8 tests, 0 skipped; an iPhone skips the 2 popover-anchor tests |
+| `UpdateReviewNewDocumentsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s |
+| `BrowseFilterWordsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `DownloadCancelAllTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `OnboardingBackCancelsDownloadsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `OnboardingTextSizeFitTests` (in `VolumeRemovalTests.swift`) | iPhone SE (3rd generation) and iPhone 17, `OS=27.0` | 5 tests, 5 passed on each; never skips; allow 600 s a test |

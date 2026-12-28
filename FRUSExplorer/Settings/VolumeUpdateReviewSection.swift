@@ -40,8 +40,8 @@ import SwiftData
 ///         quotation mark
 ///   1.4 — 2026-12-28 (row L186, #2356): a row for each volume that updates added documents to, which opens their list
 ///         (``NewDocumentsView``). Until then nothing named them, and an update that did nothing else read "No changes
-///         waiting". The line for changes to documents that carry none of the reader's research has a **Mark Reviewed**,
-///         without which it stayed for good. It reads again as each update ends, and not only once the last has
+///         waiting". The line for changes to documents that carry none of the reader's research has a **Mark Reviewed**:
+///         it stayed until each was opened and marked. It reads again as each update ends, and not only once the last has
 struct VolumeUpdateReviewSection: View {
 
     @Environment(AppState.self) private var appState
@@ -264,8 +264,8 @@ struct VolumeUpdateReviewSection: View {
         appState.revisionReviewToken += 1
     }
 
-    /// Puts away the changes to documents that carry none of the reader's research, which had no button and so stayed for
-    /// good (L186). It asks nothing first, since nothing of the reader's is at stake.
+    /// Puts away the changes to documents that carry none of the reader's research, which had no button and no list, and so
+    /// stayed until each was opened and marked (L186). It asks nothing first, since nothing of the reader's is at stake.
     ///
     /// - Parameter volumes: Every volume with a changed document, none of which carries the reader's research.
     private func markChangesReviewedButton(_ volumes: [VolumeUpdateReview.VolumeSummary]) -> some View {
