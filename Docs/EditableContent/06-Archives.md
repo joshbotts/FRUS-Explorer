@@ -2896,13 +2896,13 @@ Seed this plan from Source Explorer, Archival Neighbors, or a collection. Each c
 <!-- Two different empty states, and the difference is the diagnosis: `noTargets` means derivation
      ran and found no target; `allOff` means the reader switched every contribution off.
      Neither may be blurred into a generic "nothing here". -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1478–1479 | key: archiveVisit.editor.noTargets -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1483–1484 | key: archiveVisit.editor.noTargets -->
 
 The app finds no targets for these documents. Their volumes may not be indexed on this device, or what’s switched on for them may name no records. Look under Documents to see what each one offers.
 
 <!-- END SOURCE: archiveVisit.editor.noTargets -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1475–1476 | key: archiveVisit.editor.allOff -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1480–1481 | key: archiveVisit.editor.allOff -->
 
 Every document’s contributions are switched off — turn a document’s archival source or unprinted references back on under Documents.
 
@@ -2986,7 +2986,7 @@ About one FRUS document in eight has a footnote that cites unprinted records the
 <!-- Phase 4's device-local companion: beside the corpus claim, never replacing it — the two
      describe different populations. Placeholder note: keep both `\(sparsity.…formatted())`
      interpolations intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1523–1526 | keys: archiveVisit.info.sparsity.measured.v2.one, archiveVisit.info.sparsity.measured.v2.many -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1528–1531 | keys: archiveVisit.info.sparsity.measured.v2.one, archiveVisit.info.sparsity.measured.v2.many -->
 
 **One:** On this device: %1$@ of %2$@ carries such references.
 
@@ -2997,14 +2997,14 @@ About one FRUS document in eight has a footnote that cites unprinted records the
 ### 15.4 Targets — tiers, orphans, substitution
 
 #### Tiers footer
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1900–1901 | key: archiveVisit.tiers.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1905–1906 | key: archiveVisit.tiers.footer -->
 
 Targets without a tier stay in Unprioritized, always listed last. An unlabeled tier reads “Priority 1.”
 
 <!-- END SOURCE: archiveVisit.tiers.footer -->
 
 #### Delete Tier — the alert’s message
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitTierSheet.tierDeleteMessage(targets:) | lines: 1990–1997 | keys: archiveVisit.tiers.delete.message.none, archiveVisit.tiers.delete.message.one, archiveVisit.tiers.delete.message.many -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitTierSheet.tierDeleteMessage(targets:) | lines: 1995–2002 | keys: archiveVisit.tiers.delete.message.none, archiveVisit.tiers.delete.message.one, archiveVisit.tiers.delete.message.many -->
 
 **None:** It has no targets. Nothing is removed from the plan.
 
@@ -3018,7 +3018,7 @@ Targets without a tier stay in Unprioritized, always listed last. An unlabeled t
 <!-- A stored row whose target nothing in the plan leads to on this device. The app can't tell why, so
      the text gives both reasons. “The app keeps your tier, note, or exclusion until you remove it” is
      the promise: they survive reseeding. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1400–1401 | key: archiveVisit.orphan.caption -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1405–1406 | key: archiveVisit.orphan.caption -->
 
 None of this plan’s documents leads to this target on this device. A volume may not be indexed here, or you may have removed or switched off the document it came from. The app keeps your tier, note, or exclusion until you remove it.
 
@@ -3030,7 +3030,7 @@ None of this plan’s documents leads to this target on this device. A volume ma
      subject number joins its file's target. The target shows its own row's tier, note and exclusion,
      or else the first created; this one is listed under Stored targets. %@ is the target's title, and
      the app moves the comma after it inside the closing quotation mark (row L169, your answer 728). -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1409–1410 | key: archiveVisit.superseded.caption %@ -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1414–1415 | key: archiveVisit.superseded.caption %@ -->
 
 This target is now part of “%@”, which shows its own tier, note, or exclusion. The app keeps the ones you gave this target until you remove it.
 
@@ -3039,7 +3039,7 @@ This target is now part of “%@”, which shows its own tier, note, or exclusio
 #### …when it had excluded its own target
 <!-- Under the caption above, when the listed row had excluded the target it was. Its exclusion is
      kept with it and does not apply to the target it is now part of. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1422–1423 | key: archiveVisit.superseded.excluded -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1427–1428 | key: archiveVisit.superseded.excluded -->
 
 You excluded it from the packet when it was a target of its own.
 
@@ -3178,7 +3178,7 @@ This footnote cites the file as “Ibid.,” which refers to the source cited be
 ### 15.5 The Documents tab
 
 #### Footer — the two switches
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1500–1501 | key: archiveVisit.documents.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1505–1506 | key: archiveVisit.documents.footer -->
 
 Each document contributes through two kinds of annotation: its own source note and its footnotes’ citations to unprinted material. References beyond FRUS exist on only about 13% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets.
 
@@ -3292,7 +3292,7 @@ Keep Current Topic
 
 <!-- END SOURCE: archiveVisit.reseed.topic.keep -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1713–1714 | key: archiveVisit.reseed.topic.filled -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1718–1719 | key: archiveVisit.reseed.topic.filled -->
 
 The inquiry topic now reads the project’s research question.
 

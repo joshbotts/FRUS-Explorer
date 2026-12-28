@@ -1258,11 +1258,16 @@ struct ArchiveVisitEditorView: View {
     }
 
     /// The button under the first entries of a target's list. Borderless, since a button in a list's row with no style of its own
-    /// answers a touch anywhere on the row, on an iPhone and an iPad (row L173).
+    /// answers a touch anywhere on the row, on an iPhone and an iPad (row L173). The Mac draws a borderless button in the gray of the
+    /// lines over it, so there it's a link (row L182).
     private func showAllButton(_ label: String, _ kind: SeedingLists.Kind, target: String) -> some View {
         Button { seedingLists.showAll(kind, target: target) } label: { Text(label).multilineTextAlignment(.leading) }
             .font(.caption)
+            #if os(macOS)
+            .buttonStyle(.link)
+            #else
             .buttonStyle(.borderless)
+            #endif
             .accessibilityIdentifier("archiveVisit.seedings.showAll.\(kind.rawValue)")
     }
 
