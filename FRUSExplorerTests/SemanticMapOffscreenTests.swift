@@ -123,6 +123,27 @@ struct SemanticMapOffscreenTests {
         #expect(ratio > 2.5 && ratio < 6.0, "area ratio \(ratio)")
     }
 
+    /// At one size a map drawn close was nearly black (row L189): four times closer, a point is twice as wide.
+    @Test("A point grows with the square root of the zoom, eight times at most, and never past the whole layout",
+          .enabled(if: offscreenHasMetal))
+    @MainActor
+    func pointsGrowWithTheZoom() throws {
+        let renderer = try #require(makeRenderer(points: [point(0, 0)]))
+        renderer.pointSize = 8
+        func area() throws -> Double {
+            let image = renderer.renderOffscreen(pixelSize: CGSize(width: 600, height: 600), supersample: 1)
+            return Double(litPixels(of: try #require(image)).count)
+        }
+        let whole = try area()
+        renderer.zoom(by: 4)
+        let ratio = try area() / whole
+        #expect(ratio > 3 && ratio < 5.5, "area ratio \(ratio)")
+        #expect(SemanticMapRenderer.growth(whole: 30_000, halfExtent: 30_000) == 1)
+        #expect(SemanticMapRenderer.growth(whole: 30_000, halfExtent: 60_000) == 1)
+        #expect(SemanticMapRenderer.growth(whole: 30_000, halfExtent: 100) == 8)
+        #expect(SemanticMapRenderer.growth(whole: nil, halfExtent: 100) == 1)
+    }
+
     @Test("Trap 2: aspect comes from the export texture — a grid square stays square",
           .enabled(if: offscreenHasMetal))
     @MainActor
