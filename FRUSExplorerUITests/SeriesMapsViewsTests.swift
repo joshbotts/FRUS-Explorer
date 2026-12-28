@@ -168,6 +168,10 @@ final class SeriesMapsViewsTests: XCTestCase {
     private static let controlsLine = "seriesMaps.controlsLine"
     /// `SemanticMapSpikeView.surfaceReadoutIdentifier`: in a DEBUG build, an element as large as *Meaning*'s map (row L189).
     private static let mapSurface = "semanticMap.debug.surface"
+    /// `SemanticMapSpikeView.cameraReadoutIdentifier`, a DEBUG build's alone.
+    private static let mapCamera = "semanticMap.debug.camera"
+    /// `SemanticMapZoomButton.identifier` (row L189).
+    private static let zoomButton = "semanticMap.gathering.zoom"
     /// The three maps by their names in the picker, with the kind each header's identifier ends with.
     private static let maps = [("Meaning", "map"), ("Timeline", "chronology"), ("Cross-References", "crossReferences")]
     /// *Meaning*'s title in its header (L93; the owner's words since L95's EditableContent review).
@@ -438,6 +442,7 @@ final class SeriesMapsViewsTests: XCTestCase {
             """)
         keepScreenshot(named: "The map, scoped to October 16 to 28, 1962")
         if isPhone { expectTheScopeLineWhole() }
+        try moveInOnTheRangeAndBack()
 
         // One scope for the three. Timeline brings the range's decade into view, where it opened on the 1860s.
         try choose("Timeline")
@@ -467,6 +472,26 @@ final class SeriesMapsViewsTests: XCTestCase {
         closeDates()
         XCTAssertTrue(waitUntil(timeout: 10) { !line.exists }, "The whole series still has a scope's line: \(texts())")
     }
+
+    /// Most of the range's documents lie close together on the map, so a button over it says how many and moves in on them, four
+    /// times closer at least, and then goes back (row L189). The map never moves by itself for a range. In a DEBUG build the
+    /// camera's readout draws the page at each step of the move, which takes a simulator a minute or more.
+    private func moveInOnTheRangeAndBack() throws {
+        let zoom = app.buttons[Self.zoomButton].firstMatch, camera = app.staticTexts[Self.mapCamera].firstMatch
+        XCTAssertTrue(zoom.waitForExistence(timeout: 10) && matches(zoom.label, "^Zoom In on [0-9,]+ of [0-9,]+$"),
+                      "The map offers no way in on the range. Buttons: \(buttonLabels())")
+        let whole = camera.label, extent = try XCTUnwrap(Self.halfExtent(in: whole), "The map's camera reads \(whole)")
+        zoom.tap()
+        XCTAssertTrue(waitUntil(timeout: 180) { (Self.halfExtent(in: camera.label) ?? extent) <= extent / 4 },
+                      "The map did not move in on the range: \(camera.label), from \(whole)")
+        XCTAssertTrue(waitUntil(timeout: 5) { zoom.label == "Fit the Map" }, "The way back is called \(zoom.label)")
+        keepScreenshot(named: "The map, moved in on most of October 16 to 28, 1962")
+        zoom.tap()
+        XCTAssertTrue(waitUntil(timeout: 180) { camera.label == whole }, "Fit the Map left the map at \(camera.label), not \(whole)")
+    }
+
+    /// The half-extent a camera's readout gives, *camera x, y · half-extent*.
+    private static func halfExtent(in label: String) -> Int? { label.components(separatedBy: " · ").last.flatMap { Int($0) } }
 
     /// At the largest text size each map keeps a third of the page, its header a line, and what stands under it a line too
     /// where the page is short, as on every iPhone. Each line opens what it folds away in a sheet (R14; row L189, #2380).
