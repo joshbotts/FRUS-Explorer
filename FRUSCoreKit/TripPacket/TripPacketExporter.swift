@@ -198,6 +198,8 @@ enum TripPacketEnglish {
 ///          too, where the plan opens on the first six; and so do a lot cited through the Department of State and an agency's own files
 ///   2.19 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records have a group of their own after the
 ///          repositories, a target for each job number, with what to do said once; the email to the National Archives leaves them out
+///   2.20 — 2026-12-28 (row L182, the owner's answer 966, "My tiers first"): an email names the reader's tiers first, and then the
+///          files with the most documents, where it named twelve by the alphabet
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -419,6 +421,19 @@ public struct TripPacketExporter {
         }
     }
 
+    /// `targets` in the order an email names them, since it names ``recordsOfInterestLimit`` at most: the plan's tiers in their order,
+    /// and then the files with the most documents, of two with as many the one that more footnotes cite, and by label after that (row
+    /// L182, the owner's answer 966).
+    ///
+    /// They stood by label alone. Over a visit of each whole volume, the twelve held 16% of the documents wherever the email left files
+    /// out, and hold 68% in this order.
+    private func inOrderOfInterest(_ targets: [TripPacketModel.Target]) -> [TripPacketModel.Target] {
+        targets.map { target in
+            (target: target, rank: (overlay?.tierOrderIndex(for: target.key) ?? Int.max, -target.drawnFrom.count, -target.footnoteCount,
+                                    target.label, target.key))
+        }.sorted { $0.rank < $1.rank }.map(\.target)
+    }
+
     /// Deliverable (b): one target's row — metadata, then its seedings itemized by claim.
     /// A plan's tier rides the heading as a bracket prefix ("[Day one] Lot 67 D 54" — the 1g
     /// grammar), and its note rides the row.
@@ -548,7 +563,7 @@ public struct TripPacketExporter {
                           : ""))
         }
         for facility in orderedFacilities(in: placeable) {
-            let targets = placeable.filter { $0.facility.chapterHeading == facility }
+            let targets = inOrderOfInterest(placeable.filter { $0.facility.chapterHeading == facility })
             out.append("### \(facility)")
             // The row for this HEADING, matched exactly — never folded (see `factTable`).
             let row = factTable.row(forHeading: facility)

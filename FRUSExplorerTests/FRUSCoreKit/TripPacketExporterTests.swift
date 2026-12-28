@@ -2093,6 +2093,34 @@ struct TripPacketExporterTests {
         #expect(!draft.contains("above."), "\(draft)")
     }
 
+    /// An email names twelve files at most, and took them by the alphabet (row L182, the owner's answer 966).
+    @Test("Of two files with as many documents, an email names the one that more footnotes cite first, and files that footnotes alone cite last")
+    func emailOrdersEqualFilesByFootnotes() {
+        func cited(_ lot: String, _ footnotes: Int) -> (key: String, form: TripPacketModel.Target.Form, label: String, repository: String?,
+                                                        lotAsPrinted: String?, seedings: [TripPacketModel.RefSeeding]) {
+            (key: "lot|64D\(lot)", form: .lotFile, label: "Lot 64 D \(lot)", repository: "Department of State", lotAsPrinted: "64 D \(lot)",
+             seedings: (1...footnotes).map {
+                .init(volumeId: "frus1958-60v08", documentId: "d\($0)", noteOrdinal: 1, citation: "FRUS 1958–60 VIII, Document \($0).",
+                      footnoteLabel: "2", rawText: "Department of State, Lot 64 D \(lot); not printed.", inherited: false)
+            })
+        }
+        let model = TripPacketModel.build(
+            groups: [("561", 1), ("562", 1), ("563", 1), ("564", 2)].map { lot, documents in
+                (key: "lot|64D\(lot)", label: "Lot 64 D \(lot)", category: .lotFile, repository: "Department of State",
+                 lotAsPrinted: "64 D \(lot)", resolution: nil, documents: Self.refs(documents, volume: "frus1958-60v0\(lot.suffix(1))"))
+            },
+            documentYears: [1959], unresolvedLotCount: 4, unresolvedDocumentCount: 0, researchQuestion: nil, facts: { _ in nil },
+            references: [cited("560", 9), cited("562", 2), cited("563", 5)], claimants: { _ in nil })
+        let named = Self.recordsOfInterest(in: TripPacketExporter(model: model, projectName: "Berlin").inquiryDrafts)
+        #expect(named.map { String($0.prefix(12)) } == ["Lot 64 D 564", "Lot 64 D 563", "Lot 64 D 562", "Lot 64 D 561", "Lot 64 D 560"], "\(named)")
+    }
+
+    /// The files a draft names under "Records of interest:", each with its counts, and the line for those it leaves out.
+    static func recordsOfInterest(in draft: String) -> [String] {
+        (draft.components(separatedBy: "Records of interest:\n").dropFirst().first?.components(separatedBy: "\n\n").first ?? "")
+            .components(separatedBy: "\n").filter { $0.hasPrefix("  - ") }.map { String($0.dropFirst(4)) }
+    }
+
     /// With **Target list** off, a sentence that points at the list says where in the plan to look, and one that needs the list
     /// says less.
     @Test("With the target list off, no sentence points at it", arguments: [true, false])

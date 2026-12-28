@@ -26,7 +26,8 @@ import Foundation
 ///          is unchanged
 ///   1.3 — 2026-12-23 (row L175, the owner's answer 816): a section for what the Department of State still holds, and a
 ///          summary of its own for a plan with no target at a repository, which read "3 targets across 0 repositories."
-///   1.4 — 2026-12-28 (row L182, the owner's answer 950): a section for the Central Intelligence Agency's records
+///   1.4 — 2026-12-28 (row L182, the owner's answer 950): a section for the Central Intelligence Agency's records; and a plan with no
+///          target at a repository gives the number of its targets alone (answer 966)
 public enum ArchiveVisitCounts {
 
     /// "1 target" / "N targets".
@@ -135,7 +136,9 @@ public enum ArchiveVisitCounts {
         model.repositoryNames.count
     }
 
-    /// The plan editor's summary line: "6 targets across 3 repositories.", or, where none is at a repository, that.
+    /// The plan editor's summary line: "6 targets across 3 repositories.", or "6 targets." where none is at a repository, since the
+    /// headings over them say where they are: a visit to the Central Intelligence Agency's records alone is one (row L182). It had said
+    /// that none of them is placed at a repository.
     ///
     /// - Parameter model: The derived plan, with a target: the editor says something else of a plan with none.
     /// - Returns: The line.
@@ -143,15 +146,8 @@ public enum ArchiveVisitCounts {
         let targets = model.targets.count
         let repositories = repositoryCount(of: model)
         guard repositories > 0 || targets == 0 else {
-            return CountCopy.phrase(
-                targets,
-                one: String(localized: "archiveVisit.editor.summary.noRepository.one",
-                            defaultValue: "The one target isn’t placed at a repository."),
-                many: targets == 2
-                    ? String(localized: "archiveVisit.editor.summary.noRepository.two",
-                             defaultValue: "Neither of the 2 targets is placed at a repository.")
-                    : String(localized: "archiveVisit.editor.summary.noRepository.many",
-                             defaultValue: "None of the %@ targets is placed at a repository."))
+            return String(format: String(localized: "archiveVisit.editor.summary.targetsAlone %@", defaultValue: "%@."),
+                          ArchiveVisitCounts.targets(targets))
         }
         return String(localized: "archiveVisit.editor.summary.v3",
                       defaultValue: "\(ArchiveVisitCounts.targets(targets)) across \(ArchiveVisitCounts.repositories(repositories)).")
