@@ -9513,26 +9513,26 @@ struct KeptReadingTests {
         withExtendedLifetime(container) {}
     }
 
-    /// A body that asks for the value is told of a change as if it had read the entries itself, so it's drawn again.
-    @Test("What asked for the value is told once when an entry changes")
+    /// A body that asks for the value is told of a change as if it had read the entries itself, so it's drawn again. The first
+    /// to ask read them, and the second was given what the first had read.
+    @Test("What asked for the value is told when an entry changes, and not for a letter in the name")
     func theAskerIsTold() throws {
         let container = try ModelContainer.makeTestContainer()
         let (collection, entries) = try Self.collection(of: 3, in: container)
-        let kept = KeptReading<Int>(), told = OSAllocatedUnfairLock(initialState: 0)
-        func ask() {
+        let kept = KeptReading<Int>(), told = OSAllocatedUnfairLock(initialState: Set<String>())
+        for asker in ["the first", "the second"] {
             withObservationTracking {
                 _ = kept.value(of: entries) { entries.map(\.sortOrder).reduce(0, +) }
             } onChange: {
-                told.withLock { $0 += 1 }
+                told.withLock { _ = $0.insert(asker) }
             }
         }
+        #expect(kept.readings == 1)
 
-        ask()
-        ask()
         collection.name = "Cuba"
-        #expect(told.withLock { $0 } == 0, "a letter in the name drew what reads the entries")
+        #expect(told.withLock { $0 }.isEmpty, "a letter in the name drew what reads the entries")
         entries[2].sortOrder = 9
-        #expect(told.withLock { $0 } == 2, "the two that asked were told \(told.withLock { $0 }) times")
+        #expect(told.withLock { $0 } == ["the first", "the second"], "only \(told.withLock { $0 }) was told of a change to an entry")
         #expect(kept.value(of: entries) { entries.map(\.sortOrder).reduce(0, +) } == 10)
         withExtendedLifetime(container) {}
     }

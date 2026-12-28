@@ -634,7 +634,8 @@ struct CollectionPassageListTests {
         let container = try ModelContainer.makeTestContainer(), context = container.mainContext
         let collection = Collection(name: "Berlin")
         context.insert(collection)
-        let highlights = [("d2", "In Vienna", Self.a), ("d1", "We are in Berlin", Self.c), ("d9", "Elsewhere", Self.d),
+        // The collection has d2 ahead of d1, and the reader highlighted in d1 first.
+        let highlights = [("d1", "We are in Berlin", Self.c), ("d2", "In Vienna", Self.a), ("d9", "Elsewhere", Self.d),
                           ("d2", "", Self.b), ("d1", "Noah’s Ark", Self.a)].enumerated().map { place, item in
             DocumentHighlight(volumeId: "frus1961-63v06", documentId: item.0, startOffset: place * 100, endOffset: place * 100 + 9,
                               colorTag: item.2.rawValue, selectedText: item.1, renderingVersion: "one")
@@ -653,7 +654,7 @@ struct CollectionPassageListTests {
         #expect(list.passages.map(\.capture.text) == ["In Vienna", "We are in Berlin", "Noah’s Ark"])
         #expect(list.passages.map(\.documentLabel) == ["83. Memorandum of Conversation", "d1", "d1"])
         #expect(list.passages.map(\.isInCollection) == [false, false, true])
-        #expect(list.passages.map(\.id) == [highlights[0].id, highlights[1].id, highlights[4].id])
+        #expect(list.passages.map(\.id) == [highlights[1].id, highlights[0].id, highlights[4].id])
         withExtendedLifetime(container) {}
     }
 

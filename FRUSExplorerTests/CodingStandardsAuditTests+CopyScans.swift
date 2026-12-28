@@ -3208,6 +3208,8 @@ extension CodingStandardsAuditTests {
 ///         `coverageBaseline` loses `browser.subseries.emptyState`, and its ceiling goes 579 → 578
 ///   1.9 — L174: Settings' changed texts have blocks, so `coverageBaseline`'s ceiling goes 572 → 515, and fourteen counts
 ///         print with commas, so `numberBaseline`'s goes 61 → 47 and `numberScanExemptionsCeiling` 29 → 26
+///   1.10 — L192: *Add Highlighted Passages*' texts have blocks, so `coverageBaseline` loses
+///         `collection.addHighlights.empty.detail`, and its ceiling goes 427 → 426
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3718,7 +3720,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 427
+    static let coverageBaselineCeiling = 426
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3845,7 +3847,6 @@ extension CodingStandardsAuditTests {
         #"collection.addDocs.search.hint"#,
         #"collection.addDocs.search.noResults"#,
         #"collection.addDocs.tags.none"#,
-        #"collection.addHighlights.empty.detail"#,
         #"collection.detail.neighbors.hint"#,
         #"collection.detail.related.empty"#,
         #"collection.detail.related.loading"#,

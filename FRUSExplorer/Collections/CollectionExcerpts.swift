@@ -567,7 +567,9 @@ struct CollectionAddHighlightsSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     chooseAllButton(list)
                 }
-                .padding(.horizontal, 20)
+                // Over the list's own checkboxes, which stand 16 points in.
+                .padding(.leading, 16)
+                .padding(.trailing, 20)
                 .padding(.vertical, 8)
 
                 Divider()
@@ -668,10 +670,14 @@ private struct CollectionPassageLabel: View {
                     .foregroundStyle(Color.secondary)
                     .lineLimit(1)
                 if passage.isInCollection {
-                    Label(String(localized: "collection.addDocs.inCollection", defaultValue: "In collection"),
-                          systemImage: "checkmark.rectangle.stack")
-                        .font(.caption2)
-                        .foregroundStyle(Color.secondary)
+                    // Not a `Label`, whose icon has a column of its own in a Mac's list, well away from the words.
+                    HStack(spacing: 4) {
+                        Image(systemName: "checkmark.rectangle.stack")
+                            .accessibilityHidden(true)
+                        Text(String(localized: "collection.addDocs.inCollection", defaultValue: "In collection"))
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(Color.secondary)
                 }
             }
             .multilineTextAlignment(.leading)
@@ -697,10 +703,11 @@ private struct CollectionPassageDot: View {
     }
 
     var body: some View {
+        let middle = width * Self.middle
         Circle()
             .fill(color.swiftUIColor)
             .frame(width: width, height: width)
-            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + width * Self.middle }
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + middle }
     }
 }
 
