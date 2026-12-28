@@ -124,6 +124,8 @@ import SourceNoteKit
 ///          documents had (`TripPacketModel.Target.formerKeys`), so a stored tier or note follows them
 ///   1.23 — 2026-12-28 (row L182): a target knows how many of its documents their notes put at the Washington National Records
 ///          Center, in Suitland, though the index stores every one of them as the National Archives'
+///   1.24 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too, each under the words its
+///          notes print before it (`SourceNoteParser.boxes(of:parsed:)`). No key and no label moves
 @MainActor
 public enum TripPacketBuilder {
 
@@ -222,6 +224,7 @@ public enum TripPacketBuilder {
         var placedRows: [(keyed: (key: String, label: String, lotAsPrinted: String?),
                           record: CollectionGeneratedBlocks.SourceRecord,
                           place: ArchivalPlace?,
+                          boxes: PrintedBoxes?,
                           document: TripPacketModel.Group.DocumentRef)] = []
         // The substitute lookup's input, one entry per PLACED document. A document with no
         // indexed source note contributes nothing rather than a nil: it was never testable,
@@ -250,7 +253,7 @@ public enum TripPacketBuilder {
             let place = record.repository == Self.nationalArchives
                 ? SourceNoteParser.place(of: record.rawText, parsed: parsed) : nil
             let keyed = Self.targetKey(for: record, category: category, parsed: parsed, place: place)
-            placedRows.append((keyed, record, place, .init(
+            placedRows.append((keyed, record, place, SourceNoteParser.boxes(of: record.rawText, parsed: parsed), .init(
                 volumeId: document.volumeId,
                 documentId: document.documentId,
                 citation: dataSource.citation(volumeId: document.volumeId,
@@ -273,6 +276,7 @@ public enum TripPacketBuilder {
             row.place.map { (key: row.keyed.key, identity: $0.identity, recordGroup: $0.recordGroup) }
         })
         var places: [String: [(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord)]] = [:]
+        var libraryBoxes: [String: [NoteBoxes]] = [:]
 
         // The pointed-at channel's rows (below), in the packet's channel, and the key each carries: with the
         // drawn-from rows', what picks the one key a class printed two ways is listed under.
@@ -290,6 +294,7 @@ public enum TripPacketBuilder {
         for row in placedRows {
             let key = row.place.flatMap { entryKeys[$0.identity] } ?? sharedClassKeys[row.keyed.key] ?? row.keyed.key
             if let place = row.place { places[key, default: []].append((place, row.record)) }
+            if let printed = row.boxes { libraryBoxes[key, default: []].append(NoteBoxes(printed)) }
             if grouped[key] == nil {
                 grouped[key] = (row.record, Self.label(of: key, keyed: row.keyed.key, label: row.keyed.label),
                                 row.keyed.lotAsPrinted, [], [])
@@ -330,24 +335,27 @@ public enum TripPacketBuilder {
             if key.hasPrefix("coll|") {
                 let shared = Self.sharedRecord(of: entry.records)
                 label = CollectionGeneratedBlocks.tripPacketLabel(for: shared)
+                if let printed = libraryBoxes[key] { boxes[key] = Self.boxes(of: printed) }
                 if record.repository == Self.nationalArchives {
                     var lots = Self.citedLots(in: entry.records, indexes: indexes.archival)
                     let rows = places[key] ?? []
+                    let noted = rows.map { (lot: Self.lotFold($0.record.lotFile ?? ""), boxes: NoteBoxes(place: $0.place, record: $0.record)) }
                     if !rows.isEmpty { label = Self.entryLabel(of: rows, shared: shared) }
                     if lots.count == 1, let lot = lots.first, lot.documentCount == entry.records.count {
                         lotAsPrinted = lot.lotAsPrinted
                         resolution = lot.resolution
                         citedLots[key] = .init(recordGroups: lot.recordGroups)
-                        boxes[key] = Self.boxes(of: rows)
+                        boxes[key] = Self.boxes(of: noted.map { $0.boxes })
                     } else {
                         lotAsPrinted = nil
                         resolution = nil
                         // Each lot's boxes stand with it, and the rest with the target.
                         for index in lots.indices {
-                            lots[index].boxes = Self.boxes(of: rows.filter { $0.record.lotFile.map(Self.lotFold) == Self.lotFold(lots[index].lotAsPrinted) }).lines
+                            let lot = Self.lotFold(lots[index].lotAsPrinted)
+                            lots[index].boxes = Self.boxes(of: noted.filter { $0.lot == lot }.map { $0.boxes }).lines
                         }
-                        boxes[key] = .init(lines: Self.boxes(of: rows.filter { ($0.record.lotFile ?? "").isEmpty }).lines,
-                                           documentsWithout: rows.filter { $0.place.box == nil }.count)
+                        boxes[key] = .init(lines: Self.boxes(of: noted.filter { $0.lot.isEmpty }.map { $0.boxes }).lines,
+                                           documentsWithout: noted.filter { $0.boxes.numbers.isEmpty }.count)
                         if !lots.isEmpty { citedLots[key] = .init(parts: lots) }
                     }
                 }
@@ -537,31 +545,44 @@ public enum TripPacketBuilder {
             lotName: name)
     }
 
-    /// The boxes of `rows`, a line for those numbered together (``TripPacketModel/BoxLine``), and how many of the notes print none.
-    ///
-    /// Boxes are numbered within an accession, a lot and an entry of the finding aids, so notes that print one share a line
-    /// however they word the rest: "1973–77, Entry 5403" and "Entry 5403" are one. Others share it where they print the same
-    /// words (`ArchivalPlace.compared(_:)`). The lot is left out of the words, since the target or the lot's own lines give it.
-    static func boxes(of rows: [(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord)]) -> TripPacketModel.GroupBoxes {
-        var together: [String: [(words: String, box: String)]] = [:]
-        for (place, record) in rows {
-            guard let box = place.box else { continue }
-            let lot = (record.lotFile ?? "").isEmpty ? nil : record.lotFile
-            var words = place.wordsBeforeBox(withoutLot: lot)
-            let numbering: String
+    /// The boxes one note prints, what it prints before them, and what they are numbered within: two notes of one target share a
+    /// line where that is the same.
+    struct NoteBoxes {
+        let numbers: [String], words: String, numbering: String
+
+        /// A National Archives note's. Boxes are numbered within an accession, a lot and an entry of the finding aids, so notes that
+        /// print one share a line however they word the rest: "1973–77, Entry 5403" and "Entry 5403" are one. Others share it where
+        /// they print the same words. The lot is left out of the words, since the target or the lot's own lines give it.
+        init(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord) {
+            let lot = (record.lotFile ?? "").isEmpty ? nil : record.lotFile, printed = place.wordsBeforeBox(withoutLot: lot)
+            numbers = place.box.map { [$0] } ?? []
             if case .accession = place.unit {
-                words = ""
-                numbering = "accession"
+                (words, numbering) = ("", "accession")
             } else if let lot {
-                numbering = "lot|\(lotFold(lot))"
+                (words, numbering) = (printed, "lot|\(TripPacketBuilder.lotFold(lot))")
             } else {
-                numbering = place.entryNumber.map { "entry|\($0)" } ?? "words|\(ArchivalPlace.compared(words))"
+                (words, numbering) = (printed, place.entryNumber.map { "entry|\($0)" } ?? Self.numbering(by: printed))
             }
-            together[numbering, default: []].append((words, box))
         }
-        let lines = together.values.map { line in
-            let printed = Dictionary(grouping: line.map { $0.box }) { $0.lowercased() }.values.compactMap(ArchivalPlace.commonest)
-            var words = ArchivalPlace.sharedWords(of: line.map { $0.words })
+
+        /// A library's note's. The words are all that says which boxes are numbered together: *National Security Affairs* has a box
+        /// 38 of its *Trip File* and another of its *Subject File*.
+        init(_ printed: PrintedBoxes) {
+            numbers = printed.numbers
+            words = printed.wordsBefore
+            numbering = Self.numbering(by: printed.wordsBefore)
+        }
+
+        private static func numbering(by words: String) -> String { "words|\(ArchivalPlace.compared(words))" }
+    }
+
+    /// The boxes of `notes`, a line for those numbered together (``TripPacketModel/BoxLine``), and how many of the notes print none.
+    static func boxes(of notes: [NoteBoxes]) -> TripPacketModel.GroupBoxes {
+        let lines = Dictionary(grouping: notes.filter { !$0.numbers.isEmpty }, by: \.numbering).values.map { line in
+            // One box printed two ways, "H–116" and "H116", is listed once.
+            let printed = Dictionary(grouping: line.flatMap(\.numbers), by: ArchivalPlace.compared).values.compactMap(ArchivalPlace.commonest)
+            // The files print some names with a space beside a dash: "NSC Institutional Files (H -Files)".
+            var words = ArchivalPlace.sharedWords(of: line.map { PrintedLotName.closedUp($0.words) })
             // The entry number is what numbers these boxes together, so it's said where the words they share leave it out.
             if ArchivalPlace.entry(in: words) == nil,
                let entry = ArchivalPlace.commonest(line.compactMap { ArchivalPlace.entry(in: $0.words)?.printed }) {
@@ -570,7 +591,7 @@ public enum TripPacketBuilder {
             return TripPacketModel.BoxLine(words: words, boxes: printed.sorted(by: inPrintedOrder))
         }
         return .init(lines: lines.sorted { ($0.words == $1.words) ? inPrintedOrder($0.boxes[0], $1.boxes[0]) : inPrintedOrder($0.words, $1.words) },
-                     documentsWithout: rows.filter { $0.place.box == nil }.count)
+                     documentsWithout: notes.filter(\.numbers.isEmpty).count)
     }
 
     /// Whether `one` stands before `other` in a list, their numbers read as numbers: box 9 before 10, and 1950 before 1953.
@@ -580,7 +601,7 @@ public enum TripPacketBuilder {
     }
 
     /// A lot's number as the bundled lookups compare it.
-    private static func lotFold(_ lot: String) -> String { LotResolutionAcceptance.foldControlNumber(lot) }
+    private nonisolated static func lotFold(_ lot: String) -> String { LotResolutionAcceptance.foldControlNumber(lot) }
 
     // MARK: - A collection's documents (#1692)
 

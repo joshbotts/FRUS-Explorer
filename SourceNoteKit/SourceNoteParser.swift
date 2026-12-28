@@ -3612,7 +3612,7 @@ public struct SourceNoteParser {
     /// in: "Nixon Presidential Material", "… Files", "Presidental", "President", "NixonPresidential", "Nixon ʼs Presidential".
     /// 20 notes print one, and until index version 81 each was filed under a foreign archive, a record group or a lot (the
     /// owner's answer 796).
-    private static func nixonMaterialsRange(in text: String) -> Range<String.Index>? {
+    static func nixonMaterialsRange(in text: String) -> Range<String.Index>? {
         text.range(of: #"Nixon(?:\s*[’ʼ']s)?\s*President?(?:i?al)?\s+(?:Materials?|Files)\b(?:\s+Project)?"#,
                    options: [.regularExpression, .caseInsensitive])
     }

@@ -24,6 +24,7 @@ import SourceNoteKit
 ///   1.1 — 2026-12-28: row L182 (the owner's answer 930) — a target's boxes, which the packet prints in the same words, and what
 ///          is said of a stored target whose documents are now in several; and, of a target that FRUS cites at the Washington
 ///          National Records Center, that it does
+///   1.2 — 2026-12-28: row L182 (the owner's answer 949) — how many lines of boxes a plan opens on, and the button for the rest
 public enum ArchiveVisitCopy {
 
     // MARK: - How much of a plan is on this device
@@ -95,6 +96,14 @@ public enum ArchiveVisitCopy {
         return String(format: String(localized: "archiveVisit.boxes.none %@", defaultValue: "FRUS gives no box for %@."),
                       CountCopy.documents(target.documentsWithoutBox, locale: locale))
     }
+
+    /// How many lines of boxes a plan's target opens on (the owner's answer 949): the packet prints them all. In a visit of a whole
+    /// volume, nine in ten of the libraries' collections that list boxes have no more.
+    public static let boxLineLimit = 6
+
+    /// The button under a target's first lines of boxes, which lists the rest. It gives no number: a line can hold one box or many,
+    /// and one box can stand on two lines.
+    public static var showAllBoxes: String { String(localized: "archiveVisit.boxes.showAll", defaultValue: "Show all boxes") }
 
     // MARK: - Records that FRUS cites in Suitland (row L182)
 

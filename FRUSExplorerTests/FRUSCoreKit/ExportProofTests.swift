@@ -1913,7 +1913,7 @@ struct ExportProofTests {
     private static let tripPacketFiles = ["FRUSCoreKit/TripPacket/"]
 
     @MainActor
-    @Test("The trip packet: a plan's whole packet, one repository's slice, and the National Archives' records by series")
+    @Test("The trip packet: a plan's whole packet, one repository's slice, and records listed with their boxes")
     func tripPacket() async throws {
         let whole = TripPacketExporter(
             model: TripPacketExporterTests.oracleModel(), projectName: "Berlin, 1948",
@@ -1940,8 +1940,8 @@ struct ExportProofTests {
         let bySeries = TripPacketExporter(
             model: visit.model, projectName: "Iran, 1951–1954", overlay: visit.overlay, generatedOn: ExportProof.exportDate,
             seededDocumentCount: documents, resolvedDocumentCount: documents, timeZone: ExportProof.timeZone)
-        document.situation("3. The National Archives by series", [
-            "A plan of \(documents) documents, each with its volume's own source note: seven of *Tehran Embassy Files*, one of which cites a lot; two of *GTI Files*, one of whose notes prints no box; two of the Defense Department's, whose notes print an accession number and no series, and place it at the Washington National Records Center; three of a central file, one of whose notes prints a box; and two whose notes name only a record group. The plan keeps a tier and a note that were set on Tehran Embassy Files' box 29, and a tier that was set on \"Box 70,\" when each box was a target of its own. It was built without the app's catalog files, so no target has a records line.",
+        document.situation("3. Records with their boxes", [
+            "A plan of \(documents) documents, each with its volume's own source note: seven of *Tehran Embassy Files*, one of which cites a lot; two of *GTI Files*, one of whose notes prints no box; two of the Defense Department's, whose notes print an accession number and no series, and place it at the Washington National Records Center; three of a central file, one of whose notes prints a box; two whose notes name only a record group; six of the Carter Library's *National Security Affairs*; and two of the Johnson Library's *National Security File*, one of whose notes prints no box. The plan keeps a tier and a note that were set on Tehran Embassy Files' box 29, and a tier that was set on \"Box 70,\" when each box was a target of its own. It was built without the app's catalog files, so no target has a records line.",
         ])
         document.export("The packet")
         document.blocks(bySeries.export())

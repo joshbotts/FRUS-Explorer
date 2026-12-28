@@ -194,6 +194,8 @@ enum TripPacketEnglish {
 ///   2.17 — 2026-12-28 (row L182): a target that FRUS cites at the Washington National Records Center says so, in the plan's words
 ///          (`ArchiveVisitCopy.recordsCenter(_:)`), and the email asks where those records are now. The sentence for it stood under
 ///          "Confirm before you travel", and no target the app's index gives could reach it
+///   2.18 — 2026-12-28 (row L182, the owner's answer 949): a library's collection has every line of its boxes, in the email's list
+///          too, where the plan opens on the first six
 public struct TripPacketExporter {
 
     /// The packet to render.

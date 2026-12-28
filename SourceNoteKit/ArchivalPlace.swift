@@ -15,6 +15,7 @@ import Foundation
 //
 // Version history:
 //   1.0 — 2026-12-28 (row L182, the owner's answer 930): initial implementation
+//   1.1 — 2026-12-28 (row L182, the owner's answer 949): the boxes a library's note prints (``PrintedBoxes``)
 
 // MARK: - RecordsCenterAccession
 
@@ -52,8 +53,7 @@ public struct RecordsCenterAccession: Equatable, Sendable {
     ///   - recordGroup: The record group the note gives, which a number printed without one belongs to.
     static func first(in text: String, recordGroup: String) -> (accession: RecordsCenterAccession, range: Range<String.Index>)? {
         for mark in center.ranges(in: text) {
-            let before = text[..<mark.lowerBound]
-            guard before.filter({ $0 == "(" }).count <= before.filter({ $0 == ")" }).count, !formerly.matches(String(before)) else { continue }
+            guard !isInParentheses(mark.lowerBound, in: text), !formerly.matches(String(text[..<mark.lowerBound])) else { continue }
             let rest = String(text[mark.upperBound...].prefix(40))
             for form in Form.allCases {
                 guard let parts = form.pattern.groups(in: rest) else { continue }
@@ -396,6 +396,90 @@ extension SourceNoteParser {
     private static let lotBefore = Pattern(#"^(?i:Lots?)(?:\s+(?i:Files?))?(?:\s+Nos?\.?)?\s*\d[\w –—-]*?[:,]\s*"#)
     /// A comma, but not one before "Jr."; or a lot or a box, with the mark before it.
     private static let nameEnd = Pattern(#"^(?:,(?!\s+Jr\b)|[:;.,]?\s+(?:Lots?\b|Box(?:es)?\s))"#)
+}
+
+// MARK: - PrintedBoxes
+
+/// The boxes a library's source note puts its document in, and what it prints before them, as an Archives Visit lists them (row
+/// L182, the owner's answer 949): of "Carter Library, National Security Affairs, Brzezinski Material, Subject File, Box 38, …",
+/// box 38, under "Brzezinski Material, Subject File".
+///
+/// The words are what tell two boxes of one number apart. In *China, 1977–1980*, box 38 is the Trip File's (`frus1977-80v13`
+/// d106), the Oksenberg Subject File's (d201) and the Subject File's (d311).
+public struct PrintedBoxes: Equatable, Sendable {
+    /// The boxes, as the note prints them: `38`, `H–116`, `CL 344`, `94E`. Two for "Boxes H–67 and H–68", and one for a span,
+    /// `570–573`. Empty where the note prints none.
+    public let numbers: [String]
+    /// What the note prints between its collection's name and the first box. Empty where it prints nothing there, or no box.
+    public let wordsBefore: String
+
+    /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
+    public init(numbers: [String], wordsBefore: String) {
+        self.numbers = numbers
+        self.wordsBefore = wordsBefore
+    }
+
+    /// The boxes `text` prints after `start`, outside parentheses, where a note names a copy: the first "Box", with any joined to
+    /// it by "and".
+    static func first(in text: String, after start: String.Index) -> PrintedBoxes {
+        for match in printed.matches(in: text) {
+            guard let whole = match[0], whole.range.lowerBound >= start, !isInParentheses(whole.range.lowerBound, in: text),
+                  let named = match[1] ?? match[2] else { continue }
+            return PrintedBoxes(numbers: match[1] == nil ? [ArchivalPlace.withoutMarks(named.text)] : numbers(in: named.text),
+                                wordsBefore: ArchivalPlace.withoutMarks(String(text[start..<whole.range.lowerBound])))
+        }
+        return PrintedBoxes(numbers: [], wordsBefore: "")
+    }
+
+    /// Each number of "H–67 and Box H–68" or "H–176 and 177". One printed without the letters of the first takes them.
+    private static func numbers(in list: String) -> [String] {
+        var parts: [String] = [], from = list.startIndex
+        for gap in joint.ranges(in: list) + [list.endIndex..<list.endIndex] {
+            parts.append(String(list[from..<gap.lowerBound]))
+            from = gap.upperBound
+        }
+        let letters = parts.first.flatMap { lettersBefore.groups(in: $0)?[0]?.text } ?? ""
+        return parts.map { part in
+            (part.first?.isLetter == true ? part : letters + part)
+                .replacingOccurrences(of: #"\s*([–—-])\s*"#, with: "$1", options: .regularExpression)
+        }
+    }
+
+    /// One box's number: letters before it, in as many as three groups (`TS SCI 17`), after it (`94E`, `17 cl`), and a second number
+    /// where it is a span (`83–87`). `CL 2 04` is how `frus1969-76v22` d63 prints CL 204.
+    private static let number = #"(?:[A-Z]{1,4}(?:\s?[–—-]\s?|\s)?){0,3}\d+(?:\s\d{2,3}(?=\s*(?:[,.;:]|$)))?(?:\s?cl\b|[A-Za-z]{1,2}(?![A-Za-z0-9]))?"#
+        + #"(?:\s?[–—-]\s?(?:[A-Z]{1,3}[–—-])?\d+)?(?![A-Za-z0-9])"#
+    private static let word = #"[Bb]ox(?:es)?(?:\s+|[–—-])"#
+    /// The word and its numbers; or, where a box has a name instead, the name: "Box President’s Evening Reading" (`frus1981-88v24`
+    /// d322).
+    private static let printed = Pattern(#"\b\#(word)(?:(\#(number)(?:\s(?:and|&)\s(?:\#(word))?\#(number))*)|([A-Z][^,.;:]*))"#)
+    private static let joint = Pattern(#"\s(?:and|&)\s(?:\#(word))?"#)
+    private static let lettersBefore = Pattern(#"^\D*"#)
+}
+
+extension SourceNoteParser {
+
+    /// The boxes that a library's note puts its document in, or `nil` for a note that is no library's. The note gives them after
+    /// its collection's name, and none where that name is the box: "Nixon Presidential Materials, Box 1039, Files for the President"
+    /// (`frus1969-76v07` d254).
+    ///
+    /// - Parameters:
+    ///   - sourceNote: The note as the index stores it.
+    ///   - parsed: Its parse, whose library and collection it reads after.
+    public static func boxes(of sourceNote: String, parsed: ParsedSourceNote) -> PrintedBoxes? {
+        guard case .presidentialLibrary(let library, let collection, _) = parsed else { return nil }
+        let text = archiveClaim(of: citationText(of: sourceNote)).text
+        // The parse gives some libraries one name for the several that the notes print.
+        let named = text.range(of: library) ?? nixonMaterialsRange(in: text) ?? earliestLibraryKeyword(in: text)?.range
+        let start = named?.upperBound ?? text.startIndex
+        return PrintedBoxes.first(in: text, after: text.range(of: collection, range: start..<text.endIndex)?.upperBound ?? start)
+    }
+}
+
+/// Whether `index` stands inside parentheses in `text`, where a note names a copy of its document.
+private func isInParentheses(_ index: String.Index, in text: String) -> Bool {
+    let before = text[..<index]
+    return before.filter { $0 == "(" }.count > before.filter { $0 == ")" }.count
 }
 
 // MARK: - Pattern

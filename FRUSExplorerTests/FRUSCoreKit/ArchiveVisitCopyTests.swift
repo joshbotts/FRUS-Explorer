@@ -24,6 +24,7 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-12-23: row L175
 ///   1.1 — 2026-12-28: row L182 (the owner's answer 930) — a target's boxes, and a stored target whose documents are in several
+///   1.2 — 2026-12-28: row L182 (the owner's answer 949) — a library's boxes
 @Suite("Archives Visit sentences (L175)")
 struct ArchiveVisitCopyTests {
 
@@ -60,6 +61,9 @@ struct ArchiveVisitCopyTests {
         ("", ["70"], "Box 70"),
         ("", ["7", "12"], "Boxes 7 and 12"),
         ("", ["10", "11A", "719"], "Boxes 10, 11A, and 719"),
+        // Libraries': frus1977-80v13, frus1969-76v28 and frus1969-76v18.
+        ("Brzezinski Material, Subject File", ["8", "34", "38", "50"], "Brzezinski Material, Subject File: boxes 8, 34, 38, and 50"),
+        ("Kissinger Papers", ["CL 344"], "Kissinger Papers: box CL 344"), ("(H-Files)", ["H–67", "H–68"], "(H-Files): boxes H–67 and H–68"),
     ] as [(String, [String], String)])
     func boxes(_ words: String, _ boxes: [String], _ expected: String) {
         #expect(ArchiveVisitCopy.boxes(.init(words: words, boxes: boxes), locale: Locale(identifier: "en_US")) == expected)
@@ -73,6 +77,7 @@ struct ArchiveVisitCopyTests {
         #expect(ArchiveVisitCopy.showAllDocuments(74) == "Show all 74 documents")
         #expect(ArchiveVisitCopy.showAllCitations(53) == "Show all 53 citations")
         #expect(ArchiveVisitCopy.showAllDocuments(1_063) == "Show all 1,063 documents")
+        #expect(ArchiveVisitCopy.showAllBoxes == "Show all boxes")
     }
 
     /// The mark is an arrow for the eye, and VoiceOver would read its name aloud.

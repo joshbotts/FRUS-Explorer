@@ -103,6 +103,8 @@ import SwiftData
 ///         reader, and an unrestricted series' has the other lines'; and a stored target whose documents are now in several
 ///         targets says which
 ///   1.21 — 2026-12-28 (row L182): a target that FRUS cites at the Washington National Records Center says so
+///   1.22 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too, the first six lines of them
+///         and a button for the rest
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -179,19 +181,23 @@ struct ArchiveVisitEditorView: View {
         static var referencesLabel: String { String(localized: "archiveVisit.document.refs", defaultValue: "Unprinted references") }
     }
 
-    /// A target's list of documents or of citations: the first eight until the reader asks for the rest (row L175, the owner's
-    /// answer 819).
+    /// A target's list of documents or of citations, the first eight until the reader asks for the rest (row L175, the owner's
+    /// answer 819), or its lines of boxes, the first six (row L182, answer 949).
     struct SeedingLists {
-        /// Which of a target's two lists.
-        enum Kind: String { case documents, citations }
+        /// Which of a target's lists.
+        enum Kind: String {
+            case documents, citations, boxes
+
+            /// How many entries it opens on.
+            var limit: Int { self == .boxes ? ArchiveVisitCopy.boxLineLimit : TripPacketExporter.seedingRowLimit }
+        }
 
         private var whole: Set<String> = []
 
         /// The entries a target's list draws, and whether a button offers the rest.
         func shown<Entry>(of all: [Entry], _ kind: Kind, target: String) -> (entries: ArraySlice<Entry>, hasMore: Bool) {
-            let limit = TripPacketExporter.seedingRowLimit
-            guard all.count > limit, !whole.contains(Self.key(kind, target)) else { return (all[...], false) }
-            return (all.prefix(limit), true)
+            guard all.count > kind.limit, !whole.contains(Self.key(kind, target)) else { return (all[...], false) }
+            return (all.prefix(kind.limit), true)
         }
 
         /// Lists every entry from now on.
@@ -1057,7 +1063,7 @@ struct ArchiveVisitEditorView: View {
                 Text(claimCountsLine(target))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                boxLines(target.boxes)
+                boxLines(target.boxes, of: target.key)
                 if target.lots.isEmpty { withoutBoxLine(target) }
                 // It asks something of the reader, as a restricted series' line does.
                 if let line = ArchiveVisitCopy.recordsCenter(target) {
@@ -1088,7 +1094,7 @@ struct ArchiveVisitEditorView: View {
                                     lot.lotAsPrinted, CountCopy.documents(lot.documentCount)))
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
-                        boxLines(lot.boxes)
+                        boxLines(lot.boxes, of: "\(target.key)|\(lot.lotAsPrinted)")
                         if let line = lot.recordsLine {
                             Text(line).font(.caption).foregroundStyle(.secondary)
                         }
@@ -1112,12 +1118,16 @@ struct ArchiveVisitEditorView: View {
         .contextMenu { targetContextMenu(for: target.key, derived: derived, isOrphan: false) }
     }
 
-    /// A series' boxes, or a lot's, a line for those numbered together (row L182, the owner's answer 930).
-    private func boxLines(_ lines: [TripPacketModel.BoxLine]) -> some View {
-        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+    /// The boxes of a series, of one of its lots or of a library's collection, a line for those numbered together (row L182, the
+    /// owner's answers 930 and 949).
+    @ViewBuilder
+    private func boxLines(_ lines: [TripPacketModel.BoxLine], of owner: String) -> some View {
+        let list = seedingLists.shown(of: lines, .boxes, target: owner)
+        ForEach(Array(list.entries.enumerated()), id: \.offset) { _, line in
             Text(ArchiveVisitCopy.boxes(line)).font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        if list.hasMore { showAllButton(ArchiveVisitCopy.showAllBoxes, .boxes, target: owner) }
     }
 
     /// How many of the target's documents have a note that prints no box, under the boxes the others print.
@@ -1211,8 +1221,8 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
-    /// The button under a target's first eight. Borderless, since a button in a list's row with no style of its own answers a touch
-    /// anywhere on the row, on an iPhone and an iPad (row L173).
+    /// The button under the first entries of a target's list. Borderless, since a button in a list's row with no style of its own
+    /// answers a touch anywhere on the row, on an iPhone and an iPad (row L173).
     private func showAllButton(_ label: String, _ kind: SeedingLists.Kind, target: String) -> some View {
         Button { seedingLists.showAll(kind, target: target) } label: { Text(label).multilineTextAlignment(.leading) }
             .font(.caption)

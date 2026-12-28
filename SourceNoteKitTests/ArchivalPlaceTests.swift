@@ -309,3 +309,116 @@ struct ArchivalPlaceTests {
         #expect(ArchivalPlace.sharedWords(of: wordings.reversed()) == shared, "whatever order the notes come in")
     }
 }
+
+// MARK: - PrintedBoxesTests
+
+/// The boxes a library's note prints, and the words before them (`PrintedBoxes`; row L182, the owner's answer 949). Every note is
+/// the corpus's own, as a full index at version 81 stores it, cut at a sentence's end.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L182)
+@Suite("The boxes a library's note prints (row L182)")
+struct PrintedBoxesTests {
+
+    private static func boxes(_ note: String) throws -> PrintedBoxes {
+        try #require(SourceNoteParser.boxes(of: note, parsed: SourceNoteParser().parse(note)), "\(note)")
+    }
+
+    @Test("A box stands apart from the words between it and its collection", arguments: [
+        ("Source: Carter Library, National Security Affairs, Brzezinski Material, Trip File, Box 38, Brzezinski, Asia, 5/18–25/78, China, Volume I [II]. Secret.",
+         "38", "Brzezinski Material, Trip File"),                                              // frus1977-80v13 d106
+        ("Source: Carter Library, National Security Affairs, Staff Material, Far East, Oksenberg Subject File, Box 38, Deng Xiaoping 1/79 Visit: 1/25–29/79. Secret; Eyes Only; Outside the System.",
+         "38", "Staff Material, Far East, Oksenberg Subject File"),                            // d201
+        ("Source: Eisenhower Library, Whitman File, Box 32, Iran 1953–59(9). Secret; Security Information.", "32", ""),                   // frus1951-54Iran d211
+        ("Source: Eisenhower Library, Whitman File, Iran, 1953–58(8), Box 32. Secret.", "32", "Iran, 1953–58(8)"),                         // d295
+        ("Source: Johnson Library, National Security File, Subject File, Nuclear Testing, General, Vol. I, Box 27. Secret.",
+         "27", "Subject File, Nuclear Testing, General, Vol. I"),                              // frus1964-68v11 d7
+        ("Eisenhower Library, Dulles papers, Korea file, box 54", "54", "Korea file"),         // frus1952-54v15p2 d714
+        // What follows the number is no part of it.
+        ("Source: Carter Library, National Security Affairs, Staff Material, North/South, Pastor Files, Country Files, Box 35: Nicaragua: 6/29–30/79. Secret.",
+         "35", "Staff Material, North/South, Pastor Files, Country Files"),                    // frus1977-80v15 d252
+        ("Source: Carter Library, National Security Affairs, Staff Material, Office, Box 1 NSC Meetings. Top Secret; Sensitive.", "1", "Staff Material, Office"), // frus1969-76v33 d198
+        ("Source: Carter Library, National Security Affairs, Staff Material, Office, Presidential Advisory Board, Box 74, Agency: Box 3. Secret; Nodis.",
+         "74", "Staff Material, Office, Presidential Advisory Board"),                         // frus1977-80v13 d37
+    ])
+    func aBoxAndItsWords(note: String, number: String, words: String) throws {
+        #expect(try Self.boxes(note) == PrintedBoxes(numbers: [number], wordsBefore: words))
+    }
+
+    @Test("A number is kept as its note prints it, with no space at a dash", arguments: [
+        ("Source: Library of Congress, Manuscript Division, Kissinger Papers, Box CL 344, Department of State, Memoranda, Memoranda of Conversations, External, June–July 1976. Secret; Nodis.", "CL 344"),
+        ("Source: Library of Congress, Kissinger Papers, Box TS –64, Memoranda to the President, 1969 February–April. Top Secret.", "TS–64"),
+        ("Source: Library of Congress, Manuscripts Division, Kissinger Papers, Box TS SCI 17, Memoranda to the President, Jan–April 1970. Secret.", "TS SCI 17"),
+        ("Source: Library of Congress, Manuscript Division, Kissinger Papers, Box CL 2 04, Panama Chronological File, Sept 1973–June 1973. Secret; Nodis; Stadis.", "CL 2 04"),
+        ("Source: Library of Congress, Harriman Papers, Box 17 cl, Rusk, Dean, 1964. Personal & Confidential.", "17 cl"),
+        ("Source: National Archives, Nixon Presidential Materials, NSC Files, NSC Institutional Files (H -Files), Box H –117, WSAG Meeting Minutes, Originals, 1973. Top Secret; Sensitive.", "H–117"),
+        ("Source: Ford Library, National Security Adviser, Kissinger - Scowcroft West Wing Office Files, Box A4, Cyprus 3. Secret.", "A4"),
+        ("Source: George H.W. Bush Library, Bush Presidential Records, Brent Scowcroft Collection, Scowcroft Close-Hold Files, Box WI–13, NSC Original Files—IF— Brent Scowcroft Folder #3 [8920647–8921233]. Secret.", "WI–13"),
+        // A span is one entry of a list, since the note says no more of which box it is.
+        ("Source: National Archives, Nixon Presidential Materials, NSC Files, Indo-Pak Crisis, Withdrawn Files, Boxes 570–573. No classification marking.", "570–573"),
+        ("Source: Johnson Library, White House Central Files, Confidential File, FO 4–1, Balance of Payments (1963–1965), Box 32–39. Confidential.", "32–39"),
+        // One box in the series has a name in place of a number.
+        ("Source: Reagan Library, George Shultz Papers, Box President’s Evening Reading, July–December 1984. Secret; Sensitive.", "President’s Evening Reading"),
+    ])
+    func aNumberAsPrinted(note: String, number: String) throws {
+        #expect(try Self.boxes(note).numbers == [number])
+    }
+
+    @Test("Boxes joined by “and” are each a box, and one printed without its letters has the first one's", arguments: [
+        ("Source: Ford Library, NSC Institutional Files (H-Files), Boxes H–67 and H–68, NSDM 339. Top Secret; Umbra; Sensitive.", ["H–67", "H–68"]),
+        ("Source: Ford Library, NSC Institutional Files (H-Files), Box H–67 and Box–68, NSDM 339. Top Secret; Umbra; Sensitive.", ["H–67", "H–68"]),
+        ("Source: National Archives, Nixon Presidential Materials, NSC Files, NSC Institutional Files (H-Files), Boxes H–176 and 177, NSSM Files, NSSM 106. Secret; Sensitive.", ["H–176", "H–177"]),
+        ("Source: Johnson Library, National Security File, Name File, Rostow Memos, Boxes 7 and 8. Secret.", ["7", "8"]),
+    ])
+    func twoBoxes(note: String, numbers: [String]) throws {
+        #expect(try Self.boxes(note).numbers == numbers)
+    }
+
+    /// The supplements of 1961 to 1963 print an abstract first, and their citation after its page count.
+    @Test("An abstract's box is the one its closing citation prints", arguments: [
+        ("Third report on balance of payments and Treasury actions. Confidential. 4 pp. Kennedy Library, President’s Office Files, Treasury, Balance of Payments, 10/61–12/61, Box 94E.",
+         "94E", "Treasury, Balance of Payments, 10/61–12/61"),                                 // frus1961-63v07-09mSupp d312
+        ("Comments on most recent draft of Clay Report. Secret. 1 p. Draft report not attached. Kennedy Library, National Security Files, Subjects Series, Foreign Aid, Clay Committee, Drafts of Report, Box 297.",
+         "297", "Subjects Series, Foreign Aid, Clay Committee, Drafts of Report"),             // d428
+    ])
+    func anAbstract(note: String, number: String, words: String) throws {
+        #expect(try Self.boxes(note) == PrintedBoxes(numbers: [number], wordsBefore: words))
+    }
+
+    @Test("A copy's box is not the document's")
+    func aCopysBox() throws {
+        // frus1969-76v20 d18 and frus1969-76v01 d119
+        #expect(try Self.boxes("Source: Library of Congress, Manuscript Division, Kissinger Papers, Box CL 105, Geopolitical File, Asian Trips, July–Aug. 1969. Another copy is in the National Archives, Nixon Presidential Materials, NSC Files, Box 1048, Staff Files, Tony Lake Chron File, [June 1969–May 1970], [4 of 6]. Secret; Sensitive.")
+                == PrintedBoxes(numbers: ["CL 105"], wordsBefore: "Kissinger Papers"))
+        #expect(try Self.boxes("Source: National Archives, Nixon Presidential Materials, White House Special Files, President’s Office Files, B Series Documents, Box 7 (“B” Box 59, Folder 14). Confidential.")
+                == PrintedBoxes(numbers: ["7"], wordsBefore: "President’s Office Files, B Series Documents"))
+        // The same note with its own box left out: the copy's, in parentheses, doesn't take its place.
+        #expect(try Self.boxes("Source: National Archives, Nixon Presidential Materials, White House Special Files, President’s Office Files, B Series Documents (“B” Box 59, Folder 14). Confidential.").numbers.isEmpty)
+    }
+
+    /// `frus1969-76v06` prints the Nixon Presidential Materials' name three ways.
+    @Test("A library is found under the names the volumes misprint it by")
+    func aMisprintedLibrary() throws {
+        #expect(try Self.boxes("Source: National Archives, Nixon Presidential Files, NSC Files, NSC Institutional Files (H-Files), Box H–071, WSAG Meeting, Laos, January 26, 1970. Secret; Sensitive.")
+                == PrintedBoxes(numbers: ["H–071"], wordsBefore: "NSC Institutional Files (H-Files)"))
+        #expect(try Self.boxes("Source: National Archives, Nixon Presidential Material, NSC Files, Box 588, Cambodian Operations, Clandestine Psychological Campaign on Cambodia. Secret; Sensitive.")
+                == PrintedBoxes(numbers: ["588"], wordsBefore: ""))
+    }
+
+    @Test("A note that prints no box has none, and so has one whose collection is the box", arguments: [
+        "Source: Kennedy Library, National Security Files, Bundy Memoranda to the President, 1/61–2/61. No classification marking.",  // frus1961-63v25 d7
+        "Source: National Archives, Nixon Presidential Materials, Box 1039, Files for the President, Vietnam Negotiations, HAK II 1971. Top Secret; Sensitive; Exclusively Eyes Only.", // frus1969-76v07 d254
+    ])
+    func noBox(note: String) throws {
+        #expect(try Self.boxes(note) == PrintedBoxes(numbers: [], wordsBefore: ""))
+    }
+
+    @Test("Only a library's note is read", arguments: [
+        "Source: National Archives, RG 84, Tehran Embassy Files, 1950–1952, classified general records, Box 10. Secret; Security Information.",
+        "Source: Central Intelligence Agency, DDI Files, Job 79T00937A, Box 1, Folder 1, Staff Memoranda—1951. Secret.",
+        "Source: Department of State, Office of the Secretariat Staff, Cyrus R. Vance, Secretary of State—1977–1980, Lot 84D241, Box 10, unlabeled folder. Secret; Nodis.",
+    ])
+    func otherNotes(note: String) {
+        #expect(SourceNoteParser.boxes(of: note, parsed: SourceNoteParser().parse(note)) == nil)
+    }
+}

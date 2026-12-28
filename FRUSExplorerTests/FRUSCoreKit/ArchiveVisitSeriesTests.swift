@@ -27,21 +27,28 @@ import Testing
 
 // MARK: - Fixtures
 
-/// A document's National Archives source note as a full index at version 81 stores it, with `series` its `series_name`: the series
-/// and the box in one name, as every version of the app before row L182 keyed its target. A long note's text stops at a
-/// sentence's end.
+/// A document's source note as a full index at version 81 stores it, with `series` its `series_name`: a National Archives series and
+/// its box in one name, as every version of the app before row L182 keyed its target, or a library's collection. A long note's
+/// text stops at a sentence's end.
 private struct Note {
-    let volume: String, document: String, recordGroup: String, lot: String?, series: String?, era: String, text: String
+    let volume: String, document: String, repository: String, recordGroup: String?, lot: String?, series: String?, era: String, text: String
 
     init(_ volume: String, _ document: String, rg: String, lot: String? = nil, series: String?, era: String = "structured", _ text: String) {
-        (self.volume, self.document, recordGroup, self.lot, self.series, self.era, self.text) = (volume, document, rg, lot, series, era, text)
+        (self.volume, self.document, repository, recordGroup) = (volume, document, "National Archives", rg)
+        (self.lot, self.series, self.era, self.text) = (lot, series, era, text)
+    }
+
+    /// A library's.
+    init(_ volume: String, _ document: String, library: String, collection: String, _ text: String) {
+        (self.volume, self.document, repository, recordGroup) = (volume, document, library, nil)
+        (lot, series, era, self.text) = (nil, collection, "structured", text)
     }
 
     var key: String { "\(volume)/\(document)" }
     /// The key the document's target had in 1.1.1.
-    var formerKey: String { "coll|National Archives|\(series ?? "")" }
+    var formerKey: String { "coll|\(repository)|\(series ?? "")" }
     var record: CollectionGeneratedBlocks.SourceRecord {
-        .init(volumeId: volume, documentId: document, repository: "National Archives", recordGroup: recordGroup, lotFile: lot,
+        .init(volumeId: volume, documentId: document, repository: repository, recordGroup: recordGroup, lotFile: lot,
               seriesName: series, rawText: text, citationEra: era)
     }
 }
@@ -98,6 +105,38 @@ private let intelligence = [
     Note("frus1964-68v10", "d88", rg: "263", series: nil, "Source: National Archives and Records Administration, RG 263. Top Secret. A cover sheet and prefatory note are not printed."),
 ]
 
+/// *National Security Affairs*, at the Carter Library, in `frus1977-80v13` (*China*): box 38 is three boxes, each of another file.
+private let carter = [
+    ("d9", "Brzezinski Material, Country File, Box 8, China (People’s Republic of): 1–2/77. Secret; Eyes Only."),
+    ("d12", "Brzezinski Material, Country File, Box 11, China (Republic of China): 1/77–5/78. Secret; Sensitive."),
+    ("d106", "Brzezinski Material, Trip File, Box 38, Brzezinski, Asia, 5/18–25/78, China, Volume I [II]. Secret."),
+    ("d201", "Staff Material, Far East, Oksenberg Subject File, Box 38, Deng Xiaoping 1/79 Visit: 1/25–29/79. Secret; Eyes Only; Outside the System."),
+    ("d311", "Brzezinski Material, Subject File, Box 38, Memcons: President: 6/80. Confidential. The meeting took place in the Oval Office."),
+    ("d313", "Brzezinski Material, Subject File, Box 38, Memcons: President: 7/80. Secret."),
+].map { Note("frus1977-80v13", $0.0, library: "Carter Library", collection: "National Security Affairs", "Source: Carter Library, National Security Affairs, " + $0.1) }
+
+/// *National Security File*, at the Johnson Library, in `frus1964-68v11` (*Arms Control and Disarmament*), whose notes print a
+/// folder's title before its box: eight lines. The last note prints no box.
+private let johnson = [
+    ("d5", "Subject File, Disarmament, Vol. 1, Box 10. Secret."),
+    ("d7", "Subject File, Nuclear Testing, General, Vol. I, Box 27. Secret."),
+    ("d11", "Head of State Correspondence File, Pen Pal Correspondence, Khrushchev (2), Box 8. No classification marking."),
+    ("d19", "Subject File, Disarmament, ACDA Publications, Vol. II, Box 12. Secret."),
+    ("d23", "Intelligence File, Arms Control Messages Exchanged Between President Johnson and Chairman, USSR, Vol. 1, Box 11. No classification marking."),
+    ("d24", "Intelligence File, Arms Control Messages Exchanged Between President Johnson and Chairman, USSR, Vol. I, Box 11. No classification marking."),
+    ("d27", "Subject File, Nuclear Testing—General, Vol. 1, Box 27. Secret."),
+    ("d28", "Subject File, Disarmament, ACDA Publications, Vol. III, Box 12. Secret."),
+    ("d176", "Agency File, Department of Defense, Vol. IV, June 1966. Secret."),
+].map { Note("frus1964-68v11", $0.0, library: "Johnson Library", collection: "National Security File", "Source: Johnson Library, National Security File, " + $0.1) }
+
+/// *NSC Institutional Files*, at the Ford Library, in `frus1969-76v18` (*China, 1973–1976*): two boxes in one note, printed three ways.
+private let institutional = [
+    ("d142", "Box H–67, NSDM 339. Top Secret."),
+    ("d156", "Box H–67 and Box–68, NSDM 339. Top Secret; Umbra; Sensitive."),
+    ("d158", "Boxes H–67 and H–68, NSDM 339. Top Secret; Umbra; Sensitive."),
+    ("d90", "Box H–32, NSSM 212, U.S. Security Assistance to the Republic of China. Top Secret; Sensitive."),
+].map { Note("frus1969-76v18", $0.0, library: "Ford Library", collection: "NSC Institutional Files", "Source: Ford Library, NSC Institutional Files (H-Files), " + $0.1) }
+
 @MainActor
 private struct Stub: TripPacketReferenceDataSource {
     var sources: [CollectionGeneratedBlocks.SourceRecord]
@@ -131,6 +170,7 @@ private func model(_ notes: [Note]) async -> TripPacketModel {
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L182)
+///   1.1 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too
 @Suite("An Archives Visit by series")
 @MainActor
 struct ArchiveVisitSeriesTests {
@@ -276,17 +316,65 @@ struct ArchiveVisitSeriesTests {
         #expect(visit.targets.first?.boxes == [.init(words: "Records of the Office of the Counselor", boxes: ["8"])])
     }
 
-    @Test("A library's target is as it was: its key, its label, and no list of boxes")
-    func aLibraryIsUnchanged() async {
-        let record = CollectionGeneratedBlocks.SourceRecord(
-            volumeId: "frus1951-54Iran", documentId: "d171", repository: "Eisenhower Library", recordGroup: nil, lotFile: nil, seriesName: "Whitman File",
-            rawText: "Source: Eisenhower Library, Whitman File, NSC Series, Box 4, 135th Meeting of the National Security Council. Top Secret; Security Information; Eyes Only. Drafted by Gleason on March 5.",
-            citationEra: "structured")
-        let visit = await TripPacketBuilder.build(documents: [("frus1951-54Iran", "d171")], researchQuestion: nil,
-                                                  dataSource: Stub(sources: [record]), indexes: TripPacketIndexes())
-        #expect(visit.targets.map(\.key) == ["coll|Eisenhower Library|Whitman File"])
-        #expect(visit.targets.map(\.label) == ["Whitman File, Eisenhower Library"])
-        #expect(visit.targets.first?.listsBoxes == false && visit.targets.first?.formerKeys == [])
+    // MARK: A library's boxes (the owner's answer 949)
+
+    @Test("A library's collection lists its boxes under what its notes print before them, and keeps its key and its name")
+    func aLibraryListsItsBoxes() async throws {
+        let visit = await model(carter)
+        try #require(visit.targets.map(\.key) == ["coll|Carter Library|National Security Affairs"], "\(visit.targets.map(\.key))")
+        let target = visit.targets[0]
+        #expect(target.label == "National Security Affairs, Carter Library")
+        #expect(target.boxes == [
+            .init(words: "Brzezinski Material, Country File", boxes: ["8", "11"]),
+            .init(words: "Brzezinski Material, Subject File", boxes: ["38"]),
+            .init(words: "Brzezinski Material, Trip File", boxes: ["38"]),
+            .init(words: "Staff Material, Far East, Oksenberg Subject File", boxes: ["38"]),
+        ], "\(target.boxes)")
+        #expect(target.documentsWithoutBox == 0 && target.formerKeys == [] && target.documentsAtRecordsCenter == 0)
+        // Each document's own is its designation, as before, so it isn't said twice.
+        #expect(target.drawnFrom.map(\.box) == [nil, nil, nil, nil, nil, nil])
+        #expect(target.drawnFrom.first?.fileDesignation == "Box 8")
+    }
+
+    @Test("One box printed two ways is listed once, and so are words that differ by a space at a dash")
+    func oneBoxPrintedTwoWays() async {
+        #expect(await model(institutional).targets.first?.boxes == [.init(words: "(H-Files)", boxes: ["H–32", "H–67", "H–68"])])
+        let nixon = await model([
+            Note("frus1969-76v10", "d2", library: "Nixon Presidential Materials", collection: "NSC Files", "Source: National Archives, Nixon Presidential Materials, NSC Files, NSC Institutional Files (H -Files), Box H –117, WSAG Meeting Minutes, Originals, 1973. Top Secret; Sensitive."),
+            Note("frus1969-76v06", "d174", library: "Nixon Presidential Materials", collection: "NSC Files", "Source: National Archives, Nixon Presidential Files, NSC Files, NSC Institutional Files (H-Files), Box H–071, WSAG Meeting, Laos, January 26, 1970. Secret; Sensitive."),
+        ])
+        #expect(nixon.targets.first?.boxes == [.init(words: "NSC Institutional Files (H-Files)", boxes: ["H–071", "H–117"])],
+                "\(nixon.targets.first?.boxes ?? [])")
+    }
+
+    @Test("A library's collection some of whose notes print no box says how many, and one whose notes print none says nothing")
+    func aLibrarysDocumentsWithNoBox() async throws {
+        #expect(await model(johnson).targets.first?.documentsWithoutBox == 1)
+        let rows = try await Self.rows(johnson)
+        #expect(rows.contains("FRUS gives no box for 1 document."), "\(rows)")
+        let none = try await Self.rows([johnson[8]])
+        #expect(!none.contains { $0.localizedCaseInsensitiveContains("box") }, "\(none)")
+        // A collection the note calls by its box has it in its name.
+        let named = try await Self.rows([Note("frus1969-76v07", "d254", library: "Nixon Presidential Materials", collection: "Box 1039",
+                                              "Source: National Archives, Nixon Presidential Materials, Box 1039, Files for the President, Vietnam Negotiations, HAK II 1971. Top Secret; Sensitive; Exclusively Eyes Only.")])
+        #expect(Array(named.prefix(4)) == ["### Box 1039, Nixon Presidential Materials", "", "1 document published from this file", ""], "\(named)")
+    }
+
+    @Test("The packet prints every line of a library's boxes, in the email too, where the plan opens on the first six")
+    func aLibrarysPacket() async throws {
+        let lines = [
+            "Head of State Correspondence File, Pen Pal Correspondence, Khrushchev (2): box 8",
+            "Intelligence File, Arms Control Messages Exchanged Between President Johnson and Chairman, USSR, Vol. 1: box 11",
+            "Intelligence File, Arms Control Messages Exchanged Between President Johnson and Chairman, USSR, Vol. I: box 11",
+            "Subject File, Disarmament, ACDA Publications, Vol. II: box 12", "Subject File, Disarmament, ACDA Publications, Vol. III: box 12",
+            "Subject File, Disarmament, Vol. 1: box 10", "Subject File, Nuclear Testing, General, Vol. I: box 27", "Subject File, Nuclear Testing—General, Vol. 1: box 27",
+        ]
+        #expect(lines.count > ArchiveVisitCopy.boxLineLimit)
+        let rows = try await Self.rows(johnson)
+        #expect(Array(rows.dropFirst(3).prefix(10)) == lines + ["FRUS gives no box for 1 document.", ""], "\(rows.prefix(14))")
+        #expect(rows.contains("  - FRUS, frus1964-68v11, Document 5 — Box 10."), "\(rows)")
+        let email = TripPacketExporter(model: await model(johnson), projectName: "P").inquiryDrafts
+        #expect(email.contains("  - National Security File, Johnson Library (9 documents published from this file)\n" + lines.map { "    " + $0 }.joined(separator: "\n")), "\(email)")
     }
 
     // MARK: The packet
@@ -411,10 +499,10 @@ struct ArchiveVisitSeriesTests {
     }
 
     /// The visit whose packet `ExportProofTests` prints: a series with its boxes and a lot's, two accessions, a central file some of
-    /// whose notes print a box, a series some of whose notes print none, and two notes that name only a record group; with a tier and
-    /// a note saved in 1.1.1 on box 29 and on "Box 70".
+    /// whose notes print a box, a series some of whose notes print none, two notes that name only a record group, and two libraries'
+    /// collections, one of them with a note that prints no box; with a tier and a note saved in 1.1.1 on box 29 and on "Box 70".
     static func visitForTheProof() async -> ArchiveVisitDerivation.Derived {
-        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence,
+        await derive(Tehran.all + gti + boxSeventy + centralFiles + intelligence + carter + [johnson[0], johnson[8]],
                      [stored(Tehran.d42.formerKey, tier: dayOne, note: "Ask for this box first"), stored("coll|National Archives|Box 70", tier: dayTwo)])
     }
 
