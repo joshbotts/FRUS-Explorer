@@ -442,6 +442,9 @@ private struct PersonIndexRow: View {
 ///          without the register's loose "on" and then the register's own note, both at the dates' size
 ///          and gray; 64 posts were listed as though the person had held them. And the section's line says
 ///          that some of the register's titles and countries' names are later ones (the owner's answer 777)
+///   1.9 — 2026-12-28 (row L183, #2349; D-L183-2, the owner's answer 932): the Office's own role shows only where no
+///          volume says the same for the person. It was compared with the one line shown, so Kennedy's page would have read
+///          "Democratic Senator from Massachusetts" under "President of the United States"
 struct PersonIndexDetailSheet: View {
 
     let indexEntry: PersonIndexEntry
@@ -481,6 +484,9 @@ struct PersonIndexDetailSheet: View {
     @State private var candidates: [PersonMergeCandidate] = []
     /// The per-volume records folded into this rollup (Phase 4 drill-in).
     @State private var members: [PersonRollupMember] = []
+    /// What the Office's people data says of the person, where no volume says it (``registerRole(_:besides:)``). It's worked
+    /// out once the records above are read, so that it never shows and then goes.
+    @State private var registerRole: String?
     /// True while a correction (merge or separate) is being applied + the rollup re-consolidated.
     @State private var isMerging = false
 
@@ -538,6 +544,8 @@ struct PersonIndexDetailSheet: View {
                 }
             }
             await loadCorrectionContext()
+            registerRole = Self.registerRole(
+                authorityEntry?.r, besides: [indexEntry.entry.description] + members.map(\.entry.description))
             await loadSubjectAffinities()
             // Context-menu shortcut: jump straight into the merge picker once the rollup
             // id is known (immediate for People-browser rows; resolved above for
@@ -546,6 +554,20 @@ struct PersonIndexDetailSheet: View {
                 showMergePicker = true
             }
         }
+    }
+
+    /// The role that the Office's people data gives a person, to show under the volumes' own line: `nil` where a volume says
+    /// the same for them, in whichever of its words (`PersonLine.isSaid(_:in:)`).
+    ///
+    /// Over the whole series 12,752 people have such a role, and it shows for 1,086. Compared with the one line shown, as it
+    /// was until #2349, it showed for 5,786.
+    ///
+    /// - Parameters:
+    ///   - role: The role, if the data has one.
+    ///   - descriptions: What the volumes' lists say of the person, the line shown among them.
+    nonisolated static func registerRole(_ role: String?, besides descriptions: [String?]) -> String? {
+        guard let role, !role.isEmpty, !PersonLine.isSaid(role, in: descriptions.compactMap(\.self)) else { return nil }
+        return role
     }
 
     // MARK: - Platform bodies
@@ -692,15 +714,10 @@ struct PersonIndexDetailSheet: View {
                         // years (#1370) and role text (#736). Life years come from the authority,
                         // gaps filled from POCOM, and are the sheet's only lifespan — the Career
                         // footer no longer prints a second, and the Active row below is the
-                        // volumes' years, not these. The role is shown only when it says something
-                        // the volume's own description does not already say — upstream frequently
-                        // repeats the editors' wording, and printing it twice looks like a bug.
+                        // volumes' years, not these. The role is shown only where no volume says it:
+                        // upstream took most of its wording from the editors' lists, and one volume's
+                        // words under another's look like a second opinion.
                         let lifespan = PersonLifespan.text(authority: authorityEntry, career: career)
-                        let registerRole = authorityEntry?.r.flatMap { role in
-                            !role.isEmpty
-                                && role.caseInsensitiveCompare(indexEntry.entry.description ?? "") != .orderedSame
-                                ? role : nil
-                        }
                         if lifespan != nil || registerRole != nil {
                             VStack(alignment: .leading, spacing: 3) {
                                 if let lifespan {

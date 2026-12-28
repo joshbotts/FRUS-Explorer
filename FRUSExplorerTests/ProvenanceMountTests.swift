@@ -225,6 +225,32 @@ struct ProvenanceMountTests {
                 "the register's role must not read as the volumes'")
     }
 
+    /// The register's line under the volumes' own was compared with the one line shown. Until #2349 that hid Kennedy's
+    /// *Democratic Senator from Massachusetts* by luck, since the volumes' line was the same. His is *President of the United
+    /// States* now, and the other would have come back under it as though the two disagreed.
+    @Test("The Office's role shows only where no volume says the same for the person, once their records are read (#2349)")
+    func registerRoleIsWhatNoVolumeSays() throws {
+        let kennedy = ["President of the United States, January 20, 1961–November 22, 1963", nil,
+                       "Democratic Senator from Massachusetts"]
+        #expect(PersonIndexDetailSheet.registerRole("Democratic Senator from Massachusetts", besides: kennedy) == nil)
+        #expect(PersonIndexDetailSheet.registerRole(
+            "Assistant Secretary of the Navy of the United States.",
+            besides: ["President of the United States", "Assistant Secretary of the Navy of the United States"]) == nil,
+                "a period is all that parts them")
+        let visits = "President, France. Visited U.S. once, 1969"
+        #expect(PersonIndexDetailSheet.registerRole(visits, besides: ["President of France"]) == visits)
+        #expect(PersonIndexDetailSheet.registerRole(nil, besides: kennedy) == nil)
+        #expect(PersonIndexDetailSheet.registerRole("", besides: [nil]) == nil)
+
+        // The person's records say what the volumes do, and they're read a moment after the sheet opens.
+        let file = try code("FRUSExplorer/Browser/PersonIndexView.swift")
+        let read = try #require(file.range(of: "await loadCorrectionContext()\n"))
+        let next = file[read.upperBound...].prefix(220)
+        #expect(next.contains("registerRole = Self.registerRole("), "the role is worked out before the records are read: \(next)")
+        #expect(next.contains("members.map(\\.entry.description)"), "the role isn't held to every record: \(next)")
+        #expect(file.components(separatedBy: "registerRole = ").count - 1 == 1, "the role is set in a second place")
+    }
+
     /// The career footer is the second grain the chip had to compose in — a `Section` footer
     /// beside existing prose, against the inline `VStack` above.
     ///

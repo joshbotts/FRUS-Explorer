@@ -44,7 +44,8 @@ public struct PersonClusterInput: Sendable {
     public let authorityId: Int?
     /// Number of documents mentioning this `(volume, ref)` record. Not a clustering signal —
     /// used by the rollup consolidation (v8) to pick a cluster's canonical authority id by
-    /// majority-of-mentions instead of input order.
+    /// majority-of-mentions instead of input order, and by ``PersonLine`` (v16) as the weight of
+    /// the record's vote.
     public let mentionCount: Int
     /// Whether the bundled authority index lists this record as belonging to no reconciled person
     /// (`PersonAuthorityIndex.standsApart(volumeId:ref:)`, rollup v13): an entry the generator's
@@ -113,6 +114,213 @@ public struct PersonClusterInput: Sendable {
         let list = [listStartYear, listEndYear].compactMap { $0 }
         return list.isEmpty ? [mentionStartYear, mentionEndYear].compactMap { $0 } : list
     }
+}
+
+// MARK: - PersonLine
+
+/// The one line that says who a person is, chosen among the descriptions that the volumes' lists of persons give them (#2349;
+/// D-L183-1, the owner's answer 932). People, a person's page, Search's Person filter and a collection's Persons Index show it.
+///
+/// A list describes people by the post they held at the time, so one person can have dozens of descriptions: John F. Kennedy is
+/// in the lists of 58 volumes, with 27. Until rollup v16 the first by the alphabet was shown, and his was *Democratic Senator
+/// from Massachusetts*.
+///
+/// **Every volume votes for the office it gives,** and the vote of one that names the person in more documents is bigger, by
+/// the square root of their number: 100 documents count ten times what one does. So a volume that names someone in passing
+/// counts for little, and yet one volume can't easily outvote the rest. The office with the most votes wins, and the line is
+/// that office as most volumes word it. Two descriptions give one office when ``compared(_:)`` makes them one text.
+///
+/// Of the hundred people FRUS names most, 97 get an office a historian would know them by. The alphabet gave 56. William Bundy
+/// gets a wrong one, since the volumes word his in several ways and its votes are split, which the owner knew.
+enum PersonLine {
+
+    /// The entry whose description is the line, among one person's. Its role goes with it, so the two never come from two
+    /// offices.
+    ///
+    /// A description that only points elsewhere, *see Ngo Dinh Diem*, is left out while there's another.
+    ///
+    /// - Parameter members: The person's entries, in any order.
+    /// - Returns: The entry, or `nil` where none has a description.
+    static func entry(among members: [PersonClusterInput]) -> PersonClusterInput? {
+        let wordings = Dictionary(grouping: members.filter { !($0.description ?? "").isEmpty }) { $0.description ?? "" }
+            .map { Tally(text: $0.key, entries: $0.value) }
+        // Most people have one description, however many volumes give it.
+        guard wordings.count > 1 else { return wordings.first?.first }
+        let real = wordings.filter { !pointsElsewhere($0.text) }
+        let office = Dictionary(grouping: real.isEmpty ? wordings : real) { compared($0.text) }
+            .map { (votes: Tally(text: $0.key, entries: $0.value.flatMap(\.entries)), wordings: $0.value) }
+            .min { $0.votes.wins(over: $1.votes) }
+        return office?.wordings.min { $0.isPlainer(than: $1) }?.first
+    }
+
+    /// Whether one of a person's `descriptions` says what `line` says, as two descriptions of one office do.
+    ///
+    /// A line that ends in "…" was cut short, as the Office's own are in the app's file, and is read as the beginning of a
+    /// longer one, but for its last word, which the cut may have halved.
+    static func isSaid(_ line: String, in descriptions: [String]) -> Bool {
+        let text = compared(line)
+        guard line.hasSuffix("…"), let last = text.lastIndex(of: " ") else {
+            return descriptions.contains { compared($0) == text }
+        }
+        let beginning = text[..<last]
+        return descriptions.contains { compared($0).hasPrefix(beginning) }
+    }
+
+    /// A description as two of one person's are compared: its words, in small letters and without accents. Left out are the
+    /// dates, with the words that lead into them (*from January 1961 until*); *the*, *of*, *for* and their like; *United
+    /// States*; and a bracket that it opens with, which belongs to the name before it (*(Sir Winston from April 24, 1953),
+    /// Prime Minister of the United Kingdom*). *In* and *at* are read as *to*: ambassadors are *in*, *at* and *to* a country.
+    ///
+    /// It's only ever read beside another of the same person's, so what it leaves out can't mix two people up.
+    static func compared(_ description: String) -> String {
+        let words = words(in: withoutOpeningBracket(description))
+        var kept: [String] = []
+        var index = 0
+        while index < words.count {
+            let word = words[index]
+            let next = index + 1 < words.count ? words[index + 1] : ""
+            if word == "united", next == "states" {
+                let isOfAmerica = index + 3 < words.count && words[index + 2] == "of" && words[index + 3] == "america"
+                index += isOfAmerica ? 4 : 2
+            } else if word == "u", next == "s", index + 2 == words.count || words[index + 2] != "s" {
+                index += 2
+            } else {
+                if isDate(word, before: next, after: index > 0 ? words[index - 1] : "") {
+                    while let last = kept.last, leadIns.contains(last) { kept.removeLast() }
+                } else {
+                    kept.append(word)
+                }
+                index += 1
+            }
+        }
+        while let last = kept.last, leadIns.contains(last) { kept.removeLast() }
+        return kept.lazy.filter { !smallWords.contains($0) }.map { $0 == "in" || $0 == "at" ? "to" : $0 }.joined(separator: " ")
+    }
+
+    /// The entries that share a text, an office or its wording, and what they weigh.
+    private struct Tally {
+        let text: String
+        let entries: [PersonClusterInput]
+        /// The entries' votes together. They're added from the smallest up, and rounded past any error of adding, so that the
+        /// order of a person's entries never decides.
+        let votes: Double
+        let volumes: Int
+        let documents: Int
+
+        init(text: String, entries: [PersonClusterInput]) {
+            self.text = text
+            self.entries = entries
+            votes = (entries.map(\.mentionCount).sorted().reduce(0) { $0 + Double($1).squareRoot() } * 1e9).rounded()
+            volumes = Set(entries.map(\.volumeId)).count
+            documents = entries.reduce(0) { $0 + $1.mentionCount }
+        }
+
+        /// The first of the entries, in order of volume.
+        var first: PersonClusterInput? { entries.min { ($0.volumeId, $0.ref) < ($1.volumeId, $1.ref) } }
+
+        /// Whether this office wins: the most votes, then the most volumes, the most documents, and the alphabet.
+        func wins(over other: Tally) -> Bool {
+            if votes != other.votes { return votes > other.votes }
+            if volumes != other.volumes { return volumes > other.volumes }
+            if documents != other.documents { return documents > other.documents }
+            return text < other.text
+        }
+
+        /// Whether this wording of an office is shown: one that opens with no bracket, then the one most volumes print, the
+        /// one with the most documents, the shortest, and the alphabet.
+        func isPlainer(than other: Tally) -> Bool {
+            let (opens, otherOpens) = (opensWithBracket(text), opensWithBracket(other.text))
+            if opens != otherOpens { return !opens }
+            if volumes != other.volumes { return volumes > other.volumes }
+            if documents != other.documents { return documents > other.documents }
+            let (length, otherLength) = (text.unicodeScalars.count, other.text.unicodeScalars.count)
+            return length != otherLength ? length < otherLength : text < other.text
+        }
+    }
+
+    /// Whether `description` only sends the reader to another entry: *see Ngo Dinh Diem*, *(See Rüstü Bey, Tevfik.)*, and
+    /// *seeBurhanuddin*, as some lists give it, with no space before the name's own tag. A list that enters a king under his
+    /// country says *The King of. See Simeon II*.
+    private static func pointsElsewhere(_ description: String) -> Bool {
+        let words = description.drop { !$0.isLetter }
+        return words.prefix(3).lowercased() == "see" && words.dropFirst(3).first?.isLowercase != true
+            || description.contains(". See ")
+    }
+
+    /// Whether `description` opens with a bracket.
+    private static func opensWithBracket(_ description: String) -> Bool {
+        description.first { !$0.isWhitespace }.map { $0 == "(" || $0 == "[" } ?? false
+    }
+
+    /// `description` without the bracket it opens with, where there are words after it.
+    private static func withoutOpeningBracket(_ description: String) -> Substring {
+        let text = description.drop { $0.isWhitespace }
+        guard let open = text.first, open == "(" || open == "[",
+              let close = text.firstIndex(of: open == "(" ? ")" : "]") else { return text }
+        let rest = text[text.index(after: close)...]
+        return rest.contains { $0.isLetter } ? rest : text
+    }
+
+    /// The words of `text`, in small letters and without accents: letters and digits, with an apostrophe between two of them.
+    ///
+    /// It reads a scalar at a time, and folds only a letter outside ASCII, since a correction in People runs the rule for
+    /// everyone while its reader waits.
+    private static func words(in text: some StringProtocol) -> [String] {
+        var words: [String] = []
+        var word: [UInt8] = []
+        var hasApostrophe = false
+        func end() {
+            if !word.isEmpty { words.append(String(decoding: word, as: UTF8.self)) }
+            word.removeAll(keepingCapacity: true)
+            hasApostrophe = false
+        }
+        func add(_ letters: some Sequence<UInt8>) {
+            if hasApostrophe { word.append(UInt8(ascii: "'")) }
+            word.append(contentsOf: letters)
+            hasApostrophe = false
+        }
+        for scalar in text.unicodeScalars {
+            switch scalar {
+            case "a"..."z", "0"..."9": add(CollectionOfOne(UInt8(scalar.value)))
+            case "A"..."Z": add(CollectionOfOne(UInt8(scalar.value) + 0x20))
+            case "'", "\u{2019}", "\u{02BC}":
+                if hasApostrophe || word.isEmpty { end() } else { hasApostrophe = true }
+            case _ where scalar.isASCII: end()
+            case _ where scalar.properties.generalCategory == .nonspacingMark: break
+            case _ where scalar.properties.isAlphabetic || scalar.properties.numericType != nil:
+                add(String(scalar).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).utf8)
+            default: end()
+            }
+        }
+        end()
+        return words
+    }
+
+    /// Whether `word` is of a date: a number, a month, or *present*. *May* and *Mar.* are, before a number or after a word
+    /// that leads into a date.
+    private static func isDate(_ word: String, before next: String, after previous: String) -> Bool {
+        if word.utf8.first.map({ (0x30...0x39).contains($0) }) == true || months.contains(word) { return true }
+        guard word == "may" || word == "mar" else { return word == "present" }
+        return next.utf8.first.map { (0x30...0x39).contains($0) } == true || leadIns.contains(previous)
+    }
+
+    /// The months, in full and as the lists shorten them, but for May and March's short form, which are words as well.
+    private static let months: Set<String> = [
+        "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december",
+        "jan", "feb", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+    ]
+
+    /// The words that lead into a date, and go with it.
+    private static let leadIns: Set<String> = [
+        "from", "until", "till", "to", "through", "thru", "before", "after", "since", "between", "and", "in", "on", "during",
+        "by", "as", "of", "beginning", "early", "mid", "late", "the", "end", "his", "her", "death", "assassination", "again",
+        "circa", "ca", "spring", "summer", "fall", "autumn", "winter",
+    ]
+
+    /// The words that say nothing of the office.
+    private static let smallWords: Set<String> = [
+        "the", "a", "an", "of", "for", "on", "and", "also", "then", "thereafter", "until", "till", "since",
+    ]
 }
 
 // MARK: - PersonClusterCandidate
