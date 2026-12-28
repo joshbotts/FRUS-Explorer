@@ -41,6 +41,7 @@ import Foundation
 ///   1.4 — 2026-12-22 (row L173): POCOM index version 3, with the register's own note on a post, its titles
 ///         for the missions to international organizations and six places' proper names; and how a post
 ///         ended, without the loose "on" the register's notes stop at
+///   1.5 — 2026-12-28 (row L183): the bundled file's counts, with the two Burnses' careers in it
 @Suite("POCOM index and authority schema v2")
 struct POCOMIndexTests {
 
@@ -362,6 +363,10 @@ struct POCOMIndexTests {
     }
 
     /// The bundled file, whole: 1,678 notes on how a post ended, of which 1,366 go, 73 lose a word and 239 stay.
+    ///
+    /// Taken again for L183, from 1,676, 1,365 and 238. The file has William J. Burns's career since his entries were parted
+    /// from General William F. Burns's, and two of its seven posts have a note: Russia's "Left post on", which goes, and
+    /// Jordan's "Relinquished charge", which stays. The General's one post has none, and no other post came or went.
     @Test("Every note the bundled index has on how a post ended reads whole")
     func bundledEndNotesReadWhole() throws {
         let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
