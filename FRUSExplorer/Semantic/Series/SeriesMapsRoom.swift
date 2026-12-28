@@ -1,0 +1,136 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import SwiftUI
+
+/// What folds to one line over and under a map of *Series Maps*, so that the map keeps a share of the page (row L189,
+/// #2380; answer 901 folded the introduction first).
+///
+/// **The introduction over a map folds first, and what stands under the map second.** Each becomes a line that says what it
+/// holds, and a touch opens it in a sheet, which scrolls and has *Done*. Nothing folds on the Mac, whose text has one size
+/// and whose window is no shorter than 520 points.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L189, #2380): initial implementation
+enum SeriesMapsRoom {
+
+    /// The least of the page's height that a map keeps with no card open: a third.
+    static let leastShare: CGFloat = 1.0 / 3.0
+
+    /// Whether the introduction over a map is one line: at the text sizes at which Search's Meaning strip is one
+    /// (``SemanticModeStrip/drawsRow(at:onPhone:)``), and wherever, whole, it would take more than a third of the page, as on
+    /// an iPhone SE and on an iPhone held sideways.
+    ///
+    /// - Parameters:
+    ///   - size: The reader's text size.
+    ///   - onPhone: Whether the app runs on an iPhone.
+    ///   - height: The introduction's height, whole, or 0 before it is measured.
+    ///   - page: The page's size, or zero before it is measured.
+    /// - Returns: `true` for one line.
+    static func foldsIntroduction(at size: DynamicTypeSize, onPhone: Bool, height: CGFloat, in page: CGSize) -> Bool {
+        #if os(iOS)
+        SemanticModeStrip.drawsRow(at: size, onPhone: onPhone) || (page.height > 0 && height > page.height * leastShare)
+        #else
+        false
+        #endif
+    }
+
+    /// Whether what stands under a map is one line: its own line, the scope, the colors and their key.
+    ///
+    /// - Parameters:
+    ///   - size: The reader's text size.
+    ///   - page: The page's size, or zero before it is measured.
+    ///   - line: The height of a line of the controls' text at that size.
+    /// - Returns: `true` for one line.
+    static func foldsControls(at size: DynamicTypeSize, in page: CGSize, line: CGFloat) -> Bool {
+        #if os(iOS)
+        guard page.height > 0 else { return size.isAccessibilitySize }
+        let isNarrow = page.width < 500
+        // Whole, the controls and the map's own line are about so many lines of their text, and so many points besides.
+        let need = isNarrow ? 13 * line + 90 : 8 * line + 80
+        return need > page.height * (1 - leastShare)
+        #else
+        false
+        #endif
+    }
+}
+
+/// A line that folds something away: a symbol, the words that say what it holds, and the symbol that says there's more.
+///
+/// At an accessibility text size the words take two lines at most, and are smaller where two don't hold them. The symbols are
+/// small ones there: at the largest size they took a third of the row, and the words lost their end.
+///
+/// Version history:
+///   1.0 — 2026-12-25 (R14, the owner's answer 901): initial implementation, for the introduction over a map
+///   1.1 — 2026-12-28 (row L189, #2380): for what stands under a map as well, with a symbol of its own
+struct SeriesMapsLine: View {
+    /// The words.
+    let words: String
+    /// The symbol before them.
+    let systemImage: String
+    /// The symbol after them.
+    var more = "info.circle"
+    /// Shows the rest.
+    let open: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage).accessibilityHidden(true)
+                Text(verbatim: words)
+                    .lineLimit(textSize.isAccessibilitySize ? 2 : nil)
+                    .minimumScaleFactor(textSize.isAccessibilitySize ? 0.45 : 1)
+                Spacer(minLength: 8)
+                Image(systemName: more).accessibilityHidden(true)
+            }
+            .imageScale(textSize.isAccessibilitySize ? .small : .medium)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(.bar)
+    }
+}
+
+#if os(iOS)
+/// What a line folds away, whole: in a sheet that scrolls and has *Done* (R14, the owner's answer 901; row L189).
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L189, #2380): initial implementation, from `SeriesMapsHeader`'s sheet
+struct SeriesMapsSheet<Content: View>: View {
+    /// Closes it.
+    let close: () -> Void
+    /// What it shows.
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) { content() }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "common.done", defaultValue: "Done"), action: close)
+                }
+            }
+        }
+    }
+}
+#endif

@@ -412,9 +412,37 @@ final class SemanticMapModel {
         lassoResult = nil
         renderer?.setScopeFlags(scope?.flags ?? [])
         applyMarkers()
+        findGathering()
         // L80: a set's documents, arriving, are given the frame its choice owed them: a saved search's when it returns.
         payOwedScopeFrame()
     }
+
+    /// Where most of a range's or a term's documents lie close together on the layout drawn (row L189), or `nil`: another
+    /// scope, or one whose documents lie too far apart. A range and a term leave the camera where it is, so the map offers
+    /// the move instead (`mapZoomButton`).
+    private(set) var gathering: SemanticMapFraming.Gathering?
+
+    /// Finds ``gathering`` for the scope and the layout as they now stand.
+    private func findGathering() {
+        switch requestedScope {
+        case .term, .dates:
+            gathering = scope.flatMap {
+                SemanticMapFraming.gathering(positions: positions, scopeFlags: $0.flags, wholeExtent: layoutExtent)
+            }
+        case .volumes, .documents, nil:
+            gathering = nil
+        }
+    }
+
+    /// Moves the camera in on ``gathering``.
+    func frameGathering() {
+        guard let gathering, isLoaded else { return }
+        owesScopeFrame = false
+        moveCamera(to: gathering.camera)
+    }
+
+    /// Whether the camera shows the whole layout, as ``frameAll()`` frames it.
+    var showsWholeLayout: Bool { camera == SemanticMapCamera(centre: SIMD2<Float>(0, 0), halfExtent: layoutExtent) }
 
     /// How many of the scope's documents the map draws as markers (row L81): all of a scope of a
     /// hundred documents on the map or fewer (`SemanticMapMarkers`), else none. What the renderer
@@ -543,6 +571,7 @@ final class SemanticMapModel {
         clusters = BundledSemanticMap.index?.clusters ?? []
         placedCount = points.count
         isLoaded = true
+        findGathering()
         apply(lens: lens, eraForVolume: eraForVolume, isDownloaded: isDownloaded,
               provenanceForVolume: provenanceForVolume)
         // L80: a set chosen while the map loaded is framed now, from the whole map just framed above.
@@ -1007,6 +1036,7 @@ final class SemanticMapModel {
             renderer.frameAll(extent: Float(map.gridExtent))
             camera = renderer.camera
             points.removeAll()
+            findGathering()
             return
         }
         guard let index, let vectors = BundledSemanticVectors.corpusVectors else { return }
@@ -1029,6 +1059,7 @@ final class SemanticMapModel {
         renderer.setScopeFlags(scope?.flags ?? [])
         renderer.frameAll(extent: Float(SemanticAxis.sliceExtent))
         camera = renderer.camera
+        findGathering()
     }
 
     /// Moves the selection's ring to where the layout now drawn puts its document.
@@ -1613,16 +1644,22 @@ struct SemanticMapSpikeView: View {
     /// A row of the key at that size, and the least width of a name in it.
     @ScaledMetric(relativeTo: .caption2) private var keyRow: CGFloat = 22
     @ScaledMetric(relativeTo: .caption2) private var keyName: CGFloat = 132
-    /// The page's height, and the controls' own.
-    @State private var pageHeight: CGFloat = 0
+    /// A line of the controls' text at that size, by which the page tells whether they leave the map its share
+    /// (`SeriesMapsRoom.foldsControls(at:in:line:)`).
+    @ScaledMetric(relativeTo: .caption) private var controlsTextLine: CGFloat = 16
+    /// The page's size, and the controls' own height, and a series card's.
+    @State private var page = CGSize.zero
     @State private var controlsHeight: CGFloat = 0
+    @State private var seriesCardHeight: CGFloat = 0
+    /// Whether the sheet that holds what is folded away under a map is open (row L189).
+    @State private var showsControls = false
 
     var body: some View {
         VStack(spacing: 0) {
             // L93 (the owner's answer 146): a header for the map shown, its title and the line saying what it is drawn
             // from, where one header for the window said of all three that it placed documents "by an AI model's
             // scoring … not by citations", which the Cross-References view is.
-            SeriesMapsHeader(kind: shownView)
+            SeriesMapsHeader(kind: shownView, page: page)
             // The surface is ALWAYS present, and an unavailability is drawn OVER it rather than
             // replacing it. Not because a swap would destroy the renderer — it would not, the model
             // owns it — but because a transient or premature unavailable state would otherwise tear
@@ -1705,28 +1742,46 @@ struct SemanticMapSpikeView: View {
                 // Document and the pole buttons behind a card that looked like the only thing there.
                 cardsInTheMapsRoom
                 revealFailureNotice
+                mapZoomButton
             }
-            provenanceCaveat
+            if axisStandsUnderTheMap { axisLine }
+            if !foldsControls { provenanceCaveat }
             }
             // L100 (decision 484): at a compact width a series view's card takes the controls' place, under its view,
             // until it is closed, so the view stays whole. Laid over the view, a day's card with its list was taller
-            // than an iPhone SE's timeline. The controls stay laid out beneath the card, hidden, for the observers
-            // they carry (the lens's, and the indexed volumes').
+            // than an iPhone SE's timeline. The controls stay laid out beneath the card, hidden, so that they come back as
+            // they were.
             ZStack(alignment: .topLeading) {
                 controlsInTheirRoom
                     .opacity(showsCompactSeriesCard ? 0 : 1)
                     .allowsHitTesting(!showsCompactSeriesCard)
                     .accessibilityHidden(showsCompactSeriesCard)
                 if showsCompactSeriesCard {
-                    compactSeriesCard
+                    compactSeriesCardInItsRoom
                 }
             }
             // The controls' height first, or the card's in their place, and the view's after it (`controlsLead`): offered
             // a share as the view is, a card was cut short, half a row of its list and a line of its headline on an
             // iPhone SE, and so was the line that says what a president's term holds.
             .layoutPriority(controlsLead ? 1 : 0)
+            // The lens's and the library's observers, here and not on the controls, which the page can fold away (L189).
+            .onChange(of: lens) { _, _ in applyLens() }
+            // A lens whose data this build does not carry is withheld, and if the reader is already
+            // ON it — impossible today, but a stored selection would make it reachable — the picker
+            // falls back rather than showing a blank name.
+            .onChange(of: availableLenses) { _, options in
+                if !options.contains(lens) { lens = .cluster; applyLens() }
+            }
+            // The availability lens reads a set that is filled by a detached query at boot. Open the
+            // map before that returns — likeliest when a restored window appears with no user action
+            // — and every point is painted not-on-this-device and stays that way for the life of the
+            // window, because nothing else re-applies. It states a fact about the reader's own
+            // library, so being wrong is worse here than on any other lens.
+            .onChange(of: appState.indexedVolumeIds) { _, _ in applyLens() }
+            // A volume leaves the queue when its file is here, before it is indexed, and this lens colors by the file.
+            .onChange(of: appState.downloadQueue) { _, _ in if lens == .availability { applyLens() } }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { page = $0 }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
         // which titled the macOS window differently from every door that opens it. L93 (the owner's
         // answer 146): *Series Maps*, the window of the series' three maps, where *Semantic Analytics*
@@ -2000,10 +2055,11 @@ struct SemanticMapSpikeView: View {
     private var seriesArea: some View {
         switch shownView {
         case .chronology:
-            SeriesChronologyView(model: seriesModel, actions: seriesCardActions, showsCard: !isCompactWidth)
+            SeriesChronologyView(model: seriesModel, actions: seriesCardActions, showsCard: !isCompactWidth,
+                                 showsLine: !foldsControls)
         case .crossReferences:
             SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel, actions: seriesCardActions,
-                            showsCard: !isCompactWidth)
+                            showsCard: !isCompactWidth, showsLineAndKey: !foldsControls)
         case .map:
             EmptyView()
         }
@@ -2039,12 +2095,28 @@ struct SemanticMapSpikeView: View {
     ///
     /// Held sideways, where the header and the controls take most of the height (decision 481), each keeps its share,
     /// since taking its height first would leave the view none.
+    /// Folded to a line, they lead there too (row L189).
     private var controlsLead: Bool {
         #if os(iOS)
-        return isCompactWidth && verticalSizeClass != .compact
+        return (isCompactWidth && verticalSizeClass != .compact) || (foldsControls && !showsCompactSeriesCard)
         #else
         return false
         #endif
+    }
+
+    /// That card as the page holds it: as tall as it is, and at an accessibility text size at most half the page, where it
+    /// scrolls (row L189, #2380), as the controls do that a wide page doesn't fold.
+    @ViewBuilder
+    private var compactSeriesCardInItsRoom: some View {
+        if textSize.isAccessibilitySize {
+            ScrollView {
+                compactSeriesCard.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { seriesCardHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(seriesCardHeight, page.height / 2))
+        } else {
+            compactSeriesCard
+        }
     }
 
     /// The shown view's card, under the view in the controls' place at a compact width (row L100). Its × closes it, and
@@ -2397,20 +2469,36 @@ struct SemanticMapSpikeView: View {
     @ViewBuilder
     private var provenanceCaveat: some View {
         Group {
-            if let names = sliceNames {
-                // On an iPhone the axis card covers the strip and its label, so this line says what it holds (row L179).
-                Text(verbatim: [SemanticMapSlice.caveat(from: names.from, to: names.to,
-                                                        height: model.sliceScale?.height ?? .volumeYears),
-                                isCompactWidth ? model.sliceScale.flatMap { SemanticMapExport.sliceStrip($0) } : nil]
-                    .compactMap { $0 }.joined(separator: " "))
-            } else {
-                Text(verbatim: SemanticMapExport.mapPosition)
-            }
+            Text(verbatim: mapLine)
         }
         .font(.caption2)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
+    }
+
+    /// What *Meaning*'s map does and does not mean, or a slice of it. On an iPhone it said what a slice's strip holds too,
+    /// until the axis card, which covered the strip and its label, left the map (row L189, #2393).
+    private var mapLine: String {
+        guard let names = sliceNames else { return SemanticMapExport.mapPosition }
+        return SemanticMapSlice.caveat(from: names.from, to: names.to, height: model.sliceScale?.height ?? .volumeYears)
+    }
+
+    /// The line of the map shown, which stands under it, or in the sheet where the page folds it away (row L189): what
+    /// *Meaning* means, or how many documents the timeline or the graph draws.
+    private var shownLine: String? {
+        switch shownView {
+        case .map: mapLine
+        case .chronology:
+            seriesModel.chronology.map {
+                SeriesMapsExport.chronologySummary($0, isScoped: seriesModel.scopeFlags != nil)
+            }
+        case .crossReferences:
+            seriesModel.maps.map {
+                SeriesMapsExport.graphSummary(links: $0.links, linkedDocuments: seriesModel.groups?.linkedDocuments ?? 0,
+                                              mask: seriesModel.linkMask)
+            }
+        }
     }
 
     /// The two volumes of the slice on screen, as a sentence names them (the kit's
@@ -2625,21 +2713,7 @@ struct SemanticMapSpikeView: View {
         if let slice = model.slice, let scale = model.sliceScale {
             GeometryReader { proxy in
                 let extent = Float(SemanticAxis.sliceExtent)
-                // Nice decade ticks between the observed years — at most five, so the edge stays
-                // a scale rather than a list — and none when no volume is dated (#1986).
-                let years = Self.tickYears(for: scale)
-                ForEach(years, id: \.self) { year in
-                    let y = SemanticMapModel.sliceY(forYear: year, scale: scale) * extent
-                    let at = SemanticMapLabelLayout.project(
-                        SIMD2<Float>(-extent, y), camera: model.camera, size: proxy.size)
-                    if at.y > 8, at.y < proxy.size.height - 8 {
-                        Text(verbatim: String(year))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.7))
-                            .shadow(color: .black.opacity(0.9), radius: 2)
-                            .position(x: 24, y: at.y)
-                    }
-                }
+                SemanticMapSliceYears(scale: scale, camera: model.camera, size: proxy.size)
                 // The poles, at the ends of the axis they define. Which end is which is exactly
                 // the thing the unlabelled chart made the reader guess.
                 // Side by side along the foot, half the width each, since a volume's name is far wider than the id that
@@ -2667,7 +2741,7 @@ struct SemanticMapSpikeView: View {
                     camera: model.camera, size: proxy.size)
                 if let holds = SemanticMapSlice.stripContents(scale) {
                     let above = gutterAt.y - 14
-                    // On an iPhone the card is as wide as the map, so there the label keeps to the strip.
+                    // On an iPhone the card isn't over the map (`axisStandsUnderTheMap`), so there the label keeps to the strip.
                     let near = (isCompactWidth ? 12 : Self.axisCardReach + 12) + stripLabelWidth / 2
                     if above > 8, above < proxy.size.height - 8 {
                         Text(verbatim: holds)
@@ -2712,9 +2786,12 @@ struct SemanticMapSpikeView: View {
             // longer there — decoration over unrelated coordinates. Hidden rather than recomputed:
             // a slice's x is a projection and its y is a date, and the centroid of a region in that
             // space is a different claim needing its own justification.
+            //
+            // L189 (#2380): each name is measured at the reader's text size, by which the names keep clear of one another.
             let labels = model.slice == nil
                 ? SemanticMapLabelLayout.labels(
-                    for: model.labelledClusters, camera: model.camera, size: proxy.size)
+                    for: model.labelledClusters, camera: model.camera, size: proxy.size,
+                    measure: { [textSize] in SeriesGraphLabels.nameSize($0, at: textSize) })
                 : []
             ForEach(labels) { label in
                 Text(label.text)
@@ -2759,7 +2836,7 @@ struct SemanticMapSpikeView: View {
     /// The cards that currently have content, in the stack's own order.
     private var populatedCards: [CompactCard] {
         var cards: [CompactCard] = []
-        if model.slice != nil || model.poles.negative != nil || model.poles.positive != nil
+        if !axisStandsUnderTheMap, model.slice != nil || model.poles.negative != nil || model.poles.positive != nil
             || model.axisNotice != nil { cards.append(.axis) }
         if model.selectedRegion != nil { cards.append(.region) }
         if model.selection != nil { cards.append(.selection) }
@@ -2908,9 +2985,12 @@ struct SemanticMapSpikeView: View {
     /// had already shipped four controls which drew correctly and did nothing. The card also makes
     /// the *half-set* state visible, which nothing else did: after "Axis: from here" the reader is
     /// one pole in with no indication of it anywhere on screen.
+    ///
+    /// **On an iPhone a whole slice's card is a line under the map** (``axisLine``, row L189, #2393). As wide as the map
+    /// there, the card stood over the slice's lower third, the names of its two volumes and what its strip holds.
     @ViewBuilder
     private var sliceCard: some View {
-        if model.slice != nil || model.poles.negative != nil {
+        if !axisStandsUnderTheMap, model.slice != nil || model.poles.negative != nil {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     Label(String(localized: "semanticMap.axis.title", defaultValue: "Axis"),
@@ -2930,12 +3010,7 @@ struct SemanticMapSpikeView: View {
                     Text(verbatim: "\(volumeName(slice.negativeLabel)) → \(volumeName(slice.positiveLabel))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Button(String(localized: "semanticMap.axis.back",
-                                  defaultValue: "Back to the map")) {
-                        model.clearSlice(yearForVolume: yearForVolume, reapplyLens: applyLens)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    axisBackButton
                 } else if let axis = model.sliceAwaitingDates {
                     // L179: both poles are in, and the slice waits for the documents' dates.
                     Text(verbatim: "\(volumeName(axis.negativeLabel)) → \(volumeName(axis.positiveLabel))")
@@ -2966,6 +3041,74 @@ struct SemanticMapSpikeView: View {
             .padding(.top, 12)
         }
     }
+
+    /// Whether a slice's way back stands under the map and not over it: at a compact width, once the slice is drawn. The
+    /// slice's foot names its two volumes there, so the line gives the way back alone. While one end is set, and where an
+    /// end is refused, the card says so over the map.
+    private var axisStandsUnderTheMap: Bool {
+        isCompactWidth && model.slice != nil && model.axisNotice == nil
+    }
+
+    /// The way back from a slice, under it on an iPhone (row L189, #2393).
+    private var axisLine: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                Label(String(localized: "semanticMap.axis.title", defaultValue: "Axis"), systemImage: "arrow.left.and.right")
+                    .font(.caption.weight(.semibold))
+                    .fixedSize()
+                Spacer(minLength: 12)
+                axisBackButton.fixedSize()
+            }
+            axisBackButton.frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(.bar)
+    }
+
+    /// *Back to the map*, on the axis's card and its line.
+    private var axisBackButton: some View {
+        Button(String(localized: "semanticMap.axis.back", defaultValue: "Back to the map")) {
+            model.clearSlice(yearForVolume: yearForVolume, reapplyLens: applyLens)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+    }
+
+    // MARK: - Moving in on a range or a term (row L189)
+
+    /// The way in on most of a range's or a term's documents, where they lie close together, and the way back: over the
+    /// map's far top corner. A range and a term never move the camera by themselves (`setScope(_:)`).
+    @ViewBuilder
+    private var mapZoomButton: some View {
+        if let gathering = model.gathering {
+            Button {
+                if model.showsWholeLayout { model.frameGathering() } else { model.frameAll() }
+            } label: {
+                if model.showsWholeLayout {
+                    Label(String(format: String(localized: "semanticMap.gathering.zoom %@ %@",
+                                                defaultValue: "Zoom In on %1$@ of %2$@"),
+                                 gathering.documentCount.formatted(), gathering.scopedDocumentCount.formatted()),
+                          systemImage: "plus.magnifyingglass")
+                } else {
+                    Label(String(localized: "semanticMap.zoomFit", defaultValue: "Fit the Map"),
+                          systemImage: "arrow.down.left.and.arrow.up.right")
+                }
+            }
+            .font(.caption)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .background(.regularMaterial, in: Capsule())
+            .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .accessibilityIdentifier(Self.zoomButtonIdentifier)
+        }
+    }
+
+    /// The button's identifier, which the UI tests find it by.
+    static let zoomButtonIdentifier = "semanticMap.gathering.zoom"
 
     /// A tapped region: how big it is, and when it is (UI review F-29 / M-21).
     ///
@@ -3639,8 +3782,11 @@ struct SemanticMapSpikeView: View {
     /// the 553 the artifact covers — for the reason Archival Analytics gives: this derivation is
     /// bundled and is honest with nothing downloaded. The `availability` lens is where the library
     /// enters, and it stays a lens rather than becoming a scope.
+    ///
+    /// - Parameter inSheet: Whether they stand in the sheet that a folded page opens (row L189), where at an accessibility
+    ///   text size each has a row of its own and its words whole.
     @ViewBuilder
-    private var scopeControls: some View {
+    private func scopeControls(inSheet: Bool) -> some View {
         let scopable = scopableVolumeIds
         if !scopable.isEmpty {
             // L77: the reader's own sets, *Your Research*, beside *Administration*. Three layouts, widest first: one row;
@@ -3658,9 +3804,17 @@ struct SemanticMapSpikeView: View {
                     bar
                     HStack(spacing: 8) { administrationMenu(scopable); readerSetsMenu; datesButton() }
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) { bar; datesButton(showsName: false) }
-                    administrationMenu(scopable); readerSetsMenu
+                if inSheet {
+                    VStack(alignment: .leading, spacing: 8) {
+                        bar; administrationMenu(scopable); readerSetsMenu; datesButton()
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) { bar; datesButton(showsName: false) }
+                        administrationMenu(scopable); readerSetsMenu
+                    }
                 }
             }
             // Along the leading edge with what stands under them, where the two stacked layouts stood in the middle.
@@ -4091,7 +4245,8 @@ struct SemanticMapSpikeView: View {
         }
         let labels = model.slice == nil
             ? SemanticMapLabelLayout.labels(
-                for: model.labelledClusters, camera: model.camera, size: mapPoints)
+                for: model.labelledClusters, camera: model.camera, size: mapPoints,
+                measure: { SeriesGraphLabels.nameSize($0, at: .large) })
             : []
         // The figure's own framing, which the plate cannot otherwise state. `labels` is the list actually drawn, so the
         // count is what the reader sees rather than what was offered, and it is 0 for a slice, which suppresses the
@@ -4127,7 +4282,7 @@ struct SemanticMapSpikeView: View {
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: mapPoints.height) {
             SemanticMapFigureContent(plate: plate, plateScale: scale,
-                                     size: mapPoints, labels: labels)
+                                     size: mapPoints, labels: labels, sliceScale: model.sliceScale, camera: model.camera)
         }
     }
 
@@ -4208,7 +4363,8 @@ struct SemanticMapSpikeView: View {
                                      defaultValue: "The app couldn’t draw the figure. Try again.")
             return
         }
-        let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, volumeLabel: volumeLabel)
+        // L189: measured at the standard text size, which every figure is drawn at.
+        let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, textSize: .large, volumeLabel: volumeLabel)
         let frame = SemanticMapExport.FigureFrame(camera: seriesModel.graphCamera, size: plateSize,
                                                   positions: seriesModel.graphPositions,
                                                   scopeFlags: seriesModel.scopeFlags)
@@ -4477,8 +4633,11 @@ struct SemanticMapSpikeView: View {
     /// and an ordered era ramp; it is not survivable for a categorical lens over eleven archival
     /// vocabularies, where an unlabelled colour is decoration. Drawn from the same
     /// `SemanticMapColouring.palette` the GPU gets, so a swatch cannot drift from its points.
+    ///
+    /// - Parameter inSheet: Whether it stands in the sheet that a folded page opens (row L189), which scrolls, so the key
+    ///   needs no scroll of its own and shows every name.
     @ViewBuilder
-    private var legend: some View {
+    private func legend(inSheet: Bool) -> some View {
         let entries = Array(zip(lens.keyNames, lens.legend).enumerated())
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
@@ -4510,7 +4669,9 @@ struct SemanticMapSpikeView: View {
                 // Two whole rows. A height that cuts a row in half reads as a rendering fault rather than
                 // as "there is more" — measured at 54, which clipped the second row's text mid-glyph. At an accessibility text
                 // size a row grows with its words, which 22 points cut in half.
-                .frame(maxHeight: textSize.isAccessibilitySize ? keyRow * (entries.count > 2 ? 2 : 1) : entries.count > 2 ? 48 : 22)
+                .frame(maxHeight: inSheet ? .infinity : textSize.isAccessibilitySize ? keyRow * (entries.count > 2 ? 2 : 1) : entries.count > 2 ? 48 : 22)
+                .scrollDisabled(inSheet)
+                .fixedSize(horizontal: false, vertical: inSheet)
                 // Only Meaning's map has the regions' names on it: not a slice, and neither series map (row L176).
                 if let caption = lens.caption(namesRegions: shownView == .map && model.slice == nil) {
                     Text(verbatim: caption)
@@ -4582,18 +4743,62 @@ struct SemanticMapSpikeView: View {
     /// The controls as the page holds them: as tall as they are, and at an accessibility text size at most half the page,
     /// where they scroll. Taller than the page there, they pushed the header up under the bar and the map off the screen,
     /// on an iPhone from AX4 (R14, 2026-12-25).
+    ///
+    /// Where the map would keep less than a third of the page they are one line (row L189, #2380), which opens them in a sheet.
     @ViewBuilder
     private var controlsInTheirRoom: some View {
-        if textSize.isAccessibilitySize {
+        if foldsControls {
+            controlsLine
+        } else if textSize.isAccessibilitySize {
             ScrollView {
-                controls.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
+                pageControls.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(height: min(controlsHeight, pageHeight / 2))
+            .frame(height: min(controlsHeight, page.height / 2))
             .background(.bar)
         } else {
-            controls
+            pageControls
         }
+    }
+
+    /// Whether what stands under a map is one line (`SeriesMapsRoom`).
+    private var foldsControls: Bool {
+        SeriesMapsRoom.foldsControls(at: textSize, in: page, line: controlsTextLine)
+    }
+
+    /// The controls folded: a line that says what the maps cover and what colors them, and opens the rest.
+    private var controlsLine: some View {
+        SeriesMapsLine(words: [scopeLabel ?? AnalyticsScopeBar.wholeLabel(.series),
+                               String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName]
+                        .joined(separator: " · "),
+                       systemImage: "slider.horizontal.3", more: "chevron.up") { showsControls = true }
+            .font(.caption)
+            .accessibilityIdentifier(Self.controlsLineIdentifier)
+            #if os(iOS)
+            .sheet(isPresented: $showsControls) {
+                SeriesMapsSheet(close: { showsControls = false }) {
+                    controls(inSheet: true)
+                    if showsSeriesGraph { SeriesGraphKey(isOnGround: false) }
+                    if let shownLine {
+                        Text(verbatim: shownLine).font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                .presentationDetents([.medium, .large])
+                // Sheets do not reliably inherit the scene (#752), which the scope bar's door to Browse posts to.
+                .environment(\.sceneID, sceneID)
+            }
+            #endif
+    }
+
+    /// The line's identifier, which the UI tests find it by.
+    static let controlsLineIdentifier = "seriesMaps.controlsLine"
+
+    /// The controls under a map.
+    private var pageControls: some View {
+        controls(inSheet: false)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(.bar)
     }
 
     /// The scope chips, the lens picker, the key, and point size.
@@ -4608,36 +4813,24 @@ struct SemanticMapSpikeView: View {
     /// on an iPhone 17 is that all four are on screen with the map above them — the stack has no
     /// fixed height and the map takes the remainder, so the honest claim is the observation rather
     /// than a number nobody has re-taken.
-    private var controls: some View {
+    ///
+    /// - Parameter inSheet: Whether they stand in the sheet that a folded page opens (row L189).
+    private func controls(inSheet: Bool) -> some View {
         VStack(spacing: 10) {
-            scopeControls
+            scopeControls(inSheet: inSheet)
             // **A menu, not a segmented control, from the fourth lens onward.** Four segments fit an
             // iPhone only by truncating their own names — "Provenance" is the longest and the first
             // that cannot be shortened without lying about what it shows — and the design lists
             // several more lenses to come. A menu costs one tap and holds any number.
             lensRow
-                .onChange(of: lens) { _, _ in applyLens() }
-                // A lens whose data this build does not carry is withheld, and if the reader is already
-                // ON it — impossible today, but a stored selection would make it reachable — the picker
-                // falls back rather than showing a blank name.
-                .onChange(of: availableLenses) { _, options in
-                    if !options.contains(lens) { lens = .cluster; applyLens() }
-                }
-            legend
-            // The availability lens reads a set that is filled by a detached query at boot. Open the
-            // map before that returns — likeliest when a restored window appears with no user action
-            // — and every point is painted not-on-this-device and stays that way for the life of the
-            // window, because nothing else re-applies. It states a fact about the reader's own
-            // library, so being wrong is worse here than on any other lens.
-            .onChange(of: appState.indexedVolumeIds) { _, _ in applyLens() }
-            // A volume leaves the queue when its file is here, before it is indexed, and this lens colors by the file.
-            .onChange(of: appState.downloadQueue) { _, _ in if lens == .availability { applyLens() } }
+            legend(inSheet: inSheet)
 
             // Folded behind a disclosure at compact width (P-14): a rarely-used control was
             // permanently resident at the platform's scarcest edge, and with the header, scope row,
             // lens row, legend and caveat the canvas got roughly half the sheet. Regular widths
             // keep it inline.
-            if isCompactWidth {
+            // In the sheet there is room for it (L189).
+            if isCompactWidth, !inSheet {
                 DisclosureGroup(String(localized: "semanticMap.options",
                                        defaultValue: "Display options")) {
                     HStack(spacing: 12) {
@@ -4665,9 +4858,6 @@ struct SemanticMapSpikeView: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(.bar)
     }
 
 }
@@ -4908,6 +5098,41 @@ extension SemanticMapSurface: UIViewRepresentable {
 #endif
 
 
+// MARK: - SemanticMapSliceYears (row L189)
+
+/// The years along a slice's near side, on the screen and in its saved picture alike (#2392): the kit's round years for the
+/// slice's scale, each at the height its documents were laid out at (`SemanticMapSlice.y(forYear:scale:)`), projected
+/// through the camera that drew them. At most five, so the side stays a scale rather than a list, and none where no volume
+/// is dated (#1986).
+///
+/// Until row L189 the screen alone drew them, over the map, and a saved picture gave the first year and the last in words.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L189, #2392): initial implementation, out of the screen's own scale
+struct SemanticMapSliceYears: View {
+    /// The slice's scale.
+    let scale: SemanticMapSlice.Scale
+    /// The camera.
+    let camera: SemanticMapCamera
+    /// The view's size, or the picture's, in points.
+    let size: CGSize
+
+    var body: some View {
+        let extent = Float(SemanticAxis.sliceExtent)
+        ForEach(SemanticMapSlice.tickYears(for: scale), id: \.self) { year in
+            let y = SemanticMapSlice.y(forYear: year, scale: scale) * extent
+            let at = SemanticMapLabelLayout.project(SIMD2<Float>(-extent, y), camera: camera, size: size)
+            if at.y > 8, at.y < size.height - 8 {
+                Text(verbatim: String(year))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.7))
+                    .shadow(color: .black.opacity(0.9), radius: 2)
+                    .position(x: 24, y: at.y)
+            }
+        }
+    }
+}
+
 // MARK: - SemanticMapFigureContent (W-3 / #1007)
 
 /// The figure's map area: the offscreen Metal plate with the region labels drawn over it, both
@@ -4920,6 +5145,7 @@ extension SemanticMapSurface: UIViewRepresentable {
 ///
 /// Version history:
 ///   1.0 — W-3 (#1007): initial implementation
+///   1.1 — 2026-12-28 (row L189, #2392): a slice's years along its side
 private struct SemanticMapFigureContent: View {
     /// The point layer, rendered offscreen at `size × plateScale` pixels.
     let plate: CGImage
@@ -4929,10 +5155,17 @@ private struct SemanticMapFigureContent: View {
     let size: CGSize
     /// The labels at export geometry; empty for a slice.
     let labels: [SemanticMapLabel]
+    /// A slice's scale, whose years the figure draws as the screen does (row L189, #2392), or `nil` for the map.
+    let sliceScale: SemanticMapSlice.Scale?
+    /// The camera the plate was drawn by.
+    let camera: SemanticMapCamera
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Image(decorative: plate, scale: plateScale)
+            if let sliceScale {
+                SemanticMapSliceYears(scale: sliceScale, camera: camera, size: size)
+            }
             ForEach(labels) { label in
                 Text(label.text)
                     .font(.caption2.weight(.medium))

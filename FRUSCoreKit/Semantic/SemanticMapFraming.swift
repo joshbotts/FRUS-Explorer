@@ -53,6 +53,8 @@ import Foundation
 ///   1.0 — 2026-12-01: row L80 of the plan of record from 2026-11-25 (decision 376): initial implementation
 ///   1.1 — 2026-12-13: row L126 (#2213) — `inView(positions:scopeFlags:camera:aspect:)`, what a camera shows of a
 ///         layout, by which a figure says whether it shows the whole of it
+///   1.2 — 2026-12-28: row L189 — `gathering(positions:scopeFlags:wholeExtent:)`, where most of a scope's documents lie
+///         close together
 public enum SemanticMapFraming {
 
     /// The room left around a set, as a share of its box: the frame's half-extent is the box's longer half-size times
@@ -143,6 +145,88 @@ public enum SemanticMapFraming {
     public static func camera(positions: [SIMD2<Int16>], scopeFlags: [UInt8],
                               wholeExtent: Float) -> SemanticMapCamera? {
         bounds(positions: positions, scopeFlags: scopeFlags).map { camera(framing: $0, wholeExtent: wholeExtent) }
+    }
+
+    // MARK: - Where most of a scope lies (row L189)
+
+    /// The share of a scope's documents that a frame of its gathering holds: two thirds.
+    public static let gatheringShare = 2.0 / 3.0
+    /// The widest a gathering's frame can be, as a share of the whole layout: a quarter, so that it comes four times closer
+    /// at least. A wider one would hide a third of the scope to show little that the whole layout doesn't.
+    public static let widestGathering: Float = 0.25
+    /// The side of a cell of the grid the search counts in, in grid units.
+    private static let cell = 150
+
+    /// Where most of a scope's documents lie close together: a frame that holds two thirds of them, and how many it holds.
+    public struct Gathering: Equatable, Sendable {
+        /// The frame.
+        public let camera: SemanticMapCamera
+        /// The scope's documents inside the square the frame fits.
+        public let documentCount: Int
+        /// The scope's documents.
+        public let scopedDocumentCount: Int
+    }
+
+    /// The smallest square window that holds two thirds of a scope's documents, framed as a set is, or `nil` where they lie
+    /// too far apart for its frame to be within ``widestGathering``, or nothing is in scope.
+    ///
+    /// **A set of the reader's own is framed whole (``camera(positions:scopeFlags:wholeExtent:)``), and a range of dates
+    /// can't be.** The 304 documents of October 16 to 28, 1962 reach over 43% of the map's width and 82% of its height, so
+    /// the frame that holds every one is the whole map, while two thirds of them lie within 3% of its width. A president's
+    /// term does not gather so: two thirds of Truman's documents reach over 39%.
+    ///
+    /// - Parameters:
+    ///   - positions: Each row's place in the layout drawn.
+    ///   - scopeFlags: The scope's mask, one byte per row, `0` in scope.
+    ///   - wholeExtent: The layout's half-extent.
+    /// - Returns: The gathering, or `nil`.
+    public static func gathering(positions: [SIMD2<Int16>], scopeFlags: [UInt8], wholeExtent: Float) -> Gathering? {
+        guard positions.count == scopeFlags.count, wholeExtent.isFinite, wholeExtent > 0 else { return nil }
+        let low = Int(Int16.min)
+        let bins = (Int(Int16.max) - low) / cell + 1
+        // Running totals over the grid: the count of any window is four look-ups.
+        var totals = [Int32](repeating: 0, count: (bins + 1) * (bins + 1))
+        var count = 0
+        for row in positions.indices where scopeFlags[row] == 0 {
+            let x = (Int(positions[row].x) - low) / cell, y = (Int(positions[row].y) - low) / cell
+            totals[(y + 1) * (bins + 1) + x + 1] += 1
+            count += 1
+        }
+        guard count > 0 else { return nil }
+        for y in 1...bins {
+            var line: Int32 = 0
+            for x in 1...bins {
+                line += totals[y * (bins + 1) + x]
+                totals[y * (bins + 1) + x] = totals[(y - 1) * (bins + 1) + x] + line
+            }
+        }
+        let wanted = Int((Double(count) * gatheringShare).rounded(.up))
+        /// The fullest window of a side, in cells: where it starts and what it holds.
+        func fullest(_ side: Int) -> (x: Int, y: Int, held: Int) {
+            var best = (x: 0, y: 0, held: -1)
+            for y in 0...(bins - side) {
+                let top = y * (bins + 1), bottom = (y + side) * (bins + 1)
+                for x in 0...(bins - side) {
+                    let held = Int(totals[bottom + x + side] - totals[top + x + side] - totals[bottom + x] + totals[top + x])
+                    if held > best.held { best = (x, y, held) }
+                }
+            }
+            return best
+        }
+        var least = 1, most = bins
+        while least < most {
+            let side = (least + most) / 2
+            if fullest(side).held >= wanted { most = side } else { least = side + 1 }
+        }
+        let window = fullest(least)
+        let half = Float(least * cell) / 2
+        let framed = camera(
+            framing: Bounds(minimum: SIMD2(Float(low + window.x * cell), Float(low + window.y * cell)),
+                            maximum: SIMD2(Float(low + window.x * cell) + half * 2, Float(low + window.y * cell) + half * 2),
+                            documentCount: window.held),
+            wholeExtent: wholeExtent)
+        guard framed.halfExtent <= wholeExtent * widestGathering else { return nil }
+        return Gathering(camera: framed, documentCount: window.held, scopedDocumentCount: count)
     }
 
     // MARK: - What a camera shows
