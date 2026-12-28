@@ -1768,7 +1768,11 @@ struct SemanticMapSpikeView: View {
             // type, hence a branch over two items and one picker, which keeps the two from drifting.
             if isCompactWidth {
                 ToolbarItem(placement: .principal) {
+                    // One word stays on one line, and is smaller where it has to be: in an iPad's narrowest window from XXXL
+                    // up, *Meaning*, which has the lasso beside it, broke as "Mean" over "ing" (row L189).
                     seriesViewPicker.pickerStyle(.menu)
+                        .lineLimit(shownView == .crossReferences ? 2 : 1)
+                        .minimumScaleFactor(0.6)
                 }
             } else {
                 ToolbarItem(placement: .principal) {
