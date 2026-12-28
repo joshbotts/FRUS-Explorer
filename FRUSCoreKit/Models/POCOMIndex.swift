@@ -329,7 +329,7 @@ public struct POCOMAssignment: Codable, Sendable, Equatable, Identifiable {
     /// The register's note on how the post ended, as a page prints it under the dates, or `nil` when
     /// there is nothing to print.
     ///
-    /// The register keeps the day apart from the words, so 1,437 of its 1,676 notes here stop at a loose
+    /// The register keeps the day apart from the words, so 1,438 of its 1,678 notes here stop at a loose
     /// "on", and the page prints the day in the dates above. "Left post on" says nothing those dates don't,
     /// so it goes altogether. Any other note loses that closing "on" and nothing else: "Assassinated at
     /// post". No rule takes a word from inside a sentence, and one note needs it, so it's named here.

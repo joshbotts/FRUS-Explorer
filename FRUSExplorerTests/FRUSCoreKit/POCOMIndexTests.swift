@@ -361,7 +361,7 @@ struct POCOMIndexTests {
         #expect(ended(note).endNoteText == note)
     }
 
-    /// The bundled file, whole: 1,676 notes on how a post ended, of which 1,365 go, 73 lose a word and 238 stay.
+    /// The bundled file, whole: 1,678 notes on how a post ended, of which 1,366 go, 73 lose a word and 239 stay.
     @Test("Every note the bundled index has on how a post ended reads whole")
     func bundledEndNotesReadWhole() throws {
         let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
@@ -382,9 +382,9 @@ struct POCOMIndexTests {
                 if text == raw { whole += 1 } else { trimmed += 1 }
             }
         }
-        #expect(gone == 1_365)
+        #expect(gone == 1_366)
         #expect(trimmed == 73)
-        #expect(whole == 238)
+        #expect(whole == 239)
     }
 
     /// Through the store, by name. Each was nominated or appointed to a post and never held it, and until
