@@ -731,6 +731,7 @@ extension View {
 ///   1.2 — #1360: the editor rests capped at six lines instead of scrolling in a 60–220 pt
 ///          frame. On iPad the scrolling editor measured 60 pt tall at rest and was left showing
 ///          the END of a block typed in place, its top line cut through the letters.
+///   1.3 — L192: on the Mac, in a chosen row, the words stand on a text field's own ground
 struct CollectionProseRow: View {
     @Binding var entry: CollectionEntry
     var onDelete: (() -> Void)? = nil
@@ -738,6 +739,10 @@ struct CollectionProseRow: View {
     var onMoveUp: (() -> Void)? = nil
     /// Moves the row one visible position down (UI audit A4); `nil` omits the action.
     var onMoveDown: (() -> Void)? = nil
+    #if os(macOS)
+    /// `.increased` while the row is chosen and drawn in the accent color.
+    @Environment(\.backgroundProminence) private var backgroundProminence
+    #endif
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -749,6 +754,12 @@ struct CollectionProseRow: View {
                 entry.richText = rtf
                 entry.text = plain
             }
+            #if os(macOS)
+            // The words keep the colors the reader gave them, black where none was given. On the blue of a chosen row black
+            // is 3.8 to 1, under the app's 4.5, so there they stand on the ground that a text field has (L192).
+            .background(backgroundProminence == .increased ? Color(nsColor: .textBackgroundColor) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 5))
+            #endif
             structuralDeleteButton(onDelete, for: .prose)
         }
         .padding(.vertical, 4)
