@@ -590,6 +590,7 @@ struct ResearchTrailWindowTests {
 ///
 /// Version history:
 ///   1.0 — Session 2026-10-25 (FRUS Explorer Light, S17b): initial implementation
+///   1.1 — 2026-12-28 (row L184, the owner's answer 940): what a list of searches calls the count
 @Suite("A recorded search's count, in the kit")
 struct RecordedSearchCountTests {
 
@@ -635,6 +636,56 @@ struct RecordedSearchCountTests {
         let numbers = Count.floor(loaded: 7_500, fetchLimit: 7_500).csvNumbers
         #expect(numbers.match == "" && numbers.loaded == "7500" && numbers.limit == "7500" && numbers.reported == "")
         #expect(Count.unrecorded(reported: 9).displayedTotal == 9)
+    }
+
+    /// The owner's answer 940. Each signature is made as a search makes it, but for the one 1.0 wrote.
+    @Test("A question's count is of its closest matches, and every other search's is of results")
+    func countLine() throws {
+        func line(_ count: Int, _ signature: String?) -> String {
+            RecordedSearch.countLine(count, scopeSignature: signature, locale: english)
+        }
+        let words = SearchParameters(keywords: "berlin")
+        let filtered = SearchParameters(keywords: "berlin", dateRange: DateRange(earliest: "1961-01-01", latest: "1961-12-31"))
+        let insideACorpus = SearchParameters(keywords: "berlin", documentIds: ["frus1961-63v11/d1", "frus1961-63v11/d2"])
+        let questions = [
+            SearchScopeSignature.semanticRouteSignature,
+            SearchScopeSignature.semanticSignature(for: words, route: .meaning, askedOf: nil),
+            SearchScopeSignature.semanticSignature(for: filtered, route: .meaning, askedOf: 100),
+            SearchScopeSignature.semanticSignature(for: insideACorpus, route: .meaning, askedOf: nil),
+        ]
+        for question in questions {
+            #expect(line(100, question) == "100 closest matches", "\(question)")
+            #expect(line(1, question) == "1 closest match", "\(question)")
+            #expect(line(0, question) == "0 closest matches", "\(question)")
+            #expect(line(12_067, question) == "12,067 closest matches", "\(question)")
+        }
+
+        let ranked = try #require(SearchScopeSignature.layered(
+            SearchScopeSignature.semanticSignature(rankingInside: ["frus1961-63v11/d1"], filteredBy: words),
+            parameters: words, basePart: "base=keywords:292:berlin"))
+        let found = try #require(SearchScopeSignature.layered(nil, parameters: words,
+                                                              basePart: "base=meaning:100:the%20wall%20goes%20up"))
+        for other in [ranked, found, SearchScopeSignature.signature(for: words), nil] {
+            #expect(line(292, other) == "292 results", "\(other ?? "no signature")")
+            #expect(line(1, other) == "1 result", "\(other ?? "no signature")")
+            #expect(line(12_067, other) == "12,067 results", "\(other ?? "no signature")")
+        }
+    }
+
+    /// "As Search's own header does": the log and the header are compared, so neither can be reworded alone.
+    @Test("The log counts a question's list and a search's in the words Search's header has")
+    func countLineIsTheHeaders() {
+        func header(_ count: Int, _ route: ExecutedSearchRoute) -> String {
+            ResultSetScope(loaded: count, shown: count, fetchLimit: 15_000, totalMatchCount: route == .meaning ? nil : count,
+                           documentsOnPage: count, pageCount: 1, route: route, locale: english).headerDescription
+        }
+        let words = SearchParameters(keywords: "berlin")
+        for count in [1, 100, 1_204] {
+            #expect(RecordedSearch.countLine(count, scopeSignature: SearchScopeSignature.semanticSignature(
+                        for: words, route: .meaning, askedOf: nil), locale: english) == header(count, .meaning))
+            #expect(RecordedSearch.countLine(count, scopeSignature: SearchScopeSignature.signature(for: words),
+                                             locale: english) == header(count, .keywords))
+        }
     }
 }
 

@@ -76,6 +76,8 @@ import FTS5Store
 ///          for each filter that is set, how many of the closest matches they were applied to, and `filters=set` or
 ///          `filters=none`, which tells it from a row 1.0 or 1.1 wrote; `describe(_:)` says of such a row that its filters
 ///          were not recorded. A search for one subject records it (`topic=`), and a subject area is named as one
+///   2.1 — 2026-12-28 (row L184, the owner's answer 940): ``listsClosestMatches(_:)``, which tells a question's row from
+///          one that ranked a held list
 public enum SearchScopeSignature {
 
     /// The beginning of every Meaning signature, and the whole of one that 1.0 or 1.1 recorded for a search across the
@@ -95,6 +97,20 @@ public enum SearchScopeSignature {
     /// - Returns: `true` for a Meaning-route signature.
     public static func isMeaningRoute(_ signature: String?) -> Bool {
         signature?.hasPrefix("route=semantic") == true
+    }
+
+    /// Whether `signature` records a question whose list is its closest matches: a Meaning-route row with no `base=` part.
+    ///
+    /// A question that ranked a held list records that part (``layered(_:parameters:basePart:)``). It lists the documents
+    /// the list held, so Search's header counts them as results, and a row of the log does too
+    /// (``RecordedSearch/countLine(_:scopeSignature:locale:)``). A question asked inside a working corpus has no such part:
+    /// its list is the corpus's closest matches.
+    ///
+    /// - Parameter signature: A trail row's `scopeSignature`, or `nil` for one with none.
+    /// - Returns: `true` for a question's own list, in a row of this build or of an earlier one.
+    public static func listsClosestMatches(_ signature: String?) -> Bool {
+        guard let signature, isMeaningRoute(signature) else { return false }
+        return !signature.split(separator: ";").contains { $0.hasPrefix("base=") }
     }
 
     /// The signature a Meaning search, or a ranking of a held list by a question, records (#1577 lane 1).

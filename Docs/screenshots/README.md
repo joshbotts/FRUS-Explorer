@@ -530,6 +530,16 @@ below.)
 (S4 took all 26, P3 and the kit's frames 07 and 12 in the check copy on 2026-10-21, with recording A
 and the Mac App Preview: the sittings' ledger below.)
 
+### Stale since L184, and owed (2026-12-28)
+
+The owner's to retake. Row L184 changes two sentences that a picture shows.
+
+- `macos/search-meaning` (the kit's frame 12, and the App Store's Mac frame on asking a question): beside **+ Filter** a
+  question says *no filters — documents and editorial notes*, for *no filters — all types, front matter included, everything
+  indexed*. The Search window's other four frames are of keyword searches, whose sentence stands.
+- `ipad/research-history`: the first search listed is a question, and its count reads *100 closest matches*, for *100
+  results*. The other rows stand.
+
 ### Stale since L176, and in no list above (2026-12-23)
 
 **All retaken in T4, 2026-12-25** (the sittings' ledger). Frames of T3's and later. L176 found them, and the rows it marks above, by reading every
