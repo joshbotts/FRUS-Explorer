@@ -196,6 +196,8 @@ struct SeriesMapsHeader: View {
     let kind: SeriesViewsModel.Kind
     /// The page's size, or zero before it is measured.
     var page = CGSize.zero
+    /// Whether a scope is chosen, whose own line under the map takes room (`SeriesMapsRoom`).
+    var isScoped = false
 
     /// The reader's text size. At the largest the header is one line (``isOneLine``).
     @Environment(\.dynamicTypeSize) private var textSize
@@ -246,7 +248,7 @@ struct SeriesMapsHeader: View {
     private var isOneLine: Bool {
         #if os(iOS)
         SeriesMapsRoom.foldsIntroduction(at: textSize, onPhone: UIDevice.current.userInterfaceIdiom == .phone,
-                                         height: wholeHeights[kind] ?? 0, in: page, line: controlsTextLine)
+                                         height: wholeHeights[kind] ?? 0, in: page, line: controlsTextLine, isScoped: isScoped)
         #else
         false
         #endif

@@ -22,9 +22,9 @@ import SwiftUI
 /// and whose window is no shorter than 520 points.
 ///
 /// Both ask the same question: whether the map would keep its share with the two of them as they'd be drawn. What stands under
-/// a map can't be measured while it's folded, so ``heightUnderTheMap(line:in:)`` tells it from the height of a line of its
-/// text. The figures are what an iPhone 17 measured on 2026-12-28, upright and sideways, for the map that needs the most, so
-/// that the three maps fold alike and a reader who goes from one to another finds the map where it was.
+/// a map can't be measured while it's folded, so ``heightUnderTheMap(line:isScoped:in:)`` tells it from the height of a line of
+/// its text. The figures are what an iPhone SE, an iPhone 17 and an iPad measured on 2026-12-28, for the map that needs the
+/// most, so that the three maps fold alike and a reader who goes from one to another finds the map where it was.
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L189, #2380): initial implementation
@@ -44,12 +44,14 @@ enum SeriesMapsRoom {
     ///   - height: The introduction's height, whole, or 0 before it is measured.
     ///   - page: The page's size, or zero before it is measured.
     ///   - line: The height of a line of the controls' text at that size.
+    ///   - isScoped: Whether a scope is chosen, whose own line under its name says what it holds.
     /// - Returns: `true` for one line.
     static func foldsIntroduction(at size: DynamicTypeSize, onPhone: Bool, height: CGFloat, in page: CGSize,
-                                  line: CGFloat) -> Bool {
+                                  line: CGFloat, isScoped: Bool) -> Bool {
         #if os(iOS)
         SemanticModeStrip.drawsRow(at: size, onPhone: onPhone)
-            || (page.height > 0 && !leavesTheMapItsShare(height + heightUnderTheMap(line: line, in: page), in: page))
+            || (page.height > 0
+                && !leavesTheMapItsShare(height + heightUnderTheMap(line: line, isScoped: isScoped, in: page), in: page))
         #else
         false
         #endif
@@ -62,11 +64,13 @@ enum SeriesMapsRoom {
     ///   - size: The reader's text size.
     ///   - page: The page's size, or zero before it is measured.
     ///   - line: The height of a line of the controls' text at that size.
+    ///   - isScoped: Whether a scope is chosen, whose own line under its name says what it holds.
     /// - Returns: `true` for one line.
-    static func foldsControls(at size: DynamicTypeSize, in page: CGSize, line: CGFloat) -> Bool {
+    static func foldsControls(at size: DynamicTypeSize, in page: CGSize, line: CGFloat, isScoped: Bool) -> Bool {
         #if os(iOS)
         guard page.height > 0 else { return size.isAccessibilitySize }
-        return !leavesTheMapItsShare(introductionLine(line: line) + heightUnderTheMap(line: line, in: page), in: page)
+        return !leavesTheMapItsShare(introductionLine(line: line)
+                                        + heightUnderTheMap(line: line, isScoped: isScoped, in: page), in: page)
         #else
         false
         #endif
@@ -76,17 +80,22 @@ enum SeriesMapsRoom {
     ///
     /// - Parameters:
     ///   - line: The height of a line of the controls' text.
+    ///   - isScoped: Whether a scope is chosen, whose own line under its name says what it holds.
     ///   - page: The page's size.
     /// - Returns: Points, within a tenth of what was measured at every size at which the answer is near.
-    static func heightUnderTheMap(line: CGFloat, in page: CGSize) -> CGFloat {
-        page.width < 500 ? 18 * line - 65 : 10 * line + 35
+    static func heightUnderTheMap(line: CGFloat, isScoped: Bool, in page: CGSize) -> CGFloat {
+        guard page.width < 500 else { return (isScoped ? 14.5 : 12) * line }
+        // Two rows of the controls stand in one where a line of text is small beside the page: an iPhone 17's at the standard size.
+        let row: CGFloat = page.width >= 24.5 * line ? 0 : 33
+        return (isScoped ? 22 : 16.5) * line - 43 + row
     }
 
-    /// The height of an introduction folded to its line, which is of two lines of text at the largest sizes.
+    /// The height of an introduction folded to its line, which is of two lines of text at the largest sizes, no taller there
+    /// for being smaller (`SeriesMapsLine`).
     ///
     /// - Parameter line: The height of a line of the controls' text.
     /// - Returns: Points.
-    static func introductionLine(line: CGFloat) -> CGFloat { 2 * line + 30 }
+    static func introductionLine(line: CGFloat) -> CGFloat { min(100, 3.5 * line - 14) }
 
     /// Whether a map keeps its share of a page beside what is drawn over and under it.
     ///
