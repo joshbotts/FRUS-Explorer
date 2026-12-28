@@ -50,6 +50,9 @@ public struct SeriesDocumentName: Equatable, Sendable {
 /// - **A document about it is not it.** The *Sonnenfeldt Doctrine* is `frus1969-76v38p1` d68, which gives his remarks, and
 ///   not d73, the talk in which he said that the press had them wrong.
 /// - **Someone uses the name.** A numbered paper goes by its number, as the *NSC 68* that it is called.
+/// - **Read alone, it says whose it is, and which.** *Cable 243* is *State Department Cable 243*, and the *Taylor Report on
+///   Vietnam* isn't his report on the Bay of Pigs, which the series calls *Taylor Report* oftener. The owner settled the list
+///   by this rule (answers 955 and 958), and approves each change to it.
 /// - **The year is the text's own.**
 ///
 /// ## How a line reads
@@ -143,11 +146,11 @@ public enum SeriesDocumentNames {
     frus1917Supp01v01 d231 | Wilson’s war message | 1917 | Address of the President of the United States Delivered at
     frus1917Supp02v01 d350 | Balfour Declaration | 1917 | The Ambassador in Great Britain (Page) to the Secretary of
     frus1918Russiav01 d443 | Treaty of Brest-Litovsk | 1918 | The Consul General at Moscow (Summers) to the Secretary of
-    frus1918Russiav02 d345 | Aide-mémoire on Siberia | 1918 | The Secretary of State to the Allied Ambassadors
+    frus1918Russiav02 d345 | Wilson’s aide-mémoire on Siberia | 1918 | The Secretary of State to the Allied Ambassadors
     frus1918Supp01v01 d5 | Fourteen Points | 1918 | Address of the President of the United States Delivered at
-    frus1918Supp01v01 d59 | Four Principles | 1918 | Address of the President of the United States Delivered at
-    frus1918Supp01v01 d206 | Four Ends | 1918 | Address of President Wilson Delivered at Mount Vernon, July
-    frus1918Supp01v01 d258 | Five Particulars | 1918 | Address of President Wilson, Opening the Campaign for the
+    frus1918Supp01v01 d59 | Wilson’s Four Principles | 1918 | Address of the President of the United States Delivered at
+    frus1918Supp01v01 d206 | Wilson’s Four Ends | 1918 | Address of President Wilson Delivered at Mount Vernon, July
+    frus1918Supp01v01 d258 | Wilson’s Five Particulars | 1918 | Address of President Wilson, Opening the Campaign for the
     frus1918Supp01v01 d385 | Lansing Note | 1918 | The Secretary of State to the Swiss Minister (Sulzer)
     frus1918Supp01v01 d768 | Treaty of Bucharest | 1918 | The Minister in Rumania (Vopicka) to the Secretary of State
     frus1919Parisv02 d1 | Armistice with Germany | 1918 | Terms of the Armistice With Germany, Signed November 11
@@ -200,8 +203,8 @@ public enum SeriesDocumentNames {
     frus1929v01 d512 | Inter-American Arbitration Treaty | 1929 | General Treaty of Inter-American Arbitration, Signed at
     frus1929v03 d913 | Commercial Treaty with Turkey | 1929 | Treaty of Commerce and Navigation Between the United States
     frus1930v01 d106 | London Naval Treaty | 1930 | Treaty for the Limitation and Reduction of Naval Armament
-    frus1930v03 d248 | Convention on Iraq | 1930 | Convention and Protocol Between the United States of
-    frus1930v03 d637 | Treaty with Norway | 1930 | Treaty Between the United States of America and Norway
+    frus1930v03 d248 | Tripartite Convention on Iraq | 1930 | Convention and Protocol Between the United States of
+    frus1930v03 d637 | Military Service Treaty with Norway | 1930 | Treaty Between the United States of America and Norway
     frus1931-41v01 d57 | Stimson Doctrine | 1932 | The Secretary of State to the Ambassador in Japan (Forbes)
     frus1931-41v01 d62 | Stimson’s letter to Borah | 1932 | The Secretary of State to the Consul General at Shanghai
     frus1931-41v01 d92 | Tangku Truce | 1933 | The Truce Agreement Between the Chinese and Japanese
@@ -216,7 +219,7 @@ public enum SeriesDocumentNames {
     frus1931-41v02 d93 | Italy’s accession to the Anti-Comintern Pact | 1937 | Protocol Concluded by Italy, Germany, and Japan at Borne
     frus1931-41v02 d100 | Tripartite Pact | 1940 | Summary of the Three-Power Pact Between Japan, Germany, and
     frus1931-41v02 d185 | Freezing order against Japan | 1941 | Executive Order No, 8832, Signed by President Roosevelt
-    frus1931-41v02 d241 | Draft Understanding | 1941 | Proposal Presented to the Department of State Through the
+    frus1931-41v02 d241 | U.S.–Japanese Draft Understanding | 1941 | Proposal Presented to the Department of State Through the
     frus1931-41v02 d403 | Japan’s Proposal B | 1941 | Draft Proposal Handed by the Japanese Ambassador (Nomura)
     frus1931-41v02 d409 | Hull Note | 1941 | Document Handed by the Secretary of State to the Japanese
     frus1931v01 d537 | Narcotics Limitation Convention | 1931 | International Convention for Limiting the Manufacture and
@@ -225,7 +228,7 @@ public enum SeriesDocumentNames {
     frus1931v02 d1103 | Treaty with Turkey | 1931 | Treaty Between the United States of America and the Turkish
     frus1932v01 d631 | Madrid Telecommunication Convention | 1932 | Convention Between the United States of America and Other
     frus1932v04 d271 | Japan–Manchukuo Protocol | 1932 | The Japan-“Manchoukuo” Protocol of September 15, 1932
-    frus1932v05 d163 | Declaration of August 3 | 1932 | The Representatives of Nineteen American Republics
+    frus1932v05 d163 | Chaco Declaration of August 3 | 1932 | The Representatives of Nineteen American Republics
     frus1933v01 d118 | Roosevelt’s Appeal to the Nations | 1933 | President Roosevelt to Various Chiefs of State
     frus1933v04 d134 | Montevideo Convention | 1933 | Convention on Rights and Duties of States, Signed at
     frus1933v04 d141 | Saavedra Lamas Treaty | 1933 | Anti-War Treaty on Nonaggression and Conciliation, Signed
@@ -270,7 +273,7 @@ public enum SeriesDocumentNames {
     frus1945Malta d502 | Yalta reparation protocol | 1945 | Protocol on German Reparation
     frus1945Malta d503 | Yalta agreement on the Far East | 1945 | Agreement Regarding Entry of the Soviet Union Into the War
     frus1945v02 d28 | Truman–Attlee–King memorandum | 1945 | Memorandum by President Truman, the British Prime Minister
-    frus1945v02 d268 | Moscow communiqué | 1945 | The Ambassador in the Soviet Union (Harriman) to the Acting
+    frus1945v02 d268 | Moscow Agreement | 1945 | The Ambassador in the Soviet Union (Harriman) to the Acting
     frus1945v03 d351 | JCS 1067 | 1945 | Directive to Commander in Chief of United States Forces of
     frus1946v06 d475 | Long Telegram | 1946 | The Chargé in the Soviet Union (Kennan) to the Secretary of
     frus1946v09 d25 | China cease-fire agreement | 1946 | Memorandum by the Committee of Three to Generalissimo
@@ -283,7 +286,7 @@ public enum SeriesDocumentNames {
     frus1948v01p2 d41 | NSC 30 | 1948 | Report to the National Security Council by the Executive
     frus1948v01p2 d60 | NSC 20/4 | 1948 | Report to the President by the National Security Council
     frus1948v01p2 d66 | Atomic modus vivendi | 1948 | Minutes of the Meeting of the Combined Policy Committee, at
-    frus1948v02 d208 | London recommendations on Germany | 1948 | Report of the London Conference on Germany
+    frus1948v02 d208 | London Agreements on Germany | 1948 | Report of the London Conference on Germany
     frus1948v03 d106 | Vandenberg Resolution | 1948 | Senate Resolution 239 (Vandenberg Resolution), June 11, 1948
     frus1948v04 d306 | NSC 15/1 | 1948 | Report by the National Security Council
     frus1948v06 d584 | NSC 13/1 | 1948 | Note by the NSC Acting Executive Secretary (Lay) to the
@@ -372,7 +375,7 @@ public enum SeriesDocumentNames {
     frus1952-54v07p1 d51 | General Treaty with West Germany | 1952 | Convention on Relations Between the Three Powers and the
     frus1952-54v07p1 d65 | Stalin Note | 1952 | The Soviet Ministry for Foreign Affairs to the Embassy of
     frus1952-54v07p1 d510 | Eden Plan | 1954 | Proposal of the British Delegation
-    frus1952-54v07p2 d538 | Declaration on Berlin | 1952 | Declaration on Berlin
+    frus1952-54v07p2 d538 | Allied Declaration on Berlin | 1952 | Declaration on Berlin
     frus1952-54v07p2 d547 | NSC 132/1 | 1952 | Report to the National Security Council by the Executive
     frus1952-54v07p2 d600 | NSC 5404/1 | 1954 | Statement of Policy by the National Security Council
     frus1952-54v07p2 d895 | NSC 164/1 | 1953 | Statement of Policy by the National Security Council
@@ -415,7 +418,7 @@ public enum SeriesDocumentNames {
     frus1955-57v06 d16 | NSC 5613/1 | 1956 | National Security Council Report
     frus1955-57v08 d5 | NSC 5701 | 1957 | National Security Council Report
     frus1955-57v15 d223 | Omega memorandum | 1956 | Memorandum From the Secretary of State to the President
-    frus1955-57v17 d78 | Aide-mémoire to Israel, February 11 | 1957 | Aide-Mémoire From the Department of State to the Israeli
+    frus1955-57v17 d78 | U.S. aide-mémoire to Israel, February 11 | 1957 | Aide-Mémoire From the Department of State to the Israeli
     frus1955-57v18 d19 | Nixon’s Africa report | 1957 | Report by the Vice President
     frus1955-57v18 d24 | NSC 5719/1 | 1957 | National Security Council Report
     frus1955-57v18 d36 | NSC 5614/1 | 1956 | National Security Council Report
@@ -459,9 +462,9 @@ public enum SeriesDocumentNames {
     frus1958-60v16 d65 | NSC 6012 | 1960 | National Security Council Report
     frus1958-60v18 d237 | NSC 5817 | 1958 | National Security Council Report
     frus1961-63v01 d1 | Counterinsurgency Plan for Vietnam | 1961 | Paper Prepared by the Country Team Staff Committee
-    frus1961-63v01 d42 | Gilpatric report | 1961 | Memorandum From the Deputy Secretary of Defense (Gilpatric)
-    frus1961-63v01 d210 | Taylor Report | 1961 | Letter From the President’s Military Representative
-    frus1961-63v03 d281 | Cable 243 | 1963 | Telegram From the Department of State to the Embassy in
+    frus1961-63v01 d42 | Gilpatric report on Vietnam | 1961 | Memorandum From the Deputy Secretary of Defense (Gilpatric)
+    frus1961-63v01 d210 | Taylor Report on Vietnam | 1961 | Letter From the President’s Military Representative
+    frus1961-63v03 d281 | State Department Cable 243 | 1963 | Telegram From the Department of State to the Embassy in
     frus1961-63v06 d67 | Kennedy’s letter of October 27 | 1962 | Telegram From the Department of State to the Embassy in the
     frus1961-63v08 d68 | NSAM 124 | 1962 | National Security Action Memorandum No. 124
     frus1961-63v08 d105 | NSAM 182 | 1962 | National Security Action Memorandum No. 182
@@ -486,7 +489,7 @@ public enum SeriesDocumentNames {
     frus1964-68v13 d65 | NSAM 322 | 1964 | National Security Action Memorandum No. 322
     frus1964-68v13 d159 | NSAM 345 | 1966 | National Security Action Memorandum No. 345
     frus1964-68v17 d4 | NSAM 304 | 1964 | National Security Action Memorandum No. 304
-    frus1964-68v19 d542 | Resolution 242 | 1967 | United Nations Security Council Resolution 242
+    frus1964-68v19 d542 | UN Resolution 242 | 1967 | United Nations Security Council Resolution 242
     frus1964-68v24 d586 | NSAM 295 | 1964 | National Security Action Memorandum No. 295
     frus1964-68v26 d29 | NSAM 278 | 1964 | National Security Action Memorandum No. 278
     frus1964-68v33 d5 | NSAM 277 | 1964 | National Security Action Memorandum No. 277
@@ -607,7 +610,7 @@ public enum SeriesDocumentNames {
     frus1969-76ve15p2Ed2 d8 | NSSM 170 | 1973 | National Security Study Memorandum 170
     frus1969-76ve15p2Ed2 d69 | NSDM 293 | 1975 | National Security Decision Memorandum 293
     frus1969-76ve15p2Ed2 d330 | NSDM 299 | 1975 | National Security Decision Memorandum 299
-    frus1977-80v01 d40 | Notre Dame address | 1977 | Address by President Carter
+    frus1977-80v01 d40 | Carter’s Notre Dame address | 1977 | Address by President Carter
     frus1977-80v01 d87 | Carter’s Annapolis speech | 1978 | Address by President Carter
     frus1977-80v01 d138 | Carter Doctrine | 1980 | Address by President Carter on the State of the Union
     frus1977-80v02 d46 | PRM-28 | 1977 | Presidential Review Memorandum/NSC–28

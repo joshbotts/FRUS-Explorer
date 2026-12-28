@@ -90,6 +90,19 @@ struct SeriesDocumentNamesTests {
                 "Secretary Root's letter is cited for the Act of Algeciras, which it doesn't hold")
     }
 
+    /// The owner's rule of 2026-12-28 (answers 955 and 958): "cable 243 should be struck or should gain its originator".
+    @Test("A name says whose the document is, where another could answer to it")
+    func aNameSaysWhoseItIs() {
+        func title(_ volumeID: String, _ documentID: String) -> String? {
+            SeriesDocumentNames.name(volumeID: volumeID, documentID: documentID)?.title
+        }
+        #expect(title("frus1961-63v03", "d281") == "State Department Cable 243, 1963")
+        #expect(title("frus1964-68v19", "d542") == "UN Resolution 242, 1967")
+        #expect(title("frus1961-63v01", "d210") == "Taylor Report on Vietnam, 1961")
+        #expect(title("frus1918Supp01v01", "d59") == "Wilson’s Four Principles, 1918")
+        #expect(title("frus1955-57v17", "d78") == "U.S. aide-mémoire to Israel, February 11, 1957")
+    }
+
     @Test("Each named document is in the series, and another document cites it")
     func eachIsInTheSeries() throws {
         let (map, maps) = try Self.bundled()
