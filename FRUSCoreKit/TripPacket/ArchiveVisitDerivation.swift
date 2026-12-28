@@ -567,7 +567,8 @@ public enum ArchiveVisitTargetKeys {
     /// The key a packet lists each of the National Archives' and the Central Intelligence Agency's targets under, by what the target's
     /// notes share (`ArchivalPlace.identity`): the key most of its notes give, a tie going to the one that sorts first, as a class
     /// printed two ways is keyed (``sharedClassKeys(_:)``). Over a full index at version 81, a visit of a whole volume listed one
-    /// series two ways or more in 35 cases, nearly all by a dash or a space ("Central Files 1970-73", "Central Files 1970–73").
+    /// series two ways or more in 26 cases, 21 of them by a dash, a space, a capital or a span of years ("Central Files 1970-73",
+    /// "Central Files 1970–1973").
     ///
     /// Where a name is a series of two record groups, each key names its own ("Executive Secretariat, RG 59"): both would
     /// have the one key otherwise, and a row stored on the name alone answers for neither.

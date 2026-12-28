@@ -28,8 +28,8 @@ import Foundation
 /// "Box 70" names a box only with its number: `frus1969-76v24` d30's is in 330–76–0197, and `frus1969-76v27` d158's in
 /// 330–79–0049 (issue 2347).
 ///
-/// **One number is printed several ways.** Read over the 1,560 National Archives notes that print one in a full index at
-/// version 81, some 220 accessions, two forms of one number differ in no more than this:
+/// **One number is printed several ways.** Read over the 1,637 National Archives notes that print one in a full index at
+/// version 81, 218 accessions, two forms of one number differ in no more than this:
 /// - the dashes: `330–76–197`, `330 76 197`;
 /// - the zeros before the last part: `330–76–197` and `330–76–0197`, each *OSD Files* of 1971;
 /// - an *A* before it, which the older numbers carry and some volumes leave out: `56 79 15` and `56 79 A 15`, each *Files of
@@ -178,8 +178,8 @@ public struct IntelligenceJob: Equatable, Sendable {
 /// ``ParsedSourceNote`` gives a National Archives note's series as the words after its record group, and its box apart. An entry
 /// needs more in three cases, of the 10,173 notes of a full index at version 81:
 /// - **An accession in place of a series.** `OSD Files: FRC 330–76–0197, Box 70` names no series when no "RG 330" stands
-///   before it, and where one does, the series it gives is the office and the number together. 1,510 notes go by the number.
-/// - **A series' whole name.** The parse stops at 60 characters, so 130 notes with a longer name give none: "Records of
+///   before it, and where one does, the series it gives is the office and the number together. 1,589 notes go by the number.
+/// - **A series' whole name.** The parse stops at 60 characters, so 207 notes with a longer name give none: "Records of
 ///   Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten" (`frus1977-80v03`).
 /// - **Nothing but a record group**, in five notes (`RG 263`, `frus1964-68v10`).
 ///
