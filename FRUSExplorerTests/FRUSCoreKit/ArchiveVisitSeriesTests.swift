@@ -488,11 +488,22 @@ struct ArchiveVisitSeriesTests {
         #expect(director.targets.map(\.key) == ["coll||MSA – FOA Director’s files"], "the key it had")
         #expect(director.targets.first?.boxes == [.init(words: "FRC 56 A 632", boxes: ["1", "8"])], "\(director.targets.first?.boxes ?? [])")
         #expect(director.targets.first?.documentsWithoutBox == 1)
+        #expect(Self.lines(director) == ["77 — file FRC 56 A 632.", "167 — file FRC 56 A 632, Box 1.", "168 — file FRC 56 A 632, Box 8."].map { "FRUS, frus1952-54v01p1, Document \($0)" })
         let council = await model([
             Note("frus1981-88v44p1", "d25", files: "National Security Council, National Security Council Institutional Files", "Source: National Security Council, National Security Council Institutional Files, Box SR–090, NSDD 178. Top Secret; Special Access."),
             Note("frus1981-88v44p1", "d21", files: "National Security Council, National Security Council Institutional Files", "Source: National Security Council, National Security Council Institutional Files, Box SR–088, NSDD 161. Secret; Noforn; Nocontract; Orcon; Wnintel."),
         ])
         #expect(council.targets.first?.boxes == [.init(words: "", boxes: ["SR–088", "SR–090"])])
+        #expect(Self.lines(council) == ["25 — Box SR–090.", "21 — Box SR–088."].map { "FRUS, frus1981-88v44p1, Document \($0)" }, "said once: \(Self.lines(council))")
+    }
+
+    /// The parse reads a lot's file and not its box where the box stands in the lot's number, and no file at all where a box has a name.
+    @Test("A document's own line says its box where the file it gives leaves it out")
+    func aDocumentsLineSaysItsBox() async {
+        let paris = await model([Note("frus1945v04", "d733", stateLot: "55F–139 Box 2", series: "File 631", "Paris Embassy Files: Lot 55F–139 Box 2, File 631")])
+        #expect(Self.lines(paris) == ["FRUS, frus1945v04, Document 733 — file File 631, Box 2."], "\(Self.lines(paris))")
+        let shultz = await model([Note("frus1981-88v24", "d322", library: "Reagan Library", collection: "George Shultz Papers", "Source: Reagan Library, George Shultz Papers, Box President’s Evening Reading, July–December 1984. Secret; Sensitive.")])
+        #expect(Self.lines(shultz) == ["FRUS, frus1981-88v24, Document 322 — Box President’s Evening Reading."], "\(Self.lines(shultz))")
     }
 
     /// FRUS prints a hyphen, a dash, a space or nothing between a box's letters and its number, and the number with zeros before it or
@@ -718,6 +729,11 @@ struct ArchiveVisitSeriesTests {
     }
 
     // MARK: The packet
+
+    /// Each document's line in the packet, of the visit's first target.
+    private static func lines(_ visit: TripPacketModel) -> [String] {
+        (visit.targets.first?.drawnFrom ?? []).map { TripPacketExporter.drawnFromLine(for: $0) }
+    }
 
     private static func rows(_ notes: [Note]) async throws -> [String] {
         let visit = await model(notes)

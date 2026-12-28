@@ -512,7 +512,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ## 3. Records with their boxes
 
-A plan of 37 documents, each with its volume's own source note: seven of *Tehran Embassy Files*, one of which cites a lot; two of *GTI Files*, one of whose notes prints no box; two of the Defense Department's, whose notes print an accession number and no series, and place it at the Washington National Records Center; three of a central file, one of whose notes prints a box; two whose notes name only a record group; six of the Carter Library's *National Security Affairs*; two of the Johnson Library's *National Security File*, one of whose notes prints no box; four of a lot cited through the Department of State; four of the Defense Department's *OSD Files*, whose notes the index gives no archive; and five of the Central Intelligence Agency's, three of them from two jobs and two whose notes print no job number. The plan keeps a tier and a note that were set on Tehran Embassy Files' box 29, and a tier that was set on "Box 70," when each box was a target of its own. It was built without the app's catalog files, so no target has a records line.
+A plan of 39 documents, each with its volume's own source note: seven of *Tehran Embassy Files*, one of which cites a lot; two of *GTI Files*, one of whose notes prints no box; two of the Defense Department's, whose notes print an accession number and no series, and place it at the Washington National Records Center; three of a central file, one of whose notes prints a box; two whose notes name only a record group; six of the Carter Library's *National Security Affairs*; two of the Johnson Library's *National Security File*, one of whose notes prints no box; four of a lot cited through the Department of State; three more of the Defense Department's, two from one shipment, whose number one note prints with its record group and the other without, and one from another, whose note prints no record group; three of the Mutual Security Agency's, whose notes print a shipment's number and name no place for it; and five of the Central Intelligence Agency's, three of them from two jobs and two whose notes print no job number. The plan keeps a tier and a note that were set on Tehran Embassy Files' box 29, and a tier that was set on "Box 70," when each box was a target of its own. It was built without the app's catalog files, so no target has a records line.
 
 ### The packet
 
@@ -520,7 +520,7 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 
 ¶1 · no key: values only
 
-> 13 research targets across 3 repositories · 37 documents published from them
+> 15 research targets across 3 repositories · 39 documents published from them
 
 ¶2 · no key: values only
 
@@ -697,28 +697,23 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 
 ¶27 · no key: values only
 
-> ### OSD Files
+> ### MSA – FOA Director’s files
 
 ¶28 · no key: values only
 
-> 4 documents published from this file
-> FRC 330–780002: box 6
-> FRC 330–780011: box 68
-> FRC 330–800024: box 2
-> FRC 330–800025: box 2
-> FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.
+> 3 documents published from this file
+> FRC 56 A 632: boxes 1 and 8
+> FRUS gives no box for 1 document.
 
-¶29 · `archiveVisit.boxes.words.one %@ %@` · `archiveVisit.recordsCenter.all`
+¶29 · `archiveVisit.boxes.words.many %@ %@` · `archiveVisit.boxes.none %@`
 
 > Published from this file:
->   - FRUS, frus1969-76ve09p1, Document 10 — file FRC 330–780002, Box 6, Libya 452.
->     https://history.state.gov/historicaldocuments/frus1969-76ve09p1/d10
->   - FRUS, frus1969-76ve09p1, Document 65 — file FRC 330–780011, Box 68, Morocco 1974.
->     https://history.state.gov/historicaldocuments/frus1969-76ve09p1/d65
->   - FRUS, frus1969-76ve09p1, Document 85 — file FRC 330–800024, Box 2, Morocco.
->     https://history.state.gov/historicaldocuments/frus1969-76ve09p1/d85
->   - FRUS, frus1969-76ve09p1, Document 118 — file FRC 330–800025, Box 2, Tunisia.
->     https://history.state.gov/historicaldocuments/frus1969-76ve09p1/d118
+>   - FRUS, frus1952-54v01p1, Document 77 — file FRC 56 A 632.
+>     https://history.state.gov/historicaldocuments/frus1952-54v01p1/d77
+>   - FRUS, frus1952-54v01p1, Document 167 — file FRC 56 A 632, Box 1.
+>     https://history.state.gov/historicaldocuments/frus1952-54v01p1/d167
+>   - FRUS, frus1952-54v01p1, Document 168 — file FRC 56 A 632, Box 8.
+>     https://history.state.gov/historicaldocuments/frus1952-54v01p1/d168
 
 ¶30 · no key: values only
 
@@ -738,29 +733,62 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 
 ¶33 · no key: values only
 
-> ### OSD Files, FRC 330–79–0049, RG 330, National Archives
+> ### OSD Files, FRC 330–780002
 
 ¶34 · no key: values only
 
 > 1 document published from this file
-> Box 70
+> Box 6
 > FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.
 
 ¶35 · `archiveVisit.boxes.one %@` · `archiveVisit.recordsCenter.all`
 
 > Published from this file:
->   - FRUS, frus1969-76v27, Document 158 — Box 70.
->     https://history.state.gov/historicaldocuments/frus1969-76v27/d158
+>   - FRUS, frus1969-76ve09p1, Document 10 — file FRC 330–780002, Box 6, Libya 452.
+>     https://history.state.gov/historicaldocuments/frus1969-76ve09p1/d10
 
 ¶36 · no key: values only
 
-> ### RG 263, National Archives
+> ### OSD Files, FRC 330–79–0049, RG 330, National Archives
 
 ¶37 · no key: values only
 
+> 1 document published from this file
+> Box 70
+> FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.
+
+¶38 · `archiveVisit.boxes.one %@` · `archiveVisit.recordsCenter.all`
+
+> Published from this file:
+>   - FRUS, frus1969-76v27, Document 158 — Box 70.
+>     https://history.state.gov/historicaldocuments/frus1969-76v27/d158
+
+¶39 · no key: values only
+
+> ### OSD/ISA Files, FRC 62 A 1698, RG 330, National Archives
+
+¶40 · no key: values only
+
+> 2 documents published from this file
+> FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.
+
+¶41 · `archiveVisit.recordsCenter.all`
+
+> Published from this file:
+>   - FRUS, frus1958-60v01, Document 10 — file FRC 62 A 1698, 092 Vietnam.
+>     https://history.state.gov/historicaldocuments/frus1958-60v01/d10
+>   - FRUS, frus1958-60v01, Document 14.
+>     https://history.state.gov/historicaldocuments/frus1958-60v01/d14
+
+¶42 · no key: values only
+
+> ### RG 263, National Archives
+
+¶43 · no key: values only
+
 > 2 documents published from this file
 
-¶38 · no key: values only
+¶44 · no key: values only
 
 > Published from this file:
 >   - FRUS, frus1964-68v10, Document 55.
@@ -768,39 +796,39 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 >   - FRUS, frus1964-68v10, Document 88.
 >     https://history.state.gov/historicaldocuments/frus1964-68v10/d88
 
-¶39 · no key: values only
+¶45 · no key: values only
 
 > ## At the Central Intelligence Agency
 
-¶40 · `archiveVisit.section.intelligence`
+¶46 · `archiveVisit.section.intelligence`
 
 > The editors of FRUS found these records at the CIA, not at the National Archives. Look first in its CREST database, at cia.gov/readingroom, which holds declassified CIA documents. For a record that is not there, ask the CIA to review it for release, under the Freedom of Information Act or by mandatory declassification review, and give its job number, box, and folder.
 
-¶41 · `archiveVisit.section.intelligence.note`
+¶47 · `archiveVisit.section.intelligence.note`
 
 > ### DDI Files, Job 79T00937A, Central Intelligence Agency
 
-¶42 · no key: values only
+¶48 · no key: values only
 
 > 1 document published from this file
 > Box 1
 
-¶43 · `archiveVisit.boxes.one %@`
+¶49 · `archiveVisit.boxes.one %@`
 
 > Published from this file:
 >   - FRUS, frus1951-54Iran, Document 3 — Box 1.
 >     https://history.state.gov/historicaldocuments/frus1951-54Iran/d3
 
-¶44 · no key: values only
+¶50 · no key: values only
 
 > ### DDO Files, Job 79–01228A, Central Intelligence Agency
 
-¶45 · no key: values only
+¶51 · no key: values only
 
 > 2 documents published from this file
 > Boxes 11 and 29
 
-¶46 · `archiveVisit.boxes.many %@`
+¶52 · `archiveVisit.boxes.many %@`
 
 > Published from this file:
 >   - FRUS, frus1951-54Iran, Document 4 — Box 11.
@@ -808,15 +836,15 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 >   - FRUS, frus1951-54Iran, Document 184 — Box 29.
 >     https://history.state.gov/historicaldocuments/frus1951-54Iran/d184
 
-¶47 · no key: values only
+¶53 · no key: values only
 
 > ### No job number, Central Intelligence Agency
 
-¶48 · `archiveVisit.target.noJob`
+¶54 · `archiveVisit.target.noJob`
 
 > 2 documents published from this file
 
-¶49 · no key: values only
+¶55 · no key: values only
 
 > Published from this file:
 >   - FRUS, frus1951-54Iran, Document 189.
@@ -824,26 +852,26 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 >   - FRUS, frus1951-54Iran, Document 214.
 >     https://history.state.gov/historicaldocuments/frus1951-54Iran/d214
 
-¶50 · no key: values only
+¶56 · no key: values only
 
 > ## Advance inquiry
 
-¶51 · no key: values only
+¶57 · no key: values only
 
 > ### Jimmy Carter Presidential Library
 
-¶52 · no key: values only
+¶58 · no key: values only
 
 > Before you write:
 >   FRUS Explorer holds no confirmed postal address or reference email for the Jimmy Carter Presidential Library, so this draft has no recipient yet. Before you send it, find the current contact on the repository's own pages below.
 >   Plan a research visit: https://www.jimmycarterlibrary.gov/research/archives/onsite-services
 >   Finding aids for the library's holdings: https://www.jimmycarterlibrary.gov/research/archives/finding-aids
 
-¶53 · no key: values only
+¶59 · no key: values only
 
 > Topic: [Describe your research topic in one or two sentences, as narrowly and specifically as you can. NARA asks for a succinct description, never “everything you have.”]
 
-¶54 · `packet.topic.placeholder`
+¶60 · `packet.topic.placeholder`
 
 > Records of interest:
 >   - National Security Affairs, Carter Library (6 documents published from this file)
@@ -852,35 +880,35 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 >     Brzezinski Material, Trip File: box 38
 >     Staff Material, Far East, Oksenberg Subject File: box 38
 
-¶55 · `archiveVisit.boxes.words.many %@ %@` · `archiveVisit.boxes.words.one %@ %@`
+¶61 · `archiveVisit.boxes.words.many %@ %@` · `archiveVisit.boxes.words.one %@ %@`
 
 > ### Lyndon B. Johnson Presidential Library
 
-¶56 · no key: values only
+¶62 · no key: values only
 
 > Before you write:
 >   FRUS Explorer holds no confirmed postal address or reference email for the Lyndon B. Johnson Presidential Library, so this draft has no recipient yet. Before you send it, find the current contact on the repository's own pages below.
 >   Plan a research visit: https://www.lbjlibrary.org/research/plan-your-visit
 >   Finding aids for the library's holdings: https://discoverlbj.org/loh
 
-¶57 · no key: values only
+¶63 · no key: values only
 
 > Topic: [Describe your research topic in one or two sentences, as narrowly and specifically as you can. NARA asks for a succinct description, never “everything you have.”]
 
-¶58 · `packet.topic.placeholder`
+¶64 · `packet.topic.placeholder`
 
 > Records of interest:
 >   - National Security File, Johnson Library (2 documents published from this file)
 >     Subject File, Disarmament, Vol. 1: box 10
 
-¶59 · no key: values only
+¶65 · no key: values only
 
 > ### National Archives at College Park
 > To: Archives2reference@nara.gov
 > 8601 Adelphi Road
 > College Park, MD 20740
 
-¶60 · no key: values only
+¶66 · no key: values only
 
 > Before you write:
 >   NARA's appointment policy changes from time to time, so check its current guidance.
@@ -888,32 +916,13 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 >   Before you visit College Park: https://www.archives.gov/dc-metro/college-park/civilian-textual.html
 >   Records of the Department of State: https://www.archives.gov/research/foreign-policy/state-dept/agency-records
 
-¶61 · no key: values only
+¶67 · no key: values only
 
 > Topic: [Describe your research topic in one or two sentences, as narrowly and specifically as you can. NARA asks for a succinct description, never “everything you have.”]
 
-¶62 · `packet.topic.placeholder`
+¶68 · `packet.topic.placeholder`
 
 > Records of interest:
->   - Central Files 1970–73, RG 59, National Archives (3 documents published from this file)
->     Box 2045
->   - GTI Files, Lot 57 D 529, RG 59, National Archives (2 documents published from this file)
->     Box 40
->   - Lot 84D241, RG 59, Department of State (4 documents published from this file)
->     Boxes 3, 9, and 10
->   - OSD Files (4 documents published from this file)
->     FRC 330–780002: box 6
->     FRC 330–780011: box 68
->     FRC 330–800024: box 2
->     FRC 330–800025: box 2
->     Cited at the Washington National Records Center
->   - OSD Files, FRC 330–76–0197, RG 330, National Archives (1 document published from this file)
->     Box 70
->     Cited at the Washington National Records Center
->   - OSD Files, FRC 330–79–0049, RG 330, National Archives (1 document published from this file)
->     Box 70
->     Cited at the Washington National Records Center
->   - RG 263, National Archives (2 documents published from this file)
 >   - Tehran Embassy Files, RG 84, National Archives (7 documents published from this file)
 >     1950–1952, classified general records: boxes 10 and 29
 >     1953–1955, classified general files: box 10
@@ -921,8 +930,28 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 >     General classified records: box 14
 >     Lot 60 F 86
 >       General records, 1953–1955: box 7
+>   - Lot 84D241, RG 59, Department of State (4 documents published from this file)
+>     Boxes 3, 9, and 10
+>   - Central Files 1970–73, RG 59, National Archives (3 documents published from this file)
+>     Box 2045
+>   - MSA – FOA Director’s files (3 documents published from this file)
+>     FRC 56 A 632: boxes 1 and 8
+>   - GTI Files, Lot 57 D 529, RG 59, National Archives (2 documents published from this file)
+>     Box 40
+>   - OSD/ISA Files, FRC 62 A 1698, RG 330, National Archives (2 documents published from this file)
+>     Cited at the Washington National Records Center
+>   - RG 263, National Archives (2 documents published from this file)
+>   - OSD Files, FRC 330–76–0197, RG 330, National Archives (1 document published from this file)
+>     Box 70
+>     Cited at the Washington National Records Center
+>   - OSD Files, FRC 330–780002 (1 document published from this file)
+>     Box 6
+>     Cited at the Washington National Records Center
+>   - OSD Files, FRC 330–79–0049, RG 330, National Archives (1 document published from this file)
+>     Box 70
+>     Cited at the Washington National Records Center
 
-¶63 · `archiveVisit.boxes.one %@` · `archiveVisit.boxes.many %@` · `archiveVisit.boxes.words.one %@ %@` · `archiveVisit.boxes.words.many %@ %@`
+¶69 · `archiveVisit.boxes.words.many %@ %@` · `archiveVisit.boxes.words.one %@ %@` · `archiveVisit.boxes.many %@` · `archiveVisit.boxes.one %@`
 
 > Please help me locate the following files, which FRUS cites as printed below. The National Archives may file them under other designations:
 >   - Lot 84D241, RG 59, Department of State (4 documents published from this file)
@@ -935,34 +964,34 @@ A plan of 37 documents, each with its volume's own source note: seven of *Tehran
 >       FRUS, frus1977-80v20, Document 281.
 >       Cited as: Source: Department of State, Office of the Secretariat Staff, Cyrus R. Vance, Secretary of State—1977–1980, Lot 84D241, Box 3, President’s Breakfast—1–3/80. Secret; Sensitive.
 
-¶64 · no key: values only
+¶70 · no key: values only
 
 > Questions:
 >   - FRUS cites some of the records above at the Washington National Records Center. Where are they now?
 
-¶65 · no key: values only
+¶71 · no key: values only
 
 > ## What this packet covers
 
-¶66 · no key: values only
+¶72 · no key: values only
 
-> All 37 documents this plan is built from are indexed on this device.
+> All 39 documents this plan is built from are indexed on this device.
 > This plan keeps your tiers, notes, and exclusions for 2 targets. Both still come from the documents the plan is built from. The documents behind 1 of these targets are now in several targets. FRUS Explorer cannot tell which of them you meant, so none shows its tier or note. It keeps that one, labeled, and never deletes it.
-> This plan has 13 research targets. FRUS Explorer found no NARA series for these targets. The editors of FRUS found the records of 3 targets at the CIA. Those targets are listed under "At the Central Intelligence Agency."
+> This plan has 15 research targets. FRUS Explorer found no NARA series for these targets. The editors of FRUS found the records of 3 targets at the CIA. Those targets are listed under "At the Central Intelligence Agency."
 
-¶67 · `archiveVisit.section.intelligence`
+¶73 · `archiveVisit.section.intelligence`
 
 > None of these documents cites a file number that FRUS Explorer can check for a digitized or filmed copy, so it cannot say whether one exists. Ask staff whether any of the records you have listed have been filmed or scanned.
 
-¶68 · no key: values only
+¶74 · no key: values only
 
 > This plan cites the Department of State's central files, which NARA's catalog lists as partly restricted.
 
-¶69 · no key: values only
+¶75 · no key: values only
 
 > ### Where this came from
 > FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 > FRUS Explorer also matched the volumes to the National Archives catalog. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
 > FRUS Explorer reads archival units from the volumes’ own source notes. The volumes for 1906 and earlier print none, and neither do some later documents. On December 22, 2026, FRUS Explorer counted 263,696 notes in the series and could not read 1,064 of them, or 0.4%. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
-¶70 · no key: values only
+¶76 · no key: values only

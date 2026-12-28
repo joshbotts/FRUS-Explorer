@@ -234,8 +234,8 @@ public struct TripPacketModel: Equatable, Sendable {
             /// The source note as printed in FRUS — what A5 quotes verbatim when the
             /// citation resolves to no NARA series.
             public let sourceNote: String
-            /// The box a National Archives note puts the document in, as it prints it (row L182); `nil` where it prints none, and
-            /// for every other note. A library's box, or a lot's, is its ``fileDesignation``: "Box 38".
+            /// The box the note puts the document in, as it prints it (row L182); `nil` where it prints none, and where
+            /// ``fileDesignation`` has it already, as a library's or a lot's does: "Box 38".
             public let box: String?
 
             public var id: String { "\(volumeId)/\(documentId)" }

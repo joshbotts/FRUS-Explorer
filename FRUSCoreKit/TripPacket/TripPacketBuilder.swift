@@ -260,24 +260,25 @@ public enum TripPacketBuilder {
             // cites a shipment by its number: what its target goes by, and its box (row L182).
             let place = Self.place(of: record, parsed: parsed)
             let keyed = Self.targetKey(for: record, category: category, parsed: parsed, place: place)
-            placedRows.append((keyed, record, place, SourceNoteParser.boxes(of: record.rawText, parsed: parsed), .init(
+            let boxes = SourceNoteParser.boxes(of: record.rawText, parsed: parsed)
+            // The parse's own designation, else the one the central-files rule reads from the
+            // note (#1543): a citation worded through the National Archives parses as a
+            // record-group collection, which carries no designation, and one the class grammar
+            // refuses (`AID (US) S VIET`) stores none.
+            let designation = Self.fileDesignation(from: parsed)
+                ?? CollectionKeying.centralFileDesignation(parsed: parsed, note: record.rawText)
+            placedRows.append((keyed, record, place, boxes, .init(
                 volumeId: document.volumeId,
                 documentId: document.documentId,
                 citation: dataSource.citation(volumeId: document.volumeId,
                                               documentId: document.documentId,
                                               printedNumber: printedNumbers[documentKey]),
-                // The parse's own designation, else the one the central-files rule reads from the
-                // note (#1543): a citation worded through the National Archives parses as a
-                // record-group collection, which carries no designation, and one the class grammar
-                // refuses (`AID (US) S VIET`) stores none.
-                fileDesignation: Self.fileDesignation(from: parsed)
-                    ?? CollectionKeying.centralFileDesignation(parsed: parsed, note: record.rawText),
+                fileDesignation: designation,
                 documentDay: dates[documentKey].flatMap {
                     DecimalFileSegment.DocumentDay(iso: $0.dateISO, precision: $0.precision)
                 },
                 sourceNote: record.rawText,
-                // An agency's files' own note has it in the file it gives: "FRC 330–780002, Box 6, Libya 452".
-                box: record.repository == nil ? nil : place?.box)))
+                box: record.repository == nil || place == nil ? Self.boxLeftOut(of: designation, printed: boxes) : place?.box)))
         }
         // The key each such target is listed under: a series, or a job, that its notes print two ways is one target, and so is a
         // shipment, whether a note gives its record group or not.
@@ -654,6 +655,15 @@ public enum TripPacketBuilder {
         }
         return .init(lines: lines.sorted { ($0.words == $1.words) ? inBoxOrder($0.boxes[0], $1.boxes[0]) : inPrintedOrder($0.words, $1.words) },
                      documentsWithout: notes.filter(\.numbers.isEmpty).count)
+    }
+
+    /// The box a note prints where the file its document's line gives leaves it out: 1, of "MSA – FOA Director’s files, FRC 56 A 632,
+    /// box 1, “Bureau of the Budget 1953”", whose file is read as "FRC 56 A 632" (`frus1952-54v01p1` d167). A library's file is
+    /// the box itself, or names it, so 25 of the 18,864 such notes that print a box need this, in five volumes (counted 2026-12-28).
+    private static func boxLeftOut(of designation: String?, printed: PrintedBoxes?) -> String? {
+        guard let printed, printed.numbers.count == 1,
+              designation?.range(of: #"\bbox"#, options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
+        return printed.numbers[0]
     }
 
     /// What two forms of one box's number share: its letters and digits (`ArchivalPlace.compared(_:)`), without zeros before a number.
