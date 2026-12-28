@@ -178,6 +178,24 @@ struct PersonRollupIdentityTests {
         }
     }
 
+    /// The first of a person's records in order of volume is often a minor one, where a wrong one is easy to miss: Henry
+    /// Kissinger's names him in 69 of his 13,177 documents. A search kept that one until #2429.
+    @Test("A search saved for a person stays theirs when their first record turns out to be someone else's")
+    func savedSearchOutlivesASeparation() async throws {
+        let fixture = try await PersonIndexFixture(PersonIndexFixture.ruskInThree)
+        defer { fixture.remove() }
+        let picked = try #require(try await fixture.people().peopleMatchingName("rusk").people.first)
+        var saved = SearchParameters(keywords: "berlin")
+        saved.personBinding = PersonFilterBinding(picked)
+        try await fixture.pipeline.consolidatePersonRollup(
+            overrides: [PersonClusterOverrideData(kind: .split, volumeIdA: "volA", refA: "p_RD1")])
+        let found = await saved.findingPerson(using: try fixture.people())
+        #expect(found.personLabel == "Rusk, Dean")
+        #expect(try await fixture.documents(found)
+                == ["volB/d1", "volB/d2", "volB/d3", "volC/d1", "volC/d2", "volC/d3"],
+                "the record that was taken out is in volA/d1")
+    }
+
     @Test("A search whose person is in no volume here keeps its filter and finds nothing")
     func searchForSomeoneNotHere() async throws {
         let fixture = try await PersonIndexFixture()

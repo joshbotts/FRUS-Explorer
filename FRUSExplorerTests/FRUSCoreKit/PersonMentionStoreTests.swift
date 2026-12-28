@@ -345,7 +345,29 @@ struct PersonIndexFixture {
 
     private var databaseURL: URL { directory.appendingPathComponent("test.sqlite") }
 
-    init() async throws {
+    /// A small volume: its list of persons, and for each of its documents the id that the document names someone by.
+    typealias Volume = (volumeId: String, persons: [(ref: String, entry: String)], named: [String])
+
+    /// The four volumes of the table above.
+    static let fourVolumes: [Volume] = [
+        ("volA", [("p_BG1", "Brown, George</persName>, Minister to Siam, 1901–1903")], ["p_BG1"]),
+        ("volB", [("p_AK1", "Adenauer, Konrad</persName>, Chancellor of the Federal Republic of Germany, 1949–1963")],
+         ["p_AK1", "p_AK1"]),
+        ("volC", [("p_AK3", "Adenauer, Konrad</persName>, Chancellor of the Federal Republic of Germany, 1949–1963"),
+                  ("p_BG1", "Brown, George</persName>, British Deputy Prime Minister, 1964–1966")],
+         ["p_AK3", "p_BG1", "p_BG1"]),
+        ("volD", [("p_AK1", "Ayub Khan, Mohammad</persName>, President of Pakistan, 1958–1969")], ["p_AK1"]),
+    ]
+
+    /// One person in three volumes (#2429). The first in order names him in one document, where a search kept his entry until
+    /// version 1.1.1, and the other two in three each.
+    static let ruskInThree: [Volume] = [
+        ("volA", [("p_RD1", "Rusk, Dean</persName>, Secretary of State, 1961–1969")], ["p_RD1"]),
+        ("volB", [("p_RD1", "Rusk, Dean</persName>, Secretary of State, 1961–1969")], ["p_RD1", "p_RD1", "p_RD1"]),
+        ("volC", [("p_RD9", "Rusk, Dean</persName>, Secretary of State, 1961–1969")], ["p_RD9", "p_RD9", "p_RD9"]),
+    ]
+
+    init(_ lists: [Volume] = fourVolumes) async throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FRUSPeople-\(UUID().uuidString)", isDirectory: true)
         let volumes = directory.appendingPathComponent("volumes")
@@ -356,15 +378,6 @@ struct PersonIndexFixture {
             fts5Store: fts5, databaseURL: database, volumesDirectory: volumes, concurrencyLimit: 1)
         service = SearchService(fts5Store: fts5, pipeline: pipeline)
 
-        let lists: [(volumeId: String, persons: [(ref: String, entry: String)], named: [String])] = [
-            ("volA", [("p_BG1", "Brown, George</persName>, Minister to Siam, 1901–1903")], ["p_BG1"]),
-            ("volB", [("p_AK1", "Adenauer, Konrad</persName>, Chancellor of the Federal Republic of Germany, 1949–1963")],
-             ["p_AK1", "p_AK1"]),
-            ("volC", [("p_AK3", "Adenauer, Konrad</persName>, Chancellor of the Federal Republic of Germany, 1949–1963"),
-                      ("p_BG1", "Brown, George</persName>, British Deputy Prime Minister, 1964–1966")],
-             ["p_AK3", "p_BG1", "p_BG1"]),
-            ("volD", [("p_AK1", "Ayub Khan, Mohammad</persName>, President of Pakistan, 1958–1969")], ["p_AK1"]),
-        ]
         for list in lists {
             let items = list.persons.map { "<item><persName xml:id=\"\($0.ref)\">\($0.entry).</item>" }.joined()
             let documents = list.named.enumerated().map { index, ref in
@@ -658,6 +671,43 @@ struct PersonFilterIndexTests {
         #expect(try await people.person(rollupId: 12, name: nil, anchor: gone) == nil)
         #expect(try await people.person(rollupId: 12, name: nil, anchor: nil)?.person.entry.name == "Bundy, McGeorge")
         #expect(try await people.person(rollupId: 12, name: " ", anchor: nil)?.person.entry.name == "Bundy, McGeorge")
+    }
+
+    // MARK: - The entry a search keeps (#2429)
+
+    @Test("A search keeps the entry that most documents name its person by, and of equals the first in order of volume")
+    func mainEntry() async throws {
+        let fixture = try await PersonIndexFixture(PersonIndexFixture.ruskInThree)
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let main = PersonRollupAnchor(volumeId: "volB", ref: "p_RD1")
+        let picked = try #require(try await people.peopleMatchingName("rusk").people.first)
+        #expect(picked.person.volumeCount == 3, "precondition: the three entries are one person's")
+        #expect(picked.anchor == main)
+        let number = try #require(picked.person.rollupId)
+        #expect(try await people.person(rollupId: number, name: "Rusk, Dean", anchor: nil)?.anchor == main)
+        #expect(try await people.people(withEntry: "p_RD9").map(\.anchor) == [main])
+        // One it keeps already stays, whichever it is.
+        let first = PersonRollupAnchor(volumeId: "volA", ref: "p_RD1")
+        #expect(try await people.person(rollupId: number, name: "Rusk, Dean", anchor: first)?.anchor == first)
+    }
+
+    /// *Separate*, in People, takes a record out of a person when it is someone else's. The record has the person's name too,
+    /// so a search that kept it goes with it, and lists the other's documents under the name.
+    @Test("A search stays with its person when the first of their records is separated")
+    func separatedFirstEntry() async throws {
+        let fixture = try await PersonIndexFixture(PersonIndexFixture.ruskInThree)
+        defer { fixture.remove() }
+        let kept = try #require(try await fixture.people().peopleMatchingName("rusk").people.first)
+        try await fixture.pipeline.consolidatePersonRollup(
+            overrides: [PersonClusterOverrideData(kind: .split, volumeIdA: "volA", refA: "p_RD1")])
+        let people = try fixture.people()
+        #expect(try await people.peopleMatchingName("rusk").people.map(\.person.entry.name) == ["Rusk, Dean", "Rusk, Dean"],
+                "precondition: the separated record has the name as well")
+        let number = try #require(kept.person.rollupId)
+        let found = try #require(try await people.person(rollupId: number, name: "Rusk, Dean", anchor: kept.anchor))
+        #expect(try await fixture.documents(.init(personRollupId: found.person.rollupId))
+                == ["volB/d1", "volB/d2", "volB/d3", "volC/d1", "volC/d2", "volC/d3"])
     }
 
     // MARK: - The people one volume's id could stand for

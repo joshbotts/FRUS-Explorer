@@ -69,8 +69,13 @@ public struct PersonNameMatch: Sendable, Identifiable {
     /// The person as the People window lists them: name, role, years, documents and volumes.
     public let person: PersonIndexEntry
     /// One of the person's own entries, by which they are found again after the roll-up is rebuilt and
-    /// `PersonIndexEntry.rollupId` has gone to someone else: the smallest `(volume_id, ref)`, as
-    /// ``PersonMentionStore/representativeMember(forRollupId:)`` gives it.
+    /// `PersonIndexEntry.rollupId` has gone to someone else: their main one, which most documents name them by, and the
+    /// first in order of volume among equals.
+    ///
+    /// Until #2429 it was the first of all, which is often a minor one, where a wrong one is easy to miss. *Separate*, in
+    /// People, takes such an entry out of the person, and a search that kept it went with it: it has the person's name as
+    /// well, and the entry decides between people of one name. Over the whole series, 8,532 people have more than one
+    /// entry. For 5,448 of them the first isn't the main one, and for 1,467 no document names them by it.
     public let anchor: PersonRollupAnchor
     /// The spelling a volume prints that matched, where the person's own name does not hold what was typed: *Chou
     /// En-lai* for *Zhou Enlai*. `nil` where the name itself matched.
@@ -352,6 +357,10 @@ public actor PersonMentionStore {
     /// Returns all unique person refs mentioned in the given document.
     ///
     /// Results are returned in alphabetical order.
+///   1.12 — 2026-12-28: L183 — a person is kept by their main entry, which most documents name them by, where it was the
+///          first in order of volume (#2429); ``spellings()``, every name the volumes print, which People and the list a
+///          person is merged from look through (#2350); and Person Analytics' fields ask ``peopleMatchingName(_:limit:)``,
+///          so `rollupsMatchingName(_:limit:)`, which looked at people's main names alone, is gone. Read-only
     public func personRefs(forDocumentId documentId: String, volumeId: String) throws -> [String] {
         let sql = """
             SELECT person_ref FROM person_mentions
@@ -922,14 +931,20 @@ public actor PersonMentionStore {
     private static let mostWordsMatched = 8
 
     /// What ``people(_:binding:reading:)`` reads of the person `r`: the People window's columns, then the two halves of
-    /// their own smallest entry, as ``representativeMember(forRollupId:)`` gives it.
+    /// their main entry (``PersonNameMatch/anchor``).
     private static let personColumns = """
         r.rollup_id, r.canonical_name, r.description, r.mention_count, r.role, r.start_year, r.end_year,
         r.volume_count, r.authority_id, r.viaf_id,
-        (SELECT m.volume_id FROM person_rollup_member m WHERE m.rollup_id = r.rollup_id
-         ORDER BY m.volume_id, m.ref LIMIT 1),
-        (SELECT m.ref FROM person_rollup_member m WHERE m.rollup_id = r.rollup_id
-         ORDER BY m.volume_id, m.ref LIMIT 1)
+        (SELECT m.volume_id \(mainEntryOfPerson)),
+        (SELECT m.ref \(mainEntryOfPerson))
+        """
+
+    /// The person `r`'s entries `m`, their main one alone: the one with the most documents, then the first in order of
+    /// volume. ``representativeMember(forRollupId:)``, by which a merge in People names its two people, stays the first.
+    private static let mainEntryOfPerson = """
+        FROM person_rollup_member m WHERE m.rollup_id = r.rollup_id
+        ORDER BY (SELECT COUNT(*) FROM person_mentions pm WHERE pm.volume_id = m.volume_id AND pm.person_ref = m.ref) DESC,
+                 m.volume_id, m.ref LIMIT 1
         """
 
     /// How many columns ``personColumns`` names, which is where a statement's own columns begin.
@@ -940,7 +955,7 @@ public actor PersonMentionStore {
     /// - Parameters:
     ///   - sql: The statement.
     ///   - binding: Binds its parameters.
-    ///   - reading: Makes the match of a row, from its person and their smallest entry.
+    ///   - reading: Makes the match of a row, from its person and their main entry.
     private func people(_ sql: String, binding: (OpaquePointer) -> Void,
                         reading: (OpaquePointer, PersonIndexEntry, PersonRollupAnchor) -> PersonNameMatch)
         throws -> [PersonNameMatch] {
