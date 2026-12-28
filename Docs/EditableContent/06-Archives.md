@@ -2007,7 +2007,7 @@ NARA divided this lot file across %lld series. Each series lists the lot among i
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 323–324 | key: browser.sources.lotFile.divided %@ -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 328–329 | key: browser.sources.lotFile.divided %@ -->
 
 NARA divided this lot file across %@ series. Choose Collection below to see them.
 
@@ -3250,20 +3250,20 @@ straight from a smart collection; no screen could open one, so lane HYG (2026-10
 that path and its two strings.*
 
 #### Empty — no documents to plan over
-<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 274–275 | key: packet.empty.noDocuments.message -->
+<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 278–279 | key: packet.empty.noDocuments.message -->
 
 This plan has no documents. Add some, and the packet will list the records behind them.
 
 <!-- END SOURCE: packet.empty.noDocuments.message -->
 
 #### Empty — the index is not ready
-<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 262–263 | key: packet.empty.noIndex.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 266–267 | key: packet.empty.noIndex.title -->
 
 The search index isn’t ready
 
 <!-- END SOURCE: packet.empty.noIndex.title -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 266–267 | key: packet.empty.noIndex.message -->
+<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 270–271 | key: packet.empty.noIndex.message -->
 
 The packet reads source notes from the search index, which isn’t available yet. Finish indexing and try again.
 
@@ -3275,13 +3275,13 @@ The packet reads source notes from the search index, which isn’t available yet
      Since #1366 the seeded form shows only while the field still reads the plan's project's
      research question (a plan copies it when it is created); before, the sheet was never told
      the question and this form could not appear. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 412–413 | key: packet.topic.caption.seeded -->
+<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 421–422 | key: packet.topic.caption.seeded -->
 
 Seeded from your project’s research question — edit freely. The drafts include what you write here, never the stored note.
 
 <!-- END SOURCE: packet.topic.caption.seeded -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 414–415 | key: packet.topic.caption.unseeded -->
+<!-- SOURCE: FRUSExplorer/TripPacket/TripPacketSheet.swift | lines: 423–424 | key: packet.topic.caption.unseeded -->
 
 The inquiry drafts include what you write here.
 

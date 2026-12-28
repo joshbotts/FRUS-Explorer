@@ -17,8 +17,8 @@ import WordCloudKit
 
 // MARK: - SearchService + collocation
 
-/// The collocation panel's measure over a retained result set. It reads the service's pipeline and
-/// positive terms, and tokenises through WordCloudKit with a tagger its caller gives: the app's form,
+/// The collocation panel's measure over a retained result set. It reads the service's pipeline and what
+/// the query looks for, and tokenises through WordCloudKit with a tagger its caller gives: the app's form,
 /// which awaits NaturalLanguage's readiness gate and passes NaturalLanguage's tagger, stays the app's.
 ///
 /// Version history:
@@ -29,6 +29,10 @@ import WordCloudKit
 ///   1.2 — 2026-11-24 (FRUS Explorer Light, S29b): back in FRUSCoreKit, public, which now depends on
 ///         WordCloudKit: the pass counts with the tagger its caller gives, S29a's `WordCloudTagger`, and
 ///         the app's form awaits the gate and passes NaturalLanguage's
+///   1.3 — 2026-12-28 (row L185): it reads around what the search found, by the matcher the passages in the list and the
+///         concordance use (``KeywordMatcher``): around a phrase and not each of its words, and around an exact word, a
+///         wildcard, a word with a hyphen and one typed without its accent, which it had nothing to rank for. Every word a
+///         search looks for is left out of the ranking
 extension SearchService {
 
     /// Words the query's matches keep company with, ranked by how distinctive that company is.
@@ -49,7 +53,7 @@ extension SearchService {
     ///
     /// - Parameters:
     ///   - results: the retained result set — everything the user could page to, not the page.
-    ///   - parameters: the executed query, for its positive terms.
+    ///   - parameters: the executed query, for what it looks for (``keywordAnchors(from:)``).
     ///   - windowSize: words either side of each match.
     ///   - configuration: the resolved live tokenisation. The caller resolves it on the main actor.
     ///   - reference: the corpus reference the caller read for `configuration.languageAnalysis`, so
@@ -69,19 +73,14 @@ extension SearchService {
         maxMatches: Int? = nil
     ) async throws -> CollocationAnalysis.Outcome {
         let maxMatches = maxMatches ?? Self.collocationMatchBudget(windowSize: windowSize)
-        // The same set the concordance and the highlighter anchor on, so the words treated as
-        // matches are the words the reader sees marked. For a `NEAR(a b, N)` query that set holds
-        // BOTH operands, so the collocates are of the pair — the right reading of "what appears
-        // near this query" — and each operand is one wherever it stands, near the other or not, which
-        // the note says (`WordsSoughtTogether`, row L176).
-        let terms = positiveTerms(from: parameters)
-        let stems = terms.map { PorterStemmer.stem($0.lowercased()) }
-        guard !results.isEmpty, !stems.isEmpty else { return .unavailable(.noMatches) }
+        // The matcher the passages in the list and the concordance use, so the places read around are the words the reader
+        // sees marked. For a `NEAR(a b, N)` search it finds each word where it stands near the other, so the collocates are of
+        // the pair: the right reading of "what appears near this query".
+        let matcher = KeywordMatcher(Self.keywordAnchors(from: parameters))
+        guard !results.isEmpty, !matcher.anchors.isEmpty else { return .unavailable(.noMatches) }
 
-        let keys = results.map {
-            WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
-        }
         var counts: [String: Int] = [:]
+        var strayWords = Set<String>()
         var windowTokenCount = 0
         var documentsScanned = 0
         var anchorCount = 0
@@ -93,20 +92,22 @@ extension SearchService {
         // documents, scanned, then dropped. The whole retained set is never resident at once, which
         // is what keeps a search of 15,000 results from holding tens of megabytes of prose.
         var offset = 0
-        while offset < keys.count, budgetSpent < maxMatches {
+        while offset < results.count, budgetSpent < maxMatches {
             try Task.checkCancellation()
-            let chunk = Array(keys[offset..<min(offset + Self.collocationChunkSize, keys.count)])
+            let chunk = results[offset..<min(offset + Self.collocationChunkSize, results.count)]
             offset += Self.collocationChunkSize
-            let bodies = try await pipeline.documentBodyTextsByKey(forKeys: chunk)
+            let bodies = try await pipeline.documentBodyTextsByKey(forKeys: chunk.map {
+                WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
+            })
 
             // The scan is per-document and independent, so it fans out. Measured single-threaded, a
             // dense macOS set is ~2.7 s of scanning alone; this is the difference between a panel
             // that appears and one that looks hung.
             let scans = await withTaskGroup(of: CollocationWindow.DocumentScan.self) { group in
-                for key in chunk {
-                    guard let body = bodies["\(key.volumeId)/\(key.documentId)"] else { continue }
+                for result in chunk {
+                    guard let body = bodies["\(result.volumeId)/\(result.documentId)"] else { continue }
                     group.addTask {
-                        CollocationWindow.scan(body: body, stems: stems, windowSize: windowSize)
+                        CollocationWindow.scan(body: body, of: result, matcher: matcher, windowSize: windowSize)
                     }
                 }
                 var collected: [CollocationWindow.DocumentScan] = []
@@ -124,6 +125,7 @@ extension SearchService {
                 anchorCount += scan.anchorCount
                 omittedAnchorCount += scan.omittedAnchorCount
                 budgetSpent += scan.anchorCount
+                strayWords.formUnion(scan.strayWords)
                 windowText.append(contentsOf: scan.runs)
             }
             if !windowText.isEmpty {
@@ -136,10 +138,12 @@ extension SearchService {
 
         // The query's own terms, in the form the collocates are counted in, so the exclusion
         // compares like with like. Stems would not match — the counts are lemmas, or printed forms
-        // on a launch with no lemmatiser (#1608), and the same tokenizer makes both.
+        // on a launch with no lemmatiser (#1608), and the same tokenizer makes both. Those the texts hold apart from any
+        // match are the query's own as well: the *militarily* of `NEAR(militar* europ*, 5)` that stands near no *Europe*.
         var anchorLemmas: [String: Int] = [:]
-        configuration.tokenizer.accumulate(from: terms.joined(separator: "\n"), into: &anchorLemmas,
-                                           tagger: tagger)
+        configuration.tokenizer.accumulate(
+            from: (Self.searchedWords(from: parameters) + strayWords.sorted()).joined(separator: "\n"),
+            into: &anchorLemmas, tagger: tagger)
 
         return CollocationAnalysis.rank(
             counts: counts,
@@ -157,8 +161,7 @@ extension SearchService {
             // The form the neighbours were ACTUALLY counted in, read off the tokenizer that counted
             // them, so the ranking cannot be told one form while holding counts of the other.
             wordForm: configuration.tokenizer.wordForm,
-            reference: reference,
-            wordsSoughtTogether: WordsSoughtTogether(askedBy: parameters)
+            reference: reference
         )
     }
 

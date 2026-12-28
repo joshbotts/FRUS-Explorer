@@ -17,6 +17,7 @@
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (row L170, #2321): initial implementation
+///   1.1 — 2026-12-28 (row L185): ``terms(in:)``, every quoted term, for the scan that finds a search's words in a text
 public enum FTS5MatchExpression {
 
     /// A quoted term that the index reads as two words or more, and so matches where they stand one after another: a
@@ -36,6 +37,14 @@ public enum FTS5MatchExpression {
     /// A word that stands in no document: four private-use characters, which the tokenizer keeps in a word as it keeps
     /// letters.
     static let wordInNoDocument = "\u{E000}\u{E001}\u{E002}\u{E003}"
+
+    /// The quoted terms of `expression`, in the order it has them: a phrase's words, or a word by itself.
+    ///
+    /// - Parameter expression: A MATCH expression, or one operand of it (`ParsedOperand.rendered`).
+    /// - Returns: Its terms, one it gives twice both times.
+    public static func terms(in expression: String) -> [Phrase] {
+        terms(of: expression).map { $0.phrase(in: expression) }
+    }
 
     /// The phrases of `expression`, each once, in the order it has them.
     ///

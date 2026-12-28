@@ -44,6 +44,7 @@ import Testing
 ///          volume's manifest title reads as no title — in the row, through the fetch, and in the
 ///          one-line label the History menu and Project Home draw. Review fixes: the identifier-pair
 ///          branch, `fetch` handed a `ManifestStore`, and the rule pinned at its three call sites
+///   1.4 — 2026-12-28 (row L184, the owner's answer 940): the row of a question counts its closest matches
 @MainActor
 struct HistoryPaneSnapshotTests {
 
@@ -75,10 +76,12 @@ struct HistoryPaneSnapshotTests {
                               query: String = "détente",
                               resultCount: Int = 3,
                               projectId: UUID? = nil,
-                              executedAt: Date? = nil) -> SearchHistoryEntry {
+                              executedAt: Date? = nil,
+                              scopeSignature: String? = nil) -> SearchHistoryEntry {
         let entry = SearchHistoryEntry(queryText: query,
                                        resultCount: resultCount,
-                                       projectId: projectId)
+                                       projectId: projectId,
+                                       scopeSignature: scopeSignature)
         if let executedAt { entry.executedAt = executedAt }
         context.insert(entry)
         return entry
@@ -511,6 +514,25 @@ struct HistoryPaneSnapshotTests {
         let snapshot = HistoryPaneSnapshot.fetch(from: context, manifest: noManifest)
         #expect(snapshot.filteredSearches(matching: "blockade").map(\.queryText) == ["Berlin blockade"])
         #expect(snapshot.filteredSearches(matching: "zzz").isEmpty)
+    }
+
+    /// The owner's answer 940. The same words asked both ways are two rows (answer 938), and the count is what tells one
+    /// from the other: so the row carries the signature that words it.
+    @Test("A question's row counts its closest matches, and the row of the same words its results")
+    func questionRowCountsClosestMatches() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let question = SearchScopeSignature.semanticSignature(for: SearchParameters(keywords: "berlin"), route: .meaning,
+                                                              askedOf: nil)
+        insertSearch(context, query: "berlin", resultCount: 292, executedAt: Date(timeIntervalSinceReferenceDate: 0),
+                     scopeSignature: SearchScopeSignature.signature(for: SearchParameters(keywords: "berlin")))
+        insertSearch(context, query: "berlin", resultCount: 100, executedAt: Date(timeIntervalSinceReferenceDate: 60),
+                     scopeSignature: question)
+        try context.save()
+
+        let rows = HistoryPaneSnapshot.fetch(from: context, manifest: noManifest).searches
+        #expect(rows.map { RecordedSearch.countLine($0.resultCount, scopeSignature: $0.scopeSignature) }
+                == ["100 closest matches", "292 results"])
     }
 
     /// A curly and a straight run of one query are ONE history row since #1298, which keeps the later run's spelling, so

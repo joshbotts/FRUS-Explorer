@@ -50,6 +50,8 @@ import SwiftUI
 ///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.9 — 2026-12-23 (row L176, the owner's answer 836): the note says that each word of a phrase counts on its own,
 ///          and what the score measures; the refusals say what the app compares, in the app's own words
+///   1.10 — 2026-12-28 (row L185, the owner's answer 945): VoiceOver reads the score a row ends in under *Evidence* (#2372);
+///          the first of those sentences is gone, since a phrase is read as one; and *No Collocates* says what's left to say
 struct CollocationView: View {
 
     /// Which set the search is showing, so the panel can say what it measured over.
@@ -57,6 +59,8 @@ struct CollocationView: View {
 
     /// The outcome to present.
     let outcome: CollocationAnalysis.Outcome
+    /// Whether the search has words, and not filters alone. It has nothing to read around without any.
+    let searchHasWords: Bool
     /// Words either side of a match, adjustable here.
     @Binding var windowSize: Int
     /// Which number the list is ordered on.
@@ -133,8 +137,7 @@ struct CollocationView: View {
         var parts: [String] = [
             // WHICH set was measured, then how much of it the scan read, in one sentence (row 1.1's copy pass, answer
             // 414). No count of results: macOS's over-cap advisory sits above every panel with those figures.
-            scope.collocationNote(occurrences: result.anchorCount, documents: result.documentsScanned,
-                                  wordsSoughtTogether: result.wordsSoughtTogether)
+            scope.collocationNote(occurrences: result.anchorCount, documents: result.documentsScanned)
         ]
         if result.wasBounded {
             parts.append(CollocationCaveatCopy.bounded(offered: result.documentsOffered,
@@ -189,7 +192,7 @@ struct CollocationView: View {
                 .frame(minWidth: 28, alignment: .trailing)
             VStack(alignment: .leading, spacing: 1) {
                 Text(score.term).font(.body)
-                Text(counts(score, result))
+                Text(Self.counts(score, cutoffCount: result.referenceCutoffCount))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .monospacedDigit()
@@ -197,7 +200,7 @@ struct CollocationView: View {
             Spacer()
             // The number the list is SORTED on. Always showing G² while ranking on effect made
             // the list look unsorted — the trailing column descended, then did not.
-            Text(rankedValue(score))
+            Text(Self.rankedValue(score, order: order))
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 56, alignment: .trailing)
@@ -205,7 +208,7 @@ struct CollocationView: View {
         .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: score.term))
-        .accessibilityValue(Text(counts(score, result)))
+        .accessibilityValue(Text(Self.spokenNumbers(score, order: order, cutoffCount: result.referenceCutoffCount)))
         .contextMenu {
             Button {
                 #if os(iOS)
@@ -253,10 +256,10 @@ struct CollocationView: View {
     }
 
     /// The trailing number, which is always whatever the list is ordered by.
-    private func rankedValue(_ score: KeynessScore) -> String {
+    private static func rankedValue(_ score: KeynessScore, order: CollocationOrder) -> String {
         switch order {
         case .evidence:
-            return Self.scoreFormatter.string(from: NSNumber(value: score.logLikelihood)) ?? ""
+            return scoreFormatter.string(from: NSNumber(value: score.logLikelihood)) ?? ""
         case .effect:
             let fold = score.foldOverRepresentation
             return (fold >= 10 ? fold.formatted(.number.precision(.fractionLength(0)))
@@ -264,15 +267,23 @@ struct CollocationView: View {
         }
     }
 
+    /// The row's numbers as VoiceOver reads them after its word (#2372): under *Evidence* the score the list is ordered by, which
+    /// stands at the row's end and not in its line, and then the line. Under *Concentration* the row ends in its multiple,
+    /// which the line starts with. Not private, so that a test can read it.
+    static func spokenNumbers(_ score: KeynessScore, order: CollocationOrder, cutoffCount: Int) -> String {
+        let counts = counts(score, cutoffCount: cutoffCount)
+        guard order == .evidence else { return counts }
+        return CollocationCaveatCopy.spokenRow(score: rankedValue(score, order: order), counts: counts)
+    }
+
     /// The row's numbers: the effect size, then both raw counts — with *unpriced* said plainly.
-    private func counts(_ score: KeynessScore, _ result: CollocationResult) -> String {
+    private static func counts(_ score: KeynessScore, cutoffCount: Int) -> String {
         let fold = score.foldOverRepresentation
         let formatted = fold >= 10
             ? fold.formatted(.number.precision(.fractionLength(0)))
             : fold.formatted(.number.precision(.fractionLength(1)))
-        if CollocationOrder.isUnpriced(score, cutoffCount: result.referenceCutoffCount) {
-            return CollocationCaveatCopy.rowCountsUnpriced(fold: formatted, nearby: score.scopeCount,
-                                                           cutoff: result.referenceCutoffCount)
+        if CollocationOrder.isUnpriced(score, cutoffCount: cutoffCount) {
+            return CollocationCaveatCopy.rowCountsUnpriced(fold: formatted, nearby: score.scopeCount, cutoff: cutoffCount)
         }
         return CollocationCaveatCopy.rowCounts(fold: formatted, nearby: score.scopeCount,
                                                seriesWide: score.referenceCount)
@@ -294,7 +305,7 @@ struct CollocationView: View {
         let message = ContentUnavailableView(
             String(localized: "search.collocation.unavailable.title", defaultValue: "No Collocates"),
             systemImage: "circle.grid.cross",
-            description: Text(Self.detail(for: reason))
+            description: Text(Self.detail(for: reason, searchHasWords: searchHasWords))
         )
         if let note = reason.printedFormsNote {
             // "No word appears at least three times" and "nothing here is used more than across the
@@ -319,7 +330,7 @@ struct CollocationView: View {
     }
 
     /// What the panel says for each refusal. Not private, so that a test can read the sentences.
-    static func detail(for reason: CollocationAnalysis.Unavailable) -> String {
+    static func detail(for reason: CollocationAnalysis.Unavailable, searchHasWords: Bool = true) -> String {
         switch reason {
         case .pending:
             return String(localized: "search.collocation.unavailable.pending",
@@ -344,8 +355,12 @@ struct CollocationView: View {
             return String(localized: "search.collocation.unavailable.languageAnalysis",
                           defaultValue: "This device’s language analysis isn’t reducing words to their dictionary forms right now, so the words near your matches can’t be compared with the series’ word counts. The app checks again each time you come back to it, and this panel updates if it recovers; if it doesn’t, quitting and reopening the app may restore it.")
         case .noMatches:
-            return String(localized: "search.collocation.unavailable.noMatches",
-                          defaultValue: "Collocates couldn’t find your words in the text of these results. It can’t use an exact-word search (=) or some wildcards, and it doesn’t look in your notes or summaries.")
+            guard searchHasWords else {
+                return String(localized: "search.collocation.unavailable.noWords",
+                              defaultValue: "This search has filters and no words, so there’s nothing to read around. Add a word or a phrase to see what’s used near it.")
+            }
+            return String(localized: "search.collocation.unavailable.noMatches.v2",
+                          defaultValue: "Collocates couldn’t find your words in the text of these results. It doesn’t look in your notes or summaries.")
         case .noNeighboursAboveFloor(let minimum, _):
             return CountCopy.phrase(minimum,
                                     one: String(localized: "search.collocation.unavailable.floor.one",

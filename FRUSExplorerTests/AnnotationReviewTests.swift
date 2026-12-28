@@ -103,6 +103,29 @@ struct AnnotationReviewTests {
         #expect(try context.fetchCount(FetchDescriptor<AnnotationReview>()) == 1)
     }
 
+    /// A line over many volumes is marked in one press (L186), and the ledger is read once for all of its documents.
+    @Test("Many documents marked at once make the rows that one at a time would, and none twice (L186)")
+    @MainActor
+    func recordMany() throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let first = try #require(AnnotationReviewStore.record(kind: .document, volumeId: "v1", documentId: "d1",
+                                                              contentHash: "H1", changeKind: "body", context: context))
+        let marked = [("v1", "d1", "H1", "body"), ("v1", "d2", "H2", "apparatus"), ("v2", "d1", "H3", "vanished"), ("v2", "d2", "", "body")].map {
+            IndexingPipeline.DocumentRevision(volumeId: $0.0, documentId: $0.1, contentHash: $0.2, bodyHash: "", changedAt: "2026-12-28T05:00:00Z",
+                                              changeKind: $0.3, reviewedAt: nil)
+        }
+        AnnotationReviewStore.record(marked, context: context)
+        AnnotationReviewStore.record(marked, context: context)
+        try context.save()
+        let rows = try context.fetch(FetchDescriptor<AnnotationReview>())
+        #expect(rows.count == 3, "the one held already isn't made again, and one with no hash is left out")
+        #expect(Set(rows.map(\.id)) == Set([first.id] + marked[1...2].map {
+            AnnotationReview.derivedId(kind: .document, annotationId: nil, volumeId: $0.volumeId, documentId: $0.documentId,
+                                       contentHash: $0.contentHash, changeKind: $0.changeKind)
+        }))
+    }
+
     // MARK: - The reconcile, through the real pipeline
 
     /// **The case the feature exists for.** Another device reviewed this document at the text this
@@ -137,6 +160,43 @@ struct AnnotationReviewTests {
 
         // Idempotent: a second pass stamps nothing more.
         #expect(await AnnotationReviewStore.reconcile(container: container, pipeline: h.pipeline).stamped == 0)
+    }
+
+    /// An update can finish downloading while the app is closed (L186). The engine then puts the file in place with nothing
+    /// there to index it, and the rest is the next launch's: which volumes it takes, its pass, and what follows the pass. The
+    /// correction leaves the file as long as it was, so that only the engine's mark can tell.
+    @Test("An update that finished while the app was closed is indexed at the next launch, and a review made on another device still counts")
+    @MainActor
+    func anUpdateThatFinishedWhileTheAppWasClosed() async throws {
+        var edited = base
+        edited[2].body = "The conference continued without result."
+        // The other device has the update already, and its reader has reviewed the document.
+        let other = try DocumentRevisionsTests.Harness()
+        try other.write(vol, base)
+        _ = try await other.index(vol)
+        try other.write(vol, edited)
+        let reviewed = try #require(try await other.index(vol)["d3"])
+        let container = try makeContainer()
+        AnnotationReviewStore.record(kind: .document, volumeId: vol, documentId: "d3", contentHash: reviewed.contentHash,
+                                     changeKind: reviewed.changeKind, context: container.mainContext)
+        try container.mainContext.save()
+
+        let h = try DocumentRevisionsTests.Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        let file = h.volumesDir.appendingPathComponent("\(vol).xml"), before = try Data(contentsOf: file)
+        let downloaded = h.dir.appendingPathComponent("downloaded")
+        try FileManager.default.copyItem(at: other.volumesDir.appendingPathComponent("\(vol).xml"), to: downloaded)
+        try BackgroundDownloadEngine.putInPlace(downloaded, for: vol, in: h.volumesDir)
+        #expect(try Data(contentsOf: file).count == before.count && Data(contentsOf: file) != before, "precondition: the length says nothing")
+
+        let appState = AppState()
+        let waiting = try h.pipeline.volumesAwaitingIndex(excluding: [])
+        #expect(await h.pipeline.finishIndexing(of: waiting) == [vol])
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.documentId) == ["d3"], "the pass alone knows no review")
+        await appState.reviewsFollowPasses(pipeline: h.pipeline, container: container)
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().isEmpty)
+        #expect(appState.revisionReviewToken == 1, "what lists changed and new documents reads them again")
     }
 
     /// **The self-guard.** A review of the OLD text must not clear a flag raised by a NEW change.
@@ -300,11 +360,13 @@ struct AnnotationReviewTests {
         try h.write(vol, edited)
         let restored = try await h.index(vol)
         #expect(restored["d3"]?.contentHash == reviewedHash, "a restoration re-opens the SAME hash")
-        #expect(restored["d3"]?.reviewedAt == nil, "the upsert re-opened it")
+        #expect(restored["d3"]?.reviewedAt == nil, "its return re-opened it")
 
         let outcome = await AnnotationReviewStore.reconcile(container: container, pipeline: h.pipeline)
         #expect(outcome.stamped == 0, "the reader has not seen the restoration")
-        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.documentId).contains("d3"))
+        // A document that is back is one the update added (L186), so it is no changed document.
+        let after = try await h.pipeline.documentRevision(volumeId: vol, documentId: "d3")
+        #expect(after?.recordsAddition == true && after?.reviewedAt == nil)
     }
 
     /// The vanished disposition itself DOES cross devices — an orphan the reader has explicitly
@@ -360,14 +422,14 @@ struct AnnotationReviewTests {
         try h.write(vol, edited)
         let restored = try await h.index(vol)
         #expect(restored["d3"]?.contentHash == hash, "the same hash, a different change")
-        #expect(restored["d3"]?.changeKind == "apparatus")
+        #expect(restored["d3"]?.changeKind == "added")
         #expect(try await h.pipeline.markDocumentRevisionReviewed(volumeId: vol, documentId: "d3"))
 
         let outcome = await AnnotationReviewStore.reconcile(container: container, pipeline: h.pipeline)
         #expect(outcome.backfilled == 1, "the restoration's review is not the earlier one")
         let kinds = try container.mainContext.fetch(FetchDescriptor<AnnotationReview>())
             .filter { $0.documentId == "d3" }.compactMap(\.changeKind).sorted()
-        #expect(kinds == ["apparatus", "body"])
+        #expect(kinds == ["added", "body"])
     }
 
     /// Only `document` rows have a writer in this build; the rest of the vocabulary is reserved.

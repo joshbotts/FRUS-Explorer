@@ -92,6 +92,8 @@ struct ProjectCorpusCoverage: Identifiable, Equatable, Sendable {
 ///   1.4 — L131 (#2235): a working corpus's tile groups the digits of its two counts
 ///   1.5 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668)
+///   1.6 — 2026-12-28 (row L184, the owner's answer 940): in Recent Searches a question counts its closest matches, by the
+///      log's one count line (`RecordedSearch.countLine(_:scopeSignature:locale:)`)
 struct ProjectHomeView: View {
 
     /// The project this dashboard shows.
@@ -1163,11 +1165,7 @@ struct ProjectHomeView: View {
                                      ? String(localized: "project.home.search.untitled", defaultValue: "(no query text)")
                                      : search.queryText)
                                 Spacer()
-                                Text(CountCopy.phrase(search.resultCount,
-                                                      one: String(localized: "project.home.search.results.one",
-                                                                  defaultValue: "%@ result"),
-                                                      many: String(localized: "project.home.search.results.many",
-                                                                   defaultValue: "%@ results")))
+                                Text(RecordedSearch.countLine(search.resultCount, scopeSignature: search.scopeSignature))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         } icon: {

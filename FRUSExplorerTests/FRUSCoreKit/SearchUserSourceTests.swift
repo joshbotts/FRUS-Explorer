@@ -47,6 +47,7 @@ import Crypto
 /// Version history:
 ///   1.0 — FRUS Explorer Light S17a: initial implementation
 ///   1.1 — FRUS Explorer Light S21d: the live read-only open attaches the store as the immutable one does
+///   1.2 — 2026-12-28 (row L184): a store's very common word is searched by the statement it was
 @Suite("FRUSCoreKit — a search's user half from an attached store")
 struct SearchUserSourceTests {
 
@@ -386,6 +387,33 @@ struct SearchUserSourceTests {
             let appDocumentTags = try await fixture.appPipeline.currentUserTagIds(volumeId: Self.volume, documentId: document)
             #expect(documentTags == appDocumentTags, "\(document)")
         }
+    }
+
+    /// For a word as common as this one the app holds a reader's notes and summaries behind the documents (row L184). A store's
+    /// scores are taken over every user's rows, none of them empty, so a note there can beat every document for an ordinary
+    /// word too, and the app's rule would reach much further than it does in the app. So a store's list is asked for by the one
+    /// statement it was.
+    @Test("A store's very common word is searched by the statement it was, where the app weighs its notes first")
+    func aStoresCommonWordIsSearchedAsItWas() async throws {
+        let fixture = try await Self.makeFixture()
+        defer { fixture.close() }
+        // In every document, and in the reader's own text.
+        let parameters = Self.search("berlin")
+        func statements(_ pipeline: IndexingPipeline, _ service: SearchService) async throws -> [String] {
+            let expressions = try await service.matchExpressions(for: parameters)
+            let filters = await service.filtersForTesting(parameters)
+            let trace = StatementTraceForTesting()
+            await pipeline.setStatementTraceForTesting(trace)
+            _ = try await pipeline.searchDocuments(corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
+                                                   filters: filters, limit: 50, offset: 0)
+            await pipeline.setStatementTraceForTesting(nil)
+            return trace.statements
+        }
+        let store = try await statements(fixture.pipeline, fixture.service(Self.reader))
+        #expect(store.count == 1, "\(store.count) statements for one list")
+        #expect(store.first?.contains("bm25(us.user_search)") == true && store.first?.contains("corpus_matches") == false)
+        let app = try await statements(fixture.appPipeline, fixture.app)
+        #expect(app.count == 2 && app.last?.contains("corpus_matches") == true, "the control: the app's own asks, and weighs")
     }
 
     @Test("A tag filter, a row's tags and the tag counts read the reader's assignments, whatever their case, and not another reader's")

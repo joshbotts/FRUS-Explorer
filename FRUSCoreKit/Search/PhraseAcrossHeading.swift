@@ -50,6 +50,8 @@ import FTS5Store
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (row L170): initial implementation
+///   1.1 — 2026-12-28 (row L185): ``crosses(_:anEndOf:)`` and ``headingWords(in:header:sourceNote:dateline:)``, by which the
+///          passages, the concordance and Collocates keep the rule too
 enum PhraseAcrossHeading {
 
     /// The SQL function's name, an auxiliary function of FTS5's.
@@ -180,11 +182,7 @@ enum PhraseAcrossHeading {
             // An end of the heading is crossed at most once for each of the phrase's words but one, so of more matches than
             // that at the two ends, one stands whole.
             guard matches.count <= 2 * (length - 1), let heading = try headingWords() else { return false }
-            return matches.allSatisfy { match in
-                let start = match.word, end = start + length
-                return (start < heading.lowerBound && end > heading.lowerBound)
-                    || (start < heading.upperBound && end > heading.upperBound)
-            }
+            return matches.allSatisfy { PhraseAcrossHeading.crosses($0.word..<($0.word + length), anEndOf: heading) }
         }
 
         /// Where the expression's term `number` stands in the row: the column, and the place of its first word there.
@@ -266,6 +264,38 @@ enum PhraseAcrossHeading {
             guard !dividesAWord, let first, let last else { return nil }
             return first..<(last + 1)
         }
+    }
+
+    // MARK: - The rule over a text
+
+    /// Whether a phrase that stands at `phrase` runs across an end of the heading at `heading`: both in words, or both in
+    /// bytes.
+    static func crosses(_ phrase: Range<Int>, anEndOf heading: Range<Int>) -> Bool {
+        (phrase.lowerBound < heading.lowerBound && phrase.upperBound > heading.lowerBound)
+            || (phrase.lowerBound < heading.upperBound && phrase.upperBound > heading.upperBound)
+    }
+
+    /// Where a document's heading stands in its text, for a scan of the text that must leave out what the search leaves out
+    /// (row L185, ``KeywordMatcher``): as UTF-8 offsets, from its first word to its last, or `nil` where the text doesn't show
+    /// it for certain or an end of it falls inside a word. The function above asks the same of the index's own words.
+    ///
+    /// - Parameters:
+    ///   - text: The document's text, as `body_text` stores it.
+    ///   - header: Its heading, as `document_cache.header` stores it.
+    ///   - sourceNote: Its source note, where it has one.
+    ///   - dateline: Its dateline, where it has one.
+    static func headingWords(in text: UnsafeBufferPointer<UInt8>, header: String, sourceNote: String?,
+                             dateline: String?) -> Range<Int>? {
+        var sourceNote = sourceNote ?? "", dateline = dateline ?? ""
+        let heading = sourceNote.withUTF8 { sourceNote in
+            dateline.withUTF8 { range(of: header, in: text, after: sourceNote, before: $0) }
+        }
+        guard let heading else { return nil }
+        var words = IndexWords(text)
+        while let word = words.next(), word.bytes.lowerBound < heading.upperBound {
+            if crosses(word.bytes, anEndOf: heading) { return nil }
+        }
+        return heading
     }
 
     // MARK: - Placing the heading

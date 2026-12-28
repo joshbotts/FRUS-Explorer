@@ -39,6 +39,8 @@ import SwiftData
 ///   1.1 — #1431: on the Browse root in the iPad two-pane the row is a door like the others. While the
 ///          open root is a document it can offer, it offers THAT document rather than the newest read,
 ///          and is marked, however deep the reader goes (`openRoot`, `BrowseOpenDoor`)
+///   1.2 — 2026-12-28 (row L186, #2367): a close button on the Mac, as `WhatsNewRow` has under it. The row stands in no
+///          list there, where a swipe does nothing, so it couldn't be put away
 struct ResumeReadingRow: View {
 
     /// The level the iPad two-pane's detail pane was opened from — `vm.navigationPath.first` — so the
@@ -78,42 +80,72 @@ struct ResumeReadingRow: View {
     }
 
     var body: some View {
+        #if os(macOS)
         if let entry = resumable {
-            Button {
-                onResume(DocumentBrowserEntry(
-                    documentId: entry.documentId,
-                    volumeId: entry.volumeId,
-                    header: entry.displayTitle ?? entry.documentId))
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "book.pages")
+            HStack(alignment: .top, spacing: 10) {
+                row(for: entry)
+                Button {
+                    dismissed = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(.secondary)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "browser.resume.title", defaultValue: "Continue reading"))
-                            .font(.subheadline.weight(.medium))
-                        Text(entry.displayTitle ?? entry.documentId)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(
-                localized: "browser.resume.a11y",
-                defaultValue: "Continue reading \(entry.displayTitle ?? entry.documentId)"))
-            // #1431: marked while this document is the open root, which `resumable` keeps it on however
-            // deep the reader goes — not while the same document is open under another door, which is
-            // then the one marked.
-            .browseOpenDoorMark(BrowseOpenDoor.opensDocument(volumeId: entry.volumeId,
-                                                             documentId: entry.documentId, root: openRoot))
-            .swipeActions(edge: .trailing) {
-                Button(String(localized: "browser.resume.dismiss", defaultValue: "Dismiss"),
-                       role: .destructive) { dismissed = true }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Self.dismissName)
+                .help(Self.dismissName)
+                .accessibilityIdentifier("browser.resume.dismiss")
             }
         }
+        #else
+        if let entry = resumable {
+            row(for: entry)
+                .swipeActions(edge: .trailing) {
+                    Button(Self.dismissName, role: .destructive) { dismissed = true }
+                }
+        }
+        #endif
+    }
+
+    /// The name of what puts the row away: the swipe's button on iPhone and iPad, and the close button on the Mac.
+    private static var dismissName: String {
+        String(localized: "browser.resume.dismiss", defaultValue: "Dismiss")
+    }
+
+    /// The offer, which opens `entry` when it's chosen.
+    private func row(for entry: ReadingHistoryEntry) -> some View {
+        Button {
+            onResume(DocumentBrowserEntry(
+                documentId: entry.documentId,
+                volumeId: entry.volumeId,
+                header: entry.displayTitle ?? entry.documentId))
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "book.pages")
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "browser.resume.title", defaultValue: "Continue reading"))
+                        .font(.subheadline.weight(.medium))
+                    Text(entry.displayTitle ?? entry.documentId)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(
+            localized: "browser.resume.a11y",
+            defaultValue: "Continue reading \(entry.displayTitle ?? entry.documentId)"))
+        // #1431: marked while this document is the open root, which `resumable` keeps it on however
+        // deep the reader goes — not while the same document is open under another door, which is
+        // then the one marked.
+        .browseOpenDoorMark(BrowseOpenDoor.opensDocument(volumeId: entry.volumeId,
+                                                         documentId: entry.documentId, root: openRoot))
     }
 }

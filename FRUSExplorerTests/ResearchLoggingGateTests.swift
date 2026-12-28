@@ -72,6 +72,7 @@ import Testing
 ///          non-writer, Import from JSON restoring a file's trail ungated
 ///   1.7 — L174 (the owner's answers 812 and 815): Corpus Analytics' recent queries, which the switch covers, both ways;
 ///          the one-time emptying where it was off already; and what each of the two deletes takes
+///   1.8 — 2026-12-28 (row L184, #2348): how a run ended, `SearchHistoryWriter.Ending`, and that only one that ran is kept
 @MainActor
 struct ResearchLoggingGateTests {
 
@@ -530,9 +531,9 @@ struct ResearchLoggingGateTests {
         func record(_ text: String) -> SearchHistoryWriter.Outcome {
             SearchHistoryWriter.record(
                 SearchHistoryWriter.Reading(
-                    queryText: text, resultCount: 1, loadedCount: 1, matchCount: 1, fetchLimit: 1_000,
+                    queryText: text, engine: .keywords, resultCount: 1, loadedCount: 1, matchCount: 1, fetchLimit: 1_000,
                     indexedVolumeCount: 1, parameters: SearchParameters(keywords: text), appliedCorpusId: nil,
-                    renderedExpression: nil, projectId: nil, hasError: false),
+                    renderedExpression: nil, projectId: nil, ending: .ran),
                 anchor: &anchor, in: context, defaults: scratch.store)
         }
         func rows() throws -> [SearchHistoryEntry] { try context.fetch(FetchDescriptor<SearchHistoryEntry>()) }
@@ -569,6 +570,103 @@ struct ResearchLoggingGateTests {
         }
         // The first control refreshes the straight row and adds its own; each later one adds a straight row and its own.
         #expect(try rows().count == 6)
+    }
+
+    /// How a run ended, from what it leaves on either view model. Every combination, so that a change of the rule's order is a
+    /// change here: an error is said on the screen whatever else is so, and a search with no outcome on screen never ran.
+    @Test("A run that failed and one that never ran are told from one that found nothing (#2348)", arguments: [
+        (hasSearched: true, hasError: false, needsModel: false, ending: SearchHistoryWriter.Ending.ran),
+        (true, false, true, .neverRan), (false, false, false, .neverRan), (false, false, true, .neverRan),
+        (true, true, false, .failed), (true, true, true, .failed), (false, true, false, .failed), (false, true, true, .failed),
+    ])
+    func howARunEnded(run: (hasSearched: Bool, hasError: Bool, needsModel: Bool, ending: SearchHistoryWriter.Ending)) {
+        #expect(SearchHistoryWriter.Ending(hasSearched: run.hasSearched, hasError: run.hasError, needsModel: run.needsModel)
+                == run.ending)
+    }
+
+    @Test("Only a search that ran writes a row or brings one up to date, and the others leave the anchor alone (#2348)")
+    func onlyASearchThatRanIsKept() throws {
+        let scratch = ScratchDefaults()
+        defer { scratch.destroy() }
+        scratch.setLogging(true)
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        var anchor: SearchHistoryWriter.Anchor?
+        func record(_ text: String, results: Int, _ ending: SearchHistoryWriter.Ending) -> SearchHistoryWriter.Outcome {
+            SearchHistoryWriter.record(
+                SearchHistoryWriter.Reading(
+                    queryText: text, engine: .keywords, resultCount: results, loadedCount: results, matchCount: results, fetchLimit: 15_000,
+                    indexedVolumeCount: 1, parameters: SearchParameters(keywords: text), appliedCorpusId: nil,
+                    renderedExpression: nil, projectId: nil, ending: ending),
+                anchor: &anchor, in: context, defaults: scratch.store)
+        }
+        for ending in [SearchHistoryWriter.Ending.failed, .neverRan] {
+            #expect(record("suez crisis", results: 0, ending) == .skipped)
+            #expect(anchor == nil)
+        }
+        #expect(try context.fetch(FetchDescriptor<SearchHistoryEntry>()).isEmpty)
+
+        _ = record("suez crisis", results: 728, .ran)
+        let anchored = anchor
+        let row = try #require(try context.fetch(FetchDescriptor<SearchHistoryEntry>()).first)
+        let ranAt = row.executedAt
+        for (text, ending) in [("suez crisis", SearchHistoryWriter.Ending.neverRan), ("suez crisis", .failed), ("berlin", .neverRan)] {
+            #expect(record(text, results: 0, ending) == .skipped)
+            #expect(row.resultCount == 728 && row.executedAt == ranAt, "\(ending) wrote over the row of a search that ran")
+            #expect(anchor == anchored, "\(ending) moved the anchor")
+        }
+        // The control: the words run again, and their own row is brought up to date.
+        #expect(record("suez crisis", results: 730, .ran) == .refreshed(row.id))
+        #expect(row.resultCount == 730)
+        #expect(try context.fetch(FetchDescriptor<SearchHistoryEntry>()).count == 1)
+    }
+
+    /// Each engine's row is brought up to date by that engine's runs alone, for as long as the words stay the same (the owner's
+    /// answer 938). The Keywords | Meaning control sends the words on screen to the other engine.
+    @Test("The same words asked of both engines keep a row each, and turning back writes no third")
+    func eachEngineKeepsItsRow() throws {
+        let scratch = ScratchDefaults()
+        defer { scratch.destroy() }
+        scratch.setLogging(true)
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        var anchor: SearchHistoryWriter.Anchor?
+        func record(_ text: String, _ engine: SearchMode, results: Int) -> SearchHistoryWriter.Outcome {
+            SearchHistoryWriter.record(
+                SearchHistoryWriter.Reading(
+                    queryText: text, engine: engine, resultCount: results, loadedCount: results, matchCount: results,
+                    fetchLimit: 15_000, indexedVolumeCount: 1, parameters: SearchParameters(keywords: text), appliedCorpusId: nil,
+                    renderedExpression: nil,
+                    signatureOverride: engine == .meaning ? SearchScopeSignature.semanticRouteSignature : nil,
+                    projectId: nil, ending: .ran),
+                anchor: &anchor, in: context, defaults: scratch.store)
+        }
+        func rows() throws -> [String: Int] {
+            Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<SearchHistoryEntry>()).map {
+                ("\($0.queryText), \($0.scopeSignature?.hasPrefix("route=semantic") == true ? "a question" : "words")", $0.resultCount)
+            })
+        }
+        guard case .inserted(let words) = record("berlin", .keywords, results: 292) else { Issue.record("no row"); return }
+        guard case .inserted(let question) = record("berlin", .meaning, results: 100) else {
+            Issue.record("the question took over the words' row")
+            return
+        }
+        #expect(words != question)
+        #expect(try rows() == ["berlin, words": 292, "berlin, a question": 100])
+        // A filter changed under either, or the control turned back, brings that engine's row up to date.
+        #expect(record("berlin", .meaning, results: 40) == .refreshed(question))
+        #expect(record("berlin", .keywords, results: 17) == .refreshed(words))
+        #expect(record("berlin", .meaning, results: 41) == .refreshed(question))
+        #expect(try rows() == ["berlin, words": 17, "berlin, a question": 41])
+        // A row deleted from History is written anew, and the other is left alone.
+        let doomed = try #require(try context.fetch(FetchDescriptor<SearchHistoryEntry>()).first { $0.id == words })
+        context.delete(doomed)
+        guard case .inserted = record("berlin", .keywords, results: 18) else { Issue.record("no new row"); return }
+        #expect(record("berlin", .meaning, results: 42) == .refreshed(question))
+        // Other words let both go, so the first ones asked again are a new search.
+        _ = record("suez", .keywords, results: 728)
+        guard case .inserted = record("berlin", .meaning, results: 43) else { Issue.record("an old anchor was kept"); return }
+        #expect(try context.fetch(FetchDescriptor<SearchHistoryEntry>()).count == 4)
     }
 
     /// The same-query rule the history writer refreshes by and the macOS checklist re-anchors by, driven directly. The
@@ -820,7 +918,7 @@ struct ResearchLoggingGateTests {
         #expect(!code.contains { $0.contains("lastChecklistAnchorQuery") },
                 "the anchored string is back; the anchor is ChecklistAnchor")
         // The writer recognises a re-run through the same function, so the two cannot drift apart.
-        #expect(writer.contains("isSameQuery(existing.queryText, reading.queryText)"),
+        #expect(writer.contains("isSameQuery(anchor?.queryText, reading.queryText)"),
                 "SearchHistoryWriter.record must decide a re-run through isSameQuery")
     }
 

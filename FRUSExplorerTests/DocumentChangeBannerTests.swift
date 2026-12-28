@@ -104,6 +104,15 @@ struct DocumentChangeBannerTests {
         #expect(a.contains("no longer in the volume"))
     }
 
+    /// Nothing about it changed, so an open one has no strip over it (L186). Highlights made on it before a new parse can
+    /// be out of place, as on any document, and the hedge says only that.
+    @Test("A document an update added is no changed one: silence, and the hedge if its highlights are stale")
+    @MainActor
+    func addedDocument() {
+        #expect(DocumentChangeBanner.line(revision: row(kind: "added"), highlightsStale: false) == nil)
+        #expect(DocumentChangeBanner.line(revision: row(kind: "added"), highlightsStale: true) == Self.hedge)
+    }
+
     @Test("A change kind this build does not know falls back: hedge if stale, silence if not")
     @MainActor
     func unknownKind() {

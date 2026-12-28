@@ -557,6 +557,12 @@ maps a volume-local `(volume_id, ref)` to a `rollup_id`; `person_rollup` carries
 role, era, volume count, and — where the bundled Office of the Historian authority crosswalk reaches
 the cluster — `authority_id` and `viaf_id`. This is **clustering, not ground truth**; see
 [§7.5](#75-person-identity-is-clustered-with-a-deliberate-under-merge-bias).
+Its `description` and `role` are **one volume's words, chosen by a vote**: each volume votes for the office
+it gives, weighted by the square root of its documents that name the person, and the winner is stored as
+most volumes word it. It's the office the indexed volumes know the person by, not a biography: for what a
+person was at a document's date, read that volume's own row in `persons`. An index from version 1.1.1 of the
+app or earlier holds the first description by the alphabet instead (Kennedy's is *Democratic Senator from
+Massachusetts*).
 
 **`person_cluster_candidate`** — pairs the clusterer declined to merge. Never applied automatically.
 A useful sanity check when a person's counts look low.
@@ -1323,6 +1329,11 @@ human to confirm. So:
   volumes.
 - Coverage of the authority crosswalk is partial (about 89% of the app's person rows). Rows without
   `authority_id` are the ones most likely to be split or conflated.
+- A row with an `authority_id` can still hold two people, where the Office's own register gives both one
+  number. The app's data parts the pairs that have been found. In an index from version 1.1.1 or earlier they
+  are together: Charles Erwin Wilson, the Secretary of Defense, also holds Charles Edward Wilson, who ran the
+  Office of Defense Mobilization. When a person's volumes describe two careers, read their rows in `persons`
+  before you count.
 
 Also: `person_mentions` records *tagged* mentions from the TEI `<persName>` markup. Editors did not
 tag exhaustively, and tagging practice varies enormously across a century and a half of volumes. An

@@ -19,6 +19,8 @@ import Foundation
 /// Version history:
 ///   1.0 — Session 2026-10-25 (FRUS Explorer Light, S17b): initial implementation, with
 ///          ``RecordedCount``, which was `SearchHistoryEntry.RecordedCount`, and the rule that reads it
+///   1.1 — 2026-12-28 (row L184, the owner's answer 940): ``countLine(_:scopeSignature:locale:)``, the count a list of
+///          searches gives, which calls a question's "closest matches"
 public struct RecordedSearch: Identifiable, Sendable, Equatable {
 
     /// The row's identifier.
@@ -69,6 +71,36 @@ public struct RecordedSearch: Identifiable, Sendable, Equatable {
     public var recordedCount: RecordedCount {
         RecordedCount(resultCount: resultCount, loadedCount: loadedCount, matchCount: matchCount,
                       fetchLimit: fetchLimit, scopeSignature: scopeSignature)
+    }
+
+    /// A search's count as a list of searches gives it: "100 closest matches" for a question, and "292 results" for any
+    /// other search (the owner's answer 940).
+    ///
+    /// A question's list is the nearest documents of a ranking, not a count of what matches it, and the log can hold one
+    /// row for the words and one for the question. The words are the ones Search's own header has
+    /// (``ResultSetScope/headerDescription``), by the same keys, so the log and the header can't come to differ.
+    ///
+    /// The three lists that give a count read it from here: Research ▸ History, which is Complete History on the Mac;
+    /// Project Home's Recent Searches; and a session in Session Log. The row's own signature decides, so the rows an earlier
+    /// build wrote are worded by it too. One written before builds recorded a signature was a search for words.
+    ///
+    /// - Parameters:
+    ///   - count: The row's headline number.
+    ///   - scopeSignature: The row's scope signature, or `nil` for one with none.
+    ///   - locale: The locale that groups the number; the reader's own unless a test passes one.
+    /// - Returns: The count, in the singular at one.
+    public static func countLine(_ count: Int, scopeSignature: String?,
+                                 locale: Locale = .autoupdatingCurrent) -> String {
+        guard SearchScopeSignature.listsClosestMatches(scopeSignature) else {
+            return CountCopy.phrase(count,
+                                    one: String(localized: "search.count.one", defaultValue: "1 result"),
+                                    many: String(localized: "search.count %@", defaultValue: "%@ results"),
+                                    locale: locale)
+        }
+        return CountCopy.phrase(count,
+                                one: String(localized: "search.count.closest.one", defaultValue: "1 closest match"),
+                                many: String(localized: "search.count.closest %@", defaultValue: "%@ closest matches"),
+                                locale: locale)
     }
 }
 

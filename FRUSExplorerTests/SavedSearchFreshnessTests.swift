@@ -375,6 +375,37 @@ struct SavedSearchFreshnessEvaluatorTests {
         #expect(search.freshness?.matchCountAtLastRun == nil, "opened here, it leaves no zero to compare with either")
     }
 
+    /// 1.0 to 1.1.1 kept the first of a person's records in order of volume, and a search saved since keeps the one that most
+    /// documents name them by (#2429). An older search isn't moved to it: another record signs it as another search.
+    @Test("A search already saved keeps the record it has: it's signed as it was, and its new results aren't counted afresh")
+    func savedSearchKeepsItsRecord() async throws {
+        let fixture = try await PersonIndexFixture(PersonIndexFixture.ruskInThree)
+        defer { fixture.remove() }
+        let people = try fixture.people()
+        let (container, context) = try makeContext()
+        _ = container
+        let first = PersonRollupAnchor(volumeId: "volA", ref: "p_RD1")
+        let rusk = try await fixture.person("volA", "p_RD1")
+        let search = SavedSearch(name: "Rusk", parameters: SearchParameters(
+            personRollupId: rusk.rollupId, personLabel: "Rusk, Dean", personAnchor: first))
+        context.insert(search)
+        search.recordRun(matchCount: 5, indexedVolumeCount: 3, byPerson: true, device: "iPad")
+        let (saved, mark) = (search.parametersData, search.freshnessData)
+
+        let found = await search.searchParameters.findingPerson(using: people)
+        #expect(found.personAnchor == first)
+        #expect(SearchScopeSignature.signature(for: found) == SearchScopeSignature.signature(for: search.searchParameters))
+        #expect(await SavedSearchFreshnessEvaluator.newResultCount(
+            for: search, service: fixture.service, people: people, context: context, device: "iPad") == 2,
+                "seven documents now, where there were five")
+        #expect(search.freshnessData == mark)
+        #expect(search.parametersData == saved)
+        // One saved now is signed as another search, which is why the older ones stay as they are.
+        var new = search.searchParameters
+        new.personBinding = PersonFilterBinding(try #require(try await people.peopleMatchingName("rusk").people.first))
+        #expect(SearchScopeSignature.signature(for: new) != SearchScopeSignature.signature(for: found))
+    }
+
     // MARK: - A search saved with one volume's id in place of a person (#2210)
 
     /// 1.1 counted such a search by the id, which finds one of Adenauer's three documents. The same search finds all three

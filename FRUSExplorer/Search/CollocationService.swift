@@ -55,7 +55,7 @@ extension SearchService {
     ///
     /// - Parameters:
     ///   - results: the retained result set — everything the user could page to, not the page.
-    ///   - parameters: the executed query, for its positive terms.
+    ///   - parameters: the executed query, for what it looks for.
     ///   - windowSize: words either side of each match.
     ///   - configuration: the resolved live tokenisation. The caller resolves it on the main actor.
     ///   - reference: the corpus reference the caller read for `configuration.languageAnalysis`, so
