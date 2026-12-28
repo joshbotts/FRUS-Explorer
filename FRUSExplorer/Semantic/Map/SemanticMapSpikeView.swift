@@ -1734,39 +1734,10 @@ struct SemanticMapSpikeView: View {
             if axisStandsUnderTheMap { axisLine }
             if !foldsControls { provenanceCaveat }
             }
-            // L100 (decision 484): at a compact width a series view's card takes the controls' place, under its view,
-            // until it is closed, so the view stays whole. Laid over the view, a day's card with its list was taller
-            // than an iPhone SE's timeline. The controls stay laid out beneath the card, hidden, so that they come back as
-            // they were.
-            ZStack(alignment: .topLeading) {
-                controlsInTheirRoom
-                    .opacity(showsCompactSeriesCard ? 0 : 1)
-                    .allowsHitTesting(!showsCompactSeriesCard)
-                    .accessibilityHidden(showsCompactSeriesCard)
-                if showsCompactSeriesCard {
-                    compactSeriesCardInItsRoom
-                }
-            }
             // The controls' height first, or the card's in their place, and the view's after it (`controlsLead`): offered
             // a share as the view is, a card was cut short, half a row of its list and a line of its headline on an
             // iPhone SE, and so was the line that says what a president's term holds.
-            .layoutPriority(controlsLead ? 1 : 0)
-            // The lens's and the library's observers, here and not on the controls, which the page can fold away (L189).
-            .onChange(of: lens) { _, _ in applyLens() }
-            // A lens whose data this build does not carry is withheld, and if the reader is already
-            // ON it — impossible today, but a stored selection would make it reachable — the picker
-            // falls back rather than showing a blank name.
-            .onChange(of: availableLenses) { _, options in
-                if !options.contains(lens) { lens = .cluster; applyLens() }
-            }
-            // The availability lens reads a set that is filled by a detached query at boot. Open the
-            // map before that returns — likeliest when a restored window appears with no user action
-            // — and every point is painted not-on-this-device and stays that way for the life of the
-            // window, because nothing else re-applies. It states a fact about the reader's own
-            // library, so being wrong is worse here than on any other lens.
-            .onChange(of: appState.indexedVolumeIds) { _, _ in applyLens() }
-            // A volume leaves the queue when its file is here, before it is indexed, and this lens colors by the file.
-            .onChange(of: appState.downloadQueue) { _, _ in if lens == .availability { applyLens() } }
+            controlsArea.layoutPriority(controlsLead ? 1 : 0)
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { page = $0 }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
@@ -2088,6 +2059,43 @@ struct SemanticMapSpikeView: View {
         return (isCompactWidth && verticalSizeClass != .compact) || (foldsControls && !showsCompactSeriesCard)
         #else
         return false
+        #endif
+    }
+
+    /// What stands under a map: the controls, or a series card in their place at a compact width; and the sheet that holds the
+    /// controls where the page folds them (row L189), here so that it stays open if turning the phone unfolds them.
+    private var controlsArea: some View {
+        // L100 (decision 484): at a compact width a series view's card takes the controls' place, under its view,
+        // until it is closed, so the view stays whole. Laid over the view, a day's card with its list was taller
+        // than an iPhone SE's timeline. The controls stay laid out beneath the card, hidden, so that they come back as
+        // they were.
+        ZStack(alignment: .topLeading) {
+            controlsInTheirRoom
+                .opacity(showsCompactSeriesCard ? 0 : 1)
+                .allowsHitTesting(!showsCompactSeriesCard)
+                .accessibilityHidden(showsCompactSeriesCard)
+            if showsCompactSeriesCard {
+                compactSeriesCardInItsRoom
+            }
+        }
+        // The lens's and the library's observers, here and not on the controls, which the page can fold away (L189).
+        .onChange(of: lens) { _, _ in applyLens() }
+        // A lens whose data this build does not carry is withheld, and if the reader is already
+        // ON it — impossible today, but a stored selection would make it reachable — the picker
+        // falls back rather than showing a blank name.
+        .onChange(of: availableLenses) { _, options in
+            if !options.contains(lens) { lens = .cluster; applyLens() }
+        }
+        // The availability lens reads a set that is filled by a detached query at boot. Open the
+        // map before that returns — likeliest when a restored window appears with no user action
+        // — and every point is painted not-on-this-device and stays that way for the life of the
+        // window, because nothing else re-applies. It states a fact about the reader's own
+        // library, so being wrong is worse here than on any other lens.
+        .onChange(of: appState.indexedVolumeIds) { _, _ in applyLens() }
+        // A volume leaves the queue when its file is here, before it is indexed, and this lens colors by the file.
+        .onChange(of: appState.downloadQueue) { _, _ in if lens == .availability { applyLens() } }
+        #if os(iOS)
+        .sheet(isPresented: $showsControls) { controlsSheet }
         #endif
     }
 
@@ -4127,7 +4135,8 @@ struct SemanticMapSpikeView: View {
             onChange: {},
             // The bar's Topic-index door leaves this surface for the Browse tab, so the sheet
             // presenting it has to close behind it (#1274); a window passes nil and stays.
-            onNavigateAway: onNavigateAway,
+            // L189: and the folded controls' own sheet with it, where the bar stands in one.
+            onNavigateAway: { showsControls = false; onNavigateAway?() },
             presentation: .chip)
     }
 
@@ -4761,22 +4770,26 @@ struct SemanticMapSpikeView: View {
                         .joined(separator: " · "),
                        systemImage: "slider.horizontal.3", more: "chevron.up") { showsControls = true }
             .font(.caption)
+            .accessibilityHint(String(localized: "seriesMaps.controls.hint",
+                                      defaultValue: "Opens the scope, the colors, and their key"))
             .accessibilityIdentifier(Self.controlsLineIdentifier)
-            #if os(iOS)
-            .sheet(isPresented: $showsControls) {
-                SeriesMapsSheet(close: { showsControls = false }) {
-                    controls(inSheet: true)
-                    if showsSeriesGraph { SeriesGraphKey(isOnGround: false) }
-                    if let shownLine {
-                        Text(verbatim: shownLine).font(.callout).foregroundStyle(.secondary)
-                    }
-                }
-                .presentationDetents([.medium, .large])
-                // Sheets do not reliably inherit the scene (#752), which the scope bar's door to Browse posts to.
-                .environment(\.sceneID, sceneID)
-            }
-            #endif
     }
+
+    #if os(iOS)
+    /// The folded controls in their sheet, whole, with what else the page folds away: the graph's key, and the map's own line.
+    private var controlsSheet: some View {
+        SeriesMapsSheet(close: { showsControls = false }) {
+            controls(inSheet: true)
+            if showsSeriesGraph { SeriesGraphKey(isOnGround: false) }
+            if let shownLine {
+                Text(verbatim: shownLine).font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .presentationDetents([.medium, .large])
+        // Sheets do not reliably inherit the scene (#752), which the scope bar's door to Browse posts to.
+        .environment(\.sceneID, sceneID)
+    }
+    #endif
 
     /// The line's identifier, which the UI tests find it by.
     static let controlsLineIdentifier = "seriesMaps.controlsLine"
