@@ -4777,11 +4777,13 @@ struct SemanticMapSpikeView: View {
 
     /// The controls folded: a line that says what the maps cover and what colors them, and opens the rest.
     private var controlsLine: some View {
-        SeriesMapsLine(words: [scopeLabel ?? AnalyticsScopeBar.wholeLabel(.series),
-                               String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName]
-                        .joined(separator: " · "),
-                       systemImage: "slider.horizontal.3", more: "chevron.up") { showsControls = true }
+        let scope = scopeLabel ?? AnalyticsScopeBar.wholeLabel(.series)
+        let colors = String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName
+        // On two lines the words break after the scope, and not inside "Color by Regions", as they did on an iPhone SE.
+        return SeriesMapsLine(words: scope + " · " + colors.replacingOccurrences(of: " ", with: "\u{A0}"),
+                              systemImage: "slider.horizontal.3", more: "chevron.up") { showsControls = true }
             .font(.caption)
+            .accessibilityLabel(scope + ", " + colors)
             .accessibilityHint(String(localized: "seriesMaps.controls.hint",
                                       defaultValue: "Opens the scope, the colors, and their key"))
             .accessibilityIdentifier(Self.controlsLineIdentifier)
