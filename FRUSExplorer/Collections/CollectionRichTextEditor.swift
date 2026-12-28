@@ -1982,7 +1982,7 @@ enum RemoteSheetAsk {
     ///   - again: Whether the reader still wants it.
     ///   - decided: Called when the first sheet has come, or its time is up and the second has been asked for or let go.
     /// - Returns: The wait, or `nil` where nothing was asked for.
-    static func present(limit: Duration = limit, every step: Duration = .milliseconds(100),
+    static func present(limit: Duration = RemoteSheetAsk.limit, every step: Duration = .milliseconds(100),
                         _ ask: @escaping @MainActor () -> UIViewController?,
                         again: @escaping @MainActor () -> Bool,
                         decided: @escaping @MainActor () -> Void = {}) -> Task<Void, Never>? {

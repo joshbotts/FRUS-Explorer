@@ -1180,7 +1180,8 @@ private struct CollectionDetailPane<Banner: View>: View {
         .sheet(isPresented: $showAddHighlights) {
             CollectionAddHighlightsSheet(
                 documentKeys: orderedDocumentKeys,
-                documentLabels: documentHeaders
+                documentLabels: documentHeaders,
+                held: CollectionExcerpts.captures(in: sortedEntries)
             ) { captures in
                 appendExcerpts(captures)
             }

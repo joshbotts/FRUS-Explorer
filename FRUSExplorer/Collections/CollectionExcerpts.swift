@@ -35,7 +35,9 @@ import SwiftData
 ///   1.2 — `start`/`end` documented as UTF-16, matching `DocumentHighlight.startOffset` and
 ///          `CollectionEntry.excerptStart` (the space they come from and the field they go
 ///          into). Comment only — the values were always UTF-16.
-struct CollectionExcerptCapture: Sendable, Equatable {
+///   1.3 — L192 (the owner's answers 771 and 962): `isSamePassage(as:)`, which says whether a collection has a passage
+///          already
+struct CollectionExcerptCapture: Sendable, Hashable {
     /// The frozen verbatim passage — the excerpt's rendering source of truth (A9).
     let text: String
     /// The source volume identifier (provenance).
@@ -60,6 +62,18 @@ struct CollectionExcerptCapture: Sendable, Equatable {
     let renderingVersion: String?
     /// The source highlight's colour raw value, when captured from a highlight; else `nil`.
     let colorTag: String?
+
+    /// Whether the two are one passage: the same words of the same document.
+    ///
+    /// Words that stand in a document twice are two passages. Their places tell them apart, but only where both were
+    /// taken from the same text: a document that has changed since counts its places afresh, and then the words decide.
+    /// The color says nothing about it, since a reader can change a highlight's color after it went in.
+    func isSamePassage(as other: CollectionExcerptCapture) -> Bool {
+        guard volumeId == other.volumeId, documentId == other.documentId, text == other.text else { return false }
+        guard let start, let otherStart = other.start, let renderingVersion,
+              renderingVersion == other.renderingVersion else { return true }
+        return start == otherStart
+    }
 }
 
 // MARK: - CollectionExcerpts
@@ -77,6 +91,7 @@ struct CollectionExcerptCapture: Sendable, Equatable {
 ///   1.1 — #1416: both appends take their position from `CollectionEntryOrdering.nextSortOrder`;
 ///          `append` took the outline's count, which an excerpt added elsewhere could already hold
 ///   1.2 — #1619: `append` writes nothing to a smart collection, and says whether it wrote
+///   1.3 — L192 (the owner's answers 771 and 962): `captures(in:)`, the passages a collection has already
 enum CollectionExcerpts {
 
     /// Builds a capture from a stored highlight, copying the verbatim passage, offsets,
@@ -98,6 +113,21 @@ enum CollectionExcerpts {
             renderingVersion: highlight.renderingVersion.isEmpty
                 ? nil : highlight.renderingVersion,
             colorTag: highlight.colorTag)
+    }
+
+    /// The passages `entries` have already, as captures, for *Add Highlighted Passages…* to compare the reader's
+    /// highlights with. An entry of any other kind gives none.
+    ///
+    /// - Parameter entries: A collection's entries.
+    /// - Returns: A capture of each excerpt among them, in their order.
+    @MainActor
+    static func captures(in entries: [CollectionEntry]) -> [CollectionExcerptCapture] {
+        entries.filter { $0.entryKind == .excerpt }.map { entry in
+            CollectionExcerptCapture(
+                text: entry.text ?? "", volumeId: entry.volumeId, documentId: entry.documentId,
+                start: entry.excerptStart, end: entry.excerptEnd,
+                renderingVersion: entry.excerptRenderingVersion, colorTag: entry.excerptColorTag)
+        }
     }
 
     /// Creates an `.excerpt` entry from a capture: `text` = the frozen passage,
@@ -195,12 +225,167 @@ enum CollectionExcerpts {
     }
 }
 
+// MARK: - CollectionPassage
+
+/// A passage that *Add Highlighted Passages…* offers: a highlight's words as they would go in, the name of its document,
+/// and whether the collection has the passage already.
+///
+/// Version history:
+///   1.0 — L192 (the owner's answers 771 and 962): initial implementation, from the sheet's own row
+struct CollectionPassage: Identifiable, Equatable {
+    /// The highlight's id, which a row is known and chosen by. It never goes onto the entry made from it.
+    let id: UUID
+    /// What goes in.
+    let capture: CollectionExcerptCapture
+    /// The document's heading where it's indexed, or its id.
+    let documentLabel: String
+    /// Whether the collection has the passage already (``CollectionExcerptCapture/isSamePassage(as:)``).
+    let isInCollection: Bool
+
+    /// The highlight's color, or `nil` for one that this version of the app doesn't know.
+    var color: HighlightColor? { capture.colorTag.flatMap(HighlightColor.init(rawValue:)) }
+}
+
+// MARK: - CollectionPassageList
+
+/// The passages that *Add Highlighted Passages…* lists, and what *Choose All* and each color choose of them.
+///
+/// The owner's rules (answers 771 and 962):
+/// - A color chooses its passages, and hides nothing. So what's chosen is always in the list.
+/// - *Choose All* and the colors leave out a passage that the collection has already. The reader can still choose one
+///   themselves, and then it goes in again, as a document does from *Add Documents*.
+/// - Only a color with something to choose is offered. Where one color would choose everything, *Choose All* stands alone.
+///
+/// Version history:
+///   1.0 — L192 (the owner's answers 771 and 962): initial implementation, with the reading that the sheet made at each draw
+struct CollectionPassageList {
+
+    /// A color the list offers, and the passages it chooses and lets go.
+    struct ColorChoice: Identifiable, Equatable {
+        /// The color.
+        let color: HighlightColor
+        /// What it chooses: its passages that the collection doesn't have. Their number stands beside its name.
+        let takes: Set<UUID>
+        /// Every passage of the color, one that the reader chose themselves included. It lets go of them all.
+        let all: Set<UUID>
+
+        var id: HighlightColor { color }
+
+        /// Whether any passage of the color is chosen.
+        func hasSome(of chosen: Set<UUID>) -> Bool { !all.isDisjoint(with: chosen) }
+
+        /// Whether every passage that the color chooses is chosen.
+        func hasAll(of chosen: Set<UUID>) -> Bool { takes.isSubset(of: chosen) }
+
+        /// What's chosen once the color is turned on, or off.
+        func turned(_ on: Bool, in chosen: Set<UUID>) -> Set<UUID> {
+            on ? chosen.union(takes) : chosen.subtracting(all)
+        }
+    }
+
+    /// The passages, in the order of the collection's documents, and in each document the oldest highlight first.
+    let passages: [CollectionPassage]
+    /// The colors offered, in the order that the reader's own color buttons have.
+    let colors: [ColorChoice]
+    /// What *Choose All* chooses.
+    let takenByAll: Set<UUID>
+
+    /// Whether there is more than one passage to choose at once.
+    var offersChoices: Bool { takenByAll.count > 1 }
+
+    /// The list of `passages`, in the order they're in.
+    init(passages: [CollectionPassage]) {
+        let new = passages.filter { !$0.isInCollection }
+        let all = Set(new.map(\.id))
+        let colors = HighlightColor.allCases.compactMap { color -> ColorChoice? in
+            let takes = Set(new.filter { $0.color == color }.map(\.id))
+            guard !takes.isEmpty else { return nil }
+            return ColorChoice(color: color, takes: takes, all: Set(passages.filter { $0.color == color }.map(\.id)))
+        }
+        self.passages = passages
+        self.colors = colors.first?.takes == all ? [] : colors
+        takenByAll = all
+    }
+
+    /// The list for a collection: the highlights in its documents.
+    ///
+    /// A highlight with no words of its own is left out, since there is nothing of it to put in
+    /// (``CollectionExcerpts/capture(from:)``).
+    ///
+    /// - Parameters:
+    ///   - highlights: The reader's highlights, the oldest first.
+    ///   - documentKeys: The collection's documents in its order, each as `volumeId/documentId`.
+    ///   - documentLabels: The documents' headings, by the same keys.
+    ///   - held: The passages the collection has already (``CollectionExcerpts/captures(in:)``).
+    @MainActor
+    init(highlights: [DocumentHighlight], documentKeys: [String], documentLabels: [String: String],
+         held: [CollectionExcerptCapture]) {
+        let order = Dictionary(documentKeys.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let held = Dictionary(grouping: held, by: \.text)
+        let offered = highlights.compactMap { highlight -> (order: Int, passage: CollectionPassage)? in
+            let key = CollectionDocumentDiscovery.documentKey(volumeId: highlight.volumeId, documentId: highlight.documentId)
+            guard let place = order[key], let capture = CollectionExcerpts.capture(from: highlight) else { return nil }
+            return (place, CollectionPassage(
+                id: highlight.id, capture: capture, documentLabel: documentLabels[key] ?? highlight.documentId,
+                isInCollection: held[capture.text]?.contains { capture.isSamePassage(as: $0) } ?? false))
+        }
+        self.init(passages: offered.sorted { $0.order < $1.order }.map(\.passage))
+    }
+
+    /// The passages that are chosen, in the list's order. A highlight deleted since it was chosen is not among them.
+    func chosen(_ ids: Set<UUID>) -> [CollectionPassage] {
+        passages.filter { ids.contains($0.id) }
+    }
+}
+
+// MARK: - CollectionPassageCopy
+
+/// What *Add Highlighted Passages…* says with a count in it.
+///
+/// Version history:
+///   1.0 — L192 (the owner's answer 962): initial implementation, with the sheet's button, which put its own words together
+enum CollectionPassageCopy {
+
+    /// The button that puts the chosen passages in.
+    static func insert(_ count: Int) -> String {
+        guard count > 0 else {
+            return String(localized: "collection.addHighlights.insert.none", defaultValue: "Insert Excerpts")
+        }
+        return CountCopy.phrase(
+            count,
+            one: String(localized: "collection.addHighlights.insert.one", defaultValue: "Insert %@ Excerpt"),
+            many: String(localized: "collection.addHighlights.insert.many", defaultValue: "Insert %@ Excerpts"))
+    }
+
+    /// What VoiceOver says for a color: its name, and how many passages it chooses.
+    static func color(_ color: HighlightColor, _ count: Int) -> String {
+        CountCopy.phrase(
+            count,
+            one: String(localized: "collection.addHighlights.color.one %1$@ %2$@", defaultValue: "%2$@, %1$@ passage"),
+            many: String(localized: "collection.addHighlights.color.many %1$@ %2$@", defaultValue: "%2$@, %1$@ passages"),
+            then: [color.displayName])
+    }
+
+    /// What VoiceOver says once a color, *Choose All* or *Choose None* has changed what's chosen.
+    static func chosen(_ count: Int) -> String {
+        guard count > 0 else {
+            return String(localized: "collection.addHighlights.chosen.none", defaultValue: "No passages chosen")
+        }
+        return CountCopy.phrase(
+            count,
+            one: String(localized: "collection.addHighlights.chosen.one", defaultValue: "%@ passage chosen"),
+            many: String(localized: "collection.addHighlights.chosen.many", defaultValue: "%@ passages chosen"))
+    }
+}
+
 // MARK: - CollectionAddHighlightsSheet
 
-/// Bulk excerpt creation (Authoring Phase 5, creation path a): lists the user's
-/// highlighted passages from the documents already in the collection, with multi-select
-/// insert. Selected passages become `.excerpt` entries appended at the end of the entry
-/// list in list order.
+/// **Add Highlighted Passages** (Authoring Phase 5, creation path a): the passages the reader has highlighted in the
+/// collection's own documents. The ones they choose go in as `.excerpt` entries, ahead of the collection's back matter,
+/// in the list's order.
+///
+/// **Choosing many at once** (L192). The colors stand above the passages, with *Choose All*; ``CollectionPassageList``
+/// has the rules. On iPhone and iPad they are the list's first rows, and on the Mac a line above it.
 ///
 /// **Why the editors' add menu (not the Add Documents sheet).** The add menu is the
 /// established home for inserting non-document entries (headings, note blocks) — an
@@ -211,132 +396,147 @@ enum CollectionExcerpts {
 /// collection's own documents keeps the sheet simple and the offering relevant; a
 /// passage from an outside document is added from that document's view (creation path b).
 ///
-/// Highlights with no stored `selectedText` (pre-Session-131) are omitted — there is no
-/// passage to freeze.
-///
 /// Version history:
 ///   1.0 — Authoring Phase 5 (excerpts): initial implementation
+///   1.1 — L192 (the owner's answers 771 and 962): *Choose All* and a choice by color; a passage that the collection has
+///          already says so, and neither takes it again; on iPhone and iPad a circle in place of each switch, a row that
+///          answers wherever it's tapped, and the Insert button at the bottom, as *Add Documents* has them; and the
+///          highlights are read once, where each tick read them all again
 struct CollectionAddHighlightsSheet: View {
 
-    /// One offered highlight row: the source highlight's capture plus display metadata.
-    private struct HighlightRow: Identifiable {
-        /// The source highlight's id — row identity and selection key only,
-        /// never serialized onto the created entry.
-        let id: UUID
-        /// The ready-to-insert capture.
-        let capture: CollectionExcerptCapture
-        /// The grouping label (indexed document header, else the document id).
-        let documentLabel: String
-    }
-
-    /// Document keys (`"volumeId/documentId"`) of the collection's document entries,
-    /// in collection order — scopes and orders the offered highlights.
+    /// The collection's documents in its order, each as `volumeId/documentId`: the ones whose highlights are offered.
     let documentKeys: [String]
-
-    /// Display labels per document key (the editors' indexed-header map); missing keys
-    /// fall back to the raw document id.
+    /// The documents' headings by the same keys. A document with none goes by its id.
     let documentLabels: [String: String]
-
-    /// Receives the selected captures, in list order, when the user confirms.
+    /// The passages the collection has already.
+    let held: [CollectionExcerptCapture]
+    /// Takes the chosen passages, in the list's order.
     let onInsert: ([CollectionExcerptCapture]) -> Void
 
     @Environment(\.dismiss) private var dismiss
 
-    /// Every highlight in the store, newest last (stable, matches creation order).
+    /// Every highlight the reader has made, the oldest first.
     @Query(sort: \DocumentHighlight.createdAt) private var allHighlights: [DocumentHighlight]
 
-    /// Ids of the highlights the user has ticked.
-    @State private var selectedIds: Set<UUID> = []
+    /// The ids of the passages chosen.
+    @State private var chosen: Set<UUID> = []
+    /// The list, read again when a highlight changes and not at each tick (L192).
+    @State private var keptList = KeptReading<CollectionPassageList>()
 
-    /// The offered rows: highlights on the collection's documents, with text, grouped
-    /// in collection-document order.
-    private var rows: [HighlightRow] {
-        let keyOrder = Dictionary(uniqueKeysWithValues:
-            documentKeys.enumerated().map { ($1, $0) })
-        return allHighlights
-            .compactMap { highlight -> (order: Int, row: HighlightRow)? in
-                let key = "\(highlight.volumeId)/\(highlight.documentId)"
-                guard let order = keyOrder[key],
-                      let capture = CollectionExcerpts.capture(from: highlight) else {
-                    return nil
-                }
-                return (order, HighlightRow(
-                    id: highlight.id,
-                    capture: capture,
-                    documentLabel: documentLabels[key] ?? highlight.documentId))
-            }
-            .sorted { $0.order < $1.order }
-            .map(\.row)
+    /// What the list depends on besides the highlights.
+    private struct Source: Hashable {
+        let documentKeys: [String]
+        let documentLabels: [String: String]
+        let held: [CollectionExcerptCapture]
     }
 
     var body: some View {
+        let list = keptList.value(
+            of: allHighlights, for: Source(documentKeys: documentKeys, documentLabels: documentLabels, held: held)
+        ) {
+            CollectionPassageList(highlights: allHighlights, documentKeys: documentKeys, documentLabels: documentLabels,
+                                  held: held)
+        }
         #if os(macOS)
-        macBody
+        macBody(list)
         #else
-        iOSBody
+        iOSBody(list)
         #endif
     }
 
     // MARK: - Shared pieces
 
-    /// The multi-select list of highlight rows (or the empty state).
-    @ViewBuilder
-    private var rowList: some View {
-        let offered = rows
-        if offered.isEmpty {
-            ContentUnavailableView(
-                String(localized: "collection.addHighlights.empty.title",
-                       defaultValue: "No Highlighted Passages"),
-                systemImage: "highlighter",
-                description: Text(String(localized: "collection.addHighlights.empty.detail",
-                                         defaultValue: "Highlight passages in this collection’s documents to insert them here as excerpts."))
-            )
-        } else {
-            List(offered) { row in
-                Toggle(isOn: Binding(
-                    get: { selectedIds.contains(row.id) },
-                    set: { on in
-                        if on { selectedIds.insert(row.id) } else { selectedIds.remove(row.id) }
-                    }
-                )) {
-                    HStack(alignment: .top, spacing: 8) {
-                        if let color = DocumentHighlight.Color(rawValue: row.capture.colorTag ?? "") {
-                            Circle()
-                                .fill(color.swiftUIColor)
-                                .frame(width: 10, height: 10)
-                                .padding(.top, 4)
-                                .accessibilityLabel(color.displayName)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(row.capture.text)
-                                .font(.callout)
-                                .lineLimit(3)
-                            Text(row.documentLabel)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                }
-                #if os(macOS)
-                .toggleStyle(.checkbox)
-                #endif
-            }.measuresLastRows()
+    /// The sheet's title.
+    private static var title: String {
+        String(localized: "collection.addHighlights.title", defaultValue: "Add Highlighted Passages")
+    }
+
+    /// What the sheet shows where the reader has highlighted nothing in the collection's documents.
+    private var nothingToOffer: some View {
+        ContentUnavailableView(
+            String(localized: "collection.addHighlights.empty.title",
+                   defaultValue: "No Highlighted Passages"),
+            systemImage: "highlighter",
+            description: Text(String(localized: "collection.addHighlights.empty.detail",
+                                     defaultValue: "Highlight passages in this collection’s documents to insert them here as excerpts."))
+        )
+    }
+
+    /// One passage, chosen or not.
+    private func passageToggle(_ passage: CollectionPassage) -> some View {
+        Toggle(isOn: Binding(
+            get: { chosen.contains(passage.id) },
+            set: { on in if on { chosen.insert(passage.id) } else { chosen.remove(passage.id) } }
+        )) {
+            CollectionPassageLabel(passage: passage)
         }
+        .accessibilityIdentifier("collection.addHighlights.passage")
     }
 
-    /// Inserts the current selection (list order preserved) and dismisses.
-    private func insertSelection() {
-        let captures = rows.filter { selectedIds.contains($0.id) }.map(\.capture)
-        guard !captures.isEmpty else { return }
-        onInsert(captures)
-        dismiss()
+    /// A color, which is on where all it chooses is chosen, and between the two where only some is.
+    private func colorToggle(_ choice: CollectionPassageList.ColorChoice, in list: CollectionPassageList) -> some View {
+        // A toggle stands between on and off where its sources differ. A tap on it writes the same answer to each, so
+        // the second changes nothing.
+        let source = { (on: Bool) in
+            Binding(get: { on }, set: { choose(choice.turned($0, in: chosen), in: list) })
+        }
+        return Toggle(sources: [source(choice.hasSome(of: chosen)), source(choice.hasAll(of: chosen))], isOn: \.self) {
+            colorLabel(choice)
+        }
+        .accessibilityLabel(CollectionPassageCopy.color(choice.color, choice.takes.count))
+        .accessibilityIdentifier("collection.addHighlights.color.\(choice.color.rawValue)")
     }
 
-    /// The localized Insert button title, carrying the selection count.
-    private var insertTitle: String {
-        String(localized: "collection.addHighlights.insert",
-               defaultValue: "Insert \(selectedIds.count) Excerpt\(selectedIds.count == 1 ? "" : "s")")
+    /// A color's dot, its name, and how many passages it chooses.
+    @ViewBuilder
+    private func colorLabel(_ choice: CollectionPassageList.ColorChoice) -> some View {
+        #if os(macOS)
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            CollectionPassageDot(color: choice.color)
+            Text(verbatim: "\(choice.color.displayName) \(choice.takes.count.formatted())")
+        }
+        #else
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            CollectionPassageDot(color: choice.color)
+            Text(choice.color.displayName)
+                .foregroundStyle(Color.primary)
+            Spacer(minLength: 8)
+            Text(choice.takes.count.formatted())
+                .foregroundStyle(Color.secondary)
+        }
+        #endif
+    }
+
+    /// *Choose All*, and *Choose None* once all are chosen.
+    private func chooseAllButton(_ list: CollectionPassageList) -> some View {
+        let hasAll = list.takenByAll.isSubset(of: chosen)
+        return Button(hasAll
+                      ? String(localized: "collection.setting.own.chooseNone", defaultValue: "Choose None")
+                      : String(localized: "collection.setting.own.chooseAll", defaultValue: "Choose All")) {
+            choose(hasAll ? [] : chosen.union(list.takenByAll), in: list)
+        }
+        .accessibilityIdentifier("collection.addHighlights.chooseAll")
+    }
+
+    /// Chooses `ids` in place of what was chosen, and has VoiceOver say how many passages that is, since the rows it changed
+    /// say nothing themselves.
+    private func choose(_ ids: Set<UUID>, in list: CollectionPassageList) {
+        guard ids != chosen else { return }
+        chosen = ids
+        AccessibilityNotification.Announcement(
+            TransientToast.announcement(CollectionPassageCopy.chosen(list.chosen(ids).count))).post()
+    }
+
+    /// The button that puts the chosen passages in, and closes the sheet.
+    private func insertButton(_ list: CollectionPassageList) -> some View {
+        let going = list.chosen(chosen).map(\.capture)
+        return Button(CollectionPassageCopy.insert(going.count)) {
+            onInsert(going)
+            dismiss()
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(going.isEmpty)
+        .accessibilityIdentifier("collection.addHighlights.insert")
     }
 
     // MARK: - macOS body
@@ -344,11 +544,10 @@ struct CollectionAddHighlightsSheet: View {
     #if os(macOS)
     /// macOS layout: plain VStack + button bar (a `NavigationStack { List }` inside a
     /// macOS sheet renders as a collapsed split-column — the house sheet pattern).
-    private var macBody: some View {
+    private func macBody(_ list: CollectionPassageList) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text(String(localized: "collection.addHighlights.title",
-                            defaultValue: "Add Highlighted Passages"))
+                Text(Self.title)
                     .font(.headline)
                 Spacer()
             }
@@ -358,7 +557,25 @@ struct CollectionAddHighlightsSheet: View {
 
             Divider()
 
-            rowList
+            if list.offersChoices {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    FlowLayout(spacing: 16) {
+                        ForEach(list.colors) { colorToggle($0, in: list) }
+                    }
+                    Spacer(minLength: 0)
+                    chooseAllButton(list)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+
+                Divider()
+            }
+
+            if list.passages.isEmpty {
+                nothingToOffer
+            } else {
+                List(list.passages) { passageToggle($0) }.measuresLastRows()
+            }
 
             Divider()
 
@@ -368,40 +585,141 @@ struct CollectionAddHighlightsSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button(insertTitle) { insertSelection() }
+                insertButton(list)
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(selectedIds.isEmpty)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
         }
-        .frame(minWidth: 420, minHeight: 360)
+        .toggleStyle(.checkbox)
+        .frame(minWidth: 520, minHeight: 360)
     }
     #endif
 
     // MARK: - iOS body
 
-    /// iOS layout: NavigationStack with inline title and Cancel / Insert toolbar buttons.
-    private var iOSBody: some View {
+    #if os(iOS)
+    /// iPhone and iPad: the colors and *Choose All* as the list's first rows, the passages under them, and the Insert
+    /// button at the bottom, which leaves the title its room.
+    private func iOSBody(_ list: CollectionPassageList) -> some View {
         NavigationStack {
-            rowList
-                .navigationTitle(String(localized: "collection.addHighlights.title",
-                                        defaultValue: "Add Highlighted Passages"))
-                #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                #endif
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(String(localized: "common.cancel", defaultValue: "Cancel")) {
-                            dismiss()
+            Group {
+                if list.passages.isEmpty {
+                    nothingToOffer
+                } else {
+                    List {
+                        if list.offersChoices {
+                            Section {
+                                ForEach(list.colors) { colorToggle($0, in: list) }
+                                chooseAllButton(list)
+                            }
+                        }
+                        Section {
+                            ForEach(list.passages) { passageToggle($0) }
                         }
                     }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(insertTitle) { insertSelection() }
-                            .disabled(selectedIds.isEmpty)
+                    .toggleStyle(CollectionPassageToggleStyle())
+                    .safeAreaInset(edge: .bottom) {
+                        insertButton(list)
+                            .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(.bar)
                     }
                 }
+            }
+            .navigationTitle(Self.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "common.cancel", defaultValue: "Cancel")) {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+    #endif
+}
+
+// MARK: - The sheet's rows
+
+/// One passage's row, but for its circle or its checkbox: the color, the words, the document, and *In collection* where
+/// the collection has it already.
+private struct CollectionPassageLabel: View {
+    /// The passage.
+    let passage: CollectionPassage
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if let color = passage.color {
+                CollectionPassageDot(color: color)
+                    .accessibilityLabel(color.displayName)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(passage.capture.text)
+                    .font(.callout)
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(3)
+                Text(passage.documentLabel)
+                    .font(.caption)
+                    .foregroundStyle(Color.secondary)
+                    .lineLimit(1)
+                if passage.isInCollection {
+                    Label(String(localized: "collection.addDocs.inCollection", defaultValue: "In collection"),
+                          systemImage: "checkmark.rectangle.stack")
+                        .font(.caption2)
+                        .foregroundStyle(Color.secondary)
+                }
+            }
+            .multilineTextAlignment(.leading)
         }
     }
 }
+
+/// A highlight's color, as a dot beside the first line of its words.
+private struct CollectionPassageDot: View {
+    /// The color.
+    let color: HighlightColor
+    /// The dot's width, which grows with the words.
+    @ScaledMetric(relativeTo: .callout) private var width: CGFloat = 10
+
+    /// How far the dot's middle stands above the line the words stand on, as a part of its width: half the height of a
+    /// capital letter, which is 11.3 points in this text on iPhone and iPad, and 8.5 on the Mac.
+    private static var middle: CGFloat {
+        #if os(macOS)
+        return 0.43
+        #else
+        return 0.57
+        #endif
+    }
+
+    var body: some View {
+        Circle()
+            .fill(color.swiftUIColor)
+            .frame(width: width, height: width)
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + width * Self.middle }
+    }
+}
+
+#if os(iOS)
+/// A toggle as a row of the sheet's list on iPhone and iPad: a circle that fills, with a minus where only some is chosen.
+/// A tap anywhere in the row changes it.
+private struct CollectionPassageToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        // A button with no style of its own answers for its whole row in a list (L173).
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: configuration.isMixed ? "minus.circle.fill"
+                      : configuration.isOn ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(configuration.isMixed || configuration.isOn ? Color.accentColor : Color.secondary)
+                configuration.label
+            }
+        }
+        // VoiceOver still has a switch, which is on, off or mixed.
+        .accessibilityRepresentation { Toggle(configuration).toggleStyle(.switch) }
+    }
+}
+#endif
