@@ -40,7 +40,7 @@ import SemanticVectorsKit
 /// Version history:
 ///   1.0 — 2026-12-01: row L80 of the plan of record from 2026-11-25: initial implementation
 ///   1.1 — 2026-12-13: row L126 (#2213) — what a camera shows of a layout, which a figure's plate counts by
-///   1.2 — 2026-12-28: row L189 — where most of a range's or a term's documents lie close together
+///   1.2 — 2026-12-28: row L189 — where most of a scope's documents lie close together: a range's, a volume's, a subseries'
 @Suite("Semantic map — framing a set")
 struct SemanticMapFramingTests {
 
