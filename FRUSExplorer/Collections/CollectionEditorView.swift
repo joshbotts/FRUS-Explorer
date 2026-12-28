@@ -207,6 +207,7 @@ import UIKit
 ///          newer one and lose letters
 ///   2026-12-24 — R14 (the owner's answer 885): each entry's row is one view, so a long collection's list builds the rows
 ///          on the screen, where it built every row each time the editor drew
+///   2026-12-28 — L192 (#2398): the whole *Sort by Date* row of *Actions* opens its menu (`MenuRow`)
 struct CollectionEditorView: View {
 
     #if DEBUG
@@ -1989,7 +1990,7 @@ struct CollectionEditorView: View {
             // Left out where there is nothing to put in order: a smart collection, whose documents come from its
             // saved search when it is exported, and one with fewer than two documents (L173).
             if offersDateSort {
-                Menu {
+                MenuRow {
                     CollectionDateSortItems(sort: sortByDate)
                 } label: {
                     Label(

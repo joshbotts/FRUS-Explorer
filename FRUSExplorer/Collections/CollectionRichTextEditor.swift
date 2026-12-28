@@ -225,6 +225,7 @@ enum ProseRichText {
 ///   1.10 — L92, macOS: the editor says when focus lands in its text or on a button of its formatting bar other than
 ///          by its ``focusRequest`` (``RichTextFocusLanding``), so that the ⚙ Collection popover can bring its Note and
 ///          its Introduction into view as Tab reaches them
+///   1.12 — L192 (#2366), iOS: Text Color asks for its picker again where iOS has dropped it (``RemoteSheetAsk``)
 struct RichTextEditor: View {
     /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
     let initialRTF: Data?
@@ -1617,6 +1618,8 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         /// The selection captured when the colour picker was presented (the picker can take
         /// focus from the text view — its own fields do — so the range is applied back afterwards).
         private var colorTargetRange: NSRange?
+        /// The ask for the colour picker, while it isn't yet known whether the picker came (``RemoteSheetAsk``, L192).
+        private var colorAsk: Task<Void, Never>?
         /// The resting cap (#1360), or `nil` for an editor that always scrolls.
         fileprivate var restingCap: RichTextRestingCap?
         /// Asks SwiftUI to size the editor again.
@@ -1806,9 +1809,35 @@ extension RichTextPlatformEditor: UIViewRepresentable {
 
         /// Presents the system colour picker; the chosen colour applies to the selection
         /// captured at presentation time (or the typing attributes at a bare caret).
+        ///
+        /// iOS can drop the picker without a word, so it's asked for once more where it hasn't come (``RemoteSheetAsk``,
+        /// L192). The second ask keeps the words chosen at the tap, and isn't made where the reader has moved on: typed,
+        /// chosen other words, put the keyboard away or opened something else. A tap while the first ask still waits
+        /// brings no second picker. It only takes the words chosen now.
         @objc private func pickColor() {
-            guard let tv = textView, let presenter = presentingViewController(for: tv) else { return }
+            guard let tv = textView else { return }
             colorTargetRange = tv.selectedRange
+            guard colorAsk == nil else { return }
+            colorAsk = RemoteSheetAsk.present { [weak self] in
+                self?.presentColorPicker()
+            } again: { [weak self] in
+                self?.stillWantsColorPicker == true
+            } decided: { [weak self] in
+                self?.colorAsk = nil
+            }
+        }
+
+        /// Whether the reader is still where they were when they tapped Text Color, with nothing opened since.
+        private var stillWantsColorPicker: Bool {
+            guard let tv = textView, tv.window != nil, tv.isFirstResponder, tv.selectedRange == colorTargetRange,
+                  let presenter = presentingViewController(for: tv) else { return false }
+            return presenter.presentedViewController == nil
+        }
+
+        /// Asks iOS for a new colour picker, opened on the colour at the caret, and returns it; `nil` where the text view is
+        /// in no view controller's screen.
+        private func presentColorPicker() -> UIViewController? {
+            guard let tv = textView, let presenter = presentingViewController(for: tv) else { return nil }
             let picker = UIColorPickerViewController()
             picker.supportsAlpha = false
             if let current = tv.typingAttributes[.foregroundColor] as? UIColor {
@@ -1817,6 +1846,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
             picker.delegate = self
             formattingSheet = picker
             presenter.present(picker, animated: true)
+            return picker
         }
 
         /// Prompts for a URL (prefilled with the selection's existing link) and applies —
@@ -1921,6 +1951,58 @@ extension RichTextPlatformEditor: UIViewRepresentable {
             }
             return nil
         }
+    }
+}
+
+// MARK: - RemoteSheetAsk (L192)
+
+/// Asks iOS for a sheet that it draws in a process of its own, and asks once more where the sheet hasn't come (#2366).
+///
+/// iOS gives that process three seconds to be ready. On a device's first use of the color picker since it started, the process
+/// can take longer. UIKit then drops the presentation and says nothing: it logs no error, and `presentedViewController` stays
+/// `nil` for good (read by L166 in the simulators' own system logs, under iOS 27.0 and 27.2). So the reader's first tap on Text
+/// Color did nothing, and the second worked, the process being up by then.
+///
+/// Version history:
+///   1.0 — L192 (#2366): initial implementation
+@MainActor
+enum RemoteSheetAsk {
+
+    /// How long the sheet has to come: iOS's 3.0 s, and a little over.
+    static let limit: Duration = .milliseconds(3_200)
+
+    /// Asks with `ask`. Where the sheet it returns hasn't been on the screen by `limit`, asks once more, if `again` says so.
+    ///
+    /// A sheet that came and was closed again within the limit did come. So the whole time is watched, and not only its end.
+    ///
+    /// - Parameters:
+    ///   - limit: How long the first sheet has to come.
+    ///   - step: How often to look.
+    ///   - ask: Presents a new sheet and returns it; `nil` where nothing can be presented, and then nothing is watched.
+    ///   - again: Whether the reader still wants it.
+    ///   - decided: Called when the first sheet has come, or its time is up and the second has been asked for or let go.
+    /// - Returns: The wait, or `nil` where nothing was asked for.
+    static func present(limit: Duration = limit, every step: Duration = .milliseconds(100),
+                        _ ask: @escaping @MainActor () -> UIViewController?,
+                        again: @escaping @MainActor () -> Bool,
+                        decided: @escaping @MainActor () -> Void = {}) -> Task<Void, Never>? {
+        guard let sheet = ask() else { return nil }
+        return Task { @MainActor in
+            defer { decided() }
+            let clock = ContinuousClock()
+            let end = clock.now.advanced(by: limit)
+            while clock.now < end {
+                if isOnScreen(sheet) { return }
+                try? await Task.sleep(for: step)
+                if Task.isCancelled { return }
+            }
+            if !isOnScreen(sheet), again() { _ = ask() }
+        }
+    }
+
+    /// Whether `sheet` is up: its view is in a window. `presentingViewController` alone could be set while it's only waiting.
+    private static func isOnScreen(_ sheet: UIViewController) -> Bool {
+        sheet.viewIfLoaded?.window != nil
     }
 }
 #endif
