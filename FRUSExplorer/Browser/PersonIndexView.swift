@@ -559,7 +559,7 @@ struct PersonIndexDetailSheet: View {
     /// The role that the Office's people data gives a person, to show under the volumes' own line: `nil` where a volume says
     /// the same for them, in whichever of its words (`PersonLine.isSaid(_:in:)`).
     ///
-    /// Over the whole series 12,752 people have such a role, and it shows for 1,086. Compared with the one line shown, as it
+    /// Over the whole series 12,749 people have such a role, and it shows for 1,083. Compared with the one line shown, as it
     /// was until #2349, it showed for 5,786.
     ///
     /// - Parameters:
@@ -846,7 +846,7 @@ struct PersonIndexDetailSheet: View {
                                                   defaultValue: "Opens in your browser"))
                     }
                     // Wikidata (#736). The overlay's ids are taken only where the identifier rule
-                    // corroborates them (#1767): 1,859 of the bundle's 12,839 records carry one,
+                    // corroborates them (#1767): 1,855 of the bundle's 12,841 records carry one,
                     // about one reconciled person in seven.
                     if let url = authorityEntry?.wikidataURL {
                         Link(destination: url) {

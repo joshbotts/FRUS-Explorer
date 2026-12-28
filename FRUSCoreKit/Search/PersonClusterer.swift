@@ -49,7 +49,7 @@ public struct PersonClusterInput: Sendable {
     public let mentionCount: Int
     /// Whether the bundled authority index lists this record as belonging to no reconciled person
     /// (`PersonAuthorityIndex.standsApart(volumeId:ref:)`, rollup v13): an entry the generator's
-    /// corrections hold apart from the person an overlay entry wrongly gave it to, and that no
+    /// corrections hold apart from the person one of its sources wrongly gave it to, and that no
     /// registry record could be shown to be. The clusterer never joins it, or what it has joined, to
     /// a covered component. Read only when `authorityId` is `nil`.
     public let standsApart: Bool

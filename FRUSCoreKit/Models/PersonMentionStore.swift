@@ -74,8 +74,8 @@ public struct PersonNameMatch: Sendable, Identifiable {
     ///
     /// Until #2429 it was the first of all, which is often a minor one, where a wrong one is easy to miss. *Separate*, in
     /// People, takes such an entry out of the person, and a search that kept it went with it: it has the person's name as
-    /// well, and the entry decides between people of one name. Over the whole series, 8,532 people have more than one
-    /// entry. For 5,448 of them the first isn't the main one, and for 1,467 no document names them by it.
+    /// well, and the entry decides between people of one name. Over the whole series, 8,540 people have more than one
+    /// entry. For 5,451 of them the first isn't the main one, and for 1,470 no document names them by it.
     public let anchor: PersonRollupAnchor
     /// The spelling a volume prints that matched, where the person's own name does not hold what was typed: *Chou
     /// En-lai* for *Zhou Enlai*. `nil` where the name itself matched.

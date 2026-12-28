@@ -741,9 +741,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         text of their ids (`documentNumberOrderSQL(of:)`). No index version
 ///  5.13 — 2026-12-23 (row L178, the same answer): Chronology lists the documents of one day in that order too, and
 ///         `searchDocuments(…omittingText:…)` leaves a list's text unread. No index version
-///  5.14 — 2026-12-28 (plan of record row L183, #2349; the owner's answer 932): `currentPersonRollupVersion` → 16 — a
-///         person's description and role are those of one entry, which their volumes choose by a vote (`PersonLine`). No
-///         index version
+///  5.14 — 2026-12-28 (plan of record row L183, #2349; the owner's answers 932 and 941): `currentPersonRollupVersion` →
+///         16 — a person's description and role are those of one entry, which their volumes choose by a vote
+///         (`PersonLine`), and 32 entries leave a person they are not, by the bundled authority file. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2405,13 +2405,19 @@ public actor IndexingPipeline {
     /// where 1,610 did. A rebuild took 13.0 s, against 13.2 s. A rollup rebuild only; no index version.
     /// v16 (#2349; D-L183-1, the owner's answer 932): a rollup's description and role are those of one member, the one that
     /// `PersonLine` chooses by a vote of the person's volumes, where each was the first by the alphabet. Kennedy's was
-    /// *Democratic Senator from Massachusetts*. No member changes person, and no count or year moves. Measured over a full
-    /// library (553 volumes at index v81, 63,661 members, 2026-12-28), grouped by v15 and by this version: 4,331 of the 18,019
-    /// rollups get another description, 3,699 of them by more than its dates and small words, and so do 877 of the 1,023
-    /// people whom 100 or more documents name. 81 descriptions open with a bracket, where 174 did; 31 only point elsewhere
-    /// (*See Pahlevi*), where 43 did, for people with nothing else; and no rollup's description and role come from two members,
-    /// where 24 did. A rebuild took 4.8 s in an optimized build on a Mac, against 4.6 s, and one after a correction 1.5 s,
-    /// against 1.1 s. A rollup rebuild only; no index version.
+    /// *Democratic Senator from Massachusetts*. The rule moves no member, count or year.
+    /// The same version carries the owner's answer 941: the bundled `person-authority-index.json` no longer gives one
+    /// person's entries to another where the register, or the clusterer by name, had joined the two
+    /// (`PersonsCompleteCorrections.Separated`, in the generator). 32 members change person, among them seven entries of
+    /// Charles Edward Wilson, who ran the Office of Defense Mobilization, from the Secretary of Defense; Congressman John M.
+    /// Murphy's from John E. Murphy of AID; and Crown Prince Hassan's from King Hussein. The rollups go from 18,019 to
+    /// 18,029, and the candidate pairs from 168 to 169.
+    /// Measured over a full library (553 volumes at index v81, 63,661 members, 2026-12-28), grouped by v15 and by this
+    /// version, each with its own file: 4,333 of the 18,019 rollups get another description, 3,700 of them by more than its
+    /// dates and small words, and so do 877 of the 1,023 people whom 100 or more documents name. 81 descriptions open with a
+    /// bracket, where 174 did; 31 only point elsewhere (*See Pahlevi*), where 43 did, for people with nothing else; and no
+    /// rollup's description and role come from two members, where 24 did. A rebuild took 4.8 s in an optimized build on a
+    /// Mac, against 4.6 s, and one after a correction 1.5 s, against 1.1 s. A rollup rebuild only; no index version.
     public static let currentPersonRollupVersion: Int = 16
     /// UserDefaults key under which the installed person-rollup version is persisted.
     public static let personRollupVersionKey = "frusExplorer.personRollupVersion"

@@ -1329,6 +1329,11 @@ human to confirm. So:
   volumes.
 - Coverage of the authority crosswalk is partial (about 89% of the app's person rows). Rows without
   `authority_id` are the ones most likely to be split or conflated.
+- A row with an `authority_id` can still hold two people, where the Office's own register gives both one
+  number. The app's data parts the pairs that have been found. In an index from version 1.1.1 or earlier they
+  are together: Charles Erwin Wilson, the Secretary of Defense, also holds Charles Edward Wilson, who ran the
+  Office of Defense Mobilization. When a person's volumes describe two careers, read their rows in `persons`
+  before you count.
 
 Also: `person_mentions` records *tagged* mentions from the TEI `<persName>` markup. Editors did not
 tag exhaustively, and tagging practice varies enormously across a century and a half of volumes. An
