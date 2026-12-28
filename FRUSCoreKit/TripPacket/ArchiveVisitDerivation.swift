@@ -343,7 +343,8 @@ public enum ArchiveVisitDerivation {
     /// What ``derive(plan:indexedVolumeIds:dataSource:indexes:)`` applies, and what a host reads
     /// again after a write that changes only the stored state, which leaves the model as it was.
     ///
-    /// **A row set on one box of a series shows on the series** (row L182, the owner's answer 930), its tier and its note.
+    /// **A row set on one box of a series shows on the series** (row L182, the owner's answer 930), its tier and its note, which
+    /// then opens with the box: "Box 29: Ask for this one first".
     /// Its exclusion doesn't, unless every box of the series that the visit reaches was excluded: it would take the other
     /// boxes out of the packet too, some of which the reader may have given a tier. Such a row is kept and listed under
     /// Stored targets with its exclusion, unapplied.
@@ -400,6 +401,11 @@ public enum ArchiveVisitDerivation {
                 apply(shown, under: key, excluding: true)
                 if isPart(shown) {
                     overlay.shownParts[key] = shown.targetKey
+                    // The reader wrote it of one box, and it stands on the whole series now.
+                    if let note = overlay.notes[key], let box = ArchiveVisitTargetKeys.box(ofKey: shown.targetKey),
+                       note.range(of: box, options: .caseInsensitive) == nil {
+                        overlay.notes[key] = "\(box): \(note)"
+                    }
                 } else if shown.targetKey != key {
                     overlay.storedKeys[key] = shown.targetKey
                 }
@@ -566,6 +572,12 @@ public enum ArchiveVisitTargetKeys {
             let isShared = (targetsByKey[entry.value]?.count ?? 0) > 1
             listed[entry.key] = isShared ? "\(entry.value), RG \(targets[entry.key]?.first?.recordGroup ?? "")" : entry.value
         }
+    }
+
+    /// The box a key of the National Archives' ends in, where each box was a target of its own: "Box 29".
+    static func box(ofKey key: String) -> String? {
+        guard isEntryKey(key), let box = key.range(of: #"(?<=\||, )Box [^,|]+$"#, options: .regularExpression) else { return nil }
+        return String(key[box])
     }
 
     /// The name in a key of the National Archives', without the box a key could end in, or `nil` where that is all it holds.

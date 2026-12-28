@@ -62,7 +62,7 @@ struct ArchiveVisitCopyTests {
         ("", ["10", "11A", "719"], "Boxes 10, 11A, and 719"),
     ] as [(String, [String], String)])
     func boxes(_ words: String, _ boxes: [String], _ expected: String) {
-        #expect(ArchiveVisitCopy.boxes(.init(words: words, boxes: boxes)) == expected)
+        #expect(ArchiveVisitCopy.boxes(.init(words: words, boxes: boxes), locale: Locale(identifier: "en_US")) == expected)
     }
 
     // MARK: - Every document behind a target
@@ -114,7 +114,7 @@ struct ArchiveVisitCopyTests {
         (["A", "B", "C", "D", "E"], "5 targets: “A,” “B,” “C,” and 2 more."),
     ])
     func dividedTarget(_ names: [String], _ listed: String) {
-        #expect(ArchiveVisitCopy.dividedCaption(into: names)
+        #expect(ArchiveVisitCopy.dividedCaption(into: names, locale: Locale(identifier: "en_US"))
                 == "The documents behind this target are now in \(listed) The app can’t tell which one you meant, so none of them shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it.")
     }
 

@@ -426,11 +426,11 @@ public struct TripPacketExporter {
         }
         if target.form == .parisPeaceConference { out.append(ParisPeaceRecords.packetFindingAidsLine) }
         out.append(contentsOf: Self.restrictionLines(target.restriction))
-        out.append(contentsOf: target.boxes.map(ArchiveVisitCopy.boxes))
+        out.append(contentsOf: target.boxes.map { ArchiveVisitCopy.boxes($0, locale: TripPacketEnglish.locale) })
         out.append(contentsOf: Self.lotLines(target))
         let isCentralFile = Self.isCentralFileTarget(target) && !target.isStillAtState
-        if !isCentralFile, let line = ArchiveVisitCopy.withoutBox(target) { out.append(line) }
-        if let line = ArchiveVisitCopy.recordsCenter(target) { out.append(line) }
+        if !isCentralFile, let line = ArchiveVisitCopy.withoutBox(target, locale: TripPacketEnglish.locale) { out.append(line) }
+        if let line = ArchiveVisitCopy.recordsCenter(target, locale: TripPacketEnglish.locale) { out.append(line) }
         // Not for what the Department of State still holds, which no pull slip asks for, nor where every note prints a box.
         if isCentralFile, !target.listsBoxes || target.documentsWithoutBox > 0 {
             // §3a's one crib fold: NARA's guidance asks that central-file citations carry
@@ -595,14 +595,14 @@ public struct TripPacketExporter {
                 if target.form == .parisPeaceConference {
                     out.append("    \(ParisPeaceRecords.packetFindingAidsLine)")
                 }
-                for line in target.boxes { out.append("    \(ArchiveVisitCopy.boxes(line))") }
+                for line in target.boxes { out.append("    " + ArchiveVisitCopy.boxes(line, locale: TripPacketEnglish.locale)) }
                 // A collection whose documents cite several lots names each, with its series
                 // where one resolved (#1692): reference staff pull by lot, not by the series name
                 // the notes share.
                 for lot in target.lots {
                     out.append("    Lot \(lot.lotAsPrinted)" + (lot.recordsLine.map { ": \($0)" } ?? ""))
                     if let url = lot.resolution?.catalogURL { out.append("    \(url)") }
-                    for line in lot.boxes { out.append("      \(ArchiveVisitCopy.boxes(line))") }
+                    for line in lot.boxes { out.append("      " + ArchiveVisitCopy.boxes(line, locale: TripPacketEnglish.locale)) }
                 }
                 if target.documentsAtRecordsCenter > 0 { out.append("    Cited at the \(Self.recordsCenterName)") }
             }
@@ -1482,7 +1482,7 @@ public struct TripPacketExporter {
                 if let url = lot.resolution?.catalogURL { lines.append("  " + url) }
             }
             lines.append(contentsOf: restrictionLines(lot.restriction).map { "  " + $0 })
-            lines.append(contentsOf: lot.boxes.map { "  " + ArchiveVisitCopy.boxes($0) })
+            lines.append(contentsOf: lot.boxes.map { "  " + ArchiveVisitCopy.boxes($0, locale: TripPacketEnglish.locale) })
             return lines
         }
     }

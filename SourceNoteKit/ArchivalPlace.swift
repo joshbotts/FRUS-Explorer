@@ -109,9 +109,10 @@ public struct RecordsCenterAccession: Equatable, Sendable {
         }
     }
 
-    /// "FRC" before a number, with the marks a volume can put between them (`FRC: 330–80–0017`, `FRC #383–98–0143`), and "FR",
-    /// a misprint (`frus1964-68v10` d145).
-    private static let center = Pattern(#"\b(?:FRCs?|FR)\b[\s:.#–—-]*(?=\d)"#)
+    /// "FRC" before a number, with the marks a volume can put between them (`FRC: 330–80–0017`, `FRC #383–98–0143`); "FR", a
+    /// misprint (`frus1964-68v10` d145); and "RG" before a whole number, as one note prints it: `RG 330–75–0014, OSD Files`
+    /// (`frus1969-76v08` d1).
+    private static let center = Pattern(#"\b(?:FRCs?|FR)\b[\s:.#–—-]*(?=\d)|\bRG\s+(?=\d{2,3}[–—-]\d{2}[–—-]\d)"#)
     private static let formerly = Pattern(#"(?i)\bformerly\s*$"#)
 }
 
@@ -151,17 +152,22 @@ public struct ArchivalPlace: Equatable, Sendable {
     /// What the note prints between the unit and the box: "1950–1952, classified general records". Empty where it prints
     /// nothing, or no box.
     public let wordsBeforeBox: String
+    /// What the note prints before an accession's number, past the archive and the record group: "Department of the Treasury,
+    /// Office of the Assistant Secretary for International Affairs". Empty where it prints nothing there, and for any other unit.
+    public let wordsBeforeNumber: String
     /// Whether the note puts its document at the Washington National Records Center, in Suitland, Maryland, which keeps agencies'
     /// boxes until they pass to the National Archives: its citation opens with the center's name. 1,683 notes do. Another 21 say
     /// further on that a copy is there, which is no place of their document's own.
     public let isAtRecordsCenter: Bool
 
     /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
-    public init(unit: Unit, recordGroup: String, box: String?, wordsBeforeBox: String, isAtRecordsCenter: Bool = false) {
+    public init(unit: Unit, recordGroup: String, box: String?, wordsBeforeBox: String, wordsBeforeNumber: String = "",
+                isAtRecordsCenter: Bool = false) {
         self.unit = unit
         self.recordGroup = recordGroup
         self.box = box
         self.wordsBeforeBox = wordsBeforeBox
+        self.wordsBeforeNumber = wordsBeforeNumber
         self.isAtRecordsCenter = isAtRecordsCenter
     }
 
@@ -256,10 +262,13 @@ public struct ArchivalPlace: Equatable, Sendable {
 
     /// The number the National Archives' finding aid lists the series by, where the note prints it before the box, compared
     /// as ``compared(_:)`` compares: "5403" of "1973–77, Entry 5403" and of "E5403". Boxes are numbered within an entry.
-    public var entryNumber: String? {
-        guard let match = Self.entry.groups(in: wordsBeforeBox), let printed = match[1] ?? match[2] else { return nil }
-        let number = Self.compared(printed.text)
-        return number.contains(where: \.isNumber) && number.count <= 16 ? number : nil
+    public var entryNumber: String? { Self.entry(in: wordsBeforeBox)?.number }
+
+    /// An entry number that `words` print: as ``entryNumber`` compares it, and as they print it, "Entry 5403".
+    public static func entry(in words: String) -> (number: String, printed: String)? {
+        guard let match = entry.groups(in: words), let whole = match[0], let digits = match[1] ?? match[2] else { return nil }
+        let number = compared(digits.text)
+        return number.contains(where: \.isNumber) && number.count <= 16 ? (number, withoutMarks(whole.text)) : nil
     }
 
     /// ``wordsBeforeBox`` without the lot `lot`, which a list gives apart: "Subject Files, 1961–1962: Lot 63D135, Entry
@@ -285,7 +294,8 @@ public struct ArchivalPlace: Equatable, Sendable {
 
     /// The record group that a name ends in where two share the name.
     private static let named = Pattern(#", RG (\d+)$"#)
-    private static let yearSpan = Pattern(#"\b(1[89]\d\d|20\d\d)\s*[–—-]\s*(\d\d)(?!\d)"#)
+    /// A span of years whose second is cut short. No space may part it from the word before: "Central Files1970-73".
+    private static let yearSpan = Pattern(#"(?<!\d)(1[89]\d\d|20\d\d)\s*[–—-]\s*(\d\d)(?!\d)"#)
     private static let clauseEnd = Pattern(#"[,:;]\s+"#)
     private static let entry = Pattern(#"\bEntry(?:\s+No\.)?\s*((?:(?!\s+Lots?\b)[^,;:])+)|\bE\s?(\d{4})\b"#)
 }
@@ -304,23 +314,28 @@ extension SourceNoteParser {
         guard case .naraCollection(let recordGroup, let series, _, let box) = parsed else { return nil }
         let text = archiveClaim(of: citationText(of: sourceNote)).text
         let unit: ArchivalPlace.Unit, end: String.Index
-        let accession = RecordsCenterAccession.first(in: text, recordGroup: recordGroup)
-        if let accession, !namesPost(String(text[..<accession.range.lowerBound])) {
-            (unit, end) = (.accession(accession.accession), accession.range.upperBound)
+        var office = ""
+        let group = recordGroupEnd(recordGroup, in: text)
+        if let (accession, range) = RecordsCenterAccession.first(in: text, recordGroup: recordGroup),
+           !namesPost(String(text[..<range.lowerBound])) {
+            unit = .accession(accession)
+            end = range.upperBound
+            // Past the record group, or past the archive where the number itself gives the group.
+            let start = group.flatMap { $0 <= range.lowerBound ? $0 : nil } ?? archive.ranges(in: text).first?.upperBound ?? text.startIndex
+            office = start <= range.lowerBound ? ArchivalPlace.withoutMarks(String(text[start..<range.lowerBound])) : ""
+        } else if let named = seriesName(stored: series, from: group ?? text.startIndex, in: text) {
+            unit = .series(named.name)
+            end = named.end
         } else {
-            let start = recordGroupEnd(recordGroup, in: text) ?? text.startIndex
-            if let named = seriesName(stored: series, from: start, in: text) {
-                (unit, end) = (.series(named.name), named.end)
-            } else {
-                (unit, end) = (.recordGroup, start)
-            }
+            unit = .recordGroup
+            end = group ?? text.startIndex
         }
         var words = ""
         if box != nil, let printed = boxNumberRegex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
            let range = Range(printed.range, in: text), end <= range.lowerBound {
             words = ArchivalPlace.withoutMarks(String(text[end..<range.lowerBound]))
         }
-        return ArchivalPlace(unit: unit, recordGroup: recordGroup, box: box, wordsBeforeBox: words,
+        return ArchivalPlace(unit: unit, recordGroup: recordGroup, box: box, wordsBeforeBox: words, wordsBeforeNumber: office,
                              isAtRecordsCenter: recordsCenter.matches(text))
     }
 
@@ -373,6 +388,9 @@ extension SourceNoteParser {
     /// "Washington National Records Center" at the head of a citation, with the forms it is misprinted in: "Record Center",
     /// "Federal Records Center".
     private static let recordsCenter = Pattern(#"^(?i:(?:Washington\s+)?(?:National|Federal)\s+Records?\s+Center\b|WNRC\b)"#)
+    /// The archive a citation opens with, the center or the National Archives.
+    private static let archive = Pattern(
+        #"^(?i:(?:Washington\s+)?(?:National|Federal)\s+Records?\s+Center\b|WNRC\b|National\s+Archives\b(?:\s+and\s+Records\s+Administration\b)?)"#)
     private static let groupAlone = Pattern(#"^(?:RG|Record Group)\s*\d+$"#)
     private static let marksBefore = Pattern(#"^[\s,.:;)\]]+"#)
     private static let lotBefore = Pattern(#"^(?i:Lots?)(?:\s+(?i:Files?))?(?:\s+Nos?\.?)?\s*\d[\w –—-]*?[:,]\s*"#)

@@ -505,8 +505,10 @@ public enum TripPacketBuilder {
     ///
     /// A series is called as most of its notes print it. An accession is called by the name more than half of its notes print
     /// just before the number, as a lot is (``PrintedLotName``), then by the number as most of them print it, the longer of two
-    /// as common. The lot and the record group are named where every note gives the same one, and a series the notes call by
-    /// its lot alone ("Lot File 81D286") doesn't name it twice.
+    /// as common. Where they print no such name, all that more than half of them print before the number stands for it:
+    /// "Department of the Treasury, Office of the Assistant Secretary for International Affairs". The lot and the record group
+    /// are named where every note gives the same one, and a series the notes call by its lot alone ("Lot File 81D286") doesn't
+    /// name it twice.
     static func entryLabel(of rows: [(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord)],
                            shared: CollectionGeneratedBlocks.SourceRecord) -> String {
         var name: String?
@@ -523,7 +525,9 @@ public enum TripPacketBuilder {
             }
             let counts = Dictionary(grouping: cited) { $0.number }.mapValues { $0.count }
             let number = counts.min { ($1.value, $1.key.count, $0.key) < ($0.value, $0.key.count, $1.key) }?.key
-            name = [PrintedLotName.agreed(beforeAccession: cited), number.map { "FRC \($0)" }].compactMap { $0 }.joined(separator: ", ")
+            let office = PrintedLotName.agreed(beforeAccession: cited)
+                ?? PrintedLotName.closedUp(ArchivalPlace.sharedWords(of: rows.map { $0.place.wordsBeforeNumber }))
+            name = [office, number.map { "FRC \($0)" } ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
         case .recordGroup, nil: name = nil
         }
         let namesItsLot = !(shared.lotFile ?? "").isEmpty && name.map(ArchivalPlace.compared)?.contains(lotFold(shared.lotFile ?? "").lowercased()) == true
@@ -557,7 +561,13 @@ public enum TripPacketBuilder {
         }
         let lines = together.values.map { line in
             let printed = Dictionary(grouping: line.map { $0.box }) { $0.lowercased() }.values.compactMap(ArchivalPlace.commonest)
-            return TripPacketModel.BoxLine(words: ArchivalPlace.sharedWords(of: line.map { $0.words }), boxes: printed.sorted(by: inPrintedOrder))
+            var words = ArchivalPlace.sharedWords(of: line.map { $0.words })
+            // The entry number is what numbers these boxes together, so it's said where the words they share leave it out.
+            if ArchivalPlace.entry(in: words) == nil,
+               let entry = ArchivalPlace.commonest(line.compactMap { ArchivalPlace.entry(in: $0.words)?.printed }) {
+                words = words.isEmpty ? entry : "\(words), \(entry)"
+            }
+            return TripPacketModel.BoxLine(words: words, boxes: printed.sorted(by: inPrintedOrder))
         }
         return .init(lines: lines.sorted { ($0.words == $1.words) ? inPrintedOrder($0.boxes[0], $1.boxes[0]) : inPrintedOrder($0.words, $1.words) },
                      documentsWithout: rows.filter { $0.place.box == nil }.count)

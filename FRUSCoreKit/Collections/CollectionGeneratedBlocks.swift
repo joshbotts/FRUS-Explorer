@@ -2816,8 +2816,11 @@ enum PrintedLotName {
     ///
     /// - Parameter notes: The notes that cite the accession, each with the number as it prints it.
     static func agreed(beforeAccession notes: [(number: String, text: String)]) -> String? {
-        agreed(among: notes.compactMap { printed(before: $0.number, in: $0.text, past: centerWord) })
+        agreed(among: notes.compactMap { printed(before: $0.number, in: $0.text, past: centerWord) }).map(recordGroup.removed)
     }
+
+    /// `words` with no space at a slash or a dash, as a name is given (``printed(before:in:)``).
+    static func closedUp(_ words: String) -> String { joint.replaced(in: words, by: "$1") }
 
     /// The name more than half of `names` are, in its commonest spelling.
     private static func agreed(among names: [String]) -> String? {
@@ -2899,6 +2902,8 @@ enum PrintedLotName {
     private static let lotWord = Pattern(#"[\s(,:;–—-]*\b(?:FRC\s+)?lots?(?:\s+files?)?(?:\s+(?:no|nos|number)s?\.?)?\s*[:,]?\s*$"#)
     /// "FRC", as the notes lead up to an accession with it: ": FRC", ", FRC:", " FRC #".
     private static let centerWord = Pattern(#"[\s(,:;.–—-]*\b(?:FRCs?|FR)\b[\s:.#–—-]*$"#)
+    /// A record group that no comma parts from the name after it: "RG 330 OASD/ISA Files" (`frus1969-76v02` d157).
+    private static let recordGroup = Pattern(#"^(?:RG|Record Group)\s*\d+\s+"#)
     private static let sourceWord = Pattern(#"^\s*\[?source:?\]?\s*"#)
     /// Where a clause ends. The stop of an initial ("C.F.M. Files") ends none, nor does the comma before "Jr.", nor its stop.
     private static let clauseEnd = Pattern(#"[,:;]\s+(?!Jr\b)|(?<!\b[A-Za-z])(?<!\bJr)\.\s+(?=[A-Z])"#, matchingCase: true)

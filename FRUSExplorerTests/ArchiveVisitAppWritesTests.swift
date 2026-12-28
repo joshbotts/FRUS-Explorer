@@ -263,7 +263,7 @@ struct ArchiveVisitAppWritesTests {
         let opened = await ArchiveVisitDerivation.derive(plan: plan, indexedVolumeIds: ["frus1951-54Iran"], dataSource: stub)
         #expect(opened.model.targets.map(\.key) == [series])
         #expect(opened.overlay.tierAssignments == [series: tier.id])
-        #expect(opened.overlay.notes == [series: "Ask for this one first"])
+        #expect(opened.overlay.notes == [series: "Box 29: Ask for this one first"])
 
         plan.setIncluded(false, forKey: series, resolvedBy: opened.overlay, in: context)
         try context.save()
@@ -271,7 +271,7 @@ struct ArchiveVisitAppWritesTests {
         try #require(rows.count == 2, "\(rows.keys.sorted())")
         let own = try #require(rows[series]), kept = try #require(rows[box])
         #expect(own.id == ArchiveVisitPlanWrites.derivedChildId(planId: plan.id, key: series))
-        #expect(own.tierId == tier.id && own.userNote == "Ask for this one first" && !own.included)
+        #expect(own.tierId == tier.id && own.userNote == "Box 29: Ask for this one first" && !own.included)
         #expect(kept.tierId == tier.id && kept.userNote == "Ask for this one first" && kept.included, "the box's row is as it was")
 
         let written = await ArchiveVisitDerivation.derive(plan: plan, indexedVolumeIds: ["frus1951-54Iran"], dataSource: stub)

@@ -184,6 +184,22 @@ struct ArchiveVisitSeriesTests {
                                                 "coll|National Archives|OSD /Admin Files: FRC 69 A 7425"])
     }
 
+    /// The Treasury's records are under Record Group 56 by their number alone, and their office isn't a name of files.
+    @Test("An accession whose notes name no files is called by all they print before its number, and by its number where they print nothing")
+    func anAccessionsOffice() async {
+        let visit = await model([
+            Note("frus1969-76v03", "d5", rg: "56", series: nil, "Source: Washington National Records Center, Department of the Treasury, Office of the Assistant Secretary for International Affairs: FRC 56 76 108, Studies and Reports, Volume 7, 2/68-11/69. Confidential; Limdis. Drafted by Petty on January 28. Copies were sent to Under Secretaries Walker and Volcker."),
+            Note("frus1969-76v03", "d8", rg: "56", series: nil, "Source: Washington National Records Center, Department of the Treasury, Office of the Assistant Secretary for International Affairs: FRC 56 76 108, Studies and Reports, Volume 7, 2/68-11/69. Confidential. Drafted by Petty on March 13 and approved by Volcker."),
+            Note("frus1964-68v31", "d394", rg: "330", series: nil, "Source: Washington National Records Center, FRC 330 69 A 7425, PAN 381, Panama Crisis, January–March, 1964. Secret. A note on the memorandum reads: “Sec Def has seen.”"),
+            Note("frus1969-76v02", "d157", rg: "330", series: nil, "Source: Washington National Records Center, RG 330 OASD/ISA Files: FRC 330 74 040, NSC June 1971. Confidential."),
+        ])
+        #expect(visit.targets.map(\.label).sorted() == [
+            "Department of the Treasury, Office of the Assistant Secretary for International Affairs, FRC 56 76 108, RG 56, National Archives",
+            "FRC 330 69 A 7425, RG 330, National Archives",
+            "OASD/ISA Files, FRC 330 74 040, RG 330, National Archives",
+        ])
+    }
+
     @Test("A series printed two ways is one target, under the spelling most of its notes print")
     func oneSeriesTwoSpellings() async throws {
         let visit = await model([
@@ -231,6 +247,14 @@ struct ArchiveVisitSeriesTests {
         ])
         #expect(entry.targets.first?.boxes == [.init(words: "", boxes: ["9"]), .init(words: "Entry 5403", boxes: ["3", "9", "10"])],
                 "a box printed with no entry number may be another's: \(entry.targets.first?.boxes ?? [])")
+
+        // Two wordings that share an opening and an entry number, and differ between them.
+        let directors = await model([
+            Note("frus1917-72PubDipv06", "d32", rg: "306", series: "USIA Historical Collection, Box 21", "Source: National Archives, RG 306, USIA Historical Collection, Office of the Director, Biographic Files Relating to USIA Directors, 1953–2000, Entry A1–1069, Box 21, Edward R. Murrow, Speeches, 1961. No classification marking."),
+            Note("frus1917-72PubDipv06", "d118", rg: "306", series: "USIA Historical Collection, Box 37", "Source: National Archives, RG 306, USIA Historical Collection, Office of the Director; Biographic Files Relating to USIA Directors and Other Senior Officials; 1953–2000, Entry A1–1069, Box 37, Donald M. Wilson Speeches, 1961–1969. No classification marking."),
+        ])
+        #expect(directors.targets.first?.boxes == [.init(words: "Office of the Director, Entry A1–1069", boxes: ["21", "37"])],
+                "the number they are listed by is said: \(directors.targets.first?.boxes ?? [])")
 
         let lot = await model([
             Note("frus1945-50Intel", "d262", rg: "59", lot: "64 D 563", series: "Records of the Department of State, Box 11", "Source: National Archives and Records Administration, RG 59, Records of the Department of State, Policy Planning Staff Files 1947–53: Lot 64 D 563, Pol amp; Psych Warfare 1948–50, Box 11. Top Secret."),
@@ -398,9 +422,14 @@ struct ArchiveVisitSeriesTests {
     func aBoxsChoiceMovesToItsSeries() async {
         let visit = await Self.derive(Tehran.all, [Self.stored(Tehran.d42.formerKey, tier: Self.dayOne, note: "Ask for this one first")])
         #expect(visit.overlay.tier(for: Tehran.key) == Self.dayOne)
-        #expect(visit.overlay.notes[Tehran.key] == "Ask for this one first")
+        #expect(visit.overlay.notes[Tehran.key] == "Box 29: Ask for this one first", "it was written of one box, and says which")
         #expect(visit.overlay.orphanKeys.isEmpty && visit.overlay.superseded.isEmpty && visit.overlay.divided.isEmpty)
         #expect(visit.overlay.shownParts == [Tehran.key: Tehran.d42.formerKey])
+        // One that names its box already, and one on a series with that box alone, stand as they were written.
+        let named = await Self.derive(Tehran.all, [Self.stored(Tehran.d42.formerKey, note: "Start with box 29")])
+        #expect(named.overlay.notes[Tehran.key] == "Start with box 29")
+        let alone = await Self.derive([Tehran.d42, Tehran.d72], [Self.stored(Tehran.d42.formerKey, note: "Ask for this one first")])
+        #expect(alone.overlay.notes[Tehran.key] == "Ask for this one first")
     }
 
     /// The series' own row, where 1.1.1 kept its boxes 1 to 9, is shown before a box's; without one, the first made is.
@@ -409,7 +438,7 @@ struct ArchiveVisitSeriesTests {
         let twentyNine = Self.stored(Tehran.d42.formerKey, tier: Self.dayOne, note: "First", minute: 1)
         let ten = Self.stored(Tehran.d151.formerKey, tier: Self.dayTwo, note: "Second", minute: 2)
         let both = await Self.derive(Tehran.all, [ten, twentyNine])
-        #expect(both.overlay.tier(for: Tehran.key) == Self.dayOne && both.overlay.notes[Tehran.key] == "First")
+        #expect(both.overlay.tier(for: Tehran.key) == Self.dayOne && both.overlay.notes[Tehran.key] == "Box 29: First")
         #expect(both.overlay.superseded == [Tehran.d151.formerKey: .init(targetKey: Tehran.key, excluded: false)])
         #expect(both.overlay.tierAssignments[Tehran.d151.formerKey] == Self.dayTwo.id && both.overlay.notes[Tehran.d151.formerKey] == "Second",
                 "the other keeps its tier and note")
@@ -489,7 +518,8 @@ struct ArchiveVisitSeriesTests {
         #expect(excluded.rows.map(\.targetKey) == [Tehran.d42.formerKey, Tehran.key])
         #expect(excluded.rows[0] == box, "another device still on 1.1.1 finds the box's row as it was")
         #expect(excluded.overlay.excludedKeys == [Tehran.key], "the choice takes effect")
-        #expect(excluded.overlay.tier(for: Tehran.key) == Self.dayOne && excluded.overlay.notes[Tehran.key] == "Ask first", "and changes nothing else")
+        #expect(excluded.overlay.tier(for: Tehran.key) == Self.dayOne && excluded.overlay.notes[Tehran.key] == "Box 29: Ask first", "and changes nothing else")
+        #expect(excluded.rows[1].userNote == "Box 29: Ask first", "the series' own row keeps what it showed")
         #expect(excluded.overlay.superseded.keys.sorted() == [Tehran.d42.formerKey])
         // And back again, on the series' own row.
         let included = await Self.writing(Tehran.all, excluded.rows) {

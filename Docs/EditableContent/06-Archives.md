@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §9, §11, §15, §18.3, §18.9, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 408 blocks · no ⚑ wording issues
+**In this file:** 407 blocks · no ⚑ wording issues
 
 ---
 
@@ -2628,7 +2628,7 @@ An Archives Visit uses information drawn from documents’ source notes and foot
 
 #### Add to Archives Visit — its top line, for source notes and references
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 231–232 | key: archiveVisit.picker.adding.both.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 227–228 | key: archiveVisit.picker.adding.both.many | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ documents: their archival sources and unprinted references, %2$@
 
@@ -2636,7 +2636,7 @@ Adding %1$@ documents: their archival sources and unprinted references, %2$@
 
 #### The same, with one document
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 229–230 | key: archiveVisit.picker.adding.both.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 225–226 | key: archiveVisit.picker.adding.both.one | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ document: its archival source and unprinted references, %2$@
 
@@ -2644,7 +2644,7 @@ Adding %1$@ document: its archival source and unprinted references, %2$@
 
 #### Add to Archives Visit — its top line, for source notes alone
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 239–240 | key: archiveVisit.picker.adding.source.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 235–236 | key: archiveVisit.picker.adding.source.many | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ documents: their archival sources, %2$@
 
@@ -2652,7 +2652,7 @@ Adding %1$@ documents: their archival sources, %2$@
 
 #### The same, with one document
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 237–238 | key: archiveVisit.picker.adding.source.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 233–234 | key: archiveVisit.picker.adding.source.one | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ document: its archival source, %2$@
 
@@ -2660,7 +2660,7 @@ Adding %1$@ document: its archival source, %2$@
 
 #### Add to Archives Visit — its top line, for references alone
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 247–248 | key: archiveVisit.picker.adding.refs.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 243–244 | key: archiveVisit.picker.adding.refs.many | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ documents: their unprinted references, %2$@
 
@@ -2668,7 +2668,7 @@ Adding %1$@ documents: their unprinted references, %2$@
 
 #### The same, with one document
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 245–246 | key: archiveVisit.picker.adding.refs.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 241–242 | key: archiveVisit.picker.adding.refs.one | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ document: its unprinted references, %2$@
 
@@ -3019,28 +3019,24 @@ You excluded it from the packet when it was a target of its own.
 
 *Under Stored targets, for one whose documents are now in more than one target, as those of “Box 70” are in two accessions (row L182, your answer 930). %1$@ is how many targets, and %2$@ their names, each in quotation marks. The app moves the period after the last name inside its closing quotation mark.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 195–196 | key: archiveVisit.divided.caption %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 191–192 | key: archiveVisit.divided.caption %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The documents behind this target are now in %1$@ targets: %2$@. The app can’t tell which one you meant, so none of them shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it.
 
 <!-- END SOURCE: archiveVisit.divided.caption %@ %@ -->
 
-#### …and how it names them
+#### …where there are more than four
 
-*A comma after a name is inside its quotation marks. Where there are more than four, the first three are named.*
+*The list then names the first three, and ends with this: “A,” “B,” “C,” and 2 more.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 188–192 | keys: archiveVisit.divided.more %@ %@, archiveVisit.divided.and, archiveVisit.divided.last %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 187–187 | key: archiveVisit.divided.more %@ | shared: iOS+macOS (single edit point) -->
 
-**Two:** and
+%@ more
 
-**Three or four:** %1$@ and %2$@
-
-**More:** %1$@ and %2$@ more
-
-<!-- END SOURCE: archiveVisit.divided.more %@ %@/.and/.last %@ %@ -->
+<!-- END SOURCE: archiveVisit.divided.more %@ -->
 
 #### Removing an orphan
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 206–207 | key: archiveVisit.orphan.remove.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 202–203 | key: archiveVisit.orphan.remove.message | shared: iOS+macOS (single edit point) -->
 
 This deletes its tier, note, or exclusion, from your other devices too, after sync. If the plan still leads to this target on another device, it stays there without them.
 
@@ -3048,7 +3044,7 @@ This deletes its tier, note, or exclusion, from your other devices too, after sy
 
 #### Remove this stored target? — a target that became part of another
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 209–210 | key: archiveVisit.superseded.remove.message %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 205–206 | key: archiveVisit.superseded.remove.message %@ | shared: iOS+macOS (single edit point) -->
 
 This deletes its tier, note, or exclusion, from your other devices too, after sync. “%@” keeps its own.
 
@@ -3068,7 +3064,7 @@ This deletes its tier, note, or exclusion, from your other devices too, after sy
 
 *The line under each document in an opened target whose own file NARA has digitized or filmed. VoiceOver reads the words and leaves out the ⇄, here and in the line above.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.digitized | lines: 141–141 | key: archiveVisit.seeding.digitized | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.digitized | lines: 142–142 | key: archiveVisit.seeding.digitized | shared: iOS+macOS (single edit point) -->
 
 ⇄ Digitized or on microfilm
 
@@ -3089,7 +3085,7 @@ Lot %1$@ — %2$@
 
 *Under a target's counts, and under a lot's line where the target states its lots apart, in the plan and in the packet (row L182, your answer 930): the boxes that are numbered together, under what the documents' source notes print before them. “1953–1955, classified general files: box 10.” %1$@ is the notes' own words, with a capital to open the line, and %2$@ is the box, or the list of them.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.boxes | lines: 78–79 | keys: archiveVisit.boxes.words.one %@ %@, archiveVisit.boxes.words.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.boxes | lines: 82–83 | keys: archiveVisit.boxes.words.one %@ %@, archiveVisit.boxes.words.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **One box:** %1$@: box %2$@
 
@@ -3099,7 +3095,7 @@ Lot %1$@ — %2$@
 
 #### The same, where the notes print nothing before the box
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.boxes | lines: 73–74 | keys: archiveVisit.boxes.one %@, archiveVisit.boxes.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.boxes | lines: 77–78 | keys: archiveVisit.boxes.one %@, archiveVisit.boxes.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One box:** Box %@
 
@@ -3107,23 +3103,11 @@ Lot %1$@ — %2$@
 
 <!-- END SOURCE: archiveVisit.boxes.one %@/.many %@ -->
 
-#### How the boxes are listed
-
-*“10 and 24”, or “10, 24, and 25”. %2$@ is the last box, and %1$@ is every box before it.*
-
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.list | lines: 114–115 | keys: archiveVisit.list.two %@ %@, archiveVisit.list.many %@ %@ | shared: iOS+macOS (single edit point) -->
-
-**Two:** %1$@ and %2$@
-
-**More:** %1$@, and %2$@
-
-<!-- END SOURCE: archiveVisit.list.two %@ %@/.many %@ %@ -->
-
 #### Documents whose notes print no box
 
 *Under the boxes, where some of a target's notes print a box and some don't. %@ is “1 document” or “11 documents”. A target with no box in any note says nothing about boxes, and in the packet a central file says why instead.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.withoutBox | lines: 87–87 | key: archiveVisit.boxes.none %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.withoutBox | lines: 95–95 | key: archiveVisit.boxes.none %@ | shared: iOS+macOS (single edit point) -->
 
 No box printed: %@
 
@@ -3133,7 +3117,7 @@ No box printed: %@
 
 *Under a target's boxes, in the plan and in the packet, in the warning color on screen (row L182): the source notes of its documents place them at the Washington National Records Center. The app lists such a target under the National Archives at College Park, whose staff can say where the records are. The second form is for a target only some of whose documents are cited there: “3 of these 6 documents”.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.recordsCenter | lines: 100–104 | keys: archiveVisit.recordsCenter.all, archiveVisit.recordsCenter.some %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.recordsCenter | lines: 112–116 | keys: archiveVisit.recordsCenter.all, archiveVisit.recordsCenter.some %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **All of them:** FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.
 

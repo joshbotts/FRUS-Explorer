@@ -2,7 +2,7 @@
 
 <!-- Written by ExportProofTests (FRUSExplorerTests/FRUSCoreKit/ExportProofTests.swift). Do not edit it by hand: change the app's text, then run `swift test --filter ExportProofTests`, which rewrites it. -->
 
-What a researcher gets from an Archives Visit plan: its packet, which the app shows on its sheet and draws as a PDF, in two situations. The plan is the exporter's own (`TripPacketExporterTests.oracleModel`): a central-file class; three lot files, one resolved to a series whose access is restricted and which NARA divides across two series, one that resolves to none, and one that footnotes cite without printing from it; a presidential library's collection; and a foreign archive that no repository serves. One document has a filmed substitute.
+What a researcher gets from an Archives Visit plan: its packet, which the app shows on its sheet and draws as a PDF, in three situations. The first two situations' plan is the exporter's own (`TripPacketExporterTests.oracleModel`): a central-file class; three lot files, one resolved to a series whose access is restricted and which NARA divides across two series, one that resolves to none, and one that footnotes cite without printing from it; a presidential library's collection; and a foreign archive that no repository serves. One document has a filmed substitute.
 
 Each paragraph is a block of the packet's text between blank lines, as the exporter writes it. The PDF's fonts, page breaks and links are not shown.
 
@@ -335,7 +335,7 @@ Every repository, with every deliverable.
 
 > ### Lot files and other records entries
 
-¶50 · no key: values only
+¶50 · `archiveVisit.divided.last %@ %@ = archiveVisit.list.two %@ %@`
 
 > NARA's "Citing Foreign Affairs Records" gives this form (Example 8, which NARA notes "also serves as a model that can be followed for all other records entries other than those of the Department of State central files"):
 
@@ -490,7 +490,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 > ### Lot files and other records entries
 
-¶23 · no key: values only
+¶23 · `archiveVisit.divided.last %@ %@ = archiveVisit.list.two %@ %@`
 
 > NARA's "Citing Foreign Affairs Records" gives this form (Example 8, which NARA notes "also serves as a model that can be followed for all other records entries other than those of the Department of State central files"):
 
@@ -509,3 +509,226 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 > NARA's guidance also asks that a first citation carry the full series title and record group, that central-file citations carry no box number, and that citations to online records "include the elements noted above, not just the URL."
 
 ¶27 · no key: values only
+
+## 3. The National Archives by series
+
+A plan of 16 documents, each with its volume's own source note: seven of *Tehran Embassy Files*, one of which cites a lot; two of *GTI Files*, one of whose notes prints no box; two of the Defense Department's, whose notes print an accession number and no series, and place it at the Washington National Records Center; three of a central file, one of whose notes prints a box; and two whose notes name only a record group. The plan keeps a tier and a note that were set on Tehran Embassy Files' box 29, and a tier that was set on "Box 70," when each box was a target of its own. It was built without the app's catalog files, so no target has a records line.
+
+### The packet
+
+> # Archives Visit packet: Iran, 1951–1954
+
+¶1 · no key: values only
+
+> 6 research targets across 1 repository · 16 documents published from them
+
+¶2 · no key: values only
+
+> FRUS Explorer made this packet on December 5, 2026. The NARA series and access statuses below come from FRUS Explorer's built-in copy of NARA's catalog. Confirm them in the live catalog and with reference staff before you travel.
+
+¶3 · no key: values only
+
+> ## National Archives at College Park
+
+¶4 · no key: values only
+
+> Plan your visit:
+> - Planning a research visit (NARA): https://www.archives.gov/research/start/research-visit-faqs
+> - Before you visit College Park: https://www.archives.gov/dc-metro/college-park/civilian-textual.html
+> - Records of the Department of State: https://www.archives.gov/research/foreign-policy/state-dept/agency-records
+
+¶5 · no key: values only
+
+> ### [Day one] Tehran Embassy Files, RG 84, National Archives
+
+¶6 · no key: values only
+
+> 7 documents published from this file
+> Note: Ask for this box first
+> 1950–1952, classified general records: boxes 10 and 29
+> 1953–1955, classified general files: box 10
+> 1953–1955, classified general records: box 9
+> General classified records: box 14
+> Lot 60 F 86 — 1 document
+>   General records, 1953–1955: box 7
+
+¶7 · `archiveVisit.boxes.words.many %@ %@` · `archiveVisit.boxes.words.one %@ %@`
+
+> Published from this file:
+>   - FRUS, frus1951-54Iran, Document 42 — Box 29.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d42
+>   - FRUS, frus1951-54Iran, Document 72 — Box 29.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d72
+>   - FRUS, frus1951-54Iran, Document 151 — Box 10.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d151
+>   - FRUS, frus1951-54Iran, Document 215 — Box 14.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d215
+>   - FRUS, frus1951-54Iran, Document 288 — Box 7.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d288
+>   - FRUS, frus1951-54Iran, Document 324 — Box 9.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d324
+>   - FRUS, frus1951-54Iran, Document 357 — Box 10.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d357
+
+¶8 · no key: values only
+
+> ### Central Files 1970–73, RG 59, National Archives
+
+¶9 · no key: values only
+
+> 3 documents published from this file
+> Box 2045
+> FRUS Explorer gives no box number for the other 2 documents, because NARA's citation guidance asks that central-file citations carry none. You will need them to request records. Look them up in NARA's finding aids in the research room, where staff can help.
+
+¶10 · `archiveVisit.boxes.one %@`
+
+> Published from this file:
+>   - FRUS, frus1969-76ve03, Document 144 — file SOC 11-5.
+>     https://history.state.gov/historicaldocuments/frus1969-76ve03/d144
+>   - FRUS, frus1969-76ve03, Document 145 — file SOC 11-5.
+>     https://history.state.gov/historicaldocuments/frus1969-76ve03/d145
+>   - FRUS, frus1969-76ve03, Document 206 — file POL 13-10 ARAB, Box 2045.
+>     https://history.state.gov/historicaldocuments/frus1969-76ve03/d206
+
+¶11 · no key: values only
+
+> ### GTI Files, Lot 57 D 529, RG 59, National Archives
+
+¶12 · no key: values only
+
+> 2 documents published from this file
+> Box 40
+> No box printed: 1 document
+
+¶13 · `archiveVisit.boxes.one %@` · `archiveVisit.boxes.none %@`
+
+> Published from this file:
+>   - FRUS, frus1951-54Iran, Document 105 — Box 40.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d105
+>   - FRUS, frus1951-54Iran, Document 210.
+>     https://history.state.gov/historicaldocuments/frus1951-54Iran/d210
+
+¶14 · no key: values only
+
+> ### OSD Files, FRC 330–76–0197, RG 330, National Archives
+
+¶15 · no key: values only
+
+> 1 document published from this file
+> Box 70
+> FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.
+
+¶16 · `archiveVisit.boxes.one %@` · `archiveVisit.recordsCenter.all`
+
+> Published from this file:
+>   - FRUS, frus1969-76v24, Document 30 — Box 70.
+>     https://history.state.gov/historicaldocuments/frus1969-76v24/d30
+
+¶17 · no key: values only
+
+> ### OSD Files, FRC 330–79–0049, RG 330, National Archives
+
+¶18 · no key: values only
+
+> 1 document published from this file
+> Box 70
+> FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.
+
+¶19 · `archiveVisit.boxes.one %@` · `archiveVisit.recordsCenter.all`
+
+> Published from this file:
+>   - FRUS, frus1969-76v27, Document 158 — Box 70.
+>     https://history.state.gov/historicaldocuments/frus1969-76v27/d158
+
+¶20 · no key: values only
+
+> ### RG 263, National Archives
+
+¶21 · no key: values only
+
+> 2 documents published from this file
+
+¶22 · no key: values only
+
+> Published from this file:
+>   - FRUS, frus1964-68v10, Document 55.
+>     https://history.state.gov/historicaldocuments/frus1964-68v10/d55
+>   - FRUS, frus1964-68v10, Document 88.
+>     https://history.state.gov/historicaldocuments/frus1964-68v10/d88
+
+¶23 · no key: values only
+
+> ## Advance inquiry
+
+¶24 · no key: values only
+
+> ### National Archives at College Park
+> To: Archives2reference@nara.gov
+> 8601 Adelphi Road
+> College Park, MD 20740
+
+¶25 · no key: values only
+
+> Before you write:
+>   NARA's appointment policy changes from time to time, so check its current guidance.
+>   Planning a research visit (NARA): https://www.archives.gov/research/start/research-visit-faqs
+>   Before you visit College Park: https://www.archives.gov/dc-metro/college-park/civilian-textual.html
+>   Records of the Department of State: https://www.archives.gov/research/foreign-policy/state-dept/agency-records
+
+¶26 · no key: values only
+
+> Topic: [Describe your research topic in one or two sentences, as narrowly and specifically as you can. NARA asks for a succinct description, never “everything you have.”]
+
+¶27 · `packet.topic.placeholder`
+
+> Records of interest:
+>   - Central Files 1970–73, RG 59, National Archives (3 documents published from this file)
+>     Box 2045
+>   - GTI Files, Lot 57 D 529, RG 59, National Archives (2 documents published from this file)
+>     Box 40
+>   - OSD Files, FRC 330–76–0197, RG 330, National Archives (1 document published from this file)
+>     Box 70
+>     Cited at the Washington National Records Center
+>   - OSD Files, FRC 330–79–0049, RG 330, National Archives (1 document published from this file)
+>     Box 70
+>     Cited at the Washington National Records Center
+>   - RG 263, National Archives (2 documents published from this file)
+>   - Tehran Embassy Files, RG 84, National Archives (7 documents published from this file)
+>     1950–1952, classified general records: boxes 10 and 29
+>     1953–1955, classified general files: box 10
+>     1953–1955, classified general records: box 9
+>     General classified records: box 14
+>     Lot 60 F 86
+>       General records, 1953–1955: box 7
+
+¶28 · `archiveVisit.boxes.one %@` · `archiveVisit.boxes.words.many %@ %@` · `archiveVisit.boxes.words.one %@ %@`
+
+> Questions:
+>   - FRUS cites some of the records above at the Washington National Records Center. Where are they now?
+
+¶29 · no key: values only
+
+> ## What this packet covers
+
+¶30 · no key: values only
+
+> All 16 documents this plan is built from are indexed on this device.
+> This plan keeps your tiers, notes, and exclusions for 2 targets. Both still come from the documents the plan is built from. The documents behind 1 of these targets are now in several targets. FRUS Explorer cannot tell which of them you meant, so none shows its tier or note. It keeps that one, labeled, and never deletes it.
+> This plan has 6 research targets. FRUS Explorer found no NARA series for these targets.
+
+¶31 · no key: values only
+
+> None of these documents cites a file number that FRUS Explorer can check for a digitized or filmed copy, so it cannot say whether one exists. Ask staff whether any of the records you have listed have been filmed or scanned.
+
+¶32 · no key: values only
+
+> This plan cites the Department of State's central files, which NARA's catalog lists as partly restricted.
+
+¶33 · no key: values only
+
+> ### Where this came from
+> FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+> FRUS Explorer also matched the volumes to the National Archives catalog. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
+> FRUS Explorer reads archival units from the volumes’ own source notes. The volumes for 1906 and earlier print none, and neither do some later documents. On December 22, 2026, FRUS Explorer counted 263,696 notes in the series and could not read 1,064 of them, or 0.4%. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
+
+¶34 · no key: values only

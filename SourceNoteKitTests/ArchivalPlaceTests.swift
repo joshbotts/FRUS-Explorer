@@ -130,6 +130,30 @@ struct ArchivalPlaceTests {
         for note in notes { #expect(try Self.accession(note).identity == identity, "\(note)") }
     }
 
+    /// `frus1969-76v08` d1 prints the number after the record group, and no "FRC". No other of the National Archives' notes does.
+    @Test("A number printed after RG is one too, and a box is not read with a record group alone")
+    func anAccessionAfterTheRecordGroup() throws {
+        let place = try Self.place("Source: National Archives, RG 330–75–0014, OSD Files, International Security Affairs, Vietnam Task Force, Box 3, File of Meetings, Senior Review Group. Top Secret; Immediate; Exclusive; Specat. Repeated to Moorer.")
+        #expect(place.identity == "accession|330-75-14")
+        #expect(place.box == "3")
+        #expect(place.wordsBeforeNumber.isEmpty)
+        for text in ["RG 59, Entry 5403, Box 9", "RG 59, Central Files 1970–73, POL 7 IRAN", "RG 84, Lot 59 F 59"] {
+            #expect(RecordsCenterAccession.first(in: text, recordGroup: "59") == nil, "\(text)")
+        }
+    }
+
+    @Test("What a note prints before the number stands apart, past the archive and the record group", arguments: [
+        ("Source: Washington National Records Center, Department of the Treasury, Office of the Assistant Secretary for International Affairs: FRC 56 76 108, Studies and Reports, Volume 7, 2/68-11/69. Confidential; Limdis. Drafted by Petty on January 28.",
+         "Department of the Treasury, Office of the Assistant Secretary for International Affairs"),                                    // frus1969-76v03 d5
+        ("Source: Washington National Records Center, RG 330, OASD/ ISA Files: FRC 69 A 7425, Vietnam 381. Top Secret.", "OASD/ ISA Files"),  // frus1964-68v01 d199
+        ("Source: Washington National Records Center, FRC 330 69 A 7425, PAN 381, Panama Crisis, January–March, 1964. Secret. A note on the memorandum reads: “Sec Def has seen.”", ""),  // frus1964-68v31 d394
+        // An abstract's own words are no part of its citation (frus1961-63v07-09mSupp d251).
+        ("Recommendations on implementation of Army reorganization proposal. Secret. 4 pp. Washington National Records Center, Record Group 330, OSD Files: FRC 71 A 3470.", "OSD Files"),
+    ])
+    func wordsBeforeTheNumber(note: String, words: String) throws {
+        #expect(try Self.place(note).wordsBeforeNumber == words)
+    }
+
     @Test("A number is kept as its note prints it", arguments: [
         ("OSD Files: FRC 330–76–0197, Box 70", "330–76–0197"), ("OSD Files, FRC: 330–82–0217–B, Panama 1980", "330–82–0217–B"),
         ("OSD Files: FRC 330 69 A 7425, A–471.61 (25 Jan 64)", "330 69 A 7425"), ("ACDA Files, FRC 330 383–97–0010, Box 1", "383–97–0010"),
@@ -247,6 +271,14 @@ struct ArchivalPlaceTests {
     ] as [(String, String?)])
     func entryNumbers(words: String, number: String?) {
         #expect(ArchivalPlace(unit: .recordGroup, recordGroup: "59", box: "1", wordsBeforeBox: words).entryNumber == number)
+    }
+
+    @Test("An entry number is kept as printed too", arguments: [
+        ("1973–1977, Entry 5403", "Entry 5403"), ("1973–1977, E5177", "E5177"),
+        ("Office of the Director; Biographic Files Relating to USIA Directors and Other Senior Officials; 1953–2000, Entry A1–1069", "Entry A1–1069"),
+    ])
+    func entriesAsPrinted(words: String, printed: String) throws {
+        #expect(try #require(ArchivalPlace.entry(in: words)).printed == printed)
     }
 
     @Test("The lot leaves the words, and nothing else does", arguments: [

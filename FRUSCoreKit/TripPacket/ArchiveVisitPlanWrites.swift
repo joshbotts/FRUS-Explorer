@@ -540,7 +540,7 @@ public enum ArchiveVisitPlanWrites {
         let part = overlay?.shownParts[key].flatMap { stored in targets.first { $0.targetKey == stored } }
         return ArchiveVisitTargetExport(id: derivedChildId(planId: planId, key: key), targetKey: key,
                                         tierId: part?.tierId, included: part == nil || overlay?.excludedKeys.contains(key) != true,
-                                        userNote: part?.userNote,
+                                        userNote: part == nil ? nil : overlay?.notes[key],
                                         createdAt: now, lastModified: now)
     }
 
