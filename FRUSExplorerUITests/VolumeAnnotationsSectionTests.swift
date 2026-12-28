@@ -38,6 +38,8 @@ import Vision
 ///   1.1 — L78 (#2121): `testTheContentsShowWithoutAScroll`, the page as it opens
 ///   1.2 — L78 (#2121): the section is opened before its rows are read; the folds' tests
 ///   1.3 — L180: `testATagNarrowsTheSubseriesAndAnotherNarrowsItFurther`, over code the Mac now shares
+///   1.4 — L181 (#2412): the walk closes the FRUS Research Guide where it is up, and the tag test makes sure of the
+///         keyboard before it types, so the suite's first run on a simulator just made counts
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -123,6 +125,13 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
     /// above the banner and taps it, then waits for what the walk needs, the subseries row, scrolling
     /// the list in case the row is below the fold: three tries at most. Leaving the root is not the
     /// test, since an iPad keeps the root on screen beside the list.
+    ///
+    /// The FRUS Research Guide can open over any step (L181). The app's first launch on a device indexes the seeded
+    /// volume twice, once for the seeder and once in the launch's own pass. Its queue counts both, and a queue of two
+    /// opens the guide by itself 0.6 s later (`IndexingGuideSheetModifier`). On an iPad just made (iPadOS 27.2) it opened
+    /// as the walk began, and the tile was under it at all three tries, in L180's first run and in L181's. The banner
+    /// under it says only "Finalizing index…", so a wait for "Volume 2 of 2" would see nothing. `scrollUntilHittable`
+    /// closes the guide where it is up, before it swipes.
     private func openSeededVolume() {
         Self.openSeededVolume(in: app, navigator: navigator)
     }
@@ -244,11 +253,31 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         Self.scrollUntilHittable(element, in: app, attempts: attempts)
     }
 
-    /// The same, for the walk any suite of this file takes.
+    /// The same, for the walk any suite of this file takes. An element no tap reaches may be under the FRUS Research
+    /// Guide rather than below the fold, so the guide is closed, where it is up, before the swipe (`openSeededVolume()`).
     private static func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication, attempts: Int) {
         for _ in 0..<attempts {
             if element.exists && element.isHittable { return }
+            WindowedAppsGrip.closeTheGuideIfPresent(in: app)
+            if element.exists && element.isHittable { return }
             app.swipeUp(velocity: .slow)
+        }
+    }
+
+    /// Taps `field` until it holds the keyboard, three times at most, before a test types into it.
+    ///
+    /// The first keyboard an iPad shows after it starts can come and go (L181): on one just made (iPadOS 27.2) the
+    /// picker's search field drew its caret for about a second and lost it, and `typeText` failed with "Neither element
+    /// nor any descendant has keyboard focus". So the field has to hold it for a second. If it never does, `typeText`
+    /// says so.
+    private func giveTheKeyboard(to field: XCUIElement) {
+        func holdsIt() -> Bool { (field.value(forKey: "hasKeyboardFocus") as? Bool) == true }
+        for _ in 0..<3 {
+            field.tap()
+            let deadline = Date().addingTimeInterval(3)
+            while !holdsIt(), Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+            Thread.sleep(forTimeInterval: 1)
+            if holdsIt() { return }
         }
     }
 
@@ -480,7 +509,7 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         app.buttons["Add Tag Filter"].firstMatch.tap()
         let search = app.searchFields["Search tags"].firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 10), "The tag picker has no search field.")
-        search.tap()
+        giveTheKeyboard(to: search)
         search.typeText("Kingman")
         let none = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch
         let saysSo = none.waitForExistence(timeout: 10)

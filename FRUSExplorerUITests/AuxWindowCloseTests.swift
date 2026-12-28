@@ -97,6 +97,8 @@ import XCTest
 ///         took the setting an earlier suite left stored
 ///   1.10 — R14: closes the guide that opens while the volume is indexed for the first time, over Browse, where the
 ///         first case on a new simulator tapped behind it
+///   1.11 — 2026-12-28 (row L181): L40's case skips on a window that opened narrower than the screen, and says why;
+///         #1368's guard lets XCTest wait for the app, whose state it could miss while it slept
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -212,9 +214,26 @@ final class AuxWindowCloseTests: XCTestCase {
     /// that held windows an earlier run had left (R11, `6F46E6FA`, 2026-12-11). A card's identifier
     /// names its window's scene, so a window open before the case began is in both sets, and the
     /// closed window, were it back, would be in the second alone.
+    ///
+    /// **It judges a window the screen's width, and skips on a narrower one (L181).** In a run of the whole suite the
+    /// floating window's case comes before this one. Once it has narrowed its window, iPadOS opens every later one
+    /// narrow until the simulator is erased, and since L153 a narrow window closes in the other order. So this case
+    /// passed on a narrow window there, and said nothing of the one it is for.
     func testAWindowClosedWithDoneIsNotBackAtTheNextLaunch() throws {
         var before: Set<String> = []
-        try openAndClose("Cross-Reference Analytics", afterMarking: { before = self.windowScenesBeforeOpening() })
+        var opened: (window: CGRect, screen: CGRect)?
+        try openAndClose("Cross-Reference Analytics", afterMarking: { before = self.windowScenesBeforeOpening() },
+                         beforeDone: { opened = self.theAnalyticsWindowAndTheScreen() })
+        let frames = try XCTUnwrap(opened, "The case never reached its window")
+        print("[AuxWindowCloseTests] Cross-Reference Analytics' window opened \(frames.window), on a screen of "
+              + "\(frames.screen.size)")
+        try XCTSkipIf(frames.window.width < frames.screen.width - 1, """
+            Cross-Reference Analytics' window opened narrower than the screen (\(frames.window) on \(frames.screen)), \
+            and this case is about a window the screen's width: the narrower one's is \
+            testAFloatingWindowClosedWithDoneIsNotBackAtTheNextLaunch. An earlier case narrowed a window here, and \
+            iPadOS opens each later one at that width. Erase the simulator, and run this case alone. Done closed the \
+            window.
+            """)
         assertTheClosedWindowIsNotBack(since: before)
     }
 
@@ -662,18 +681,25 @@ final class AuxWindowCloseTests: XCTestCase {
 
     /// Waits out the scene transition after a window closes. Read at once, `state` is still
     /// `.runningForeground` while the window animates away toward the Home Screen.
+    ///
+    /// It turns the run loop rather than sleep (L181): XCTest hears of a change of state there, so `state` read after a
+    /// sleep can be the one from before it.
     private func waitForTheTransition() {
-        Thread.sleep(forTimeInterval: 2.5)
+        RunLoop.current.run(until: Date().addingTimeInterval(2.5))
     }
 
     /// Asserts the app is in front once the window has gone, waiting for it after the transition rather than reading
     /// once (#2247, the owner's answer 664): a window narrower than the screen closes before the main window comes
     /// forward, and iPadOS shows the Home Screen for about 0.3 s between the two. #1368's defect left the Home Screen
     /// up until the reader tapped the app's icon, which a wait of 10 s still finds.
+    ///
+    /// XCTest does the waiting (L181). Until then this polled `state` with `Thread.sleep`, and on an iPad just erased
+    /// `state` said background for all 10 s with the app in front, since XCTest hears of a change on the run loop. A
+    /// Browse tab that reads as hittable is no sign that the app is in front: one does behind the Home Screen too.
     private func assertInTheForeground(after action: String,
                                        file: StaticString = #filePath, line: UInt = #line) {
         waitForTheTransition()
-        let inFront = waitUntil(timeout: 10) { self.app.state == .runningForeground }
+        let inFront = app.wait(for: .runningForeground, timeout: 10)
         print("[AuxWindowCloseTests] after \(action): state \(app.state.rawValue), a Browse tab "
               + (anyHittable(browseTabItems) ? "hittable" : "not hittable"))
         XCTAssertTrue(inFront, """
@@ -836,22 +862,27 @@ final class AuxWindowCloseTests: XCTestCase {
     /// screen's width is narrowed by its corner grip to 899 points, and one already narrower is left as it is. Returns
     /// its frame then and the screen's, upright. In Full Screen Apps the window stays the screen's width.
     private func floatTheWindow() -> (window: CGRect, screen: CGRect) {
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
-        let screen = CGRect(x: 0, y: 0, width: min(springboard.width, springboard.height),
-                            height: max(springboard.width, springboard.height))
-        let window = app.windows.containing(NSPredicate(format: "label == 'Most-Referenced Documents'")).firstMatch
-        let opened = window.exists ? window.frame : app.windows.firstMatch.frame
+        let (opened, screen) = theAnalyticsWindowAndTheScreen()
         var frame = opened
         if opened.width >= screen.width - 1 {
             WindowedAppsGrip.drag(from: opened, to: CGPoint(x: opened.minX + 899, y: opened.maxY - WindowedAppsGrip.inset),
                                   speed: 600)
             Thread.sleep(forTimeInterval: 2)
-            frame = window.exists ? window.frame : app.windows.firstMatch.frame
+            frame = theAnalyticsWindowAndTheScreen().window
         }
         keepScreenshot("0b the window floating")
         print("[AuxWindowCloseTests] Cross-Reference Analytics' window: opened \(opened), before Done \(frame), on a "
               + "screen of \(screen.size)")
         return (frame, screen)
+    }
+
+    /// The frame of the window in front, Cross-Reference Analytics', and the screen's, upright.
+    private func theAnalyticsWindowAndTheScreen() -> (window: CGRect, screen: CGRect) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
+        let screen = CGRect(x: 0, y: 0, width: min(springboard.width, springboard.height),
+                            height: max(springboard.width, springboard.height))
+        let window = app.windows.containing(NSPredicate(format: "label == 'Most-Referenced Documents'")).firstMatch
+        return (window.exists ? window.frame : app.windows.firstMatch.frame, screen)
     }
 
     /// The element tree, for a failure message that says what WAS on screen.

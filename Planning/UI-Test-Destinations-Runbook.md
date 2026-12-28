@@ -755,10 +755,31 @@ head the whole suite passed, 15 of 15, in 554 s (job 7, at `d3bd8921`; R11's run
 read the app in front after every Done and hand-off, and after the relaunch the switcher listed no window it hadn't
 listed before. So the index allows 720 s. SpringBoard's log showed each of that run's 13 closes taking L153's order:
 after the floating case had narrowed its window, iPadOS opened each later window of the app narrower than the screen
-(the link case's document window measured 899 points), until the simulator was erased. So a whole run exercises the
-narrowed order alone, L40's full-width case included. Run alone on an erased iPad, that case's window opens at the
-screen's width and keeps #1368's order: the activation first, the close declined, and the case passing (L153's job 10,
-at `d3bd8921`).
+(the link case's document window measured 899 points), until the simulator was erased. So after the floating
+case a whole run exercises the narrowed order alone. Run alone on an erased iPad, L40's full-width case opens its window
+at the screen's width and keeps #1368's order: the activation first, the close declined, and the case passing (L153's
+job 10, at `d3bd8921`).
+
+**L40's case judges a full-width window alone since L181 (#2412).** In a run of the suite it comes after the floating
+case, so its window opens 899 points wide. Until L181 it passed on that one, and said nothing of the full-width one. It
+reads the window's width before Done now, and on a narrower window it skips, naming the floating case. **To judge the
+full-width order, erase the iPad and run this case alone.** Measured on 2026-12-28 on an iPad Pro 13-inch (M5) made for
+the row, iPadOS 27.2, in Windowed Apps:
+- **After the floating case, the code before L181:** passed, on a window 899 points wide. (The floating case itself
+  failed in that run, below.)
+- **The same, the code since:** skipped, on a window 899 points wide.
+- **Alone, on the iPad erased again:** passed, on a window 1,032 points wide, the screen's width.
+- **The whole suite, on the iPad erased again:** 15 tests, 14 passed and 1 skipped (746 s).
+
+**#1368's guard could fail with the app in front, until L181.** `assertInTheForeground` polled `XCUIApplication.state`
+between sleeps, and XCTest hears of a change of state on the test's run loop, which a sleeping thread doesn't turn. In
+the floating case's run above, the iPad just erased, the main window was in front within a second of Done, by the
+recording, and `state` said background for the 12 s that followed, so the case failed at the guard. A throwaway case
+showed it on the same day: the app brought forward from outside (`simctl launch`) while the test slept, `state` at
+background for the nine seconds left of the sleep, and at foreground once the run loop had turned for 0.2 s. The guard
+waits with `wait(for:timeout:)` now. The floating case then passed twice, on the iPad erased each time, and the guard
+still fails with the Home Screen in front. A Browse tab that reads as hittable is no sign that the app is in front: one
+does behind the Home Screen too.
 
 **How the teardown closes a document's own window (L153).** A document's own window has no Done, so `tearDown` swipes
 its card away in the app switcher (L125). It finds the card by scene, not by place: each case that opens such a window
@@ -2912,7 +2933,10 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 
 **L180 adds a seventh, `testATagNarrowsTheSubseriesAndAnotherNarrowsItFurther`,** over the tags' rule, bar and picker, which the Mac's Corpus Browser shares since that row. With every volume listed (`-frus.filterDownloadedOnly NO`), it opens the seeded volume, the sixth of 1961–63's 27, and taps its tag *Brazil*. The subseries's page must come back with its *Add Tag Filter* row on the screen and read *Volumes (7)*. *Johnson, Lyndon B.*, chosen beside it in the picker, makes 5; Brazil's ✕ leaves 19, and *Clear All* 27. A search in the picker for *Kingman*, whose reef no volume of 1961–63 has as a tag, must say *No Results*. The counts are the shipped catalogue's.
 - **What it says of the code before.** Pointed at 1867's app (`52345f89`) by the `.xctestrun` file's `UITargetAppPath`, with no second build, the walk as first written, which scrolled back up to the bar, passed on both devices: the shared code did nothing new on iPhone and iPad. As it stands now it fails there, on an iPhone 17 at the list, which opens where the reader had left it with the bar above the screen, and on an iPad Pro 13-inch at the picker, which offers Kingman Reef.
-- **On a simulator that has never held the volume,** the first launch indexes it, and on an iPad the indexing banner takes the walk's first tap, on Browse, and opens the *while you wait* sheet over everything (2026-12-25). Run it again.
+- **At the app's first launch on a simulator, the FRUS Research Guide opens by itself over the walk, and since L181 the walk closes it.** That launch indexes the seeded volume twice, once for the seeder and once in the launch's own pass. The app's queue counts both, and a queue of two opens the guide 0.6 s later (`IndexingGuideSheetModifier`), over a banner that says only *Finalizing index…*. In L180's first run on an iPad just made (2026-12-25) it opened as the walk began: the tap on Browse had landed, and the Subseries tile was under the guide at all three tries. (Until L181 this entry said that the indexing banner took that tap.) A launch before it that seeds nothing, `FRUSExplorerUITests.testAppLaunches` for one, spends the launch's own pass, and the guide doesn't open.
+- **The first keyboard after an iPad starts can come and go.** On one just made, the picker's search field drew its caret for about a second and lost it, and the test failed at `typeText` ("Neither element nor any descendant has keyboard focus", L181's first run, 2026-12-28). It taps the field now until the field holds the keyboard.
+- **Measured by L181** on 2026-12-28 on an iPad Pro 13-inch (M5) made for the row, iPadOS 27.2, the tag test as the app's first launch on the iPad, erased each time: **before, failed (67 s)** at the Subseries tile, the guide over it; **after, passed (89 s).** The guide can be made to come later: `FRUS_UI_TEST_HOLD_PIPELINE` holds the queue back, and it opens 0.6 s after the test's signal. At 5 s into the walk, over the list of volumes, the old walk failed (*The seeded volume’s row did not appear*) and the new one passed, as it did with the guide at 0.2 and 2.5 s.
+- **The three suites that take this walk,** on L181's last code: the iPad, erased first, ran `VolumeAnnotationsSectionTests`, 7 of 7 (306 s), then `VolumeBarTitleTests`, 4 of 4 (82 s), then `VolumeSectionFoldVoiceOverTests` alone on a fresh start, 1 of 1 (77 s). The iPhone 17 under iOS 27.0 (`80CF0F18…`): 7 of 7 (274 s), 3 passed and 1 skipped (53 s), and 1 of 1 (61 s).
 
 `VolumeSectionFoldVoiceOverTests` (in the same file) turns VoiceOver on through iOS 27's service on the seeded volume's page and flicks forward until it has said *Top subjects*; for each header, what VoiceOver said must begin with its name and hold its count and *Collapsed*. **Run it alone, on a simulator shut down before it**, as `SearchResultVoiceOverTests`' cases; it skips below iOS 27.
 
