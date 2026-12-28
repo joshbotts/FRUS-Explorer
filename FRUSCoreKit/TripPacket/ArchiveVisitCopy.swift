@@ -185,7 +185,8 @@ public enum ArchiveVisitCopy {
     }
 
     /// What is said of a stored target whose documents are now in several targets, as "Box 70"'s are in two accessions: what they
-    /// are, three of them by name, and that none shows its tier or note, since the app can't tell which the reader meant.
+    /// are, three of them by name where there are more than four, and that they don't show its tier or note, since the app can't tell
+    /// which the reader meant. Of two it says "neither shows".
     ///
     /// - Parameters:
     ///   - names: What the targets are called.
@@ -196,10 +197,17 @@ public enum ArchiveVisitCopy {
             listed.append(String(format: String(localized: "archiveVisit.divided.more %@", defaultValue: "%@ more"),
                                  (names.count - listed.count).formatted(.number.locale(locale))))
         }
+        let targets = SemanticMapPlateScope.quotedList(listed, locale: locale)
+        if names.count == 2 {
+            return SemanticMapPlateScope.insideQuotes(String(
+                format: String(localized: "archiveVisit.divided.caption.two %@",
+                               defaultValue: "The documents behind this target are now in 2 targets: %@. The app can’t tell which one you meant, so neither shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it."),
+                targets))
+        }
         return SemanticMapPlateScope.insideQuotes(String(
             format: String(localized: "archiveVisit.divided.caption %@ %@",
                            defaultValue: "The documents behind this target are now in %1$@ targets: %2$@. The app can’t tell which one you meant, so none of them shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it."),
-            names.count.formatted(.number.locale(locale)), SemanticMapPlateScope.quotedList(listed, locale: locale)))
+            names.count.formatted(.number.locale(locale)), targets))
     }
 
     /// What removing a stored target deletes, and what stays: the plan may still lead to the target on another device, and one that

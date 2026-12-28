@@ -623,6 +623,9 @@ public enum TripPacketBuilder {
             let printed = Dictionary(grouping: line.flatMap(\.numbers), by: boxCompared).values.compactMap(ArchivalPlace.commonest)
             // The files print some names with a space beside a dash: "NSC Institutional Files (H -Files)".
             var words = ArchivalPlace.sharedWords(of: line.map { PrintedLotName.closedUp($0.words) })
+            // A short name stands in parentheses after a file's own, "NSC Institutional Files (H-Files)". Here it opens the line, and
+            // stands without them: "H-Files: boxes 21 and 42".
+            words = words.replacingOccurrences(of: #"^\(([^()]+)\)"#, with: "$1", options: .regularExpression)
             // The entry number is what numbers these boxes together, so it's said where the words they share leave it out.
             if ArchivalPlace.entry(in: words) == nil,
                let entry = ArchivalPlace.commonest(line.compactMap { ArchivalPlace.entry(in: $0.words)?.printed }) {

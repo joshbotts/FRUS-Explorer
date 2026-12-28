@@ -385,13 +385,23 @@ struct ArchiveVisitSeriesTests {
 
     @Test("One box printed two ways is listed once, and so are words that differ by a space at a dash")
     func oneBoxPrintedTwoWays() async {
-        #expect(await model(institutional).targets.first?.boxes == [.init(words: "(H-Files)", boxes: ["H–32", "H–67", "H–68"])])
+        #expect(await model(institutional).targets.first?.boxes == [.init(words: "H-Files", boxes: ["H–32", "H–67", "H–68"])])
         let nixon = await model([
             Note("frus1969-76v10", "d2", library: "Nixon Presidential Materials", collection: "NSC Files", "Source: National Archives, Nixon Presidential Materials, NSC Files, NSC Institutional Files (H -Files), Box H –117, WSAG Meeting Minutes, Originals, 1973. Top Secret; Sensitive."),
             Note("frus1969-76v06", "d174", library: "Nixon Presidential Materials", collection: "NSC Files", "Source: National Archives, Nixon Presidential Files, NSC Files, NSC Institutional Files (H-Files), Box H–071, WSAG Meeting, Laos, January 26, 1970. Secret; Sensitive."),
         ])
         #expect(nixon.targets.first?.boxes == [.init(words: "NSC Institutional Files (H-Files)", boxes: ["H–071", "H–117"])],
                 "\(nixon.targets.first?.boxes ?? [])")
+    }
+
+    /// A file's short name follows its own in parentheses, so the words before a box can open with one: 40 lines did, over every volume.
+    @Test("Words that open with a pair of parentheses are listed without it")
+    func wordsThatOpenInParentheses() async {
+        let visit = await model([
+            Note("frus1969-76ve12", "d21", library: "Ford Library", collection: "NSC Institutional Files", "Source: Ford Library, NSC Institutional Files (H-Files), Box H–40, NSSM 235, U.S. Interests and Objectives in the Asian-Pacific Region. Secret."),
+            Note("frus1917-72PubDipv06", "d7", library: "Kennedy Library", collection: "United States Information Agency Records", "Source: Kennedy Library, United States Information Agency Records (RG 306), Series 1, Records, 1961–1964, Box 1, Memoranda 1961–1964 [1 of 3]. No classification marking."),
+        ])
+        #expect(visit.targets.map { $0.boxes.map(\.words) } == [["H-Files"], ["RG 306, Series 1, Records, 1961–1964"]], "\(visit.targets.map(\.boxes))")
     }
 
     @Test("A library's collection some of whose notes print no box says how many, and one whose notes print none says nothing")

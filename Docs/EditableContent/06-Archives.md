@@ -2628,7 +2628,7 @@ An Archives Visit uses information drawn from documents’ source notes and foot
 
 #### Add to Archives Visit — its top line, for source notes and references
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 236–237 | key: archiveVisit.picker.adding.both.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 244–245 | key: archiveVisit.picker.adding.both.many | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ documents: their archival sources and unprinted references, %2$@
 
@@ -2636,7 +2636,7 @@ Adding %1$@ documents: their archival sources and unprinted references, %2$@
 
 #### The same, with one document
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 234–235 | key: archiveVisit.picker.adding.both.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 242–243 | key: archiveVisit.picker.adding.both.one | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ document: its archival source and unprinted references, %2$@
 
@@ -2644,7 +2644,7 @@ Adding %1$@ document: its archival source and unprinted references, %2$@
 
 #### Add to Archives Visit — its top line, for source notes alone
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 244–245 | key: archiveVisit.picker.adding.source.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 252–253 | key: archiveVisit.picker.adding.source.many | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ documents: their archival sources, %2$@
 
@@ -2652,7 +2652,7 @@ Adding %1$@ documents: their archival sources, %2$@
 
 #### The same, with one document
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 242–243 | key: archiveVisit.picker.adding.source.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 250–251 | key: archiveVisit.picker.adding.source.one | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ document: its archival source, %2$@
 
@@ -2660,7 +2660,7 @@ Adding %1$@ document: its archival source, %2$@
 
 #### Add to Archives Visit — its top line, for references alone
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 252–253 | key: archiveVisit.picker.adding.refs.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 260–261 | key: archiveVisit.picker.adding.refs.many | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ documents: their unprinted references, %2$@
 
@@ -2668,7 +2668,7 @@ Adding %1$@ documents: their unprinted references, %2$@
 
 #### The same, with one document
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 250–251 | key: archiveVisit.picker.adding.refs.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.adding | lines: 258–259 | key: archiveVisit.picker.adding.refs.one | shared: iOS+macOS (single edit point) -->
 
 Adding %1$@ document: its unprinted references, %2$@
 
@@ -3047,9 +3047,19 @@ You excluded it from the packet when it was a target of its own.
 
 #### A stored target whose documents are now in several
 
-*Under Stored targets, for one whose documents are now in more than one target, as those of “Box 70” are in two accessions (row L182, your answer 930). %1$@ is how many targets, and %2$@ their names, each in quotation marks. The app moves the period after the last name inside its closing quotation mark.*
+*Under Stored targets, for one whose documents are now in two targets, as those of “Box 70” are in two shipments (row L182, your answers 930 and 964). %@ is their names, each in quotation marks. The app moves the period after the last name inside its closing quotation mark.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 200–201 | key: archiveVisit.divided.caption %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 203–204 | key: archiveVisit.divided.caption.two %@ | shared: iOS+macOS (single edit point) -->
+
+The documents behind this target are now in 2 targets: %@. The app can’t tell which one you meant, so neither shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it.
+
+<!-- END SOURCE: archiveVisit.divided.caption.two %@ -->
+
+#### …where they are in three or more
+
+*%1$@ is how many targets, and %2$@ their names.*
+
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 208–209 | key: archiveVisit.divided.caption %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The documents behind this target are now in %1$@ targets: %2$@. The app can’t tell which one you meant, so none of them shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it.
 
@@ -3059,14 +3069,14 @@ The documents behind this target are now in %1$@ targets: %2$@. The app can’t 
 
 *The list then names the first three, and ends with this: “A,” “B,” “C,” and 2 more.*
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 196–196 | key: archiveVisit.divided.more %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.dividedCaption | lines: 197–197 | key: archiveVisit.divided.more %@ | shared: iOS+macOS (single edit point) -->
 
 %@ more
 
 <!-- END SOURCE: archiveVisit.divided.more %@ -->
 
 #### Removing an orphan
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 211–212 | key: archiveVisit.orphan.remove.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 219–220 | key: archiveVisit.orphan.remove.message | shared: iOS+macOS (single edit point) -->
 
 This deletes its tier, note, or exclusion, from your other devices too, after sync. If the plan still leads to this target on another device, it stays there without them.
 
@@ -3074,7 +3084,7 @@ This deletes its tier, note, or exclusion, from your other devices too, after sy
 
 #### Remove this stored target? — a target that became part of another
 
-<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 214–215 | key: archiveVisit.superseded.remove.message %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/ArchiveVisitCopy.swift | ArchiveVisitCopy.removeStoredMessage | lines: 222–223 | key: archiveVisit.superseded.remove.message %@ | shared: iOS+macOS (single edit point) -->
 
 This deletes its tier, note, or exclusion, from your other devices too, after sync. “%@” keeps its own.
 

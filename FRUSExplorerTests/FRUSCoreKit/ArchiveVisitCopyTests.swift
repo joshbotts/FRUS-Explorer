@@ -63,7 +63,7 @@ struct ArchiveVisitCopyTests {
         ("", ["10", "11A", "719"], "Boxes 10, 11A, and 719"),
         // Libraries': frus1977-80v13, frus1969-76v28 and frus1969-76v18.
         ("Brzezinski Material, Subject File", ["8", "34", "38", "50"], "Brzezinski Material, Subject File: boxes 8, 34, 38, and 50"),
-        ("Kissinger Papers", ["CL 344"], "Kissinger Papers: box CL 344"), ("(H-Files)", ["H–67", "H–68"], "(H-Files): boxes H–67 and H–68"),
+        ("Kissinger Papers", ["CL 344"], "Kissinger Papers: box CL 344"), ("H-Files", ["H–67", "H–68"], "H-Files: boxes H–67 and H–68"),
     ] as [(String, [String], String)])
     func boxes(_ words: String, _ boxes: [String], _ expected: String) {
         #expect(ArchiveVisitCopy.boxes(.init(words: words, boxes: boxes), locale: Locale(identifier: "en_US")) == expected)
@@ -120,7 +120,7 @@ struct ArchiveVisitCopyTests {
     ])
     func dividedTarget(_ names: [String], _ listed: String) {
         #expect(ArchiveVisitCopy.dividedCaption(into: names, locale: Locale(identifier: "en_US"))
-                == "The documents behind this target are now in \(listed) The app can’t tell which one you meant, so none of them shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it.")
+                == "The documents behind this target are now in \(listed) The app can’t tell which one you meant, so \(names.count == 2 ? "neither" : "none of them") shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it.")
     }
 
     // MARK: - Adding documents to a plan
