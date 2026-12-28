@@ -419,7 +419,7 @@ final class SemanticMapModel {
 
     /// Where most of a range's or a term's documents lie close together on the layout drawn (row L189), or `nil`: another
     /// scope, or one whose documents lie too far apart. A range and a term leave the camera where it is, so the map offers
-    /// the move instead (`mapZoomButton`).
+    /// the move instead (`SemanticMapZoomButton`).
     private(set) var gathering: SemanticMapFraming.Gathering?
 
     /// Finds ``gathering`` for the scope and the layout as they now stand.
@@ -1730,7 +1730,7 @@ struct SemanticMapSpikeView: View {
                 // Document and the pole buttons behind a card that looked like the only thing there.
                 cardsInTheMapsRoom
                 revealFailureNotice
-                mapZoomButton
+                SemanticMapZoomButton(model: model)
             }
             if axisStandsUnderTheMap { axisLine }
             if !foldsControls { provenanceCaveat }
@@ -2057,7 +2057,7 @@ struct SemanticMapSpikeView: View {
     /// Folded to a line, they lead there too (row L189).
     private var controlsLead: Bool {
         #if os(iOS)
-        return (isCompactWidth && verticalSizeClass != .compact) || (foldsControls && !showsCompactSeriesCard)
+        return (isCompactWidth && !isShort) || (foldsControls && !showsCompactSeriesCard)
         #else
         return false
         #endif
@@ -2474,11 +2474,13 @@ struct SemanticMapSpikeView: View {
         .padding(.bottom, 4)
     }
 
-    /// What *Meaning*'s map does and does not mean, or a slice of it. On an iPhone it said what a slice's strip holds too,
-    /// until the axis card, which covered the strip and its label, left the map (row L189, #2393).
+    /// What *Meaning*'s map does and does not mean, or a slice of it, and what the slice's strip holds where the strip has no
+    /// room for its label (`stripLabelFits`), as on an upright iPhone (rows L179 and L189).
     private var mapLine: String {
         guard let names = sliceNames else { return SemanticMapExport.mapPosition }
-        return SemanticMapSlice.caveat(from: names.from, to: names.to, height: model.sliceScale?.height ?? .volumeYears)
+        return [SemanticMapSlice.caveat(from: names.from, to: names.to, height: model.sliceScale?.height ?? .volumeYears),
+                stripLabelFits ? nil : model.sliceScale.flatMap { SemanticMapExport.sliceStrip($0) }]
+            .compactMap { $0 }.joined(separator: " ")
     }
 
     /// The line of the map shown, which stands under it, or in the sheet where the page folds it away (row L189): what
@@ -2728,10 +2730,11 @@ struct SemanticMapSpikeView: View {
                 // the thing the unlabelled chart made the reader guess.
                 // Side by side along the foot, half the width each, since a volume's name is far wider than the id that
                 // stood here (row L176): a long one takes a second line rather than running off the edge.
+                let poles = poleNames(slice)
                 HStack(alignment: .bottom, spacing: 12) {
-                    Text(verbatim: "← \(volumeName(slice.negativeLabel))")
+                    Text(verbatim: poles.near)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(verbatim: "\(volumeName(slice.positiveLabel)) →")
+                    Text(verbatim: poles.far)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -2746,14 +2749,15 @@ struct SemanticMapSpikeView: View {
                 // words Timeline uses for what it leaves out, and in the ticks' color, since a date before 1860 is not
                 // missing (row L179). It stands over the middle of the strip, or as near it as the axis card allows, which
                 // covers the foot of the near side: at the far edge it stood on the pole's name there and read as one with it.
+                // Where the poles' names leave it no room, as on an upright iPhone, the line under the map says it (row L189).
                 let gutterAt = SemanticMapLabelLayout.project(
                     SIMD2<Float>(0, SemanticMapModel.sliceGutterY * extent),
                     camera: model.camera, size: proxy.size)
                 if let holds = SemanticMapSlice.stripContents(scale) {
                     let above = gutterAt.y - 14
-                    // On an iPhone the card isn't over the map (`axisStandsUnderTheMap`), so there the label keeps to the strip.
-                    let near = (isCompactWidth ? 12 : Self.axisCardReach + 12) + stripLabelWidth / 2
-                    if above > 8, above < proxy.size.height - 8 {
+                    // Where the axis stands under the map, no card is over it, and the label keeps to the middle.
+                    let near = (axisStandsUnderTheMap ? 12 : Self.axisCardReach + 12) + stripLabelWidth / 2
+                    if stripLabelFits, above > 8, above < proxy.size.height - 8 {
                         Text(verbatim: holds)
                             .font(.caption2)
                             .foregroundStyle(.white.opacity(0.7))
@@ -2774,6 +2778,22 @@ struct SemanticMapSpikeView: View {
             }
             .allowsHitTesting(false)
         }
+    }
+
+    /// The names at the ends of a slice's axis, as the map's foot draws them.
+    private func poleNames(_ slice: SemanticAxis) -> (near: String, far: String) {
+        ("← \(volumeName(slice.negativeLabel))", "\(volumeName(slice.positiveLabel)) →")
+    }
+
+    /// Whether the strip's label has room on the strip, between the names at the ends of the axis (row L189, #2393). It's asked
+    /// only where the axis stands under the map: in a wider window the label has the room between the axis's card and the far
+    /// name.
+    private var stripLabelFits: Bool {
+        guard axisStandsUnderTheMap, let slice = model.slice, let scale = model.sliceScale,
+              let holds = SemanticMapSlice.stripContents(scale) else { return true }
+        let poles = poleNames(slice), half = (page.width - 36) / 2
+        let taken = [poles.near, poles.far].reduce(0) { $0 + min(half, SeriesGraphLabels.nameSize($1, at: textSize).width) }
+        return page.width - 24 - taken >= SeriesGraphLabels.nameSize(holds, at: textSize).width + 24
     }
 
     /// How far the axis card can reach from the map's near edge: its widest, and the space before it (`sliceCard`).
@@ -2830,6 +2850,15 @@ struct SemanticMapSpikeView: View {
     private var isCompactWidth: Bool {
         #if os(iOS)
         return horizontalSizeClass == .compact
+        #else
+        return false
+        #endif
+    }
+
+    /// Whether the window is short, as an iPhone held sideways is, a Max among them, whose width isn't compact there.
+    private var isShort: Bool {
+        #if os(iOS)
+        return verticalSizeClass == .compact
         #else
         return false
         #endif
@@ -3044,11 +3073,11 @@ struct SemanticMapSpikeView: View {
         }
     }
 
-    /// Whether a slice's way back stands under the map and not over it: at a compact width, once the slice is drawn. The
-    /// slice's foot names its two volumes there, so the line gives the way back alone. While one end is set, and where an
-    /// end is refused, the card says so over the map.
+    /// Whether a slice's way back stands under the map and not over it: on an iPhone, upright or held sideways, and in an
+    /// iPad's narrow window, once the slice is drawn. The slice's foot names its two volumes there, so the line gives the way
+    /// back alone. While one end is set, and where an end is refused, the card says so over the map.
     private var axisStandsUnderTheMap: Bool {
-        isCompactWidth && model.slice != nil && model.axisNotice == nil
+        (isCompactWidth || isShort) && model.slice != nil && model.axisNotice == nil
     }
 
     /// The way back from a slice, under it on an iPhone (row L189, #2393).
@@ -3078,39 +3107,6 @@ struct SemanticMapSpikeView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.6)
     }
-
-    // MARK: - Moving in on a range or a term (row L189)
-
-    /// The way in on most of a range's or a term's documents, where they lie close together, and the way back: over the
-    /// map's far top corner. A range and a term never move the camera by themselves (`setScope(_:)`).
-    @ViewBuilder
-    private var mapZoomButton: some View {
-        if let gathering = model.gathering {
-            Button {
-                if model.showsWholeLayout { model.frameGathering() } else { model.frameAll() }
-            } label: {
-                if model.showsWholeLayout {
-                    Label(String(format: String(localized: "semanticMap.gathering.zoom %@ %@",
-                                                defaultValue: "Zoom In on %1$@ of %2$@"),
-                                 gathering.documentCount.formatted(), gathering.scopedDocumentCount.formatted()),
-                          systemImage: "plus.magnifyingglass")
-                } else {
-                    Label(String(localized: "semanticMap.zoomFit", defaultValue: "Fit the Map"),
-                          systemImage: "arrow.down.left.and.arrow.up.right")
-                }
-            }
-            .font(.caption)
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .background(.regularMaterial, in: Capsule())
-            .padding(8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .accessibilityIdentifier(Self.zoomButtonIdentifier)
-        }
-    }
-
-    /// The button's identifier, which the UI tests find it by.
-    static let zoomButtonIdentifier = "semanticMap.gathering.zoom"
 
     /// A tapped region: how big it is, and when it is (UI review F-29 / M-21).
     ///
@@ -5112,6 +5108,49 @@ extension SemanticMapSurface: UIViewRepresentable {
 }
 #endif
 
+
+// MARK: - SemanticMapZoomButton (row L189)
+
+/// The way in on most of a range's or a term's documents, where they lie close together, and the way back: over the map's far
+/// top corner. A range and a term never move the camera by themselves (`SemanticMapModel.setScope(_:)`).
+///
+/// **A view of its own because it reads the camera.** Read in the page's body, the camera drew the whole page again at each step
+/// of a pan, and of its own move.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L189): initial implementation
+struct SemanticMapZoomButton: View {
+    /// The map.
+    let model: SemanticMapModel
+
+    /// The button's identifier, which the UI tests find it by.
+    static let identifier = "semanticMap.gathering.zoom"
+
+    var body: some View {
+        if let gathering = model.gathering {
+            Button {
+                if model.showsWholeLayout { model.frameGathering() } else { model.frameAll() }
+            } label: {
+                if model.showsWholeLayout {
+                    Label(String(format: String(localized: "semanticMap.gathering.zoom %@ %@",
+                                                defaultValue: "Zoom In on %1$@ of %2$@"),
+                                 gathering.documentCount.formatted(), gathering.scopedDocumentCount.formatted()),
+                          systemImage: "plus.magnifyingglass")
+                } else {
+                    Label(String(localized: "semanticMap.zoomFit", defaultValue: "Fit the Map"),
+                          systemImage: "arrow.down.left.and.arrow.up.right")
+                }
+            }
+            .font(.caption)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .background(.regularMaterial, in: Capsule())
+            .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .accessibilityIdentifier(Self.identifier)
+        }
+    }
+}
 
 // MARK: - SemanticMapSliceYears (row L189)
 

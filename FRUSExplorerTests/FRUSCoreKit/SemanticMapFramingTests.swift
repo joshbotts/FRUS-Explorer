@@ -211,12 +211,13 @@ struct SemanticMapFramingTests {
     /// frame 1.25 `s` wide, so they gather up to about 12,000 apart.
     @Test("A scope whose documents lie far apart has no gathering, and neither has an empty one")
     func aScopeFarApartHasNone() {
-        func gathering(_ side: Int16) -> SemanticMapFraming.Gathering? {
-            let set = layout([(0, 0), (side, 0), (0, side)], inScope: [0, 1, 2])
+        func gathering(_ apart: Int16) -> SemanticMapFraming.Gathering? {
+            let set = layout([(0, 0), (apart, 0), (-28_000, 20_000)], inScope: [0, 1, 2])
             return SemanticMapFraming.gathering(positions: set.positions, scopeFlags: set.flags, wholeExtent: whole)
         }
-        // Two of the three are two thirds, so a pair on one side is what is framed.
-        #expect(gathering(11_000)?.documentCount == 2 && gathering(13_000) == nil)
+        // Two of the three are two thirds, so the near pair is what is framed, and the third is far from both.
+        #expect(gathering(11_000)?.documentCount == 2)
+        #expect(gathering(13_000) == nil)
         let none = layout([(0, 0), (1_000, 1_000)], inScope: [])
         #expect(SemanticMapFraming.gathering(positions: none.positions, scopeFlags: none.flags, wholeExtent: whole) == nil)
         #expect(SemanticMapFraming.gathering(positions: [], scopeFlags: [], wholeExtent: whole) == nil)
