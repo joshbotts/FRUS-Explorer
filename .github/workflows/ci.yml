@@ -242,12 +242,14 @@ jobs:
       # alone: how late it ran, the test log, the host and the load. One tick far later than the last,
       # with ticks on time either side, is a runner that stopped; ticks late all through, a runner
       # that starved. 0fe734ee's diagnosis could tell neither from its log.
-      # One test is skipped here and runs on the Mac alone: RichTextRestingCapTests' colour-picker test.
-      # On this workflow's first full run (2026-11-26) the formatting bar's Text Color presented no
-      # colour picker in the 15 s the test allows, and UIKit logged no warning. The suite's version
-      # history (1.5) records the test failing at random on that wait on the Mac as well.
-      # Its failure does not end the job by itself: the rerun step below decides, after the failure's
-      # record is kept.
+      # No test is skipped here. RichTextRestingCapTests' colour-picker test was until L181 (2026-12-28): on
+      # this workflow's first full run (2026-11-26) the formatting bar's Text Color presented no colour
+      # picker in the 15 s the test allowed, and UIKit logged no warning. On the Mac, L166 traced a failure
+      # in the same words to iOS, which draws the picker in a process of its own and gives it up when that
+      # is not ready in 3 s. Since then the test asks up to five times, as a reader would tap again. The
+      # runner's own failure was not traced to it, so read this test in C's next runs.
+      # This step's failure does not end the job by itself: the rerun step below decides, after the
+      # failure's record is kept.
       - name: FRUSExplorerTests on the iPhone 17 under iOS 27.0
         id: unit
         continue-on-error: true
@@ -549,7 +551,6 @@ jobs:
             -destination "$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/unit-tests.xcresult" \
             -only-testing FRUSExplorerTests \
-            -skip-testing 'FRUSExplorerTests/RichTextRestingCapTests/theColorPickerKeepsTheBlockOpen()' \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 \
             -maximum-test-execution-time-allowance 1200 \
             $AD_HOC > "$log" 2>&1 || status=$?

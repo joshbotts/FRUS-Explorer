@@ -747,7 +747,9 @@ struct ImportedNoteIndexTests {
                                                 "\(relative) calls \(needle) outside a function")
                     let body = try #require(WindowTargetingTests.balancedBlock(in: text, from: function.lowerBound),
                                             "no balanced body for the function around \(relative)'s \(needle)")
-                    #expect(body.endIndex > hit.upperBound, "\(relative): the call is not inside the function found")
+                    // Required, since the text after the call is cut from it next: a range that ran backward ended the
+                    // whole run (L173).
+                    try #require(body.endIndex > hit.upperBound, "\(relative): the call is not inside the function found")
                     let name = text[function.upperBound...].prefix { $0 != "(" }
                     paths.append("\(relative) \(name)")
                     let after = String(text[hit.upperBound..<body.endIndex])

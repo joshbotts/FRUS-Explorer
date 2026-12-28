@@ -29,6 +29,7 @@ import Testing
 /// Version history:
 ///   1.0 — the 512 migration rehearsal
 ///   2.0 — generation-agnostic: derives from the bundled artifacts, no environment, always runs
+///   2.1 — 2026-12-28 (row L181): each session has canned replies of its own (`StubShardProtocol`)
 @Suite("Vector generation migration", .serialized)
 struct VectorGenerationMigrationTests {
 
@@ -117,11 +118,11 @@ struct VectorGenerationMigrationTests {
             return
         }
         let digest = Data(SHA256.hash(data: payload)).map { String(format: "%02x", $0) }.joined()
-        StubShardProtocol.bodies = ["\(sampleID).vec": (payload, 200)]
+        let stub = StubShardProtocol.makeSession(answering: ["\(sampleID).vec": (payload, 200)])
         let fetcher = SemanticShardFetcher(
-            baseURL: URL(string: "https://stub.invalid/shards")!,
+            baseURL: stub.baseURL,
             expectations: [sampleID: .init(bytes: payload.count, sha256: digest)],
-            session: StubShardProtocol.makeSession())
+            session: stub.session)
         try await fetcher.fetchShard(for: sampleID, into: next)
 
         let shard = try #require(await next.shard(for: sampleID))
@@ -163,11 +164,11 @@ struct VectorGenerationMigrationTests {
                                        uniquingKeysWith: { first, _ in first }))
 
         let digest = Data(SHA256.hash(data: current)).map { String(format: "%02x", $0) }.joined()
-        StubShardProtocol.bodies = ["\(sampleID).vec": (Data(stale), 200)]
+        let stub = StubShardProtocol.makeSession(answering: ["\(sampleID).vec": (Data(stale), 200)])
         let fetcher = SemanticShardFetcher(
-            baseURL: URL(string: "https://stub.invalid/shards")!,
+            baseURL: stub.baseURL,
             expectations: [sampleID: .init(bytes: current.count, sha256: digest)],
-            session: StubShardProtocol.makeSession())
+            session: stub.session)
 
         await #expect(throws: (any Error).self) {
             try await fetcher.fetchShard(for: sampleID, into: store)
