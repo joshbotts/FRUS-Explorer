@@ -133,6 +133,7 @@ import SourceNoteKit
 ///   1.27 — 2026-12-28 (row L182, the owner's answer 965, "By number"): an agency's own files whose notes name the Washington National
 ///          Records Center go by their shipment's number, and into the National Archives' target of that number where the visit has
 ///          one (`SourceNoteParser.shipment(of:parsed:)`). They shared a target by their files' name, whichever shipments they were from
+///   1.28 — 2026-12-28 (row L182): a document's own line says its box where the file it gives leaves it out (`boxLeftOut(of:printed:)`)
 @MainActor
 public enum TripPacketBuilder {
 
