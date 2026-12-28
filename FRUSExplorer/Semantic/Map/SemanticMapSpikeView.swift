@@ -4837,6 +4837,8 @@ struct SemanticMapSpikeView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // A plain ground: through a half-height sheet's glass the map tints the key's colors, and the words are paler.
+        .presentationBackground(.background)
         // Sheets do not reliably inherit the scene (#752), which the scope bar's door to Browse posts to.
         .environment(\.sceneID, sceneID)
     }

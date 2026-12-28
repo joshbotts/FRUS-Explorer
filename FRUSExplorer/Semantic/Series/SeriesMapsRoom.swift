@@ -124,8 +124,9 @@ enum SeriesMapsRoom {
 
 /// A line that folds something away: a symbol, the words that say what it holds, and the symbol that says there's more.
 ///
-/// At an accessibility text size the words take two lines at most, and are smaller where two don't hold them. The symbols are
-/// small ones there: at the largest size they took a third of the row, and the words lost their end.
+/// At an accessibility text size the words take two lines at most, or one on an iPhone held sideways, where a second is a fifth
+/// of the map's height, and are smaller where those don't hold them. The symbols are small ones there: at the largest size they
+/// took a third of the row, and the words lost their end.
 ///
 /// Version history:
 ///   1.0 — 2026-12-25 (R14, the owner's answer 901): initial implementation, for the introduction over a map
@@ -141,13 +142,26 @@ struct SeriesMapsLine: View {
     let open: () -> Void
 
     @Environment(\.dynamicTypeSize) private var textSize
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
+
+    /// The most lines the words take, or `nil` for as many as they need.
+    private var mostLines: Int? {
+        guard textSize.isAccessibilitySize else { return nil }
+        #if os(iOS)
+        return verticalSizeClass == .compact ? 1 : 2
+        #else
+        return 2
+        #endif
+    }
 
     var body: some View {
         Button(action: open) {
             HStack(spacing: 6) {
                 Image(systemName: systemImage).accessibilityHidden(true)
                 Text(verbatim: words)
-                    .lineLimit(textSize.isAccessibilitySize ? 2 : nil)
+                    .lineLimit(mostLines)
                     .minimumScaleFactor(textSize.isAccessibilitySize ? 0.45 : 1)
                 Spacer(minLength: 8)
                 Image(systemName: more).accessibilityHidden(true)
