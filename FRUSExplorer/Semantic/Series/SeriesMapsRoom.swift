@@ -162,6 +162,8 @@ struct SeriesMapsLine: View {
     let systemImage: String
     /// The symbol after them.
     var more = "info.circle"
+    /// The most lines the words take at an ordinary text size, or `nil` for as many as they need.
+    var most: Int?
     /// Shows the rest.
     let open: () -> Void
 
@@ -172,7 +174,7 @@ struct SeriesMapsLine: View {
 
     /// The most lines the words take, or `nil` for as many as they need.
     private var mostLines: Int? {
-        guard textSize.isAccessibilitySize else { return nil }
+        guard textSize.isAccessibilitySize else { return most }
         #if os(iOS)
         return verticalSizeClass == .compact ? 1 : 2
         #else

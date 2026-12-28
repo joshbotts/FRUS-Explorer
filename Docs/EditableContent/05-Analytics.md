@@ -3187,10 +3187,10 @@ Each line joins a document to another that it cites, where the citation is a lin
 
 <!-- END SOURCE: seriesMaps.header.graph.source -->
 
-**The line under a map, where the map has no room for more.** *New with L189 (#2380, your answer 967), on an iPhone and an iPad. Where the header and the controls would leave the map less than a third of the page, the header is one line, and then so is everything under the map: “Whole corpus · Color by Regions”, which a touch opens as a sheet. Its words are the scope's own name, and “Color by” with the choice after it.*
+**The line under a map, where the map has no room for more.** *New with L189 (#2380, your answer 967), on an iPhone and an iPad. Where the header and the controls would leave the map less than a third of the page, the header is one line, and then so is everything under the map: “Whole corpus · Color by Regions”, which a touch opens as a sheet. Its words are the scope's own name, and “Color by” with the choice after it. A volume goes by its short name there, “FRUS, 1961–1963, vol. XI”, as a slice's ends do.*
 
 #### The line under a map: what VoiceOver says a touch does
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.controlsLine | lines: 4832–4833 | key: seriesMaps.controls.hint | shared: iOS -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.controlsLine | lines: 4844–4845 | key: seriesMaps.controls.hint | shared: iOS -->
 
 Opens the scope, the colors, and their key
 
@@ -3705,7 +3705,7 @@ My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 #### The menu beside Administration
 *The owner's name (decision 354). Its lists are titled by the four kinds' names, below.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 4999–4999 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 5011–5011 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
 
 Your Research
 
@@ -4826,7 +4826,7 @@ Reading the documents’ dates…
 #### The button, and the way back
 *`%1$@` is how many of the scope's documents lie together, and `%2$@` how many the scope has: “Zoom In on 204 of 304”. The way back has the words of the Mac's own command, which are this same string.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapZoomButton.body | lines: 5186–5193 | keys: semanticMap.gathering.zoom %@ %@, semanticMap.zoomFit | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapZoomButton.body | lines: 5198–5205 | keys: semanticMap.gathering.zoom %@ %@, semanticMap.zoomFit | shared: iOS+macOS (single edit point) -->
 
 **In:** Zoom In on %1$@ of %2$@
 
@@ -4840,7 +4840,7 @@ Reading the documents’ dates…
 
 #### The button, and the title of the sheet it opens on an iPhone
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.datesButton(showsName:) | lines: 4040–4040 | key: semanticMap.scope.dates | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.datesButton(showsName:) | lines: 4041–4041 | key: semanticMap.scope.dates | shared: iOS+macOS (single edit point) -->
 
 Dates
 
@@ -4848,7 +4848,7 @@ Dates
 
 #### The two days
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.pickers(over:) | lines: 5581–5583 | keys: semanticMap.dates.from, semanticMap.dates.to | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.pickers(over:) | lines: 5596–5598 | keys: semanticMap.dates.from, semanticMap.dates.to | shared: iOS+macOS (single edit point) -->
 
 **The first:** From
 
@@ -4859,13 +4859,13 @@ Dates
 #### Under them, before a choice
 *Two strings, one after the other. After a choice the range's own line, below, takes the first one's place, and the second stays where the line counts documents left out.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5570–5571 | key: semanticMap.dates.rule | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5585–5586 | key: semanticMap.dates.rule | shared: iOS+macOS (single edit point) -->
 
 The three maps will color only the documents dated from the first day to the last. A document dated to a span is colored only when its whole span falls inside those days.
 
 <!-- END SOURCE: semanticMap.dates.rule -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5566–5567 | key: semanticMap.dates.notes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5581–5582 | key: semanticMap.dates.notes | shared: iOS+macOS (single edit point) -->
 
 Most editorial notes carry the dates of their whole volume, so a short range leaves them out.
 
@@ -4873,7 +4873,7 @@ Most editorial notes carry the dates of their whole volume, so a short range lea
 
 #### The way back to the whole series
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.content | lines: 5494–5494 | key: semanticMap.dates.clear | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.content | lines: 5509–5509 | key: semanticMap.dates.clear | shared: iOS+macOS (single edit point) -->
 
 Clear Dates
 
@@ -5412,19 +5412,19 @@ Semantic map: %1$lld regions covering %2$lld documents. %3$lld more sit between 
 
 *The region list’s header, as VoiceOver reads it: this sentence, then how many more documents sit between regions, then what a position means on the map or on a slice. `\(regionCount)` is the region count below (“1 region”, “140 regions”), and the second placeholder the documents those regions cover (“1 document”, “12,067 documents”).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4512–4513 | key: semanticMap.a11y.summary.counts -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4513–4514 | key: semanticMap.a11y.summary.counts -->
 
 Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 <!-- END SOURCE: semanticMap.a11y.summary.counts -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4510–4510 | key: semanticMap.a11y.summary.regions.one -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4511–4511 | key: semanticMap.a11y.summary.regions.one -->
 
 %@ region
 
 <!-- END SOURCE: semanticMap.a11y.summary.regions.one -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4511–4511 | key: semanticMap.a11y.summary.regions.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4512–4512 | key: semanticMap.a11y.summary.regions.many -->
 
 %@ regions
 
@@ -5432,13 +5432,13 @@ Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 #### Not listed: %@ documents that sit between…
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4516–4517 | key: semanticMap.a11y.summary.between.one -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4517–4518 | key: semanticMap.a11y.summary.between.one -->
 
 Not listed: %@ document that sits between regions.
 
 <!-- END SOURCE: semanticMap.a11y.summary.between.one -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4518–4519 | key: semanticMap.a11y.summary.between.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4519–4520 | key: semanticMap.a11y.summary.between.many -->
 
 Not listed: %@ documents that sit between regions.
 
@@ -5450,7 +5450,7 @@ Not listed: %@ documents that sit between regions.
 
 *What VoiceOver says of a slice (row L179). `\(ends.from)` and `\(ends.to)` are the slice’s two volumes, and `\(first)` and `\(last)` the years its dates run from and to. What the strip holds follows it (`semanticMap.plate.slice.strip %@`).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4524–4525 | key: semanticMap.a11y.summary.position.slice.dates -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4525–4526 | key: semanticMap.a11y.summary.position.slice.dates -->
 
 On this slice, left to right is how far each document leans from \(SemanticMapExport.closed(ends.from)) toward \(ends.to). Up and down is each document’s date, from \(first) to \(last), with later dates higher.
 
@@ -5462,7 +5462,7 @@ On this slice, left to right is how far each document leans from \(SemanticMapEx
 
 *Said on a slice in place of the sentence above (#2086). `\(ends.from)` and `\(ends.to)` are the slice’s two volumes, as the caveat under the slice names them. Its first sentence is that caveat’s, after “On this slice,” (`semanticMap.caveat.slice.position.nobits.v2 %@ %@`), and its second the caveat’s last (`semanticMap.caveat.slice.vertical.v2`). Since row L179 only where the app can't read the documents' dates.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4529–4530 | key: semanticMap.a11y.summary.position.slice -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:scale:locale:) | lines: 4530–4531 | key: semanticMap.a11y.summary.position.slice -->
 
 On this slice, left to right is how far each document leans from \(SemanticMapExport.closed(ends.from)) toward \(ends.to). Up and down is the middle year each document’s volume covers, with later years higher, not the document’s own date.
 

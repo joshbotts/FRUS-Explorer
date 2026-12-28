@@ -4027,8 +4027,9 @@ struct SemanticMapSpikeView: View {
         SemanticMapReaderSetsMenu(chosen: scopeRecord) { record, name in
             applyRecord(record, label: name)
         }
-        // Only a menu that is there has a width (`additions`).
-        .onGeometryChange(for: Bool.self) { $0.size.width > 1 } action: { hasReaderSets = $0 }
+        // Only a menu that is there has a width (`additions`). It's never told that there is none, since the page takes the
+        // menu away itself where it folds the controls.
+        .onGeometryChange(for: Bool.self) { $0.size.width > 1 } action: { if $0 { hasReaderSets = true } }
     }
 
     /// *Dates*, beside *Administration* and *Your Research* (row L179, the owner's answer 757): opens the two days the maps
@@ -4820,14 +4821,25 @@ struct SemanticMapSpikeView: View {
         return additions
     }
 
+    /// The scope as the folded line names it: by the chip's own name, but a volume by its short one, "FRUS, 1961–1963, vol. XI",
+    /// as a slice's ends are named. Its title, which the chip has, begins as every volume's does, and is longer than the line.
+    private var foldedScopeName: String {
+        guard let scopeLabel else { return AnalyticsScopeBar.wholeLabel(.series) }
+        guard let volumeID = scopeVolumeIds?.first, scopeVolumeIds?.count == 1,
+              appState.manifestStore.entry(forVolumeId: volumeID)?.displayTitle == scopeLabel else { return scopeLabel }
+        return volumeName(volumeID)
+    }
+
     /// The controls folded: a line that says what the maps cover and what colors them, and opens the rest.
     private var controlsLine: some View {
-        let scope = scopeLabel ?? AnalyticsScopeBar.wholeLabel(.series)
+        let scope = foldedScopeName
         let colors = String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName
-        // On two lines the words break after the scope, and not inside "Color by Regions", as they did on an iPhone SE.
+        // On two lines the words break after the scope, and not inside "Color by Regions", as they did on an iPhone SE. A name
+        // too long for the two, such as a saved search's, is cut in the middle, so that the colors are still named.
         return SeriesMapsLine(words: scope + " · " + colors.replacingOccurrences(of: " ", with: "\u{A0}"),
-                              systemImage: "slider.horizontal.3", more: "chevron.up") { showsControls = true }
+                              systemImage: "slider.horizontal.3", more: "chevron.up", most: 2) { showsControls = true }
             .font(.caption)
+            .truncationMode(.middle)
             .accessibilityLabel(scope + ", " + colors)
             .accessibilityHint(String(localized: "seriesMaps.controls.hint",
                                       defaultValue: "Opens the scope, the colors, and their key"))
@@ -5193,6 +5205,9 @@ struct SemanticMapZoomButton: View {
                 }
             }
             .font(.caption)
+            // One line over the map at any text size.
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
             .buttonStyle(.bordered)
             .controlSize(.small)
             .background(.regularMaterial, in: Capsule())
