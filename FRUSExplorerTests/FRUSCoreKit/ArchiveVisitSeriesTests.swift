@@ -18,9 +18,6 @@ import Testing
 // package's FRUSCoreKitTests, where whatever needs the app sits inside `#if !SWIFT_PACKAGE`.
 #if SWIFT_PACKAGE
 @testable import FRUSCoreKit
-#if canImport(SourceNoteKit)
-@testable import SourceNoteKit
-#endif
 #else
 @testable import FRUSExplorer
 #endif

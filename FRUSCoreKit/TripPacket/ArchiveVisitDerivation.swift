@@ -644,9 +644,11 @@ public enum ArchiveVisitTargetKeys {
         return box(ofKey: key) != nil || entry(ofKey: key) == nil
     }
 
-    /// The targets that hold the documents which had the stored key `key` before row L182, or none for a key no document had.
+    /// The targets that hold the documents which had the stored key `key` before row L182, or none for a key no document had. It
+    /// answers for the keys whose targets the row changed, and for no other: a National Archives key, the Central Intelligence
+    /// Agency's, or an agency's files' name.
     static func holders(ofKey key: String, in textKeys: [String: Set<String>]) -> Set<String> {
-        key.hasPrefix("coll|") ? textKeys[key] ?? [] : []
+        isEntryKey(key) || key.hasPrefix(filesPrefix) ? textKeys[key] ?? [] : []
     }
 
     /// Whether `note` names `box` itself: "After box 101" doesn't name box 10.
