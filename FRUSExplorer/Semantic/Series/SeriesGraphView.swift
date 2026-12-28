@@ -653,9 +653,15 @@ enum SeriesGraphLabels {
     ///   - textSize: The text size it is drawn at.
     /// - Returns: The size, in points.
     static func nameSize(_ name: String, at textSize: DynamicTypeSize) -> CGSize {
-        let size = Self.textSize(name, weight: .medium, at: textSize)
-        return CGSize(width: size.width + widthSlack, height: size.height)
+        if let known = nameSizes[textSize]?[name] { return known }
+        let line = Self.textSize(name, weight: .medium, at: textSize)
+        let size = CGSize(width: line.width + widthSlack, height: line.height)
+        nameSizes[textSize, default: [:]][name] = size
+        return size
     }
+
+    /// The names measured so far, by text size. *Meaning*'s map asks for up to 172 regions' at each step of a pan.
+    private static var nameSizes: [DynamicTypeSize: [String: CGSize]] = [:]
 
     /// A line's size in the caption font the labels and the key draw in, at a text size, or at the reader's when `nil`. A
     /// Mac's text has one size.
