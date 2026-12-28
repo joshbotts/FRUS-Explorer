@@ -1105,7 +1105,8 @@ struct SeriesMapsHeaderTests {
 @MainActor
 struct SeriesMapsRoomTests {
 
-    /// A page as it was measured. Each list is in the order of the maps' menu: *Meaning*, *Timeline* and *Cross-References*.
+    /// A page as it was measured. Each list is in the order of the maps' menu: *Meaning*, *Timeline* and *Cross-References*; or
+    /// it has the one map that was measured with a scope chosen.
     struct Page: CustomTestStringConvertible, Sendable {
         /// The device, and how it is held or how wide its window is.
         let device: String
@@ -1211,6 +1212,21 @@ struct SeriesMapsRoomTests {
         Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .accessibility5, line: 51,
              introductions: [554, 214, 274], folded: [67, 79, 79],
              under: [444, 540, 492], underLine: 67),
+        Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .large, line: 16,
+             introductions: [227], folded: [nil],
+             under: [279], underLine: nil, isScoped: true),
+        Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .large, line: 16,
+             introductions: [111], folded: [nil],
+             under: [318], underLine: nil, isScoped: true),
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .large, line: 16,
+             introductions: [227], folded: [30],
+             under: [293], underLine: nil, isScoped: true),
+        Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .large, line: 16,
+             introductions: [111], folded: [nil],
+             under: [217], underLine: nil, isScoped: true),
+        Page(device: "iPad Pro 13-inch, whole", onPhone: false, size: CGSize(width: 1376, height: 921), text: .large, line: 16,
+             introductions: [70], folded: [nil],
+             under: [217], underLine: nil, isScoped: true),
     ]
 
     /// Whether the rule folds what stands under the maps on a page, and which introductions it folds.
@@ -1224,7 +1240,7 @@ struct SeriesMapsRoomTests {
     @Test("Each map keeps a third of its page, and its introduction gives way before what stands under it", arguments: pages)
     func eachMapKeepsAThird(_ page: Page) {
         let folds = rule(on: page)
-        for map in 0..<3 {
+        for map in page.introductions.indices {
             #expect(folds.introductions[map] || !folds.controls, "Map \(map)'s introduction is whole, over controls of one line.")
             let over = folds.introductions[map]
                 ? page.folded[map] ?? SeriesMapsRoom.introductionLine(line: page.line) : page.introductions[map]
@@ -1239,7 +1255,7 @@ struct SeriesMapsRoomTests {
     @Test("The controls stay whole wherever the maps have room beside them", arguments: pages)
     func theControlsStayWhereThereIsRoom(_ page: Page) {
         guard rule(on: page).controls else { return }
-        let least = (0..<3).map { map in
+        let least = page.introductions.indices.map { map in
             let over = page.folded[map] ?? SeriesMapsRoom.introductionLine(line: page.line)
             return (page.size.height - over - page.under[map]) / page.size.height
         }.min() ?? 0
