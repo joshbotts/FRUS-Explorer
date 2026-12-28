@@ -213,9 +213,16 @@ enum UITestScopeSeeder {
 /// L47 it also writes one saved template, ``savedTemplateName``, whose seven no other template has, for
 /// `CollectionTemplateActionNamesTests`, which reads a saved card's actions.
 ///
+/// ## The highlights collection
+/// With the value ``highlightsValue`` the seed also writes ``highlightsCollectionName`` (L192): six documents of Kennedy's and
+/// Khrushchev's exchanges, eight highlights in them in three colors, and one of those in the collection already, for
+/// `CollectionHighlightChoiceTests` and `CollectionRowMenuTouchTests`. The passages are the volumes' own words. On a
+/// simulator that has the two volumes indexed, their documents go by their headings, and otherwise by their ids.
+///
 /// ## Contract — the other seeders' own
-/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue`` or ``coverageValue``. Runs at the top
-/// of the boot path, beside ``UITestScopeSeeder``, for the reason given at that call site.
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue``, ``coverageValue`` or
+/// ``highlightsValue``. Runs at the top of the boot path, beside ``UITestScopeSeeder``, for the reason given at that call
+/// site.
 ///
 /// Version history:
 ///   1.0 — #1457: initial implementation
@@ -225,6 +232,7 @@ enum UITestScopeSeeder {
 ///   1.4 — L83: the export collection's author line, when a test names one (``authorLineEnvironmentKey``)
 ///   1.5 — L174: the export collection's summary prompt is a record in the store, as an export that writes a summary needs,
 ///          unless a test asks for one that's gone (``missingPromptEnvironmentKey``)
+///   1.6 — L192: ``highlightsValue`` and the highlights collection
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -262,11 +270,17 @@ enum UITestProjectSeeder {
     /// The saved template the coverage value also writes (L47).
     static let savedTemplateName = "UI Test Template"
 
+    /// The value that also asks for the highlights collection (L192).
+    static let highlightsValue = "highlights"
+
+    /// The highlights collection's name.
+    static let highlightsCollectionName = "UI Test Highlights Collection"
+
     /// Seeds the project and the collection if requested, once per store, and the export collection when asked.
     @MainActor
     static func seedIfRequested(context: ModelContext) {
         let value = ProcessInfo.processInfo.environment[environmentKey]
-        guard value == "1" || value == exportValue || value == coverageValue,
+        guard value == "1" || value == exportValue || value == coverageValue || value == highlightsValue,
               let projectId = UUID(uuidString: projectIdString) else { return }
         let existing = (try? context.fetchCount(FetchDescriptor<Project>(
             predicate: #Predicate { $0.id == projectId }))) ?? 0
@@ -282,10 +296,43 @@ enum UITestProjectSeeder {
         context.insert(entry)
         if value == exportValue { seedExportCollection(context: context) }
         if value == coverageValue { seedCoverageCollection(context: context) }
+        if value == highlightsValue { seedHighlightsCollection(context: context) }
         try? context.save()
         print("[UITestProjectSeeder] Seeded project \(projectIdString) and one unattached collection"
               + (value == exportValue ? ", and \"\(exportCollectionName)\"" : "")
-              + (value == coverageValue ? ", and \"\(coverageCollectionName)\"" : ""))
+              + (value == coverageValue ? ", and \"\(coverageCollectionName)\"" : "")
+              + (value == highlightsValue ? ", and \"\(highlightsCollectionName)\"" : ""))
+    }
+
+    /// Writes the highlights collection (the type's doc says what it holds and why).
+    @MainActor
+    private static func seedHighlightsCollection(context: ModelContext) {
+        let collection = Collection(name: highlightsCollectionName)
+        context.insert(collection)
+        let passages: [(volumeId: String, documentId: String, color: HighlightColor, text: String)] = [
+            ("frus1961-63v05", "d83", .yellow, "The term “miscalculation” should be stored away, particularly since its use by the West does not affect the USSR at all."),
+            ("frus1961-63v05", "d87", .blue, "We are in Berlin not by agreement of East Germans but by contractual rights."),
+            ("frus1961-63v06", "d22", .yellow, "I like very much your analogy of Noah’s Ark, with both the “clean” and the “unclean” determined that it stay afloat."),
+            ("frus1961-63v06", "d65", .yellow, "we and you ought not now to pull on the ends of the rope in which you have tied the knot of war, because the more the two of us pull, the tighter that knot will be tied."),
+            ("frus1961-63v06", "d67", .green, "You would agree to remove these weapons systems from Cuba under appropriate United Nations observation and supervision"),
+            ("frus1961-63v06", "d67", .green, "to give assurances against an invasion of Cuba"),
+            ("frus1961-63v06", "d69", .blue, "I think that you and I, with our heavy responsibilities for the maintenance of peace, were aware that developments were approaching a point where events could have become unmanageable."),
+            ("frus1961-63v06", "d69", .yellow, "So I welcome this message and consider it an important contribution to peace."),
+        ]
+        var documents: [(documentId: String, volumeId: String)] = []
+        var held: [CollectionExcerptCapture] = []
+        for (place, passage) in passages.enumerated() {
+            if documents.last?.documentId != passage.documentId { documents.append((passage.documentId, passage.volumeId)) }
+            let highlight = DocumentHighlight(
+                volumeId: passage.volumeId, documentId: passage.documentId, startOffset: place * 1_000,
+                endOffset: place * 1_000 + passage.text.utf16.count, colorTag: passage.color.rawValue,
+                selectedText: passage.text, renderingVersion: "uitest")
+            context.insert(highlight)
+            if passage.documentId == "d22", let capture = CollectionExcerpts.capture(from: highlight) { held.append(capture) }
+        }
+        var outline: [CollectionEntry] = []
+        CollectionDocumentDiscovery.appendEntries(documents, collection: collection, sortedEntries: &outline, modelContext: context)
+        CollectionExcerpts.append(held, to: collection, sortedEntries: &outline, modelContext: context)
     }
 
     /// Writes the coverage collection (the type's doc says what it holds and why).

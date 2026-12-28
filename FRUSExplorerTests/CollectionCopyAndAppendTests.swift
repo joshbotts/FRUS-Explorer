@@ -523,6 +523,172 @@ struct CollectionAppendBeforeBackMatterTests {
     }
 }
 
+// MARK: - CollectionPassageListTests (L192)
+
+/// What *Add Highlighted Passages…* offers, and what *Choose All* and each color choose of it (`CollectionPassageList`; the
+/// owner's answers 771 and 962). `CollectionHighlightChoiceTests` taps the sheet itself.
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+@Suite("Add Highlighted Passages: what each color and Choose All choose, and what's in the collection already (answer 962)")
+@MainActor
+struct CollectionPassageListTests {
+
+    /// Three of the reader's colors, and one more. They're the kit's first, in its own order, so that no test names one.
+    private static let (a, b, c, d) = (HighlightColor.allCases[0], HighlightColor.allCases[1], HighlightColor.allCases[2],
+                                       HighlightColor.allCases[3])
+
+    /// A highlight's words, as they'd go in.
+    private static func capture(_ text: String, in documentId: String = "d1", at start: Int? = 0, version: String? = "one",
+                                color: HighlightColor? = a) -> CollectionExcerptCapture {
+        CollectionExcerptCapture(text: text, volumeId: "frus1961-63v06", documentId: documentId, start: start,
+                                 end: start.map { $0 + text.utf16.count }, renderingVersion: version, colorTag: color?.rawValue)
+    }
+
+    /// A list of one passage for each of `passages`: its color, and whether the collection has it.
+    private static func list(_ passages: [(HighlightColor?, isInCollection: Bool)]) -> CollectionPassageList {
+        CollectionPassageList(passages: passages.enumerated().map { place, passage in
+            CollectionPassage(id: UUID(), capture: capture("Passage \(place)", color: passage.0), documentLabel: "d1",
+                              isInCollection: passage.isInCollection)
+        })
+    }
+
+    @Test("Each color chooses its own passages and Choose All every one, but none that the collection has")
+    func whatIsChosen() throws {
+        let list = Self.list([(Self.a, false), (Self.c, false), (Self.a, true), (Self.a, false), (Self.b, false), (Self.d, true)])
+        let ids = list.passages.map(\.id)
+        // The last has nothing to choose, so it isn't offered. The others stand in the order of the reader's own buttons.
+        #expect(list.colors.map(\.color) == [Self.a, Self.b, Self.c])
+        #expect(list.colors.map(\.takes) == [[ids[0], ids[3]], [ids[4]], [ids[1]]])
+        #expect(list.takenByAll == [ids[0], ids[1], ids[3], ids[4]])
+        #expect(list.offersChoices)
+
+        let first = list.colors[0]
+        var chosen = first.turned(true, in: [ids[1]])
+        #expect(chosen == [ids[0], ids[1], ids[3]], "a color let go of what was chosen in another")
+        #expect(first.hasAll(of: chosen) && first.hasSome(of: chosen))
+        #expect(first.turned(true, in: chosen) == chosen, "turned on twice, a color chooses something else")
+        chosen = first.turned(false, in: chosen)
+        #expect(chosen == [ids[1]])
+        #expect(!first.hasAll(of: chosen) && !first.hasSome(of: chosen))
+    }
+
+    @Test("Every color that the reader can highlight in is offered, in its own order, with its own name")
+    func everyColorIsOffered() {
+        let list = Self.list(HighlightColor.allCases.reversed().map { ($0, false) })
+        #expect(list.colors.map(\.color) == HighlightColor.allCases)
+        #expect(list.colors.allSatisfy { $0.takes.count == 1 })
+        for color in HighlightColor.allCases {
+            #expect(CollectionPassageCopy.color(color, 1) == "\(color.displayName), 1 passage")
+            #expect(CollectionPassageCopy.color(color, 6) == "\(color.displayName), 6 passages")
+        }
+    }
+
+    /// The reader can choose one themselves that the collection has. The color's mark says that some of it is chosen, and
+    /// turning the color off lets go of that one too.
+    @Test("A color lets go of a passage that the reader chose themselves")
+    func oneChosenByHand() {
+        let list = Self.list([(Self.a, false), (Self.a, true), (Self.c, false)])
+        let ids = list.passages.map(\.id), first = list.colors[0]
+        #expect(first.hasSome(of: [ids[1]]) && !first.hasAll(of: [ids[1]]))
+        let on = first.turned(true, in: [ids[1]])
+        #expect(on == [ids[0], ids[1]])
+        #expect(first.turned(false, in: on).isEmpty)
+    }
+
+    @Test("Where one color would choose everything, only Choose All is offered, and nothing is where one passage is left")
+    func whatIsOffered() {
+        let one = Self.list([(Self.b, false), (Self.b, false), (Self.c, true)])
+        #expect(one.colors.isEmpty && one.offersChoices)
+        // A color of a later version has no name here. Choose All takes its passages, so the one color isn't everything.
+        let unknown = Self.list([(Self.b, false), (nil, false)])
+        #expect(unknown.colors.map(\.color) == [Self.b] && unknown.takenByAll.count == 2)
+        #expect(!Self.list([(Self.b, false), (Self.b, true)]).offersChoices)
+        #expect(!Self.list([(Self.b, true), (Self.c, true)]).offersChoices && !Self.list([]).offersChoices)
+    }
+
+    @Test("What goes in keeps the list's order, and leaves out a highlight deleted since it was chosen")
+    func whatGoesIn() {
+        let list = Self.list([(Self.a, false), (Self.c, false), (Self.b, false)])
+        let ids = list.passages.map(\.id)
+        #expect(list.chosen([ids[2], UUID(), ids[0]]).map(\.id) == [ids[0], ids[2]])
+    }
+
+    /// Two passages are one when their words and their document are. Words that a document has twice are told apart by their
+    /// place, where both were taken from the same text of it.
+    @Test("A passage is in the collection when its words, its document and its place are")
+    func whatIsTheSamePassage() {
+        let words = Self.capture("The term “miscalculation” should be stored away", at: 40)
+        #expect(words.isSamePassage(as: words))
+        #expect(words.isSamePassage(as: Self.capture(words.text, at: 40, color: Self.d)), "another color made it another passage")
+        #expect(!words.isSamePassage(as: Self.capture(words.text, at: 900)), "the same words further on are the same passage")
+        #expect(words.isSamePassage(as: Self.capture(words.text, at: 52, version: "two")), "a corrected document's places were compared")
+        #expect(words.isSamePassage(as: Self.capture(words.text, at: nil, version: nil, color: nil)))
+        #expect(!words.isSamePassage(as: Self.capture(words.text, in: "d2", at: 40)))
+        #expect(!words.isSamePassage(as: Self.capture("The term", at: 40)))
+    }
+
+    /// Every highlight in the store is read, and the collection's own are listed.
+    @Test("The list holds the highlights in the collection's documents, in the collection's order, and marks those it has")
+    func theListForACollection() throws {
+        let container = try ModelContainer.makeTestContainer(), context = container.mainContext
+        let collection = Collection(name: "Berlin")
+        context.insert(collection)
+        let highlights = [("d2", "In Vienna", Self.a), ("d1", "We are in Berlin", Self.c), ("d9", "Elsewhere", Self.d),
+                          ("d2", "", Self.b), ("d1", "Noah’s Ark", Self.a)].enumerated().map { place, item in
+            DocumentHighlight(volumeId: "frus1961-63v06", documentId: item.0, startOffset: place * 100, endOffset: place * 100 + 9,
+                              colorTag: item.2.rawValue, selectedText: item.1, renderingVersion: "one")
+        }
+        for highlight in highlights { context.insert(highlight) }
+        var outline: [CollectionEntry] = []
+        CollectionDocumentDiscovery.appendEntries([(documentId: "d2", volumeId: "frus1961-63v06"), (documentId: "d1", volumeId: "frus1961-63v06")],
+                                                  collection: collection, sortedEntries: &outline, modelContext: context)
+        let ark = try #require(CollectionExcerpts.capture(from: highlights[4]))
+        CollectionExcerpts.append([ark], to: collection, sortedEntries: &outline, modelContext: context)
+        #expect(CollectionExcerpts.captures(in: outline) == [ark], "the collection's own passages are read otherwise than they went in")
+
+        let list = CollectionPassageList(
+            highlights: highlights, documentKeys: ["frus1961-63v06/d2", "frus1961-63v06/d1"],
+            documentLabels: ["frus1961-63v06/d2": "83. Memorandum of Conversation"], held: CollectionExcerpts.captures(in: outline))
+        #expect(list.passages.map(\.capture.text) == ["In Vienna", "We are in Berlin", "Noah’s Ark"])
+        #expect(list.passages.map(\.documentLabel) == ["83. Memorandum of Conversation", "d1", "d1"])
+        #expect(list.passages.map(\.isInCollection) == [false, false, true])
+        #expect(list.passages.map(\.id) == [highlights[0].id, highlights[1].id, highlights[4].id])
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("The counts are said as the app says a count")
+    func theWords() {
+        #expect(CollectionPassageCopy.insert(0) == "Insert Excerpts")
+        #expect(CollectionPassageCopy.insert(1) == "Insert 1 Excerpt")
+        #expect(CollectionPassageCopy.insert(1_204) == "Insert \(1_204.formatted()) Excerpts")
+        #expect(CollectionPassageCopy.chosen(0) == "No passages chosen")
+        #expect(CollectionPassageCopy.chosen(1) == "1 passage chosen")
+        #expect(CollectionPassageCopy.chosen(1_204) == "\(1_204.formatted()) passages chosen")
+    }
+
+    /// The sheet reads the reader's highlights once, and again when one changes: a tick draws it, and read them all again
+    /// before L192. Both editors tell it what the collection has.
+    @Test("The sheet keeps its list from one tick to the next, and both editors say what the collection has")
+    func theSheetKeepsItsList() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ file: String) throws -> String {
+            try String(contentsOf: root.appending(path: "FRUSExplorer/Collections/\(file)"), encoding: .utf8)
+        }
+        let sheet = try source("CollectionExcerpts.swift")
+        let made = sheet.ranges(of: "CollectionPassageList(highlights:")
+        let kept = try #require(sheet.range(of: "let list = keptList.value("), "the sheet doesn't keep its list")
+        #expect(made.count == 1 && made[0].lowerBound > kept.upperBound, "the sheet makes its list \(made.count) times")
+        #expect(sheet[kept.upperBound..<made[0].lowerBound].count < 220, "the sheet's list is made outside what keeps it")
+        for (editor, sheets) in [("CollectionEditorView.swift", 2), ("MacCollectionManagerView.swift", 1)] {
+            let code = try source(editor)
+            #expect(code.ranges(of: "CollectionAddHighlightsSheet(\n").count == sheets)
+            #expect(code.ranges(of: "held: CollectionExcerpts.captures(in: sortedEntries)\n").count == sheets,
+                    "\(editor) doesn't say what the collection has")
+        }
+    }
+}
+
 // MARK: - CollectionFactsCopyTests (L43)
 
 /// What a copy of a collection carries of L43's facts, and the walk over the schema that holds every stored property

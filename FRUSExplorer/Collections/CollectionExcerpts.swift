@@ -559,10 +559,12 @@ struct CollectionAddHighlightsSheet: View {
 
             if list.offersChoices {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    FlowLayout(spacing: 16) {
+                    // Where they don't all fit beside the button, the rest go on another line. They have the whole of what the
+                    // button leaves: a spacer between the two would take half of it.
+                    BreadcrumbFlowLayout(horizontalSpacing: 16, verticalSpacing: 6) {
                         ForEach(list.colors) { colorToggle($0, in: list) }
                     }
-                    Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     chooseAllButton(list)
                 }
                 .padding(.horizontal, 20)

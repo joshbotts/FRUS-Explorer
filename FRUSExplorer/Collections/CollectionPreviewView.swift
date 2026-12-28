@@ -1330,6 +1330,7 @@ enum CollectionPreviewRefresh {
     /// The entries' part of the fingerprint: every stored property of each but those ``entryPropertiesNotDrawn`` names, in
     /// the outline's order.
     static func entriesFingerprint(_ entries: [CollectionEntry]) -> Int {
+        CollectionEntryOrdering.countWalk(of: entries.count)
         var hasher = Hasher()
         for entry in entries {
             hasher.combine(entry.id)

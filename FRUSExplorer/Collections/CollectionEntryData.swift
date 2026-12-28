@@ -8,6 +8,7 @@
 
 import Foundation
 import Observation
+import os
 import SwiftData
 
 // MARK: - CollectionDateSortScope
@@ -423,6 +424,19 @@ enum CollectionEntryData {
 ///   1.4 — L192 (#2409): a sort reads each entry's position once (`inOrder(_:listed:)`, `inPositionOrder()`)
 enum CollectionEntryOrdering {
 
+    #if DEBUG
+    /// How many times a collection's entries have been read one by one, to put them in order or to know what a page draws of
+    /// them, by how many entries there were. `TypingInALongCollectionTests` reads it (L192); nothing in the app does.
+    static let walks = OSAllocatedUnfairLock(initialState: [Int: Int]())
+    #endif
+
+    /// Counts one reading of `count` entries, in a debug build.
+    static func countWalk(of count: Int) {
+        #if DEBUG
+        walks.withLock { $0[count, default: 0] += 1 }
+        #endif
+    }
+
     /// The entries `collection` holds that its context has not deleted, in no particular order. An entry deleted from
     /// the context is still listed by `documentEntries` straight after the delete (measured for #1359) — until the
     /// context processes the deletion, which a save does, and which hosting an editor did with nothing saved (#1416
@@ -497,7 +511,8 @@ enum CollectionEntryOrdering {
     /// took 8.5 ms each time an editor drew.
     private static func inOrder(_ entries: [CollectionEntry],
                                 listed: (CollectionEntry) -> Int?) -> [CollectionEntry] {
-        entries.map { (entry: $0, position: $0.sortOrder, place: listed($0), id: $0.id) }
+        countWalk(of: entries.count)
+        return entries.map { (entry: $0, position: $0.sortOrder, place: listed($0), id: $0.id) }
             .sorted { a, b in
                 if a.position != b.position { return a.position < b.position }
                 switch (a.place, b.place) {
@@ -610,7 +625,9 @@ extension Sequence where Element == CollectionEntry {
     /// Each position is read once, before the sort (L192), for the reason ``CollectionEntryOrdering`` gives: `sorted` with
     /// a comparison that reads `sortOrder` costs twenty times as much in a collection of 307 entries.
     func inPositionOrder() -> [CollectionEntry] {
-        map { (entry: $0, position: $0.sortOrder) }.sorted { $0.position < $1.position }.map(\.entry)
+        let read = map { (entry: $0, position: $0.sortOrder) }
+        CollectionEntryOrdering.countWalk(of: read.count)
+        return read.sorted { $0.position < $1.position }.map(\.entry)
     }
 }
 
