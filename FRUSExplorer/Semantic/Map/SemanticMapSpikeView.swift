@@ -2157,7 +2157,8 @@ struct SemanticMapSpikeView: View {
             topic: parts?.topic ?? "", tag: parts?.tag ?? key.volumeID,
             headline: SeriesMapsExport.documentName(volumeTitle: title,
                                                     volumeID: key.volumeID, documentID: key.documentID),
-            isOnDevice: isReadable(key.volumeID))
+            isOnDevice: isReadable(key.volumeID),
+            known: SeriesDocumentNames.name(volumeID: key.volumeID, documentID: key.documentID))
     }
 
     /// Opens a series card's document where this window's own card opens one: routed on the Mac, and

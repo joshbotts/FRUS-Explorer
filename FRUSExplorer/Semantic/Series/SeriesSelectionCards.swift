@@ -39,6 +39,8 @@ struct SeriesCardActions {
 ///   1.1 — 2026-12-03 (row L93): a list names it by its volume's topic, uncut, and tag apart, so a row cuts the topic
 ///          once and keeps the tag (the sitting's A3); the reader opens it under its heading (`SeriesMapsReaderEntry`,
 ///          D1), and only the cross-reference graph takes the card's entry (``graphEntry``)
+///   1.2 — 2026-12-28 (row L189, the owner's answer 760): the name historians use, which the graph's card gives with the
+///          volume (``known``)
 struct SeriesCardDocument: Identifiable, Equatable {
     /// The document's row in the series maps.
     let row: Int
@@ -55,6 +57,9 @@ struct SeriesCardDocument: Identifiable, Equatable {
     let headline: String
     /// Whether its volume is on this device, so the reader opens it.
     let isOnDevice: Bool
+    /// The name historians use for it (`SeriesDocumentNames`), or `nil` for one that has none. The graph's card gives it with
+    /// the volume; the timeline's, as the map's own card, names every document by its volume.
+    var known: SeriesDocumentName? = nil
 
     /// The row.
     var id: Int { row }
@@ -231,6 +236,8 @@ struct SeriesDayCard: View {
 ///   1.2 — 2026-12-04 (row L100): at a compact width its lists are as tall as their rows, up to about four
 ///          (``SeriesCardListHeight``)
 ///   1.3 — 2026-12-06 (row L120): its lists are laid out whole, so on the Mac a scroll to their end lands there
+///   1.4 — 2026-12-28 (row L189, the owner's answer 760): a document by the name historians use, over its volume's title, and
+///          in the lists before its volume's tag
 struct SeriesDocumentCard: View {
 
     /// The views' model, which holds the selected document.
@@ -250,7 +257,7 @@ struct SeriesDocumentCard: View {
         if let row = model.selectedGraphRow, let document = actions.document(row), let hop = model.firstHop {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: document.headline)
+                    Text(verbatim: document.known?.title ?? document.headline)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(2)
                     Spacer(minLength: 12)
@@ -259,6 +266,12 @@ struct SeriesDocumentCard: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "semanticMap.selection.dismiss", defaultValue: "Dismiss"))
+                }
+                if document.known != nil {
+                    Text(verbatim: document.headline)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
                 Text(verbatim: "\(document.volumeID) · \(document.documentID)")
                     .font(.caption2)
@@ -331,13 +344,27 @@ struct SeriesDocumentCard: View {
                             .fill(neighbour.kind == .footnote ? SeriesGraphKey.footnoteColour : SeriesGraphKey.textColour)
                             .frame(width: 10, height: 2)
                             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                        SeriesDocumentNameLine(topic: document.topic, tail: document.labelTail)
+                        SeriesDocumentNameLine(onTheGraph: document)
                             .font(.caption)
                     }
                 }
                 .buttonStyle(.plain)
                 .accessibilityValue(neighbour.kind == .footnote ? SeriesGraphKey.footnoteText : SeriesGraphKey.textText)
             }
+        }
+    }
+}
+
+extension SeriesDocumentNameLine {
+
+    /// A document in the graph's card's lists: by the name historians use and its year where it has one, and otherwise by its
+    /// volume's topic; then its volume's tag and its id, which are never cut.
+    /// - Parameter document: The document.
+    init(onTheGraph document: SeriesCardDocument) {
+        if let known = document.known {
+            self.init(topic: known.name, tail: String(known.year) + " · " + document.labelTail, separator: ", ")
+        } else {
+            self.init(topic: document.topic, tail: document.labelTail)
         }
     }
 }
