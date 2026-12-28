@@ -4796,7 +4796,7 @@ struct SemanticMapSpikeView: View {
             controls(inSheet: true)
             if showsSeriesGraph { SeriesGraphKey(isOnGround: false) }
             if let shownLine {
-                Text(verbatim: shownLine).font(.callout).foregroundStyle(.secondary)
+                Text(verbatim: shownLine).font(.caption).foregroundStyle(.secondary)
             }
         }
         .presentationDetents([.medium, .large])
