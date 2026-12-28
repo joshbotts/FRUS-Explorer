@@ -1082,19 +1082,6 @@ final class SemanticMapModel {
     /// The normalised y of the strip below a slice's axis: below every dated year, with a visible gap.
     nonisolated static var sliceGutterY: Float { SemanticMapSlice.gutterY }
 
-    /// Where a dated year lands on the slice's normalised vertical axis.
-    ///
-    /// The kit's (`SemanticMapSlice.y(forYear:scale:)`): one function shared by the tick overlay and
-    /// the tests, and the arithmetic the layout places each row by, so the ticks cannot drift from
-    /// the points they label.
-    /// - Parameters:
-    ///   - year: The coverage-midpoint year.
-    ///   - scale: The slice's recorded scale.
-    /// - Returns: Normalised y in the dated band [-0.82, 1].
-    nonisolated static func sliceY(forYear year: Int, scale: SliceScale) -> Float {
-        SemanticMapSlice.y(forYear: year, scale: scale)
-    }
-
     /// Reads the artifact's own placements into renderer points.
     /// - Parameter map: The mapped placements.
     /// - Returns: One point per document, in row order.
@@ -2705,10 +2692,10 @@ struct SemanticMapSpikeView: View {
     /// The slice's scale: year ticks, pole names at the plane's edges, and the strip below the axis.
     ///
     /// **This is what turns the slice from an unlabelled chart into a labelled one** (X-5/MR-13).
-    /// Everything here projects through the same camera as the points and reads
-    /// `SemanticMapModel.sliceY(forYear:scale:)` — the kit's `SemanticMapSlice.y(forYear:scale:)`, the
-    /// arithmetic the layout placed each row by — so a tick
-    /// sits exactly on the row of documents from that year, at every zoom.
+    /// Everything here projects through the same camera as the points, and the years
+    /// (`SemanticMapSliceYears`) stand by the kit's `SemanticMapSlice.y(forYear:scale:)`, the arithmetic
+    /// the layout placed each row by, so a tick sits exactly on the row of documents from that year, at
+    /// every zoom.
     @ViewBuilder
     private var sliceScaleOverlay: some View {
         if let slice = model.slice, let scale = model.sliceScale {
@@ -2769,14 +2756,6 @@ struct SemanticMapSpikeView: View {
 
     /// How far the axis card can reach from the map's near edge: its widest, and the space before it (`sliceCard`).
     private static let axisCardReach: CGFloat = 340 + 12
-
-    /// The tick years for a slice's scale: the kit's (`SemanticMapSlice.tickYears(for:)`), at most
-    /// five round years spanning the observed range, and none when no volume is dated.
-    /// - Parameter scale: The slice's recorded scale.
-    /// - Returns: Rounded tick years within the dated range, ascending, or none.
-    nonisolated static func tickYears(for scale: SemanticMapModel.SliceScale) -> [Int] {
-        SemanticMapSlice.tickYears(for: scale)
-    }
 
     @ViewBuilder
     private var labelOverlay: some View {
