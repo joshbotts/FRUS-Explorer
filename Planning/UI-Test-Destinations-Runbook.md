@@ -1817,6 +1817,25 @@ draws the first. **With the mend,** both passed on an iPhone 17 under 27.0 and 2
 60 points on an iPhone and 54 on the iPad, where *Not chosen* takes 42 and 38. The Mac draws the paper's menu too and no
 test opens it there: `MenuSecondLineAuditTests` (unit) holds its form, and the row read it in the check copy.
 
+**`CollectionRowMenuTouchTests` (L192, #2398, in `CollectionEditorTitleTests.swift`) runs on an iPhone.** It opens the
+collection of highlights that `UITestProjectSeeder` writes (`FRUS_UI_TEST_SEED_PROJECT=highlights`), and taps six points
+of the *Sort by Date* row, under *Actions* at the foot of the outline: its words, beside them, the row's end, and close to
+its left, top and bottom edges. Each has to open the menu, whose second choice is looked for, and a tap on the bar closes
+it. The points are taken from the row's cell and not from the menu's own frame, since the margins that the list keeps
+round a row are outside it. **An iPad in Full Screen Apps has *Sort* in its bar and no such row,** so the test skips
+there. **On the code before L192** a `Menu` in a row answered on its icon and its words alone, and the test fails at its
+second point.
+
+**`CollectionHighlightChoiceTests` (L192, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad.** It opens
+*Add Highlighted Passages…* over the same collection: six documents, and eight passages of the volumes' own words, three
+yellow, two green and two blue that the collection lacks, and one yellow that it has. It taps each row near its right
+end, since the whole row answers. A color chooses its passages, and says so as a switch does; with one of them let go by
+hand it says something else than on or off, and a tap on it chooses them all again. *Choose All* takes seven, and *Choose
+None* lets them go. The passage that the collection has says *In collection*, is left out by both, and goes in where it's
+tapped. After **Insert**, green has nothing left to choose and isn't offered. Every step is read from the button's own
+words. It needs no volume and no index: without them a passage's document goes by its id. **On the code before L192** the
+sheet has no color, so the test fails at its first assertion.
+
 **`CollectionListRowActionsTests` (L35, #2006, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad under
 iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTests`' cases (its entry above): under
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
@@ -1847,6 +1866,8 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/CollectionListExportTests \
   -only-testing FRUSExplorerUITests/CollectionExportSheetFitTests \
   -only-testing FRUSExplorerUITests/CollectionExportMenuTests \
+  -only-testing FRUSExplorerUITests/CollectionRowMenuTouchTests \
+  -only-testing FRUSExplorerUITests/CollectionHighlightChoiceTests \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
 
 xcodebuild test \
