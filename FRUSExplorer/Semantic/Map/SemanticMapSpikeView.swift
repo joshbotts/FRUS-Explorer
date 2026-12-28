@@ -1767,18 +1767,13 @@ struct SemanticMapSpikeView: View {
             // shown as its label, as Archival Analytics' modes fold (UI review P-8). `pickerStyle` takes a concrete
             // type, hence a branch over two items and one picker, which keeps the two from drifting.
             if isCompactWidth {
-                ToolbarItem(placement: .principal) {
-                    // One word stays on one line, and is smaller where it has to be: in an iPad's narrowest window from XXXL
-                    // up, *Meaning*, which has the lasso beside it, broke as "Mean" over "ing" (row L189).
-                    seriesViewPicker.pickerStyle(.menu)
-                        .lineLimit(shownView == .crossReferences ? 2 : 1)
-                        .minimumScaleFactor(0.6)
-                }
+                ToolbarItem(placement: .principal) { seriesViewMenu }
             } else {
                 ToolbarItem(placement: .principal) {
                     seriesViewPicker
                         .pickerStyle(.segmented)
                         .fixedSize()
+                        .accessibilityIdentifier(Self.seriesViewPickerIdentifier)
                 }
             }
             #if os(macOS)
@@ -1998,11 +1993,40 @@ struct SemanticMapSpikeView: View {
     /// Offered on every device since L100 (the owner's answers 178 and 179): decision 368 had kept the iPhone, and an
     /// iPad narrowed to a compact width, to the map alone, by a gate on the idiom and the width together.
     private var seriesViewPicker: some View {
-        Picker(String(localized: "seriesMaps.kind.picker", defaultValue: "Show"), selection: $shownView) {
+        Picker(Self.seriesViewPickerName, selection: $shownView) {
             ForEach(SeriesViewsModel.Kind.allCases) { kind in
                 Text(kind.title).tag(kind)
             }
         }
+    }
+
+    /// What the picker is called, which VoiceOver says before the map shown.
+    private static var seriesViewPickerName: String {
+        String(localized: "seriesMaps.kind.picker", defaultValue: "Show")
+    }
+
+    /// That picker at a compact width: a menu under the shown map's name, in a label of the app's own.
+    ///
+    /// A picker in the menu style is a UIKit button there, which drops what its text is told (row L170). In an iPad's
+    /// narrowest window, from XXXL up, it broke *Meaning*, which has the lasso beside it, as "Mean" over "ing" (row L189). In
+    /// this label one word stays on one line, smaller where it has to be, and *Cross-References* may take two, at its hyphen.
+    private var seriesViewMenu: some View {
+        Menu {
+            seriesViewPicker.pickerStyle(.inline).labelsHidden()
+        } label: {
+            Text(shownView.title)
+                .font(.body)
+                .foregroundStyle(Color.accentColor)
+                .lineLimit(shownView == .crossReferences ? 2 : 1)
+                .minimumScaleFactor(0.6)
+                .multilineTextAlignment(.leading)
+                // As large as the bar's other items grow.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .padding(.vertical, 7)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Self.seriesViewPickerName)
+        .accessibilityValue(shownView.title)
         .accessibilityIdentifier(Self.seriesViewPickerIdentifier)
     }
 
