@@ -484,6 +484,21 @@ enum SeriesGraphLabels {
     /// takes about 286 points at the standard text size. A volume's topic can be of any length, and keeps the 260.
     nonisolated static let maximumNameWidth: CGFloat = 300
 
+    /// The share of a narrower frame's width that such a label takes where there is room for it, three fifths, before it is
+    /// cut to the share of any other label (``maximumShareOfWidth``) (row L189). Over the whole series, each president's term
+    /// and each decade, an iPhone 17's graph draws as many labels as it would with every name cut to that share, and cuts 34
+    /// of the 104 names in place of 47.
+    nonisolated static let maximumShareForAName: CGFloat = 0.6
+
+    /// The widest a label by the name historians use is in a frame.
+    /// - Parameters:
+    ///   - size: The frame, in points.
+    ///   - widest: The widest that any other label is there.
+    /// - Returns: The width, in points.
+    nonisolated static func maximumNameWidth(for size: CGSize, beside widest: CGFloat) -> CGFloat {
+        max(widest, widest >= maximumWidth ? maximumNameWidth : (size.width * maximumShareForAName).rounded(.down))
+    }
+
     /// A label's widest in a frame: ``maximumWidth``, or two fifths of the frame where that is less, as on a phone. A
     /// frame 650 points wide or more, an iPad's, the Mac's and the figure's (1,144), keeps the 260.
     /// - Parameter size: The frame, in points.
@@ -596,9 +611,13 @@ enum SeriesGraphLabels {
                                                         camera: camera ?? model.graphCamera, size: size)
             let entry = document.entry()
             entries[document.rank] = entry
-            let room = document.known != nil && widest >= maximumWidth ? max(widest, maximumNameWidth) : widest
-            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor,
-                                                     size: measure(entry, maximumWidth: room, at: textSize))
+            let cut = measure(entry, maximumWidth: widest, at: textSize)
+            guard document.known != nil else {
+                return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: cut)
+            }
+            let whole = measure(entry, maximumWidth: maximumNameWidth(for: size, beside: widest), at: textSize)
+            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: whole,
+                                                     narrower: cut.width < whole.width ? cut : nil)
         }
         // #2265 (row L137): the marker around each of a small scope's documents, at this frame's scale. The screen
         // draws it 12 points across, where the layout moves nothing; a figure's plate draws it the share of its height

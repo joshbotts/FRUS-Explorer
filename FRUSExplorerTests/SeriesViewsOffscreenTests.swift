@@ -215,6 +215,22 @@ struct SeriesViewsOffscreenTests {
         #expect(place(CGPoint(x: 300, y: 401)) == nil)
     }
 
+    /// A phone draws a name whole where there is room for it, and cuts it rather than leave it out (row L189).
+    @Test("A label takes its narrower size only where its whole one has no place")
+    func aLabelIsCutOnlyWhereItHasNoPlace() {
+        let whole = CGSize(width: 240, height: 28), cut = CGSize(width: 120, height: 28)
+        func widths(_ candidates: [SeriesGraph.LabelLayout.Candidate], in width: CGFloat) -> [CGFloat] {
+            SeriesGraph.LabelLayout.place(candidates, in: CGSize(width: width, height: 160)).map(\.frame.width)
+        }
+        let middle = CGPoint(x: 100, y: 80)
+        #expect(widths([.init(rank: 1, anchor: middle, size: whole, narrower: cut)], in: 300) == [240])
+        #expect(widths([.init(rank: 1, anchor: middle, size: whole, narrower: cut)], in: 200) == [120])
+        #expect(widths([.init(rank: 1, anchor: middle, size: whole)], in: 200).isEmpty)
+        // Two documents drawn on top of one another share a label, as wide as the wider of the two at the sizes tried.
+        #expect(widths([.init(rank: 1, anchor: middle, size: whole, narrower: cut),
+                        .init(rank: 2, anchor: middle, size: CGSize(width: 150, height: 28))], in: 200) == [150])
+    }
+
     // MARK: - A footnote's line on the Mac's screen (row L97, #2159)
 
     /// The WCAG contrast of a colour in bytes against the map's ground.
@@ -820,6 +836,11 @@ struct SeriesViewsPhoneTests {
             let placed = SeriesGraphLabels.labels(model: model, size: size, volumeLabel: { _ in nil })
             #expect(SeriesGraphLabels.ranks(placed).count >= 6, "\(size): \(SeriesGraphLabels.ranks(placed))")
         }
+        // On an iPhone 17 each of the six has room for its name whole: *Declaration by United Nations, 1942* takes more than the
+        // two fifths of the graph that a volume's topic is cut to.
+        let size = Self.phoneFrames[0], widest = SeriesGraphLabels.maximumWidth(for: size)
+        let widths = SeriesGraphLabels.labels(model: model, size: size, volumeLabel: { _ in nil }).map(\.frame.width)
+        #expect(widths.contains { $0 > widest }, "\(widths) are all within \(widest)")
     }
 
     @Test("At a phone's frame, with a document's card open under the graph and without, no label lies on the key",
