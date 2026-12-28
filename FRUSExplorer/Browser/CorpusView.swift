@@ -415,10 +415,10 @@ struct CorpusView: View {
 
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())],
                           spacing: 10) {
+                    // Its picture is a list, since it's the whole series in one. The filter's is the toolbar button's (#2421).
                     BrowseAxisGridTile(
                         title: String(localized: "browser.corpus.tile.catalogue",
                                       defaultValue: "All Volumes"),
-                        // A list, since it's the whole series in one: the filter's picture is the toolbar button's (#2421).
                         systemImage: "list.bullet.rectangle",
                         spokenLabel: String(localized: "browser.corpus.tile.catalogue.a11y",
                                             defaultValue: "Browse all volumes"),

@@ -237,6 +237,8 @@ struct CorpusVolumePageFollowTests {
         // The failure can be heard first, or with the queue: then no pass is waited for at all.
         #expect(CorpusVolumePageFollow.follow(from: updating, to: failed, in: .downloading) == .reopen)
         let heardFirst = Self.at(queued: true, downloaded: true, failed: true)
+        #expect(CorpusVolumePageFollow.follow(from: updating, to: heardFirst, in: .indexing) == .reopen,
+                "it opens on Downloading…, which the queue still says, and the step below takes it off")
         for phase in [CorpusVolumePagePhase.notDownloaded, .downloading] {
             #expect(CorpusVolumePageFollow.follow(from: updating, to: heardFirst, in: phase) == .nothing, "\(phase)")
             #expect(CorpusVolumePageFollow.follow(from: heardFirst, to: failed, in: phase) == .reopen, "\(phase)")
@@ -743,9 +745,10 @@ struct VolumeFilesSignalTests {
             #expect(await eventually { library.appState.downloadQueue.contains(WiredLibrary.volumeId) })
             let page = FollowingPage(in: library.appState, phase: .downloading)
             #expect(await eventually { page.presence.hasFailedDownload }, "precondition: the update fails for good")
-            #expect(await eventually { page.steps.last == .reopen },
-                    "the page waits for a pass nobody starts: \(page.steps)")
-            #expect(page.phase == .ready)
+            // The failure is reported before the queue lets the volume go, so the page can open on Downloading… for a moment.
+            #expect(await eventually { page.phase == .ready },
+                    "the page waits for a pass nobody starts: \(page.steps), and reads \(page.phase)")
+            #expect(page.steps.last == .reopen)
         }
     }
 }
