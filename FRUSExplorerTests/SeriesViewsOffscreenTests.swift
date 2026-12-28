@@ -1092,4 +1092,140 @@ struct SeriesMapsHeaderTests {
         #expect(height(kind, at: below) > 115, "\(kind) at \(below) is \(height(kind, at: below)) points tall, which isn't the whole header")
     }
 }
+
+// MARK: - SeriesMapsRoomTests (row L189)
+
+/// What a map keeps of its page, by the heights the app measured on 2026-12-28 on an iPhone SE, an iPhone 17 and an iPad, at
+/// each of their text sizes (row L189, #2380). `SeriesMapsRoom` can't measure what it has folded, and tells its height from a
+/// line of its text; this holds the answer to the heights themselves.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L189): initial implementation
+@Suite("Series views — a third of the page for each map (L189)")
+@MainActor
+struct SeriesMapsRoomTests {
+
+    /// A page as it was measured. Each list is in the order of the maps' menu: *Meaning*, *Timeline* and *Cross-References*.
+    struct Page: CustomTestStringConvertible, Sendable {
+        /// The device, and how it is held or how wide its window is.
+        let device: String
+        /// Whether it is an iPhone.
+        let onPhone: Bool
+        /// The page under the bar.
+        let size: CGSize
+        /// The text size.
+        let text: DynamicTypeSize
+        /// The height of a line of the controls' text.
+        let line: CGFloat
+        /// Each map's introduction, whole.
+        let introductions: [CGFloat]
+        /// Each introduction's one line, where the walk folded it.
+        let folded: [CGFloat?]
+        /// What stands under each map, whole: its own line and the controls.
+        let under: [CGFloat]
+        /// The one line that folds to, where the walk folded it.
+        let underLine: CGFloat?
+        /// Whether a scope was chosen.
+        var isScoped = false
+
+        nonisolated var testDescription: String { "\(device), \(text)\(isScoped ? ", with a scope" : "")" }
+    }
+
+    /// Every page measured.
+    nonisolated static let pages: [Page] = [
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .large, line: 16,
+             introductions: [227, 91, 133], folded: [30, nil, nil],
+             under: [243, 256, 243], underLine: nil),
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .xLarge, line: 19,
+             introductions: [292, 120, 143], folded: [52, 39, 63],
+             under: [270, 288, 270], underLine: nil),
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .xxLarge, line: 21,
+             introductions: [344, 129, 180], folded: [56, 67, 67],
+             under: [311, 331, 311], underLine: 35),
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .xxxLarge, line: 23,
+             introductions: [405, 140, 225], folded: [60, 72, 72],
+             under: [333, 377, 355], underLine: 37),
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .accessibility1, line: 27,
+             introductions: [552, 193, 289], folded: [69, 83, 83],
+             under: [372, 447, 397], underLine: 69),
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .accessibility3, line: 39,
+             introductions: [1135, 403, 541], folded: [72, 94, 88],
+             under: [590, 695, 590], underLine: 93),
+        Page(device: "iPhone SE, upright", onPhone: true, size: CGSize(width: 375, height: 577), text: .accessibility5, line: 51,
+             introductions: [2041, 640, 880], folded: [65, 85, 80],
+             under: [960, 1248, 1056], underLine: 93),
+        Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .large, line: 16,
+             introductions: [227, 90, 111], folded: [nil, nil, nil],
+             under: [197, 223, 210], underLine: nil),
+        Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .xxxLarge, line: 23,
+             introductions: [377, 140, 197], folded: [60, 72, 72],
+             under: [333, 355, 333], underLine: nil),
+        Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 707), text: .accessibility1, line: 27,
+             introductions: [520, 193, 257], folded: [69, 83, 83],
+             under: [371, 421, 396], underLine: nil),
+        Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .accessibility3, line: 39,
+             introductions: [1004, 355, 493], folded: [78, 104, 97],
+             under: [553, 658, 588], underLine: 93),
+        Page(device: "iPhone 17, upright", onPhone: true, size: CGSize(width: 402, height: 708), text: .accessibility5, line: 51,
+             introductions: [1929, 578, 880], folded: [72, 94, 87],
+             under: [908, 1148, 1004], underLine: 102),
+        Page(device: "iPhone 17, sideways", onPhone: true, size: CGSize(width: 750, height: 304), text: .large, line: 16,
+             introductions: [148, 69, 90], folded: [30, nil, nil],
+             under: [184, 197, 184], underLine: 30),
+        Page(device: "iPhone 17, sideways", onPhone: true, size: CGSize(width: 750, height: 304), text: .xxxLarge, line: 23,
+             introductions: [218, 112, 112], folded: [37, 43, 43],
+             under: [249, 249, 249], underLine: nil),
+        Page(device: "iPhone 17, sideways", onPhone: true, size: CGSize(width: 750, height: 304), text: .accessibility1, line: 27,
+             introductions: [309, 127, 159], folded: [42, 49, 49],
+             under: [277, 302, 302], underLine: nil),
+        Page(device: "iPhone 17, sideways", onPhone: true, size: CGSize(width: 750, height: 304), text: .accessibility3, line: 39,
+             introductions: [515, 169, 261], folded: [93, 64, 63],
+             under: [448, 483, 448], underLine: 54),
+    ]
+
+    /// Whether the rule folds what stands under the maps on a page, and which introductions it folds.
+    private func rule(on page: Page) -> (introductions: [Bool], controls: Bool) {
+        (page.introductions.map {
+            SeriesMapsRoom.foldsIntroduction(at: page.text, onPhone: page.onPhone, height: $0, in: page.size, line: page.line,
+                                             isScoped: page.isScoped)
+        }, SeriesMapsRoom.foldsControls(at: page.text, in: page.size, line: page.line, isScoped: page.isScoped))
+    }
+
+    @Test("Each map keeps a third of its page, and its introduction gives way before what stands under it", arguments: pages)
+    func eachMapKeepsAThird(_ page: Page) {
+        let folds = rule(on: page)
+        for map in 0..<3 {
+            #expect(folds.introductions[map] || !folds.controls, "Map \(map)'s introduction is whole, over controls of one line.")
+            let over = folds.introductions[map]
+                ? page.folded[map] ?? SeriesMapsRoom.introductionLine(line: page.line) : page.introductions[map]
+            let under = folds.controls ? page.underLine ?? 2 * page.line : page.under[map]
+            let share = (page.size.height - over - under) / page.size.height
+            #expect(share >= SeriesMapsRoom.leastShare, "Map \(map) keeps \(share) of the page.")
+        }
+    }
+
+    /// The controls are what a reader uses a map by, so they stay where the maps have room beside them: they fold only where,
+    /// whole, they would leave one of the three less than about a third under an introduction of one line.
+    @Test("The controls stay whole wherever the maps have room beside them", arguments: pages)
+    func theControlsStayWhereThereIsRoom(_ page: Page) {
+        guard rule(on: page).controls else { return }
+        let least = (0..<3).map { map in
+            let over = page.folded[map] ?? SeriesMapsRoom.introductionLine(line: page.line)
+            return (page.size.height - over - page.under[map]) / page.size.height
+        }.min() ?? 0
+        #expect(least < SeriesMapsRoom.leastShare + 0.03, "Whole, they would leave every map \(least) of the page.")
+    }
+
+    @Test("At the standard text size an iPhone 17 held upright and an iPad's whole window fold nothing")
+    func nothingFoldsWhereThereIsRoom() {
+        let roomy = Self.pages.filter {
+            $0.text == .large && !$0.isScoped && ["iPhone 17, upright", "iPad Pro 13-inch, whole"].contains($0.device)
+        }
+        #expect(!roomy.isEmpty)
+        for page in roomy {
+            let folds = rule(on: page)
+            #expect(!folds.controls && !folds.introductions.contains(true), "\(page.device): \(folds)")
+        }
+    }
+}
 #endif
