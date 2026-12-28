@@ -178,7 +178,7 @@ The app couldn’t open this device’s index to read the cross-references. Try 
 
 **Under the title “The Graph Didn’t Load”, as the two above are. Until row L176 (the owner’s answer 838) the graph printed the system’s own message, a code included.**
 
-<!-- SOURCE: FRUSCoreKit/Models/PersonMentionStore.swift | PersonMentionError.errorDescription | lines: 1714–1715 | key: personMention.error.read | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/PersonMentionStore.swift | PersonMentionError.errorDescription | lines: 1715–1716 | key: personMention.error.read | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read the people in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
 

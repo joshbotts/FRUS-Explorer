@@ -2410,7 +2410,8 @@ public actor IndexingPipeline {
     /// rollups get another description, 3,699 of them by more than its dates and small words, and so do 877 of the 1,023
     /// people whom 100 or more documents name. 81 descriptions open with a bracket, where 174 did; 31 only point elsewhere
     /// (*See Pahlevi*), where 43 did, for people with nothing else; and no rollup's description and role come from two members,
-    /// where 24 did. A rollup rebuild only; no index version.
+    /// where 24 did. A rebuild took 4.8 s in an optimized build on a Mac, against 4.6 s, and one after a correction 1.5 s,
+    /// against 1.1 s. A rollup rebuild only; no index version.
     public static let currentPersonRollupVersion: Int = 16
     /// UserDefaults key under which the installed person-rollup version is persisted.
     public static let personRollupVersionKey = "frusExplorer.personRollupVersion"

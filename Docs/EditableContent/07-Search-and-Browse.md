@@ -4370,7 +4370,7 @@ This volume’s editors did not publish a list of persons. Roughly half the corp
 <!-- END SOURCE: browser.persons.empty.noEditorList -->
 
 #### Empty state — Merges and separations you make in the People browser…
-<!-- SOURCE: FRUSExplorer/Browser/PersonCorrectionsView.swift | PersonCorrectionsSheet.content | lines: 281–282 | key: people.corrections.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonCorrectionsView.swift | PersonCorrectionsSheet.content | lines: 282–283 | key: people.corrections.empty.detail -->
 
 Merges and separations you make in the People browser appear here, where you can undo them.
 

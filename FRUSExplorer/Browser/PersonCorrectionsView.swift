@@ -68,7 +68,8 @@ struct PersonMergePickerSheet: View {
 
     /// Debounce for the search filter (plan item 1: ~18,600 rollups feed this list, so
     /// the scan runs at most once per pause, off the keystroke path, and stale runs are
-    /// cancelled). The debounce exists to keep the scan's few milliseconds off every keystroke.
+    /// cancelled). The debounce exists to keep the scan, 17 ms over the whole series' names,
+    /// off every keystroke.
     private static let searchDebounceNanos: UInt64 = 150_000_000
 
     var body: some View {

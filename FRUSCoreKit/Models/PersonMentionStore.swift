@@ -147,7 +147,8 @@ enum PersonNameFilter: Sendable, Equatable {
 ///
 /// It finds whom ``PersonMentionStore/peopleMatchingName(_:limit:)`` finds, by the same spelling. That one asks the index,
 /// which over the whole series takes about 50 ms for a name and 700 for a single letter. A list with a field above it
-/// answers every letter at once, so this reads the names once.
+/// answers every letter at once, so this reads the names once, in 0.1 s, and looks through them in 17 ms (measured on a
+/// Mac, 2026-12-28).
 struct PersonSpellings: Sendable {
 
     /// One name of one person.
