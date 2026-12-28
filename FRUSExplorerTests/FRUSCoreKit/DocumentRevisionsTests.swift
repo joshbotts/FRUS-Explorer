@@ -49,7 +49,8 @@ import CSQLite
 ///          each volume was indexed from, the per-volume half of what an index records about its TEI
 ///   1.3 — 2026-12-22 (L173): and `DamagedIndexTests`, what a wipe keeps of an index that is damaged inside
 ///   1.4 — 2026-12-22 (L173, the owner's answer 830): and `IndexVacuumTests`, what an index takes up once it is made smaller
-///   1.5 — 2026-12-28 (L186, #2356): and `UpdateAdditionsTests`, the documents an update adds to a volume
+///   1.5 — 2026-12-28 (L186, #2356): and `UpdateAdditionsTests`, the documents an update adds to a volume, with
+///          `ReplacedFileTests`, a volume whose file was replaced with nothing there to index it
 @Suite("Document revisions — the change set recorded at index time")
 struct DocumentRevisionsTests {
 
@@ -1189,6 +1190,160 @@ struct UpdateAdditionsTests {
         #expect(sections.map { $0.documents.map(\.documentId) } == [["d1", "d5"], ["d3", "d4"], ["d9"]])
         #expect(Set(sections.map(\.id)).count == 3)
         #expect(VolumeUpdateReview.sections(of: [], in: outline).isEmpty)
+    }
+}
+
+// MARK: - ReplacedFileTests
+
+/// A volume whose file is replaced with nothing there to index it (L186): an update that finishes downloading while the app is
+/// closed, or that is waiting for its turn when it closes.
+///
+/// The index holds the volume's documents and its last pass finished, so nothing that `volumesAwaitingIndex(excluding:)` went
+/// by before could tell that it described another file. Each case puts a file in place without indexing it, as such a
+/// process does, and then asks the pipeline what a launch asks it.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (L186): initial implementation
+@Suite("A volume whose file was replaced while nothing was there to index it (L186)")
+struct ReplacedFileTests {
+
+    typealias Doc = DocumentRevisionsTests.Doc
+    typealias Harness = DocumentRevisionsTests.Harness
+
+    private let vol = "frus1952-54v09p1"
+    private var base: [Doc] {
+        [Doc(id: "d1", head: "No. 1. Telegram", body: "The Chargé called at noon.", number: "1"),
+         Doc(id: "d2", head: "No. 2. Telegram", body: "The talks adjourned.", number: "2")]
+    }
+    private var grown: [Doc] { base + [Doc(id: "d3", head: "No. 3. Telegram", body: "A new telegram.", number: "3")] }
+    /// The base with one word for another as long, so that the file keeps its length, as one correction in twenty does.
+    private var respelled: [Doc] { [base[0], Doc(id: "d2", head: "No. 2. Telegram", body: "The talks continued.", number: "2")] }
+
+    /// The volumes marked beside the harness's own.
+    private func marks(_ h: Harness) -> [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: h.volumesDir.appendingPathComponent(".awaiting-index").path)) ?? []
+    }
+
+    @Test("The next launch indexes it, and what the update added is named")
+    func theNextLaunchIndexesIt() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        #expect(try h.pipeline.volumesAwaitingIndex(excluding: []).isEmpty)
+        #expect(await h.pipeline.finishIndexing(of: [vol]).isEmpty, "the index has this file")
+
+        try h.write(vol, grown)
+        #expect(try h.pipeline.isVolumeIndexed(vol) && !h.pipeline.isStoreUnfinished(vol), "by its rows the volume is whole")
+        #expect(try h.pipeline.volumesAwaitingIndex(excluding: [vol]).isEmpty, "one that a pass was cut short in is the reader's")
+        let waiting = try h.pipeline.volumesAwaitingIndex(excluding: [])
+        #expect(waiting == [vol])
+        #expect(await h.pipeline.finishIndexing(of: waiting) == [vol])
+        #expect(try await h.pipeline.newDocuments().first?.documents.map(\.documentId) == ["d3"])
+        #expect(try h.pipeline.volumesAwaitingIndex(excluding: []).isEmpty, "and once is enough")
+    }
+
+    @Test("A correction that leaves the file as long as it was is known by its mark, and the pass takes the mark away")
+    func aFileOfTheSameLengthIsKnownByItsMark() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        let file = h.volumesDir.appendingPathComponent("\(vol).xml"), before = try Data(contentsOf: file)
+        IndexingPipeline.markFileReplaced(vol, in: h.volumesDir)
+        try h.write(vol, respelled)
+        #expect(try Data(contentsOf: file).count == before.count && Data(contentsOf: file) != before, "precondition: the length says nothing")
+
+        let waiting = try h.pipeline.volumesAwaitingIndex(excluding: [])
+        #expect(waiting == [vol])
+        #expect(await h.pipeline.finishIndexing(of: waiting) == [vol])
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.documentId) == ["d2"])
+        #expect(marks(h).isEmpty)
+        #expect(try h.pipeline.volumesAwaitingIndex(excluding: []).isEmpty)
+    }
+
+    /// The mark is made first, so this is what an app closed between the two leaves.
+    @Test("A mark with no new file behind it costs one pass, which changes nothing")
+    func aMarkAloneChangesNothing() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        let first = try await h.index(vol)
+        IndexingPipeline.markFileReplaced(vol, in: h.volumesDir)
+        #expect(await h.pipeline.finishIndexing(of: try h.pipeline.volumesAwaitingIndex(excluding: [])) == [vol])
+        #expect(Dictionary(uniqueKeysWithValues: try await h.pipeline.documentRevisions(forVolumeId: vol).map { ($0.documentId, $0) }) == first)
+        #expect(marks(h).isEmpty)
+    }
+
+    @Test("A file replaced again while a pass reads the one before it is still to be indexed")
+    func aFileReplacedDuringAPassKeepsItsMark() async throws {
+        let h = try Harness()
+        let file = h.volumesDir.appendingPathComponent("\(vol).xml")
+        try h.write(vol, grown)
+        let later = try Data(contentsOf: file)
+        try h.write(vol, base)
+        IndexingPipeline.markFileReplaced(vol, in: h.volumesDir)
+        await h.pipeline.setDocumentBatchStoredTestHook { _, _ in try later.write(to: file, options: .atomic) }
+        _ = try await h.index(vol)
+        await h.pipeline.setDocumentBatchStoredTestHook(nil)
+        #expect(marks(h) == [vol])
+        let waiting = try h.pipeline.volumesAwaitingIndex(excluding: [])
+        #expect(await h.pipeline.finishIndexing(of: waiting) == [vol])
+        #expect(try await h.pipeline.documentRevisions(forVolumeId: vol).count == 3)
+        #expect(marks(h).isEmpty)
+    }
+
+    /// With the sentinel, as the app has it: what fails is named there, and a launch leaves what it names to the reader.
+    @Test("A file that can't be parsed leaves the volume as it was, and a launch tries it once")
+    func aFileThatCannotBeParsed() async throws {
+        let h = try Harness()
+        let stamps = "frus.test.replaced.\(UUID().uuidString)"
+        defer { removeIsolatedStamps(stamps) }
+        let tracker = IndexingStateTracker(store: makeIsolatedStamps(stamps))
+        let database = h.dir.appendingPathComponent("test.sqlite")
+        let pipeline = try IndexingPipeline(fts5Store: FTS5Store(databaseURL: database), databaseURL: database,
+                                            volumesDirectory: h.volumesDir, stateTracker: tracker, concurrencyLimit: 2)
+        try h.write(vol, base)
+        try await pipeline.indexVolume(vol)
+        let first = try await pipeline.documentRevisions(forVolumeId: vol)
+
+        IndexingPipeline.markFileReplaced(vol, in: h.volumesDir)
+        try Data("<html>Not a volume".utf8).write(to: h.volumesDir.appendingPathComponent("\(vol).xml"), options: .atomic)
+        let waiting = try pipeline.volumesAwaitingIndex(excluding: Set(await tracker.interruptedVolumeIds()))
+        #expect(waiting == [vol])
+        #expect(await pipeline.finishIndexing(of: waiting).isEmpty)
+        #expect(try await pipeline.documentRevisions(forVolumeId: vol) == first)
+        #expect(try !pipeline.isStoreUnfinished(vol), "it stopped before it stored anything")
+
+        let named = Set(await tracker.interruptedVolumeIds())
+        #expect(named == [vol], "it needs the reader's attention, and says so in Volumes & Storage")
+        #expect(try pipeline.volumesAwaitingIndex(excluding: named).isEmpty)
+
+        try h.write(vol, grown)
+        try await pipeline.indexVolume(vol)
+        #expect(marks(h).isEmpty)
+        #expect(await tracker.interruptedVolumeIds().isEmpty)
+    }
+
+    /// An index from before version 75 keeps no file for a volume until a pass writes one.
+    @Test("A volume with no record of its file isn't taken for one whose file changed, unless it's marked")
+    func aVolumeWithNoRecordOfItsFile() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        #expect(h.raw("UPDATE volume_structures SET file_blob_sha1 = NULL, file_size_bytes = NULL") == SQLITE_OK)
+        try h.write(vol, grown)
+        #expect(try h.pipeline.volumesAwaitingIndex(excluding: []).isEmpty)
+        #expect(await h.pipeline.finishIndexing(of: [vol]).isEmpty)
+        IndexingPipeline.markFileReplaced(vol, in: h.volumesDir)
+        #expect(await h.pipeline.finishIndexing(of: try h.pipeline.volumesAwaitingIndex(excluding: [])) == [vol])
+    }
+
+    @Test("A volume that's removed takes its mark with it")
+    func aRemovedVolumeTakesItsMark() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        for volume in [vol, "frus1981-88v16"] { IndexingPipeline.markFileReplaced(volume, in: h.volumesDir) }
+        try await h.pipeline.removeVolume(vol)
+        #expect(marks(h) == ["frus1981-88v16"])
     }
 }
 

@@ -139,6 +139,43 @@ struct AnnotationReviewTests {
         #expect(await AnnotationReviewStore.reconcile(container: container, pipeline: h.pipeline).stamped == 0)
     }
 
+    /// An update can finish downloading while the app is closed (L186). The engine then puts the file in place with nothing
+    /// there to index it, and the rest is the next launch's: which volumes it takes, its pass, and what follows the pass. The
+    /// correction leaves the file as long as it was, so that only the engine's mark can tell.
+    @Test("An update that finished while the app was closed is indexed at the next launch, and a review made on another device still counts")
+    @MainActor
+    func anUpdateThatFinishedWhileTheAppWasClosed() async throws {
+        var edited = base
+        edited[2].body = "The conference continued without result."
+        // The other device has the update already, and its reader has reviewed the document.
+        let other = try DocumentRevisionsTests.Harness()
+        try other.write(vol, base)
+        _ = try await other.index(vol)
+        try other.write(vol, edited)
+        let reviewed = try #require(try await other.index(vol)["d3"])
+        let container = try makeContainer()
+        AnnotationReviewStore.record(kind: .document, volumeId: vol, documentId: "d3", contentHash: reviewed.contentHash,
+                                     changeKind: reviewed.changeKind, context: container.mainContext)
+        try container.mainContext.save()
+
+        let h = try DocumentRevisionsTests.Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        let file = h.volumesDir.appendingPathComponent("\(vol).xml"), before = try Data(contentsOf: file)
+        let downloaded = h.dir.appendingPathComponent("downloaded")
+        try FileManager.default.copyItem(at: other.volumesDir.appendingPathComponent("\(vol).xml"), to: downloaded)
+        try BackgroundDownloadEngine.putInPlace(downloaded, for: vol, in: h.volumesDir)
+        #expect(try Data(contentsOf: file).count == before.count && Data(contentsOf: file) != before, "precondition: the length says nothing")
+
+        let appState = AppState()
+        let waiting = try h.pipeline.volumesAwaitingIndex(excluding: [])
+        #expect(await h.pipeline.finishIndexing(of: waiting) == [vol])
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.documentId) == ["d3"], "the pass alone knows no review")
+        await appState.reviewsFollowPasses(pipeline: h.pipeline, container: container)
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().isEmpty)
+        #expect(appState.revisionReviewToken == 1, "what lists changed and new documents reads them again")
+    }
+
     /// **The self-guard.** A review of the OLD text must not clear a flag raised by a NEW change.
     /// `reviewed_at` is NULLed only in the statement that writes the new hash, so the guard is one
     /// SQL term — this pins that it is actually there.

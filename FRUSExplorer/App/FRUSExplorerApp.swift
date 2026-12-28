@@ -3220,7 +3220,9 @@ struct FRUSExplorerApp: App {
                 // #1566: the pipeline chooses them. Besides a downloaded volume with no document
                 // in the index, it takes one whose last store pass did not finish though no
                 // sentinel names it: a power loss or a forced restart can take the sentinel's last
-                // writes with it, and such a volume read as indexed and stayed short for good.
+                // writes with it, and such a volume read as indexed and stayed short for good. And it
+                // takes one whose file was replaced with nothing there to index it (L186), as an update
+                // is that finishes downloading while the app is closed.
                 let interrupted = appState.interruptedVolumeIds
                 let waiting = (try? pipeline.volumesAwaitingIndex(excluding: interrupted)) ?? []
                 if !waiting.isEmpty {
@@ -3233,10 +3235,14 @@ struct FRUSExplorerApp: App {
                         #endif
                         // Read above, before this launch starts any pass: a volume being stored
                         // has no record yet either. In id order; a failure is passed over.
-                        await pipeline.finishIndexing(of: waiting)
+                        let finished = await pipeline.finishIndexing(of: waiting)
                         #if os(iOS)
                         appState.launchIndexPassDidEnd()
                         #endif
+                        // L186: an update can be among them, downloaded while the app was closed.
+                        if !finished.isEmpty {
+                            await appState.reviewsFollowPasses(pipeline: pipeline, container: modelContainer)
+                        }
                     }
                 }
             }

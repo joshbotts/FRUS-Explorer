@@ -745,6 +745,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         `document_revisions`, all of them before its first batch (`auxRecordAdditions(_:toVolume:mode:)`).
 ///         `newDocuments()` lists them, `markNewDocumentsReviewed(volumeId:)` puts them away, and what lists changes
 ///         leaves them out. A document that comes back is one of them, where it read as changed. No index version
+///  5.15 — 2026-12-28 (the same row): a launch indexes a volume whose file was replaced with nothing there to index it, as
+///         by a download that finished while the app was closed (`markFileReplaced(_:in:)`). Until then it was passed over
+///         at every launch, since the index held its documents. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -3612,6 +3615,7 @@ public actor IndexingPipeline {
         // A volume that borrowed from this one loses what it borrowed, so its people exist exactly
         // while the list they point into is indexed — what a fresh index of the library would hold.
         try resolveBorrowedPersonLists(touching: volumeId)
+        Self.clearReplacedFileMark(volumeId, in: volumesDirectory)
         await stateTracker?.markCompleted(volumeId: volumeId)
         await donor?.withdraw(volumeId: volumeId)
 
@@ -4802,9 +4806,73 @@ public actor IndexingPipeline {
         return marked.union(unfinished).subtracting(volumesUnderWay)
     }
 
+    // MARK: - Files put in place and not indexed yet (L186)
+
+    /// Writes down that another file is about to be put in a volume's place, so that a pass over it is owed whatever becomes
+    /// of the app before one can run (L186).
+    ///
+    /// A download puts a file in place, and only then is it indexed. The app can be closed between the two. iOS starts it
+    /// in the background to hand over a download that has finished, with nothing there to index it; and where many volumes
+    /// are updated at once, their files wait for their turn. The index then goes on describing the file that was there
+    /// before, and nothing else says so: the volume has its documents, and its last pass finished. So
+    /// ``volumesAwaitingIndex(excluding:)`` lists a volume marked here, and the pass that stores its new file takes the
+    /// mark away.
+    ///
+    /// **Call it before the file is moved.** An app closed between the two then owes a pass that changes nothing. The other
+    /// way about, it would owe one that nobody knew of.
+    ///
+    /// The mark is an empty file named for the volume, in a hidden folder beside the volumes, so that a download can make one
+    /// while a pass takes another away. Where it can't be made, the file's size is what is left to go by.
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume.
+    ///   - volumesDirectory: The folder that holds the volumes' files.
+    public nonisolated static func markFileReplaced(_ volumeId: String, in volumesDirectory: URL) {
+        let folder = replacedFileMarks(in: volumesDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = FileManager.default.createFile(atPath: folder.appendingPathComponent(volumeId).path, contents: nil)
+    }
+
+    /// Takes a volume's mark away: its file has been indexed, or has gone, or was never moved.
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume.
+    ///   - volumesDirectory: The folder that holds the volumes' files.
+    public nonisolated static func clearReplacedFileMark(_ volumeId: String, in volumesDirectory: URL) {
+        try? FileManager.default.removeItem(at: replacedFileMarks(in: volumesDirectory).appendingPathComponent(volumeId))
+    }
+
+    /// The folder that holds the marks.
+    private nonisolated static func replacedFileMarks(in volumesDirectory: URL) -> URL {
+        volumesDirectory.appendingPathComponent(".awaiting-index", isDirectory: true)
+    }
+
+    /// Whether the file in a volume's place is another than the one its last finished pass read (L186): it has been marked
+    /// since (``markFileReplaced(_:in:)``), or it has another size.
+    ///
+    /// The size is for a file put in place before there were marks. It misses one in twenty of the Office's corrections,
+    /// which leave a file as long as it was. A volume with no record of its file isn't known to have another.
+    ///
+    /// - Parameters:
+    ///   - url: The volume's file.
+    ///   - isMarked: Whether the volume is marked.
+    ///   - indexed: The file its last finished pass read (`indexedVolumeFiles()`), if that is on record.
+    /// - Returns: Whether the file still has to be read.
+    private nonisolated static func isAnotherFile(at url: URL, isMarked: Bool, than indexed: IndexedVolumeFile?) -> Bool {
+        if isMarked { return true }
+        guard let indexed, let size = fileSize(at: url) else { return false }
+        return size != indexed.sizeBytes
+    }
+
+    /// A file's length in bytes, or `nil` where there is none.
+    private nonisolated static func fileSize(at url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int
+    }
+
     /// The downloaded volumes a launch indexes without being asked, in id order (#1566): each one
-    /// with no document in the index, and each one whose last store pass did not finish
-    /// (`volumesWithUnfinishedStore()`), less those `interrupted` names.
+    /// with no document in the index, each one whose last store pass did not finish
+    /// (`volumesWithUnfinishedStore()`), and each one whose file isn't the one that pass read (L186,
+    /// ``markFileReplaced(_:in:)``), less those `interrupted` names.
     ///
     /// `interrupted` is the sentinel's list (`IndexingStateTracker.interruptedVolumeIds()`). A
     /// volume on it is the reader's to re-index, from its amber badge: its pass ended with the app
@@ -4821,18 +4889,36 @@ public actor IndexingPipeline {
     public nonisolated func volumesAwaitingIndex(excluding interrupted: Set<String>) throws -> [String] {
         let indexed = try allIndexedVolumeIds()
         let unfinished = try volumesWithUnfinishedStore()
+        let files = Dictionary(uniqueKeysWithValues: try indexedVolumeFiles().map { ($0.volumeId, $0) })
+        let marks = (try? FileManager.default.contentsOfDirectory(atPath: Self.replacedFileMarks(in: volumesDirectory).path)) ?? []
+        let marked = Set(marks)
         return Self.findDownloadedVolumes(in: volumesDirectory)
+            .filter { volume in
+                guard !interrupted.contains(volume.volumeId) else { return false }
+                return !indexed.contains(volume.volumeId) || unfinished.contains(volume.volumeId)
+                    || Self.isAnotherFile(at: volume.url, isMarked: marked.contains(volume.volumeId),
+                                          than: files[volume.volumeId])
+            }
             .map(\.volumeId)
-            .filter { (!indexed.contains($0) || unfinished.contains($0)) && !interrupted.contains($0) }
+    }
+
+    /// Whether a volume is in the index whole, from the file that is in its place now.
+    private nonisolated func isIndexedFromItsFile(_ volumeId: String) -> Bool {
+        guard (try? isVolumeIndexed(volumeId)) == true, (try? isStoreUnfinished(volumeId)) == false else { return false }
+        let mark = Self.replacedFileMarks(in: volumesDirectory).appendingPathComponent(volumeId)
+        return !Self.isAnotherFile(at: volumesDirectory.appendingPathComponent("\(volumeId).xml"),
+                                   isMarked: FileManager.default.fileExists(atPath: mark.path),
+                                   than: try? indexedVolumeFile(forVolumeId: volumeId))
     }
 
     /// Indexes each of `volumeIds` that still awaits it, one at a time and in the order given: the
     /// launch pass over `volumesAwaitingIndex(excluding:)`, for downloads that finished with the
-    /// app closed, volumes whose indexing failed, and volumes cut short with no sentinel left
-    /// (#1566).
+    /// app closed, updates among them (L186), volumes whose indexing failed, and volumes cut short with
+    /// no sentinel left (#1566).
     ///
     /// A volume another pass has finished since the list was read is passed over, and so is one
-    /// whose pass fails; the rest go on. For a host that turned on
+    /// whose pass fails; the rest go on. One whose file can't be parsed keeps the rows of the file before
+    /// it, and the sentinel names it from then on, so a launch tries it once. For a host that turned on
     /// `setStopsBetweenBatchesWhenCancelled(_:)`, a cancelled task stops the pass before its next
     /// volume, as it stops the volume under way; the app's passes go on as before.
     ///
@@ -4842,7 +4928,7 @@ public actor IndexingPipeline {
         var indexed: [String] = []
         for volumeId in volumeIds {
             if stopsBetweenBatchesWhenCancelled, Task.isCancelled { break }
-            if (try? isVolumeIndexed(volumeId)) == true, (try? isStoreUnfinished(volumeId)) == false { continue }
+            if isIndexedFromItsFile(volumeId) { continue }
             do {
                 try await indexVolume(volumeId)
                 indexed.append(volumeId)
@@ -8652,6 +8738,10 @@ public actor IndexingPipeline {
         // the file the pass parsed (#1909).
         try auxInsertVolumeStructure(volumeId: data.volumeId, structureJSON: data.structureJSON,
                                      file: data.file)
+        // L186: and with it the volume's mark goes, unless its file has been replaced again since this pass read it.
+        if Self.fileSize(at: volumesDirectory.appendingPathComponent("\(data.volumeId).xml")) == data.file.sizeBytes {
+            Self.clearReplacedFileMark(data.volumeId, in: volumesDirectory)
+        }
         // #308: this volume's subject rows, now that its `document_cache` rows exist. Placed HERE
         // rather than in `indexVolume` because there are two store paths — the single-volume index
         // and the batch `TaskGroup` one — and a hook added to one of them is the twin-drift this
