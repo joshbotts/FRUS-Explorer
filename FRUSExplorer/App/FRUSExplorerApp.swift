@@ -2942,6 +2942,8 @@ struct FRUSExplorerApp: App {
             // fixture whose bytes changed (round 1's repair), or, with the cold seam armed, no
             // index at all so "Index Now" is reachable. Inert without FRUS_UI_TEST_SEED_VOLUME.
             await UITestBrowseSeams.prepareSeededVolume(seededVolume, pipeline: pipeline)
+            // L186 (#2356): and its update, for the suite that reads what an update added.
+            await UITestVolumeSeeder.updateSeededVolumeIfRequested(seededVolume, in: volumesDir, pipeline: pipeline)
             // #1356/#1357: the storage rows' index rows, silently, for the same reason.
             await UITestVolumeSeeder.prepareStorageRowIndex(pipeline: pipeline)
             // #1576 lane 3: and the bulk volume's.

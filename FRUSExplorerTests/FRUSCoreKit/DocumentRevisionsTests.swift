@@ -49,6 +49,7 @@ import CSQLite
 ///          each volume was indexed from, the per-volume half of what an index records about its TEI
 ///   1.3 — 2026-12-22 (L173): and `DamagedIndexTests`, what a wipe keeps of an index that is damaged inside
 ///   1.4 — 2026-12-22 (L173, the owner's answer 830): and `IndexVacuumTests`, what an index takes up once it is made smaller
+///   1.5 — 2026-12-28 (L186, #2356): and `UpdateAdditionsTests`, the documents an update adds to a volume
 @Suite("Document revisions — the change set recorded at index time")
 struct DocumentRevisionsTests {
 
@@ -60,6 +61,8 @@ struct DocumentRevisionsTests {
         var body: String
         var footnote: String? = nil
         var sourceNote: String? = nil
+        /// The document's number, its `@n`; `nil` writes none.
+        var number: String? = nil
     }
 
     /// A temp corpus + a live pipeline, so one test can index, rewrite, and re-index.
@@ -134,8 +137,9 @@ struct DocumentRevisionsTests {
             let divs = docs.map { d in
                 let note = d.sourceNote.map { "<note type=\"source\">\($0)</note>" } ?? ""
                 let fn = d.footnote.map { "<note xml:id=\"\(d.id)fn1\" type=\"footnote\">\($0)</note>" } ?? ""
+                let number = d.number.map { " n=\"\($0)\"" } ?? ""
                 return """
-                <div type="document" xml:id="\(d.id)"><head>\(d.head)</head>
+                <div type="document" xml:id="\(d.id)"\(number)><head>\(d.head)</head>
                 \(note)
                 <p>\(d.body)\(fn)</p></div>
                 """
@@ -364,8 +368,9 @@ struct DocumentRevisionsTests {
     }
 
     /// A document that vanishes and then returns under the same id is a change again, not a
-    /// silent restoration — and its kind comes from its hashes, not from the stale 'vanished'.
-    @Test("A vanished document that reappears is re-stamped from its hashes")
+    /// silent restoration: the update put it in the volume, so it's one of those the update added
+    /// (L186). It was `'apparatus'`, which says that its footnotes changed.
+    @Test("A vanished document that reappears is stamped again, as one the update added")
     func reappearingDocumentIsRestamped() async throws {
         let h = try Harness()
         try h.write(vol, base)
@@ -376,9 +381,10 @@ struct DocumentRevisionsTests {
         try h.write(vol, base)                           // d3 is back, identical
         let back = try await h.index(vol)
         let d3 = try #require(back["d3"])
-        #expect(d3.changeKind != "vanished", "a document that is present is not vanished")
+        #expect(d3.changeKind == "added", "a document that is back is one the update put there")
         #expect(d3.changedAt != nil, "its return is itself a change the reader should see")
         #expect(d3.reviewedAt == nil)
+        #expect(d3.recordsAddition && !d3.recordsRemoval)
     }
 
 
@@ -401,7 +407,7 @@ struct DocumentRevisionsTests {
         let back = try await h.index(vol)
 
         let d3 = try #require(back["d3"])
-        #expect(d3.changeKind == "apparatus", """
+        #expect(d3.changeKind == "added", """
             A returning document is present whatever parser last wrote its row. Got \
             \(d3.changeKind ?? "nil").
             """)
@@ -838,6 +844,351 @@ struct DocumentRevisionsTests {
         let reopened = try h.reopen()
         #expect((try await reopened.documentSourcesByKey([(volumeId: vol, documentId: "ghost")])).isEmpty, "swept")
         #expect(!(try await reopened.documentSourcesByKey([(volumeId: vol, documentId: "d1")])).isEmpty, "the real row stays")
+    }
+}
+
+// MARK: - UpdateAdditionsTests
+
+/// The documents an update adds to a volume (L186, #2356): which passes name them, and what counts them.
+///
+/// Settings names what arrived from `newDocuments()`, so each case indexes a volume through the real pipeline, gives its
+/// file a document it lacked, indexes it again, and reads that list. The rule has four halves, and each has a case where it
+/// alone keeps a document from being called new: `auxRecordAdditions(_:toVolume:mode:)` states them.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (L186, #2356): initial implementation
+@Suite("The documents an update adds to a volume (#2356)")
+struct UpdateAdditionsTests {
+
+    typealias Doc = DocumentRevisionsTests.Doc
+    typealias Harness = DocumentRevisionsTests.Harness
+
+    private let vol = "frus1952-54v09p1"
+    /// Three documents, numbered as a volume prints them.
+    private var base: [Doc] {
+        [Doc(id: "d1", head: "No. 1. The Chargé in Israel to the Department of State", body: "The Chargé called at noon.",
+             footnote: "See Document 2.", number: "1"),
+         Doc(id: "d2", head: "No. 2. The Secretary of State to the Embassy in Egypt", body: "Nothing to report.", number: "2"),
+         Doc(id: "d3", head: "No. 3. Editorial Note", body: "The talks adjourned.", number: "3")]
+    }
+    /// What the update adds: one document in the middle of the volume, and one at its end.
+    private let middle = Doc(id: "d1a", head: "No. 1a. Memorandum of Conversation", body: "A new conversation.", number: "1a")
+    private let last = Doc(id: "d4", head: "No. 4. The Ambassador in Egypt to the Department of State", body: "A new telegram.",
+                           number: "4")
+    /// The volume with both in their places.
+    private var grown: [Doc] { [base[0], middle, base[1], base[2], last] }
+
+    /// The new documents' ids, by volume.
+    private func new(_ pipeline: IndexingPipeline) async throws -> [String: [String]] {
+        Dictionary(uniqueKeysWithValues: try await pipeline.newDocuments().map { ($0.volumeId, $0.documents.map(\.documentId)) })
+    }
+
+    @Test("An update names the documents it adds, in the volume's order, and calls none of them changed")
+    func anUpdateNamesWhatItAdds() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        let first = try await h.index(vol)
+        #expect(try await h.pipeline.newDocuments().isEmpty, "to a first index every document is new, so it names none")
+
+        try h.write(vol, grown)
+        let second = try await h.index(vol)
+        let found = try await h.pipeline.newDocuments()
+        #expect(found.map(\.volumeId) == [vol])
+        #expect(found.first?.documents.map(\.documentId) == ["d1a", "d4"])
+        #expect(found.first?.documents.map(\.documentNumber) == ["1a", "4"])
+        #expect(found.first?.documents.map(\.header) == [middle.head, last.head])
+        #expect(second["d4"]?.changeKind == "added")
+        #expect(second["d4"]?.recordsAddition == true)
+        #expect(found.first?.addedAt == second["d4"]?.changedAt)
+        #expect(found.first?.updates == 1, "both came with one update")
+        for id in ["d1", "d2", "d3"] { #expect(second[id] == first[id], "\(id) didn't change") }
+
+        // Nothing about them changed, so what counts changes leaves them out, however it is handed the rows.
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().isEmpty)
+        #expect(VolumeUpdateReview.summaries(revisions: Array(second.values), annotatedKeys: ["\(vol)/d4"]).isEmpty)
+        #expect(try await h.pipeline.vanishedDocumentKeys().isEmpty)
+    }
+
+    @Test("Indexing the volume again names them still, and once")
+    func anIdenticalPassKeepsThem() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        try h.write(vol, grown)
+        let updated = try await h.index(vol)
+        let again = try await h.index(vol)
+        #expect(again == updated)
+        #expect(try await new(h.pipeline) == [vol: ["d1a", "d4"]])
+    }
+
+    @Test("Documents that two updates added wait together, and the list knows there were two")
+    func twoUpdatesAreCounted() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        try h.write(vol, Array(grown.dropLast()))
+        _ = try await h.index(vol)
+        // An update is known by its time, to the second, so the first is put back to the day before.
+        #expect(h.raw("UPDATE document_revisions SET changed_at = '2026-10-08T12:00:00Z' WHERE document_id = 'd1a'") == SQLITE_OK)
+        try h.write(vol, grown)
+        let rows = try await h.index(vol)
+        let found = try #require(try await h.pipeline.newDocuments().first)
+        #expect(found.documents.map(\.documentId) == ["d1a", "d4"])
+        #expect(found.updates == 2)
+        #expect(found.addedAt == rows["d4"]?.changedAt, "the later of the two")
+    }
+
+    /// The rule's fourth half. A first pass stopped half way leaves the rows of its first documents and no record that it
+    /// finished, and by the rows alone the pass that completes it looks like an update that adds the rest. The rows are
+    /// taken away by hand, since that is what every version before L186 left: its passes wrote a batch's rows with the batch.
+    @Test("The pass that finishes a first index cut short names nothing, and the same rows in a whole volume are named")
+    func aFirstPassCutShortIsNoUpdate() async throws {
+        for wasWhole in [false, true] {
+            let h = try Harness()
+            try h.write(vol, base)
+            _ = try await h.index(vol)
+            for table in ["document_revisions", "document_cache"] {
+                #expect(h.raw("DELETE FROM \(table) WHERE document_id IN ('d2', 'd3')") == SQLITE_OK)
+            }
+            if !wasWhole { #expect(h.raw("DELETE FROM volume_structures") == SQLITE_OK) }
+            #expect(try h.pipeline.isStoreUnfinished(vol) == !wasWhole)
+            _ = try await h.index(vol)
+            #expect(try await new(h.pipeline) == (wasWhole ? [vol: ["d2", "d3"]] : [:]))
+        }
+    }
+
+    /// Batches of one document, and the pass stopped after its first: what a quit in the middle of an iPhone's pass
+    /// leaves, whose batches hold 50.
+    @Test("An update cut short has named everything it adds, and the pass that finishes it takes nothing back")
+    func anUpdateCutShortNamesAllOfThem() async throws {
+        struct Stop: Error {}
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        await h.pipeline.setTestBatchSize(1)
+        await h.pipeline.setDocumentBatchStoredTestHook { _, _ in throw Stop() }
+        try h.write(vol, grown)
+        await #expect(throws: Stop.self) { try await h.pipeline.indexVolume(vol) }
+        #expect(try h.pipeline.isStoreUnfinished(vol))
+        let cut = Dictionary(uniqueKeysWithValues:
+            try await h.pipeline.documentRevisions(forVolumeId: vol).map { ($0.documentId, $0) })
+        #expect(cut["d1a"]?.changeKind == "added" && cut["d4"]?.changeKind == "added", "neither batch was reached")
+        #expect(try await h.pipeline.newDocuments().isEmpty, "neither can be listed until it's stored")
+
+        await h.pipeline.setDocumentBatchStoredTestHook(nil)
+        let finished = try await h.index(vol)
+        #expect(try await new(h.pipeline) == [vol: ["d1a", "d4"]])
+        #expect(finished["d4"]?.changedAt == cut["d4"]?.changedAt)
+    }
+
+    @Test("A first index cut short leaves every document on record, so removing it and starting again names nothing")
+    func aFirstPassCutShortThenRemovedNamesNothing() async throws {
+        struct Stop: Error {}
+        let h = try Harness()
+        try h.write(vol, grown)
+        await h.pipeline.setTestBatchSize(1)
+        await h.pipeline.setDocumentBatchStoredTestHook { _, _ in throw Stop() }
+        await #expect(throws: Stop.self) { try await h.pipeline.indexVolume(vol) }
+        #expect(try await h.pipeline.documentRevisions(forVolumeId: vol).count == grown.count)
+        await h.pipeline.setDocumentBatchStoredTestHook(nil)
+        try await h.pipeline.removeVolume(vol)
+        let rows = try await h.index(vol)
+        #expect(rows.values.allSatisfy { $0.changedAt == nil && $0.changeKind == nil })
+        #expect(try await h.pipeline.newDocuments().isEmpty)
+    }
+
+    /// The rule's first half. Nor does the next pass over the volume name them: they're on record by then.
+    @Test("A whole-index pass names nothing, and nor does the volume's next pass")
+    func aWholeIndexPassNamesNothing() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        try h.write(vol, grown)
+        try await h.pipeline.indexAllVolumes()
+        #expect(try await h.pipeline.newDocuments().isEmpty)
+        let next = try await h.index(vol)
+        #expect(next["d4"] != nil && next["d4"]?.changedAt == nil)
+        #expect(try await h.pipeline.newDocuments().isEmpty)
+    }
+
+    /// The rule's third half. The control beside it is the same volume whose one row from another parser is a document
+    /// that has gone, which no pass has written since.
+    @Test("A document that another version of the parser may have missed isn't new", arguments: [true, false])
+    func anotherParsersVolumeNamesNothing(isGone: Bool) async throws {
+        let h = try Harness()
+        try h.write(vol, base + [last])
+        _ = try await h.index(vol)
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        let row = isGone ? "d4" : "d2"
+        #expect(h.raw("UPDATE document_revisions SET index_version = -1 WHERE document_id = '\(row)'") == SQLITE_OK)
+        try h.write(vol, [base[0], middle, base[1], base[2]])
+        _ = try await h.index(vol)
+        #expect(try await new(h.pipeline) == (isGone ? [vol: ["d1a"]] : [:]))
+    }
+
+    /// The rows are kept when a volume is removed, so what changed while it was away is told on its return
+    /// (`removedVolumeRowsHideAndReturn`), and so is what came.
+    @Test("A volume removed and downloaded again names what it gained while it was away")
+    func aVolumeDownloadedAgainNamesWhatItGained() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        try await h.pipeline.removeVolume(vol)
+        _ = try await h.index(vol)
+        #expect(try await h.pipeline.newDocuments().isEmpty, "the same file has gained nothing")
+
+        try await h.pipeline.removeVolume(vol)
+        try h.write(vol, grown)
+        _ = try await h.index(vol)
+        #expect(try await new(h.pipeline) == [vol: ["d1a", "d4"]])
+        try await h.pipeline.removeVolume(vol)
+        #expect(try await h.pipeline.newDocuments().isEmpty, "a volume that isn't here has nothing to open")
+        _ = try await h.index(vol)
+        #expect(try await new(h.pipeline) == [vol: ["d1a", "d4"]], "they wait for the reader, as a changed one does")
+    }
+
+    @Test("With the record of a volume's documents gone, an update names nothing")
+    func aVolumeWithNoRecordNamesNothing() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        try await h.pipeline.clearDocumentRevisions()
+        try h.write(vol, grown)
+        _ = try await h.index(vol)
+        #expect(try await h.pipeline.newDocuments().isEmpty)
+    }
+
+    @Test("A document that comes back is named with the others, though its text has changed too")
+    func aDocumentThatComesBackIsNamed() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        try h.write(vol, Array(base.dropLast()))
+        #expect(try await h.index(vol)["d3"]?.changeKind == "vanished")
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.documentId) == ["d3"])
+
+        var back = base
+        back[2].body = "The talks adjourned without result."
+        try h.write(vol, back + [last])
+        _ = try await h.index(vol)
+        #expect(try await new(h.pipeline) == [vol: ["d3", "d4"]])
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().isEmpty)
+        #expect(try await h.pipeline.vanishedDocumentKeys().isEmpty)
+    }
+
+    /// A whole-index pass marks what a parser no longer finds, and stamps nothing. When a later one finds it again, the
+    /// mark went with the next change to the volume's file, as a change that never was: the document had been in the
+    /// index all along.
+    @Test("A mark left on a document the index holds is taken off, and nothing is named for it")
+    func aStaleMarkIsTakenOff() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        try h.write(vol, Array(base.dropLast()))
+        try await h.pipeline.indexAllVolumes()
+        #expect(try await h.pipeline.documentRevision(volumeId: vol, documentId: "d3")?.changeKind == "vanished")
+        try h.write(vol, base)
+        try await h.pipeline.indexAllVolumes()
+        let found = try #require(try await h.pipeline.documentRevision(volumeId: vol, documentId: "d3"))
+        #expect(found.changeKind == nil && found.changedAt == nil, "the pass that found it takes the mark off")
+
+        // An index from before L186 kept the mark: the next pass over the volume takes it off, and stamps nothing.
+        #expect(h.raw("UPDATE document_revisions SET change_kind = 'vanished' WHERE document_id = 'd3'") == SQLITE_OK)
+        let next = try await h.index(vol)
+        #expect(next["d3"]?.changeKind == nil && next["d3"]?.changedAt == nil)
+        #expect(try await h.pipeline.newDocuments().isEmpty)
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().isEmpty)
+    }
+
+    @Test("A new document that a later update changes is a changed one from then on")
+    func aNewDocumentThatChangesIsChanged() async throws {
+        let h = try Harness()
+        try h.write(vol, base)
+        _ = try await h.index(vol)
+        try h.write(vol, grown)
+        _ = try await h.index(vol)
+        var corrected = grown
+        corrected[4].body = "A new telegram, corrected."
+        try h.write(vol, corrected)
+        _ = try await h.index(vol)
+        #expect(try await new(h.pipeline) == [vol: ["d1a"]])
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.documentId) == ["d4"])
+        #expect(try await h.pipeline.documentRevision(volumeId: vol, documentId: "d4")?.changeKind == "body")
+    }
+
+    @Test("Marking the new documents reviewed puts them away and leaves the changed ones, and the other way about")
+    func eachIsMarkedApart() async throws {
+        let h = try Harness()
+        let other = "frus1981-88v16"
+        for volume in [vol, other] { try h.write(volume, base); _ = try await h.index(volume) }
+        var updated = grown
+        updated[0].footnote = "See Document 3."
+        for volume in [vol, other] { try h.write(volume, updated); _ = try await h.index(volume) }
+        #expect(try await new(h.pipeline) == [vol: ["d1a", "d4"], other: ["d1a", "d4"]])
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.documentId) == ["d1", "d1"])
+
+        #expect(try await h.pipeline.markVolumeRevisionsReviewed(volumeId: vol) == 1)
+        #expect(try await new(h.pipeline) == [vol: ["d1a", "d4"], other: ["d1a", "d4"]])
+        #expect(try await h.pipeline.markNewDocumentsReviewed(volumeId: vol) == 2)
+        #expect(try await h.pipeline.markNewDocumentsReviewed(volumeId: vol) == 0)
+        #expect(try await new(h.pipeline) == [other: ["d1a", "d4"]])
+        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.volumeId) == [other])
+        _ = try await h.index(vol)
+        #expect(try await new(h.pipeline) == [other: ["d1a", "d4"]], "the same file again brings none of them back")
+        // The ledger carries it to the reader's other devices, as it does a changed document's (`AnnotationReviewStore`).
+        let reviewed = try await h.pipeline.reviewedDocumentRevisions()
+        #expect(reviewed.filter { $0.changeKind == "added" }.map(\.documentId).sorted() == ["d1a", "d4"])
+    }
+
+    /// The chapter that comes with its documents has text of its own, and so a row (#1536), and the update adds a page of
+    /// front matter as well. Neither is a document the volume prints.
+    @Test("A chapter's own text and a page of front matter are no documents, so neither is named, and the outline heads the rest")
+    func onlyDocumentsAreNamed() async throws {
+        let h = try Harness()
+        func volume(front: String, chapter: String) -> String {
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><front>\(front)</front><body>
+            <div type="compilation" xml:id="comp1"><head>South America</head>
+            <div type="chapter" xml:id="ch1"><head>Chile</head>
+            <div type="document" xml:id="d1" n="1"><head>1. Telegram</head><p>From Santiago.</p></div></div>
+            \(chapter)</div></body></text></TEI>
+            """
+        }
+        let file = h.volumesDir.appendingPathComponent("\(vol).xml")
+        try Data(volume(front: "", chapter: "").utf8).write(to: file, options: .atomic)
+        _ = try await h.index(vol)
+        let preface = "<div type=\"section\" subtype=\"preface\" xml:id=\"preface\"><head>Preface</head><p>About this volume.</p></div>"
+        let argentina = """
+            <div type="chapter" xml:id="ch2"><head>Argentina</head><p>The records of the Embassy.</p>
+            <div type="document" xml:id="d2" n="2"><head>2. Telegram</head><p>From Buenos Aires.</p></div>
+            <div type="document" xml:id="d3" n="3"><head>3. Telegram</head><p>Again.</p></div></div>
+            """
+        try Data(volume(front: preface, chapter: argentina).utf8).write(to: file, options: .atomic)
+        let rows = try await h.index(vol)
+        #expect(rows["ch2"]?.changeKind == "added" && rows["preface"]?.changeKind == "added", "the pass did find both pages")
+        let found = try #require(try await h.pipeline.newDocuments().first)
+        #expect(found.documents.map(\.documentId) == ["d2", "d3"])
+
+        let outline = try #require(try await h.pipeline.cachedVolumeStructure(forVolumeId: vol))
+        let sections = VolumeUpdateReview.sections(of: found.documents, in: outline.sections)
+        #expect(sections.map(\.title) == ["Argentina"])
+        #expect(sections.map(\.id) == ["ch2"])
+        #expect(sections.first?.documents == found.documents)
+    }
+
+    @Test("New documents go under the innermost heading that holds each, and one with no place in the outline comes last")
+    func theOutlineHeadsThem() {
+        func entry(_ id: String) -> DocumentBrowserEntry { DocumentBrowserEntry(documentId: id, volumeId: vol, header: id) }
+        let chapter = VolumeSection(sectionId: "ch2", divType: "chapter", title: "Argentina", documentIds: ["d3", "d4"], subsections: [])
+        let outline = [VolumeSection(sectionId: "comp1", divType: "compilation", title: "South America",
+                                     documentIds: ["d1", "d5"], subsections: [chapter])]
+        let sections = VolumeUpdateReview.sections(of: ["d1", "d9", "d3", "d4", "d5"].map(entry), in: outline)
+        #expect(sections.map(\.title) == ["South America", "Argentina", nil])
+        #expect(sections.map { $0.documents.map(\.documentId) } == [["d1", "d5"], ["d3", "d4"], ["d9"]])
+        #expect(Set(sections.map(\.id)).count == 3)
+        #expect(VolumeUpdateReview.sections(of: [], in: outline).isEmpty)
     }
 }
 

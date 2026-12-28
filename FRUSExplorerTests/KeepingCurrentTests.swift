@@ -434,6 +434,31 @@ struct KeepingCurrentModelTests {
         }
     }
 
+    /// After an Update reads again as the count moves (L186), so it moves once the update's documents are in the index.
+    @Test("An update is counted as ended once it's downloaded and indexed, and a failed one or an unlisted volume isn't (#2356)")
+    func endedUpdatesAreCounted() async throws {
+        try await withScratchVolumes { dir in
+            let model = KeepingCurrentModel()
+            let dm = DownloadManager(volumesDirectory: dir, downloadTask: ScriptedTransfer().task,
+                                     onStateChanged: { _ in }, preferences: scratchDefaults())
+            let ids = ["frus1900", "frus1901"]
+            for id in ids { try "<old/>".write(to: dm.volumeURL(for: id), atomically: true, encoding: .utf8) }
+            model.listed(Self.listed(ids))
+            for id in ids {
+                await model.update(id, downloads: dm)
+                model.transferDidFinish(id, outcome: .succeeded)
+            }
+            #expect(model.rows.map(\.status) == [.indexing, .indexing])
+            model.indexingDidFinish("frus1900", failure: "The file could not be read.")
+            model.indexingDidFinish("frus1902", failure: nil)
+            #expect(model.endedUpdates == 0, "nothing new is in the index yet")
+            model.indexingDidFinish("frus1901", failure: nil)
+            // A second report of the same end changes nothing.
+            model.indexingDidFinish("frus1901", failure: nil)
+            #expect(model.endedUpdates == 1)
+        }
+    }
+
     @Test("A cancelled update offers Update again, and a re-check keeps a row whose update is under way")
     func cancelAndRecheck() async throws {
         try await withScratchVolumes { dir in

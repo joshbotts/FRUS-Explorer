@@ -530,6 +530,24 @@ below.)
 (S4 took all 26, P3 and the kit's frames 07 and 12 in the check copy on 2026-10-21, with recording A
 and the Mac App Preview: the sittings' ledger below.)
 
+### Stale since L186 (2026-12-28)
+
+Row L186 gives Browse's button for downloaded volumes a new picture, on every device (#2421). It found these by looking at the
+bar in each of the 67 captures in `ipad/` and at each of the 39 in `macos/`: 34 show the button with its old picture, a down
+arrow in a circle. Nothing else in them changes but where a line below says so.
+
+- **In `ipad/`, 31:** `browse-administrations`, `browse-administrations-truman`, `browse-all-volumes`, `browse-annotations`,
+  `browse-archives`, `browse-archives-collection-citing`, `browse-archives-collection-detail`, `browse-archives-collections`,
+  `browse-archives-provenance`, `browse-clusters`, `browse-clusters-detail`, `browse-corpus-drill`, `browse-editors`,
+  `browse-root`, `browse-scopes`, `browse-scopes-banner`, `browse-scopes-editor`, `browse-working-corpora`,
+  `browse-working-corpora-select`, `cite-sheet-actions`, `document-change-banner`, `document-change-review`, `people-detail`,
+  `people-detail-records`, `people-list`, `sidebar-landscape`, `stage-manager`, `topic-index`, `volume-annotations`,
+  `word-cloud-working-corpus` and `working-corpus-combine-question`.
+- **Wherever the Browse root stands beside a page,** as in `browse-root` and `sidebar-landscape`, the *All Volumes* tile has a
+  list for its picture, where it had the filter's.
+- **In `macos/`, 3:** `browser`, `browse-all-volumes` and `browse-annotations`, in the bar over the Corpus Browser's sidebar.
+- **Not in `ios/`:** none of the eight shows Browse's bar.
+
 ### Stale since L176, and in no list above (2026-12-23)
 
 **All retaken in T4, 2026-12-25** (the sittings' ledger). Frames of T3's and later. L176 found them, and the rows it marks above, by reading every

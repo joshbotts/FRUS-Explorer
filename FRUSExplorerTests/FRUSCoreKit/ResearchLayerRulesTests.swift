@@ -785,6 +785,9 @@ struct ResearchAggregationRulesTests {
                 == "Text changed in an update — highlight positions may have moved")
         #expect(Aggregation.changeLine(for: revision("vanished")) == Aggregation.vanishedLine)
         #expect(Aggregation.changeLine(for: revision("a kind from a newer build")) == nil)
+        // A document an update added hasn't changed (L186).
+        #expect(Aggregation.changeLine(for: revision(IndexingPipeline.DocumentRevision.addedKind)) == nil)
+        #expect(Aggregation.rowDestination(revision: revision("added"), isVanished: false) == .document)
     }
 }
 

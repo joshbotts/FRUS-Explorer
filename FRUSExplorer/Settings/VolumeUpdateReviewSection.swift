@@ -22,8 +22,9 @@ import SwiftData
 /// The numbers come from two facts the app already holds and nothing else: the unreviewed rows of
 /// `document_revisions`, and the reader's annotated documents as `ResearchView` counts them
 /// (`ResearchDocumentAggregation.annotatedKeys`, six sources). So the count here is the count on
-/// the Research sidebar's "Changed by an update" row, by construction. Reloaded on appearance and
-/// whenever an indexing batch finishes, which is when a re-download's rows land.
+/// the Research sidebar's "Changed by an update" row, by construction. Reloaded on appearance, as each
+/// of Keeping Current's updates ends, and whenever an indexing batch finishes, which is when any other
+/// re-download's rows land.
 ///
 /// The Research tab carries no badge by owner decision (`MainTabView`); this section and the
 /// sidebar row are where the count waits, which is what §5.5's "nothing modal, nothing at launch"
@@ -37,6 +38,9 @@ import SwiftData
 ///      none of several in words (the owner's answers 668 and 669)
 ///   1.3 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
 ///         quotation mark
+///   1.4 — 2026-12-28 (row L186, #2356): a row for each volume that updates added documents to, which opens their list
+///         (``NewDocumentsView``). Until then nothing named them, and an update that did nothing else read "No changes
+///         waiting". It reads again as each update ends, and not only once the last has
 struct VolumeUpdateReviewSection: View {
 
     @Environment(AppState.self) private var appState
@@ -56,6 +60,12 @@ struct VolumeUpdateReviewSection: View {
 
     /// Every unreviewed, stamped revision row, across volumes.
     @State private var revisions: [IndexingPipeline.DocumentRevision] = []
+    /// The documents updates have added, by volume, that the reader hasn't marked as reviewed (L186).
+    @State private var newDocuments: [VolumeUpdateReview.NewDocuments] = []
+    #if os(macOS)
+    /// The volume whose new documents are listed in the sheet.
+    @State private var listedVolume: VolumeUpdateReview.NewDocuments?
+    #endif
     /// The volume whose changes the reader is about to stamp as reviewed (R-5 P3); drives the dialog.
     @State private var volumeToReview: VolumeUpdateReview.VolumeSummary?
     /// Set once the first read has returned, so the "nothing waiting" row is a finding and not a
@@ -80,14 +90,15 @@ struct VolumeUpdateReviewSection: View {
             if loaded {
                 let all = summariesByVolume
                 let totals = VolumeUpdateReview.totals(of: all)
-                if all.isEmpty {
+                ForEach(newDocuments) { newDocumentsRow($0) }
+                if all.isEmpty, newDocuments.isEmpty {
                     SettingsStatusRow(
                         label: String(localized: "settings.updateReview.none.label",
                                       defaultValue: "No changes waiting"),
                         detail: String(localized: "settings.updateReview.none.detail",
                                        defaultValue: "There are no changes from volume updates for you to review."),
                         state: .ok)
-                } else {
+                } else if !all.isEmpty {
                     SettingsStatusRow(
                         label: String(localized: "settings.updateReview.summary.label",
                                       defaultValue: "Updates changed documents"),
@@ -125,6 +136,9 @@ struct VolumeUpdateReviewSection: View {
                         defaultValue: "When a volume update changes a document that carries your research (a note, tag, highlight, quotation, collection, summary, or Archives Visit), Research lists it under “Changed by an update.” Open it to see what changed."))
         }
         .task { await reload() }
+        // A batch is called done two seconds after its last volume, and an Update All is one batch, so until L186 a volume's
+        // row said Updated over "No changes waiting" for as long as the others took.
+        .onChange(of: appState.keepingCurrent.endedUpdates) { _, _ in Task { await reload() } }
         .onChange(of: appState.indexingBatch) { _, batch in
             if batch == nil { Task { await reload() } }
         }
@@ -134,10 +148,49 @@ struct VolumeUpdateReviewSection: View {
 
     // MARK: - Rows
 
-    /// One volume: its title from the manifest when the app has one, else the id.
+    /// One volume that updates added documents to: how many, and the way to their list (L186).
+    @ViewBuilder
+    private func newDocumentsRow(_ volume: VolumeUpdateReview.NewDocuments) -> some View {
+        let row = SettingsNavRow(label: volumeTitle(volume.volumeId), systemImage: "doc.badge.plus",
+                                 detail: NewDocumentsCopy.count(volume.documents.count))
+        #if os(macOS)
+        Button {
+            listedVolume = volume
+        } label: {
+            HStack {
+                row
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: Binding(get: { listedVolume?.id == volume.id }, set: { if !$0 { listedVolume = nil } })) {
+            NewDocumentsView(volume: volume, title: volumeTitle(volume.volumeId)) { await markNewReviewed(volume) }
+                .environment(appState)
+        }
+        #else
+        NavigationLink {
+            NewDocumentsView(volume: volume, title: volumeTitle(volume.volumeId)) { await markNewReviewed(volume) }
+                .environment(appState)
+        } label: {
+            row
+        }
+        .accessibilityIdentifier("settings.updateReview.new.\(volume.volumeId)")
+        #endif
+    }
+
+    /// A volume's title from the manifest when the app has one, else the id.
+    private func volumeTitle(_ volumeId: String) -> String {
+        appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
+    }
+
+    /// One volume with changed documents that carry the reader's research.
     private func volumeRow(_ volume: VolumeUpdateReview.VolumeSummary) -> some View {
         SettingsStatusRow(
-            label: appState.manifestStore.entry(forVolumeId: volume.volumeId)?.displayTitle ?? volume.volumeId,
+            label: volumeTitle(volume.volumeId),
             detail: Self.volumeDetail(volume),
             state: .warning
         ) {
@@ -192,6 +245,28 @@ struct VolumeUpdateReviewSection: View {
         }
         try? modelContext.save()
         _ = try? await pipeline.markVolumeRevisionsReviewed(volumeId: volumeId)
+        await reload()
+        appState.revisionReviewToken += 1
+    }
+
+    /// Puts a volume's new documents away, and tells the other readers (L186).
+    ///
+    /// One ledger row for each document listed, as for a changed one (``markVolumeReviewed(_:)``), so that the reader's
+    /// other devices put them away too. They hold the same text once they have the same update, and until then, or on a
+    /// device whose version of the app names no new documents, a row matches nothing.
+    private func markNewReviewed(_ volume: VolumeUpdateReview.NewDocuments) async {
+        guard let pipeline = appState.indexingPipeline else { return }
+        let listed = Set(volume.documents.map(\.documentId))
+        let rows = (try? await pipeline.documentRevisions(forVolumeId: volume.volumeId)) ?? []
+        for revision in rows where listed.contains(revision.documentId) && revision.recordsAddition
+            && revision.reviewedAt == nil && !revision.contentHash.isEmpty {
+            AnnotationReviewStore.record(kind: .document, volumeId: revision.volumeId,
+                                         documentId: revision.documentId,
+                                         contentHash: revision.contentHash,
+                                         changeKind: revision.changeKind, context: modelContext)
+        }
+        try? modelContext.save()
+        _ = try? await pipeline.markNewDocumentsReviewed(volumeId: volume.volumeId)
         await reload()
         appState.revisionReviewToken += 1
     }
@@ -292,7 +367,219 @@ struct VolumeUpdateReviewSection: View {
     private func reload() async {
         guard let pipeline = appState.indexingPipeline else { loaded = true; return }
         let rows = (try? await pipeline.unreviewedDocumentRevisions()) ?? []
+        let new = (try? await pipeline.newDocuments()) ?? []
         revisions = rows
+        newDocuments = new
+        #if os(macOS)
+        // The sheet goes with its row. Left set, this would open it by itself once the volume had a row again.
+        if let listed = listedVolume, !new.contains(where: { $0.id == listed.id }) { listedVolume = nil }
+        #endif
         loaded = true
+    }
+}
+
+// MARK: - NewDocumentsCopy
+
+/// What After an Update says of the documents an update added to a volume (L186, #2356).
+///
+/// Version history:
+///   1.0 — L186: initial implementation
+enum NewDocumentsCopy {
+
+    /// The list's title.
+    static let title = String(localized: "settings.updateReview.new.title", defaultValue: "New Documents")
+    /// The button that puts the list away.
+    static let markReviewed = String(localized: "settings.updateReview.new.markReviewed", defaultValue: "Mark Reviewed")
+    /// The line that says what the button does.
+    static let footer = String(localized: "settings.updateReview.new.footer",
+                               defaultValue: "Mark Reviewed takes this list out of After an Update. With iCloud sync, it goes from your other devices too.")
+
+    /// "47 new documents": a volume's line in After an Update.
+    ///
+    /// - Parameter count: How many documents.
+    /// - Returns: The line.
+    static func count(_ count: Int) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "settings.updateReview.new.count.one", defaultValue: "%@ new document"),
+                         many: String(localized: "settings.updateReview.new.count.many", defaultValue: "%@ new documents"))
+    }
+
+    /// "A volume update added these 47 documents.": the line under the volume's title, over the list. The reader may not
+    /// have looked since the update before, and then it says "Volume updates".
+    ///
+    /// - Parameters:
+    ///   - count: How many documents.
+    ///   - updates: How many updates added them.
+    /// - Returns: The sentence.
+    static func added(_ count: Int, by updates: Int = 1) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "settings.updateReview.new.added.one",
+                                     defaultValue: "A volume update added this document."),
+                         many: updates == 1
+                            ? String(localized: "settings.updateReview.new.added.many",
+                                     defaultValue: "A volume update added these %@ documents.")
+                            : String(localized: "settings.updateReview.new.added.updates",
+                                     defaultValue: "Volume updates added these %@ documents."))
+    }
+}
+
+// MARK: - NewDocumentsView
+
+/// The documents that updates added to a volume, under the headings the volume prints over them: what the volume's row in
+/// After an Update opens (L186, #2356). A page on iPhone and iPad, whose documents open over it, and a sheet on the Mac,
+/// whose documents open in the reader's window.
+///
+/// Version history:
+///   1.0 — L186: initial implementation
+struct NewDocumentsView: View {
+
+    /// The volume and its new documents.
+    let volume: VolumeUpdateReview.NewDocuments
+    /// The volume's title.
+    let title: String
+    /// Puts the documents away.
+    let onReviewed: () async -> Void
+
+    @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #else
+    /// The document opened from the list, then each one a cross-reference pushed over it (`InPlaceDocumentReader`).
+    @State private var readingChain: [DocumentBrowserEntry] = []
+    #endif
+
+    /// The documents under their headings; without them until the volume's outline has been read.
+    @State private var sections: [VolumeUpdateReview.NewDocumentSection] = []
+    /// Whether the documents are being put away, so that a second press asks nothing.
+    @State private var isMarking = false
+
+    var body: some View {
+        #if os(macOS)
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(NewDocumentsCopy.title)
+                            .font(.headline)
+                        Text(title)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 12)
+                    markReviewedButton
+                    Button(String(localized: "settings.hub.done", defaultValue: "Done")) { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
+                // Over the list and not in it: a Mac list draws a section's footer on one line, and cut this one short.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(NewDocumentsCopy.added(volume.documents.count, by: volume.updates))
+                    Text(NewDocumentsCopy.footer)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(20)
+            Divider()
+            list
+                .listStyle(.inset)
+        }
+        .frame(minWidth: 560, minHeight: 560)
+        #else
+        list
+            .listStyle(.insetGrouped)
+            .navigationTitle(NewDocumentsCopy.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .inPlaceReader($readingChain)
+        #endif
+    }
+
+    /// What was added, by chapter.
+    private var list: some View {
+        List {
+            #if os(iOS)
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.headline)
+                    Text(NewDocumentsCopy.added(volume.documents.count, by: volume.updates))
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                // Here and not in the bar, where it cut the title short from the XXXL text size up. The line that says what
+                // it does is right under it.
+                markReviewedButton
+            } footer: {
+                Text(NewDocumentsCopy.footer)
+            }
+            #endif
+            ForEach(sections) { section in
+                #if os(macOS)
+                // The heading is a row: a Mac list draws a section's header on one line, and a chapter's title can take three.
+                Section {
+                    if let title = section.title {
+                        Text(title)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    rows(section.documents)
+                }
+                #else
+                Section {
+                    rows(section.documents)
+                } header: {
+                    if let title = section.title { Text(title) }
+                }
+                #endif
+            }
+        }
+        .measuresLastRows()
+        // As the list opens, and again when a later update adds more while it's open.
+        .task(id: volume) { await readOutline() }
+    }
+
+    /// The documents of one section, each of which opens.
+    private func rows(_ documents: [DocumentBrowserEntry]) -> some View {
+        ForEach(documents) { document in
+            Button {
+                open(document)
+            } label: {
+                DocumentRowLabel(doc: document)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settings.updateReview.new.document.\(document.documentId)")
+        }
+    }
+
+    /// Puts the list away, and closes it.
+    private var markReviewedButton: some View {
+        Button(NewDocumentsCopy.markReviewed) {
+            isMarking = true
+            Task {
+                await onReviewed()
+                dismiss()
+            }
+        }
+        .disabled(isMarking)
+        .accessibilityIdentifier("settings.updateReview.new.markReviewed")
+    }
+
+    /// Opens a document: over the list on iPhone and iPad, so that Back returns to it, and in the reader's window on the
+    /// Mac, with the sheet left where it was.
+    private func open(_ document: DocumentBrowserEntry) {
+        #if os(iOS)
+        readingChain = [document]
+        #else
+        appState.openDocument(document, from: .global, using: openWindow)
+        #endif
+    }
+
+    /// Reads the volume's outline and puts the documents under its headings. Without an outline they're listed all the same.
+    private func readOutline() async {
+        let outline = try? await appState.indexingPipeline?.cachedVolumeStructure(forVolumeId: volume.volumeId)
+        sections = VolumeUpdateReview.sections(of: volume.documents, in: outline?.sections ?? [])
     }
 }

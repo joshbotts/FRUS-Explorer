@@ -272,44 +272,39 @@ struct CorpusView: View {
     /// The matching volume rows, replacing the doors while a query is active.
     private var searchResultsSection: some View {
         let matches = searchMatches
-        return Section(header: Text(
-            matches.isEmpty
-                ? String(localized: "browser.corpus.search.none", defaultValue: "No Matching Volumes")
-                : String(localized: "browser.corpus.search.header",
-                         defaultValue: "Volumes (\(matches.count))")
-        )) {
+        return Group {
             if matches.isEmpty {
-                Text(String(localized: "browser.corpus.search.emptyDetail",
-                            defaultValue: "No volume title or number matches this search."))
-                    .foregroundStyle(.secondary)
-                    .font(.callout)
+                NoMatchingVolumesSection()
             } else {
-                ForEach(matches) { entry in
-                    Button {
-                        // #1070: picking a result must not carry the raised keyboard into
-                        // the volume view (the pushed screen has no field to resign it).
-                        KeyboardDismissBar.dismiss()
-                        // Root-level selection ASSIGNS the path (the list-pane contract) —
-                        // a volume chosen from root search is a fresh start, not a push.
-                        vm.select(.volume(entry))
-                        #if DEBUG
-                        print("[BrowserView] Root search → volume \(entry.volumeId)")
-                        #endif
-                    } label: {
-                        VolumeRowLabel(
-                            volume: entry,
-                            isDownloaded: vm.isDownloaded(entry.volumeId),
-                            isIndexed: vm.isIndexed(entry.volumeId),
-                            isDownloading: appState.downloadQueue.contains(entry.volumeId),
-                            documentCount: appState.administrationProfilesStore
-                                .documentCount(forVolumeId: entry.volumeId)
-                        )
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
+                Section(header: Text(String(localized: "browser.corpus.search.header",
+                                            defaultValue: "Volumes (\(matches.count))"))) {
+                    ForEach(matches) { entry in
+                        Button {
+                            // #1070: picking a result must not carry the raised keyboard into
+                            // the volume view (the pushed screen has no field to resign it).
+                            KeyboardDismissBar.dismiss()
+                            // Root-level selection ASSIGNS the path (the list-pane contract) —
+                            // a volume chosen from root search is a fresh start, not a push.
+                            vm.select(.volume(entry))
+                            #if DEBUG
+                            print("[BrowserView] Root search → volume \(entry.volumeId)")
+                            #endif
+                        } label: {
+                            VolumeRowLabel(
+                                volume: entry,
+                                isDownloaded: vm.isDownloaded(entry.volumeId),
+                                isIndexed: vm.isIndexed(entry.volumeId),
+                                isDownloading: appState.downloadQueue.contains(entry.volumeId),
+                                documentCount: appState.administrationProfilesStore
+                                    .documentCount(forVolumeId: entry.volumeId)
+                            )
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("browse.root.searchResult.\(entry.volumeId)")
+                        .browseOpenDoorMark(isOpen(.volume(entry)))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("browse.root.searchResult.\(entry.volumeId)")
-                    .browseOpenDoorMark(isOpen(.volume(entry)))
                 }
             }
         }
@@ -423,7 +418,8 @@ struct CorpusView: View {
                     BrowseAxisGridTile(
                         title: String(localized: "browser.corpus.tile.catalogue",
                                       defaultValue: "All Volumes"),
-                        systemImage: "line.3.horizontal.decrease.circle",
+                        // A list, since it's the whole series in one: the filter's picture is the toolbar button's (#2421).
+                        systemImage: "list.bullet.rectangle",
                         spokenLabel: String(localized: "browser.corpus.tile.catalogue.a11y",
                                             defaultValue: "Browse all volumes"),
                         accessibilityIdentifier: "browse.root.catalogueTile",
@@ -613,8 +609,8 @@ struct CorpusView: View {
     /// "Browsing within: <scope> · 12 volumes by era, 1945–1961" (#1364; a span names each era's
     /// FIRST year, so a scope ending in the 1961-63 volumes ends at 1961). The filter is resolved
     /// exactly as `SubseriesDirectoryView` resolves it, so the tile counts the volumes the filter
-    /// leaves in the list it opens. It does not follow the Browse toolbar's downloaded-only
-    /// toggle, which can hide eras from that list, and it never did.
+    /// leaves in the list it opens. It follows the toolbar's downloaded-only filter too (L186, #2421),
+    /// which also outlasts a relaunch and also narrows that list.
     /// The rule lives on `ScopeAxis`, NOT here: a `View`'s statics are MainActor-isolated, so a
     /// helper parked on the view type crashes a nonisolated test that calls it (the
     /// move-the-rule-don't-annotate lesson).
@@ -625,8 +621,29 @@ struct CorpusView: View {
                 filterId: appState.browseScopeFilterId,
                 scopes: scopes,
                 manifestIds: Set(vm.allVolumes.map(\.volumeId))
-            )
+            ),
+            // Until the download manager has booted no volume reads as downloaded.
+            isDownloaded: vm.filterDownloadedOnly && vm.downloadManager != nil ? { vm.isDownloaded($0) } : nil
         )
+    }
+}
+
+// MARK: - NoMatchingVolumesSection
+
+/// What a search for a volume says when it finds none: at Browse's root, and in All Volumes and a scope's Add Volumes,
+/// which are one list (L186, #2355: that list went blank).
+///
+/// Version history:
+///   1.0 — L186: moved out of `CorpusView`, for `VolumeCatalogueView` to say too
+struct NoMatchingVolumesSection: View {
+    var body: some View {
+        Section(header: Text(String(localized: "browser.corpus.search.none", defaultValue: "No Matching Volumes"))) {
+            Text(String(localized: "browser.corpus.search.emptyDetail",
+                        defaultValue: "No volume title or number matches this search."))
+                .foregroundStyle(.secondary)
+                .font(.callout)
+                .accessibilityIdentifier("browse.search.none")
+        }
     }
 }
 

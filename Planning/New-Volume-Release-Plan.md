@@ -1162,7 +1162,9 @@ the Argentina chapter of `frus1981-88v16`, whose 78 numbers the file already res
 
 **What differs from a new volume (§10):**
 - **Readers have the documents at once,** with nothing derived from them. *Check for Corrections*
-  offers the volume's new file, and *Update* indexes it (§1).
+  offers the volume's new file, and *Update* indexes it (§1). From the version after 1.1.1, *After an
+  Update* then names the documents that came, under the chapter's heading (row L186, #2356). In 1.1.1
+  and before, nothing does: the section says *No changes waiting*.
 - **The volume's shard is replaced, not added.** It goes up the same way, before the build, and the
   versions already out keep their own (step 13, D-c3).
 - **No list of volumes grows.** The manifest changes one entry, and "553 volumes" stands wherever it

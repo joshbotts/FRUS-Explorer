@@ -9,6 +9,7 @@
 import CryptoKit
 import Foundation
 import Observation
+import PDFKit
 import SQLite3
 import SwiftData
 import SwiftUI
@@ -31,15 +32,17 @@ import WebKit
 ///   1.1 — L162 (#2312, #2313): an update the index has taken in is read again, where the page kept what it had read;
 ///          a cancelled download takes the page off "Downloading…"; and another volume in the page's place moves nothing
 ///   1.2 — row L172 (the owner's answer 857): another volume's pass that ends leaves the page's card up
+///   1.3 — row L186 (#2378): an update that fails takes the page of a volume never indexed off "Preparing…"
 struct CorpusVolumePageFollowTests {
 
     /// A presence, written short: `passes` indexing passes over the volume finished, and `cancels` downloads of it
-    /// cancelled, since launch.
+    /// cancelled, since launch; and `failed` where the last one failed with its retries spent.
     private static func at(queued: Bool = false, downloaded: Bool = false, indexed: Bool = false,
-                           interrupted: Bool = false, passes: Int = 0, cancels: Int = 0,
+                           interrupted: Bool = false, passes: Int = 0, cancels: Int = 0, failed: Bool = false,
                            volume: String = "frus1900") -> CorpusVolumePresence {
         CorpusVolumePresence(volumeId: volume, isQueued: queued, isDownloaded: downloaded, isIndexed: indexed,
-                             isInterrupted: interrupted, finishedPasses: passes, cancelledDownloads: cancels)
+                             isInterrupted: interrupted, finishedPasses: passes, cancelledDownloads: cancels,
+                             hasFailedDownload: failed)
     }
 
     /// Every phase the page has.
@@ -218,6 +221,37 @@ struct CorpusVolumePageFollowTests {
                                               in: .indexing) == .nothing)
     }
 
+    /// The page of a volume that's here and was never indexed, opened while an update of it is under way. The first attempt
+    /// that fails lets the volume go from the queue, which reads as a landing, since the file is here all along.
+    @Test("An update that fails opens the volume on the file it already had, and never waits for a pass nobody starts (#2378)")
+    func aFailedUpdateReopens() {
+        let updating = Self.at(queued: true, downloaded: true), here = Self.at(downloaded: true)
+        #expect(CorpusVolumePageFollow.follow(from: updating, to: here, in: .downloading) == .awaitIndexing,
+                "precondition: an attempt that failed can't be told from a landing until the last one has")
+        #expect(CorpusVolumePageFollow.follow(from: here, to: updating, in: .indexing) == .nothing, "its retry")
+        #expect(CorpusVolumePageFollow.follow(from: updating, to: here, in: .indexing) == .nothing)
+        let failed = Self.at(downloaded: true, failed: true)
+        #expect(CorpusVolumePageFollow.follow(from: here, to: failed, in: .indexing) == .reopen,
+                "the page stayed on Preparing… for good")
+        #expect(CorpusVolumePageFollow.follow(from: updating, to: failed, in: .indexing) == .reopen, "both heard in one update")
+        // The failure can be heard first, or with the queue: then no pass is waited for at all.
+        #expect(CorpusVolumePageFollow.follow(from: updating, to: failed, in: .downloading) == .reopen)
+        let heardFirst = Self.at(queued: true, downloaded: true, failed: true)
+        for phase in [CorpusVolumePagePhase.notDownloaded, .downloading] {
+            #expect(CorpusVolumePageFollow.follow(from: updating, to: heardFirst, in: phase) == .nothing, "\(phase)")
+            #expect(CorpusVolumePageFollow.follow(from: heardFirst, to: failed, in: phase) == .reopen, "\(phase)")
+        }
+        // Said once: what comes after it, such as the retry the reader asks for, isn't another failure.
+        #expect(CorpusVolumePageFollow.follow(from: failed, to: updating, in: .indexing) == .nothing)
+        #expect(CorpusVolumePageFollow.follow(from: failed, to: Self.at(downloaded: true, indexed: true, passes: 1, failed: true),
+                                              in: .indexing) == .nothing, "a pass the reader began is followed by its progress")
+        // A volume the index holds has its card or its contents to show, and one that isn't here has the prompt, which the
+        // page's own `downloadFailures` observer brings up.
+        #expect(CorpusVolumePageFollow.follow(from: Self.at(downloaded: true, indexed: true),
+                                              to: Self.at(downloaded: true, indexed: true, failed: true), in: .indexing) == .nothing)
+        #expect(CorpusVolumePageFollow.follow(from: Self.at(queued: true), to: Self.at(failed: true), in: .downloading) == .nothing)
+    }
+
     @Test("Another volume in the page's place is left to the page's own load")
     func anotherVolumeMovesNothing() {
         let first = Self.at(downloaded: true, indexed: true, passes: 1, cancels: 1)
@@ -348,8 +382,20 @@ private struct WiredLibrary {
         self.pipeline = pipeline
         manager = DownloadManager(
             volumesDirectory: volumes, downloadTask: transfer,
-            onStateChanged: { @MainActor [appState] state in appState.downloadQueue = state.allQueuedVolumeIds },
-            onVolumeDownloaded: { volumeId in try? await pipeline.indexVolume(volumeId) },
+            onStateChanged: { @MainActor [appState] state in
+                appState.downloadQueue = state.allQueuedVolumeIds
+                appState.keepingCurrent.downloadStateDidChange(state)
+            },
+            onVolumeDownloaded: { [appState] volumeId in
+                let failure: String?
+                do {
+                    try await pipeline.indexVolume(volumeId)
+                    failure = nil
+                } catch {
+                    failure = error.localizedDescription
+                }
+                await MainActor.run { appState.keepingCurrent.indexingDidFinish(volumeId, failure: failure) }
+            },
             onVolumeDeleted: { [appState] volumeId in
                 try? await pipeline.removeVolume(volumeId)
                 await MainActor.run {
@@ -359,6 +405,7 @@ private struct WiredLibrary {
             },
             preferences: preferences,
             onTransferFinished: { @MainActor [appState] volumeId, outcome in
+                appState.keepingCurrent.transferDidFinish(volumeId, outcome: outcome)
                 appState.recordDownloadOutcome(volumeId, outcome: outcome)
             },
             retryBackoff: retryBackoff)
@@ -452,6 +499,7 @@ private final class FollowingPage {
 ///   1.1 — L162 (#2312, #2313): each volume's finished passes and cancelled downloads, counted and heard, and the Mac
 ///          page's steps through a real update, a real cancel and a retry's wait
 ///   1.2 — L167: a pass that fails, which the page's banner follows
+///   1.3 — L186 (#2378): an update that fails, through its retries
 @Suite("A view that asks AppState about a volume's file or index hears it change (#2230)")
 @MainActor
 struct VolumeFilesSignalTests {
@@ -679,6 +727,27 @@ struct VolumeFilesSignalTests {
             #expect(page.phase == .ready)
         }
     }
+
+    @Test("An update that fails on a volume never indexed opens the volume, once its retries are spent (#2378)")
+    func aFailedUpdateOpensTheVolume() async throws {
+        // Each attempt takes a moment, so that the page hears the queue take the volume and let it go.
+        let failing: DownloadManager.DownloadTask = { _ in
+            try await Task.sleep(for: .milliseconds(60))
+            throw URLError(.timedOut)
+        }
+        try await WiredLibrary.with(documents: nil, retryBackoff: .milliseconds(60), transfer: failing) { library in
+            try WiredLibrary.file(documents: 3).write(to: library.manager.volumeURL(for: WiredLibrary.volumeId),
+                                                      atomically: true, encoding: .utf8)
+            library.appState.volumeFilesDidChange()
+            #expect(await library.download(force: true) == .queued)
+            #expect(await eventually { library.appState.downloadQueue.contains(WiredLibrary.volumeId) })
+            let page = FollowingPage(in: library.appState, phase: .downloading)
+            #expect(await eventually { page.presence.hasFailedDownload }, "precondition: the update fails for good")
+            #expect(await eventually { page.steps.last == .reopen },
+                    "the page waits for a pass nobody starts: \(page.steps)")
+            #expect(page.phase == .ready)
+        }
+    }
 }
 
 // MARK: - BrowseFollowsTheLibraryTests
@@ -840,6 +909,167 @@ struct BrowseFollowsTheLibraryTests {
                     "the chapter's page shows the section it was opened with")
             #expect(await volumePage.close())
             #expect(await chapterPage.close())
+        }
+    }
+
+    /// A volume's file with a list of `persons` people, and one of sources: a line for each of `lots`, under the Department
+    /// of State, and `d1`, whose source note cites the first. Letters tell the people apart, in their order in the list,
+    /// since the parser takes a name with a number in it for a line of an index.
+    private static func frontMatterFile(persons: Int, lots: [String]) -> String {
+        let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        let people = (0..<persons).map {
+            "<item><hi rend=\"strong\"><persName xml:id=\"p_\($0)\">Person, \(letters[$0 / 26])\(letters[$0 % 26])</persName>,</hi> Secretary</item>"
+        }.joined()
+        let files = lots.map { "<item>Conference Files: \($0)</item>" }.joined()
+        return """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>Test</title></titleStmt></fileDesc></teiHeader>
+              <text><front>
+              <div type="section" subtype="sources" xml:id="sources"><head>Sources</head>
+                <list type="sources"><item><hi rend="strong">Department of State</hi><list>\(files)</list></item></list></div>
+              <div type="section" subtype="persons" xml:id="persons"><head>Persons</head><list type="names">\(people)</list></div>
+              </front><body><div type="chapter" xml:id="ch1"><head>Chapter</head>
+              <div type="document" xml:id="d1" n="1"><head>1. Telegram</head>
+              <note type="source">Department of State, Conference Files: \(lots[0]), CF 100. Secret.</note><p>Text.</p></div>
+              </div></body></text>
+            </TEI>
+            """
+    }
+
+    /// Runs `body` over a library whose volume has `before` for its file, taken in by the index, and whose update brings
+    /// `after`.
+    private static func withFrontMatter(_ before: String, updatedTo after: String,
+                                        _ body: (WiredLibrary) async throws -> Void) async throws {
+        try await WiredLibrary.with(documents: 1, transfer: WiredLibrary.delivering(after)) { library in
+            try before.write(to: library.manager.volumeURL(for: WiredLibrary.volumeId), atomically: true, encoding: .utf8)
+            try await library.pipeline.indexVolume(WiredLibrary.volumeId)
+            try #require(await eventually { library.appState.finishedIndexingPasses[WiredLibrary.volumeId] == 2 })
+            library.appState.personMentionStore = try PersonMentionStore(databaseURL: library.database)
+            try await body(library)
+        }
+    }
+
+    /// Waits until `page` has at least `count` rows and holds them for a fifth of a second.
+    private static func settled(_ page: HostedPage, at count: Int) async -> Int {
+        _ = await eventually { page.rowCount >= count }
+        var last = -1
+        while last != page.rowCount {
+            last = page.rowCount
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return last
+    }
+
+    /// The reader has gone some way down the list when the update lands. Nine people come at its foot, so whatever moves the
+    /// list is the reload, and not a row put in above the reader's place.
+    @Test("A list of persons left open shows an update's, and stays where the reader was (#2368)")
+    func aListOfPersonsFollowsAnUpdate() async throws {
+        try await Self.withFrontMatter(Self.frontMatterFile(persons: 90, lots: ["Lot 66 D 110"]),
+                                       updatedTo: Self.frontMatterFile(persons: 99, lots: ["Lot 66 D 110"])) { library in
+            let page = try HostedPage(List { FrontMatterPersonsView(volumeId: WiredLibrary.volumeId, selectedPerson: .constant(nil)) },
+                                      in: library.appState)
+            let before = await Self.settled(page, at: 90)
+            #expect(before >= 90, "precondition: the page lists the volume's 90 people")
+            let list = try #require(page.list)
+            list.setContentOffset(CGPoint(x: 0, y: 1_500), animated: false)
+            try await Task.sleep(for: .milliseconds(300))
+            let place = list.contentOffset.y, first = list.indexPathsForVisibleItems.min()
+            try #require(place > 1_000, "precondition: the list scrolled, to \(place)")
+
+            #expect(await library.download(force: true) == .queued)
+            var fewest = before
+            let read = await eventually {
+                fewest = min(fewest, page.rowCount)
+                return page.rowCount == before + 9
+            }
+            #expect(read, "the page lists the people of the file before the update until it's opened again: \(page.rowCount)")
+            #expect(fewest == before, "the list was taken off the screen while the update's was read: \(fewest) rows")
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(abs(list.contentOffset.y - place) < 1 && list.indexPathsForVisibleItems.min() == first,
+                    "the reader's place went from \(place) to \(list.contentOffset.y)")
+            #expect(await page.close(), "the page stayed in memory after its window closed")
+        }
+    }
+
+    @Test("A list of sources left open shows an update's (#2368)")
+    func aListOfSourcesFollowsAnUpdate() async throws {
+        let lots = (1...40).map { "Lot \(50 + $0 / 10) D \(100 + $0)" }
+        try await Self.withFrontMatter(Self.frontMatterFile(persons: 1, lots: lots),
+                                       updatedTo: Self.frontMatterFile(persons: 1, lots: lots + ["Lot 70 D 217"])) { library in
+            let page = try HostedPage(List {
+                VolumeSourcesView(volumeId: WiredLibrary.volumeId, sourceNeighborsTarget: .constant(nil),
+                                  crossVolumeTarget: .constant(nil), collectionDetailTarget: .constant(nil))
+            }, in: library.appState)
+            let before = await Self.settled(page, at: 41)
+            #expect(before >= 41, "precondition: the page lists the Department and its 40 files")
+            let list = try #require(page.list)
+            list.setContentOffset(CGPoint(x: 0, y: 900), animated: false)
+            try await Task.sleep(for: .milliseconds(300))
+            let place = list.contentOffset.y
+            try #require(place > 600, "precondition: the list scrolled, to \(place)")
+            #expect(await library.download(force: true) == .queued)
+            #expect(await eventually { page.rowCount == before + 1 },
+                    "the page lists the sources of the file before the update until it's opened again: \(page.rowCount)")
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(abs(list.contentOffset.y - place) < 1, "the reader's place went from \(place) to \(list.contentOffset.y)")
+            #expect(await page.close(), "the page stayed in memory after its window closed")
+        }
+    }
+
+    /// The outline's rows are known by ids of their own, made with the outline, so one read again was all new rows, each
+    /// open: the reader's place and the branches they had closed went with the old ones.
+    @Test("An outline of sources read again keeps the rows it finds again, and so the branches the reader closed (#2368)")
+    func theOutlineKeepsItsRows() {
+        func entry(_ text: String, depth: Int) -> VolumeSourceEntry {
+            VolumeSourceEntry(kind: .item, depth: depth, isHeading: depth == 0, rawText: text)
+        }
+        let old = VolumeSourcesView.buildTree([
+            entry("National Archives", depth: 0), entry("Central Files", depth: 1), entry("Lot Files", depth: 1), entry("Lot 1", depth: 2),
+            entry("Library of Congress", depth: 0), entry("Papers", depth: 1), entry("Papers", depth: 1)])
+        // A file is added under a branch that stays, a branch goes, and a repository comes first.
+        let new = VolumeSourcesView.buildTree([
+            entry("Ford Library", depth: 0), entry("Papers", depth: 1),
+            entry("National Archives", depth: 0), entry("Lot Files", depth: 1), entry("Lot 1", depth: 2), entry("Lot 2", depth: 2),
+            entry("Library of Congress", depth: 0), entry("Papers", depth: 1), entry("Papers", depth: 1), entry("Papers", depth: 1)])
+        let kept = VolumeSourcesView.keepingIDs(of: old, in: new)
+        func flat(_ nodes: [SourceTreeNode]) -> [(text: String, id: UUID)] {
+            nodes.flatMap { [($0.entry.rawText, $0.id)] + flat($0.children ?? []) }
+        }
+        #expect(flat(kept).map(\.text) == flat(new).map(\.text), "the list just read is what's shown")
+        #expect(kept[1].id == old[0].id)
+        #expect(kept[1].children?[0].id == old[0].children?[1].id, "Lot Files")
+        #expect(kept[1].children?[0].children?[0].id == old[0].children?[1].children?[0].id, "Lot 1")
+        #expect(kept[2].children?.prefix(2).map(\.id) == old[1].children?.map(\.id), "two rows of one text are matched in order")
+        // What's new has an id no old row had, though a row elsewhere prints the same: the Ford Library and its Papers, Lot 2,
+        // and the Library of Congress's third Papers.
+        let known = Set(flat(old).map(\.id))
+        #expect(flat(kept).filter { !known.contains($0.id) }.map(\.text) == ["Ford Library", "Papers", "Lot 2", "Papers"])
+        #expect(Set(flat(kept).map(\.id)).count == flat(kept).count, "two rows share an id")
+        #expect(VolumeSourcesView.keepingIDs(of: [], in: new).map(\.id) == new.map(\.id), "the first read")
+    }
+
+    /// The packet's own PDF, which is drawn with it, is where a test reads what it says.
+    @Test("A visit's packet left open is built again when an update of one of its volumes has been indexed (#2368)")
+    func aPacketFollowsAnUpdate() async throws {
+        try await Self.withFrontMatter(Self.frontMatterFile(persons: 1, lots: ["Lot 66 D 110"]),
+                                       updatedTo: Self.frontMatterFile(persons: 1, lots: ["Lot 70 D 217"])) { library in
+            let container = try ModelContainer.makeTestContainer()
+            let plan = ArchiveVisitPlan(name: "A visit")
+            container.mainContext.insert(plan)
+            plan.addSeeds([(WiredLibrary.volumeId, "d1")], includeSource: true, includeExternalRefs: true, in: container.mainContext)
+            try container.mainContext.save()
+            let title = "L186 \(UUID().uuidString)"
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(TripPacketPDFRenderer.fileName(title: title))
+            defer { try? FileManager.default.removeItem(at: file) }
+            func said(_ lot: String) -> Bool { PDFDocument(url: file)?.string?.contains(lot) == true }
+
+            let page = try HostedPage(TripPacketSheet(plan: plan, title: title, researchQuestion: nil), in: library.appState)
+            #expect(await eventually(timeout: .seconds(20)) { said("66 D 110") }, "precondition: the packet names the document's lot")
+            #expect(await library.download(force: true) == .queued)
+            #expect(await eventually(timeout: .seconds(20)) { said("70 D 217") && !said("66 D 110") },
+                    "the packet names the lot of the file before the update until it's opened again")
+            #expect(await page.close(), "the page stayed in memory after its window closed")
         }
     }
 
@@ -1209,6 +1439,12 @@ private final class HostedPage {
             views += view.subviews
         }
         return nil
+    }
+
+    /// How many rows the page's list holds, headings with them.
+    var rowCount: Int {
+        guard let list else { return 0 }
+        return (0..<list.numberOfSections).reduce(0) { $0 + list.numberOfItems(inSection: $1) }
     }
 
     /// How many visits a document's page has recorded, which it does each time it reads its document.
@@ -1846,6 +2082,7 @@ struct RemovalQuestionTests {
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
+///   1.1 — L186 (#2356): After an Update, on the same page, hears each update as it ends
 @Suite("Volumes & Storage counts a download that finishes while it's open (answer 761)")
 @MainActor
 struct StorageCountsArrivalsTests {
@@ -1925,6 +2162,39 @@ struct StorageCountsArrivalsTests {
             #expect(Self.sentence(shown) == "1 of 553 downloaded · all indexed · nothing needs attention")
             #expect(shown.loadError == nil)
             _ = await page.close()
+        }
+    }
+
+    /// An Update All is one queue, and a queue is called done two seconds after its last volume. After an Update was read again
+    /// then and not before, so a volume's row said *Updated* over "No changes waiting" for as long as the others took.
+    @Test("After an Update says what an update brought as that update ends, while the queue goes on (#2356)")
+    func afterAnUpdateHearsEachUpdate() async throws {
+        // One document corrected and one added make two rows, where "No changes waiting" is one. The one added has a number, as
+        // a volume's documents have and the fixture's others don't: without one, nothing names it.
+        let update = WiredLibrary.file(documents: 4)
+            .replacingOccurrences(of: "<head>Document 1</head><p>body text", with: "<head>Document 1</head><p>body text, corrected")
+            .replacingOccurrences(of: "xml:id=\"d4\"", with: "n=\"4\" xml:id=\"d4\"")
+        try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.delivering(update)) { library in
+            let appState = library.appState
+            try #require(await eventually { appState.indexingBatch == nil }, "precondition: the first index's queue is done")
+            // This queue isn't, for as long as the test runs.
+            appState.indexingBatchSettleSeconds = 600
+            appState.indexingBatchStallTimeout = 600
+            let entry = try #require(appState.manifestStore.entry(forVolumeId: WiredLibrary.volumeId))
+            appState.keepingCurrent.listed([UpdatableVolume(entry: entry, isSideloaded: false)])
+            let page = try HostedPage(List { VolumeUpdateReviewSection() }, in: appState)
+            try #require(await eventually { page.rowCount > 0 }, "precondition: the section is drawn")
+            try await Task.sleep(for: .milliseconds(300))
+            let before = page.rowCount
+
+            await appState.keepingCurrent.update(entry.volumeId, downloads: library.manager)
+            try #require(await eventually { appState.keepingCurrent.rows.first?.status == .updated }, "precondition: the update ends")
+            let (added, changed) = try await (library.pipeline.newDocuments(), library.pipeline.unreviewedDocumentRevisions())
+            try #require(added.map(\.documents.count) == [1] && changed.count == 1, "precondition: it adds a document and changes one")
+            #expect(await eventually(timeout: .seconds(5)) { page.rowCount == before + 1 },
+                    "the volume's row says Updated, and After an Update still has \(page.rowCount) rows of \(before + 1)")
+            #expect(appState.indexingBatch != nil, "precondition: the queue goes on")
+            #expect(await page.close(), "the page stayed in memory after its window closed")
         }
     }
 
@@ -2516,5 +2786,93 @@ struct LongListsInBrowseTests {
             #expect(opened.isEmpty, "a touch beside a row's button opened \(opened)")
             #expect(await page.close(), "the page stayed in memory after its window closed")
         }
+    }
+}
+
+// MARK: - BrowseSaysWhatItListsTests
+
+/// Two lists in Browse that said nothing of what narrowed them (L186): All Volumes over a search that finds nothing (#2355),
+/// and a list the downloaded-only filter narrows (#2421), which outlasts a relaunch.
+///
+/// The words are read on a device (`BrowseFilterWordsTests`). These count the rows each page draws.
+///
+/// Version history:
+///   1.0 — L186: initial implementation
+@Suite("Browse says what narrows a list, and that a search found nothing (#2355, #2421)")
+@MainActor
+struct BrowseSaysWhatItListsTests {
+
+    /// How many rows `page`'s list holds once it has drawn them, headings with them.
+    private static func rows(of page: HostedPage) async -> Int {
+        _ = await eventually { page.rowCount > 0 }
+        var last = -1
+        while last != page.rowCount {
+            last = page.rowCount
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return last
+    }
+
+    private static func catalogue(_ search: String, in appState: AppState) async throws -> Int {
+        let entries = Array(appState.manifestStore.bundledEntries.prefix(3))
+        let page = try HostedPage(VolumeCatalogueView(
+            entries: entries, documentCount: { _ in nil },
+            status: { _ in VolumeCatalogueStatus(isDownloaded: false, isIndexed: false, isDownloading: false) },
+            onSelect: { _ in }, search: .constant(search)), in: appState)
+        let count = await rows(of: page)
+        #expect(await page.close(), "the page stayed in memory after its window closed")
+        return count
+    }
+
+    @Test("All Volumes, and a scope's Add Volumes, say that a search found no volume")
+    func aSearchThatFindsNothing() async throws {
+        let appState = AppState()
+        let first = try #require(appState.manifestStore.bundledEntries.first)
+        // The controls over the list are there whatever is found, so they are what a blank list is left with.
+        let one = try await Self.catalogue(first.volumeId, in: appState)
+        let none = try await Self.catalogue("no volume is called this", in: appState)
+        #expect(none == one, "the list is blank under its controls: \(none) rows, where one volume found makes \(one)")
+        #expect(try await Self.catalogue("   ", in: appState) > one, "spaces are no search")
+    }
+
+    @Test("The subseries list and a subseries's own say that they hold downloaded volumes only")
+    func aListNarrowedToDownloads() async throws {
+        try await WiredLibrary.with(documents: 1, transfer: WiredLibrary.held) { library in
+            let vm = BrowserViewModel(appState: library.appState)
+            @MainActor func directory() async throws -> Int {
+                let page = try HostedPage(SubseriesDirectoryView(vm: vm), in: library.appState)
+                let count = await Self.rows(of: page)
+                #expect(await page.close())
+                return count
+            }
+            let group = try #require(vm.allSubseriesGroups.first { $0.volumes.contains { $0.volumeId == WiredLibrary.volumeId } })
+            @MainActor func volumes() async throws -> Int {
+                let page = try HostedPage(SubseriesView(vm: vm, group: group), in: library.appState)
+                let count = await Self.rows(of: page)
+                #expect(await page.close())
+                return count
+            }
+            let every = (groups: vm.allSubseriesGroups.count, directory: try await directory(), page: try await volumes())
+            #expect(every.directory == every.groups, "precondition: with the filter off, a row for each subseries and nothing over them")
+            vm.filterDownloadedOnly = true
+            #expect(try await directory() == 2, "the one subseries with a downloaded volume, and the line over it")
+            #expect(try await volumes() == every.page - (group.volumes.count - 1) + 1,
+                    "the one downloaded volume, and the line over the page")
+
+            // With nothing downloaded the page's own words say why it's empty, and the line isn't there to say it twice.
+            try FileManager.default.removeItem(at: library.manager.volumeURL(for: WiredLibrary.volumeId))
+            library.appState.volumeFilesDidChange()
+            #expect(try await directory() == 0)
+        }
+    }
+
+    @Test("The filter's button has a filter's picture on every device, and not a download's")
+    func theFiltersPicture() {
+        for isOn in [false, true] { #expect(!DownloadedFilter.symbol(isOn: isOn).contains("arrow.down")) }
+        #expect(DownloadedFilter.symbol(isOn: true) == DownloadedFilter.symbol(isOn: false) + ".fill")
+        #expect(DownloadedFilter.subseriesLine == "This list shows only subseries with downloaded volumes.")
+        #expect(DownloadedFilter.volumesLine == "This list shows downloaded volumes only.")
+        #expect(EmptySubseriesReason.noneDownloaded.sentence.hasPrefix(DownloadedFilter.volumesLine.dropLast()),
+                "the same list says it in the same words where the filter leaves it empty")
     }
 }

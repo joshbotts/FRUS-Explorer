@@ -35,7 +35,8 @@ import AppKit
 /// ## Scoping is a render filter, never a rebuild
 /// The repository scope and the citation-appendix toggle re-run the exporter over the model
 /// already in hand (the export-scoping amendment: "a scoped export is a render filter, not a
-/// second pipeline"). The packet is built once, when the sheet opens.
+/// second pipeline"). The packet is built when the sheet opens, and again when an indexing pass over
+/// one of its plan's volumes ends, as after an update (#2368).
 ///
 /// ## Platform-split chrome
 /// iOS keeps the `NavigationStack` and its toolbar. macOS is a plain `VStack` that lays its buttons
@@ -94,6 +95,9 @@ import AppKit
 ///   2.1 — 2026-11-23 (FRUS Explorer Light, S30a): `TripPacketSeed` and `TripPacketPDFRenderer` are declared
 ///          in FRUSCoreKit (`TripPacketSheetRules.swift`) with the static collection's seeds, over values, and
 ///          the PDF's file name; this file extends them with the smart collection's resolution and the drawing
+///   2.2 — 2026-12-28 (row L186, #2368): the packet is built again when a pass over one of the plan's volumes ends, with the
+///          one on screen left there until the new one takes its place. It kept the old index's records until the sheet was
+///          opened again
 
 /// The app's half of ``TripPacketSeed``, declared in FRUSCoreKit with the static collection's rule
 /// (`TripPacketSheetRules.swift`): a collection as the app stores it, smart or static.
@@ -276,7 +280,12 @@ struct TripPacketSheet: View {
                 }
             }
         }
-        .task { await rebuild() }
+        // As the sheet opens, and again when a pass over one of the plan's volumes ends (#2368): the plan editor behind it
+        // keys its own derivation on the same passes.
+        .task(id: ArchiveVisitDerivation.inputSignature(plan: plan, indexedVolumeIds: appState.indexedVolumeIds)
+            .indexPasses(in: appState.finishedIndexingPasses)) {
+            await rebuild()
+        }
         // Scope and deliverables are render filters over the model already in hand — the
         // export-scoping amendment's whole point. Neither rebuilds. A deliverable change also
         // persists to the plan (1f).
@@ -474,9 +483,13 @@ struct TripPacketSheet: View {
     /// targets. There was a second half, for a document-list or collection seed, that built
     /// through `TripPacketBuilder.build(documents:researchQuestion:)` and so let the project's
     /// question seed the topic at render time; nothing constructed either seed.
+    ///
+    /// A packet on screen stays there until the new one takes its place, so a rebuild moves neither the reader's place in
+    /// it nor the topic they are typing (#2368).
     private func rebuild() async {
-        isBuilding = true
-        defer { isBuilding = false }
+        if packet == nil { isBuilding = true }
+        // A run that a newer one has replaced ends without a word, as the plan editor's derivation does.
+        defer { if !Task.isCancelled { isBuilding = false } }
         unavailableReason = nil
         guard let pipeline = appState.indexingPipeline else {
             packet = nil
@@ -508,6 +521,7 @@ struct TripPacketSheet: View {
             plan: plan,
             indexedVolumeIds: Set(appState.indexedVolumeIds),
             dataSource: dataSource)
+        guard !Task.isCancelled else { return }
         overlay = derived.overlay
         seedCoverage = (seeded: derived.seededDocumentCount,
                         indexed: derived.indexedDocumentCount)

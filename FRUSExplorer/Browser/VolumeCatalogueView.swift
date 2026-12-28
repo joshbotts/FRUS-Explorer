@@ -316,6 +316,7 @@ struct VolumeCatalogueStatus {
 ///   1.1 — #1363: the `search` seam — a host may keep the search, which Browse does so the iPad
 ///          two-pane's Back returns it; `nil` keeps it here
 ///   1.2 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.3 — 2026-12-28 (row L186, #2355): a search that finds nothing says so, in the words of Browse's root
 struct VolumeCatalogueView: View {
 
     /// The volume universe, in manifest order.
@@ -359,12 +360,15 @@ struct VolumeCatalogueView: View {
     }
 
     var body: some View {
+        let sections = VolumeCatalogueGrouping.sections(
+            entries: entries, mode: sortMode, query: query, documentCount: documentCount)
         List {
             controlSection
 
-            ForEach(VolumeCatalogueGrouping.sections(
-                entries: entries, mode: sortMode, query: query, documentCount: documentCount
-            )) { section in
+            if sections.isEmpty, !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                NoMatchingVolumesSection()
+            }
+            ForEach(sections) { section in
                 if let title = section.title {
                     Section(title) { rows(for: section) }
                 } else {

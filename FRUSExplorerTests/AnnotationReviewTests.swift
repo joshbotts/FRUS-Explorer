@@ -300,11 +300,13 @@ struct AnnotationReviewTests {
         try h.write(vol, edited)
         let restored = try await h.index(vol)
         #expect(restored["d3"]?.contentHash == reviewedHash, "a restoration re-opens the SAME hash")
-        #expect(restored["d3"]?.reviewedAt == nil, "the upsert re-opened it")
+        #expect(restored["d3"]?.reviewedAt == nil, "its return re-opened it")
 
         let outcome = await AnnotationReviewStore.reconcile(container: container, pipeline: h.pipeline)
         #expect(outcome.stamped == 0, "the reader has not seen the restoration")
-        #expect(try await h.pipeline.unreviewedDocumentRevisions().map(\.documentId).contains("d3"))
+        // A document that is back is one the update added (L186), so it is no changed document.
+        let after = try await h.pipeline.documentRevision(volumeId: vol, documentId: "d3")
+        #expect(after?.recordsAddition == true && after?.reviewedAt == nil)
     }
 
     /// The vanished disposition itself DOES cross devices — an orphan the reader has explicitly
@@ -360,14 +362,14 @@ struct AnnotationReviewTests {
         try h.write(vol, edited)
         let restored = try await h.index(vol)
         #expect(restored["d3"]?.contentHash == hash, "the same hash, a different change")
-        #expect(restored["d3"]?.changeKind == "apparatus")
+        #expect(restored["d3"]?.changeKind == "added")
         #expect(try await h.pipeline.markDocumentRevisionReviewed(volumeId: vol, documentId: "d3"))
 
         let outcome = await AnnotationReviewStore.reconcile(container: container, pipeline: h.pipeline)
         #expect(outcome.backfilled == 1, "the restoration's review is not the earlier one")
         let kinds = try container.mainContext.fetch(FetchDescriptor<AnnotationReview>())
             .filter { $0.documentId == "d3" }.compactMap(\.changeKind).sorted()
-        #expect(kinds == ["apparatus", "body"])
+        #expect(kinds == ["added", "body"])
     }
 
     /// Only `document` rows have a writer in this build; the rest of the vocabulary is reserved.
