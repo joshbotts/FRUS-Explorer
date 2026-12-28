@@ -234,7 +234,7 @@ extension ArchiveVisitPlan {
     }
 
     /// A new stored row for `record`, a minted target, under the id its key derives, with the state it carries: none, or
-    /// what its target showed of a row set on a part of it (`ArchiveVisitOverlay.shownParts`).
+    /// what its target showed of an older row that isn't its own to write (`ArchiveVisitOverlay.inheritedKeys`).
     private func insertTarget(_ record: ArchiveVisitTargetExport, in context: ModelContext) -> ArchiveVisitTarget {
         let row = ArchiveVisitTarget(planId: id, targetKey: record.targetKey)
         row.plan = self

@@ -460,6 +460,37 @@ struct ArchiveVisitSeriesTests {
         #expect(council.targets.first?.boxes == [.init(words: "", boxes: ["SR–088", "SR–090"])])
     }
 
+    /// A target that shows a choice from an old key starts a row of its own when the reader changes it. On the old row, the new choice
+    /// would leave the target once a document from another job, or from another shipment's Box 70, joined the visit; and an exclusion of
+    /// a series would become one of its box.
+    @Test("A choice made now is the target's own, and stays when a document that had the same old key joins the visit")
+    func aNewChoiceStays() async throws {
+        func written(_ row: ArchiveVisitPlanWrites.TargetRow) throws -> ArchiveVisitTargetExport {
+            guard case .minted(let own) = row else { throw Written.toTheOldRow }
+            return own
+        }
+        let cases: [(before: [Note], after: [Note], old: String, target: String)] = [
+            ([agency[1], agency[2]], agency, "coll|Central Intelligence Agency|", agencyKeys[1]),
+            ([boxSeventy[0]], boxSeventy, "coll|National Archives|Box 70", accessionKeys[0]),
+            ([bergsten], [bergsten, intelligence[0]], "coll|National Archives|",
+             "coll|National Archives|Records of Assistant Secretary of the Treasury for International Affairs C. Fred Bergsten"),
+            ([Tehran.d42, Tehran.d72], Tehran.all, Tehran.d42.formerKey, Tehran.key),
+        ]
+        for item in cases {
+            let old = Self.stored(item.old, tier: Self.dayOne, note: "Ask first")
+            let opened = await Self.derive(item.before, [old])
+            #expect(opened.overlay.tier(for: item.target) == Self.dayOne && opened.overlay.notes[item.target] == "Ask first", "\(item.old)")
+            let excluded = try written(ArchiveVisitPlanWrites.settingIncluded(
+                false, forKey: item.target, resolvedBy: opened.overlay, among: [old], planId: Self.planId))
+            #expect(excluded.targetKey == item.target && excluded.tierId == Self.dayOne.id && excluded.userNote == "Ask first" && !excluded.included)
+            let later = await Self.derive(item.after, [old, excluded])
+            #expect(later.overlay.excludedKeys == [item.target] && later.overlay.tier(for: item.target) == Self.dayOne, "\(item.old)")
+            #expect(later.overlay.notes[item.target] == "Ask first", "the reader's own words, with no box put before them")
+        }
+    }
+
+    private enum Written: Error { case toTheOldRow }
+
     // MARK: The Central Intelligence Agency's records, by job (the owner's answer 950)
 
     @Test("Each job number is a target with its boxes, called by its files and its number, and the notes that print none share one")
@@ -664,7 +695,7 @@ struct ArchiveVisitSeriesTests {
         #expect(visit.overlay.tier(for: Tehran.key) == Self.dayOne)
         #expect(visit.overlay.notes[Tehran.key] == "Box 29: Ask for this one first", "it was written of one box, and says which")
         #expect(visit.overlay.orphanKeys.isEmpty && visit.overlay.superseded.isEmpty && visit.overlay.divided.isEmpty)
-        #expect(visit.overlay.shownParts == [Tehran.key: Tehran.d42.formerKey])
+        #expect(visit.overlay.inheritedKeys == [Tehran.key: Tehran.d42.formerKey] && visit.overlay.storedKeys.isEmpty)
         // One that names its box already, and one on a series with that box alone, stand as they were written.
         let named = await Self.derive(Tehran.all, [Self.stored(Tehran.d42.formerKey, note: "Start with box 29")])
         #expect(named.overlay.notes[Tehran.key] == "Start with box 29")
@@ -702,7 +733,8 @@ struct ArchiveVisitSeriesTests {
         let one = await Self.derive([boxSeventy[0]], [row])
         #expect(one.overlay.tier(for: accessionKeys[0]) == Self.dayOne && one.overlay.notes[accessionKeys[0]] == "Ask Suitland")
         #expect(one.overlay.excludedKeys == [accessionKeys[0]] && one.overlay.divided.isEmpty && one.overlay.orphanKeys.isEmpty)
-        #expect(one.overlay.storedKeys == [accessionKeys[0]: "coll|National Archives|Box 70"], "and a new choice goes to that row")
+        #expect(one.overlay.inheritedKeys == [accessionKeys[0]: "coll|National Archives|Box 70"] && one.overlay.storedKeys.isEmpty,
+                "and a new choice goes to a row of its own")
     }
 
     /// 1.1.1's shared "National Archives" target.

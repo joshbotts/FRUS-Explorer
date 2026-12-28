@@ -513,14 +513,14 @@ public struct PrintedBoxes: Equatable, Sendable {
         for match in printed.matches(in: text) {
             guard let whole = match[0], whole.range.lowerBound >= start, !isInParentheses(whole.range.lowerBound, in: text),
                   let named = match[1] ?? match[2] else { continue }
-            return PrintedBoxes(numbers: match[1] == nil ? [ArchivalPlace.withoutMarks(named.text)] : numbers(in: named.text),
+            return PrintedBoxes(numbers: match[1] == nil ? [ArchivalPlace.withoutMarks(named.text)] : eachNumber(in: named.text),
                                 wordsBefore: ArchivalPlace.withoutMarks(String(text[start..<whole.range.lowerBound])))
         }
         return PrintedBoxes(numbers: [], wordsBefore: "")
     }
 
     /// Each number of "H–67 and Box H–68" or "H–176 and 177". One printed without the letters of the first takes them.
-    private static func numbers(in list: String) -> [String] {
+    private static func eachNumber(in list: String) -> [String] {
         var parts: [String] = [], from = list.startIndex
         for gap in joint.ranges(in: list) + [list.endIndex..<list.endIndex] {
             parts.append(String(list[from..<gap.lowerBound]))

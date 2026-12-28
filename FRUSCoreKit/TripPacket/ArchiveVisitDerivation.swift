@@ -399,15 +399,17 @@ public enum ArchiveVisitDerivation {
                 among: rows.filter { $0.included || !isPart($0) || everyPartExcluded }, answeringFor: key)
             if let shown {
                 apply(shown, under: key, excluding: true)
-                if isPart(shown) {
-                    overlay.shownParts[key] = shown.targetKey
+                if isPart(shown), let note = overlay.notes[key], let box = ArchiveVisitTargetKeys.box(ofKey: shown.targetKey),
+                   !ArchiveVisitTargetKeys.names(box, in: note) {
                     // The reader wrote it of one box, and it stands on the whole series now.
-                    if let note = overlay.notes[key], let box = ArchiveVisitTargetKeys.box(ofKey: shown.targetKey),
-                       !ArchiveVisitTargetKeys.names(box, in: note) {
-                        overlay.notes[key] = "\(box): \(note)"
+                    overlay.notes[key] = "\(box): \(note)"
+                }
+                if shown.targetKey != key {
+                    if isPart(shown) || ArchiveVisitTargetKeys.isRetired(shown.targetKey) {
+                        overlay.inheritedKeys[key] = shown.targetKey
+                    } else {
+                        overlay.storedKeys[key] = shown.targetKey
                     }
-                } else if shown.targetKey != key {
-                    overlay.storedKeys[key] = shown.targetKey
                 }
             }
             // A copy of the shown row's own key (two devices' rows, before the duplicate cleanup
@@ -513,8 +515,8 @@ public enum ArchiveVisitDerivation {
 ///
 /// **So does a row on the Central Intelligence Agency's records** (the owner's answer 950). They had one key, `coll|Central
 /// Intelligence Agency|`, whichever jobs they were from, and each job has its own now. A row on the old key answers for the one
-/// target where a visit's notes cite one job, and for none where they cite two or more, or print no number in some: 103 of the 138
-/// volumes with such notes cite several.
+/// target where a visit's notes cite one job, and for none where they cite two or more, or print no number in some: of the 138 volumes
+/// with such notes, 108 have more than one target.
 ///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a
@@ -587,6 +589,10 @@ public enum ArchiveVisitTargetKeys {
         guard isEntryKey(key), let box = key.range(of: #"(?<=\||, )Box [^,|]+$"#, options: .regularExpression) else { return nil }
         return String(key[box])
     }
+
+    /// Whether `key` is one that no target has now, though a row stored on it can answer for one: a National Archives key that ends in a
+    /// box, or holds nothing but one ("Box 70") or nothing at all, and the one key the Central Intelligence Agency's records had.
+    static func isRetired(_ key: String) -> Bool { isEntryKey(key) && (box(ofKey: key) != nil || entry(ofKey: key) == nil) }
 
     /// Whether `note` names `box` itself: "After box 101" doesn't name box 10.
     static func names(_ box: String, in note: String) -> Bool {

@@ -54,8 +54,9 @@ import Foundation
 ///   1.1 — 2026-11-26 (#1989): a duplicate's stored targets keep their sources' creation dates, so a target
 ///          several rows answer for shows the row its original shows; the plan and its seeds are created `now`,
 ///          and every row is modified `now`
-///   1.2 — 2026-12-28 (row L182, the owner's answer 930): a write to a target that shows a row set on one box of its series
-///          mints the target's own row, with the tier, the note and the place in the packet that the target shows
+///   1.2 — 2026-12-28 (row L182, the owner's answer 930): a write to a target that shows a row set on one box of its series, or on
+///          a key that no target has now, mints the target's own row, with the tier, the note and the place in the packet that the
+///          target shows
 public enum ArchiveVisitPlanWrites {
 
     // MARK: - Derived child ids (§2a)
@@ -533,14 +534,14 @@ public enum ArchiveVisitPlanWrites {
         return StoredRow(index: index, record: targets[index])
     }
 
-    /// A new row for `key`, under its derived id: no tier, included, no note; or, where the target shows a row that was set
-    /// on a part of it (``ArchiveVisitOverlay/shownParts``), what it shows, so that the write changes one thing.
+    /// A new row for `key`, under its derived id: no tier, included, no note; or, where the target shows a row that isn't its own to
+    /// write (``ArchiveVisitOverlay/inheritedKeys``), what it shows, so that the write changes one thing.
     private static func mintedRow(forKey key: String, resolvedBy overlay: ArchiveVisitOverlay?,
                                   among targets: [ArchiveVisitTargetExport], planId: UUID, now: Date) -> ArchiveVisitTargetExport {
-        let part = overlay?.shownParts[key].flatMap { stored in targets.first { $0.targetKey == stored } }
+        let shown = overlay?.inheritedKeys[key].flatMap { stored in targets.first { $0.targetKey == stored } }
         return ArchiveVisitTargetExport(id: derivedChildId(planId: planId, key: key), targetKey: key,
-                                        tierId: part?.tierId, included: part == nil || overlay?.excludedKeys.contains(key) != true,
-                                        userNote: part == nil ? nil : overlay?.notes[key],
+                                        tierId: shown?.tierId, included: shown == nil || overlay?.excludedKeys.contains(key) != true,
+                                        userNote: shown == nil ? nil : overlay?.notes[key],
                                         createdAt: now, lastModified: now)
     }
 

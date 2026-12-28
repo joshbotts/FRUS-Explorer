@@ -597,10 +597,10 @@ public enum TripPacketBuilder {
             numbers = place.box.map { [$0] } ?? []
             switch place.unit {
             case .accession, .job: (words, numbering) = ("", "number")
-            case .agency: (words, numbering) = (printed, Self.numbering(by: printed))
+            case .agency: (words, numbering) = (printed, Self.sameWords(printed))
             case .series, .recordGroup:
                 words = printed
-                numbering = lot.map { "lot|\(TripPacketBuilder.lotFold($0))" } ?? place.entryNumber.map { "entry|\($0)" } ?? Self.numbering(by: printed)
+                numbering = lot.map { "lot|\(TripPacketBuilder.lotFold($0))" } ?? place.entryNumber.map { "entry|\($0)" } ?? Self.sameWords(printed)
             }
         }
 
@@ -610,10 +610,10 @@ public enum TripPacketBuilder {
         init(_ printed: PrintedBoxes) {
             numbers = printed.numbers
             words = printed.wordsBefore
-            numbering = Self.numbering(by: printed.wordsBefore)
+            numbering = Self.sameWords(printed.wordsBefore)
         }
 
-        private static func numbering(by words: String) -> String { "words|\(ArchivalPlace.compared(words))" }
+        private static func sameWords(_ words: String) -> String { "words|\(ArchivalPlace.compared(words))" }
     }
 
     /// The boxes of `notes`, a line for those numbered together (``TripPacketModel/BoxLine``), and how many of the notes print none.

@@ -36,8 +36,8 @@ import Foundation
 ///   1.4 — 2026-11-24 (FRUS Explorer Light, S30b): its and ``Superseded``'s memberwise initialisers are spelled
 ///          out, public, now that the derivation that builds it is the kit's too, for a host that passes the
 ///          exporter an overlay of its own; unchanged
-///   1.5 — 2026-12-28 (row L182, the owner's answer 930): ``shownParts`` — a target can show a row set on one box of its series,
-///          and a write then goes to a row of the target's own; and ``divided`` — a stored row whose documents are now in
+///   1.5 — 2026-12-28 (row L182, the owner's answer 930): ``inheritedKeys`` — a target can show a row set on one box of its
+///          series, or on a key that no target has now, and a write then goes to a row of the target's own; and ``divided`` — a stored row whose documents are now in
 ///          several targets, which none of them shows
 public struct ArchiveVisitOverlay: Equatable, Sendable {
 
@@ -98,10 +98,12 @@ public struct ArchiveVisitOverlay: Equatable, Sendable {
     /// and written there by their own key. Which row a target shows is
     /// `ArchiveVisitTargetKeys.shownRow(among:answeringFor:)`'s rule.
     public var superseded: [String: Superseded] = [:]
-    /// Derived target key → the stored row whose tier and note the target shows, where the row was set on a part of the
-    /// target, a box of its series (row L182). A write goes to a row of the target's own, which starts from what the target
-    /// shows (`ArchiveVisitPlanWrites`): on the part's row, an exclusion of the series would read as one of its box.
-    public var shownParts: [String: String] = [:]
+    /// Derived target key → the stored row whose tier and note the target shows, where the row was set on a box of its series, or
+    /// on a key that no target has now, as "Box 70" and the Central Intelligence Agency's one key are (row L182). A write goes to
+    /// a row of the target's own, which starts from what the target shows (`ArchiveVisitPlanWrites`). On the old row, an exclusion
+    /// of the series would read as one of its box, and a choice would leave the target once a document that had the same key, and
+    /// is in another target now, joined the visit.
+    public var inheritedKeys: [String: String] = [:]
     /// The stored rows whose documents are now in several targets, by their own stored key (row L182). Each is in
     /// ``orphanKeys`` too, since no target shows it, so a surface that reads only those lists it all the same.
     public var divided: [String: Divided] = [:]
@@ -111,7 +113,7 @@ public struct ArchiveVisitOverlay: Equatable, Sendable {
     public init(tiers: [ArchiveVisitTier] = [], tierAssignments: [String: UUID] = [:],
                 excludedKeys: Set<String> = [], notes: [String: String] = [:], storedKeyCount: Int = 0,
                 orphanKeys: [String] = [], storedKeys: [String: String] = [:],
-                superseded: [String: Superseded] = [:], shownParts: [String: String] = [:],
+                superseded: [String: Superseded] = [:], inheritedKeys: [String: String] = [:],
                 divided: [String: Divided] = [:]) {
         self.tiers = tiers
         self.tierAssignments = tierAssignments
@@ -121,7 +123,7 @@ public struct ArchiveVisitOverlay: Equatable, Sendable {
         self.orphanKeys = orphanKeys
         self.storedKeys = storedKeys
         self.superseded = superseded
-        self.shownParts = shownParts
+        self.inheritedKeys = inheritedKeys
         self.divided = divided
     }
 
