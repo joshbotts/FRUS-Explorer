@@ -3190,7 +3190,7 @@ Each line joins a document to another that it cites, where the citation is a lin
 **The line under a map, where the map has no room for more.** *New with L189 (#2380, your answer 967), on an iPhone and an iPad. Where the header and the controls would leave the map less than a third of the page, the header is one line, and then so is everything under the map: “Whole corpus · Color by Regions”, which a touch opens as a sheet. Its words are the scope's own name, and “Color by” with the choice after it. A volume goes by its short name there, “FRUS, 1961–1963, vol. XI”, as a slice's ends do.*
 
 #### The line under a map: what VoiceOver says a touch does
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.controlsLine | lines: 4860–4861 | key: seriesMaps.controls.hint | shared: iOS -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.controlsLine | lines: 4857–4858 | key: seriesMaps.controls.hint | shared: iOS -->
 
 Opens the scope, the colors, and their key
 
@@ -3705,7 +3705,7 @@ My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 #### The menu beside Administration
 *The owner's name (decision 354). Its lists are titled by the four kinds' names, below.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 5027–5027 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 5024–5024 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
 
 Your Research
 
@@ -4826,7 +4826,7 @@ Reading the documents’ dates…
 #### The button, and the way back
 *`%1$@` is how many of the scope's documents lie together, and `%2$@` how many the scope has: “Zoom In on 204 of 304”. The way back has the words of the Mac's own command, which are this same string.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapZoomButton.body | lines: 5214–5221 | keys: semanticMap.gathering.zoom %@ %@, semanticMap.zoomFit | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapZoomButton.body | lines: 5211–5218 | keys: semanticMap.gathering.zoom %@ %@, semanticMap.zoomFit | shared: iOS+macOS (single edit point) -->
 
 **In:** Zoom In on %1$@ of %2$@
 
@@ -4848,7 +4848,7 @@ Dates
 
 #### The two days
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.pickers(over:) | lines: 5612–5614 | keys: semanticMap.dates.from, semanticMap.dates.to | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.pickers(over:) | lines: 5609–5611 | keys: semanticMap.dates.from, semanticMap.dates.to | shared: iOS+macOS (single edit point) -->
 
 **The first:** From
 
@@ -4859,13 +4859,13 @@ Dates
 #### Under them, before a choice
 *Two strings, one after the other. After a choice the range's own line, below, takes the first one's place, and the second stays where the line counts documents left out.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5601–5602 | key: semanticMap.dates.rule | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5598–5599 | key: semanticMap.dates.rule | shared: iOS+macOS (single edit point) -->
 
 The three maps will color only the documents dated from the first day to the last. A document dated to a span is colored only when its whole span falls inside those days.
 
 <!-- END SOURCE: semanticMap.dates.rule -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5597–5598 | key: semanticMap.dates.notes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.words(line:leavesSomeOut:) | lines: 5594–5595 | key: semanticMap.dates.notes | shared: iOS+macOS (single edit point) -->
 
 Most editorial notes carry the dates of their whole volume, so a short range leaves them out.
 
@@ -4873,7 +4873,7 @@ Most editorial notes carry the dates of their whole volume, so a short range lea
 
 #### The way back to the whole series
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.content | lines: 5525–5525 | key: semanticMap.dates.clear | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapDatesPicker.content | lines: 5522–5522 | key: semanticMap.dates.clear | shared: iOS+macOS (single edit point) -->
 
 Clear Dates
 

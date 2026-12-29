@@ -4687,7 +4687,7 @@ struct SemanticMapSpikeView: View {
     /// `SemanticMapColouring.palette` the GPU gets, so a swatch cannot drift from its points.
     ///
     /// - Parameter inSheet: Whether it stands in the sheet that a folded page opens (row L189), which scrolls, so the key
-    ///   needs no scroll of its own and shows every name.
+    ///   needs no scroll of its own and shows every name whole.
     @ViewBuilder
     private func legend(inSheet: Bool) -> some View {
         let entries = Array(zip(lens.keyNames, lens.legend).enumerated())
@@ -4698,32 +4698,33 @@ struct SemanticMapSpikeView: View {
                 // iPhone with nothing on screen to say the other eight existed — a key that hides
                 // most of the key. An adaptive grid wraps them, and the vertical scroll it sits in
                 // shows an indicator when there is more, capped so it can never take the map's space.
-                ScrollView(.vertical) {
-                    // A name's column is as much wider at an accessibility text size as its words are, where two side by side
-                    // were both cut on an iPhone.
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: textSize.isAccessibilitySize ? keyName : 132), alignment: .leading)],
-                              alignment: .leading, spacing: 4) {
-                        ForEach(entries, id: \.offset) { index, names in
-                            HStack(spacing: 4) {
-                                Circle()
-                                    .fill(Self.swatch(lens: lens, slot: index))
-                                    .frame(width: 8, height: 8)
-                                Text(verbatim: names.0)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .accessibilityLabel(Text(verbatim: names.1))
-                            }
+                // A name's column is as much wider at an accessibility text size as its words are, where two side by side
+                // were both cut on an iPhone. In the sheet it is at every size, and a name has the lines it needs (row L189).
+                let grid = LazyVGrid(columns: [GridItem(.adaptive(minimum: inSheet || textSize.isAccessibilitySize ? keyName : 132),
+                                                        alignment: .leading)],
+                                     alignment: .leading, spacing: 4) {
+                    ForEach(entries, id: \.offset) { index, names in
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(Self.swatch(lens: lens, slot: index))
+                                .frame(width: 8, height: 8)
+                            Text(verbatim: names.0)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(inSheet ? nil : 1)
+                                .accessibilityLabel(Text(verbatim: names.1))
                         }
                     }
-                    .padding(.horizontal, 1)
                 }
-                // Two whole rows. A height that cuts a row in half reads as a rendering fault rather than
-                // as "there is more" — measured at 54, which clipped the second row's text mid-glyph. At an accessibility text
-                // size a row grows with its words, which 22 points cut in half.
-                .frame(maxHeight: inSheet ? .infinity : keyHeight(names: entries.count))
-                .scrollDisabled(inSheet)
-                .fixedSize(horizontal: false, vertical: inSheet)
+                .padding(.horizontal, 1)
+                if inSheet {
+                    grid
+                } else {
+                    // Two whole rows. A height that cuts a row in half reads as a rendering fault rather than
+                    // as "there is more" — measured at 54, which clipped the second row's text mid-glyph. At an accessibility text
+                    // size a row grows with its words, which 22 points cut in half.
+                    ScrollView(.vertical) { grid }.frame(maxHeight: keyHeight(names: entries.count))
+                }
                 // Only Meaning's map has the regions' names on it: not a slice, and neither series map (row L176).
                 if let caption = lens.caption(namesRegions: shownView == .map && model.slice == nil) {
                     Text(verbatim: caption)
@@ -4850,12 +4851,8 @@ struct SemanticMapSpikeView: View {
     private var controlsLine: some View {
         let scope = foldedScopeName
         let colors = String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName
-        // On two lines the words break after the scope, and not inside "Color by Regions", as they did on an iPhone SE. A name
-        // too long for the two, such as a saved search's, is cut in the middle, so that the colors are still named.
-        return SeriesMapsLine(words: scope + " · " + colors.replacingOccurrences(of: " ", with: "\u{A0}"),
-                              systemImage: "slider.horizontal.3", more: "chevron.up", most: 2) { showsControls = true }
+        return SeriesMapsLine(words: scope, second: colors, systemImage: "slider.horizontal.3", more: "chevron.up") { showsControls = true }
             .font(.caption)
-            .truncationMode(.middle)
             .accessibilityLabel(scope + ", " + colors)
             .accessibilityHint(String(localized: "seriesMaps.controls.hint",
                                       defaultValue: "Opens the scope, the colors, and their key"))

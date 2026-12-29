@@ -154,16 +154,16 @@ enum SeriesMapsRoom {
 ///
 /// Version history:
 ///   1.0 — 2026-12-25 (R14, the owner's answer 901): initial implementation, for the introduction over a map
-///   1.1 — 2026-12-28 (row L189, #2380): for what stands under a map as well, with a symbol of its own
+///   1.1 — 2026-12-28 (row L189, #2380): for what stands under a map as well, with a symbol of its own and a second line
 struct SeriesMapsLine: View {
     /// The words.
     let words: String
+    /// What follows them, or `nil`: after a middle dot where one line holds both, and otherwise on a line of its own.
+    var second: String?
     /// The symbol before them.
     let systemImage: String
     /// The symbol after them.
     var more = "info.circle"
-    /// The most lines the words take at an ordinary text size, or `nil` for as many as they need.
-    var most: Int?
     /// Shows the rest.
     let open: () -> Void
 
@@ -172,9 +172,13 @@ struct SeriesMapsLine: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
+    /// The longest name, in characters, that one line holds on an iPhone SE at the largest text size, smaller as it is there:
+    /// "FRUS, 1961–1963, vol. XI".
+    private static let longestOnALine = 24
+
     /// The most lines the words take, or `nil` for as many as they need.
     private var mostLines: Int? {
-        guard textSize.isAccessibilitySize else { return most }
+        guard textSize.isAccessibilitySize else { return second == nil ? nil : 2 }
         #if os(iOS)
         return verticalSizeClass == .compact ? 1 : 2
         #else
@@ -182,13 +186,29 @@ struct SeriesMapsLine: View {
         #endif
     }
 
+    /// The words, and what follows them. A break of its own parts the two, since a text that shrinks to fit two lines breaks
+    /// anywhere: at the largest size the second line began with the dot, or with the end of a volume's name. A longer name, such as
+    /// a saved search's, runs on, and is cut in the middle where two lines don't hold it, so that what follows is there.
+    @ViewBuilder
+    private var text: some View {
+        if let second {
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: words + " · " + second).lineLimit(1)
+                Text(verbatim: words.count <= Self.longestOnALine && mostLines != 1
+                     ? words + "\n" + second : words + " · " + second.replacingOccurrences(of: " ", with: "\u{A0}"))
+                    .lineLimit(mostLines)
+            }
+            .truncationMode(.middle)
+        } else {
+            Text(verbatim: words).lineLimit(mostLines)
+        }
+    }
+
     var body: some View {
         Button(action: open) {
             HStack(spacing: 6) {
                 Image(systemName: systemImage).accessibilityHidden(true)
-                Text(verbatim: words)
-                    .lineLimit(mostLines)
-                    .minimumScaleFactor(textSize.isAccessibilitySize ? 0.45 : 1)
+                text.minimumScaleFactor(textSize.isAccessibilitySize ? 0.45 : 1)
                 Spacer(minLength: 8)
                 Image(systemName: more).accessibilityHidden(true)
             }
