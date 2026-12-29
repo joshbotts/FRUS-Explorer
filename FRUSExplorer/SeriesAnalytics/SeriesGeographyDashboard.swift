@@ -61,6 +61,7 @@ import Charts
 ///          touch, the 1860s among them, and says so where the reader's own years cut one (`SeriesDecades`); and where it
 ///          has one decade it draws a bar, where it was blank. The caption over the regions' bars no longer says "across the
 ///          whole series", which it said under any scope; and on an iPhone those bars have no legend to repeat their names
+///   1.12 — 2026-12-29 (row L188, #2401): VoiceOver stops at each decade, and hears its regions from the largest
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead

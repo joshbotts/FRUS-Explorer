@@ -33,6 +33,8 @@ import Foundation
 ///         holds; the line of source notes, the group's list and the full list's words came here from the view. And the
 ///         Network's: `networkSummary`, in place of the dock's four separate sentences, and `networkNothingToDraw`. And Your
 ///         Library's two, `libraryIntro` and `libraryCollections`, which gave three of their counts twice
+///   1.7 — 2026-12-29 (row L188, #2400): `libraryCollectionsListed`, the first sentence of Your Library's collections by
+///         itself, which their saved table begins with, on a device or on a server
 public enum ArchivalCounts {
 
     /// "1 source note" / "59,973 source notes" — an era's denominator.

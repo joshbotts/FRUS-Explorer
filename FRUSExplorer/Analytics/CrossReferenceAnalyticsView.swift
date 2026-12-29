@@ -227,6 +227,8 @@ private struct HeatCell: Identifiable, Equatable {
 ///          chart is empty for the years and the scope chosen; a chart whose read failed says so; an export names the
 ///          years only once they are narrowed; and references are "received" and "made", never a degree. A window that
 ///          comes back while the app starts loads as soon as there is a store
+///   1.13 — 2026-12-29 (row L188, #2383): the axis of References per Document leaves out a label that has no room, where
+///          an iPhone cut every one after 9 to "…"
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
 /// This surface takes no parameters, so a window value carries no information and every value is

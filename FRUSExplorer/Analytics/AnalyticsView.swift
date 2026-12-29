@@ -208,6 +208,9 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///         bars, which weren't drawn, are (`WholeDecades.bar(_:)`)
 ///   1.25 — 2026-12-23 (row L176, the owner's answer 866): an axis of shares writes its numbers in full, and VoiceOver reads a
 ///         share under 1% to two figures, where both cut every share to one decimal
+///   1.26 — 2026-12-29 (row L188): VoiceOver stops at each decade of a chart over years, and at each term's own where terms
+///         are compared (`ChartStop`, #2401). The names and values given to the bars and lines are gone, since nothing read
+///         them; and a drag by decade takes the decades it touches (#2354)
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState

@@ -215,6 +215,7 @@ enum ArchivesAxis {
 ///   1.2 — 2026-10-12: #1643 — a class row's count is `CountCopy.docs`, singular at one
 ///   1.3 — 2026-12-23 (row L175, the owner's answer 820): the class list says how many documents no section lists, and
 ///         VoiceOver hears a type's documents as well as its volumes
+///   1.4 — 2026-12-29 (row L188, #2382): the three lenses are a menu on a screen narrower than an iPhone 17
 struct ArchivesIndexView: View {
 
     /// The volume universe, for the class lens's era buckets.

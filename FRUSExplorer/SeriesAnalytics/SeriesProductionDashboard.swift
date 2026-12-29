@@ -52,6 +52,8 @@ import Charts
 ///   1.9 — 2026-12-23 (row L176, the owner's answer 839): the captions say that volumes are counted by the year each was
 ///          printed, and give no reason for the pace; in a scope the running total says that it is the scope's, and the
 ///          foot's count stays the catalog's
+///   1.10 — 2026-12-29 (row L188, #2401): VoiceOver stops at each decade of the three charts, and hears its volumes, how far
+///          their lags reach, or the running total
 struct SeriesProductionDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead

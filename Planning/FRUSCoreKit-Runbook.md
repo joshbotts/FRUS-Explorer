@@ -493,7 +493,7 @@ Row L191 of the plan of record from 2026-12-26 (#2373, #2395 to #2397 and #2426,
 
 **A Word file** (#2396; `DocxCollectionExporter`). A block of the text that prints nothing makes no paragraph (`paragraphsDocx(…, printsEmpty: false, …)`). The case was a source note that a volume prints above its document's heading and that the export prints once, in the *Source:* line: its call printed nothing, in a paragraph of its own. A table's cell and a list's item still make theirs, which Word asks for.
 
-### L188 (#2354, #2400, #2406): Flows between central files, and three sentences that count what they say
+### L188 (#2354, #2400, #2401, #2406): Flows between central files, VoiceOver along a chart over years, and what three sentences count
 
 Row L188 of the plan of record from 2026-12-26. No index version, and no bundled file changes.
 
@@ -503,8 +503,10 @@ Row L188 of the plan of record from 2026-12-26. No index version, and no bundled
 
 **`CentralFileChoice.matching(_:among:)`** is the list's search. It compares without spaces, case or accents, puts the file with that number first, takes words in any order, and finds a file by another name of its country, which `foundBy` then holds. What a reader pastes from a source note finds its file, since what follows the slash numbers a document inside it.
 
-**What a saved table owes** (`ArchivalAnalyticsExport`). A table between files has caveats of its own (`centralFileCaveats`), and a table of collections no longer says that files are left out. `library(…, listsCollections:)` adds the screen's first sentence to the table of collections, "These are the 12 collections your source notes name most, of 845," or the server's (`ArchivalCounts.libraryCollectionsListed(_:place:locale:)`).
+**What a saved table owes** (`ArchivalAnalyticsExport`). A table between files has caveats of its own (`centralFileCaveats`), and a table of collections no longer says that files are left out. `library(…, listsCollections:)` adds the screen's first sentence to the table of collections, "These are the 12 collections your source notes name most, of 1,721," or the server's (`ArchivalCounts.libraryCollectionsListed(_:place:locale:)`).
 
 **A saved search's cloud under Distinctive** (`SavedSearchCut`). `sentence(countingDocuments:locale:)` and `exportSentence` take how many documents the ranking counts, and say so where it is fewer than the results counted. Both default to the sentence they had.
 
 **A drag on a chart by decade** (`ChartScrubRange.resolve`) takes the decades whose bars it touches, by `WholeDecades.bar(_:)`, and answers `nil` where it touches none.
+
+**VoiceOver's stops along a chart over years** (`ChartStop`, in `ChartPeriods.swift`). Swift Charts makes its own, and over plain numbers they don't serve: it writes a year as a count ("1,940 to 1,960"), puts two decades and every line of the chart in one stop, and reads none of the names and values its marks are given. Nothing set on the chart or its marks changes that. A label, a value, an axis's format, a locale and a chart descriptor were each tried. `ChartStop.stops(over:byDecade:series:value:)` cuts the chart's years at each decade and names each piece ("1950s", "1953 to 1959", "Berlin, 1950s"), and the host says what the chart shows there. The app gives them to the chart as its accessibility children (`View.chartStops(_:over:)`), which take the place of the system's and leave its audio graph alone. A share over a decade is its counts over its totals, and never the mean of its years' shares.

@@ -37,6 +37,8 @@ import Accessibility
 ///   1.4 — 2026-12-23 (row L176, the owner's answer 865): optional lines under the chart (`notes`); and a chart's height
 ///          grows with the reader's text (`seriesChartHeight(_:)`), so that its legend no longer covers what follows it; and
 ///          the marks of the charts by decade (``SeriesDecadeChart``), a bar where there's one decade (answer 866)
+///   1.5 — 2026-12-29 (row L188, #2401): what VoiceOver reads along a chart of shares, a decade at a time
+///          (``SeriesDecadeChart/stops(_:in:)``)
 struct SeriesChartCard<Controls: View, Content: View>: View {
 
     /// The chart's title, shown in the header and exposed as a VoiceOver heading.

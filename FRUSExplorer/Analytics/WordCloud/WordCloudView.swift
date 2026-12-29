@@ -705,6 +705,9 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.21 — 2026-12-22 (row L172, the owner's answers 740, 786 and 857): a saved search's cloud says under its count that it
 ///          counts the search's first results, and of how many, and so do its files. While a range of dates is
 ///          counted, the bar's text says how long that can take, and that closing the cloud stops it
+///   1.22 — 2026-12-29 (row L188): Compare with… opens two clouds of the kind of word and the measure on screen, without the
+///          words hidden from either (#2369, the owner's answer 956), and a saved search's cloud says under Distinctive how
+///          many of its results are documents (#2406)
 
 struct WordCloudView: View {
 
