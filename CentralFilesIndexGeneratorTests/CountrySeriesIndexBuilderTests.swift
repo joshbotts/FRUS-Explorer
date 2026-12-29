@@ -125,6 +125,22 @@ struct CountrySeriesIndexBuilderTests {
         #expect(try Self.dates("188860980", among: records) == ["1904-12-09", "1904-12-09"])
     }
 
+    /// The roll holds one despatch and the papers of its claim, by its title. The rolls on either side of it have none, so nothing beside
+    /// it closes it, and it was offered to every later letter from Nicaragua, Costa Rica and El Salvador (L187).
+    @Test("Central America's roll of one despatch ends on its day, though the rolls beside it have no title")
+    func aRollOfOneDespatchEndsOnItsDay() throws {
+        let unit = (naId: "177380749", title: "Despatches from U.S. Ministers to Central America, 1824-1906")
+        let claim = "69/Part 2/Central America/Nicaragua, Costa Rica/and Salvador./Williams L. Merry./December 8, 1900/"
+            + "Claim of Salvador/Commercial Co/vs/Salvador/Department of State"
+        func dates(as naId: String) throws -> [String?] {
+            try Self.dates(naId, among: [("188500518", "No Title"), (naId, claim), ("188501478", "No Title")].map {
+                Self.item($0.0, $0.1, fileUnit: unit.naId, fileUnitTitle: unit.title)
+            })
+        }
+        #expect(try dates(as: "188501086") == ["1900-12-08", "1900-12-08"])
+        #expect(try dates(as: "188501087") == ["1900-12-08", nil], "the correction is that roll's alone, and no rule for a title of one date")
+    }
+
     @Test("A roll with one date otherwise runs from the previous roll's end to the next one's start")
     func oneDateTakesTheGapBetweenItsNeighbours() throws {
         let china = Self.china

@@ -47,6 +47,7 @@ public struct CountrySeriesHarvestResult: Sendable, Equatable {
 ///         Greece's of 1876 and Great Britain's notes of 1880 among them
 ///   1.4 — 2026-12-28 (L187): a roll whose title misprints a year is marked, for its page to say which days it covers; and titles
 ///         that run backwards are read with a 6 for an 8, or an 8 for a 6, where the rolls beside them leave one way: 30 rolls
+///   1.5 — 2026-12-29 (L187): `69, Part 2` of the despatches from Central America ends on the one day its title gives
 public enum CountrySeriesIndexBuilder {
 
     public static func build(
@@ -98,6 +99,7 @@ public enum CountrySeriesIndexBuilder {
             displayName: category.displayName,
             rolls: bounded.rolls.map { roll in
                 var roll = roll
+                if roll.endISO == nil, Self.oneDespatch.contains(roll.naId) { roll.endISO = roll.startISO }
                 roll.titleMisprintsYear = Self.titleMisprintsYear(roll) ? true : nil
                 return roll
             })
@@ -112,6 +114,15 @@ public enum CountrySeriesIndexBuilder {
             sampleNoGeo: Array(noGeo.prefix(maxSamples)),
             sampleNoDate: Array(noDate.prefix(maxSamples)))
     }
+
+    /// The rolls that hold one despatch and its papers, by their own titles, where nothing beside them can say so: each ends on the day
+    /// its title gives (L187).
+    ///
+    /// `69/Part 2/Central America/Nicaragua, Costa Rica/and Salvador./Williams L. Merry./December 8, 1900/Claim of
+    /// Salvador/Commercial Co/vs/Salvador/…` is one despatch, with its papers on the claim. ``boundedByNeighbours(_:startDecades:)``
+    /// closes such a roll on its day where the day lies in a neighbour's span, but this one's neighbours are two of the twelve that the
+    /// Catalog calls `No Title`. With no last day it was offered to every later letter from the three states, 79 of them in *FRUS*.
+    private static let oneDespatch: Set = ["188501086"]
 
     /// Dates by the rolls beside it a roll whose title the grammar cannot date in full: one date, or two that run
     /// backwards (L105, #2070). Either matched a lookup far outside the roll's span (`CountryRoll.matchesDates`). So
@@ -142,8 +153,9 @@ public enum CountrySeriesIndexBuilder {
     ///   in order between the roll before and the roll after, a 6 for an 8 or an 8 for a 6 (``onlyReading(of:from:to:)``,
     ///   L187). It takes the place of the date that a neighbour lent, since it's the roll's own.
     ///
-    /// The rolls it leaves (9 with one date and 13 inverted of 6,654, measured 2026-12-28) stay in the hands of the
-    /// guards the app reads them through. A file-unit roll has no file unit above it and is never bounded.
+    /// The rolls it leaves (9 with one date, of which ``oneDespatch`` closes one, and 13 inverted of 6,654, measured
+    /// 2026-12-29) stay in the hands of the guards the app reads them through. A file-unit roll has no file unit above it
+    /// and is never bounded.
     ///
     /// - Parameters:
     ///   - rolls: A series' rolls, dated by their titles alone.

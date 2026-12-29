@@ -285,13 +285,13 @@ struct CentralFilesClassifierTests {
         #expect(index.series(category: .notesFrom)?.rolls(geoKey: "mexico", dateISO: "1865-07-15").map(\.naId)
                 == ["188142848"])
         // What neither the titles nor the neighbours date stays in the guards' hands (`CountryRoll.matchesDates`): a
-        // regenerated index that brings the class back fails here. 2026-12-28: 9 rolls with one bound, 13 inverted,
-        // of 6,654 (they were 406 and 155 until L105, and 22 inverted until L187).
+        // regenerated index that brings the class back fails here. 2026-12-29: 8 rolls with one bound, 13 inverted,
+        // of 6,654 (they were 406 and 155 until L105, and 9 and 22 until L187).
         let rolls = index.countrySeries.flatMap(\.rolls)
         let oneBound = rolls.filter { ($0.startISO == nil) != ($0.endISO == nil) }.count
         let inverted = rolls.filter { roll in roll.startISO.flatMap { start in roll.endISO.map { start > $0 } } ?? false }
             .count
-        #expect(oneBound <= 9, "\(oneBound) rolls with one bound")
+        #expect(oneBound <= 8, "\(oneBound) rolls with one bound")
         #expect(inverted <= 13, "\(inverted) inverted rolls")
     }
 

@@ -22296,6 +22296,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188501086",
+          "endISO" : "1900-12-08",
           "fileUnitNaId" : "177380749",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Central America, 1824-1906",
           "geoKeys" : [

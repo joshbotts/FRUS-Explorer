@@ -578,7 +578,8 @@ struct CentralFilesDatelineTests {
 
     /// The Archives files the despatches from the five states under Central America, a roll to a mission, and a title says whose. Each of
     /// these had every mission's roll for its day, but for Baker's and Merry's of 1896 and 1898, which had Guatemala's alone: their own
-    /// is one of twelve whose title is `No Title`, so nothing says which.
+    /// is one of twelve whose title is `No Title`, so nothing says which. Merry's of 1902 had with Guatemala's the roll of his one despatch
+    /// of December 8, 1900, which had no last day, and is offered to no later letter now.
     @Test("A despatch from a Central American state is on its own mission's roll, and on no other's (#2358)", arguments: [
         // A minister to each state: `1/Costa Rica/C. N. Riotte/June 13, 1861/…`, and `2/Costa Rica/…`.
         (Letter("frus1862 d704", "Mr. Riotte to Mr. Seward.",
@@ -607,6 +608,16 @@ struct CentralFilesDatelineTests {
         (Letter("frus1898 d725", "Mr. Merry to Mr. Moore.",
                 "Legation of the United States (Central America), San Jose, Costa Rica, May 14, 1898.",
                 ["Spain", "Proclamations and decrees of neutrality"]), []),
+        (Letter("frus1902 d797", "Mr. Merry to Mr. Hay.",
+                "Legation of the United States, San Jose, February 20, 1902.",
+                ["Nicaragua, Costa Rica, and Salvador", "Protection of Danish interests in Salvador by United States officials."]), []),
+        (Letter("frus1902 d816", "President Regalado to President Roosevelt.",
+                "San Salvador, September 10, 1902.",
+                ["Nicaragua, Costa Rica, and Salvador", "Accident to President Roosevelt."]), ["188501932"]),
+        // A letter of the day itself would have it.
+        (Letter("not a letter of the volumes", "Mr. Merry to Mr. Hay.",
+                "Legation of the United States, San José, Costa Rica, December 8, 1900.",
+                ["Nicaragua, Costa Rica, and Salvador"]), ["188501086"]),
     ] as [(Letter, [String])])
     func aStatesOwnMission(_ letter: Letter, _ rolls: [String]) throws {
         #expect(try homes(of: letter).flatMap { $0.rolls.map(\.naId) } == rolls)

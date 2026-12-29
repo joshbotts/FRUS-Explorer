@@ -331,9 +331,9 @@ extension CentralFilesClassifier {
     /// `12/Central/America/George Williamson/…`, `38/Central America/Guatemala/and/Honduras/…`. What follows them can name
     /// another (`…/Gautemala, Vol. 6./and/Nicaragua, Vol. 13, Follows`).
     ///
-    /// The rolls were matched by date alone until row L187. Of the 869 letters given one, 382 had other missions' rolls beside
-    /// their own, and 74 had another's in place of their own: Baker's from Managua in 1896 (frus1896/d357) had Guatemala's. They
-    /// have none now. For 73 of them it's one of the twelve rolls of this file unit whose title in the Catalog is `No Title`.
+    /// The rolls were matched by date alone until row L187. Of the 869 letters given one, 389 had rolls beside their own that
+    /// can't hold them, and 86 had only such rolls: Baker's from Managua in 1896 (frus1896/d357) had Guatemala's. They have none
+    /// now. For 85 of them their own is one of the twelve rolls of this file unit whose title in the Catalog is `No Title`.
     static func centralAmericanRolls(_ rolls: [CountryRoll], ofStates geoKeys: [String]) -> [CountryRoll] {
         let states = centralAmericanStates.intersection(geoKeys)
         guard !states.isEmpty else { return rolls }
