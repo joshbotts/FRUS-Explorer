@@ -864,7 +864,15 @@ struct ArchivalFlowsCentralFilesTests {
         #expect(found("indochina").contains { $0.file.key == "751G.00" }, "the manual prints Indo China")
         // By another name of the country, which the row then says.
         let russia = found("russia")
-        #expect(russia.contains { $0.file.key == "861.00" && $0.foundBy == "Russia" })
+        #expect(russia.first?.file.key == "861.00" && russia.first?.foundBy == "Russia",
+                "the file with the most references that the manuals also list as Russia's: \(russia.prefix(3).map(\.file.title))")
+        // Sakhalin Island's is named "(Russian portion)", which holds the word and isn't it.
+        let whole = russia.prefix { $0.foundBy == "Russia" }.count
+        let part = try #require(russia.firstIndex { $0.file.key == "861B.6363" }, "a part of a word is found too")
+        #expect(part >= whole && russia.prefix(part).allSatisfy { $0.foundBy != nil })
+        #expect(zip(russia.prefix(whole), russia.prefix(whole).dropFirst()).allSatisfy { $0.references >= $1.references },
+                "inside a group the list keeps its order")
+        #expect(found("russi").first?.file.key == "861.00", "and halfway through the word, where every match is a part of one")
         #expect(found("zzzz").isEmpty)
     }
 

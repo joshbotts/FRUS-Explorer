@@ -869,7 +869,7 @@ public enum ArchivalAnalyticsExport {
         }
         caveats.append(String(
             localized: "archival.export.caveat.flows.files.names",
-            defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. A file with no name is filed by subject and not by country, or its number was given to another country in 1950."))
+            defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. Most files with no name begin with the number of a subject and not of a country. For a few, the manuals disagree or do not list the file."))
         return caveats
     }
 

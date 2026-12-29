@@ -188,10 +188,11 @@ public struct CentralFileChoice: Identifiable, Hashable, Sendable {
     public let file: CentralFile
     /// The references to and from other files.
     public let references: Int
-    /// The file's other name that the search matched, where neither its number nor its name did: "Thailand", for Siam's.
+    /// The file's other name that the search matched, where that matches better than its number and its name do: "Thailand",
+    /// for Siam's.
     public var foundBy: String? = nil
-    /// The number as a search compares it, and the number with the name.
-    private let number: String, words: String
+    /// The number, the name and each other name, as a search compares them.
+    private let number: String, name: SearchText, others: [SearchText]
 
     public var id: String { file.key }
 
@@ -203,12 +204,15 @@ public struct CentralFileChoice: Identifiable, Hashable, Sendable {
     public init(file: CentralFile, references: Int) {
         self.file = file
         self.references = references
-        number = Self.squeezed(file.key)
-        words = number + "\n" + Self.squeezed(file.name ?? "")
+        number = SearchText(file.key).together
+        name = SearchText(file.name ?? "")
+        others = file.otherNames.map(SearchText.init)
     }
 
     /// The choices a search finds, the closest first: the file with that number, then those that begin with it, then those
-    /// whose number or name holds what was typed, then those with an other name that does. Each group keeps its order.
+    /// with each word typed as a word of their name or of an other name, then those that hold it as a part of one. Each group
+    /// keeps the list's order, so "russia" opens with 861.00, which the manuals also list as Russia's, and Sakhalin Island's
+    /// "Russian portion" comes after.
     ///
     /// Spaces, case and accents don't count, so `pol27` finds `POL 27 VIET S` and "indochina" finds Indo China. Words may be
     /// in any order and in either the number or the name: "china financial". A document's whole number finds its file, since
@@ -219,31 +223,51 @@ public struct CentralFileChoice: Identifiable, Hashable, Sendable {
     ///   - choices: The list, in the order to keep.
     /// - Returns: The choices found, or all of them when nothing was typed.
     public static func matching(_ query: String, among choices: [CentralFileChoice]) -> [CentralFileChoice] {
-        let typed = query.split(separator: "/", omittingEmptySubsequences: false).first ?? ""
-        let wanted = squeezed(String(typed))
+        let typed = String(query.split(separator: "/", omittingEmptySubsequences: false).first ?? "")
+        let wanted = SearchText(typed).together
         guard !wanted.isEmpty else { return choices }
-        let parts = typed.split(whereSeparator: \.isWhitespace).map { squeezed(String($0)) }
-        func holds(_ text: String) -> Bool { text.contains(wanted) || parts.allSatisfy { text.contains($0) } }
+        let parts = typed.split(whereSeparator: \.isWhitespace).map { SearchText(String($0)) }
         var found: [[CentralFileChoice]] = [[], [], [], []]
         for choice in choices {
+            func hasWords(_ text: SearchText) -> Bool {
+                parts.allSatisfy { $0.together == choice.number || (!$0.words.isEmpty && $0.words.isSubset(of: text.words)) }
+            }
+            func holds(_ text: SearchText) -> Bool {
+                let line = choice.number + "\n" + text.together
+                return line.contains(wanted) || parts.allSatisfy { line.contains($0.together) }
+            }
+            func find(_ group: Int, where matches: (SearchText) -> Bool) -> Bool {
+                var match = choice
+                if !matches(choice.name) {
+                    guard let other = choice.others.firstIndex(where: matches) else { return false }
+                    match.foundBy = choice.file.otherNames[other]
+                }
+                found[group].append(match)
+                return true
+            }
             if choice.number == wanted {
                 found[0].append(choice)
             } else if choice.number.hasPrefix(wanted) {
                 found[1].append(choice)
-            } else if holds(choice.words) {
-                found[2].append(choice)
-            } else if let other = choice.file.otherNames.first(where: { holds(squeezed($0)) }) {
-                var match = choice
-                match.foundBy = other
-                found[3].append(match)
+            } else if !find(2, where: hasWords) {
+                _ = find(3, where: holds)
             }
         }
         return found.flatMap { $0 }
     }
 
-    /// Text without spaces, in one case and with no accents, to compare what was typed with what a manual printed.
-    private static func squeezed(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).filter { !$0.isWhitespace }
+    /// A text as a search compares it, in one case and with no accents: with nothing between its letters, and word by word.
+    private struct SearchText: Hashable, Sendable {
+        /// The text without its spaces.
+        let together: String
+        /// Its words, without the punctuation between them.
+        let words: Set<String>
+
+        init(_ text: String) {
+            let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            together = folded.filter { !$0.isWhitespace }
+            words = Set(folded.split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        }
     }
 }
 
