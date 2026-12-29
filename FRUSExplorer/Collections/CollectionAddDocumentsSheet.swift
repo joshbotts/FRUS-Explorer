@@ -255,6 +255,7 @@ enum CollectionDocumentDiscovery {
 ///          it followed them, and Select All adds them in that order
 ///   1.3 — 2026-12-09 (row Copy-6m): the Add button, the toast and the citations' tally are FRUSCoreKit's
 ///         `CollectionScreenCopy`, word for word
+///   1.4 — 2026-12-29 (row L198, issues 2403 and 2407): each tab says when the index couldn't be opened or read
 struct CollectionAddDocumentsSheet: View {
 
     // MARK: - Inputs
@@ -356,6 +357,8 @@ struct CollectionAddDocumentsSheet: View {
     @State private var browseDocuments: [DocumentBrowserEntry] = []
     /// `true` while the volume's document list loads.
     @State private var isLoadingBrowseDocuments = false
+    /// Whether the index couldn't be read for that list, which was blank until row L198.
+    @State private var browseFailed = false
     /// Volume ids whose download was requested from this sheet but hasn't yet reached
     /// the observable download queue. Bridges the tap → queue-callback gap only: once
     /// a volume appears in `appState.downloadQueue`, the queue owns the in-progress
@@ -727,6 +730,7 @@ struct CollectionAddDocumentsSheet: View {
                 Button {
                     browseVolume = volume
                     browseDocuments = []
+                    browseFailed = false
                 } label: {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -812,6 +816,8 @@ struct CollectionAddDocumentsSheet: View {
                 if isLoadingBrowseDocuments {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if browseFailed {
+                    emptyState(FailureWords.volumeDocumentsNotRead)
                 } else {
                     List(browseDocuments) { doc in
                         let pick = pickFrom(doc, volume: volume)
@@ -840,11 +846,17 @@ struct CollectionAddDocumentsSheet: View {
             guard isIndexed else { return }
             isLoadingBrowseDocuments = true
             defer { isLoadingBrowseDocuments = false }
-            // #1690: in the volume's reading order, a section's own text before its documents, as Browse lists it.
-            let docs = (try? await appState.indexingPipeline?
-                .indexedDocumentsInReadingOrder(forVolume: volume.volumeId)) ?? []
+            var docs: [DocumentBrowserEntry] = [], failure: (any Error)?
+            do {
+                // #1690: in the volume's reading order, a section's own text before its documents, as Browse lists it.
+                docs = try await appState.indexingPipeline?.indexedDocumentsInReadingOrder(forVolume: volume.volumeId) ?? []
+            } catch {
+                failure = error
+            }
             if Task.isCancelled { return }
+            if let failure { FailureWords.note(failure, "Listing a volume’s documents to add") }
             browseDocuments = docs
+            browseFailed = failure != nil
         }
     }
 

@@ -3618,7 +3618,8 @@ it is new in round 2 and replaced the system's own "The operation couldn’t be 
 (FRUSExplorer.IndexingError error 2.)", which is what a reader saw while the row printed the raw
 error. The standing rule for the three: the reader cannot tell a damaged index from a missing table
 and does not need to — what they can act on is the button. Do not promise that retrying will work,
-and do not name a cause the app has not established.*
+and do not name a cause the app has not established. Since row L198 a section’s page in the Mac’s Corpus
+Browser has the same row, where it said that the section holds no documents.*
 
 ### Could not load this section's documents.
 <!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 591–592 | key: browser.compilation.loadFailed -->

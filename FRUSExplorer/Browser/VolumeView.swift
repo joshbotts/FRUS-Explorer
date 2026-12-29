@@ -370,11 +370,12 @@ struct VolumeView: View {
                     }
                 }
             }
-        } else if vm.structureError != nil {
+        } else if let error = vm.structureError {
             Section {
+                // That the volume's file is damaged or can't be opened, and what to do, as its documents' own page says it. It read
+                // "Failed to load volume structure." until row L198 (issue 2403).
                 Label(
-                    String(localized: "browser.volume.structureError",
-                           defaultValue: "Failed to load volume structure."),
+                    (error as? any ReadableError)?.errorDescription ?? FailureWords.volumeFileNotOpened,
                     systemImage: "exclamationmark.triangle"
                 )
                 .foregroundStyle(.secondary)

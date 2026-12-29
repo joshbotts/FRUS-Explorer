@@ -868,6 +868,7 @@ public final class BrowserViewModel {
             let structure = try await parser.parseVolumeStructure(volumeURL: url)
             keep(structure, of: volumeId, readAfter: passes)
         } catch {
+            FailureWords.note(error, "Reading a volume’s contents in Browse")
             structureError = error
             #if DEBUG
             print("[BrowserView] Failed to parse structure for \(volumeId): \(error)")

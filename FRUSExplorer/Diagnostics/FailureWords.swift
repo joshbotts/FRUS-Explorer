@@ -84,6 +84,12 @@ enum FailureWords {
                defaultValue: "The app couldn’t read the source notes in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
     }
 
+    /// A volume's documents, in a list to choose from, which couldn't be read.
+    static var volumeDocumentsNotRead: String {
+        String(localized: "failure.index.volumeDocuments",
+               defaultValue: "The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.")
+    }
+
     // MARK: Spotlight
 
     /// Spotlight wouldn't take the documents, or the app couldn't read them to hand over.

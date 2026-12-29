@@ -109,11 +109,44 @@ struct FailureWordsTests {
         }
     }
 
+    /// The parser says now that a file isn't there, so a page mustn't ask it about a volume that's still coming: it has words of
+    /// its own for one. A finished download is moved into its place whole, so there is no half of a file to read either.
+    @Test("A volume that's on its way isn't read, and one whose file is damaged says so")
+    func aVolumeOnItsWay() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("frus-way-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let volume = VolumeManifestEntry(
+            volumeId: "frus1961-63v14", filename: "frus1961-63v14.xml", subseries: "1961-63", title: "Berlin Crisis",
+            dateRange: DateRange(earliest: nil, latest: nil), publicationDate: nil, status: .published, editors: [],
+            generalEditor: nil, sizeBytes: 100, tags: [])
+        let downloads = DownloadManager(volumesDirectory: folder, downloadTask: { _ in throw URLError(.cancelled) }, onStateChanged: { _ in },
+                                        preferences: try #require(UserDefaults(suiteName: "frus.test.way.\(UUID().uuidString)")))
+        let browse = BrowserViewModel(manifestStore: ManifestStore(bundledEntries: [volume]), tagStore: VolumeLevelTagStore(),
+                                      downloadManager: downloads, indexingPipeline: nil)
+        await browse.loadVolumeStructure(for: volume)
+        #expect(browse.structureError == nil && browse.volumeStructures[volume.volumeId] == nil, "a volume on its way was read")
+
+        try Data("<TEI><text>".utf8).write(to: folder.appendingPathComponent(volume.filename))
+        await browse.loadVolumeStructure(for: volume)
+        #expect((browse.structureError as? any ReadableError)?.errorDescription
+                == "This volume’s file is damaged. Remove the volume in Settings → Volumes & Storage, then download it or add it again.")
+    }
+
     @Test("A document that doesn't open says that its volume's file didn't, and a page's own sentence stands")
     func documents() {
         #expect(DocumentLoadError.text(of: CocoaError(.fileReadNoSuchFile)) == FailureWords.volumeFileNotOpened)
         #expect(FailureWords.volumeFileNotOpened.hasPrefix("The app couldn’t open this volume’s file."))
         #expect(DocumentLoadError.text(of: DocumentLoadError.documentNotFound("d1")) == DocumentLoadError.documentNotFound("d1").errorDescription)
+    }
+
+    /// The two lists a reader chooses a volume's document from: a collection's Add Documents, and the Mac's Cross-Reference Graph.
+    @Test("A list of a volume's documents that couldn't be read says so")
+    func aVolumesList() {
+        #expect(FailureWords.volumeDocumentsNotRead
+                == "The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.")
+        #expect(BrowserDocumentLoadFailure.readable(Framework()) == BrowserDocumentLoadFailure.unreadableIndex.message)
+        #expect(BrowserDocumentLoadFailure.readable(BrowserIndexingError.pipelineUnavailable) == SearchIndexFailureCopy.message)
     }
 
     @Test("Spotlight, the index's check and a compaction that failed each say that searches or records are safe, or what to do")

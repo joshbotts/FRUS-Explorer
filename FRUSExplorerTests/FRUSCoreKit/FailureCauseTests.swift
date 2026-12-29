@@ -194,6 +194,24 @@ struct KitFailureSentenceTests {
         await #expect(throws: FRUSParserError.self) { try await parser.parseVolumeFull(volumeData: Data(), named: "empty.xml") }
     }
 
+    /// Another connection takes the table away, so the pipeline's own finds out at the first step of its next read, and not where
+    /// that is prepared. Until row L198 the read ended there as one with no more to give, and a volume listed as empty.
+    @Test("A volume's documents that the index can't give are a failure, and not a volume without any")
+    func documentsThatCannotBeRead() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(#"<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="document" xml:id="d1"><head>1. Item</head><p>One.</p></div></body></text></TEI>"#.utf8)
+            .write(to: folder.appendingPathComponent("vol1.xml"))
+        let database = folder.appendingPathComponent("frus.db")
+        let pipeline = try IndexingPipeline(fts5Store: FTS5Store(databaseURL: database), databaseURL: database, volumesDirectory: folder,
+                                            resources: .none, defaults: InMemoryIndexingStampStore())
+        try await pipeline.indexVolume("vol1")
+        #expect(try await pipeline.documents(forVolume: "vol1").map(\.documentId) == ["d1"], "control")
+        #expect(try await pipeline.documents(forVolume: "vol2").isEmpty, "control: a volume the index doesn't hold is no failure")
+        _ = try DamagedIndexFile.rows("DROP TABLE document_cache", in: database)
+        await #expect(throws: IndexingError.self) { try await pipeline.documents(forVolume: "vol1") }
+    }
+
     @Test("An export's file that couldn't be made says so, and a full device's says what to free")
     func exportFile() {
         #expect(ExportError.writeFailure(underlying: CocoaError(.fileWriteOutOfSpace)).errorDescription

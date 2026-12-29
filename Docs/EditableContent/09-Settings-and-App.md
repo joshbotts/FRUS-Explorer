@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 529 blocks · no ⚑ wording issues
+**In this file:** 530 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -4020,7 +4020,7 @@ Not looked up: the app couldn’t read its index.
 #### The search index — a citation, with no index
 *Beside each citation in Add Documents, where the index wouldn’t open at all.*
 
-<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.resolveCitations | lines: 1075–1076 | key: collection.addDocs.citations.indexFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.resolveCitations | lines: 1087–1088 | key: collection.addDocs.citations.indexFailed | shared: iOS+macOS (single edit point) -->
 
 Not looked up: the app couldn’t open its search index.
 
@@ -4035,10 +4035,19 @@ The app couldn’t read the source notes in this device’s index. Try again in 
 
 <!-- END SOURCE: failure.index.sourceNotes -->
 
+#### The search index — a volume's documents, in a list to choose from
+*In a collection’s Add Documents, under Browse; and on the Mac under *No Documents*, in the Cross-Reference Graph’s Browse Documents.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeDocumentsNotRead | lines: 89–90 | key: failure.index.volumeDocuments | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
+
+<!-- END SOURCE: failure.index.volumeDocuments -->
+
 #### A volume that couldn’t be indexed — the device is full
 *Under Index Now in Browse, and on the volume’s page in the Mac’s Corpus Browser.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 106–107 | key: failure.index.volume.noSpace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 112–113 | key: failure.index.volume.noSpace | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t index this volume, because there isn’t enough space on this device. Free up some space, then try again.
 
@@ -4047,7 +4056,7 @@ The app couldn’t index this volume, because there isn’t enough space on this
 #### A volume that couldn’t be indexed — anything else
 *The same places.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 108–109 | key: failure.index.volume.other | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 114–115 | key: failure.index.volume.other | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t index this volume. Try again. If it keeps failing, choose Rebuild From Scratch in Settings → Volumes & Storage.
 
@@ -4116,7 +4125,7 @@ The app couldn’t read the whole index, so it may be damaged. Check it again. I
 #### Volumes & Storage — the Spotlight index
 *Under *Spotlight rebuild failed*.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.spotlightNotRebuilt(_:) | lines: 92–93 | key: settings.hub.spotlight.failed.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.spotlightNotRebuilt(_:) | lines: 98–99 | key: settings.hub.spotlight.failed.detail | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t give Spotlight your documents. Try again in a moment. Searches in the app work as before.
 

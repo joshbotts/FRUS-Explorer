@@ -2478,6 +2478,7 @@ private struct DiscoveredMetadataRow: View {
 ///          not indexed
 ///   1.10 — 2026-12-23 (row L175, the owner's answer 820): Persons and Sources wait for the index as a chapter does, and say
 ///          that the volume has the list
+///   1.11 — 2026-12-29 (row L198): a section whose documents the index couldn't be read for says so, with Retry, as Browse does
 private struct CorpusSectionDocumentView: View {
     let volumeId: String
     /// The section as it was when the reader opened it, which is what the window's path keeps.
@@ -2495,6 +2496,8 @@ private struct CorpusSectionDocumentView: View {
     /// The row the index holds for the text this section prints at its own level (#1536), or
     /// `nil`: `VolumeSection.ownTextEntry(among:)`, the rule Browse on iPhone and iPad asks.
     @State private var ownText: DocumentBrowserEntry? = nil
+    /// Why the section's documents couldn't be read from the index, in a reader's words, or `nil` where they were.
+    @State private var unread: String? = nil
     @State private var isLoading = true
     /// Whether this section's volume is indexed. Defaults `true` so an indexed volume never
     /// flashes the prompt; set in `loadDocuments`. When `false`, an empty leaf section shows an
@@ -2793,6 +2796,24 @@ private struct CorpusSectionDocumentView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+            } else if let unread {
+                // The row that iPhone and iPad have (`CompilationView`, #1301). Until row L198 a read that failed said that the
+                // section holds no documents.
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(String(localized: "browser.compilation.loadFailed",
+                                     defaultValue: "Could not load this section’s documents."),
+                              systemImage: "exclamationmark.triangle")
+                            .font(.headline)
+                        Text(unread)
+                            .foregroundStyle(.secondary)
+                        Button(String(localized: "browser.compilation.loadFailed.retry", defaultValue: "Retry")) {
+                            Task { await loadDocuments() }
+                        }
+                        .accessibilityIdentifier("corpus.section.failed.retry")
+                    }
+                    .padding(.vertical, 2)
+                }
             } else if !documents.isEmpty {
                 Section(String(format: String(localized: "corpus.section.documents %lld",
                                               defaultValue: "Documents (%lld)"), Int64(documents.count))) {
@@ -2861,8 +2882,11 @@ private struct CorpusSectionDocumentView: View {
             volumeIndexed = false; isLoading = false; return
         }
         volumeIndexed = (try? pipeline.isVolumeIndexed(volumeId)) == true
-        let all = (try? await pipeline.documents(forVolume: volumeId)) ?? []
+        var all: [DocumentBrowserEntry] = [], failure: (any Error)?
+        do { all = try await pipeline.documents(forVolume: volumeId) } catch { failure = error }
         guard !Task.isCancelled else { return }
+        if let failure { FailureWords.note(failure, "Listing a section’s documents") }
+        unread = failure.map { BrowserDocumentLoadFailure.readable($0) }
         // Direct documents only (`documentIds`, not `allDocumentIds`); subsections list and
         // load their own, so a compilation with chapters isn't flattened into one long list.
         let sectionIds = Set(section.documentIds)

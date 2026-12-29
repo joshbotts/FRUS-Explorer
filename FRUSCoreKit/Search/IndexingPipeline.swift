@@ -757,8 +757,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         at every launch, since the index held its documents. No index version
 ///  5.18 — 2026-12-29 (plan of record row L198, #2357, #2403): `vacuumIndex()` says whether what was deleted has left the
 ///         file, and the log and `IndexingEvent.failed` hold an error's domain and code (`FailureCause.trace(of:)`), and not
-///         its text; and a read of documents' text that stops partway throws (`documentBodyTextsByKey(forKeys:)`). No index
-///         version
+///         its text; and a read of documents' text, or of a volume's documents, that stops partway throws
+///         (`documentBodyTextsByKey(forKeys:)`, `documents(forVolume:)`). No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -4301,6 +4301,8 @@ public actor IndexingPipeline {
     ///
     /// - Parameter volumeId: The volume to query.
     /// - Returns: `DocumentBrowserEntry` values in the volume's order.
+    /// - Throws: What stopped the read, at its first statement or partway. Until row L198 one that stopped partway gave the
+    ///   rows it had, or none, and a volume whose documents couldn't be read listed as one without any.
     public func documents(forVolume volumeId: String) throws -> [DocumentBrowserEntry] {
         let sql = """
             SELECT document_id, document_number, header, dateline, source_note, is_editorial_note
@@ -4312,7 +4314,7 @@ public actor IndexingPipeline {
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
 
         var entries: [DocumentBrowserEntry] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             entries.append(DocumentBrowserEntry(
                 documentId:     auxColumnString(stmt, 0) ?? "",
                 volumeId:       volumeId,
