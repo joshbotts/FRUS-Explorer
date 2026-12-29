@@ -103,6 +103,8 @@ struct CentralFilesEnclosureHome: Sendable, Equatable {
     let part: CentralFilesDocumentPart
     /// The series it placed in.
     let classification: CentralFilesClassification
+    /// The day its own dateline prints, or `nil` where it prints no full date (row L187).
+    let dateISO: String?
 }
 
 extension CentralFilesClassifier {
@@ -141,7 +143,8 @@ extension CentralFilesClassifier {
                                            chapterCountry: nil) {
                 let key = "\(part.key)|\(classification.category.rawValue)"
                 guard seen.insert(key).inserted else { continue }
-                homes.append(CentralFilesEnclosureHome(part: part, classification: classification))
+                homes.append(CentralFilesEnclosureHome(part: part, classification: classification,
+                                                       dateISO: datelineDateISO(from: opener.dateline)))
             }
         }
         return homes
@@ -259,8 +262,9 @@ public struct CentralFilesClassification: Sendable, Equatable {
 ///         filed by country as the earlier ones were (`isFiledByCountry(year:lastDay:hasSourceNote:)`)
 ///   1.13 — 2026-12-28 (#2358, row L187): a chapter on a Central American state looks up Central America's rolls after its own, and
 ///         a letter of a state's has only its own mission's (`centralAmericanRolls(_:ofStates:)`); a letter that names no legation is a
-///         foreign envoy's note where its header or the volumes' other notes say who wrote it (`homeByEnvoy`); and
-///         `datelineDateISO(from:)` reads a date that prints a comma after its month
+///         foreign envoy's note where its header or the volumes' other notes say who wrote it (`homeByEnvoy`);
+///         `datelineDateISO(from:)` reads a date that prints a comma after its month; and an enclosure's rolls are those of the day
+///         its own dateline prints (`enclosureRolls(openers:index:)`)
 enum CentralFilesClassifier {
 
     /// Returns candidate classifications, best-first, or `[]` when no cue applies (e.g. a
@@ -1846,15 +1850,21 @@ extension CentralFilesClassifier {
     /// The rule of what an enclosure resolves to is `enclosureHomes`; this adds the roll lookup both
     /// views used to repeat. A chronological run is matched by the enclosure's date alone, and using
     /// the parent's would file the enclosure under the covering document's date.
+    ///
+    /// The date is the one its own dateline prints. Until row L187 it was the last that any enclosure of its number printed, and most
+    /// have no number, or one that an appendix uses again. So Morse's letter from London of January 1863 (frus1863p1/d60) was offered
+    /// 66 rolls, all that are filed under London, since the last enclosure there prints no year, and Hastings's from Honolulu of
+    /// 1880 (frus1880/d389) the roll of an appendix of 1877. An enclosure that prints no full date (`French Consulate, Ningpo,
+    /// August, 1862`, frus1863p2/d257) is still given that last one's.
     static func enclosureRolls(openers: [IndexingPipeline.EnclosureOpener],
                                index: CentralFilesIndex) -> [CentralFilesResolution] {
-        var dates: [String: String] = [:]
+        var last: [String: String] = [:]
         for opener in openers {
-            dates[CentralFilesDocumentPart.enclosure(label: opener.label).key] = datelineDateISO(from: opener.dateline)
+            last[CentralFilesDocumentPart.enclosure(label: opener.label).key] = datelineDateISO(from: opener.dateline)
         }
         var found: [CentralFilesResolution] = []
         for home in enclosureHomes(openers: openers) {
-            let homeRolls = rolls(for: home.classification, index: index, dateISO: dates[home.part.key])
+            let homeRolls = rolls(for: home.classification, index: index, dateISO: home.dateISO ?? last[home.part.key])
             guard !homeRolls.isEmpty else { continue }
             found.append(CentralFilesResolution(classification: home.classification, rolls: homeRolls, part: home.part))
         }
