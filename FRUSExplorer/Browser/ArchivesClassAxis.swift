@@ -378,6 +378,8 @@ enum ArchivesClassAxis {
                                       many: String(localized: "browser.archives.class.caption.many",
                                                    defaultValue: "Under %2$@, %1$@ volumes cite this class in their source notes. The volume with the most documents comes first. Each percentage is the share of a volume’s source notes that cite the class."),
                                       then: [era.title]),
-            accessories: accessories)
+            accessories: accessories,
+            // Its caption says "this class", and on an iPad nothing else on the page would say which.
+            namesItselfInPage: true)
     }
 }

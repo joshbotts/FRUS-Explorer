@@ -4139,7 +4139,7 @@ Not listed: %1$@ in %2$@ whose years don’t fit inside one period.
 <!-- END SOURCE: browser.archives.classes.unlisted %@ %@ -->
 
 #### Over the list of collections in Browse
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 609–610 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 611–612 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
 
 About %@%% of FRUS’s source notes name a collection, and their documents are counted here. Most of the rest cite the Department of State’s central files by number. Look for those under Classes.
 
@@ -4156,7 +4156,7 @@ About %@%% of FRUS’s source notes name a collection, and their documents are c
 
 #### Archives Unavailable — its one line
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 594–595 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 596–597 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read its data on FRUS’s source notes. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
@@ -4164,7 +4164,7 @@ The app couldn’t read its data on FRUS’s source notes. Quit the app and open
 
 #### Collection Unavailable — its one line
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 685–686 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 687–688 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
 
 The app can’t find this collection. Its name may have changed in an update, so look for it under Collections.
 
@@ -4300,7 +4300,7 @@ Volumes filed by the type of source their documents cite, and the archival colle
 
 #### Tooltip — a type in the list of types
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 576–577 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 578–579 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
 
 Show the volumes whose source notes cite this type of source
 

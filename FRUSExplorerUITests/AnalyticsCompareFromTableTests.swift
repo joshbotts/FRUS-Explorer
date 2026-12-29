@@ -275,9 +275,15 @@ final class ArchivalFlowsFilesTests: XCTestCase {
 
         let page = app.navigationBars["893.00 — China — Political affairs"].firstMatch
         XCTAssertTrue(page.waitForExistence(timeout: 20), "Browse isn't on the file's page: \(buttonsOnScreen)")
+        // An iPad's tabs stand where the bar would draw its title, so the page begins with its name there.
+        let name = app.staticTexts["browser.volumeList.name"].firstMatch
+        XCTAssertEqual(name.waitForExistence(timeout: 3) ? name.label : nil,
+                       UIDevice.current.userInterfaceIdiom == .pad ? "893.00 — China — Political affairs" : nil)
         picture("the page in Browse")
-        // Back is the Archives axis on its classes, where the page belongs.
-        app.navigationBars.buttons.firstMatch.tap()
+        // Back is the Archives axis on its classes, where the page belongs. An iPad has it over the page, and has the bar of the
+        // window the reader came from in its tree too.
+        let back = app.buttons["Back"].firstMatch
+        (back.exists ? back : page.buttons.firstMatch).tap()
         XCTAssertTrue(app.navigationBars["Archives"].firstMatch.waitForExistence(timeout: 10), "Back left the axis: \(buttonsOnScreen)")
     }
 

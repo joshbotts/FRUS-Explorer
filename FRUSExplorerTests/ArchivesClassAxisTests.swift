@@ -414,6 +414,7 @@ struct ArchivesClassAxisTests {
             let spec = ArchivesClassAxis.spec(for: rows[0], era: era, usage: usage)
             #expect(spec.volumeIds == rows[0].volumeIds)
             #expect(spec.caption?.isEmpty == false, "every counting axis owes a caption")
+            #expect(spec.namesItselfInPage, "the caption says this class, and not which")
             #expect(spec.axisKey.hasPrefix("class:\(era.id):"))
         }
         #expect(seen >= 3, "only \(seen) eras carried any rows")

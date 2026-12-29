@@ -192,7 +192,9 @@ enum ArchivesAxis {
                                                   defaultValue: "Source notes in %@ volume cite this type of source. The percentage is the share of the volume’s source notes that cite this type."),
                                       many: String(localized: "browser.archives.drill.caption.many",
                                                    defaultValue: "Source notes in %@ volumes cite this type of source. The volume with the most documents comes first. Each percentage is the share of a volume’s source notes that cite this type.")),
-            accessories: accessories
+            accessories: accessories,
+            // As a class's page: its caption says "this type of source."
+            namesItselfInPage: true
         )
     }
 }
