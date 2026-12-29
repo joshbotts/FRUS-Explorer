@@ -867,7 +867,7 @@ Combining the %@ parts…
 *(Interpolated with how many parts there are, always two or more: “Combining the 5 parts…”.)*
 
 #### The button that stops it
-<!-- SOURCE: FRUSExplorer/Summarization/SummaryRun.swift | SummaryRunCopy.stop | lines: 205–205 | key: summary.run.stop | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/SummaryRun.swift | SummaryRunCopy.stop | lines: 212–212 | key: summary.run.stop | shared: iOS+macOS (single edit point) -->
 
 Stop
 
