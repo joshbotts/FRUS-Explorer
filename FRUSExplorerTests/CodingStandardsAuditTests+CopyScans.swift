@@ -599,8 +599,11 @@ extension CodingStandardsAuditTests {
             }
         }
         #expect(files.count >= 450, "Read only \(files.count) Swift file(s): the scan is broken, not the tree clean.")
-        // 889 interpolations in scope when measured; the floor sits below it.
-        #expect(interpolations >= 750, """
+        // 889 interpolations in scope when first measured, on 2026-09-25, and 741 on 2026-12-29: texts
+        // have moved to format strings since, and L198 took the system's own error sentences out of
+        // them. The floor sits well below, so that a few texts put another way don't read as a broken
+        // scan.
+        #expect(interpolations >= 600, """
             Only \(interpolations) interpolation(s) in scope: the scan is broken, not the tree clean.
             """)
         #expect(sites.isEmpty, """
