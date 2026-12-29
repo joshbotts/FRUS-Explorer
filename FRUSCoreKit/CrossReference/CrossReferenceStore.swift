@@ -1089,8 +1089,8 @@ public actor CrossReferenceStore {
     /// Same-volume references (NULL `target_volume_id`) and self-loop references are excluded.
     ///
     /// **An edition the catalogue leaves out counts as the later one it lists** (row L190): the twelve references to the first
-    /// edition of 1977–1980, volume IX, count with the second's, on both sides, and one from the second edition to the first is
-    /// the volume's own. Each of the twelve names the volume as a whole, so none is moved to a document it doesn't mean. A
+    /// edition of 1977–1980, volume IX, count with the second's, on both sides, and the second edition's to the first, if it had
+    /// any, would be the volume's own. Each of the twelve names the volume as a whole, so none is moved to a document it doesn't mean. A
     /// first edition this device has indexed, from a reader's own file, stays a volume of its own.
     public func volumeEgoGraph(forVolumeId volumeId: String) throws -> VolumeEgoGraph {
         let editions = try [volumeId] + listedEditions.filter { try $0.value == volumeId && !holdsDocuments(ofVolume: $0.key) }
