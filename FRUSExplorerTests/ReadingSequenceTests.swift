@@ -264,10 +264,10 @@ struct IndexedReadingOrderTests {
         let loads = [
             ("FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift",
              ".task(id: \"\\(volume.volumeId)|\\(isIndexed)\") {",
-             ".indexedDocumentsInReadingOrder(forVolume: volume.volumeId)) ?? []"),
+             ".indexedDocumentsInReadingOrder(forVolume: volume.volumeId) ?? []"),
             ("FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift",
              "private func loadDocuments(for volumeId: String) async {",
-             "let docs = (try? await pipeline.indexedDocumentsInReadingOrder(forVolume: volumeId)) ?? []"),
+             "docs = try await pipeline.indexedDocumentsInReadingOrder(forVolume: volumeId)"),
         ]
         for (path, header, call) in loads {
             let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
@@ -275,6 +275,8 @@ struct IndexedReadingOrderTests {
             let body = try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound))
             #expect(body.contains(call), "\(path) does not list the reading order")
             #expect(!body.contains(".documents(forVolume:"), "\(path) lists the stored order")
+            // Since row L198 each says when the list couldn't be read, so neither may take that for a volume with none.
+            #expect(!body.contains("try?"), "\(path) takes a list it couldn't read for an empty one")
         }
     }
 }
