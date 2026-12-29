@@ -366,6 +366,21 @@ struct ExportRecordTests {
         #expect(numerical.offlineOutcome == "resolvedNumericalFile")
     }
 
+    /// The decimal file opened in the middle of 1910, so a decimal number of that year was never in the Numerical File, and the rolls
+    /// have no gap for it. A case cited in a document from before the file began was filed later, and its roll is looked for (#2430).
+    @Test("the number says which file a document of 1910 or before is in, as it does in the app (#2430)")
+    func theNumberSaysWhichFile() throws {
+        let decimal = try makeRecord(note: "File No. 893.77/800.", year: 1910)
+        #expect(decimal.strategy == "centralDecimalFile")
+        #expect(decimal.resolution.numericalFileRolls == nil)
+        #expect(decimal.resolution.numericalFileCoverageGap == nil, "a decimal number is reported as a gap in the Numerical File")
+        for year in [1905, 1910] {
+            let record = try makeRecord(note: "File No. 697/43.", year: year)
+            #expect(record.resolution.numericalFileRolls?.map(\.naId) == ["19779414"], "\(year)")
+            #expect(record.offlineOutcome == "resolvedNumericalFile", "\(year)")
+        }
+    }
+
     @Test("a File No. outside the year window never consults the rolls")
     func numericalYearGate() throws {
         let record = try makeRecord(note: "File No. 697/43.", year: 1912)

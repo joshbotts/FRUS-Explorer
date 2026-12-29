@@ -9,6 +9,10 @@
 import Testing
 import Foundation
 import SwiftUI
+import Synchronization
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import FRUSExplorer
 
 // MARK: - SourceExplorerTests
@@ -1911,6 +1915,24 @@ struct ChipHeadingDrawnTests {
             #expect(needed > height("763.72", offered: 10_000), "the title fits on one line, so this test is vacuous")
         }
     }
+
+    /// A roll's title gave way to the line about its misprinted year: at the largest size "Aug. 24-Nov. 20, 1661" was cut at "Aug. 24-…".
+    @Test("A roll is as tall as its title and the line under it, however little height it's offered", arguments: DynamicTypeSize.allCases)
+    func aRollKeepsItsHeight(_ size: DynamicTypeSize) {
+        func height(_ title: String, misprinted: Bool = true, offered: CGFloat) -> CGFloat {
+            let roll = CountryRoll(naId: "1", title: title, geoKeys: ["great britain"], startISO: "1861-08-24", endISO: "1861-11-20",
+                                   catalogURL: "https://catalog.archives.gov/id/1", titleMisprintsYear: misprinted ? true : nil)
+            return UIHostingController(rootView: CountryRollLink(roll: roll).environment(\.dynamicTypeSize, size))
+                .sizeThatFits(in: CGSize(width: 330, height: offered)).height
+        }
+        let title = "Aug. 24-Nov. 20, 1661", needed = height(title, offered: 10_000)
+        for offered in [1, needed / 2, needed - 40] as [CGFloat] { #expect(height(title, offered: offered) == needed, "\(size), offered \(offered)") }
+        #expect(height(title, misprinted: false, offered: 1) == height(title, misprinted: false, offered: 10_000), "\(size), with no line")
+        #expect(needed > height(title, misprinted: false, offered: 10_000), "the line isn't drawn, so this test is vacuous")
+        if size == .accessibility5 {
+            #expect(needed > height("Aug.", offered: 10_000), "the title fits on one line, so this test is vacuous")
+        }
+    }
     #endif
 
     @Test("A title has a line of its own at an accessibility text size, and shares it with its chips at any other")
@@ -1923,3 +1945,168 @@ struct ChipHeadingDrawnTests {
         }
     }
 }
+
+// MARK: - SourceExplorerKeyTests (#2391)
+
+#if os(iOS)
+/// What Source Explorer says of the NARA Catalog while it doesn't know whether a key is saved, read off the page as it's drawn.
+///
+/// The page asked for a key that was saved until it had read the index. Here the key's answer is held back until the test gives it, so
+/// the page stands still where a reader saw it for a moment.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L187): initial implementation
+@Suite("Source Explorer while the NARA key is unknown (#2391)")
+@MainActor
+struct SourceExplorerKeyTests {
+
+    /// Answers for the key when the test says so.
+    private actor HeldKey: NARACatalogKeyProvider {
+        private var answer: (isGiven: Bool, key: String?) = (false, nil)
+        private var waiting: [CheckedContinuation<String?, Never>] = []
+
+        /// Whether the page is waiting for the key.
+        var isAsked: Bool { !waiting.isEmpty }
+
+        func naraCatalogAPIKey() async throws -> String? {
+            if answer.isGiven { return answer.key }
+            return await withCheckedContinuation { waiting.append($0) }
+        }
+
+        /// Answers what waits, and everything asked from now on.
+        func give(_ key: String?) {
+            answer = (true, key)
+            for one in waiting { one.resume(returning: key) }
+            waiting = []
+        }
+
+        /// Holds the answer back again.
+        func hold() { answer = (false, nil) }
+    }
+
+    /// The NARA Catalog when it doesn't answer: a request stays out until its task is cancelled.
+    private final class SilentCatalog: URLProtocol, @unchecked Sendable {
+        /// How many requests have been cut short.
+        static let cutShort = Mutex(0)
+
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {}
+        override func stopLoading() { Self.cutShort.withLock { $0 += 1 } }
+    }
+
+    /// Source Explorer in a window of its own, over the note of `frus1958-60v06/d468`, whose series the catalog is asked for.
+    @MainActor
+    private struct Page {
+        let key = HeldKey()
+        let host: HostedView
+
+        /// - Parameter catalog: What answers the app's requests.
+        init(catalog: [AnyClass]) throws {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = catalog
+            let client = NARACatalogClient(keyProvider: key, urlSession: URLSession(configuration: configuration))
+            host = try HostedView(
+                SourceExplorerView(rawSourceNote: "Source: Washington National Records Center, RG 330, OSD Files: FRC 64 A 2093, Cuba 091. Secret.",
+                                   documentYear: 1960, client: client).environment(AppState()),
+                in: .init(style: .light, contrast: .normal))
+        }
+
+        /// The page's words, once `said` is among them, or as they are after ten seconds.
+        func words(until said: String) async throws -> String {
+            var words = ""
+            let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+            repeat {
+                try await Task.sleep(for: .milliseconds(50))
+                let window = host.window
+                let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                }
+                words = try RenderedText.recognizedLines(in: #require(picture.cgImage)).joined(separator: "\n")
+            } while !words.contains(said) && ContinuousClock.now < deadline
+            return words
+        }
+
+        /// Whether `condition` comes true within ten seconds.
+        func waits(for condition: () async -> Bool) async throws -> Bool {
+            for _ in 0..<500 {
+                if await condition() { return true }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            return false
+        }
+
+        /// Whether the page has come to ask for the key, within ten seconds.
+        func asksForTheKey() async throws -> Bool { try await waits { await key.isAsked } }
+
+        /// The first view of `kind` in the window.
+        func first<Kind: UIView>(_ kind: Kind.Type) -> Kind? {
+            var views: [UIView] = [host.window]
+            while let view = views.popLast() {
+                if let found = view as? Kind { return found }
+                views += view.subviews
+            }
+            return nil
+        }
+
+        /// The page's own navigation stack.
+        var stack: UINavigationController? {
+            var controllers = [host.window.rootViewController].compactMap { $0 }
+            while let controller = controllers.popLast() {
+                if let found = controller as? UINavigationController { return found }
+                controllers += controller.children
+            }
+            return nil
+        }
+    }
+
+    @Test("Nothing is said until it's known whether a key is saved, and the key is asked for only where there's none",
+          arguments: [nil, "accepted"] as [String?])
+    func nothingIsSaidUntilTheKeyIsKnown(_ saved: String?) async throws {
+        let page = try Page(catalog: [NARAAndZoteroClientHostTests.StubURLProtocol.self])
+        defer { page.host.close() }
+        try #require(try await page.asksForTheKey(), "the page never asked for the key")
+        let before = try await page.words(until: "NARA Catalog")
+        #expect(before.contains("Repository") && before.contains("NARA Catalog"), "precondition: the page is drawn, and its catalog section: \(before)")
+        #expect(!before.contains("API Key"), "the page asks for a key before it knows whether one is saved: \(before)")
+        #expect(!before.contains("No matching record"), "the page says what the catalog has before it was asked: \(before)")
+
+        await page.key.give(saved)
+        let after = try await page.words(until: saved == nil ? "API Key Required" : "Central Decimal Files")
+        #expect(after.contains("API Key Required") == (saved == nil), "with \(saved ?? "no key"): \(after)")
+        #expect(after.contains("Central Decimal Files") == (saved != nil), "with \(saved ?? "no key"): \(after)")
+    }
+
+    /// A page pushed over Source Explorer cancels its load, whose request then fails. The page said, on the way back, that the app couldn't
+    /// reach the catalog, until it had asked again.
+    @Test("A search that a pushed page cut short isn't a catalog that couldn't be reached")
+    func aSearchCutShortSaysNothing() async throws {
+        let page = try Page(catalog: [SilentCatalog.self])
+        defer { page.host.close() }
+        await page.key.give("accepted")
+        let out = try await page.words(until: "Searching NARA")
+        try #require(out.contains("Searching NARA"), "precondition: the request is out: \(out)")
+        await page.key.hold()
+        let before = SilentCatalog.cutShort.withLock { $0 }
+
+        // *Browse Archival Collections* is the page's last row. The touch is played through the list's own delegate, as in `RowTouchTests`.
+        let list = try #require(page.first(UICollectionView.self)), stack = try #require(page.stack)
+        let section = list.numberOfSections - 1
+        let row = IndexPath(item: list.numberOfItems(inSection: section) - 1, section: section)
+        list.scrollToItem(at: row, at: .bottom, animated: false)
+        list.delegate?.collectionView?(list, didSelectItemAt: row)
+        list.delegate?.collectionView?(list, performPrimaryActionForItemAt: row)
+        for _ in 0..<250 where stack.viewControllers.count < 2 || stack.transitionCoordinator != nil { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(stack.viewControllers.count == 2, "precondition: a page was pushed")
+        // The page underneath hears that it was left a moment after the push has ended. Popped before that it never left, its search went
+        // on, and there was nothing to test.
+        try #require(try await page.waits { SilentCatalog.cutShort.withLock { $0 } > before }, "precondition: the pushed page cut the search short")
+
+        stack.popViewController(animated: false)
+        try #require(try await page.asksForTheKey(), "precondition: the page loads again on the way back")
+        let back = try await page.words(until: "Repository")
+        #expect(back.contains("Repository") && !back.contains("connection"), "a search that was cut short is an error on the way back: \(back)")
+        await page.key.give(nil)
+    }
+}
+#endif

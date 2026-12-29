@@ -198,11 +198,14 @@ public struct CountryRoll: Codable, Sendable, Equatable {
     public var fileUnitNaId: String?
     /// Parent file-unit title (the country grouping), when present.
     public var fileUnitTitle: String?
+    /// `true` where the title misprints a year, and absent for any other roll, so that a page can say which days the
+    /// roll covers (`CountrySeriesIndexBuilder.titleMisprintsYear(_:)`, L187).
+    public var titleMisprintsYear: Bool?
 
     public init(
         naId: String, title: String, geoKeys: [String],
         startISO: String?, endISO: String?, catalogURL: String,
-        fileUnitNaId: String? = nil, fileUnitTitle: String? = nil
+        fileUnitNaId: String? = nil, fileUnitTitle: String? = nil, titleMisprintsYear: Bool? = nil
     ) {
         self.naId = naId
         self.title = title
@@ -212,6 +215,7 @@ public struct CountryRoll: Codable, Sendable, Equatable {
         self.catalogURL = catalogURL
         self.fileUnitNaId = fileUnitNaId
         self.fileUnitTitle = fileUnitTitle
+        self.titleMisprintsYear = titleMisprintsYear
     }
 
     /// Returns `true` when `geoKey` is served and `dateISO` falls within the roll's range.

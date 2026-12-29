@@ -103,6 +103,8 @@ struct CentralFilesEnclosureHome: Sendable, Equatable {
     let part: CentralFilesDocumentPart
     /// The series it placed in.
     let classification: CentralFilesClassification
+    /// The day its own dateline prints, or `nil` where it prints no full date (row L187).
+    let dateISO: String?
 }
 
 extension CentralFilesClassifier {
@@ -141,7 +143,8 @@ extension CentralFilesClassifier {
                                            chapterCountry: nil) {
                 let key = "\(part.key)|\(classification.category.rawValue)"
                 guard seen.insert(key).inserted else { continue }
-                homes.append(CentralFilesEnclosureHome(part: part, classification: classification))
+                homes.append(CentralFilesEnclosureHome(part: part, classification: classification,
+                                                       dateISO: datelineDateISO(from: opener.dateline)))
             }
         }
         return homes
@@ -257,6 +260,11 @@ public struct CentralFilesClassification: Sendable, Equatable {
 ///         (`ChiefsOfMissionRoster.author(header:dateline:geoKeys:rollDates:)`)
 ///   1.12 — 2026-12-23 (row L175, the owner's answer 821): the gate reads the day in 1906, whose documents to August 14 were
 ///         filed by country as the earlier ones were (`isFiledByCountry(year:lastDay:hasSourceNote:)`)
+///   1.13 — 2026-12-28 (#2358, row L187): a chapter on a Central American state looks up Central America's rolls after its own, and
+///         a letter of a state's has only its own mission's (`centralAmericanRolls(_:ofStates:)`); a letter that names no legation is a
+///         foreign envoy's note where its header or the volumes' other notes say who wrote it (`homeByEnvoy`);
+///         `datelineDateISO(from:)` reads a date that prints a comma after its month; and an enclosure's rolls are those of the day
+///         its own dateline prints (`enclosureRolls(openers:index:)`)
 enum CentralFilesClassifier {
 
     /// Returns candidate classifications, best-first, or `[]` when no cue applies (e.g. a
@@ -325,8 +333,11 @@ enum CentralFilesClassifier {
                                   defaultValue: "The dateline names a U.S. consulate abroad, so this is a consular despatch to the Department of State."))]
         }
 
-        // Diplomatic series — geography is the FRUS chapter country.
-        let geoKeys = chapterCountry.map { GeoKeyNormalizer.keys(from: $0) } ?? []
+        // Diplomatic series — geography is the FRUS chapter country. Where the dateline names a mission, a title gives its own
+        // countries alone, since Central America's rolls are looked up after the mission's own (`DatelineMission.titles(in:)`).
+        // A title that put them first would send Nicaragua's note of 1862 and Costa Rica's of 1896 to the shared roll, past
+        // the roll of each one's own legation (frus1862/d717, frus1896/d74).
+        let geoKeys = chapterCountry.map { mission == nil ? Self.geoKeys(ofChapter: $0) : GeoKeyNormalizer.keys(from: $0) } ?? []
         // A chapter of correspondence WITH a foreign legation in Washington (1.3). Its country is
         // the legation's, so every branch below that would place a document with a U.S. mission
         // abroad refuses instead.
@@ -705,8 +716,14 @@ enum CentralFilesClassifier {
     private static let dayMonthYear = try? NSRegularExpression(
         pattern: #"(?<!\d)(\d{1,2})\s+([A-Za-z]+)\.?\s*,?\s*(\d{4})(?![A-Za-z])"#)
 
-    /// The editors' correction printed straight after the year: `1940 [1941]`, `1944[1945]`.
-    private static let bracketedYear = try? NSRegularExpression(pattern: #"\s*\[(\d{4})\]"#)
+    /// `Month, D, YYYY`, with a comma where the month's full stop would be (`February, 23, 1864`), read only where neither form above
+    /// is found (row L187).
+    private static let monthCommaDayYear = try? NSRegularExpression(
+        pattern: #"([A-Za-z]+),\s+(\d{1,2})\s*,?\s*(\d{4})(?![A-Za-z])"#)
+
+    /// The editors' correction printed straight after the year: the whole year (`1940 [1941]`, `1944[1945]`), or its last figure
+    /// alone (`1861 [2.]`, `1895 [6]`, row L187).
+    private static let bracketedYear = try? NSRegularExpression(pattern: #"\s*\[(?:(\d{4})|(\d)\.?)\]"#)
 
     /// The years a dateline's date may name: FRUS prints colonial charters from 1628 and nothing later
     /// than the loose scan reads, so a misprint (`April 5, 1291`, `January 28, 7928`) names none.
@@ -725,11 +742,15 @@ enum CentralFilesClassifier {
     ///   1918.` and took the received date after it, `January 7, 1919`; 4,058 datelines gain their day
     ///   (2 of them before 1906) and 3 change year.
     /// - **The editors' bracketed year is the year**, in 32 datelines: `January 11, 1940 [1941]` is 1941.
-    ///   In 21 the TEI's own date agrees with the editors; in 11 it follows the original's slip.
+    ///   In 21 the TEI's own date agrees with the editors; in 11 it follows the original's slip. Three more print the last
+    ///   figure alone (row L187): Lyons's note on Prince Albert's death, `January 4, 1861 [2.]` (frus1862/d198), and two of
+    ///   Bayard's despatches of January 1896 (frus1895p1/d544, d545), whose rolls were those of the year before.
     /// - **The year is within ``datelineYears``**, so the three misprints name no date.
     ///
     /// Of each form, the first match is read, and only when its word is a month, as the month-first
-    /// pattern always was; of the two, the earlier is the sent date.
+    /// pattern always was; of the two, the earlier is the sent date. Where neither is there, a date with a comma after its month is
+    /// (`Sept, 12, 1874`, row L187): 96 of the 301,070 datelines gain their day, 94 of them the day the Office gives the document,
+    /// and none loses or changes one.
     static func datelineDateISO(from dateline: String) -> String? {
         let ns = dateline as NSString
         let whole = NSRange(location: 0, length: ns.length)
@@ -746,11 +767,19 @@ enum CentralFilesClassifier {
            let year = Int(ns.substring(with: m.range(at: 3))) {
             date = (m.range.location, NSMaxRange(m.range), year, month, day)
         }
+        if date == nil, let m = monthCommaDayYear?.firstMatch(in: dateline, range: whole),
+           let month = HistoricalMonth.number(ns.substring(with: m.range(at: 1))),
+           let day = Int(ns.substring(with: m.range(at: 2))),
+           let year = Int(ns.substring(with: m.range(at: 3))) {
+            date = (m.range.location, NSMaxRange(m.range), year, month, day)
+        }
         guard var sent = date else { return nil }
         if let b = bracketedYear?.firstMatch(in: dateline, options: .anchored,
-                                             range: NSRange(location: sent.end, length: ns.length - sent.end)),
-           let editors = Int(ns.substring(with: b.range(at: 1))), datelineYears.contains(editors) {
-            sent.year = editors
+                                             range: NSRange(location: sent.end, length: ns.length - sent.end)) {
+            let year = b.range(at: 1)
+            let editors = year.location != NSNotFound ? Int(ns.substring(with: year))
+                : Int(ns.substring(with: b.range(at: 2))).map { sent.year / 10 * 10 + $0 }
+            if let editors, datelineYears.contains(editors) { sent.year = editors }
         }
         guard datelineYears.contains(sent.year) else { return nil }
         return String(format: "%04d-%02d-%02d", sent.year, sent.month, min(max(sent.day, 1), 31))
@@ -946,7 +975,7 @@ extension CentralFilesClassifier {
     }
 
     /// A header's two sides, split at the first ` to `, less its whitespace runs and leading serial.
-    private static func parties(inHeader header: String) -> (sender: String, addressee: String)? {
+    static func parties(inHeader header: String) -> (sender: String, addressee: String)? {
         var h = header.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         if let r = h.range(of: #"^\[?No\.?\s*[\dIVXL]+[½a-z]?\s*\.?\]?\s*"#, options: .regularExpression) {
             h = String(h[r.upperBound...])
@@ -1611,7 +1640,9 @@ extension CentralFilesClassifier {
 
     /// The rolls a classification resolves to for the days from `span.from` through `span.through`: by
     /// date alone for a chronological run (and only with dates — an undated query would list the whole
-    /// series), otherwise by its first geo key and the days; a roll is matched when it covers any of them.
+    /// series), otherwise by its first geo key and the days; a roll is matched when it covers any of them. A Central American
+    /// state with no roll of its own for those days has Central America's, less those of the other states' missions (#2358,
+    /// ``geoKeys(ofChapter:)`` and ``centralAmericanRolls(_:ofStates:)``).
     static func rolls(for classification: CentralFilesClassification, index: CentralFilesIndex,
                       span: (from: String, through: String)?) -> [CountryRoll] {
         guard let series = index.series(category: classification.category) else { return [] }
@@ -1620,7 +1651,10 @@ extension CentralFilesClassifier {
             return series.rolls(from: span.from, through: span.through)
         }
         guard let geoKey = classification.geoKeys.first else { return [] }
-        return series.rolls(geoKey: geoKey, from: span?.from, through: span?.through)
+        let own = series.rolls(geoKey: geoKey, from: span?.from, through: span?.through)
+        guard own.isEmpty, classification.geoKeys.contains("central america") else { return own }
+        return centralAmericanRolls(series.rolls(geoKey: "central america", from: span?.from, through: span?.through),
+                                    ofStates: classification.geoKeys)
     }
 
     /// The document's own homes: each title in the section path from the root, until one yields rolls.
@@ -1634,9 +1668,10 @@ extension CentralFilesClassifier {
     ///
     /// Where the dateline names a mission, only the titles that name one of its countries count, and those countries
     /// follow them (``DatelineMission/titles(in:)``, #2316). Where it names none and can't place the letter, the
-    /// header may say who wrote it (`homeByAuthor`). The rolls are looked up by `rollDates`
-    /// (the hydrated document's, which falls back to the index's date where the dateline prints none,
-    /// #1976), or by the dateline's own date where the caller passes none. The addressee rule reads the
+    /// header may say who wrote it: a U.S. minister (`homeByAuthor`) or a foreign envoy in Washington (`homeByEnvoy`).
+    ///
+    /// The rolls are looked up by `rollDates` (the hydrated document's, which falls back to the index's date where the dateline
+    /// prints none, #1976), or by the dateline's own date where the caller passes none. The addressee rule reads the
     /// dateline's own date, or the Office's where the dateline misprints it (#2255), and never the
     /// index's otherwise (`ChiefsOfMissionRoster.letterDayISO(dateline:rollDates:)`).
     static func documentHomes(header: String, dateline: String, sectionPath: [String],
@@ -1645,7 +1680,8 @@ extension CentralFilesClassifier {
         let span = (rollDates ?? .reading(dateline: dateline, indexed: nil)).span
         let mission = mission(inDateline: dateline, header: header)
         if mission == nil, let home = homeByAuthor(header: header, dateline: dateline, sectionPath: sectionPath,
-                                                   index: index, roster: roster, rollDates: rollDates, span: span) {
+                                                   index: index, roster: roster, rollDates: rollDates, span: span)
+            ?? homeByEnvoy(header: header, dateline: dateline, sectionPath: sectionPath, index: index, rollDates: rollDates, span: span) {
             return [home]
         }
         let titles = mission?.titles(in: sectionPath) ?? sectionPath
@@ -1655,9 +1691,9 @@ extension CentralFilesClassifier {
             var homes: [CentralFilesResolution] = []
             for classification in classifications {
                 var found = rolls(for: classification, index: index, span: span)
-                if let mission, classification.category == .despatches,
-                   classification.geoKeys.first == "italian states" {
-                    found = italianRolls(found, of: mission)
+                if let mission, classification.category == .despatches {
+                    if classification.geoKeys.first == "italian states" { found = italianRolls(found, of: mission) }
+                    found = centralAmericanRolls(found, ofStates: mission.geoKeys)   // a chapter `Central America` names none
                 }
                 if !found.isEmpty {
                     homes.append(CentralFilesResolution(classification: classification, rolls: found))
@@ -1699,7 +1735,7 @@ extension CentralFilesClassifier {
             && (headerL.hasPrefix("mr. campbell to ") || headerL.hasPrefix("mr. plumb to "))
             && span.map { $0.from >= "1866-11-02" && $0.through <= "1867-07-03" } ?? false
         for title in sectionPath {
-            let geoKeys = GeoKeyNormalizer.keys(from: title)
+            let geoKeys = Self.geoKeys(ofChapter: title)
             let chief = roster.author(header: header, dateline: dateline, geoKeys: geoKeys, rollDates: rollDates)
             let classification: CentralFilesClassification
             if let chief {
@@ -1725,6 +1761,28 @@ extension CentralFilesClassifier {
             }
         }
         return nil
+    }
+
+    /// The note of a foreign envoy whose dateline names no legation, or `nil` (#2358): ``envoy(writing:dateline:rollDates:)`` says
+    /// whose he was, and his country's roll of notes holds it.
+    ///
+    /// Not asked in his own legation's chapter, where the chapter says it. In another's it's asked first: three of Mexico's Mr.
+    /// Romero's notes, printed with the French legation's (frus1865p3/d478, d574, d576), were given France's roll.
+    private static func homeByEnvoy(header: String, dateline: String, sectionPath: [String], index: CentralFilesIndex,
+                                    rollDates: CountrySeriesRollDates?, span: (from: String, through: String)?) -> CentralFilesResolution? {
+        guard let envoy = envoy(writing: header, dateline: dateline, rollDates: rollDates),
+              !sectionPath.contains(where: { title in
+                  GeoKeyNormalizer.foreignLegationName(inChapterTitle: title) != nil
+                      && GeoKeyNormalizer.keys(from: title).contains { envoy.geoKeys.contains($0) }
+              }) else { return nil }
+        let classification = CentralFilesClassification(
+            category: .notesFrom, geoKeys: envoy.geoKeys, confidence: .medium,
+            // The owner's words (answer 957).
+            rationale: String(format: String(localized: "centralFiles.rationale.noteFromEnvoy %@",
+                                             defaultValue: "The writer represented %@ in Washington at the time, so this is a note from that mission."),
+                              envoy.country))
+        let found = rolls(for: classification, index: index, span: span)
+        return found.isEmpty ? nil : CentralFilesResolution(classification: classification, rolls: found)
     }
 
     /// Promotes the Instructions home when the roster names the addressee as the U.S. chief of mission.
@@ -1792,15 +1850,21 @@ extension CentralFilesClassifier {
     /// The rule of what an enclosure resolves to is `enclosureHomes`; this adds the roll lookup both
     /// views used to repeat. A chronological run is matched by the enclosure's date alone, and using
     /// the parent's would file the enclosure under the covering document's date.
+    ///
+    /// The date is the one its own dateline prints. Until row L187 it was the last that any enclosure of its number printed, and most
+    /// have no number, or one that an appendix uses again. So Morse's letter from London of January 1863 (frus1863p1/d60) was offered
+    /// 66 rolls, all that are filed under London, since the last enclosure there prints no year, and Hastings's from Honolulu of
+    /// 1880 (frus1880/d389) the roll of an appendix of 1877. An enclosure that prints no full date (`French Consulate, Ningpo,
+    /// August, 1862`, frus1863p2/d257) is still given that last one's.
     static func enclosureRolls(openers: [IndexingPipeline.EnclosureOpener],
                                index: CentralFilesIndex) -> [CentralFilesResolution] {
-        var dates: [String: String] = [:]
+        var last: [String: String] = [:]
         for opener in openers {
-            dates[CentralFilesDocumentPart.enclosure(label: opener.label).key] = datelineDateISO(from: opener.dateline)
+            last[CentralFilesDocumentPart.enclosure(label: opener.label).key] = datelineDateISO(from: opener.dateline)
         }
         var found: [CentralFilesResolution] = []
         for home in enclosureHomes(openers: openers) {
-            let homeRolls = rolls(for: home.classification, index: index, dateISO: dates[home.part.key])
+            let homeRolls = rolls(for: home.classification, index: index, dateISO: home.dateISO ?? last[home.part.key])
             guard !homeRolls.isEmpty else { continue }
             found.append(CentralFilesResolution(classification: home.classification, rolls: homeRolls, part: home.part))
         }

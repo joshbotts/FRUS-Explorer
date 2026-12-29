@@ -29,6 +29,7 @@ import Foundation
 ///   1.0 — 2026-12-05 (L105, #2070): initial implementation
 ///   1.1 — 2026-12-17 (L138, #2258): the read takes each roll's places from the build too, where it kept them as
 ///         stored, so Argentina's 40 despatch rolls are keyed `argentina` by the parser's widened lead
+///   1.2 — 2026-12-28 (L187): the read takes each roll's mark for a misprinted year from the build, and counts them
 public enum CountryRollReparse {
 
     /// One roll whose dates or places the new read moved.
@@ -68,6 +69,10 @@ public enum CountryRollReparse {
         /// (`CountrySeriesIndexBuilder.boundedByNeighbours`), whether or not their dates moved.
         public let boundedByNeighbours: Int
 
+        /// How many rolls' titles misprint a year (`CountryRoll.titleMisprintsYear`).
+        public var misprintedTitles: Int {
+            index.countrySeries.reduce(0) { $0 + $1.rolls.filter { $0.titleMisprintsYear == true }.count }
+        }
         /// How many rolls' dates moved.
         public var datesMoved: Int { changes.filter(\.datesMoved).count }
         /// How many rolls' places moved.
@@ -140,7 +145,8 @@ public enum CountryRollReparse {
                 roll.startISO = read.startISO
                 roll.endISO = read.endISO
                 roll.geoKeys = read.geoKeys
-                if roll != stored {
+                roll.titleMisprintsYear = read.titleMisprintsYear
+                if (roll.startISO, roll.endISO) != (stored.startISO, stored.endISO) || roll.geoKeys != stored.geoKeys {
                     changes.append(Change(category: series.category, naId: stored.naId, title: stored.title,
                                           oldStart: stored.startISO, oldEnd: stored.endISO,
                                           newStart: read.startISO, newEnd: read.endISO,

@@ -303,6 +303,23 @@ struct HistoricalDateParserTests {
         #expect(Self.range(title) == [start, end])
     }
 
+    /// What a title prints and what the roll covers can be a century apart, and a page can say so only if the two are read apart (L187).
+    @Test("A title's days are read with the years it prints, however unlikely", arguments: [
+        ("Feb. 26-Aug. 19, 1878", ["02-26", "08-19 1878"]),
+        ("Aug. 24-Nov. 20, 1661", ["08-24", "11-20 1661"]),
+        ("Apr. 1, 1865-Sept. 30, 1666", ["04-01 1865", "09-30 1666"]),
+        ("Nov. 1, 1860--0ct. 20, 1881", ["11-01 1860", "10-20 1881"]),
+        ("Sept. 30, 18611-Apr. 28, 1870", ["09-30 1861", "04-28 1870"]),
+        ("Volume 64: February 1 - March 31, 1883", ["02-01", "03-31 1883"]),
+        ("Apr. 2, 189&-Aug. 11, 1906", ["04-02", "08-11 1906"]),
+        ("Dec. 6, 1695-Aug. 1897", ["12-06 1695"]),
+        ("Register- 1814-70", []),
+    ])
+    func daysAsPrinted(_ title: String, _ days: [String]) {
+        let read = HistoricalDateParser.printedDays(in: title).map { day in day.year.map { "\(day.monthDay) \($0)" } ?? day.monthDay }
+        #expect(read == days)
+    }
+
     /// A day that can't be read leaves its month, so the span is the widest it may be: a start opens on the month's first day, and
     /// an end closes on its last. An S is a 5 or an 8, so a start that has one isn't read as the later of the two.
     @Test("A day that can't be read never makes a roll's span too short")

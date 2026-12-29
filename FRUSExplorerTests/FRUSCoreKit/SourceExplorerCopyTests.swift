@@ -31,6 +31,7 @@ import SourceNoteKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L175
+///   1.1 — 2026-12-28: row L187, a roll whose title misprints a year
 @Suite("Source Explorer's sentences")
 struct SourceExplorerCopyTests {
 
@@ -264,6 +265,47 @@ struct SourceExplorerCopyTests {
                 == "NARA has scanned 1 file range in decimal class 763, but it doesn’t cover 763/72112. This class is only partly scanned.")
     }
 
+    /// A roll is shown by its title in the NARA Catalog, and 165 of those misprint a year. The page says so under each, and gives the
+    /// days the roll covers in the reader's own region's form. 13 more print their dates backwards, with nothing beside them to say
+    /// which year is wrong, and get no such sentence: it would give a day in 1888 as the roll's first and one in 1869 as its last.
+    @Test("A roll whose title misprints a year has its own days under it, and no other roll does")
+    func misprintedRollTitles() throws {
+        func roll(_ title: String, _ start: String?, _ end: String?, misprints: Bool? = true) -> CountryRoll {
+            CountryRoll(naId: "1", title: title, geoKeys: ["greece"], startISO: start, endISO: end, catalogURL: "u",
+                        fileUnitNaId: nil, fileUnitTitle: nil, titleMisprintsYear: misprints)
+        }
+        let american = Locale(identifier: "en_US"), british = Locale(identifier: "en_GB")
+        // General Read's letters from Athens of August 1876 are on it.
+        let greece = roll("Feb. 26-Aug. 19, 1878", "1876-02-26", "1876-08-19")
+        #expect(SourceExplorerCopy.misprintedRollTitle(greece, locale: american)
+                == "The NARA Catalog’s title for this roll misprints a year. The roll covers February 26 to August 19, 1876.")
+        #expect(SourceExplorerCopy.misprintedRollTitle(greece, locale: british)
+                == "The NARA Catalog’s title for this roll misprints a year. The roll covers 26 February to 19 August 1876.")
+        let peru = roll("Apr. 15, 1800-Mar. 31, 1891", "1890-04-15", "1891-03-31")
+        #expect(SourceExplorerCopy.misprintedRollTitle(peru, locale: american)
+                == "The NARA Catalog’s title for this roll misprints a year. The roll covers April 15, 1890, to March 31, 1891.")
+
+        #expect(SourceExplorerCopy.misprintedRollTitle(roll("Aug. 17, 1861 - Sept. 2, 1863", "1861-08-17", "1863-09-02", misprints: nil)) == nil)
+        #expect(SourceExplorerCopy.misprintedRollTitle(roll("Feb. 26-Aug. 19, 1878", nil, "1876-08-19")) == nil, "it has no first day to give")
+        #expect(SourceExplorerCopy.misprintedRollTitle(roll("June 5, 1858-May 25, 1858", "1858-06-05", "1858-05-25")) == nil,
+                "its days run backwards, so they aren't what it covers")
+
+        // The file the app ships.
+        let rolls = try #require(CentralFilesIndexStore.shared).countrySeries.flatMap(\.rolls)
+        let marked = rolls.filter { $0.titleMisprintsYear == true }
+        #expect(marked.count == 165, "of \(rolls.count) rolls")
+        for roll in marked {
+            #expect(SourceExplorerCopy.misprintedRollTitle(roll, locale: american)?.hasSuffix(".") == true, "\(roll.naId) \(roll.title)")
+        }
+        #expect(marked.contains { $0.naId == "189247067" }, "Greece's roll of 1876")
+        #expect(!rolls.contains { $0.titleMisprintsYear == false }, "the mark is absent where the title is right")
+        let backwards = rolls.filter { roll in roll.startISO.flatMap { start in roll.endISO.map { start > $0 } } ?? false }
+        #expect(!backwards.isEmpty, "guard is vacuous")
+        for roll in backwards {
+            #expect(roll.titleMisprintsYear == nil && SourceExplorerCopy.misprintedRollTitle(roll) == nil, "\(roll.naId) \(roll.title)")
+        }
+    }
+
     // MARK: Archival Neighbors
 
     private let states: [SourceExplorerPanels.RelatedEmptyState] = [.noNeighbors, .subjectNumericNoNeighbors, .subjectNumericUnkeyed,
@@ -348,4 +390,24 @@ struct SourceExplorerCopyTests {
             #expect(!note.contains("`") && !note.contains("citation segment") && !note.lowercased().contains("slug"), "\(where_): \(note)")
         }
     }
+
+    #if !SWIFT_PACKAGE // reads the app's views' source
+    /// The two views are hand-kept twins, so the one row is shared: a roll listed another way would lose its sentence on one of them.
+    @Test("Both views list a country's rolls through the one row that says where a title misprints a year")
+    func bothViewsShareTheRollsRow() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "FRUSExplorer/SourceExplorer")
+        for name in ["SourceExplorerView.swift", "MacSourceExplorerView.swift"] {
+            let text = try String(contentsOf: root.appending(path: name), encoding: .utf8)
+            let rows = text.components(separatedBy: "ForEach(resolution.rolls) { roll in").dropFirst()
+            #expect(rows.count == 1, "\(name) lists a country's rolls in \(rows.count) places")
+            for row in rows {
+                #expect(row.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("CountryRollLink(roll: roll)"), "\(name)")
+            }
+        }
+        let shared = try String(contentsOf: root.appending(path: "ConfidenceChip.swift"), encoding: .utf8)
+        #expect(shared.contains("SourceExplorerCopy.misprintedRollTitle(roll)"))
+    }
+    #endif
 }

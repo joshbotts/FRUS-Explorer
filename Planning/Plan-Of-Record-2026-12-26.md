@@ -10,7 +10,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-12.md`. It is the record
 
 **In brief:**
 - **One version, in 24 rows and seven waves.** It holds 80 of the 82 issues filed on 2026-12-26 from what 1.1.1 left, the eight filed since, the six features the owner approved on 2026-12-22 that aren't built yet (decision 1156), and one re-index at the end, if the owner takes it.
-- **Six rows joined after the approval,** on the owner's answers of December 28 and 29: L205 to L210. §1 has each, and its last part, *What has changed since the approval*, says what the other rows gained.
+- **Seven rows joined after the approval,** on the owner's answers of December 28 and 29: L205 to L211. §1 has each, and its last part, *What has changed since the approval*, says what the other rows gained.
 - **The worst faults come first.** Wave 1 has the five that the owner's page put at its head: a visit that joins two unrelated boxes (#2347), the search log's false zeros (#2348), Kennedy's description (#2349), Chou En-lai (#2350), and the concordance and Collocates over an exact word (#2352).
 - **Then by screen, faults before features.** The features are in Waves 2 to 4, after the faults in the same files.
 - **What needs a re-index comes last, as one row** (L204). The owner is asked before it starts.
@@ -116,7 +116,7 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 - **A finding is offered, not taken** (decision 183). A finding becomes an issue on the owner's word.
 - **No index version and no new stored property on a `@Model`,** except where this plan names one: L193's setting (answer 764), and L204's index version 82 once the owner has said so.
 - **Tests are scoped while developing.** The landing set owes the rest, in one `Scripts/heavy.sh` call: `swift build --target FRUSCoreKit` and `swift test` where the diff names package input, build-for-testing with the OS pinned, the unit target (`-only-testing:FRUSExplorerTests`), the Mac build and `Scripts/check_repo_hygiene.py`. **No row cuts a test or a check to save usage** (answer 707).
-- **Shared code:** `CLAUDE.md`'s four rules, and after the merge a note for the web edition on the row's own pull request. 17 rows change it: L182, L183, L185, L186, L187, L188, L189, L191, L193, L194, L195, L197, L198, L199, L201, L203, L204. L184 joins them, since answer 939, and so do L205 to L210.
+- **Shared code:** `CLAUDE.md`'s four rules, and after the merge a note for the web edition on the row's own pull request. 17 rows change it: L182, L183, L185, L186, L187, L188, L189, L191, L193, L194, L195, L197, L198, L199, L201, L203, L204. L184 joins them, since answer 939, and so do L205 to L211.
 - **The app's text** follows `.claude/rules/copy.md`. A new sentence goes to the owner, read with real values. A row edits the manuals where it changes what they describe, and keeps the *AI Generated* notice (decision 94). It re-points the EditableContent ranges it moves. A test that pins language is a reminder, not a bar (decision 9).
 - **A layout is looked at from an iPhone SE to a full iPad,** before and after, before the owner sees its page.
 
@@ -435,6 +435,39 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1684. **A menu's button has one arrow on the Mac, its label's,** and a picker that's all a menu holds lists its choices there. The label's is the arrow that every device draws, and *Focus*, beside two of these menus, has the same one. *Rejected:* the Mac's own, since *Focus* opens a sheet and can't have it, so one row would have two kinds.
 
+### L187's, 2026-12-28
+
+1685. **The page's five parts are as it showed them** (answer 957, "Yes to all", at 16:25:20 UTC on 2026-12-28):
+    - *General keyword search* "lists up to five records".
+    - A foreign envoy's letter that names no legation says "The writer represented Great Britain in Washington at the time, so this is a note from that mission."
+    - A roll whose title in the NARA Catalog misprints a year says so, with the days it covers, only where the right year is proved.
+    - A file on export trade is named with the exporter's own controls, over *Export trade* for all.
+    - Four passages go in the iPhone and iPad manual, and three of them in the Mac's, which doesn't describe the link for a series cited by name alone.
+
+1686. **A number of the decimal file shows the main name that its own filing manual prints** (answer 953, "Yes to all", at 15:19:16 UTC on 2026-12-28). The manual of its own years decides, though the name is an old one to a reader today, since the file is the Department's and its name is evidence. The exceptions are in `L187-codes.md`: `56C`, `70E` and `94C` take the combined table's words, and the brackets stay on *Arabia (Arab League)* and *Tripoli (Libya or Libia)*. Names that the shown one says already aren't listed beside it.
+
+1687. **A file under 400 names its exporter, the country after the point** (answer 934). The heading's own zeros name no place, as answer 708 had it.
+
+1688. **A letter from a Central American state has the rolls whose titles name that state, or name none.** Where its own mission's roll has no title in the Catalog, it has none. A wrong roll marked *Likely* is worse than none.
+
+1689. **A letter that names no legation is a foreign envoy's note where its heading says so, or where the volumes print other notes of that name from one country, and only one, that year.** It's marked *Possible*. A name isn't enough without the rest: Mr. Herbert of 1894 was the Secretary of the Navy.
+
+1690. **A roll whose title misprints a year has the year in which it follows on from the roll beside it, within a month.** A year that only fits is no evidence. A title that runs backwards has the one reading, a 6 for an 8 or an 8 for a 6, that puts it in order between its neighbors.
+
+1691. **The names of countries come from the files that footnotes cite as well as those of source notes.** New outlines and abbreviations still come from the source notes' files alone, since each is a page of the scan to read, and a country is a line.
+
+1692. **The Department's link asks one rule in the kit,** which looks in both tables of places and at the series' own name.
+
+1693. **The Catalog's part of the page has six states, one rule in the kit for both views,** and says nothing it doesn't know. A search that leaving the page cut short says nothing.
+
+1694. **Every search of the Catalog sends the names of the National Archives' own specification of version 2,** in a commit of its own. By the specification, and not seen live.
+
+1695. **Whether a document's file is the Numerical File is SourceNoteKit's rule,** which the views, the client and the export for developers ask.
+
+1696. ***69, Part 2* of the despatches from Central America ends on December 8, 1900, the one day its title gives.** A correction of that roll alone, and no rule for a title of one date: the eight others with one date stay open, since nothing says what they hold.
+
+1697. **An enclosure's rolls are those of the day its own dateline prints.** One that prints no full date (*French Consulate, Ningpo, August, 1862*) keeps the day it was given before, the last printed under its number, which puts the three of that kind on their right rolls.
+
 ---
 
 ## 1. The rows, in landing order
@@ -474,6 +507,7 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 | L205 | answer 933 | A new volume on the Office's own day | Its words; the Privacy Policy's clause | L186 |
 | L207 | answer 963 | Seven highlight colors, and a name for each | How seven dots fit, from pictures; **a field in L193's iCloud deploy** | L191, L192, L197 |
 | L210 | answer 984 | A read of the index that fails says so | Its sentences | L187, L188, L198 |
+| L211 | answer 994 | A new chapter on the Office's own day | Its words; one sentence of the Privacy Policy covers both this and L205 | L205 |
 | **Wave 6** | | **Sweeps, last because they open many files** | | |
 | L201 | #2428 | Accessibility, tried and mended | A walk with VoiceOver; the reader's page, from pictures | Waves 1 to 5 |
 | L202 | #2379, #2381 | Gray lines, and the largest text sizes | — | Waves 1 to 5 |
@@ -1010,6 +1044,65 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Asks the owner:** idea 7, whether the general search shows more than one record (`FRUSCoreKit/SourceExplorer/NARACatalogClient.swift:829`); and idea 8, whether a file on a country's export trade names the exporter.
 - **Shows:** the letters' films before and after, counted; and the Leahy Papers' page without the Department's link.
 
+**L187's record, 2026-12-28.** Built on `claude/l187-source-explorer` from `v2` at `c43039b7`, with L188's tested head `0ecaaebf8` merged at 17:49 UTC on 2026-12-29, in its own session and in the worktree `l187-source-explorer-56ca05`. Issues 2358, 2359, 2362, 2390, 2391 and 2430, the owner's answers 934, 953 and 957, and the faults found on the way, taken on the orchestrator's word. Shared code. No index version, stored property or iCloud schema changes. Three bundled files are new: `central-files-index.json`, `decimal-class-labels.json` and `subject-numeric-labels.json`. **No National Archives quota was spent, and no key was used.**
+
+- **Letters from before 1906 find their roll (issue 2358).** *FRUS* printed no source notes then, so the app works out a letter's roll of microfilm from its date line and its chapter. Of the 40,120 letters it looks up, **681 gain an answer, 116 lose a wrong one and 2,158 lose a roll that wasn't theirs** and keep the right one. Of the rolls whose dates moved, every one that a letter lost can't hold its day and every one it gained can, 2,313 and 57, checked by script. I read all the envoys' letters, all 116, and samples of the rest.
+    - **The five Central American states.** The Archives keeps our papers with them under *Central America*, and a chapter that names one state never looked there. 309 letters gain one: 28 of the issue's 31, in the legations' chapters, and 281 in the states' own chapters, which the same line of code had cost. Most are instructions to our ministers.
+    - **Envoys who name no legation.** The issue counts 79 who wrote from outside Washington. Most of the rest say only *Washington*, Lord Lyons and Sir Julian Pauncefote among them. **345 that had no roll have one now,** marked *Possible*, and three of Mr. Romero's have Mexico's in place of France's. A surname isn't enough. The letter has to go to the Department, from Washington, elsewhere in the United States or no place it says, and from no other office here. The writer has to be named as an envoy in the heading, or be the one envoy of that name whose notes the volumes print that year. The table of names was read from the notes themselves.
+    - **Three date lines whose editors correct the year's last figure,** *January 4, 1861 [2.]*, are read as they mean. One is Lord Lyons's note on Prince Albert's death.
+- **A letter from Central America gets its own mission's roll (found here).** Each of the 93 rolls there is one mission's, by its title, and they were matched by date alone. Of 869 letters given one, 389 had rolls beside their own that can't hold them, and **86 had only such rolls, marked *Likely*.** Those 86 have none now, and the page says so. For 85 of them, their own is one of twelve rolls that the Catalog calls *No Title*, and the last falls in the three weeks between two rolls.
+    - **One roll of the set is closed by a correction of its own.** *69, Part 2* holds one despatch of December 8, 1900, and its papers, by its title. It stands between two untitled rolls, so nothing beside it says where it ends, and it was offered to every later letter from Nicaragua, Costa Rica and El Salvador: 79 in 1.1.1. It ends on its day now, so 15 letters that had no other roll have none, which is true.
+- **An enclosure's roll is that of its own day (found here).** The app looked every enclosure up by the last date printed under its number, and most print no number, or one that an appendix uses again. So a letter from the consulate in London of January 1863 (*1863*, Part 1, document 60) was offered all 66 rolls filed under London, 1790 to 1906, since the last enclosure there prints no year, and one from Honolulu of July 1880 had the roll of 1876 to 1879. Of 1,107 enclosures with a roll, **24 in 21 documents change:** 19 get their own, 4 that had none get one, and one has none now, since its roll begins the next day by its title. An enclosure that prints no full date is read as before.
+- **Rolls whose title misprints a year (issue 2359).** The issue is about Greece's roll of 1876, titled 1878. Its neighbors prove its year, and I asked the same of all 4,890 rolls that have one on each side.
+    - **46 have the year in which they follow on from the roll beside them within a month.** Great Britain's notes of 1880 were titled *1860*, and stood on the lists of 554 letters of the 1860s and 1870s. A year that only fits is left alone: 13 of my first 29 were right as they stood.
+    - **30 whose title runs backwards are read by the rolls beside them.** The Catalog takes a 6 for an 8, so Venezuela's *June 18, 1882-Dec. 15, 1863* is of 1862. Nine had no dates in order, and 21 had one borrowed from a neighbor. 421 letters lose one they shouldn't have had. 13 rolls still run backwards, where nothing proves a year.
+    - All 76 were read beside their neighbors. `L187-films.md` lists them. With *69, Part 2*, 77 of the 6,654 rolls move.
+- **A roll says which days it covers, where its title misprints a year (answer 957).** 165 rolls, under 1,003 letters, 832 of which have no other roll: *The NARA Catalog’s title for this roll misprints a year. The roll covers February 26 to August 19, 1876.* No roll whose days run backwards can have it: the generator marks none, the app refuses one, and tests hold both.
+- **Files that only a footnote cites name their country (issue 2362).** `DEF 19-8 US-CHILE` read by its subject alone. 110 endings more have a name, each read against the footnote, and against the words that the citing volume's own list of sources has for the file. Seven are settled by hand (*ARA* is the Bureau of Inter-American Affairs, not Arabia), and two are refused, a misprint and two files run together. Of the 1,517 such files that footnotes cite with a country, 253 had no name and 133 have none now.
+- **53 numbers of the decimal file by the name that the Department's own manual gives them first** (answer 953), and West Germany's `62A` with them. The generator took the shortest name, so Palestine's files read *Israel* in 1,252 documents, Thailand's *Siam*, and Libya's *Barca*. Every number that a document or a footnote cites was compared with the manual of its own years. The tables change 79 names: the 53, 62A's in two manuals, and 24 that are the same places in years when nothing cites them.
+- **A file under 400 names the country whose export trade it is** (answer 934), with the exporter's own controls where its number has one (answer 957): `400.119` is *United States — Export controls*. 38 documents.
+    - **L188's *Flows* and its ranking read these files the same way,** and that's where the two rows met: L188 asks each manual that a file's years reach, and `400.119` is in volumes from 1950 to 1963, which two manuals cover. L188 settled the one source file that clashed, and a test of this row's holds the result. With both rows, 2,868 of the 3,643 decimal files in the ranking of 1948 to 1960 have a name, where 2,855 had, and none lost its own.
+- **The Leahy Papers (issue 2390).** The link to the Department of State's records shows only for a series that neither of the app's two tables places. It stood over 1,788 documents that are placed.
+- **The key (issue 2391).** On iPhone and iPad the page asked for a key that was saved, until it had read its index. The key is read first now, and the Catalog's part of the page shows a spinner with no words until the key is known and the Catalog has answered. Three of its kind were mended with it: Look Up in NARA's flash of its warning, on all three devices; the Mac's *No matching record found* before it had looked; and *The app couldn't reach the NARA Catalog* on the way back from a page pushed over this one.
+- **The National Archives' own names in every search (found here).** Its published specification of version 2 of the Catalog's API has `limit` and `recordGroupNumber`. The app sent `rows` and `description.recordGroupNumber`, which aren't in it, and version 2 ignores a name it doesn't know. So *Keywords in RG 59* and *Keywords in RG 84*, and the page's own search for about 3,700 documents, looked in every record group. **That's by the specification, not seen live.** The three harvest tools here that page with `limit` got what they asked for. The harvest client's three smaller calls send the same names, and no harvest has run with them.
+- ***General keyword search* lists up to five records** (answer 934), as its two neighbors do, and asks version 2 as they do.
+- **The export for developers (issue 2430)** asks the same rule as the two views before it reports a roll missing: SourceNoteKit's `NumericalFileCitation.isNumericalFile(year:fileIdentifier:)`. **329 of its 263,644 records move** against a control of the unchanged generator: 327 of 1910 report no gap any more, and two of *FRUS*, 1907, Part 1, which cite a case and are dated 1904 and 1905, have its roll. Nobody had made the export again since L105, so the control says what other rows had moved, and the README has both.
+
+- **Shown first** (decision 183), on 1.1.1's own code over every letter, and in its own app:
+
+| What | Before | After |
+|---|---|---|
+| Lord Lyons to Mr. Seward, October 17, 1861 (*1861*, 100) | no roll | the notes from Britain for that day, *Possible* |
+| General Read from Athens, August 3, 1876 (*1876*, 174) | no roll | his own roll |
+| Mr. Riotte from San José, Costa Rica, September 1862 | four rolls, three of them other missions' | his own |
+| Mr. Baker from Managua, 1896 and 1897 | the roll of the legation in Guatemala, *Likely* | none, and the page says so |
+| Britain's notes of 1861 to 1879 | a roll that starts in 1880 beside the right one | the right one |
+| Mr. Morse's from the consulate in London, January 1863, among a letter's enclosures (*1863*, Part 1, 60) | 66 rolls, 1790 to 1906 | one, January to June 1863 |
+| The Leahy Papers | the Department's link over Record Group 218's card | no link |
+| `867N.01`, `762A.00` | *Israel*, *Saar Basin* | *Palestine*, *Federal Republic of Germany* |
+
+- **Checked, while developing,** on 2026-12-28 and 29. The runs from 18:14 UTC on December 29 are over L188's head, at `678462d9b` and `f13eca132`, which have the same app; the last is at `847e98ca7`, which mends one view.
+    - **The letters and the enclosures,** all 40,120 and 9,176, were looked up by 1.1.1's code and by this row's, and compared one by one. After L188's merge each gives what it gave before.
+    - **The three data files** are what their generators write, byte for byte, and each generator, unchanged, wrote 1.1.1's own file so.
+    - `swift test`: 6,908 tests in 803 suites. Twelve of them, in four suites, read files that my copy of the code had left out. With the files there, those suites pass.
+    - 662 unit suites on an iPhone 17 under iOS 27.0: 5,698 tests, 5,685 passed, 11 skipped (search by meaning's) and two failed, both by timing. One is this row's and is mended. The other is L191's `CollectionRowFocusTests`, which passed in four runs after that.
+    - The build from empty, with no warning but the two known ones.
+    - Nine UI tests that open these screens on the iPhone, and twelve on a 13-inch iPad under iPadOS 27.2, L188's walk through *Flows* among them. All twelve passed, and eight of the nine. The ninth, L188's, lost a tap by timing, and passed when it ran again.
+    - The app beside 1.1.1's, on an iPhone 17, the iPad and the Mac: five documents in Source Explorer, Look Up in NARA, Browse's *Classes*, and the whole ranking; and on the iPhone at the largest text size. **That last look found a fault of this row's own:** the line under a roll's title had cut the title to "Aug. 24-…". It's whole now at every size (`847e98ca7`), as a second look over three documents showed at two of the largest, and a test holds it. That test fails on the view as it was, from the second accessibility size up.
+    - **With three of 1.1.1's behaviors put back,** five of this row's tests fail. The page asks for a key before it knows of one (two tests), says that the app couldn't reach the National Archives' catalog when the reader comes back from another page (one), and offers the Department's link beside the place where a series is held (two).
+- **The landing set,** 20:21 to 20:54 UTC on December 29, at `847e98ca7` (tree `7184544fd`) over `0ecaaebf8`, all passing: `swift test`, 6,908 tests in 803 suites; the unit target on the shared iPhone 17 (iOS 27.0), 10,903 tests in 1,380 suites, 17 of them skipped; the Mac build, with the two known warnings; the kit's build; and hygiene, 8 of 8. No proof was rewritten.
+- **Not run:** a physical device, and iOS 26. **Nothing asked the National Archives anything,** since that takes the owner's own key. The device pass below has the check.
+- **To know:** an envoy who names no legation is known by a table of 59 names from 27 countries, read from the volumes' own notes at index version 81. A volume that *FRUS* adds before 1906 would need its envoys added.
+- **For the TestFlight notes:** *Source Explorer finds the right roll of microfilm for more letters from before 1906, and lists fewer wrong ones. Try a letter from the British legation, or one from Central America.*
+- **For the owner's device pass:** open *1861*, document 100, and *1876*, document 174: a roll each. Open *1897*, document 404: none, and the page says so. Then, with your own key saved, choose **Look Up in NARA** on any words and search for *Leahy* three times. *Keywords in RG 59* and *Keywords in RG 84* should each list five records or fewer, and the first one's page in the Catalog should name that record group. *General keyword search* should list two to five, from any.
+- **Pictures it makes stale:** none. Every picture of these screens was looked at.
+- **Offered, and not taken:**
+    - 1,146 of the Secretary's own notes to a legation, in 22 volumes, are offered as an instruction as well as a note, both *Possible*, though both manuals say a note. About half a day (Plan-changes 28).
+    - With no key saved, a document from a presidential library that the app's own list knows says *NARA Catalog API Key Required* for a moment, before the list answers it with no key.
+    - **The twelve untitled rolls of Central America stand in order,** so each has its place: 51 to 53 for Guatemala from October 1904, 61 to 68 for Nicaragua, Costa Rica and El Salvador from 1896 to 1900, and 70 up to July 1902. A letter could be sent to its group, *one of eight rolls that the Catalog hasn't titled*. It would take a new sentence, and help 88 letters.
+    - Fourteen memoranda whose headings name a legation have no roll, and the Hanseatic cities' two letters have none.
+    - Thirteen towns share a name with another that had a consulate, such as London, England, and London, Canada. Four letters and three enclosures are offered both.
+
 **L188. Analytics and word clouds** (#2354, #2369, #2382, #2383, #2394, #2400, #2401, #2406, #2431). Medium; shared code.
 - **#2401 is heard first,** by the owner on an iPhone. If VoiceOver says the comma, the years become dates on every such chart.
 - **#2431:** *Your Library* says that it couldn't read the source notes, in the words People has for the same thing, and tries again.
@@ -1064,6 +1157,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Pictures it makes stale:** eleven of the Mac's, each by one small arrow on a menu's button, and no reason for a sitting by itself: `analytics`, `analytics-table`, `archival-analytics`, `crossref-analytics`, `crossref-analytics-ranking`, `person-analytics-network`, `person-analytics-trends`, `semantic-map`, `series-chronology`, `series-cross-references` and `series-production`. **None of the App Store's pictures shows it:** the Mac's third is made from `semantic-map` and is cut above the menus. Four frames that aren't uploaded do, 13 to 16. The ledger has all of this. No other picture: none shows *Flows*, a comparison of clouds, a control on a narrow screen or an axis that changed, and the ranking's axis on a full iPad is as the manual's picture has it.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-29):** `v2` at `47f60dcc`, with all nine rows before this one, merged in as `734de99f` from `aed8b1e8`, the last commit that both sides held. Nothing but documents came in, so the app is the one that the landing set tested.
+- **Merged** as #2450, `c8f97eed`, a squash onto `47f60dcc` (#2449) at 18:33:49 UTC on 2026-12-29, by the orchestrator, from its head `ed92a58e`, whose tree, `a78257c74`, it keeps; auto-merge was off, and it closed #2354, #2369, #2382, #2383, #2394, #2400, #2401, #2406 and #2431. A passed on that head. GitHub had no machine for B, and dropped it at 18:31:22 UTC with no step run, so it merged on the Mac's landing set at `0ecaaebf` (answer 648). Recorded by L187, at its head.
 
 **L189. Series Maps, and the names historians use** (#2380, #2392, #2393; answer 760). Medium to large; shared code.
 - **Pictures first,** for #2380: what folds away at the largest sizes, and how much of the screen the map keeps.
@@ -1346,6 +1440,12 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - Built by L198's session, which has the harness that damages an index on purpose. Before L204, which opens the same file. No index version.
 - **Asks the owner:** its sentences, in the form they've approved.
 
+**L211. A new chapter on the Office's own day** (answer 994). Small; shared code.
+- Three volumes come out in parts: `frus1981-88v16`, `frus1977-80v27` and `frus1969-76ve10`. L205 announces a whole new volume alone, and the Office's own file marks the *Argentina* chapter of Volume XVI as due in 2026, so a chapter may well come first.
+- When the Office's list says that one of the three has changed, the app reads its beginning, which has a line for each chapter with its state and its day. A correction changes none of those lines.
+- The same note in Browse tells the reader, with **Update**. Built by L205's session, right after it. No index version, and nothing new in iCloud.
+- **Asks the owner:** the note's words, for a reader who has the volume and for one who doesn't.
+
 ### Wave 6: sweeps, last because they open many files
 
 **L201. Accessibility, tried and mended** (#2428). Medium, in two steps; shared code.
@@ -1384,11 +1484,14 @@ As of December 29. The orchestrator placed each of these with the row that has i
 - **L196** gains, from L184, L186 and L188: *+ Filter* offers *Front matter* for a question to the whole series, where it does nothing; the Corpus Browser opens with its sidebar too narrow for the three buttons over it; and four menus on the Mac open to one item, or draw two arrows.
 - **L197** gains answer 982: bold that Apple's model marks with asterisks in a summary shows as bold.
 - **L198** gains, from L184 and L185: a concordance that can't be read shows a blank page; and on the Mac the window says *No results* over the offer to download the search model. By its own finds, three lists of a volume's documents say so when they can't be read (answer 983).
-- **L199** looks at words sent in a launch's first moment on the Mac, before the index opens. L184 read in the code that they may never run.
+- **L199** looks at words sent in a launch's first moment on the Mac, before the index opens. L184 read in the code that they may never run. It also takes a small mend from L186: a volume whose file is a symbolic link is indexed again at every launch, since the app reads the link's size.
 - **L200** gains, from L181, L182 and L184: a list in *Edit* loses its taps while the app is indexing; front matter left out has no chip in *Narrowed by*; and the Research Guide opens over the first test of about 25 UI suites on a new simulator.
 - **L201** listens first to a Collocates row, whose place in the ranking VoiceOver doesn't read (L185).
-- **L202** gains what the other rows saw at the largest text sizes: the Concordance and Collocates (L185); *Preview length* in Filters (L184); Browse's tiles and *Already downloading…* (L186); Person Analytics' heading, which leaves the charts no room on an iPhone SE (L206); the graph of cross-references' names (L189); and the Research rail's tiles, which break their words (L197). And *Network* in Person Analytics can stay where the reader took it when a volume comes or goes (L206).
+- **L202** gains what the other rows saw at the largest text sizes: the Concordance and Collocates (L185); *Preview length* in Filters (L184); Browse's tiles and *Already downloading…* (L186); Person Analytics' heading, which leaves the charts no room on an iPhone SE (L206); the graph of cross-references' names (L189); and the Research rail's tiles, which break their words (L197). And *Network* in Person Analytics can stay where the reader took it when a volume comes or goes (L206). From L183: an iPhone's keyboard covers the people found in People and in Person Analytics, *Network*'s empty panel runs under it, and two lists cut the line under a name.
+- **L203** gains `accession-series-index.json`, 619 KB that the app ships and never reads (L182).
+- **L204** gains 19 documents at the Nixon materials whose notes print the box before the file's name, if it's small beside the rest (L182).
 - **A find with no row** (L187): 1,146 of the Secretary's own notes to a legation, in 22 volumes, are offered as an instruction as well as a note. Both are marked *Possible*, and both manuals say a note. If the version has room once L187 has landed, its session can take it. If not, it's an issue for after the submission.
+- **Five more finds with no row,** for the owner after the submission. From L183: a person's page offers to merge back eight pairs that the app's data holds apart, and a merge that a reader makes names each person by their first record and not their main one. From L182: one series under two names, 37 times in 24 volumes. From L185: a long phrase takes its room from the far ends of a concordance's lines. From L191: a • stands alone over a document's heading where a volume's notes print.
 - **For this version's release day:** the Quick Start's sentence on Browse's filter (L186), and its "four color dots" (L207), with the owner's word on each.
 
 ---

@@ -10796,3 +10796,38 @@ Row L188 of the plan of record from 2026-12-26, for issues 2354, 2369, 2382, 238
 **Records.** The plan: L188's record and its sixteen decisions. The kit's runbook: an entry. EditableContent: 54 blocks, eight of them in the place of one whose string is gone, and 374 ranges moved, with the Amendment-Log's line. The export proofs: two more tables. Both manuals. The web edition's note, after the merge.
 
 **Not done:** a device, and VoiceOver by ear.
+
+## Session 2026-12-28 — L187: Source Explorer finds the right rolls for letters before 1906, and files are named as the Department's manuals name them
+
+On `claude/l187-source-explorer`, from `v2` at `c43039b7`, for #2358, #2359, #2362, #2390, #2391 and #2430 and the owner's answers 934, 953 and 957. No index version, no stored property, no CloudKit change. No National Archives quota.
+
+**What was wrong.**
+- **#2358.** A chapter on Guatemala never looked under *Central America*, where the Archives keeps our papers with all five states, and a note that says only *Washington* was nobody's.
+- **#2359.** The National Archives' titles misprint years, and the app took each at its word: Greece's roll of 1876 is titled 1878, and Britain's of 1880 is titled 1860.
+- **#2362.** The generator named the countries of files that source notes cite, and not of those that only footnotes do.
+- **#2390, #2391, #2430.** A link for a series that can't be placed stood over ones that are, a warning about a missing key showed over a saved one, and the export for developers reported decimal files of 1910 as missing rolls of the Numerical File.
+- **Found on the way:** 86 letters from Central America had only rolls that can't hold them, marked *Likely*. An enclosure was looked up by another enclosure's date. The app's searches sent the National Archives names that its version 2 doesn't have. And 54 numbers of the decimal file were named for the shortest name in the table, so Palestine's files read *Israel*.
+
+**What it did.**
+- **`CentralFilesDateline`** reads a state's chapter as it reads a state's date line, asks each Central American roll's title whose it is, and knows a foreign envoy by his heading or by the volumes' other notes (`envoy(writing:dateline:rollDates:)`).
+- **`CountrySeriesIndexBuilder`** dates a roll by the rolls on either side: `followingOn` for a wrong year, `onlyReading` for a title that runs backwards. `oneDespatch` closes one roll on its day. `titleMisprintsYear` marks 165, and `SourceExplorerCopy.misprintedRollTitle` gives their days.
+- **`DecimalClassLabelRunner.mainNames`** has 40 places with 77 numbers, each with its manual's own line and page. `SubjectNumericLabelRunner.citedClassKeys` reads the footnotes' files too.
+- **`CatalogSearchState.content(hasKey:)`**, `NamedFileSeriesRouting.offersStateRecordsLink(seriesName:curated:)` and `NumericalFileCitation.isNumericalFile(year:fileIdentifier:)` are one rule each, where two views or two programs had their own.
+- **`NARACatalogClient`** and the harvest client send `limit` and `recordGroupNumber`.
+- **`CentralFilesEnclosureHome`** carries the day its own dateline prints, and `enclosureRolls(openers:index:)` looks its rolls up by it.
+
+**How it was checked.** Every one of the 40,120 letters and the 9,176 documents with an enclosure was looked up by 1.1.1's code and by this row's, and the two compared. The three data files are what their generators write, byte for byte, and each generator, unchanged, wrote 1.1.1's own file so. The package's 6,908 tests passed, with 662 of the app's suites on an iPhone 17, and twelve UI tests on an iPad and nine on the iPhone. The app was walked beside 1.1.1's on an iPhone, an iPad and the Mac, where a hidden copy was used, with its windows off the display. With three of 1.1.1's behaviors put back, five of this row's tests fail. The landing set passed at `847e98ca7`: 6,908 package tests, 10,903 unit tests on an iPhone 17 under iOS 27.0, and the Mac build.
+
+**Found.**
+- **A year that fits proves nothing.** My first rule took any other year that put a roll between its neighbors, and found 29. Thirteen were right as they stood: Mexico's Volume 28 does hold Mr. Corwin's letters of June 1861. The rolls of a series follow on within days, so the rule asks for that, and it finds more, 46.
+- **The shortest name is the wrong one to take for a country.** It was right for most of the table, which hid that it was wrong for its largest files. Reading each number in the manual of its own years settled 53 more.
+- **A title says more than its dates.** The rolls from Central America had been matched by day for years, and each one's title names its mission.
+- **A group that's read once can still hold a wrong answer.** Nicaragua's note of October 1862 and Costa Rica's of May 1896 had lost their own legations' rolls to the one that all five states share. They stood in a group of five letters that I had read the day before and passed. What found them was a question asked of every roll that a letter lost: could it hold that letter's day? Where a date line names a legation, its own rolls come first again (`classify(header:dateline:chapterCountry:mission:)`), and a test holds both.
+- **A warning on a line I hadn't changed was mine.** Two test stubs drew a warning in this row's builds, and I had written both down as the base's own. L188 found that they weren't. A stub of `URLProtocol` that doesn't say it's Sendable makes the compiler warn of every other stub it compiles beside, in files that nobody touched, and says nothing of the new one. It's proved on a small file and on the real ones, and the comment beside the stubs says so.
+- **A test can be too quick for the thing it tests.** One of this row's pushes a page over Source Explorer and comes back, to see that a search cut short isn't shown as an error. It came back in the instant the push ended. A probe showed that the page underneath hears that it was left within 7 milliseconds of that, before or after. In that instant it had never left, so nothing had been cut short, and the test waited ten seconds for a load that had no reason to come. It waits for the cut now.
+- **A line that keeps its height can cut the one above it.** The line about a misprinted year was held to its full height, and the title over it wasn't, so the title gave way when the row shared out its height. It showed only at the largest text sizes, and only once my walk scrolled that far: the first one took three pictures and stopped short. L175 had met the same thing in the headings, and its test was there to copy.
+- **A copy of the code needs what its tests read.** Twelve package tests failed in my copy for files under `Planning/`, which it had left out.
+
+**Records.** Both manuals, the kit's runbook and the generators', EditableContent (seven blocks, one changed text), and `.claude/rules/generators.md`. No picture is stale. The pull request carries two pieces of the orchestrator's as well: the plan's second update, which adds row L211 and what the landed rows found for L199, L202, L203 and L204; and the website's Support page (`5eda44f5e`), whose passage on adding a new volume by hand the owner approved (992). It's on the site since 19:02 UTC on December 29.
+
+**Not done:** a device, iOS 26, and any live search of the National Archives, which takes the owner's key. One finding for a later row: the Secretary's notes to a legation are offered as instructions too.
