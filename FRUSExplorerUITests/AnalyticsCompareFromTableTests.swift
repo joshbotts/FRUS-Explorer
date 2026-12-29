@@ -168,6 +168,12 @@ final class ArchivalFlowsFilesTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        // The list of files closes with Cancel, which the helper doesn't press. Left open over an iPad's analytics window it keeps
+        // that window from closing, and the next launch opens on the window, with no tab bar to leave it by.
+        if app.state == .runningForeground, app.navigationBars.buttons["Cancel"].firstMatch.exists {
+            app.navigationBars.buttons["Cancel"].firstMatch.tap()
+            try await Task.sleep(for: .milliseconds(750))
+        }
         UITestPresentation.dismissAnyPresentation(in: app)
         app?.terminate()
         app = nil
@@ -195,7 +201,11 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         let deadline = Date(timeIntervalSinceNow: 20)
         while !menu.exists, !segment.exists, Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
         if segment.exists {
-            segment.tap()
+            // An iPad's window has its segments before it has settled, and a tap then can be lost.
+            for _ in 0..<3 where !segment.isSelected {
+                segment.tap()
+                Thread.sleep(forTimeInterval: 1)
+            }
         } else {
             menu.tap()
             let flows = app.buttons["Flows"].firstMatch
