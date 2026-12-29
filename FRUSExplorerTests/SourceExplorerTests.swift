@@ -9,6 +9,7 @@
 import Testing
 import Foundation
 import SwiftUI
+import Synchronization
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -1967,10 +1968,13 @@ struct SourceExplorerKeyTests {
 
     /// The NARA Catalog when it doesn't answer: a request stays out until its task is cancelled.
     private final class SilentCatalog: URLProtocol, @unchecked Sendable {
+        /// How many requests have been cut short.
+        static let cutShort = Mutex(0)
+
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func startLoading() {}
-        override func stopLoading() {}
+        override func stopLoading() { Self.cutShort.withLock { $0 += 1 } }
     }
 
     /// Source Explorer in a window of its own, over the note of `frus1958-60v06/d468`, whose series the catalog is asked for.
@@ -2005,14 +2009,17 @@ struct SourceExplorerKeyTests {
             return words
         }
 
-        /// Whether the page has come to ask for the key, within ten seconds.
-        func asksForTheKey() async throws -> Bool {
+        /// Whether `condition` comes true within ten seconds.
+        func waits(for condition: () async -> Bool) async throws -> Bool {
             for _ in 0..<500 {
-                if await key.isAsked { return true }
+                if await condition() { return true }
                 try await Task.sleep(for: .milliseconds(20))
             }
             return false
         }
+
+        /// Whether the page has come to ask for the key, within ten seconds.
+        func asksForTheKey() async throws -> Bool { try await waits { await key.isAsked } }
 
         /// The first view of `kind` in the window.
         func first<Kind: UIView>(_ kind: Kind.Type) -> Kind? {
@@ -2062,6 +2069,7 @@ struct SourceExplorerKeyTests {
         let out = try await page.words(until: "Searching NARA")
         try #require(out.contains("Searching NARA"), "precondition: the request is out: \(out)")
         await page.key.hold()
+        let before = SilentCatalog.cutShort.withLock { $0 }
 
         // *Browse Archival Collections* is the page's last row. The touch is played through the list's own delegate, as in `RowTouchTests`.
         let list = try #require(page.first(UICollectionView.self)), stack = try #require(page.stack)
@@ -2072,6 +2080,9 @@ struct SourceExplorerKeyTests {
         list.delegate?.collectionView?(list, performPrimaryActionForItemAt: row)
         for _ in 0..<250 where stack.viewControllers.count < 2 || stack.transitionCoordinator != nil { try await Task.sleep(for: .milliseconds(20)) }
         try #require(stack.viewControllers.count == 2, "precondition: a page was pushed")
+        // The page underneath hears that it was left a moment after the push has ended. Popped before that it never left, its search went
+        // on, and there was nothing to test.
+        try #require(try await page.waits { SilentCatalog.cutShort.withLock { $0 } > before }, "precondition: the pushed page cut the search short")
 
         stack.popViewController(animated: false)
         try #require(try await page.asksForTheKey(), "precondition: the page loads again on the way back")
