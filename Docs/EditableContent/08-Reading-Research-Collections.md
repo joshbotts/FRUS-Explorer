@@ -844,6 +844,42 @@ Regenerate this summary
 
 <!-- END SOURCE: summary.block.regenerate.a11y -->
 
+### AI summaries — while one is being made (L197)
+
+*The line beside the spinner, with its button. It stands in the **Summary** section of the rail on iPhone, iPad and the Mac, over the page on an iPhone or an iPad while the rail is out of sight, and in the place of **Summarize Again** in the review of a changed document. A document that fits one call has no parts, and its line is only “Summarizing…” (`panel.summary.generating`), as it was.*
+
+#### The part of a long document that’s being summarized
+<!-- SOURCE: FRUSExplorer/Summarization/SummaryRun.swift | SummaryRunCopy.line(for:) | lines: 181–182 | key: summary.run.part %@ %@ | shared: iOS+macOS (single edit point) -->
+
+Summarizing part %1$@ of %2$@…
+
+<!-- END SOURCE: summary.run.part %@ %@ -->
+
+*(Interpolated with the part’s number and how many there are: “Summarizing part 2 of 5…”.)*
+
+#### A long document’s parts, being made into one summary
+<!-- SOURCE: FRUSExplorer/Summarization/SummaryRun.swift | SummaryRunCopy.line(for:) | lines: 185–186 | key: summary.run.combining %@ | shared: iOS+macOS (single edit point) -->
+
+Combining the %@ parts…
+
+<!-- END SOURCE: summary.run.combining %@ -->
+
+*(Interpolated with how many parts there are, always two or more: “Combining the 5 parts…”.)*
+
+#### The button that stops it
+<!-- SOURCE: FRUSExplorer/Summarization/SummaryRun.swift | SummaryRunCopy.stop | lines: 205–205 | key: summary.run.stop | shared: iOS+macOS (single edit point) -->
+
+Stop
+
+<!-- END SOURCE: summary.run.stop -->
+
+#### The button that stops it — spoken
+<!-- SOURCE: FRUSExplorer/Summarization/SummaryRun.swift | SummaryRunCopy.stopLabel | lines: 210–210 | key: summary.run.stop.a11y | shared: iOS+macOS (single edit point) -->
+
+Stop summarizing
+
+<!-- END SOURCE: summary.run.stop.a11y -->
+
 ### Review Changes sheet — quotations (R-5 P3b-4)
 
 An excerpt is a copy, not a pointer: the passage was frozen into its collection when it was

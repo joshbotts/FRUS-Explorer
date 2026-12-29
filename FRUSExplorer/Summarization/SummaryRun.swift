@@ -14,9 +14,10 @@ import SwiftUI
 
 /// One document's summary while it's being made: which part it's on, and the way to stop it (L197, #2422).
 ///
-/// A document too long for one call is read in parts, for minutes, and the reader saw a spinner for all of it with no way
-/// to stop. The service reports each part already (`SummarizationStep`), and nothing asked for it; and each button started
-/// the work in a task that nothing kept, so there was nothing to stop.
+/// A document too long for one call is read in parts. Three took 23 seconds on a Mac, and the series' longest document has
+/// more than 60. The reader saw a spinner for all of it, with no way to stop. The service reports each part already
+/// (`SummarizationStep`), and nothing asked for it; and each button started the work in a task that nothing kept, so there
+/// was nothing to stop.
 ///
 /// ## It outlives the page that started it
 /// A reader who turns the page while a long summary is being made gets the summary all the same, and it's saved. So a run
@@ -24,8 +25,10 @@ import SwiftUI
 /// and can stop it.
 ///
 /// ## Stopping
-/// ``stop()`` ends the run for the reader at once, and cancels the work. What the model answers after that is thrown away:
-/// the service looks for the cancel before each part and before it saves. The summaries that were there stay as they were.
+/// ``stop()`` ends the run for the reader at once, and cancels the work. The model's own call ends within a hundredth of a
+/// second (measured on the on-device model, macOS 27.3, 2026-12-29, 0.3 to 6.4 seconds into a part), and throws a
+/// `CancellationError`. A call that didn't heed the cancel would change nothing: the service looks for it before each part
+/// and before it saves. The summaries that were there stay as they were.
 ///
 /// Version history:
 ///   1.0 — L197 (#2422): initial implementation
@@ -53,8 +56,7 @@ final class SummaryRun {
     /// How the run ended, or `nil` while it goes on.
     private(set) var end: End?
 
-    /// The work itself. Cancelling it is what stops the service between two parts. After a stop it can go on for as long as
-    /// the model takes to answer the call it was in.
+    /// The work itself. Cancelling it ends the model's call, and stops the service between two parts.
     @ObservationIgnored private(set) var work: Task<Void, Never>?
     /// Those who wait for the end.
     @ObservationIgnored private var waiting: [CheckedContinuation<End, Never>] = []
@@ -214,7 +216,7 @@ enum SummaryRunCopy {
 /// The line a document's summary shows while it's being made, with its *Stop* (L197, #2422): one row for the rail on every
 /// device, the strip over the page, and the review of a changed document.
 ///
-/// VoiceOver reads the line when it's asked, and isn't told of each part: a long document has dozens.
+/// VoiceOver reads the line when it's asked, and isn't told of each part, since the longest document has more than 60.
 ///
 /// Version history:
 ///   1.0 — L197 (#2422): initial implementation
