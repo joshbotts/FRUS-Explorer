@@ -692,3 +692,200 @@ struct ArchivalFlowsCopyTests {
             """)
     }
 }
+
+// MARK: - ArchivalFlowsCentralFilesTests
+
+/// The Flows mode's layer between the State Department's central files (row L188, the owner's answer 947).
+///
+/// Most of these read the shipped files, because what matters is what a reader meets: which files are named and how, that
+/// what is left out is counted, and that the search finds a file by what a reader would type.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@Suite("Archival analytics — flows between central files")
+struct ArchivalFlowsCentralFilesTests {
+
+    private static let english = Locale(identifier: "en_US")
+
+    /// The shipped index, and the names from the shipped tables over the shipped volumes' years.
+    private static func shipped() throws -> (index: ProvenanceFlowIndex, names: CentralFileNames) {
+        // Each is asked for by itself: `#require` inside the call would take the optional the parameter takes, and let a
+        // missing table through.
+        let index = try #require(ProvenanceFlowIndexStore.shared), usage = try #require(CollectionUsageIndexStore.shared)
+        let labels = try #require(DecimalClassLabelStore.shared), subjects = try #require(SubjectNumericLabelStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        return (index, CentralFileNames(usage: usage, coverage: coverage, labels: labels, subjectNumericLabels: subjects))
+    }
+
+    // MARK: What the manuals agree on
+
+    @Test("Where a number's years cross 1950 the table gives what its schedules agree on: the reading, or else the country")
+    func theSchedulesAgree() throws {
+        let table = try #require(DecimalClassLabelStore.shared)
+        // China's political affairs until 1949, and an economic file of China's after. The subject changed.
+        #expect(table.gloss(for: "893.00", coveringYears: 1910...1960) == nil, "no one schedule covers the years")
+        #expect(table.agreedGloss(for: "893.00", coveringYears: 1910...1960) == "China")
+        // Europe's under all three, in the same words.
+        #expect(table.agreedGloss(for: "740.5", coveringYears: 1949...1963) == "Europe")
+        #expect(table.agreedGloss(for: "684A.86", coveringYears: 1951...1963) == table.gloss(for: "684A.86", coveringYears: 1951...1959))
+        // Greece's until 1949 and Yugoslavia's after: nothing is true of both.
+        #expect(table.agreedGloss(for: "868.00", coveringYears: 1914...1960) == nil)
+        // A conference's file has no country in any of them.
+        #expect(table.agreedGloss(for: "396.1-GE", coveringYears: 1952...1963) == nil)
+    }
+
+    @Test("It says nothing where one schedule covers the years, where the ordinary reading answers, or past the last one")
+    func agreementIsForCrossingYearsAlone() throws {
+        let table = try #require(DecimalClassLabelStore.shared)
+        #expect(table.gloss(for: "893.00", coveringYears: 1912...1949) == "China — Political affairs")
+        #expect(table.agreedGloss(for: "893.00", coveringYears: 1912...1949) == nil)
+        #expect(table.agreedGloss(for: "740.5", coveringYears: 1949...1968) == nil, "the decimal file closed in 1963")
+        #expect(table.agreedGloss(for: "740.5", coveringYears: 1870...1900) == nil, "and began in 1910")
+        #expect(table.agreedAlternates(for: "868.00", coveringYears: 1914...1960).isEmpty, "no name, so none beside it")
+        #expect(table.agreedAlternates(for: "861.00", coveringYears: 1914...1950).contains("Russia"))
+    }
+
+    // MARK: Names
+
+    @Test("A file is named with its country and its subject, in either filing system, and is left a number where nothing is sure")
+    func filesAreNamed() throws {
+        let names = try Self.shipped().names
+        #expect(names.file("793.94").title == "793.94, China and Japan")
+        #expect(names.file("893.51").name == "China — Financial conditions")
+        #expect(names.file("893.00").name == "China")
+        // The country is part of the file in the Subject-Numeric File, and the ranking's group leaves it out.
+        #expect(names.file("POL 27 VIET S").name == "Vietnam, South — MILITARY OPERATIONS")
+        #expect(names.file("396.1-GE") == CentralFile(key: "396.1-GE", name: nil, otherNames: []))
+        #expect(names.file("396.1-GE").title == "396.1-GE", "no comma after a number with no name")
+        #expect(names.file("no such file").name == nil)
+    }
+
+    @Test("Without its tables a file is a number, and nothing else changes")
+    func namesNeedTheirTables() throws {
+        let index = try #require(ProvenanceFlowIndexStore.shared)
+        let bare = CentralFileNames(usage: nil, coverage: [:], labels: nil, subjectNumericLabels: nil)
+        let data = ArchivalFlowsData.focused(onFile: "793.94", direction: .outgoing, index: index, names: bare)
+        #expect(data.focusTitle == "793.94")
+        #expect(data.endpoints.allSatisfy { $0.file?.name == nil } && data.totalReferences == 317)
+    }
+
+    // MARK: The diagram
+
+    @Test("One file's diagram draws both ways, folds the rest into a block that counts files, and counts what stays inside")
+    func oneFile() throws {
+        let (index, names) = try Self.shipped()
+        let out = ArchivalFlowsData.focused(onFile: "793.94", direction: .outgoing, index: index, names: names)
+        #expect(out.layer == .betweenCentralFiles && out.isFocused && out.focus == nil)
+        #expect(out.allEndpoints.count == 100 && out.totalReferences == 317 && out.sameUnitReferences == 962)
+        #expect(out.endpoints.count == ArchivalFlowsData.endpointCap + 1)
+        #expect(out.endpoints.last?.label == "90 more files", "\(out.endpoints.last?.label ?? "")")
+        #expect(out.endpoints.reduce(0) { $0 + $1.count } == out.totalReferences, "nothing is dropped without being counted")
+        #expect(out.endpoints.first?.id == "711.00")
+        #expect(!out.allEndpoints.contains { $0.id == "793.94" }, "a file's references to itself are counted, not drawn")
+        #expect(Set(out.allEndpoints.map(\.label)).count == 100)
+
+        let into = ArchivalFlowsData.focused(onFile: "793.94", direction: .incoming, index: index, names: names)
+        #expect(into.allEndpoints.count == 108 && into.totalReferences == 408)
+        #expect(into != out)
+    }
+
+    @Test("The whole series lists the heaviest pairs, and the axis's own counts")
+    func theWholeSeries() throws {
+        let (index, names) = try Self.shipped()
+        let data = ArchivalFlowsData.corpusWideFiles(index: index, names: names)
+        #expect(!data.isFocused && data.focusTitle == nil && data.endpoints.isEmpty)
+        #expect(data.topPairs.count == ArchivalFlowsData.topPairCap)
+        let first = try #require(data.topPairs.first)
+        #expect(first.source.label == "740.00119" && first.target.label == "740.00119-EW" && first.source.count == 117)
+        #expect(data.topPairs.allSatisfy { $0.source.id != $0.target.id })
+        #expect(data.volumesBetweenFiles == 370 && data.volumesBetweenCollections == nil)
+        #expect(data.classBetweenReferences == 28_092 && data.classBetweenPairs == 15_079 && data.classSameUnitReferences == 39_832)
+        // The other layers don't carry the files' own counts.
+        let collections = ArchivalFlowsData.corpusWide(index: index, authority: try #require(CollectionAuthorityStore.shared))
+        #expect(collections.volumesBetweenFiles == nil && collections.classSameUnitReferences == nil)
+    }
+
+    // MARK: Choosing a file
+
+    @Test("Every file at an end of a reference to another can be chosen, and most of the largest have a name")
+    func choices() throws {
+        let (index, names) = try Self.shipped()
+        let choices = ArchivalFlowsData.fileChoices(index: index, names: names)
+        #expect(choices.count == 5_785)
+        #expect(choices.first?.file.key == "740.00119" && choices.first?.references == 1_677)
+        #expect(zip(choices, choices.dropFirst()).allSatisfy { $0.references >= $1.references })
+        let large = choices.filter { $0.references >= 20 }
+        let named = large.count { $0.file.name != nil }
+        #expect(large.count == 519)
+        // 317 by the ranking's rule alone, which leaves China's 893.00, Korea's 795.00 and Indochina's 751G.00 as numbers.
+        #expect(named >= 420, "\(named) of \(large.count) files with twenty references or more have a name")
+    }
+
+    @Test("A search finds a file by its number first, then by its name, and by what else its country was called")
+    func searchingTheChoices() throws {
+        let (index, names) = try Self.shipped()
+        let choices = ArchivalFlowsData.fileChoices(index: index, names: names)
+        func found(_ query: String) -> [CentralFileChoice] { CentralFileChoice.matching(query, among: choices) }
+
+        #expect(found("").count == choices.count && found("   ").count == choices.count)
+        let number = found("793.94")
+        #expect(number.first?.file.key == "793.94")
+        #expect(number.dropFirst().first?.file.key.hasPrefix("793.94") == true, "then the numbers that begin with it")
+        #expect(found("793.94/7465").first?.file.key == "793.94", "a document's whole number finds its file")
+        #expect(found("pol27viets").first?.file.key == "POL 27 VIET S" || found("pol 27 viet s").first?.file.key == "POL 27 VIET S")
+        // By name, in the order of the list: the largest file of China's comes before the smaller.
+        let china = found("china").filter { $0.foundBy == nil }
+        #expect(china.first?.file.key == "793.94" && china.contains { $0.file.key == "893.00" })
+        #expect(found("financial china").contains { $0.file.key == "893.51" }, "words in any order")
+        #expect(found("indochina").contains { $0.file.key == "751G.00" }, "the manual prints Indo China")
+        // By another name of the country, which the row then says.
+        let russia = found("russia")
+        #expect(russia.contains { $0.file.key == "861.00" && $0.foundBy == "Russia" })
+        #expect(found("zzzz").isEmpty)
+    }
+
+    // MARK: Words
+
+    @Test("The caption, the card and what is measured speak of files")
+    func theSentences() throws {
+        let (index, names) = try Self.shipped()
+        let data = ArchivalFlowsData.focused(onFile: "793.94", direction: .outgoing, index: index, names: names)
+        #expect(ArchivalFlowsCopy.caption(data, direction: .outgoing, locale: Self.english)
+                == "317 references run from this file to others. A further 962 stay inside the file itself and are excluded.")
+        let into = ArchivalFlowsData.focused(onFile: "793.94", direction: .incoming, index: index, names: names)
+        #expect(ArchivalFlowsCopy.caption(into, direction: .incoming, locale: Self.english)
+                == "408 references run from other files to this one. A further 962 stay inside the file itself and are excluded.")
+        #expect(ArchivalFlowsCopy.card(9, of: 317, layer: .betweenCentralFiles, direction: .outgoing, locale: Self.english)
+                == "9 references, 2.8% of the 317 that run from this file to others.")
+        #expect(ArchivalFlowsCopy.card(1, of: 1, layer: .betweenCentralFiles, direction: .incoming, locale: Self.english)
+                == "1 reference, the only one that runs from other files to this one.")
+        #expect(ArchivalFlowsCopy.filesMeasured(data, locale: Self.english)
+                == "Of the series’ 553 volumes, 370 have a reference from one central file to another. "
+                + "There are 28,092 of those references, over 15,079 pairs of files. "
+                + "Another 39,832 stay inside one file, and the diagrams leave them out.")
+    }
+
+    @Test("A saved table between files says what it holds and leaves out, and a table of collections no longer leaves files out")
+    func theExports() throws {
+        let (index, names) = try Self.shipped()
+        func caveats(_ data: ArchivalFlowsData) -> [String] {
+            ArchivalAnalyticsExport.flows(title: "T", axisLabel: "A", data: data, locale: Self.english).extraCaveats
+        }
+        let one = caveats(ArchivalFlowsData.focused(onFile: "793.94", direction: .outgoing, index: index, names: names))
+        #expect(one.count == 4)
+        #expect(one[0].hasPrefix("Read this first: of all the references between printed documents, 94.6% are footnotes."))
+        #expect(one[1].hasPrefix("Coverage: of the 553 volumes counted, 370 have a reference from one of the State Department’s central files to another."))
+        #expect(one[2] == "Excluded: 962 references from one document in this file to another. This table counts only references between files.")
+        #expect(one[3].hasPrefix("Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals"))
+        let series = caveats(ArchivalFlowsData.corpusWideFiles(index: index, names: names))
+        #expect(series[2] == "Excluded: 39,832 references from one document to another in the same file. This table counts only references between files.")
+        let statement = ArchivalAnalyticsExport.flows(
+            title: "T", axisLabel: "A",
+            data: ArchivalFlowsData.focused(onFile: "893.00", direction: .incoming, index: index, names: names))
+        #expect(statement.scopeLabel == "893.00, China")
+
+        let authority = try #require(CollectionAuthorityStore.shared)
+        let collections = caveats(ArchivalFlowsData.corpusWide(index: index, authority: authority))
+        #expect(collections.count == 2 && !collections.contains { $0.contains("central-file") }, "\(collections)")
+    }
+}

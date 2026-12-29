@@ -425,6 +425,74 @@ struct AnalyticsViewModePicker: View {
     }
 }
 
+// MARK: - SegmentedNames
+
+/// How wide a segmented control has to be to show each of its names whole.
+///
+/// The system makes every segment as wide as the others and cuts a name that doesn't fit its own: "Raw co…" and "% of doc…"
+/// on an iPhone, at the usual text size (#2382). A row that asks for this width can tell when it has no room for segments,
+/// and offer the same choice as a menu (``ChoiceMenu``).
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188)
+@MainActor
+enum SegmentedNames {
+
+    /// The least width that shows each of `names` whole.
+    ///
+    /// A segment draws its name at 13 points, in semibold while it's chosen, whatever the reader's text size. L170 measured
+    /// that a name is whole once its segment is as wide as the name; three points more on either side keep it off the edge.
+    /// *Provenance Types* is 116 points wide, and a third of the row is 123 on an iPhone 17 and 119 on an iPhone 17e.
+    static func width(_ names: [String]) -> CGFloat {
+        #if os(iOS)
+        let font = UIFont.systemFont(ofSize: 13, weight: .semibold)
+        #else
+        let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+        #endif
+        let widest = names.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return CGFloat(names.count) * (widest.rounded(.up) + 6)
+    }
+}
+
+// MARK: - ChoiceMenu
+
+/// A choice as a menu that shows the one made, for a row with no room for its names side by side (#2382).
+///
+/// It's a `Menu` with a label of its own, and not a `Picker` in the menu style, which outside a form is a UIKit button that
+/// breaks a name at about one width in four (L170).
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188)
+struct ChoiceMenu<Choice: Hashable>: View {
+
+    /// What the menu chooses, for VoiceOver and the menu's own list.
+    let label: String
+    /// The choices, by the names that a segmented control would show.
+    let choices: [(name: String, tag: Choice)]
+    /// The one made.
+    @Binding var chosen: Choice
+
+    var body: some View {
+        let name = choices.first { $0.tag == chosen }?.name ?? ""
+        Menu {
+            Picker(label, selection: $chosen) {
+                ForEach(choices, id: \.tag) { choice in Text(choice.name).tag(choice.tag) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 4) {
+                Text(name)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .contentShape(Rectangle())
+        }
+        .fixedSize()
+        .accessibilityLabel(label)
+        .accessibilityValue(name)
+    }
+}
+
 // MARK: - AnalyticsScopeBar
 
 /// A reusable analysis-scope selector for the analytics screens (#189-B).

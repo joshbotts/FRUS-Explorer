@@ -83,6 +83,10 @@ import Charts
 ///   1.19 — 2026-12-23 (row L176, the owner's answer 834): the rankings' sentences are `ArchivalCounts`', which say which
 ///         volumes an era has, and why the Central Files are hidden only where that is so; Your Library gives each of its
 ///         counts once, says how many collections its list leaves out, and places a side-loaded volume in its era
+///   1.20 — 2026-12-29 (row L188): Flows draws the central files too (the owner's answer 947), and opens one's page in
+///         Browse; Your Library says when it can't be read, and reads again (#2431), and its saved table says of how many
+///         collections it has the first twelve (#2400); Network's last line has the page's margin (#2394); and two charts leave
+///         out the axis labels they have no room for (#2383)
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -199,9 +203,13 @@ struct ArchivalAnalyticsView: View {
     @State private var collectionsData: ArchivalCollectionsData?
     /// The local profile, `nil` until the first load finishes.
     @State private var libraryProfile: ArchivalLibraryProfile?
-    /// Whether the library query has been kicked off, so re-entering the mode does not re-run
-    /// it on every appearance.
+    /// Whether the library has been read and had something in it, so re-entering the mode does not read it again on every
+    /// appearance. A reading that failed, or found nothing, leaves this `false`, and the page reads again (#2431).
     @State private var hasLoadedLibrary = false
+    /// Whether the last reading failed. The page said *No Source Notes Yet* for that until row L188.
+    @State private var libraryReadFailed = false
+    /// Whether a reading is under way, so that the index changing under it doesn't start another.
+    @State private var isReadingLibrary = false
 
     /// The chart whose data the table inspector is showing.
     @State private var inspectorData: ChartInspectorData?
@@ -272,8 +280,12 @@ struct ArchivalAnalyticsView: View {
     /// booting. Without the second half, a view that appeared before `indexingPipeline` existed
     /// would show an empty library for the rest of the session — the macOS window and the iOS
     /// sheet can both open mid-boot.
+    ///
+    /// The last two parts move when the index takes a volume in and when it's made again, which is when a reading that
+    /// failed or found nothing can come out otherwise (#2431). A library that has been read stays as it is.
     private var libraryLoadToken: String {
         "\(mode.rawValue)|\(appState?.indexingPipeline == nil ? "waiting" : "ready")"
+            + "|\(appState?.indexedVolumeIds.count ?? 0)|\(appState?.readOnlyStoresGeneration ?? 0)"
     }
 
     var body: some View {
@@ -474,8 +486,9 @@ struct ArchivalAnalyticsView: View {
                 initialFocusId: initialFocusId,
                 onOpenClassNeighbors: { openClassNeighbors($0) },
                 onExport: { exportBox.deliver($0.table, $0.provenance) })
-            // #838(3): the one bottom line naming where the method lives, per mode.
-            methodPointer
+            // #838(3): the one bottom line naming where the method lives, per mode. It has a margin of its own, since this
+            // page stands outside the scroll view that gives the others theirs (#2394).
+            methodPointer.padding(.horizontal).padding(.bottom, 12)
             }
         } else {
             unavailableState(String(localized: "archival.network.unavailable",
@@ -496,6 +509,8 @@ struct ArchivalAnalyticsView: View {
                               authority: authority,
                               onOpenCollection: { collectionDetail = $0 },
                               onOpenNeighbors: { openNeighbors(for: $0) },
+                              onOpenFileNeighbors: { openClassNeighbors($0) },
+                              onBrowseFile: { browse($0) },
                               onExport: { exportBox.deliver($0.table, $0.provenance) })
             // #838(3): as above — the mode ends by pointing at the ⓘ.
             methodPointer
@@ -1156,6 +1171,15 @@ struct ArchivalAnalyticsView: View {
                 Text(label)
             }
         }
+        // A number with no room is left out. On an iPhone the names take most of the row, and the numbers under the bars read
+        // "0," "1…" and "…." (#2383).
+        .chartXAxis {
+            AxisMarks { _ in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(collisionResolution: .greedy)
+            }
+        }
         .chartXAxisLabel(weight.title)
     }
 
@@ -1310,6 +1334,8 @@ struct ArchivalAnalyticsView: View {
                 // #838(3): every mode ends with the one line that says where the method is.
                 methodPointer
             }
+        } else if libraryReadFailed {
+            libraryFailedState
         } else {
             loadingState(String(localized: "archival.library.loading",
                                 defaultValue: "Counting your indexed source notes…"))
@@ -1439,6 +1465,19 @@ struct ArchivalAnalyticsView: View {
                 }
             }
             .provenanceCategoryColorScale()
+            // "Through 1947" takes two lines, since a fifth of an iPhone's row has no room for it on one ("Through 1…",
+            // #2383); at a text size where the years don't fit side by side either, some are left out.
+            .chartXAxis {
+                AxisMarks { value in
+                    AxisGridLine()
+                    AxisTick()
+                    AxisValueLabel(collisionResolution: .greedy) {
+                        if let era = value.as(String.self) {
+                            Text(era.replacingOccurrences(of: " ", with: "\n")).multilineTextAlignment(.center)
+                        }
+                    }
+                }
+            }
             .chartXAxisLabel(String(localized: "archival.filter.era", defaultValue: "Era"))
             .chartYAxisLabel(String(localized: "archival.table.documents",
                                     defaultValue: "Documents"))
@@ -1496,7 +1535,7 @@ struct ArchivalAnalyticsView: View {
                           defaultValue: "Your most-cited collections"),
             axisLabel: String(localized: "archival.export.axis.collections",
                               defaultValue: "Collection"),
-            profile: profile, indexedVolumes: indexedVolumes)
+            profile: profile, indexedVolumes: indexedVolumes, listsCollections: true)
         return SeriesChartCard(
             title: String(localized: "archival.library.collections.title",
                           defaultValue: "Your most-cited collections"),
@@ -1572,6 +1611,23 @@ struct ArchivalAnalyticsView: View {
             description: Text(String(localized: "archival.library.empty.detail",
                                      defaultValue: "Download and index a volume and this page will show where its documents came from. The Collections mode works without any downloads."))
         )
+    }
+
+    /// The index opened and its source notes couldn't be read (#2431), in the words that people and cross-references have for
+    /// it. The page reads again by itself when it's next shown and when the index changes, and here when the reader asks.
+    private var libraryFailedState: some View {
+        ContentUnavailableView {
+            Label(String(localized: "archival.library.failed.title", defaultValue: "Your Library Didn’t Load"),
+                  systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(String(localized: "archival.library.failed.detail",
+                        defaultValue: "The app couldn’t read the source notes in this device’s index. Try again in a moment, or index the volumes again if this keeps happening."))
+        } actions: {
+            Button(String(localized: "archival.library.failed.retry", defaultValue: "Retry")) {
+                Task { await loadLibraryIfNeeded() }
+            }
+            .buttonStyle(.bordered)
+        }
     }
 
     // MARK: - Shared chrome
@@ -1681,14 +1737,16 @@ struct ArchivalAnalyticsView: View {
         collectionsData = built
     }
 
-    /// Runs the two grouped queries and folds them, once per visit.
+    /// Runs the two grouped queries and folds them, once per visit where they come to something.
     ///
-    /// The "loaded" flag is set only once a pipeline actually exists, so a call that arrives
-    /// mid-boot leaves the loading state up and the next token change retries.
+    /// The "loaded" flag is set only once they have, so a call that arrives mid-boot leaves the loading state up, and one
+    /// that fails says so and leaves the next appearance, a change of the index or the reader to ask again (#2431).
     private func loadLibraryIfNeeded() async {
-        guard mode == .yourLibrary, !hasLoadedLibrary,
+        guard mode == .yourLibrary, !hasLoadedLibrary, !isReadingLibrary,
               let pipeline = appState?.indexingPipeline else { return }
-        hasLoadedLibrary = true
+        isReadingLibrary = true
+        libraryReadFailed = false
+        defer { isReadingLibrary = false }
         // Every volume the reader can have, their own files among them: the total has those volumes' source notes, so the
         // chart by era has them too.
         let coverage = ArchivalVolumeCoverage.map(from: appState?.manifestStore.browsableEntries ?? [])
@@ -1696,14 +1754,17 @@ struct ArchivalAnalyticsView: View {
         do {
             let groups = try await pipeline.archivalLibraryGroups()
             let collectionGroups = try await pipeline.archivalLibraryCollectionGroups()
-            libraryProfile = ArchivalLibraryProfile.make(
+            let profile = ArchivalLibraryProfile.make(
                 groups: groups, collectionGroups: collectionGroups,
                 coverage: coverage, authority: authority)
+            libraryProfile = profile
+            hasLoadedLibrary = !profile.isEmpty
         } catch {
             #if DEBUG
             print("[ArchivalAnalyticsView] library profile failed — \(error)")
             #endif
-            libraryProfile = .empty
+            libraryProfile = nil
+            libraryReadFailed = true
         }
     }
 
@@ -1743,6 +1804,20 @@ struct ArchivalAnalyticsView: View {
         appState?.bindTool(.archivalNeighbors(request),
                            to: appState?.provenance(of: .analytics))
         openWindow(value: request)
+        #endif
+    }
+
+    /// Opens a central file's page on Browse's Archives axis (row L188): the Mac's Corpus Browser, fronted; on iPhone and iPad
+    /// the Browse tab, with this surface and whatever presented it closed over it, as a citing volume's row does.
+    private func browse(_ page: VolumeListSpec) {
+        #if os(macOS)
+        appState?.openBrowseArchives(page, from: nil)
+        openWindow.fronting(id: "frus.corpusBrowser")
+        #else
+        appState?.openBrowseArchives(page, from: sceneID)
+        appState?.openTab(.browse, from: sceneID)
+        closeWindow(frontingHandOffTo: sceneID ?? .anyWindow)
+        onNavigateAway?()
         #endif
     }
 

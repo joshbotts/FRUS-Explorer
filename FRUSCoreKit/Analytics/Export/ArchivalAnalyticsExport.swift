@@ -90,6 +90,8 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          are; whose source notes name what it ranks, and what its rows leave out of them; and each table is grouped by
 ///          what a row is. `network` takes the graph itself, for how strong a link it needed; a table of unprinted material
 ///          counts the volumes it can draw from; and a timeline's rows are eras, each volume in one by the years in its title
+///   2.8 — 2026-12-29 (row L188): `flows` states the layer between central files (the owner's answer 947), whose references a
+///          table of collections no longer calls left out; and `library`'s table of collections says of how many (#2400)
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -277,6 +279,16 @@ public enum ArchivalAnalyticsExport {
     /// 834): the ranking's, the network's, one collection's flows' and Your Library's.
     public static var collectionAxis: String {
         String(localized: "archival.export.axis.collection", defaultValue: "Collection")
+    }
+
+    /// What each row of a table between central files is, where one file is chosen (row L188).
+    public static var centralFileAxis: String {
+        String(localized: "archival.export.axis.centralFile", defaultValue: "Central file")
+    }
+
+    /// What each row of the whole series' table between central files is (row L188).
+    public static var centralFilePairAxis: String {
+        String(localized: "archival.export.axis.centralFilePair", defaultValue: "Pair of central files")
     }
 
     /// What a saved ranking counts, in one line for the count it holds (row L176, the owner's answer 834). One line of 82
@@ -578,9 +590,10 @@ public enum ArchivalAnalyticsExport {
     ///   - indexedVolumes: The volumes indexed on this device, set against the series as the host last checked it.
     ///     Its `catalogedCount` is the volumes FRUS Explorer offers, which the Scope sentence names. Where its `place`
     ///     is a server, as the web edition's is (#2197), the scope and its sentences say what this server has indexed.
+    ///   - listsCollections: Whether the table lists the library's collections, which then says of how many (#2400).
     ///   - locale: The locale the Scope sentence's counts are grouped in, the reader's own unless a host passes one.
     public static func library(title: String, axisLabel: String, profile: ArchivalLibraryProfile,
-                               indexedVolumes: AnalyticsProvenance.IndexedVolumes,
+                               indexedVolumes: AnalyticsProvenance.IndexedVolumes, listsCollections: Bool = false,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         // #2197: where the volumes are indexed. On a server, as the web edition's are, the scope is that server's
         // volumes, and its sentences say what this server has indexed; the corpus caveat reads the host's place.
@@ -600,7 +613,10 @@ public enum ArchivalAnalyticsExport {
             valueMode: nil,
             countingUnit: String(localized: "archival.export.unit.notes",
                                  defaultValue: "Source notes"),
-            extraCaveats: [
+            // The table of collections has the first twelve, and says of how many, as the page does (#2400).
+            extraCaveats: (listsCollections && !profile.collections.isEmpty
+                ? [ArchivalCounts.libraryCollectionsListed(profile, place: indexedVolumes.place, locale: locale)] : [])
+            + [
                 baseCaveat,
                 onServer
                     ? CountCopy.phrase(
@@ -765,18 +781,14 @@ public enum ArchivalAnalyticsExport {
                     defaultValue: "Method: of these citations, %@ come from an “Ibid.” that refers back to an archive named earlier. FRUS Explorer follows that back as a reader would, so the result is a reading, not a quotation."),
                     facts.inheritedShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
             ]
+        } else if data.layer == .betweenCentralFiles {
+            caveats = centralFileCaveats(data, locale: locale)
         } else {
             caveats = [
                 String(format: String(
                     localized: "archival.export.caveat.flows.footnotes %@",
                     defaultValue: "Read this first: of these references, %@ are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves."),
                     data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
-                String(format: String(
-                    localized: "archival.export.caveat.flows.classes.v3 %@ %@ %@",
-                    defaultValue: "Excluded: references from one central-file class to another. Across the %1$@ counted, they number %2$@ over %3$@ pairs, under two per pair. This table covers collections only."),
-                    CountCopy.volumes(data.volumesScanned, locale: locale),
-                    data.classBetweenReferences.formatted(.number.locale(locale)),
-                    data.classBetweenPairs.formatted(.number.locale(locale))),
             ]
             // Of the volumes the table draws from, and not of all that have a cross-reference (the owner's answer 798).
             if let volumes = data.volumesBetweenCollections {
@@ -789,7 +801,8 @@ public enum ArchivalAnalyticsExport {
                     then: [CountCopy.volumes(data.volumesScanned, locale: locale)], locale: locale), at: 1)
             }
         }
-        if data.sameUnitReferences > 0 {
+        // A table between central files has said so already, in its own words.
+        if data.sameUnitReferences > 0, data.layer != .betweenCentralFiles {
             caveats.append(data.layer == .toUnprinted
                 ? CountCopy.phrase(
                     data.sameUnitReferences,
@@ -809,7 +822,7 @@ public enum ArchivalAnalyticsExport {
         return AnalyticsProvenance(
             figureTitle: title,
             axisLabel: axisLabel,
-            scopeLabel: data.focus?.name,
+            scopeLabel: data.focusTitle,
             // Unread: the corpus statement replaces the caveat that printed it (row L118).
             indexedVolumeCount: 0,
             yearRange: nil,
@@ -819,6 +832,45 @@ public enum ArchivalAnalyticsExport {
                                  defaultValue: "References"),
             corpusStatement: corpusStatement(counted: data.seriesCount, place: place, locale: locale),
             extraCaveats: caveats)
+    }
+
+    /// What a table between central files owes (row L188, the owner's answer 947): what a row says, the volumes it covers, the
+    /// references left out because they stay inside one file, and where the files' names come from.
+    private static func centralFileCaveats(_ data: ArchivalFlowsData, locale: Locale) -> [String] {
+        var caveats = [String(format: String(
+            localized: "archival.export.caveat.flows.files.footnotes %@",
+            defaultValue: "Read this first: of all the references between printed documents, %@ are footnotes. A row describes how the editors annotated. While annotating a document from one central file, they pointed the reader to a document from another. It is not a relationship between the files themselves."),
+            data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(locale)))]
+        if let volumes = data.volumesBetweenFiles {
+            caveats.append(CountCopy.phrase(
+                volumes,
+                one: String(localized: "archival.export.caveat.flows.files.coverage.one",
+                            defaultValue: "Coverage: of the %2$@ counted, %1$@ has a reference from one of the State Department’s central files to another. A file is a number of the decimal file, such as 793.94, or a designation of the Subject-Numeric File that replaced it in 1963, such as POL 27 VIET S. The figures carry no document dates: the stored data is a pair of files and a count. You cannot narrow this view to a period."),
+                many: String(localized: "archival.export.caveat.flows.files.coverage.many",
+                             defaultValue: "Coverage: of the %2$@ counted, %1$@ have a reference from one of the State Department’s central files to another. A file is a number of the decimal file, such as 793.94, or a designation of the Subject-Numeric File that replaced it in 1963, such as POL 27 VIET S. The figures carry no document dates: the stored data is a pair of files and a count. You cannot narrow this view to a period."),
+                then: [CountCopy.volumes(data.volumesScanned, locale: locale)], locale: locale))
+        }
+        if data.isFocused, data.sameUnitReferences > 0 {
+            caveats.append(CountCopy.phrase(
+                data.sameUnitReferences,
+                one: String(localized: "archival.export.caveat.flows.files.sameFile.one",
+                            defaultValue: "Excluded: %@ reference from one document in this file to another. This table counts only references between files."),
+                many: String(localized: "archival.export.caveat.flows.files.sameFile.many",
+                             defaultValue: "Excluded: %@ references from one document in this file to another. This table counts only references between files."),
+                locale: locale))
+        } else if !data.isFocused, let inside = data.classSameUnitReferences, inside > 0 {
+            caveats.append(CountCopy.phrase(
+                inside,
+                one: String(localized: "archival.export.caveat.flows.files.inside.one",
+                            defaultValue: "Excluded: %@ reference from one document to another in the same file. This table counts only references between files."),
+                many: String(localized: "archival.export.caveat.flows.files.inside.many",
+                             defaultValue: "Excluded: %@ references from one document to another in the same file. This table counts only references between files."),
+                locale: locale))
+        }
+        caveats.append(String(
+            localized: "archival.export.caveat.flows.files.names",
+            defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. A file with no name is filed by subject and not by country, or its number was given to another country in 1950."))
+        return caveats
     }
 
     /// What a saved table of the unprinted layer covers: the two kinds of citation it draws, and the volumes with one that

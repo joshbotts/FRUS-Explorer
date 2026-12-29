@@ -330,16 +330,9 @@ struct ArchivesIndexView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker(String(localized: "browser.archives.lens.picker", defaultValue: "Browse By"),
-                   selection: lensSelection) {
-                ForEach(Lens.allCases) { lens in
-                    Text(lens.label).tag(lens)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            lensControl
+                .padding(.horizontal)
+                .padding(.vertical, 8)
 
             // Pinned above the list rather than scrolled with it: the 1910–49 era alone is 6,118
             // rows, and a control a reader has to scroll back to find is a control they stop using.
@@ -366,6 +359,23 @@ struct ArchivesIndexView: View {
         .task(id: ClassesTaskKey(volumes: entries.count, sort: classSort.wrappedValue,
                                  showing: lens == .classes)) {
             arrangeClassSections()
+        }
+    }
+
+    /// The three lenses: segments where each name is whole, and a menu on a screen narrower than an iPhone 17, which cut
+    /// *Provenance Types* (#2382).
+    private var lensControl: some View {
+        let title = String(localized: "browser.archives.lens.picker", defaultValue: "Browse By")
+        return ViewThatFits(in: .horizontal) {
+            Picker(title, selection: lensSelection) {
+                ForEach(Lens.allCases) { lens in
+                    Text(lens.label).tag(lens)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(minWidth: 0, idealWidth: SegmentedNames.width(Lens.allCases.map(\.label)), maxWidth: .infinity)
+            ChoiceMenu(label: title, choices: Lens.allCases.map { (name: $0.label, tag: $0) }, chosen: lensSelection)
         }
     }
 

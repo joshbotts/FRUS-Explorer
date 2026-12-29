@@ -35,9 +35,8 @@ import Foundation
 ///   370 volumes. The largest single cell is 117 (`740.00119` → `740.00119-EW`), and the top 100 pairs hold 10.4% of the axis,
 ///   against 40.4% on the collections'.
 ///
-/// The class axis is a **measurement, not a feature**: Flows draws collections alone, and its captions and its export say what
-/// the classes would add. It was thin while only a document's number was read. It isn't now, and whether Flows should
-/// draw it was left for after 1.1.1.
+/// Flows draws each axis by itself since row L188 (the owner's answer 947): the class axis as *Between central files*, one
+/// file at a time or the heaviest pairs. A reference whose two ends are on different axes, some 9,000 of them, is on neither.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #764
@@ -47,6 +46,7 @@ import Foundation
 ///   1.2 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, its count and the day it was counted
 ///   1.3 — 2026-12-22 (row L171, the owner's answers 739 and 798): references by a printed page are in the file, and
 ///          `AxisCoverage.volumesBetweenUnits` says how many volumes lead from one unit to another
+///   1.4 — 2026-12-29 (row L188, the owner's answer 947): the class axis is read too, by the look-ups that name a class key
 public struct ProvenanceFlowIndex: Decodable, Sendable {
 
     /// One ordered (source → target) pair and its reference count.
@@ -117,7 +117,7 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
     let classKeys: [String]
     /// Collection-to-collection flows.
     let collectionFlows: [Flow]
-    /// Class-to-class flows. Thin by measurement — see the type's note.
+    /// Class-to-class flows, which Flows draws between central files.
     let classFlows: [Flow]
     /// The funnel.
     let coverage: Coverage
@@ -156,6 +156,26 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
     func sameUnitReferences(forCollectionId id: String) -> Int {
         guard let index = collectionIds.firstIndex(of: id) else { return 0 }
         return collectionFlows.first { $0.source == index && $0.target == index }?.count ?? 0
+    }
+
+    /// References **out of** a central file, to other files, in the index's own order.
+    func outgoingFlows(fromClassKey key: String) -> [(key: String, count: Int)] {
+        guard let index = classKeys.firstIndex(of: key) else { return [] }
+        return classFlows.filter { $0.source == index && !$0.isSameUnit && classKeys.indices.contains($0.target) }
+            .map { (classKeys[$0.target], $0.count) }
+    }
+
+    /// References **into** a central file, from other files, in the index's own order.
+    func incomingFlows(toClassKey key: String) -> [(key: String, count: Int)] {
+        guard let index = classKeys.firstIndex(of: key) else { return [] }
+        return classFlows.filter { $0.target == index && !$0.isSameUnit && classKeys.indices.contains($0.source) }
+            .map { (classKeys[$0.source], $0.count) }
+    }
+
+    /// References from a central file to itself, which the diagram leaves out and its caption counts.
+    func sameUnitReferences(forClassKey key: String) -> Int {
+        guard let index = classKeys.firstIndex(of: key) else { return 0 }
+        return classFlows.first { $0.source == index && $0.target == index }?.count ?? 0
     }
 }
 

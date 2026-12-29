@@ -7,6 +7,11 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+// SourceNoteKit is a module of its own in a package; Xcode compiles its sources into the app target (project.yml), where
+// its types are already in this module and the import is compiled out.
+#if canImport(SourceNoteKit)
+import SourceNoteKit
+#endif
 
 // MARK: - ArchivalFlowDirection
 
@@ -32,21 +37,30 @@ public enum ArchivalFlowDirection: String, CaseIterable, Identifiable, Sendable 
 
 // MARK: - ArchivalFlowLayer
 
-/// Which body of references the Flows diagram is drawing (#784).
+/// Which body of references the Flows diagram is drawing (#784), and between what: the three entries of its one menu.
 ///
-/// The two layers are the same claim shape — *the editors, annotating material from this
+/// The layers are the same claim shape — *the editors, annotating material from this
 /// collection, sent the reader to that one* — over two different bodies of evidence, and they must
 /// never be added together:
 ///
-/// - ``betweenPrinted`` counts references from one **printed** document to another
-///   (`provenance-flow-index.json`, #764), by its number or by its page. Of the volumes that cover the years before 1945
-///   most have none from one collection to another, because their source notes name no collection.
+/// - ``betweenPrinted`` and ``betweenCentralFiles`` count references from one **printed** document to another
+///   (`provenance-flow-index.json`, #764), by its number or by its page. The first draws them between the collections the two
+///   documents came from, and the second between the State Department's central files. Of the volumes that cover the years
+///   before 1945 most have none from one collection to another, because their source notes name no collection. Those notes
+///   give a file's number, so their references are in the second. A reference from a collection to a central file, or the
+///   other way, is in neither.
 /// - ``toUnprinted`` counts references to material FRUS **did not print**
 ///   (`external-citation-index.json`, #784) — the third body of archival evidence, and the one
-///   thing the Flows mode could not previously show.
+///   thing the Flows mode could not previously show. It draws collections alone: citations to a central file are counted by
+///   volume, and not by the file that cites them.
+///
+/// Version history:
+///   1.1 — 2026-12-29 (row L188, the owner's answer 947): ``betweenCentralFiles``
 public enum ArchivalFlowLayer: String, CaseIterable, Identifiable, Sendable {
-    /// References between two printed documents.
+    /// References between two printed documents, by the collections they came from.
     case betweenPrinted
+    /// References between two printed documents, by the State Department's central files they came from.
+    case betweenCentralFiles
     /// References to archival material the volume did not print.
     case toUnprinted
 
@@ -56,8 +70,11 @@ public enum ArchivalFlowLayer: String, CaseIterable, Identifiable, Sendable {
     public var title: String {
         switch self {
         case .betweenPrinted:
-            return String(localized: "archival.flows.layer.printed",
-                          defaultValue: "Between printed documents")
+            return String(localized: "archival.flows.layer.collections",
+                          defaultValue: "Between collections")
+        case .betweenCentralFiles:
+            return String(localized: "archival.flows.layer.centralFiles",
+                          defaultValue: "Between central files")
         case .toUnprinted:
             return String(localized: "archival.flows.layer.unprinted",
                           defaultValue: "To unprinted material")
@@ -65,11 +82,176 @@ public enum ArchivalFlowLayer: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+// MARK: - CentralFile
+
+/// One of the State Department's central files, as FRUS's source notes cite it: a number of the decimal file (`793.94`), or a
+/// designation of the Subject-Numeric File with its country (`POL 27 VIET S`).
+///
+/// It is the grain a reader asks for at the National Archives. The Collections ranking folds a designation to its group
+/// (`POL 27`), so that a chart of twelve bars can rank it; a diagram of what leads where has no need to, and folding would
+/// turn every reference from the war's file to Vietnam's elections into one from a group to itself.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188, the owner's answer 947)
+public struct CentralFile: Identifiable, Hashable, Sendable {
+    /// The number, as a source note writes it and a pull slip needs it.
+    public let key: String
+    /// What the Department's filing manuals say the number means ("China and Japan"), or `nil` where the app can't say.
+    public let name: String?
+    /// The other places the number's country code also names, alphabetically (#1257): Thailand, for `892.00`'s Siam.
+    public let otherNames: [String]
+
+    public var id: String { key }
+
+    /// The number and its meaning on one line: "793.94, China and Japan".
+    public var title: String {
+        guard let name else { return key }
+        return String(format: String(localized: "archival.flows.file.title %@ %@", defaultValue: "%1$@, %2$@"), key, name)
+    }
+}
+
+// MARK: - CentralFileNames
+
+/// What each of the central files is called over the whole series.
+///
+/// A file's meaning comes from the years of the volumes whose source notes cite it, as the Collections ranking's does
+/// (`ArchivalCollectionsData`), since the Department gave its numbers new meanings in 1950. The ranking asks within one era,
+/// and this asks of every volume, so many of the largest files are cited on both sides of 1950. `893.00`, the largest of
+/// those, is in volumes from 1910 to 1960. There it says what the manuals agree on
+/// (`DecimalClassLabelTable.agreedGloss(for:coveringYears:)`), which is at least the country for nearly all of them.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188, the owner's answer 947)
+public struct CentralFileNames: Sendable {
+
+    /// The years of the volumes that cite each file, from the first to the last.
+    private let years: [String: ClosedRange<Int>]
+    /// The decimal file's manuals.
+    private let labels: DecimalClassLabelTable?
+    /// The Subject-Numeric File's handbooks.
+    private let subjectNumericLabels: SubjectNumericLabelTable?
+
+    /// Reads the years each file is cited in.
+    ///
+    /// - Parameters:
+    ///   - usage: The usage index, whose class keys are the files, or `nil` when it failed to load, which names none.
+    ///   - coverage: The volumes' years, by id. A volume that isn't there adds nothing.
+    ///   - labels: The decimal file's label table, or `nil`, which leaves its files as numbers.
+    ///   - subjectNumericLabels: The Subject-Numeric File's, or `nil`, which leaves its files as they are cited.
+    public init(usage: CollectionUsageIndex?, coverage: [String: ArchivalVolumeCoverage],
+                labels: DecimalClassLabelTable?, subjectNumericLabels: SubjectNumericLabelTable?) {
+        var years: [String: ClosedRange<Int>] = [:]
+        if let usage {
+            let spans = usage.volumes.map { coverage[$0] }
+            years.reserveCapacity(usage.classKeys.count)
+            for row in usage.classes where usage.classKeys.indices.contains(row.key) {
+                let cited = row.volumes.compactMap { spans.indices.contains($0) ? spans[$0] : nil }
+                guard let first = cited.map(\.firstYear).min(), let last = cited.map(\.lastYear).max() else { continue }
+                years[usage.classKeys[row.key]] = first...last
+            }
+        }
+        self.years = years
+        self.labels = labels
+        self.subjectNumericLabels = subjectNumericLabels
+    }
+
+    /// A file with its meaning, where the manuals of its years give one.
+    ///
+    /// - Parameter key: The file's number, as the usage index and the flow index write it.
+    /// - Returns: The file.
+    public func file(_ key: String) -> CentralFile {
+        guard let span = years[key] else { return CentralFile(key: key, name: nil, otherNames: []) }
+        if CollectionKeying.isSubjectNumericClass(key) {
+            // The country is part of the file here, so the reading is the leaf's, not the ranking's group's. A category cited
+            // alone has only the group's: "Files with no subject number".
+            let name = subjectNumericLabels?.leafGloss(for: key, coveringYears: span)
+                ?? subjectNumericLabels?.gloss(for: key, coveringYears: span)
+            return CentralFile(key: key, name: name, otherNames: [])
+        }
+        if let name = labels?.gloss(for: key, coveringYears: span) {
+            return CentralFile(key: key, name: name, otherNames: labels?.alternates(for: key, coveringYears: span) ?? [])
+        }
+        return CentralFile(key: key, name: labels?.agreedGloss(for: key, coveringYears: span),
+                           otherNames: labels?.agreedAlternates(for: key, coveringYears: span) ?? [])
+    }
+}
+
+// MARK: - CentralFileChoice
+
+/// One line of the list that Flows' focus is chosen from between central files: a file, how many references it is at an end
+/// of, and the other name a search found it by, where it did.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188, the owner's answer 947)
+public struct CentralFileChoice: Identifiable, Hashable, Sendable {
+    /// The file.
+    public let file: CentralFile
+    /// The references to and from other files.
+    public let references: Int
+    /// The file's other name that the search matched, where neither its number nor its name did: "Thailand", for Siam's.
+    public var foundBy: String? = nil
+    /// The number as a search compares it, and the number with the name.
+    private let number: String, words: String
+
+    public var id: String { file.key }
+
+    /// A file in the list, with what a search of it compares made once.
+    ///
+    /// - Parameters:
+    ///   - file: The file.
+    ///   - references: The references to and from other files.
+    public init(file: CentralFile, references: Int) {
+        self.file = file
+        self.references = references
+        number = Self.squeezed(file.key)
+        words = number + "\n" + Self.squeezed(file.name ?? "")
+    }
+
+    /// The choices a search finds, the closest first: the file with that number, then those that begin with it, then those
+    /// whose number or name holds what was typed, then those with an other name that does. Each group keeps its order.
+    ///
+    /// Spaces, case and accents don't count, so `pol27` finds `POL 27 VIET S` and "indochina" finds Indo China. Words may be
+    /// in any order and in either the number or the name: "china financial". A document's whole number finds its file, since
+    /// what follows the slash in `793.94/7465` numbers the document inside it.
+    ///
+    /// - Parameters:
+    ///   - query: What the reader typed.
+    ///   - choices: The list, in the order to keep.
+    /// - Returns: The choices found, or all of them when nothing was typed.
+    public static func matching(_ query: String, among choices: [CentralFileChoice]) -> [CentralFileChoice] {
+        let typed = query.split(separator: "/", omittingEmptySubsequences: false).first ?? ""
+        let wanted = squeezed(String(typed))
+        guard !wanted.isEmpty else { return choices }
+        let parts = typed.split(whereSeparator: \.isWhitespace).map { squeezed(String($0)) }
+        func holds(_ text: String) -> Bool { text.contains(wanted) || parts.allSatisfy { text.contains($0) } }
+        var found: [[CentralFileChoice]] = [[], [], [], []]
+        for choice in choices {
+            if choice.number == wanted {
+                found[0].append(choice)
+            } else if choice.number.hasPrefix(wanted) {
+                found[1].append(choice)
+            } else if holds(choice.words) {
+                found[2].append(choice)
+            } else if let other = choice.file.otherNames.first(where: { holds(squeezed($0)) }) {
+                var match = choice
+                match.foundBy = other
+                found[3].append(match)
+            }
+        }
+        return found.flatMap { $0 }
+    }
+
+    /// Text without spaces, in one case and with no accents, to compare what was typed with what a manual printed.
+    private static func squeezed(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).filter { !$0.isWhitespace }
+    }
+}
+
 // MARK: - ArchivalFlowEndpoint
 
 /// One block in the hand-off diagram.
 public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
-    /// Authority collection id, or ``ArchivalFlowsData/remainderId`` for the folded block.
+    /// Authority collection id, a central file's number, or ``ArchivalFlowsData/remainderId`` for the folded block.
     public let id: String
     /// Display label, disambiguated within the diagram.
     public let label: String
@@ -79,8 +261,10 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
     public let category: ArchivalRepositoryCategory
     /// References along this edge.
     public let count: Int
-    /// Collections folded into this block — zero for a real endpoint.
+    /// Collections or files folded into this block — zero for a real endpoint.
     public let foldedCount: Int
+    /// The central file at this end, or `nil` for a collection and for the remainder block.
+    public var file: CentralFile? = nil
 
     /// Whether this is the folded remainder rather than one collection.
     public var isRemainder: Bool { foldedCount > 0 }
@@ -102,14 +286,20 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///    two scalars `volumesScanned` and `volumesWithEdges`, and the generator aggregates into a
 ///    `Pair(from:to:)` that carries the two unit ids and nothing else. A time filter needs a
 ///    schema-2 regeneration; it is not a view-layer omission.
-/// 2. **A class focus.** The axis was thin when this was designed: 4,663 references over 2,730 pairs, 1.7 a pair. Since
-///    references by page count (index version 81) it has 28,092 over 15,079, still under two a pair, and whether to
-///    draw it was left for after 1.1.1. So the focus search offers collections only, and the caveat states what is left out.
+/// 2. **A diagram that mixes the two axes.** The approved design had a class focus beside the collections'. Files are drawn since
+///    row L188 (the owner's answer 947), as a layer of their own: an endpoint is a collection or a file, and never one of each,
+///    since the index has no reference that crosses. The file axis is thin, 28,092 references over 15,079 pairs, and two pairs
+///    in three rest on one.
 /// 3. **"Browse these citations in your library."** No query joins `cross_references` to
 ///    `document_sources`, and `cross_references.reference_type` defaults body-text references to
 ///    `"footnote"`, so a local browse could not reproduce the split this whole surface is framed
 ///    around. The flow card offers Archival Neighbors on either endpoint instead — a route that
 ///    exists and answers a question this data really does support.
+///
+/// ## Between central files (row L188)
+/// `ArchivalFlowLayer.betweenCentralFiles` runs the same diagram over the index's other axis. A file is drawn as it is cited
+/// (``CentralFile``), and never folded. 39,832 of that axis's references stay inside one file, more than run between two, so
+/// the page gives both numbers.
 ///
 /// ## The unprinted layer (#784)
 /// `ArchivalFlowLayer.toUnprinted` runs the same diagram over `external-citation-index.json` —
@@ -127,6 +317,8 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///   1.5 — 2026-12-22 (row L171, the owner's answer 798): `volumesBetweenCollections`, which the captions and the export state
 ///   1.6 — 2026-12-23 (row L176, the owner's answer 834): the unprinted layer's facts count the volumes whose citations it
 ///          can draw (``ExternalFacts/volumesMatched``), and its years are theirs
+///   1.7 — 2026-12-29 (row L188, the owner's answer 947): the layer between central files
+///          (``corpusWideFiles(index:names:)``, ``focused(onFile:direction:index:names:)``)
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.
@@ -138,7 +330,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     /// Corpus-wide pairs listed when nothing is focused.
     public static let topPairCap = 15
 
-    /// The focused collection, or `nil` for the corpus-wide view.
+    /// The focused collection, or `nil` for the corpus-wide view and for a file's.
     public let focus: AuthorityCollectionRecord?
     /// The focus's own custodian bucket.
     public let focusCategory: ArchivalRepositoryCategory?
@@ -158,7 +350,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     public let volumesWithEdges: Int
     /// Volumes scanned.
     public let volumesScanned: Int
-    /// References between two *different* central-file classes across the whole series.
+    /// References between two *different* central files across the whole series.
     ///
     /// Read off the artifact rather than written into the caveat, for the same reason the
     /// footnote share is: a regenerated index that changed either figure would leave a
@@ -166,14 +358,22 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     public let classBetweenReferences: Int
     /// Distinct pairs those references spread over.
     public let classBetweenPairs: Int
+    /// References that stay inside one central file, across the whole series, which the layer between files leaves out.
+    /// `nil` on the other layers.
+    public var classSameUnitReferences: Int? = nil
+    /// The focused central file, or `nil` for a collection's view and for the corpus-wide one.
+    public var focusFile: CentralFile? = nil
     /// Which body of references this is (#784). Defaults to the printed layer, so every existing
     /// construction keeps its meaning.
     public var layer: ArchivalFlowLayer = .betweenPrinted
     /// The disclosures the unprinted layer owes, or `nil` on the printed layer.
     public var externalFacts: ExternalFacts?
-    /// Volumes with a reference from one collection to a different one, which is what the printed layer draws (the owner's
-    /// answer 798). `nil` on the unprinted layer, and over a file made before index version 81, which doesn't say.
+    /// Volumes with a reference from one collection to a different one, which is what the layer between collections draws (the
+    /// owner's answer 798). `nil` on the other layers, and over a file made before index version 81, which doesn't say.
     public var volumesBetweenCollections: Int?
+    /// Volumes with a reference from one central file to a different one, which is what the layer between files draws. `nil` on
+    /// the other layers, and over a file made before index version 81.
+    public var volumesBetweenFiles: Int? = nil
     /// How many volumes the layer's file counted, and the day it counted them: the flow index's on the printed
     /// layer, the external-citation index's on the unprinted one (row L118, the owner's answer 260).
     ///
@@ -212,10 +412,18 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             && lhs.footnoteShare == rhs.footnoteShare
             && lhs.layer == rhs.layer && lhs.externalFacts == rhs.externalFacts
             && lhs.volumesBetweenCollections == rhs.volumesBetweenCollections
+            && lhs.focusFile == rhs.focusFile && lhs.volumesBetweenFiles == rhs.volumesBetweenFiles
+            && lhs.classSameUnitReferences == rhs.classSameUnitReferences
     }
 
     /// Whether there is anything to draw.
     public var isEmpty: Bool { endpoints.isEmpty && topPairs.isEmpty }
+
+    /// Whether the diagram is of one collection or file, and not of the whole series.
+    public var isFocused: Bool { focus != nil || focusFile != nil }
+
+    /// What the diagram is of: the collection's name, or the file's number and meaning; `nil` for the whole series.
+    public var focusTitle: String? { focus?.name ?? focusFile?.title }
 
     // MARK: - Building
 
@@ -310,6 +518,93 @@ public struct ArchivalFlowsData: Sendable, Equatable {
                 if a.1 != b.1 { return a.1 > b.1 }
                 return a.0.id < b.0.id
             }
+    }
+
+    // MARK: - Between central files (row L188)
+
+    /// The whole series between central files: the pairs with the most references.
+    ///
+    /// - Parameters:
+    ///   - index: The flow index.
+    ///   - names: What the files are called.
+    /// - Returns: The view.
+    public static func corpusWideFiles(index: ProvenanceFlowIndex, names: CentralFileNames) -> ArchivalFlowsData {
+        let pairs = index.classFlows
+            .filter { !$0.isSameUnit }
+            .sorted { a, b in
+                if a.count != b.count { return a.count > b.count }
+                if a.source != b.source { return a.source < b.source }
+                return a.target < b.target
+            }
+            .prefix(topPairCap)
+            .compactMap { flow -> (ArchivalFlowEndpoint, ArchivalFlowEndpoint)? in
+                guard index.classKeys.indices.contains(flow.source),
+                      index.classKeys.indices.contains(flow.target) else { return nil }
+                return (endpoint(names.file(index.classKeys[flow.source]), count: flow.count),
+                        endpoint(names.file(index.classKeys[flow.target]), count: flow.count))
+            }
+        return files(focus: nil, endpoints: [], totalReferences: pairs.reduce(0) { $0 + $1.0.count },
+                     sameUnitReferences: 0, topPairs: Array(pairs), index: index)
+    }
+
+    /// One central file: where its documents point, or what points at them.
+    ///
+    /// - Parameters:
+    ///   - key: The file's number.
+    ///   - direction: Which way.
+    ///   - index: The flow index.
+    ///   - names: What the files are called.
+    /// - Returns: The view.
+    public static func focused(onFile key: String, direction: ArchivalFlowDirection,
+                               index: ProvenanceFlowIndex, names: CentralFileNames) -> ArchivalFlowsData {
+        let flows = direction == .outgoing ? index.outgoingFlows(fromClassKey: key) : index.incomingFlows(toClassKey: key)
+        let ordered = flows
+            .sorted { a, b in
+                if a.count != b.count { return a.count > b.count }
+                return a.key < b.key
+            }
+            .map { endpoint(names.file($0.key), count: $0.count) }
+        return files(focus: names.file(key), endpoints: ordered, totalReferences: ordered.reduce(0) { $0 + $1.count },
+                     sameUnitReferences: index.sameUnitReferences(forClassKey: key), topPairs: [], index: index)
+    }
+
+    /// The central files at either end of a reference to another file, for the list the focus is chosen from: those with the
+    /// most references first, then by number.
+    ///
+    /// - Parameters:
+    ///   - index: The flow index.
+    ///   - names: What the files are called.
+    /// - Returns: The files.
+    public static func fileChoices(index: ProvenanceFlowIndex, names: CentralFileNames) -> [CentralFileChoice] {
+        var totals: [Int: Int] = [:]
+        for flow in index.classFlows where !flow.isSameUnit {
+            totals[flow.source, default: 0] += flow.count
+            totals[flow.target, default: 0] += flow.count
+        }
+        return totals
+            .filter { index.classKeys.indices.contains($0.key) }
+            .map { CentralFileChoice(file: names.file(index.classKeys[$0.key]), references: $0.value) }
+            .sorted { a, b in
+                if a.references != b.references { return a.references > b.references }
+                return a.file.key < b.file.key
+            }
+    }
+
+    /// Assembles a view between files, so that both read what the index says of the axis the same way.
+    private static func files(focus: CentralFile?, endpoints: [ArchivalFlowEndpoint], totalReferences: Int,
+                              sameUnitReferences: Int, topPairs: [(ArchivalFlowEndpoint, ArchivalFlowEndpoint)],
+                              index: ProvenanceFlowIndex) -> ArchivalFlowsData {
+        ArchivalFlowsData(
+            focus: nil, focusCategory: focus == nil ? nil : .stateDepartment,
+            endpoints: fold(endpoints, layer: .betweenCentralFiles), allEndpoints: endpoints,
+            totalReferences: totalReferences, sameUnitReferences: sameUnitReferences, topPairs: topPairs,
+            footnoteShare: footnoteShare(index), volumesWithEdges: index.coverage.volumesWithEdges,
+            volumesScanned: index.coverage.volumesScanned,
+            classBetweenReferences: index.coverage.classes.betweenUnitReferences,
+            classBetweenPairs: index.classFlows.count { !$0.isSameUnit },
+            classSameUnitReferences: index.coverage.classes.sameUnitReferences, focusFile: focus,
+            layer: .betweenCentralFiles, volumesBetweenFiles: index.coverage.classes.volumesBetweenUnits,
+            seriesCount: index.seriesCount)
     }
 
     // MARK: - The unprinted layer (#784)
@@ -409,19 +704,31 @@ public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// Draws the ten heaviest endpoints and folds the rest into one counted remainder block.
     ///
-    /// Shared by both layers, because "no silent truncation" is a property of the diagram, not of
+    /// Shared by every layer, because "no silent truncation" is a property of the diagram, not of
     /// the data behind it.
-    public static func fold(_ ordered: [ArchivalFlowEndpoint]) -> [ArchivalFlowEndpoint] {
+    ///
+    /// - Parameters:
+    ///   - ordered: Every endpoint, heaviest first.
+    ///   - layer: The layer drawn, which says whether the block folds collections or files.
+    /// - Returns: The blocks to draw.
+    public static func fold(_ ordered: [ArchivalFlowEndpoint],
+                            layer: ArchivalFlowLayer = .betweenPrinted) -> [ArchivalFlowEndpoint] {
         var drawn = Array(ordered.prefix(endpointCap))
         if ordered.count > endpointCap {
             let tail = ordered.dropFirst(endpointCap)
             drawn.append(ArchivalFlowEndpoint(
                 id: remainderId,
-                label: CountCopy.phrase(tail.count,
-                                        one: String(localized: "archival.flows.remainder.one",
-                                                    defaultValue: "%@ more collection"),
-                                        many: String(localized: "archival.flows.remainder.many",
-                                                     defaultValue: "%@ more collections")),
+                label: layer == .betweenCentralFiles
+                    ? CountCopy.phrase(tail.count,
+                                       one: String(localized: "archival.flows.remainder.files.one",
+                                                   defaultValue: "%@ more file"),
+                                       many: String(localized: "archival.flows.remainder.files.many",
+                                                    defaultValue: "%@ more files"))
+                    : CountCopy.phrase(tail.count,
+                                       one: String(localized: "archival.flows.remainder.one",
+                                                   defaultValue: "%@ more collection"),
+                                       many: String(localized: "archival.flows.remainder.many",
+                                                    defaultValue: "%@ more collections")),
                 repository: nil, category: .otherInstitution,
                 count: tail.reduce(0) { $0 + $1.count }, foldedCount: tail.count))
         }
@@ -433,6 +740,12 @@ public struct ArchivalFlowsData: Sendable, Equatable {
         ArchivalFlowEndpoint(id: record.id, label: record.name, repository: record.repository,
                              category: ArchivalRepositoryCategory.from(record),
                              count: count, foldedCount: 0)
+    }
+
+    /// A central file as a block: its number is the label, which no other file has, and its meaning goes under it.
+    private static func endpoint(_ file: CentralFile, count: Int) -> ArchivalFlowEndpoint {
+        ArchivalFlowEndpoint(id: file.key, label: file.key, repository: nil, category: .stateDepartment,
+                             count: count, foldedCount: 0, file: file)
     }
 
     /// Makes block labels unique, for the same reason the Network and the Collections ranking do.
@@ -480,6 +793,8 @@ public struct ArchivalFlowsData: Sendable, Equatable {
 ///   1.0 — 2026-12-23 (row L176, the owner's answer 834): out of `ArchivalFlowsView`. The unprinted layer's count citations
 ///          and no longer footnotes, one of which can make several: 75,512 citations are in 66,142 footnotes. A share is
 ///          rounded, and names what it is a share of
+///   1.1 — 2026-12-29 (row L188, the owner's answer 947): the sentences for the layer between central files, and what that
+///          layer measures (``filesMeasured(_:locale:)``)
 public enum ArchivalFlowsCopy {
 
     /// A diagram's caption: what it counts, then what it leaves out, where it leaves anything out. "A further 0" stood in
@@ -523,6 +838,20 @@ public enum ArchivalFlowsCopy {
                              many: String(localized: "archival.flows.caption.incoming.many",
                                           defaultValue: "%@ references run from other collections to this one."),
                              locale: locale)
+        case (.betweenCentralFiles, .outgoing):
+            CountCopy.phrase(data.totalReferences,
+                             one: String(localized: "archival.flows.caption.files.outgoing.one",
+                                         defaultValue: "%@ reference runs from this file to others."),
+                             many: String(localized: "archival.flows.caption.files.outgoing.many",
+                                          defaultValue: "%@ references run from this file to others."),
+                             locale: locale)
+        case (.betweenCentralFiles, .incoming):
+            CountCopy.phrase(data.totalReferences,
+                             one: String(localized: "archival.flows.caption.files.incoming.one",
+                                         defaultValue: "%@ reference runs from other files to this one."),
+                             many: String(localized: "archival.flows.caption.files.incoming.many",
+                                          defaultValue: "%@ references run from other files to this one."),
+                             locale: locale)
         }
         guard data.sameUnitReferences > 0 else { return counted }
         let leftOut = switch (data.layer, direction) {
@@ -547,8 +876,53 @@ public enum ArchivalFlowsCopy {
                              many: String(localized: "archival.flows.caption.sameUnit.many",
                                           defaultValue: "A further %@ stay inside the collection itself and are excluded."),
                              locale: locale)
+        case (.betweenCentralFiles, _):
+            CountCopy.phrase(data.sameUnitReferences,
+                             one: String(localized: "archival.flows.caption.files.sameUnit.one",
+                                         defaultValue: "A further %@ stays inside the file itself and is excluded."),
+                             many: String(localized: "archival.flows.caption.files.sameUnit.many",
+                                          defaultValue: "A further %@ stay inside the file itself and are excluded."),
+                             locale: locale)
         }
         return "\(counted) \(leftOut)"
+    }
+
+    /// What the layer between central files draws from, under *Measured here*: the volumes with such a reference, the
+    /// references and the pairs of files, and those that stay inside one file, which it leaves out.
+    ///
+    /// - Parameters:
+    ///   - data: The diagram, on that layer.
+    ///   - locale: The locale the counts are grouped in, the reader's own by default.
+    /// - Returns: The sentences, or an empty text for a file made before index version 81, which doesn't count the volumes.
+    public static func filesMeasured(_ data: ArchivalFlowsData, locale: Locale = .autoupdatingCurrent) -> String {
+        guard let volumes = data.volumesBetweenFiles else { return "" }
+        let number = { (value: Int) in value.formatted(.number.locale(locale)) }
+        let reach = CountCopy.phrase(
+            volumes,
+            one: String(localized: "archival.flows.files.measured.volumes.one",
+                        defaultValue: "Of the series’ %2$@ volumes, %1$@ has a reference from one central file to another."),
+            many: String(localized: "archival.flows.files.measured.volumes.many",
+                         defaultValue: "Of the series’ %2$@ volumes, %1$@ have a reference from one central file to another."),
+            then: [number(data.volumesScanned)], locale: locale)
+        let drawn = CountCopy.phrase(
+            data.classBetweenReferences,
+            one: String(localized: "archival.flows.files.measured.references.one",
+                        defaultValue: "There is %1$@ of those references, over %2$@."),
+            many: String(localized: "archival.flows.files.measured.references.many",
+                         defaultValue: "There are %1$@ of those references, over %2$@."),
+            then: [CountCopy.phrase(data.classBetweenPairs,
+                                    one: String(localized: "archival.flows.files.measured.pairs.one",
+                                                defaultValue: "%@ pair of files"),
+                                    many: String(localized: "archival.flows.files.measured.pairs.many",
+                                                 defaultValue: "%@ pairs of files"), locale: locale)], locale: locale)
+        guard let inside = data.classSameUnitReferences, inside > 0 else { return "\(reach) \(drawn)" }
+        let leftOut = CountCopy.phrase(
+            inside,
+            one: String(localized: "archival.flows.files.measured.inside.one",
+                        defaultValue: "Another %@ stays inside one file, and the diagrams leave it out."),
+            many: String(localized: "archival.flows.files.measured.inside.many",
+                         defaultValue: "Another %@ stay inside one file, and the diagrams leave them out."), locale: locale)
+        return "\(reach) \(drawn) \(leftOut)"
     }
 
     /// A flow's card: how many references it is, and what share of the ones the diagram counts.
@@ -576,6 +950,12 @@ public enum ArchivalFlowsCopy {
             case (.betweenPrinted, .incoming):
                 String(localized: "archival.flows.card.only.incoming %@",
                        defaultValue: "%@ reference, the only one that runs from other collections to this one.")
+            case (.betweenCentralFiles, .outgoing):
+                String(localized: "archival.flows.card.only.files.outgoing %@",
+                       defaultValue: "%@ reference, the only one that runs from this file to others.")
+            case (.betweenCentralFiles, .incoming):
+                String(localized: "archival.flows.card.only.files.incoming %@",
+                       defaultValue: "%@ reference, the only one that runs from other files to this one.")
             case (.toUnprinted, .outgoing):
                 String(localized: "archival.flows.card.only.unprinted.outgoing %@",
                        defaultValue: "%@ citation, the only one that footnotes on this collection’s documents make to others.")
@@ -600,6 +980,20 @@ public enum ArchivalFlowsCopy {
                                          defaultValue: "%1$@ reference, %2$@ of the %3$@ that run from other collections to this one."),
                              many: String(localized: "archival.flows.card.v2.incoming.many",
                                           defaultValue: "%1$@ references, %2$@ of the %3$@ that run from other collections to this one."),
+                             then: [share, number(total)], locale: locale)
+        case (.betweenCentralFiles, .outgoing):
+            CountCopy.phrase(count,
+                             one: String(localized: "archival.flows.card.files.outgoing.one",
+                                         defaultValue: "%1$@ reference, %2$@ of the %3$@ that run from this file to others."),
+                             many: String(localized: "archival.flows.card.files.outgoing.many",
+                                          defaultValue: "%1$@ references, %2$@ of the %3$@ that run from this file to others."),
+                             then: [share, number(total)], locale: locale)
+        case (.betweenCentralFiles, .incoming):
+            CountCopy.phrase(count,
+                             one: String(localized: "archival.flows.card.files.incoming.one",
+                                         defaultValue: "%1$@ reference, %2$@ of the %3$@ that run from other files to this one."),
+                             many: String(localized: "archival.flows.card.files.incoming.many",
+                                          defaultValue: "%1$@ references, %2$@ of the %3$@ that run from other files to this one."),
                              then: [share, number(total)], locale: locale)
         case (.toUnprinted, .outgoing):
             CountCopy.phrase(count,

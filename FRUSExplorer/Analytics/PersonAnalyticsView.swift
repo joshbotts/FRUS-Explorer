@@ -712,29 +712,57 @@ struct PersonAnalyticsView: View {
     /// "By decade" bucketing + value normalization for the trajectory (and nested relationship)
     /// charts — moved out of the shared toolbar into this chart's section (#207). Normalization is
     /// disabled until people are selected.
-    @ViewBuilder
+    ///
+    /// The values are segments where the row holds both names whole, and a menu where it doesn't, as on an iPhone, which cut
+    /// them to "Raw co…" and "% of doc…" (#2382). At the largest text sizes the row becomes two.
     private var comparisonControls: some View {
-        HStack(spacing: 12) {
-            Toggle(isOn: $byDecade) {
-                Text(String(localized: "personAnalytics.decade.toggle", defaultValue: "By decade"))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { decadeToggle; valuesControl(asMenu: false); Spacer(minLength: 0); comparisonExports }
+            HStack(spacing: 12) { decadeToggle; valuesControl(asMenu: true); Spacer(minLength: 0); comparisonExports }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) { decadeToggle; Spacer(minLength: 0); comparisonExports }
+                valuesControl(asMenu: true)
             }
-            .toggleStyle(.button)
-            .controlSize(.small)
-            .help(String(localized: "personAnalytics.decade.help",
-                         defaultValue: "Show decades instead of years."))
-            Picker(
-                String(localized: "personAnalytics.normalize.picker", defaultValue: "Values"),
-                selection: $normalization
-            ) {
-                ForEach(PersonTrajectoryNormalization.allCases, id: \.self) { mode in
-                    Text(mode.pickerLabel).tag(mode)
+        }
+        .padding(.horizontal)
+    }
+
+    private var decadeToggle: some View {
+        Toggle(isOn: $byDecade) {
+            Text(String(localized: "personAnalytics.decade.toggle", defaultValue: "By decade"))
+        }
+        .toggleStyle(.button)
+        .controlSize(.small)
+        .help(String(localized: "personAnalytics.decade.help",
+                     defaultValue: "Show decades instead of years."))
+    }
+
+    /// Counts, or shares.
+    private func valuesControl(asMenu: Bool) -> some View {
+        let title = String(localized: "personAnalytics.normalize.picker", defaultValue: "Values")
+        let modes = PersonTrajectoryNormalization.allCases
+        return Group {
+            if asMenu {
+                ChoiceMenu(label: title, choices: modes.map { (name: $0.pickerLabel, tag: $0) }, chosen: $normalization)
+            } else {
+                Picker(title, selection: $normalization) {
+                    ForEach(modes, id: \.self) { mode in
+                        Text(mode.pickerLabel).tag(mode)
+                    }
                 }
+                .pickerStyle(.segmented)
+                #if os(iOS)
+                .frame(minWidth: 0, idealWidth: SegmentedNames.width(modes.map(\.pickerLabel)), maxWidth: .infinity)
+                #endif
             }
-            .pickerStyle(.segmented)
+        }
             .disabled(selectedPeople.isEmpty)
             .help(String(localized: "personAnalytics.normalize.help",
                          defaultValue: "Plot how many dated documents tag each person, or each person’s share of all dated documents in that period — so a growing corpus doesn’t masquerade as a rising person."))
-            Spacer()
+    }
+
+    @ViewBuilder
+    private var comparisonExports: some View {
             // D3: the trajectory export, plus the relationship series when exactly two people are
             // compared (that chart is nested in this section and appears only in that case).
             AnalyticsSectionExportControl(isEnabled: !selectedPeople.isEmpty,
@@ -753,8 +781,6 @@ struct PersonAnalyticsView: View {
                 .help(String(localized: "personAnalytics.export.relationship.help",
                              defaultValue: "Save the number of documents that name both people, with how they were counted."))
             }
-        }
-        .padding(.horizontal)
     }
 
     private var yearRangeBar: some View {

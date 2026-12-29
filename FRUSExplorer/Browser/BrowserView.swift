@@ -140,6 +140,8 @@ import SwiftData
 ///          which the two-pane layout hands a new document in place, so that Back keeps the rail as the reader left it
 ///   2.26 — L162 (#2315): hands the view model `AppState`'s answers about a volume, which Browse's lists and pages
 ///          hear change: whether it's on the device, whether it's in the index, and how many of its passes have ended
+///   2.27 — 2026-12-29 (row L188): consumes `AppState.pendingBrowseArchives`, Archival Analytics' Flows opening a central
+///          file's page on the Archives axis
 struct BrowserView: View {
 
     @Environment(AppState.self) private var appState
@@ -278,6 +280,9 @@ struct BrowserView: View {
         .onChange(of: appState.pendingBrowseCluster) { _, _ in
             consumePendingBrowseCluster()
         }
+        .onChange(of: appState.pendingBrowseArchives) { _, _ in
+            consumePendingBrowseArchives()
+        }
         .onChange(of: appState.filterDownloadedOnly) { _, flag in
             viewModel?.filterDownloadedOnly = flag
         }
@@ -395,6 +400,7 @@ struct BrowserView: View {
             consumePendingSubjectExplorer()   // #1023 — see the function's doc for why both paths
             consumePendingAnnotationLayer()   // lane D: Person analytics pairs it with openTab(.browse)
             consumePendingBrowseCluster()     // L79: the semantic map's card pairs it with openTab(.browse)
+            consumePendingBrowseArchives()    // L188: Archival Analytics' Flows pairs it with openTab(.browse)
         }
         // #324: under FRUS_UI_TEST_MODE the browse stack can render before AppState
         // finishes booting the download manager, so the view model would capture nil
@@ -1352,6 +1358,21 @@ struct BrowserView: View {
         vm.navigationPath.append(.clusterDocuments(id: cluster.id, label: cluster.label))
         #if DEBUG
         print("[BrowserView] pendingBrowseCluster consumed: \(cluster.id)")
+        #endif
+    }
+
+    /// Opens the Archives axis on its classes, with a central file's page above them (row L188): Archival Analytics' Flows, for
+    /// a file at an end of a reference. Selects the axis, then pushes the page, for the reason
+    /// ``consumePendingAnnotationLayer()`` gives, and Back leads to the list the page is a row of.
+    private func consumePendingBrowseArchives() {
+        guard let sceneID, let vm = viewModel,
+              let page = appState.consumeHandoff(\.pendingBrowseArchives, for: sceneID,
+                                                 orAnyWindow: true) else { return }
+        vm.select(.archives)
+        vm.memoryBinding(for: .archives, \.archives).wrappedValue.show(.classes)
+        vm.navigationPath.append(.volumeList(page))
+        #if DEBUG
+        print("[BrowserView] pendingBrowseArchives consumed: \(page.axisKey)")
         #endif
     }
 

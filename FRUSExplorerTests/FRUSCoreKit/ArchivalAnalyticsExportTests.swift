@@ -52,6 +52,36 @@ struct ArchivalAnalyticsExportTests {
             classBetweenReferences: 4_663, classBetweenPairs: 2_730, volumesBetweenCollections: volumesBetween)
     }
 
+    // MARK: - Of how many collections (#2400)
+
+    /// The page says that its twelve are the first of 845, and the saved table had the twelve rows and no total.
+    @Test("The saved table of a library's collections says of how many, in the page's words, and the other two tables don't")
+    func theLibrarysCollectionsSayOfHowMany() throws {
+        let english = Locale(identifier: "en_US")
+        let record = try JSONDecoder().decode(AuthorityCollectionRecord.self,
+                                              from: Data(#"{"id": "txt:a|b", "name": "Whitman File"}"#.utf8))
+        func library(_ listed: Int, of all: Int) -> ArchivalLibraryProfile {
+            ArchivalLibraryProfile(noteCount: 9_000, volumeCount: 40, composition: [], bands: [],
+                                   collections: (0..<listed).map { ArchivalLibraryCollection(record: record, documentCount: 100 - $0) },
+                                   centralFileNoteCount: 0, unresolvedCollectionNoteCount: 0, collectionCount: all)
+        }
+        func caveats(_ profile: ArchivalLibraryProfile, lists: Bool = true, place: LibraryPlace = .device) -> [String] {
+            let volumes = AnalyticsProvenance.IndexedVolumes(
+                indexedVolumeIds: ["frus1961-63v14"],
+                catalog: .init(offeredVolumeIds: ["frus1961-63v14", "frus1961-63v15"], listing: nil), place: place)
+            return ArchivalAnalyticsExport.library(title: "T", axisLabel: "A", profile: profile, indexedVolumes: volumes,
+                                                   listsCollections: lists, locale: english).extraCaveats
+        }
+        let sentence = "These are the 12 collections your source notes name most, of 845."
+        #expect(caveats(library(12, of: 845)).first == sentence)
+        #expect(ArchivalCounts.libraryCollections(library(12, of: 845), locale: english) == sentence, "the page's own words")
+        #expect(!caveats(library(12, of: 845), lists: false).contains { $0.contains("845") })
+        #expect(caveats(library(4, of: 4)).first == "These are the 4 collections your source notes name.")
+        #expect(caveats(library(12, of: 845), place: .server).first
+                == "These are the 12 collections this server’s source notes name most, of 845.")
+        #expect(caveats(library(0, of: 0)) == caveats(library(0, of: 0), lists: false), "with no row there is nothing to say")
+    }
+
     // MARK: - What the hand-offs cover (the owner's answer 798)
 
     /// The coverage line counts the volumes the table draws from, those with a reference from one collection to another. It

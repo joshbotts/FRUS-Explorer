@@ -1064,6 +1064,16 @@ struct CrossReferenceAnalyticsView: View {
             range: [Color.accentColor, Color.orange]
         )
         .chartLegend(showOutDegree ? .visible : .hidden)
+        // A label with no room is left out, where an iPhone cut every one after 9 to "…" (#2383). A range goes before a single
+        // number, so that the bar after 9 says it's 10–19.
+        .chartXAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(collisionResolution: .greedy(priority: (value.as(String.self) ?? "").count > 1 ? 1 : 0,
+                                                            minimumSpacing: 4))
+            }
+        }
         // #268: the in-degree histogram — (bucket, inbound documents). The outbound overlay is
         // a SECOND VALUE COLUMN, not interleaved rows, so the split API does not apply; the
         // descriptor carries the chart's primary series, and the table remains the full record.

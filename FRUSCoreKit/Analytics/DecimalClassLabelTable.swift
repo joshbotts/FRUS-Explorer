@@ -31,6 +31,8 @@ import SourceNoteKit
 ///          under one of a schedule's `subjectHeads` (`601.6111`, `400.11`), and the later schedules
 ///          no longer list class 3 as arranged by country (the owner's answers 703 and 708); and
 ///          `gloss` names no second country beside a head of 00 (`700.00`, `600.12`; answer 710)
+///   1.4 — 2026-12-29 (row L188, the owner's answer 947): `agreedGloss` and `agreedAlternates`, what the schedules give alike
+///          where a key's years reach more than one of them, for Flows between central files
 public struct DecimalClassLabelTable: Decodable, Sendable {
 
     /// Artifact schema version.
@@ -180,18 +182,17 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         guard let floor = schedules.map(\.startYear).min(),
               let schedule = schedules.first(where: { $0.governs(span, floor: floor) })
         else { return nil }
-        let parts = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
-        guard let head = parts.first, let first = head.first, first.isNumber else { return nil }
-        let digit = String(first)
-        let country = String(head.dropFirst()).lowercased()
-        guard schedule.countryArrangedClasses.contains(digit),
-              !schedule.filesBySubject(head),
-              let nation = schedule.countries[country]
-        else { return nil }
+        return Self.reading(of: key, under: schedule)
+    }
 
+    /// A key's reading under one schedule, whatever the years: ``gloss(for:coveringYears:)`` once it has its schedule.
+    private static func reading(of key: String, under schedule: Schedule) -> String? {
+        guard let nation = Self.country(of: key, under: schedule) else { return nil }
+        let parts = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        let digit = String(key.prefix(1)), code = parts[0].dropFirst().lowercased()
         let suffix = parts.count > 1 ? String(parts[1]) : nil
         // A head of 00 is the World, which has no second country to stand beside (L158).
-        if schedule.relationsClasses.contains(digit), country != Self.worldCode, let suffix,
+        if schedule.relationsClasses.contains(digit), code != Self.worldCode, let suffix,
            let other = schedule.countries[suffix.lowercased()] {
             return String(format: String(localized: "archival.classLabel.relations %@ %@",
                                          defaultValue: "%1$@ and %2$@"),
@@ -209,6 +210,61 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
                           Self.readable(nation), subject)
         }
         return Self.readable(nation)
+    }
+
+    /// The country, as the table lists it, that a key's number files it under in one schedule, or `nil` where the schedule
+    /// arranges the key's class by subject, files its head by subject, or lists no such country.
+    private static func country(of key: String, under schedule: Schedule) -> String? {
+        guard let head = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false).first,
+              let first = head.first, first.isNumber, schedule.countryArrangedClasses.contains(String(first)),
+              !schedule.filesBySubject(head) else { return nil }
+        return schedule.countries[head.dropFirst().lowercased()]
+    }
+
+    // MARK: Years that more than one schedule covers
+
+    /// The schedules that `span` reaches, where it reaches more than one and none after the last: empty otherwise.
+    ///
+    /// A span that begins before the file does is read from its first year, as `Schedule.governs(_:floor:)` reads it. One that
+    /// runs past the last schedule's end reaches years with no decimal file, and is refused, as `governs` refuses it.
+    private func schedulesSharing(_ span: ClosedRange<Int>) -> [Schedule] {
+        guard let floor = schedules.map(\.startYear).min(), let ceiling = schedules.map(\.endYear).max(),
+              span.upperBound >= floor, span.upperBound <= ceiling else { return [] }
+        let reached = schedules.filter { $0.startYear <= span.upperBound && $0.endYear >= max(span.lowerBound, floor) }
+        return reached.count > 1 ? reached : []
+    }
+
+    /// What the schedules agree a key means, where its years reach more than one of them and ``gloss(for:coveringYears:)``
+    /// therefore says nothing: the reading they all give, in the same words, or else the country they all give.
+    ///
+    /// `893.00` is cited in volumes that cover 1910 to 1960. The first schedule reads it as China's political affairs and the
+    /// later two as an economic file of China's, so its subject changed and its country didn't: it reads "China". `740.5`
+    /// is Europe's under all three. `868.00` is Greece's in the first and Yugoslavia's from 1950, so it stays a number. It is
+    /// the Subject-Numeric table's rule for years that both its editions cover (`SubjectNumericLabelTable`, decision 68).
+    ///
+    /// - Parameters:
+    ///   - key: A decimal class key as a source note wrote it.
+    ///   - span: The coverage years the surface's figures describe.
+    /// - Returns: The reading, the country alone, or `nil`, also where one schedule covers all the years.
+    func agreedGloss(for key: String, coveringYears span: ClosedRange<Int>) -> String? {
+        let reached = schedulesSharing(span)
+        guard let first = reached.first, let nation = Self.country(of: key, under: first),
+              reached.allSatisfy({ Self.country(of: key, under: $0) == nation }) else { return nil }
+        let readings = Set(reached.map { Self.reading(of: key, under: $0) })
+        return readings.count == 1 ? readings.first ?? nil : Self.readable(nation)
+    }
+
+    /// The other places that any of the schedules behind ``agreedGloss(for:coveringYears:)`` files under the key's country,
+    /// alphabetically; empty where that is `nil`.
+    ///
+    /// - Parameters:
+    ///   - key: A class key as a source note wrote it.
+    ///   - span: The coverage years the surface's figures describe.
+    /// - Returns: The other names.
+    func agreedAlternates(for key: String, coveringYears span: ClosedRange<Int>) -> [String] {
+        guard agreedGloss(for: key, coveringYears: span) != nil else { return [] }
+        let code = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)[0].dropFirst().lowercased()
+        return Set(schedulesSharing(span).flatMap { $0.countryAlternates?[code] ?? [] }).sorted()
     }
 
     /// The other places this key's country code also names, or empty.

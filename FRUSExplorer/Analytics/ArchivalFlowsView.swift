@@ -25,13 +25,17 @@ import SwiftUI
 /// count and reference total, and expands to a full list. Nothing is dropped without being
 /// counted somewhere the reader can see.
 ///
-/// ## Two layers, never added together (#784)
-/// The `References` picker switches the diagram between two bodies of evidence: references
-/// between **printed** documents (the original, `provenance-flow-index.json`) and footnote
-/// citations of material FRUS **did not print** (`external-citation-index.json`). Same claim
+/// ## Three layers, never added together (#784, and row L188)
+/// The `References` menu says which references are drawn, and between what: references between **printed** documents
+/// (`provenance-flow-index.json`), by the collections or by the State Department's central files the two came from; and
+/// footnote citations of material FRUS **did not print** (`external-citation-index.json`), by collection. Same claim
 /// shape, different evidence, different disclosures — `caveats(_:)` branches, and so does the
-/// export's methods statement, because the printed layer's "94.6% are footnotes" and
-/// class-exclusion sentences describe a measurement the unprinted table is not.
+/// export's methods statement, because the printed layers' "94.6% are footnotes" describes a measurement the unprinted
+/// table is not.
+///
+/// It is one menu, and not two controls side by side, because the choices don't combine: a citation to an unprinted
+/// document in a central file is counted by volume, and not by the file that cites it. Being a menu, its names are whole at
+/// every width (#2382); it was a segmented control, which an iPhone and an iPad cut to "Between printed docum…".
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 2
@@ -45,6 +49,9 @@ import SwiftUI
 ///   1.5 — 2026-12-23 (row L176, the owner's answer 834): the caption, the card and the unprinted layer's facts come from
 ///      `ArchivalFlowsCopy`; "hand-offs" are references; the list to choose from says where it stops; and a saved table is
 ///      grouped by what its rows are
+///   1.6 — 2026-12-29 (row L188, the owner's answer 947): the State Department's central files are drawn, as a third entry of
+///      *References*, which is a menu in the page's own style (#2382, #2394); a file is found by its number, its name or
+///      another name of its country, and its card opens its Archival Neighbors and its page in Browse
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -60,11 +67,23 @@ struct ArchivalFlowsView: View {
     let onOpenCollection: (AuthorityCollectionRecord) -> Void
     /// Opens Archival Neighbors for a collection.
     let onOpenNeighbors: (AuthorityCollectionRecord) -> Void
+    /// Opens Archival Neighbors for a central file, by its number.
+    let onOpenFileNeighbors: (String) -> Void
+    /// Opens a central file's page on Browse's Archives axis.
+    let onBrowseFile: (VolumeListSpec) -> Void
     /// Hands a table and its methods statement up to the shell, which owns the share sheet.
     let onExport: (ArchivalExportRequest) -> Void
 
     /// The focused collection, or `nil` for the corpus-wide view.
     @State private var focus: AuthorityCollectionRecord?
+    /// The focused central file, on the layer between files.
+    @State private var focusFile: CentralFile?
+    /// What the central files are called, made when the reader first asks for them.
+    @State private var fileNames: CentralFileNames?
+    /// The files the focus can be, made when the reader first opens that list.
+    @State private var fileChoices: [CentralFileChoice]?
+    /// The pages that the selected file has in Browse, one for each filing period that cites it.
+    @State private var filePages: [ArchivesClassAxis.ClassPage] = []
     /// Which way the focused hand-off runs.
     @State private var direction: ArchivalFlowDirection = .outgoing
     /// Which body of references is drawn (#784).
@@ -86,12 +105,19 @@ struct ArchivalFlowsView: View {
     var body: some View {
         let data = cached ?? ArchivalFlowsData.corpusWide(index: index, authority: authority)
         content(data)
-            .sheet(isPresented: $isChoosingFocus) { focusPicker }
-            .task(id: "\(focus?.id ?? "")|\(direction.rawValue)|\(layer.rawValue)") { await rebuild() }
+            .sheet(isPresented: $isChoosingFocus) {
+                if layer == .betweenCentralFiles { filePicker } else { focusPicker }
+            }
+            .task(id: "\(focus?.id ?? focusFile?.key ?? "")|\(direction.rawValue)|\(layer.rawValue)") { await rebuild() }
+            .task(id: selectedFileKey) { await findPages() }
     }
 
     /// Rebuilds off the main actor, for the same reason the Network does.
     private func rebuild() async {
+        if layer == .betweenCentralFiles {
+            await rebuildFiles()
+            return
+        }
         let inputs = (index: index, external: externalIndex, entries: entriesById,
                       authority: authority, focus: focus, direction: direction, layer: layer)
         let built = await Task.detached(priority: .userInitiated) {
@@ -119,12 +145,48 @@ struct ArchivalFlowsView: View {
         cached = built
     }
 
+    /// The same between central files. The names are read once, with the bundled tables they come from.
+    private func rebuildFiles() async {
+        let inputs = (index: index, entries: entriesById, names: fileNames, file: focusFile?.key, direction: direction)
+        let built = await Task.detached(priority: .userInitiated) {
+            let names = inputs.names ?? CentralFileNames(coverage: ArchivalVolumeCoverage.map(from: Array(inputs.entries.values)))
+            guard let file = inputs.file else {
+                return (names: names, data: ArchivalFlowsData.corpusWideFiles(index: inputs.index, names: names))
+            }
+            return (names: names, data: ArchivalFlowsData.focused(onFile: file, direction: inputs.direction,
+                                                                  index: inputs.index, names: names))
+        }.value
+        guard !Task.isCancelled else { return }
+        fileNames = built.names
+        cached = built.data
+    }
+
+    /// The number of the file whose card is open, or `nil`.
+    private var selectedFileKey: String? {
+        guard let selectedEndpointId else { return nil }
+        return cached?.endpoints.first { $0.id == selectedEndpointId }?.file?.key
+    }
+
+    /// Finds the pages in Browse for the file whose card is open.
+    private func findPages() async {
+        filePages = []
+        guard let key = selectedFileKey else { return }
+        let entries = entriesById
+        let found = await Task.detached(priority: .userInitiated) { () -> [ArchivesClassAxis.ClassPage] in
+            guard let usage = CollectionUsageIndexStore.shared else { return [] }
+            return ArchivesClassAxis.pages(forKey: key, usage: usage,
+                                           coverage: ArchivalVolumeCoverage.map(from: Array(entries.values)))
+        }.value
+        guard !Task.isCancelled else { return }
+        filePages = found
+    }
+
     @ViewBuilder
     private func content(_ data: ArchivalFlowsData) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             intro(data)
             filterRow
-            if data.focus == nil {
+            if !data.isFocused {
                 corpusWideCard(data)
             } else if data.endpoints.isEmpty {
                 noFlowsState(data)
@@ -164,14 +226,25 @@ struct ArchivalFlowsView: View {
     /// by `ArchivalCopyRulesTests.flowsKeepsItsRatifiedTwoSentenceIntro` so a later "make every
     /// mode conform" pass has to change the decision rather than the code.
     private func intro(_ data: ArchivalFlowsData) -> some View {
-        Text(data.layer == .toUnprinted
-             ? String(localized: "archival.flows.intro.unprinted",
-                      defaultValue: "FRUS editors often include references to documents they did not print, and say where they are filed. Added up across the series, those pointers show where in the archives the editors sent readers for records they left out.")
-             : String(localized: "archival.flows.intro",
-                      defaultValue: "When a FRUS editor annotated one published document by pointing to another, the two documents sometimes came from different archives. Added up across the series, those pointers map the research paths the editors walked between bodies of records."))
+        Text(Self.introText(data.layer))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The two sentences for a layer.
+    private static func introText(_ layer: ArchivalFlowLayer) -> String {
+        switch layer {
+        case .betweenPrinted:
+            String(localized: "archival.flows.intro",
+                   defaultValue: "When a FRUS editor annotated one published document by pointing to another, the two documents sometimes came from different archives. Added up across the series, those pointers map the research paths the editors walked between bodies of records.")
+        case .betweenCentralFiles:
+            String(localized: "archival.flows.intro.files",
+                   defaultValue: "The State Department kept its central files by number, such as 793.94 for China and Japan. When a FRUS editor annotated a document from one file by pointing to a document from another, that counts here as a reference between the two files.")
+        case .toUnprinted:
+            String(localized: "archival.flows.intro.unprinted",
+                   defaultValue: "FRUS editors often include references to documents they did not print, and say where they are filed. Added up across the series, those pointers show where in the archives the editors sent readers for records they left out.")
+        }
     }
 
     @ViewBuilder
@@ -184,42 +257,41 @@ struct ArchivalFlowsView: View {
 
     @ViewBuilder
     private var filterChips: some View {
-        if externalIndex != nil {
+        Menu {
             Picker(String(localized: "archival.flows.layer", defaultValue: "References"),
                    selection: $layer) {
-                ForEach(ArchivalFlowLayer.allCases) { option in
+                // Withheld with its file, rather than offering an empty diagram.
+                ForEach(ArchivalFlowLayer.allCases.filter { $0 != .toUnprinted || externalIndex != nil }) { option in
                     Text(option.title).tag(option)
                 }
             }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 340)
-            .onChange(of: layer) { _, _ in
-                // The two layers have different vocabularies: a collection the printed layer knows
-                // may appear in no footnote citation at all. Clearing the focus is what stops the
-                // switch landing on an empty diagram with no explanation.
-                focus = nil
-                selectedEndpointId = nil
-                isRemainderExpanded = false
-            }
+        } label: {
+            chipLabel(systemImage: "arrow.triangle.branch",
+                      caption: String(localized: "archival.flows.layer", defaultValue: "References"),
+                      value: layer.title)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .onChange(of: layer) { _, _ in
+            // The layers have different vocabularies: a collection that one knows
+            // may appear nowhere in another. Clearing the focus is what stops the
+            // switch landing on an empty diagram with no explanation.
+            clearFocus()
+            searchText = ""
         }
 
         Button {
             isChoosingFocus = true
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "scope").font(.caption2)
-                Text(String(localized: "archival.flows.focus", defaultValue: "Focus"))
-                    .font(.caption).foregroundStyle(.secondary)
-                Text(focus?.name ?? String(localized: "archival.flows.focus.all",
-                                           defaultValue: "The whole series"))
-                    .font(.caption.weight(.medium)).lineLimit(1)
-                Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
-            }
+            chipLabel(systemImage: "scope",
+                      caption: String(localized: "archival.flows.focus", defaultValue: "Focus"),
+                      value: focus?.name ?? focusFile?.title ?? String(localized: "archival.flows.focus.all",
+                                                                       defaultValue: "The whole series"))
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
 
-        if focus != nil {
+        if focus != nil || focusFile != nil {
             Button {
                 clearFocus()
             } label: {
@@ -240,6 +312,8 @@ struct ArchivalFlowsView: View {
                 }
             }
             .pickerStyle(.segmented)
+            // The two names say which way. On the Mac the picker's own name stood beside them, in the width they had.
+            .labelsHidden()
             .frame(maxWidth: 200)
             .onChange(of: direction) { _, _ in
                 selectedEndpointId = nil
@@ -252,6 +326,17 @@ struct ArchivalFlowsView: View {
         AnalyticsSectionExportControl(exportCSV: { export(cached) })
     }
 
+    /// A control's label in the page's own style: a picture, what it sets, and what it's set to, as the ranking's menus have
+    /// (`ArchivalAnalyticsView`).
+    private func chipLabel(systemImage: String, caption: String, value: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: systemImage).font(.caption2)
+            Text(caption).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.caption.weight(.medium)).lineLimit(1)
+            Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+
     /// Exports the diagram's rows — every destination, including the ones folded into the
     /// remainder block, because a CSV that stopped at the drawn blocks would be the silent
     /// truncation the diagram itself refuses.
@@ -261,7 +346,31 @@ struct ArchivalFlowsView: View {
         let axis: String
         let columns: [String]
         let rows: [[String]]
-        if let focus = data.focus {
+        if data.layer == .betweenCentralFiles {
+            let number = String(localized: "archival.export.axis.centralFile", defaultValue: "Central file")
+            let meaning = String(localized: "archival.export.column.fileName", defaultValue: "Name")
+            let references = String(localized: "archival.export.unit.references", defaultValue: "References")
+            if let file = data.focusFile {
+                title = String(format: String(localized: "archival.export.title.flows %@ %@",
+                                              defaultValue: "%1$@ — %2$@"),
+                               file.title, direction.title)
+                axis = ArchivalAnalyticsExport.centralFileAxis
+                columns = [number, meaning, references]
+                rows = data.allEndpoints.map { [$0.label, $0.file?.name ?? "", "\($0.count)"] }
+            } else {
+                title = String(localized: "archival.flows.top.title.files",
+                               defaultValue: "The pairs of central files with the most references")
+                axis = ArchivalAnalyticsExport.centralFilePairAxis
+                columns = [String(localized: "archival.export.column.source", defaultValue: "From"),
+                           String(localized: "archival.export.column.sourceName", defaultValue: "From: name"),
+                           String(localized: "archival.export.column.target", defaultValue: "To"),
+                           String(localized: "archival.export.column.targetName", defaultValue: "To: name"), references]
+                rows = data.topPairs.map {
+                    [$0.source.label, $0.source.file?.name ?? "", $0.target.label, $0.target.file?.name ?? "",
+                     "\($0.source.count)"]
+                }
+            }
+        } else if let focus = data.focus {
             title = String(format: String(localized: "archival.export.title.flows %@ %@",
                                           defaultValue: "%1$@ — %2$@"),
                            focus.name, direction.title)
@@ -298,7 +407,56 @@ struct ArchivalFlowsView: View {
 
     // MARK: - Corpus-wide
 
+    @ViewBuilder
     private func corpusWideCard(_ data: ArchivalFlowsData) -> some View {
+        if data.layer == .betweenCentralFiles { filePairsCard(data) } else { collectionPairsCard(data) }
+    }
+
+    /// The pairs of central files with the most references. A file's meaning goes under its number, where the app can say it.
+    private func filePairsCard(_ data: ArchivalFlowsData) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(String(localized: "archival.flows.top.title.files",
+                        defaultValue: "The pairs of central files with the most references"))
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(String(localized: "archival.flows.top.caption.files",
+                        defaultValue: "Choose a focus file above to see everywhere its documents point."))
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(data.topPairs.enumerated()), id: \.offset) { _, pair in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    fileEnd(pair.source).frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                    fileEnd(pair.target).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(pair.source.count, format: .number)
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(CountCopy.phrase(pair.source.count,
+                                                     one: String(localized: "archival.flows.top.a11y.one",
+                                                                 defaultValue: "%2$@ to %3$@, %1$@ reference"),
+                                                     many: String(localized: "archival.flows.top.a11y.many",
+                                                                  defaultValue: "%2$@ to %3$@, %1$@ references"),
+                                                     then: [pair.source.file?.title ?? pair.source.label,
+                                                            pair.target.file?.title ?? pair.target.label]))
+                Divider()
+            }
+        }
+    }
+
+    /// A file at one end of a pair: its number, and its meaning under it.
+    private func fileEnd(_ endpoint: ArchivalFlowEndpoint) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(endpoint.label).font(.callout)
+            if let name = endpoint.file?.name {
+                Text(name).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func collectionPairsCard(_ data: ArchivalFlowsData) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(data.layer == .toUnprinted
                  ? String(localized: "archival.flows.top.title.unprinted",
@@ -464,7 +622,8 @@ struct ArchivalFlowsView: View {
         let frames = blockFrames(data, size: size)
         let origin = focusFrame(data, size: size)
         VStack(alignment: .leading, spacing: 2) {
-            Text(data.focus?.name ?? "").font(.caption.weight(.semibold)).lineLimit(2)
+            Text(data.focus?.name ?? data.focusFile?.key ?? "").font(.caption.weight(.semibold)).lineLimit(2)
+            if let name = data.focusFile?.name { Text(name).font(.caption).lineLimit(3) }
             Text(CountCopy.phrase(data.totalReferences,
                                   one: String(localized: "archival.flows.focusBlock.one",
                                               defaultValue: "%@ reference"),
@@ -489,6 +648,9 @@ struct ArchivalFlowsView: View {
                     HStack(spacing: 6) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(endpoint.label).font(.caption).lineLimit(1)
+                            if let name = endpoint.file?.name {
+                                Text(name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }
                             if let repository = endpoint.repository {
                                 Text(repository).font(.system(size: 9)).foregroundStyle(.secondary)
                                     .lineLimit(1)
@@ -514,22 +676,25 @@ struct ArchivalFlowsView: View {
                 }
                 .buttonStyle(.plain)
                 .position(x: frame.midX, y: frame.midY)
-                .accessibilityLabel(endpoint.label)
+                .accessibilityLabel(endpoint.file?.title ?? endpoint.label)
                 .accessibilityValue(CountCopy.phrase(endpoint.count,
                                                      one: String(localized: "archival.flows.block.a11y.one",
                                                                  defaultValue: "%@ reference"),
                                                      many: String(localized: "archival.flows.block.a11y.many",
                                                                   defaultValue: "%@ references")))
                 .accessibilityHint(endpoint.isRemainder
-                                   ? String(localized: "archival.flows.block.hint.remainder",
-                                            defaultValue: "Shows the rest of the collections")
+                                   ? (data.layer == .betweenCentralFiles
+                                      ? String(localized: "archival.flows.block.hint.remainder.files",
+                                               defaultValue: "Shows the rest of the files")
+                                      : String(localized: "archival.flows.block.hint.remainder",
+                                               defaultValue: "Shows the rest of the collections"))
                                    : String(localized: "archival.flows.block.hint",
                                             defaultValue: "Selects these references"))
             }
         }
     }
 
-    /// The expanded remainder — every collection the diagram folded, listed in full.
+    /// The expanded remainder — every collection or file the diagram folded, listed in full.
     private func remainderList(_ data: ArchivalFlowsData) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(direction == .outgoing
@@ -541,7 +706,7 @@ struct ArchivalFlowsView: View {
             ForEach(Array(data.allEndpoints.dropFirst(ArchivalFlowsData.endpointCap))) { endpoint in
                 HStack(spacing: 8) {
                     Circle().fill(endpoint.category.color).frame(width: 6, height: 6)
-                    Text(endpoint.label).font(.caption).lineLimit(1)
+                    Text(endpoint.file?.title ?? endpoint.label).font(.caption).lineLimit(1)
                     Spacer(minLength: 8)
                     Text(endpoint.count, format: .number)
                         .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
@@ -556,11 +721,19 @@ struct ArchivalFlowsView: View {
     private func flowCard(_ endpoint: ArchivalFlowEndpoint,
                           data: ArchivalFlowsData) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            let focusName = data.focus?.name ?? data.focusFile?.key ?? ""
             Text(String(format: String(localized: "archival.flows.card.title %@ %@",
                                        defaultValue: "%1$@ → %2$@"),
-                        direction == .outgoing ? (data.focus?.name ?? "") : endpoint.label,
-                        direction == .outgoing ? endpoint.label : (data.focus?.name ?? "")))
+                        direction == .outgoing ? focusName : endpoint.label,
+                        direction == .outgoing ? endpoint.label : focusName))
                 .font(.headline)
+            if let file = endpoint.file, let name = file.name {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(file.title).font(.callout).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(name)
+                    GlossAlternatesLink(alternates: file.otherNames, key: file.key)
+                }
+            }
             Text(ArchivalFlowsCopy.card(endpoint.count, of: data.totalReferences, layer: data.layer, direction: direction))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -585,10 +758,49 @@ struct ArchivalFlowsView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+            } else if let file = endpoint.file {
+                ViewThatFits(in: .horizontal) {
+                    HStack { fileActions(file) }
+                    VStack(alignment: .leading, spacing: 8) { fileActions(file) }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
         }
         .padding(12)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// What the app has on a central file: the documents in the reader's index that came from it, and the volumes that cite
+    /// it, on its page in Browse. A file has a page for each filing period that cites it, since a number's meaning can change
+    /// with the period, so one with several asks which.
+    @ViewBuilder
+    private func fileActions(_ file: CentralFile) -> some View {
+        Button {
+            onOpenFileNeighbors(file.key)
+        } label: {
+            Label(String(localized: "archival.flows.card.neighbors",
+                         defaultValue: "Show Archival Neighbors"),
+                  systemImage: "square.stack.3d.up")
+        }
+        if let usage = CollectionUsageIndexStore.shared, let first = filePages.first, first.row.key == file.key {
+            let label = Label(String(localized: "archival.flows.card.browse", defaultValue: "Show Volumes in Browse"),
+                              systemImage: "books.vertical")
+            if filePages.count == 1 {
+                Button {
+                    onBrowseFile(ArchivesClassAxis.spec(for: first.row, era: first.era, usage: usage))
+                } label: { label }
+            } else {
+                Menu {
+                    ForEach(filePages) { page in
+                        Button(page.era.title) {
+                            onBrowseFile(ArchivesClassAxis.spec(for: page.row, era: page.era, usage: usage))
+                        }
+                    }
+                } label: { label }
+                .fixedSize()
+            }
+        }
     }
 
     // MARK: - Empty state
@@ -597,7 +809,8 @@ struct ArchivalFlowsView: View {
         ContentUnavailableView(
             String(localized: "archival.flows.none.title", defaultValue: "No References to Show"),
             systemImage: "arrow.triangle.branch",
-            description: Text(Self.noFlowsSentence(layer: data.layer, direction: direction, focus: data.focus?.name ?? ""))
+            description: Text(Self.noFlowsSentence(layer: data.layer, direction: direction,
+                                                   focus: data.focus?.name ?? data.focusFile?.key ?? ""))
         )
     }
 
@@ -613,6 +826,12 @@ struct ArchivalFlowsView: View {
         case (.betweenPrinted, .incoming):
             return String(format: String(localized: "archival.flows.none.printed.incoming %@",
                                          defaultValue: "No reference runs from another collection to %@."), last)
+        case (.betweenCentralFiles, .outgoing):
+            return String(format: String(localized: "archival.flows.none.files.outgoing %@",
+                                         defaultValue: "No reference runs from %@ to another central file."), name)
+        case (.betweenCentralFiles, .incoming):
+            return String(format: String(localized: "archival.flows.none.files.incoming %@",
+                                         defaultValue: "No reference runs from another central file to %@."), last)
         case (.toUnprinted, .outgoing):
             return String(format: String(localized: "archival.flows.none.unprinted.outgoing %@",
                                          defaultValue: "No footnote on a document from %@ names unprinted material in another collection."), name)
@@ -628,9 +847,32 @@ struct ArchivalFlowsView: View {
     private func caveats(_ data: ArchivalFlowsData) -> some View {
         if let facts = data.externalFacts {
             unprintedCaveats(data, facts: facts)
+        } else if data.layer == .betweenCentralFiles {
+            fileCaveats(data)
         } else {
             printedCaveats(data)
         }
+    }
+
+    /// What the layer between central files owes (row L188): that a reference is mostly a footnote, what it counts and leaves
+    /// out, and where to read why a file can have a number and no name.
+    private func fileCaveats(_ data: ArchivalFlowsData) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(String(localized: "archival.caveats.measured", defaultValue: "Measured here"))
+                .font(.footnote.weight(.semibold))
+            Text(String(format: String(
+                localized: "archival.flows.caveats.files.footnotes %@",
+                defaultValue: "Of all the references between printed documents, %@ are footnotes. While annotating a document from one file, the editors pointed the reader to a document from another. It is not necessarily a relationship between the files themselves."),
+                data.footnoteShare.formatted(.percent.precision(.fractionLength(1)))))
+                .font(.footnote.weight(.medium))
+            Text(ArchivalFlowsCopy.filesMeasured(data)).font(.footnote)
+            Text(String(localized: "archival.flows.caveats.files.reach",
+                        defaultValue: "These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period. The ⓘ says why some files have a number and no name."))
+                .font(.footnote)
+        }
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 4)
     }
 
     /// What the unprinted layer owes its reader (#784).
@@ -683,26 +925,16 @@ struct ArchivalFlowsView: View {
             // Of the volumes the diagrams draw from, and not of all that have a cross-reference (the owner's answer 798).
             if let volumes = data.volumesBetweenCollections {
                 Text(CountCopy.phrase(volumes,
-                                      one: String(localized: "archival.flows.caveats.body.v4.one",
-                                                  defaultValue: "Across the series, %1$@ of %2$@ has a reference from one collection to another. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
-                                      many: String(localized: "archival.flows.caveats.body.v4.many",
-                                                   defaultValue: "Across the series, %1$@ of %2$@ have a reference from one collection to another. %3$@ These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
-                                      then: [Self.seriesVolumes(data.volumesScanned),
-                                             CountCopy.phrase(data.classBetweenReferences,
-                                                              one: String(localized: "archival.flows.caveats.classes.one",
-                                                                          defaultValue: "The central-file classes left out of the diagrams carry %1$@ reference over %2$@."),
-                                                              many: String(localized: "archival.flows.caveats.classes.many",
-                                                                           defaultValue: "The central-file classes left out of the diagrams carry %1$@ references over %2$@."),
-                                                              then: [CountCopy.phrase(data.classBetweenPairs,
-                                                                                      one: String(localized: "archival.flows.caveats.classes.pairs.one",
-                                                                                                  defaultValue: "%@ pair"),
-                                                                                      many: String(localized: "archival.flows.caveats.classes.pairs.many",
-                                                                                                   defaultValue: "%@ pairs"))])]))
+                                      one: String(localized: "archival.flows.caveats.body.v5.one",
+                                                  defaultValue: "Across the series, %1$@ of %2$@ has a reference from one collection to another. These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
+                                      many: String(localized: "archival.flows.caveats.body.v5.many",
+                                                   defaultValue: "Across the series, %1$@ of %2$@ have a reference from one collection to another. These figures cover the whole series regardless of what you have downloaded, and carry no dates, so this mode cannot be narrowed to a period."),
+                                      then: [Self.seriesVolumes(data.volumesScanned)]))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // #831: citations that cross the two filing systems are in neither diagram, and the ⓘ says so with their number
+            // #831: citations that cross the two filing systems are in no diagram, and the ⓘ says so with their number
             // (`archival.info.flows.mixed`), which is typed there because the artifact doesn't carry this axis.
         }
         .padding(.top, 4)
@@ -762,6 +994,94 @@ struct ArchivalFlowsView: View {
         #endif
     }
 
+    // MARK: - The files to choose from (row L188)
+
+    /// The central files the focus can be: the ones with the most references first, and those a search finds by a number, by
+    /// a name, or by another name of the number's country.
+    private var filePicker: some View {
+        NavigationStack {
+            let found = CentralFileChoice.matching(searchText, among: fileChoices ?? [])
+            List {
+                ForEach(found.prefix(Self.pickerCap)) { choice in
+                    Button {
+                        focusFile = choice.file
+                        selectedEndpointId = nil
+                        isRemainderExpanded = false
+                        isChoosingFocus = false
+                    } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(choice.file.key).font(.callout)
+                            Text(Self.choiceCaption(choice)).font(.caption2).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                if found.count > Self.pickerCap {
+                    Text(String(localized: "archival.flows.picker.files.stops",
+                                defaultValue: "The list stops at 200 files, the ones with the most references. To find another, search for its number or its name."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }.measuresLastRows()
+            .overlay {
+                if fileChoices == nil {
+                    ProgressView()
+                } else if found.isEmpty {
+                    ContentUnavailableView.search(text: searchText)
+                }
+            }
+            .searchable(text: $searchText,
+                        prompt: Text(String(localized: "archival.flows.picker.files.prompt",
+                                            defaultValue: "A file’s number or name")))
+            .navigationTitle(String(localized: "archival.flows.picker.files.title", defaultValue: "Focus File"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "common.cancel", defaultValue: "Cancel")) {
+                        isChoosingFocus = false
+                    }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 460)
+        #endif
+        .task { await listFiles() }
+    }
+
+    /// Lists the files once: naming 5,785 of them takes too long to do again for each letter typed.
+    private func listFiles() async {
+        guard fileChoices == nil else { return }
+        let inputs = (index: index, entries: entriesById, names: fileNames)
+        let built = await Task.detached(priority: .userInitiated) {
+            let names = inputs.names ?? CentralFileNames(coverage: ArchivalVolumeCoverage.map(from: Array(inputs.entries.values)))
+            return ArchivalFlowsData.fileChoices(index: inputs.index, names: names)
+        }.value
+        guard !Task.isCancelled else { return }
+        fileChoices = built
+    }
+
+    /// Under a file's number: its meaning, with the other name a search found it by, and its references.
+    private static func choiceCaption(_ choice: CentralFileChoice) -> String {
+        guard let name = choice.file.name else {
+            return CountCopy.phrase(choice.references,
+                                    one: String(localized: "archival.flows.focusBlock.one", defaultValue: "%@ reference"),
+                                    many: String(localized: "archival.flows.focusBlock.many", defaultValue: "%@ references"))
+        }
+        let shown = choice.foundBy.map {
+            String(format: String(localized: "archival.flows.picker.files.alsoNamed %@ %@", defaultValue: "%1$@ (also %2$@)"), name, $0)
+        } ?? name
+        return CountCopy.phrase(choice.references,
+                                one: String(localized: "archival.flows.picker.caption.one",
+                                            defaultValue: "%2$@ · %1$@ reference"),
+                                many: String(localized: "archival.flows.picker.caption.many",
+                                             defaultValue: "%2$@ · %1$@ references"),
+                                then: [shown])
+    }
+
     /// Every collection the search finds, of which the picker lists the first ``pickerCap``.
     ///
     /// Only collections that actually appear in a between-unit flow are offered — a picker that
@@ -789,6 +1109,7 @@ struct ArchivalFlowsView: View {
 
     private func clearFocus() {
         focus = nil
+        focusFile = nil
         selectedEndpointId = nil
         isRemainderExpanded = false
     }
