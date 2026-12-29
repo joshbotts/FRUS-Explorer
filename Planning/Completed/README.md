@@ -323,6 +323,20 @@ the live plan of record — the one `../Plan-Of-Record-*.md` not marked SUPERSED
     `Plan-Of-Record-2026-11-25.md`. `../UI-UX-Adversarial-Review-2026-11-15.md`'s status line names
     the live plan of 2026-12-12 in its place. Dated records were left as written:
     `../DEVELOPMENT-PLAN.md`'s entries.
+- **The 2026-12-26 move (1 document)** — moved with the plan of record that replaced the
+  2026-12-12 one, once the owner had submitted 1.1.1 (1867), had its findings filed as issues #2347
+  to #2428, and asked for the next version's plan (the live plan's decision 1549). **Residue is
+  carried by the live plan**: its §5 places every open issue, its §3 has the Office's next documents,
+  and its §6 what waits.
+  - **The superseded plan of record**: `Plan-Of-Record-2026-12-12.md` (superseded 2026-12-26, two
+    weeks old). It is the record of decisions 845 to 1548; rows L124 to L180; the daily watch on the
+    Office's corpus; index versions 79 to 81; R14, T4 and R17; and two uploads, 1.1.1 (1866) and
+    1.1.1 (1867).
+  - **Its head is one paragraph,** so every line below it keeps its number.
+  - **Pointers to this file.** The live plan's head and §0; `../App-Copy-Strategy-2026-12-04.md`;
+    `../Cross-Platform-UI-Adversarial-Review/STATUS.md`; `../UI-UX-Adversarial-Review-2026-11-15.md`'s
+    status line; and, in this directory, the status line of `Plan-Of-Record-2026-12-05.md`. Dated
+    records were left as written: `../DEVELOPMENT-PLAN.md`'s entries.
 - **The 2026-11-26 move (the session log's October, and the plan's header)** — moved on the owner's
   word, in the change that took `CLAUDE.md`'s area-specific sections into `.claude/rules/` and its
   `FRUSCoreKit` entry into `../FRUSCoreKit-Runbook.md`, so that a session carries less with every
@@ -356,8 +370,8 @@ the live plan of record — the one `../Plan-Of-Record-*.md` not marked SUPERSED
 
 **Deliberately NOT here** (live at `Planning/` root — verified 2026-11-25, by listing the
 directory):
-- **the plan of record** — the one `Plan-Of-Record-*.md` there (`Plan-Of-Record-2026-12-12`; every
-  superseded one is in this directory, `Plan-Of-Record-2026-12-05` since 2026-12-12), the review
+- **the plan of record** — the one `Plan-Of-Record-*.md` there (`Plan-Of-Record-2026-12-26`; every
+  superseded one is in this directory, `Plan-Of-Record-2026-12-12` since 2026-12-26), the review
   the 2026-11-15 plan was written from (`UI-UX-Adversarial-Review-2026-11-15`, until its backlog is
   filed or declined), the log (`DEVELOPMENT-PLAN`, its entries from 2026-11-01 since the move of
   2026-11-26; the earlier ones are `DEVELOPMENT-PLAN-2026-10` and `DEVELOPMENT-PLAN-to-2026-09`
