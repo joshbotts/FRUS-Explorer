@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 530 blocks · no ⚑ wording issues
+**In this file:** 531 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -4036,13 +4036,19 @@ The app couldn’t read the source notes in this device’s index. Try again in 
 <!-- END SOURCE: failure.index.sourceNotes -->
 
 #### The search index — a volume's documents, in a list to choose from
-*In a collection’s Add Documents, under Browse; and on the Mac under *No Documents*, in the Cross-Reference Graph’s Browse Documents.*
+*In a collection’s Add Documents, under Browse; and on the Mac in the Cross-Reference Graph’s Browse Documents, under the title in the block after this one.*
 
 <!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeDocumentsNotRead | lines: 89–90 | key: failure.index.volumeDocuments | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
 
 <!-- END SOURCE: failure.index.volumeDocuments -->
+
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.documentPickerList | lines: 424–424 | key: xref.picker.unread.title | macOS -->
+
+Couldn’t Read the Documents
+
+<!-- END SOURCE: xref.picker.unread.title -->
 
 #### A volume that couldn’t be indexed — the device is full
 *Under Index Now in Browse, and on the volume’s page in the Mac’s Corpus Browser.*

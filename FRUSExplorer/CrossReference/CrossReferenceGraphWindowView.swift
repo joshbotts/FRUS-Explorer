@@ -420,9 +420,10 @@ struct CrossReferenceGraphWindowView: View {
         Group {
             if docs?.isEmpty ?? true {
                 ContentUnavailableView(
-                    String(localized: "xref.picker.noDocs.title",
-                           defaultValue: "No Documents"),
-                    systemImage: "doc.text",
+                    docs == nil
+                        ? String(localized: "xref.picker.unread.title", defaultValue: "Couldn’t Read the Documents")
+                        : String(localized: "xref.picker.noDocs.title", defaultValue: "No Documents"),
+                    systemImage: docs == nil ? "exclamationmark.triangle" : "doc.text",
                     description: Text(docs == nil
                         ? FailureWords.volumeDocumentsNotRead
                         : String(localized: "xref.picker.noDocs.detail",

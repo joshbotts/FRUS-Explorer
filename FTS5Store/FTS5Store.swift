@@ -132,7 +132,8 @@ public actor FTS5Store {
         self.didRebuildSchema = try connection.createSchema(schema: schema)
         FTS5Store.excludeFromBackup(url: databaseURL)
 
-        logger.debug("Opened database at \(databaseURL.path, privacy: .public)")
+        // Private: on a Mac the path has the account's name in it (row L198).
+        logger.debug("Opened database at \(databaseURL.path, privacy: .private)")
     }
 
     /// Opens the index at `databaseURL` read-only and immutable, to search an index another program
@@ -186,9 +187,9 @@ public actor FTS5Store {
         self.didRebuildSchema = false
 
         if immutable {
-            logger.debug("Opened database read-only at \(databaseURL.path, privacy: .public)")
+            logger.debug("Opened database read-only at \(databaseURL.path, privacy: .private)")
         } else {
-            logger.debug("Opened database read-only, not immutable, at \(databaseURL.path, privacy: .public)")
+            logger.debug("Opened database read-only, not immutable, at \(databaseURL.path, privacy: .private)")
         }
     }
 

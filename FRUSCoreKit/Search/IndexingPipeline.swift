@@ -3297,12 +3297,13 @@ public actor IndexingPipeline {
         }
         #endif
 
+        // The folder is private: on a Mac its path has the account's name in it (row L198).
         if readOnly, immutable {
-            logger.info("Initialised read-only. volumesDir=\(volumesDirectory.path, privacy: .public)")
+            logger.info("Initialised read-only. volumesDir=\(volumesDirectory.path, privacy: .private)")
         } else if readOnly {
-            logger.info("Initialised read-only, not immutable. volumesDir=\(volumesDirectory.path, privacy: .public)")
+            logger.info("Initialised read-only, not immutable. volumesDir=\(volumesDirectory.path, privacy: .private)")
         } else {
-            logger.info("Initialised. volumesDir=\(volumesDirectory.path, privacy: .public)")
+            logger.info("Initialised. volumesDir=\(volumesDirectory.path, privacy: .private)")
         }
     }
 

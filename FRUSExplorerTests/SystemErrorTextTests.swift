@@ -181,6 +181,51 @@ enum SystemErrorTextScan {
     }
 }
 
+// MARK: - LoggedPathTests
+
+/// No line the app logs gives a file's name or a folder's path to anyone who reads the log (row L198).
+///
+/// On a Mac a path has the account's name in it, and a file's name can be the reader's own. Six lines gave one as the index
+/// opened. `privacy: .private` keeps it for a developer with Xcode attached, and for a web host's own log, which holds no
+/// reader's names.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L198): initial implementation
+@Suite("No log line gives a path in public (row L198)")
+struct LoggedPathTests {
+
+    /// A URL's path or name, given to a log in public.
+    static let path = try! NSRegularExpression(
+        pattern: #"\.(?:path(?:\(\))?|absoluteString|relativePath|lastPathComponent)\s*,\s*privacy:\s*\.public"#)
+
+    @Test("No path or file name is logged in public, in the app or in the code it shares")
+    func noPathInPublic() throws {
+        let root = CodingStandardsAuditTests.copyScanSourceRoot.deletingLastPathComponent()
+        var read = 0
+        var found: [String] = []
+        for folder in ["FRUSExplorer", "FRUSCoreKit", "FTS5Store", "SemanticVectorsKit", "SourceNoteKit", "TEIHeaderKit", "WordCloudKit"] {
+            let files = try FileManager.default.subpathsOfDirectory(atPath: root.appendingPathComponent(folder).path)
+            for file in files.sorted() where file.hasSuffix(".swift") {
+                read += 1
+                let source = try String(contentsOf: root.appendingPathComponent(folder).appendingPathComponent(file), encoding: .utf8)
+                for (index, line) in source.components(separatedBy: "\n").enumerated()
+                where Self.path.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
+                    found.append("\(folder)/\(file):\(index + 1)")
+                }
+            }
+        }
+        #expect(read > 500, "read \(read) files: the scan is broken, not the tree clean")
+        #expect(found.isEmpty, "a path or a file's name is logged in public. Make it private, or leave it out: \(found)")
+        // What it finds, and what it leaves alone.
+        for (line, isFound) in [(#"logger.info("At \(url.path, privacy: .public)")"#, true),
+                                (#"logger.info("At \(url.lastPathComponent, privacy: .public)")"#, true),
+                                (#"logger.info("At \(url.path, privacy: .private)")"#, false),
+                                (#"logger.info("For \(volumeId, privacy: .public)")"#, false)] {
+            #expect((Self.path.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil) == isFound, "\(line)")
+        }
+    }
+}
+
 // MARK: - StraightApostropheTests
 
 /// The app's text has curly apostrophes, as the rest of it has (row L198, issue 2404).
