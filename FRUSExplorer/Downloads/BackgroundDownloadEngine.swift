@@ -40,12 +40,15 @@ import Foundation
 /// `FRUSAppDelegate` stores it via `storeBackgroundCompletionHandler(_:)`; the
 /// engine calls it from `urlSessionDidFinishEvents(forBackgroundURLSession:)`.
 /// Files downloaded during such a launch are moved into place even though
-/// `DownloadManager` is not attached yet; indexing for them is reconciled at the
-/// next full app boot.
+/// `DownloadManager` is not attached yet; the next full app boot indexes them. An update's
+/// file is one it knows only by the mark made here (`putInPlace(_:for:in:)`), since the index
+/// holds the volume already.
 ///
 /// Version history:
 ///   1.0 — Session 2026-06-09: initial implementation (Phase 3c download hardening)
 ///   1.1 — L20 (#1920, HCD-2): `cancelAllDownloads()`, for `DownloadManager.cancelAll()`
+///   1.2 — 2026-12-28 (row L186): a volume is marked before its new file is put in place, so that an update finished while
+///          the app was closed is indexed at the next launch. It was never indexed
 final class BackgroundDownloadEngine: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
 
     // MARK: - Shared Instance
@@ -195,17 +198,32 @@ final class BackgroundDownloadEngine: NSObject, URLSessionDownloadDelegate, @unc
             return
         }
 
-        let destURL = volumesDirectory.appendingPathComponent("\(volumeId).xml")
         do {
-            // Remove any stale file before moving the new one into place.
-            try? FileManager.default.removeItem(at: destURL)
-            try FileManager.default.moveItem(at: location, to: destURL)
-            // Exclude from iCloud backup — volume XML is re-downloadable.
-            try? (destURL as NSURL).setResourceValue(true, forKey: .isExcludedFromBackupKey)
+            try Self.putInPlace(location, for: volumeId, in: volumesDirectory)
             notify(volumeId: volumeId, error: nil)
         } catch {
             notify(volumeId: volumeId, error: error)
         }
+    }
+
+    /// Puts a downloaded file in its volume's place.
+    ///
+    /// The volume is marked first (`IndexingPipeline.markFileReplaced(_:in:)`, L186), since what indexes it may not be there
+    /// to hear of it: this runs in a process that iOS started in the background for the download alone, and in one that
+    /// closes while the volume waits for its turn. The next launch indexes a marked volume, and its pass takes the mark away.
+    ///
+    /// - Parameters:
+    ///   - file: The downloaded file, which is moved.
+    ///   - volumeId: The volume.
+    ///   - volumesDirectory: The folder that holds the volumes' files.
+    static func putInPlace(_ file: URL, for volumeId: String, in volumesDirectory: URL) throws {
+        let destURL = volumesDirectory.appendingPathComponent("\(volumeId).xml")
+        IndexingPipeline.markFileReplaced(volumeId, in: volumesDirectory)
+        // Remove any stale file before moving the new one into place.
+        try? FileManager.default.removeItem(at: destURL)
+        try FileManager.default.moveItem(at: file, to: destURL)
+        // Exclude from iCloud backup — volume XML is re-downloadable.
+        try? (destURL as NSURL).setResourceValue(true, forKey: .isExcludedFromBackupKey)
     }
 
     /// Reports transport-level failures (timeouts, connectivity, cancellation).

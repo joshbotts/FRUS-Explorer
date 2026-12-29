@@ -7340,6 +7340,40 @@ struct PersonRollupConsolidationTests {
         #expect(IndexingPipeline.currentPersonRollupVersion >= 15)
     }
 
+    /// A person's line is chosen as the people are grouped, so another rule for it reaches a library only when the library
+    /// groups them again. `PersonLineTests` has the rule; this has its place in the grouping, and v16.
+    @Test("A library grouped before v16 is grouped again, and a person's line is the office their volumes vote for (#2349)")
+    func aPersonsLineIsTheirVolumesVote() async throws {
+        try await withTempDir { dir in
+            let suite = "FRUSTests.personLine.\(UUID().uuidString)"
+            defer { removeIsolatedStamps(suite) }
+            let (pipeline, _) = try await makeTestPipeline(dir: dir, isolatedStamps: suite)
+            for (volume, role, documents) in [("volA", "Democratic Senator from Massachusetts, 1958–1960", 1),
+                                              ("volB", "President of the United States, 1961–1963", 3),
+                                              ("volC", "President of the United States from January 1961", 1)] {
+                try writeVolume(to: dir.appendingPathComponent("volumes/\(volume).xml"), volumeId: volume, year: "1961",
+                                documents: (1...documents).map { ("d\($0)", "p_KJF1", "Kennedy") },
+                                persons: [("p_KJF1", "Kennedy, John F.: \(role)")])
+                try await pipeline.indexVolume(volume)
+            }
+            try await pipeline.consolidatePersonRollup()
+            func kennedy() async throws -> PersonIndexEntry {
+                let people = try await PersonMentionStore(databaseURL: dir.appendingPathComponent("test.sqlite"))
+                    .allPersonsSortedByName()
+                #expect(people.map(\.volumeCount) == [3], "precondition: the three volumes' entries are one person's")
+                return try #require(people.first)
+            }
+            #expect(try await kennedy().entry.description == "President of the United States, 1961–1963")
+            #expect(try await kennedy().entry.role == "President of the United States", "the same entry's")
+
+            // A library that version 1.1.1 grouped carries its number.
+            pipeline.defaults.set(15, forKey: IndexingPipeline.personRollupVersionKey)
+            #expect(try await pipeline.consolidatePersonRollupIfNeeded())
+            #expect(try await pipeline.consolidatePersonRollupIfNeeded() == false, "and once only")
+            #expect(try await kennedy().entry.description == "President of the United States, 1961–1963")
+        }
+    }
+
     /// v12's census found entries held apart from a person who then rejoined that person by name,
     /// where their own person has no record: Hamilton Fish III under the Secretary of State, for one.
     @Test("A member the bundled index lists as apart is not rolled up with a reconciled namesake (#1767)")

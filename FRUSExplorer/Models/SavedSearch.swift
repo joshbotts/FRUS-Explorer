@@ -302,8 +302,10 @@ extension SavedSearch {
     /// Every stored copy of the saved search `id`, the one last modified first, and copies
     /// modified at the same moment in the order the store returns them. Almost always one.
     ///
-    /// A rename and a run's watermark are written to each, so the copies keep one name and one
-    /// baseline, and a delete removes each, so a deleted search does not come back from a copy.
+    /// A rename is written to each, so the copies keep one name, and so is a person the reader chooses,
+    /// with the run that choice makes (``SavedSearchFreshnessEvaluator``'s `keepPerson`). A delete removes
+    /// each, so a deleted search does not come back from a copy. Any other run marks one copy alone, the one
+    /// it was opened from, which that makes the one last modified and so the one a list goes on showing.
     ///
     /// - Parameters:
     ///   - id: The saved search's id.

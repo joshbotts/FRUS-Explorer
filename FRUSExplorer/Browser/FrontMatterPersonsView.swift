@@ -42,6 +42,8 @@ import SwiftUI
 ///          emitting list content apply per row — the Archival Neighbors loop class)
 ///   1.2 — 2026-12-23 (row L175, the owner's answer 820): drawn only once the index has the list, so it no longer asks for the
 ///          index itself
+///   1.3 — 2026-12-28 (row L186, #2368): reads the list again when an indexing pass over its volume ends, as after an
+///          update, where it kept the old one until it was opened again
 struct FrontMatterPersonsView: View {
 
     /// The volume whose persons list is being shown.
@@ -51,10 +53,12 @@ struct FrontMatterPersonsView: View {
 
     @State private var persons: [PersonEntry] = []
     @State private var isLoading = true
-    /// Guards `loadPersons()` against duplicate runs: `.task` is attached to the body's
+    /// How many indexing passes over the volume had ended when the list was last read, or `nil` before the first read.
+    ///
+    /// Guards `loadPersons(after:)` against duplicate runs: `.task` is attached to the body's
     /// `Group`, and `Group` modifiers apply to each child — the task re-fires when the
     /// loading branch swaps to the loaded section, issuing a second identical query.
-    @State private var didLoad = false
+    @State private var loadedPasses: Int?
     @State private var searchText: String = ""
     /// When set by a row tap, the PARENT presents `PersonIndexDetailSheet`. Hoisted for
     /// the same reason as `VolumeSourcesView`'s targets: this view emits list sections,
@@ -128,21 +132,31 @@ struct FrontMatterPersonsView: View {
                 }
             }
         }
-        .task { await loadPersons() }
+        // As the list opens, and again each time an indexing pass over its volume ends (#2368).
+        .task(id: finishedPasses) { await loadPersons(after: finishedPasses) }
         // NO .sheet here — presentation anchors once on the parent's List (see the
         // `selectedPerson` binding doc).
     }
 
     // MARK: - Data Loading
 
-    private func loadPersons() async {
-        guard !didLoad else { return }
-        didLoad = true
+    /// How many indexing passes over the volume have ended since launch.
+    private var finishedPasses: Int { appState.finishedIndexingPasses[volumeId, default: 0] }
+
+    /// Reads the volume's persons. A list on screen stays until the new one takes its place, row for row, so the reader's
+    /// place in it stays too, and so does what they typed to filter it.
+    ///
+    /// - Parameter passes: How many passes had ended when this was asked for.
+    private func loadPersons(after passes: Int) async {
+        guard loadedPasses != passes else { return }
+        loadedPasses = passes
         guard let store = appState.personMentionStore else {
             isLoading = false
             return
         }
         let entries = (try? await store.allPersons(forVolumeId: volumeId)) ?? []
+        // A pass that has ended meanwhile reads its own.
+        guard loadedPasses == passes else { return }
         persons = entries
         isLoading = false
         #if DEBUG

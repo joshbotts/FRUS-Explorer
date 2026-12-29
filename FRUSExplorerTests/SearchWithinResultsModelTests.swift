@@ -1376,3 +1376,338 @@ struct MeaningRowViewModelTests {
         #expect(vm.resultSetScope.captureProvenanceDescription == filtered)
     }
 }
+
+// MARK: - What the search log keeps (#2348, #2351)
+
+/// The Meaning engine of a device with no search model: each question ends as `SemanticSearchBackend`'s does there, until
+/// the test says that the model has been downloaded.
+@MainActor
+private final class ModellessMeaningSearch: MeaningSearchRunning {
+
+    /// Whether the model is on the device, where the stand-in answers.
+    var hasModel = false
+    /// How many questions reached the engine.
+    private(set) var asked = 0
+    private let engine = LayerMeaningSearch()
+
+    func run(query: String, parameters: SearchParameters) async throws -> SemanticSearchBackend.Outcome {
+        asked += 1
+        guard hasModel else { throw SemanticQuerySearcher.SearchUnavailable.modelNotDownloaded }
+        return try await engine.run(query: query, parameters: parameters)
+    }
+
+    func rerank(query: String, base: [SearchResult],
+                parameters: SearchParameters) async throws -> SemanticSearchBackend.Outcome {
+        asked += 1
+        guard hasModel else { throw SemanticQuerySearcher.SearchUnavailable.modelNotDownloaded }
+        return try await engine.rerank(query: query, base: base, parameters: parameters)
+    }
+}
+
+/// Holds a search for words at its first statement, by the pipeline's own hook, until the test lets it go. The search is
+/// then under way for as long as the test needs, and not for as long as a busy Mac gives it.
+private final class WordsHold: @unchecked Sendable {
+
+    private let lock = NSLock()
+    private let gate = DispatchSemaphore(value: 0)
+    private var reached = false
+
+    /// Whether the search has come to its first statement.
+    var isReached: Bool { lock.withLock { reached } }
+
+    /// The hook, on the pipeline's actor. Every later statement runs.
+    func hook() -> @Sendable (SearchStatementMoment) -> Void {
+        { moment in
+            guard case .prepared = moment else { return }
+            let isFirst = self.lock.withLock { () -> Bool in
+                defer { self.reached = true }
+                return !self.reached
+            }
+            if isFirst { _ = self.gate.wait(timeout: .now() + 30) }
+        }
+    }
+
+    func letGo() { gate.signal() }
+}
+
+/// The search log keeps the searches that ran, each under the filters it ran with, through the iPhone and iPad view model.
+///
+/// A question asked on a device with no search model never runs. Until #2348 the log kept it as a search that found
+/// nothing, and where the same words had just been searched as keywords it wrote that over their row, so the log lost a
+/// search that had found something. And a filter changed while words were being searched was named by the row as one the
+/// search had used (#2351): a Meaning search has been recorded by what it was sent with since row L170, which
+/// `MeaningRowViewModelTests` holds, and a search for words was not. The same words asked both ways are two searches, and keep
+/// a row each (the owner's answer 938).
+///
+/// The Mac's window has a view model of its own, which no simulator runs. It asks the same rule, `SearchHistoryWriter.Ending`,
+/// and `MacSearchWithinResultsWiringTests` reads that it does.
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L184, #2348, #2351 and the owner's answer 938): initial implementation
+@Suite("The search log keeps what ran, under the filters it ran with, through the iPhone and iPad view model")
+@MainActor
+struct SearchLogKeepsWhatRanTests {
+
+    /// The view model over the fixture's ten documents, with an engine that has no model, and the log it records in.
+    private struct Screen {
+        let dir: URL
+        let vm: SearchViewModel
+        let engine: ModellessMeaningSearch
+        let context: ModelContext
+        let container: ModelContainer
+        let defaults: UserDefaults
+
+        /// Searches and records, as `SearchView.runSearch()` does.
+        @MainActor
+        func run() async {
+            guard await vm.search() else { return }
+            vm.recordSearchHistory(projectId: nil, indexedVolumeCount: 1, in: context, defaults: defaults)
+        }
+
+        /// The log's rows, oldest first.
+        @MainActor
+        func rows() throws -> [TrailRow] { try TrailRow.all(in: context) }
+
+        /// The method appendix's table over the log, a line for each row, without its heading and the rule under it.
+        @MainActor
+        func appendix() throws -> [String] {
+            let entries = try context.fetch(FetchDescriptor<SearchHistoryEntry>())
+            return QueryMethodAppendix.make(searches: entries, corpusNames: [:], projectName: nil, researchQuestion: nil,
+                                            generatedAt: .now)
+                .markdown.components(separatedBy: "\n").filter { $0.hasPrefix("| ") }.dropFirst(2).map { $0 }
+        }
+    }
+
+    private func makeScreen() async throws -> Screen {
+        let (dir, vm) = try await LayerFixture.makeViewModel()
+        let engine = ModellessMeaningSearch()
+        vm.semanticBackend = engine
+        let (container, context, defaults) = try makeTrail()
+        return Screen(dir: dir, vm: vm, engine: engine, context: context, container: container, defaults: defaults)
+    }
+
+    // MARK: A question with no search model (#2348)
+
+    @Test("A question asked with no search model leaves no row, and leaves one once the model is there")
+    func aQuestionThatNeverRan() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        screen.vm.searchMode = .meaning
+        screen.vm.keywords = "how did the embassy report"
+        await screen.run()
+        try #require(screen.engine.asked == 1 && screen.vm.semanticNeedsModel, "precondition: it found no model")
+        #expect(try screen.rows().isEmpty, "a question that never ran is in the log as one that found nothing (#2348)")
+        #expect(try screen.appendix().isEmpty, "and in the method appendix")
+
+        // The control: the download finishes, and the same question runs and is kept.
+        screen.engine.hasModel = true
+        await screen.run()
+        let rows = try screen.rows()
+        #expect(rows.map(\.queryText) == ["how did the embassy report"])
+        #expect(rows.map(\.resultCount) == [LayerFixture.count])
+    }
+
+    /// The worse case. The picker's switch asks the same words of the other engine, so the row it wrote over was the one
+    /// for the search the reader had just made.
+    @Test("Words searched, then asked as a question with no search model, keep their row as it was")
+    func theWordsKeepTheirRow() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        screen.vm.keywords = "containment"
+        await screen.run()
+        let before = try screen.rows()
+        try #require(before.map(\.resultCount) == [LayerFixture.count], "precondition: the words' search is in the log")
+        let line = try #require(try screen.appendix().first)
+
+        #expect(screen.vm.switchSearchMode(to: .meaning), "precondition: the switch asks for a search")
+        await screen.run()
+        try #require(screen.vm.semanticNeedsModel && screen.vm.results.isEmpty, "precondition: it found no model")
+        #expect(try screen.rows() == before, "the words' row was written over by a question that never ran (#2348)")
+        #expect(try screen.appendix() == [line], "and so was the method appendix's")
+
+        // Back in Keywords the same words are the same search, and bring their own row up to date.
+        #expect(screen.vm.switchSearchMode(to: .keywords))
+        await screen.run()
+        let after = try screen.rows()
+        #expect(after.map(\.id) == before.map(\.id), "the row the words wrote is still the one they refresh")
+        #expect(after.map(\.resultCount) == [LayerFixture.count])
+    }
+
+    /// The Keywords | Meaning control asks the words on screen of the other engine. Two searches ran, and the log had one row.
+    @Test("Words searched, then asked as a question, are two rows, and each engine's runs bring its own up to date (the owner's answer 938)")
+    func theSameWordsBothWays() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        screen.engine.hasModel = true
+        screen.vm.keywords = "containment"
+        await screen.run()
+        let words = try #require(try screen.rows().first)
+
+        #expect(screen.vm.switchSearchMode(to: .meaning))
+        await screen.run()
+        let rows = try screen.rows()
+        #expect(rows.count == 2, "the question took over the words' row")
+        #expect(rows.contains(words), "the words' row is as it was")
+        let question = try #require(rows.first { $0.id != words.id })
+        #expect(question.queryText == "containment" && question.scopeSignature?.hasPrefix("route=semantic") == true)
+        // What History, Project Home and a session call the two counts (the owner's answer 940).
+        #expect(RecordedSearch.countLine(words.resultCount, scopeSignature: words.scopeSignature) == "\(LayerFixture.count) results")
+        #expect(RecordedSearch.countLine(question.resultCount, scopeSignature: question.scopeSignature)
+                == "\(screen.vm.results.count) closest matches")
+        let appendix = try screen.appendix()
+        #expect(appendix.count == 2 && appendix.count { $0.contains("ranked by meaning") } == 1, "\(appendix)")
+
+        // A filter changed under the question is still that question.
+        screen.vm.documentTypeFilter = .documentsOnly
+        await screen.run()
+        #expect(try screen.rows().map(\.id) == [words.id, question.id] && screen.rows().contains(words))
+        // And back in Keywords the words bring their own row up to date.
+        #expect(screen.vm.switchSearchMode(to: .keywords))
+        await screen.run()
+        #expect(try Set(screen.rows().map(\.id)) == [words.id, question.id], "turning back wrote a third row")
+        #expect(try screen.rows().last?.id == words.id, "the row dated last is the one that ran last")
+    }
+
+    @Test("A question asked of a held list with no search model leaves the list's row as it was, and none of its own")
+    func aQuestionOverAHeldListThatNeverRan() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        screen.vm.keywords = "containment"
+        await screen.run()
+        let before = try screen.rows()
+        try #require(screen.vm.holdBase(meaningAvailable: true) != nil)
+        screen.vm.keywords = "which talks failed"
+        await screen.run()
+        try #require(screen.engine.asked == 1 && screen.vm.semanticNeedsModel, "precondition: it found no model")
+        #expect(try screen.rows() == before)
+        // And the list takes its row back on leaving: running its words again writes no second one.
+        screen.vm.leaveBase()
+        await screen.run()
+        #expect(try screen.rows().map(\.id) == before.map(\.id))
+    }
+
+    // MARK: A filter changed while words are searched (#2351)
+
+    @Test("Words are recorded under the filters and the corpus they were sent with, not under ones chosen while they were searched")
+    func aFilterChangedWhileWordsWereSearched() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        let vm = screen.vm
+        let (sentWith, chosenSince) = (UUID(), UUID())
+        vm.keywords = "containment"
+        vm.facetYearKeys = ["1953"]
+        vm.appliedWorkingCorpusKeys = [LayerFixture.key(3), LayerFixture.key(4)]
+        vm.appliedWorkingCorpusId = sentWith
+        let hold = WordsHold()
+        await vm.searchServiceForTesting.pipeline.setSearchStatementTestHook(hold.hook())
+        let running = Task { await vm.search() }
+        for _ in 0..<5_000 where !hold.isReached { try await Task.sleep(for: .milliseconds(2)) }
+        try #require(hold.isReached && vm.isSearching, "precondition: the words are being searched")
+        // As Filters leaves them while it is open: its fields are the search's own.
+        vm.facetYearKeys = nil
+        vm.documentTypeFilter = .documentsOnly
+        vm.appliedWorkingCorpusKeys = nil
+        vm.appliedWorkingCorpusId = chosenSince
+        hold.letGo()
+        #expect(await running.value)
+        vm.recordSearchHistory(projectId: nil, indexedVolumeCount: 1, in: screen.context, defaults: screen.defaults)
+
+        try #require(vm.results.map(\.documentId) == ["d3"], "precondition: 1953's one document, found inside the corpus")
+        let entry = try #require(try screen.context.fetch(FetchDescriptor<SearchHistoryEntry>()).first)
+        let signature = try #require(entry.scopeSignature)
+        #expect(signature.contains(";years=1953;"), "the row lost the years its search ran with: \(signature)")
+        #expect(signature.contains(";type=all;"), "the row names a filter its search didn't use (#2351): \(signature)")
+        #expect(signature.contains(";docs=2/"), "the row lost the corpus its search ran inside: \(signature)")
+        #expect(entry.appliedCorpusId == sentWith, "and names one chosen since")
+        let line = try #require(try screen.appendix().first)
+        #expect(line.contains("1953") && !line.contains("documents only"), "\(line)")
+
+        // The next search is sent with them as they stand.
+        await screen.run()
+        let next = try #require(try screen.rows().first?.scopeSignature)
+        #expect(next.contains(";years=any;") && next.contains(";type=documents;") && next.contains(";docs=none;"), "\(next)")
+        #expect(entry.appliedCorpusId == chosenSince)
+    }
+
+    // MARK: What else describes the rows on screen
+
+    /// Everything that describes the rows by "the search that ran" reads one value. Until #2351 it held that search's words
+    /// under the filters as they stood.
+    @Test("The search that ran is kept with its filters, through a change of filter, a held list and the return to it")
+    func theSearchThatRanIsKeptWhole() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        let vm = screen.vm
+        screen.engine.hasModel = true
+        #expect(vm.submittedSearchParameters.keywords == nil, "no search has run")
+        vm.keywords = "containment"
+        vm.phrase = "shaped policy"
+        vm.facetYearKeys = ["1953", "1954"]
+        let sent = vm.searchParameters
+        #expect(await vm.search())
+        #expect(vm.submittedSearchParameters == sent)
+        // As the Filters sheet's Clear leaves them, with nothing run yet.
+        vm.clearFilters()
+        vm.keywords = "quillon"
+        #expect(vm.submittedSearchParameters == sent, "the filters of the search that ran followed the ones chosen since")
+
+        try #require(vm.holdBase(meaningAvailable: true) != nil)
+        vm.documentTypeFilter = .documentsOnly
+        vm.keywords = "which talks failed"
+        #expect(await vm.search())
+        #expect(vm.submittedSearchParameters.keywords == "which talks failed")
+        #expect(vm.submittedSearchParameters.documentTypeFilter == .documentsOnly)
+        #expect(vm.submittedSearchParameters.documentIds?.count == 2, "a question over a held list ran inside it")
+        // The field emptied shows the list's own rows, and leaving puts them back: both are the first search's.
+        vm.keywords = ""
+        #expect(vm.fieldEmptiedInsideBase())
+        #expect(vm.submittedSearchParameters == sent)
+        vm.leaveBase()
+        #expect(vm.submittedSearchParameters == sent)
+    }
+
+    /// The facet panel breaks down the rows on screen. It asked for the words in the field and the filters as they stood,
+    /// so words typed and not searched were broken down under the count of the ones that were.
+    @Test("Facets break down the search on screen, not words typed since or a filter chosen since")
+    func facetsDescribeTheRows() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        let vm = screen.vm
+        vm.keywords = "containment"
+        #expect(await vm.search())
+        vm.keywords = "quillon"
+        vm.documentTypeFilter = .editorialNotesOnly
+        let panel = FacetPanelController()
+        await panel.load(.years, parameters: vm.facetParameters, service: vm.searchServiceForTesting,
+                         documentKeys: vm.facetDocumentKeys)
+        #expect(vm.facetMatchCount == LayerFixture.count, "the count the panel heads its rows with")
+        #expect(panel.facets?.matchCount == LayerFixture.count, """
+            the panel's rows describe \(panel.facets?.matchCount ?? 0) documents under a count of \(LayerFixture.count)
+            """)
+        #expect(panel.facets?.years.count == LayerFixture.count, "one document a year, 1950 to 1959")
+    }
+
+    @Test("No Results goes on describing the search that found nothing, through a change of filter")
+    func theZeroResultStateKeepsItsSearch() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        let vm = screen.vm
+        vm.keywords = "zircaloy containment"
+        #expect(await vm.search())
+        try #require(vm.results.isEmpty && vm.searchError == nil, "precondition: nothing holds both words")
+        let inspector = QueryInspectorController()
+        await inspector.decomposeZeroResult(parameters: vm.submittedSearchParameters, service: vm.searchServiceForTesting)
+        func blamed() -> [String]? {
+            inspector.zeroResultDecomposition(for: vm.submittedSearchParameters)?.emptyOperands.map(\.text)
+        }
+        func scope() -> ZeroResultScope {
+            ZeroResultScope(parameters: vm.submittedSearchParameters, indexedVolumeIds: [LayerFixture.volume, "vol2"],
+                            workingCorpusName: nil)
+        }
+        #expect(blamed() == ["zircaloy"] && scope() == .everything)
+        // Chosen in Filters, over the state: no search has run under it.
+        vm.selectedVolumeIds = [LayerFixture.volume]
+        #expect(blamed() == ["zircaloy"], "the state stopped saying which word is in no document")
+        #expect(scope() == .everything, "the state's last line names a filter its search didn't use")
+    }
+}

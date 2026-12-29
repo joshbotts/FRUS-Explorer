@@ -157,6 +157,8 @@ enum CorpusSidebarItem: Hashable {
 ///   1.18 — L180 (the owner's answer 762): a volume's page lists the volume's tags, and one opens the volume's subseries
 ///          narrowed to the volumes that share it (`CorpusNavValue.subseriesVolumes`), as on iPhone and iPad. Each
 ///          subseries's list has their *Filter by Tag* above it
+///   1.19 — L186 (#2421): Show downloaded only has a filter's picture (`DownloadedFilter`), where it had a download's; and
+///          the sidebar's three buttons have names, where the toolbar's » menu listed them blank
 struct CorpusBrowserWindowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -219,6 +221,20 @@ struct CorpusBrowserWindowView: View {
 
     private func volumes(for sub: String) -> [VolumeManifestEntry] {
         allEntries.filter { $0.subseries == sub }
+    }
+
+    /// What the sidebar's sort button does when it's pressed: its tooltip, and its name for VoiceOver.
+    private var sortName: String {
+        sortDescending
+            ? String(localized: "corpus.sidebar.sort.oldest.help", defaultValue: "Sort oldest first")
+            : String(localized: "corpus.sidebar.sort.newest.help", defaultValue: "Sort newest first")
+    }
+
+    /// What the sidebar's downloaded-only filter does when it's pressed: its tooltip, and its name for VoiceOver.
+    private var downloadedFilterName: String {
+        filterDownloaded
+            ? String(localized: "corpus.sidebar.filter.all.help", defaultValue: "Show all subseries")
+            : String(localized: "corpus.sidebar.filter.downloaded.help", defaultValue: "Show downloaded only")
     }
 
     var body: some View {
@@ -288,26 +304,23 @@ struct CorpusBrowserWindowView: View {
                         appState.bindTool(.people, to: appState.provenance(of: .corpusBrowser))
                         openWindow.fronting(id: "frus.people")
                     } label: {
-                        Image(systemName: "person.2")
+                        // Each of the three is a `Label`, so that VoiceOver and the toolbar's » menu, where they stand while
+                        // the sidebar is at its first width, have a name for it. A picture alone is a blank line there.
+                        Label(String(localized: "people.window.title", defaultValue: "People"), systemImage: "person.2")
                     }
                     .help("Browse people mentioned in indexed volumes")
                 }
                 ToolbarItem(placement: .automatic) {
                     Button { sortDescending.toggle() } label: {
-                        Image(systemName: sortDescending ? "arrow.down" : "arrow.up")
+                        Label(sortName, systemImage: sortDescending ? "arrow.down" : "arrow.up")
                     }
-                    .help(sortDescending
-                          ? String(localized: "corpus.sidebar.sort.oldest.help", defaultValue: "Sort oldest first")
-                          : String(localized: "corpus.sidebar.sort.newest.help", defaultValue: "Sort newest first"))
+                    .help(sortName)
                 }
                 ToolbarItem(placement: .automatic) {
                     Button { filterDownloaded.toggle() } label: {
-                        Image(systemName: filterDownloaded
-                              ? "arrow.down.circle.fill" : "arrow.down.circle")
+                        Label(downloadedFilterName, systemImage: DownloadedFilter.symbol(isOn: filterDownloaded))
                     }
-                    .help(filterDownloaded
-                          ? String(localized: "corpus.sidebar.filter.all.help", defaultValue: "Show all subseries")
-                          : String(localized: "corpus.sidebar.filter.downloaded.help", defaultValue: "Show downloaded only"))
+                    .help(downloadedFilterName)
                 }
             }
         } detail: {

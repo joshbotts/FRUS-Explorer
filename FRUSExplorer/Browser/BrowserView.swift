@@ -551,7 +551,7 @@ struct BrowserView: View {
 
     /// The downloaded-only filter's glyph — filled while the filter is on.
     private var downloadFilterSymbol: String {
-        appState.filterDownloadedOnly ? "arrow.down.circle.fill" : "arrow.down.circle"
+        DownloadedFilter.symbol(isOn: appState.filterDownloadedOnly)
     }
 
     /// The downloaded-only filter's tooltip / VoiceOver hint.

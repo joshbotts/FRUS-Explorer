@@ -117,14 +117,18 @@ struct ResearchFacilityTests {
         }
     }
 
-    /// CIA-cited material is read as CREST at NACP, not at CIA — the case D3 calls out by name.
-    @Test("CIA citations are served at College Park")
-    func ciaRoutesToCollegePark() {
-        let facility = ResearchFacilityResolver.facility(
-            naId: nil, category: .intelligence, repository: nil, facts: { _ in nil })
-        #expect(facility == .servedAt(facility: ResearchFacilityResolver.collegePark,
-                                      provenance: "Central Intelligence Agency"))
-        #expect(facility.chapterHeading == ResearchFacilityResolver.collegePark)
+    /// D3 sent these to College Park, since CREST was read there. It has been on the Agency's website since January 2017, and holds copies of
+    /// what the Agency has released, not the jobs that FRUS cites (the owner's answer 950, row L182).
+    @Test("The CIA's records are at the CIA, and head no chapter")
+    func ciaRecordsAreAtTheCIA() {
+        for (category, repository) in [(.intelligence, nil), (nil, "Central Intelligence Agency"), (nil, " CIA ")] as [(SourceProvenanceCategory?, String?)] {
+            let facility = ResearchFacilityResolver.facility(naId: nil, category: category, repository: repository, facts: { _ in nil })
+            #expect(facility == .centralIntelligenceAgency, "\(facility)")
+            #expect(facility.chapterHeading == nil, "a reader can't visit it")
+        }
+        // What the Agency has passed to the National Archives is there: Record Group 263.
+        #expect(ResearchFacilityResolver.facility(naId: nil, category: .naraCollection, repository: "National Archives", facts: { _ in nil }).chapterHeading
+                == ResearchFacilityResolver.collegePark)
     }
 
     /// A records centre is a real institution and still may not head a chapter.

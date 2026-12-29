@@ -21,10 +21,12 @@ import Testing
 ///    Type chips, so it has to hold for every field including the two that had chips.
 /// 2. **"No filters — all types, front matter included, everything indexed."** That sentence is
 ///    what licenses removing the chips *without losing honesty*, and it is a claim that can be
-///    false: `SearchParameters` carries four narrowings no token represents.
+///    false: `SearchParameters` carries four narrowings no token represents, and a question, or a
+///    search inside a held list, covers something else (#2385).
 ///
 /// Version history:
 ///   1.0 — M-4 / design option 3a
+///   1.1 — 2026-12-28 (row L184, #2385): the sentence for each thing a search can cover, and what Advanced…'s help names
 @Suite("Search filter tokens")
 struct SearchFilterTokensTests {
 
@@ -128,6 +130,58 @@ struct SearchFilterTokensTests {
         #expect(caption.contains("everything indexed"))
     }
 
+    /// The words are the owner's. What this holds is that each is true of its search: a question finds no front matter and
+    /// isn't limited to the volumes on the Mac, and a held list is named by the row above, front matter in it or not.
+    @Test("the at-rest line says what each kind of search covers, and only a search of the library says it covers everything indexed (#2385)")
+    func atRestCaptionFollowsWhatTheSearchCovers() {
+        let words = SearchFilterTokens.atRestCaption(parameters: defaults(), over: .library)
+        let question = SearchFilterTokens.atRestCaption(parameters: defaults(), over: .meaning)
+        let held = SearchFilterTokens.atRestCaption(parameters: defaults(), over: .heldList)
+        #expect(words == "no filters — all types, front matter included, everything indexed")
+        #expect(question == "no filters — documents and editorial notes")
+        #expect(held == "no filters")
+        for sentence in [question, held] {
+            #expect(!sentence.contains("front matter") && !sentence.contains("indexed"), "\(sentence)")
+        }
+    }
+
+    @Test("what narrows a search and has no token is named whatever the search covers", arguments: SearchFilterTokens.Coverage.allCases)
+    func residualIsNamedWhateverTheSearchCovers(coverage: SearchFilterTokens.Coverage) {
+        var params = defaults()
+        params.documentIds = ["frus1961-63v06/d1"]
+        for hasTokens in [false, true] {
+            #expect(SearchFilterTokens.caption(parameters: params, hasTokens: hasTokens, over: coverage)
+                    == "also narrowed by a document scope — see Advanced")
+        }
+        #expect(SearchFilterTokens.caption(parameters: defaults(), hasTokens: true, over: coverage) == nil,
+                "a token says it all")
+    }
+
+    /// A Mac's tooltip, so its source is what a test can read. The document type left the panel for the token row (M-4), and
+    /// the help went on naming it; Search Scope is there for a keyword search alone since row L170.
+    @Test("Advanced…'s help names what its panel has for every search, or has once the reader has made some (#2385)")
+    func advancedHelpNamesWhatItsPanelHas() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let window = try String(contentsOf: root.appending(path: "FRUSExplorer/App/SearchSheet.swift"), encoding: .utf8)
+        let key = try #require(window.range(of: "localized: \"search.filter.advanced.help.v2\","), "the help has another key")
+        let open = try #require(window.range(of: "defaultValue: \"", range: key.upperBound..<window.endIndex))
+        let close = try #require(window.range(of: "\"", range: open.upperBound..<window.endIndex))
+        let help = String(window[open.upperBound..<close.lowerBound])
+        for absent in ["document type", "search scope"] {
+            #expect(!help.localizedCaseInsensitiveContains(absent), "the panel has no \(absent) for every search: \(help)")
+        }
+        let filters = try String(contentsOf: root.appending(path: "FRUSExplorer/Search/SearchFilterView.swift"), encoding: .utf8)
+        let mac = try #require(filters.range(of: "private var macBody: some View {"))
+        let ios = try #require(filters.range(of: "private var iOSBody: some View {", range: mac.upperBound..<filters.endIndex))
+        let panel = filters[mac.upperBound..<ios.lowerBound].split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.hasPrefix("//") }
+        for (named, section) in [("date", "dateRangeSection"), ("subject", "subjectFacetSection"), ("volume", "volumeScopeSectionMac"),
+                                 ("person", "personSection"), ("tags", "userTagsSection"), ("working corpora", "workingCorpusSection")] {
+            #expect(help.contains(named), "the help stopped naming \(named): \(help)")
+            #expect(panel.contains { $0.contains(section) }, "the panel has no \(section), and its help names \(named)")
+        }
+    }
+
     @Test("a working corpus is not 'everything indexed'")
     func documentScopeContradictsTheCaption() {
         var params = defaults()
@@ -155,7 +209,7 @@ struct SearchFilterTokensTests {
         var params = defaults()
         params.documentIds = ["frus1948v03/d17"]
 
-        let caption = SearchFilterTokens.caption(parameters: params, hasTokens: true)
+        let caption = SearchFilterTokens.caption(parameters: params, hasTokens: true, over: .library)
         #expect(caption != nil,
                 "a document scope went unstated because a token happened to be on screen")
         #expect(caption?.contains("Advanced") == true)
@@ -165,7 +219,7 @@ struct SearchFilterTokensTests {
     func noCaptionWhenTokensTellTheWholeTruth() {
         var params = defaults()
         params.documentTypeFilter = .documentsOnly
-        #expect(SearchFilterTokens.caption(parameters: params, hasTokens: true) == nil,
+        #expect(SearchFilterTokens.caption(parameters: params, hasTokens: true, over: .library) == nil,
                 "a redundant sentence beside a self-explanatory token is noise in a row this review calls dense")
     }
 

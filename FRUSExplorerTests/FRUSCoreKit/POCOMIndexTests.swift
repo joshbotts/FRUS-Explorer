@@ -41,6 +41,7 @@ import Foundation
 ///   1.4 — 2026-12-22 (row L173): POCOM index version 3, with the register's own note on a post, its titles
 ///         for the missions to international organizations and six places' proper names; and how a post
 ///         ended, without the loose "on" the register's notes stop at
+///   1.5 — 2026-12-28 (row L183): the bundled file's counts, with the two Burnses' careers in it
 @Suite("POCOM index and authority schema v2")
 struct POCOMIndexTests {
 
@@ -210,7 +211,7 @@ struct POCOMIndexTests {
 
     @Test("Two posts sharing a role title are still two rows")
     func repeatedRoleTitlesKeepDistinctIdentities() throws {
-        // Not hypothetical: **394 of the shipped index's 1,243 careers (32%) repeat a role
+        // Not hypothetical: **395 of the shipped index's 1,245 careers (32%) repeat a role
         // title**, because an ambassador is an ambassador wherever they are sent. Abramowitz is
         // one — Thailand 1978, Turkey 1989 — and an id keyed on the title alone collapses a third
         // of everyone's career to a single row.
@@ -361,7 +362,11 @@ struct POCOMIndexTests {
         #expect(ended(note).endNoteText == note)
     }
 
-    /// The bundled file, whole: 1,676 notes on how a post ended, of which 1,365 go, 73 lose a word and 238 stay.
+    /// The bundled file, whole: 1,678 notes on how a post ended, of which 1,366 go, 73 lose a word and 239 stay.
+    ///
+    /// Taken again for L183, from 1,676, 1,365 and 238. The file has William J. Burns's career since his entries were parted
+    /// from General William F. Burns's, and two of its seven posts have a note: Russia's "Left post on", which goes, and
+    /// Jordan's "Relinquished charge", which stays. The General's one post has none, and no other post came or went.
     @Test("Every note the bundled index has on how a post ended reads whole")
     func bundledEndNotesReadWhole() throws {
         let index = try #require(POCOMIndexStore.shared, "pocom-index.json should be bundled and decodable")
@@ -382,9 +387,9 @@ struct POCOMIndexTests {
                 if text == raw { whole += 1 } else { trimmed += 1 }
             }
         }
-        #expect(gone == 1_365)
+        #expect(gone == 1_366)
         #expect(trimmed == 73)
-        #expect(whole == 238)
+        #expect(whole == 239)
     }
 
     /// Through the store, by name. Each was nominated or appointed to a post and never held it, and until

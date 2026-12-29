@@ -196,6 +196,16 @@ public struct TripPacketTopicSentence: Equatable, Sendable {
 ///          (`Target.parisPeaceConferenceLabel(_:)`) apart from the Department's classes; and
 ///          `Target.Form.numericalFileCase`, a case of the Numerical File, keyed `nf|`
 ///          (`Target.numericalFileCaseLabel(_:)`, the owner's answer "Take L72's picks", D)
+///   2.11 — 2026-12-28 (row L182, the owner's answer 930, "By series"): a target of the National Archives' is a series, and lists
+///          its boxes (``BoxLine``, `Target.boxes`, `Target.Lot.boxes`), each document its own (`Group.DocumentRef.box`), with
+///          the keys its documents had while each box was a target (`Target.formerKeys`); and an access line says whether it
+///          asks anything of the reader (`TargetRestriction.needsAsking`)
+///   2.12 — 2026-12-28 (row L182): a target counts the documents that their notes put at the Washington National Records Center
+///          (`Target.documentsAtRecordsCenter`), which is not where the app sends a reader for them
+///   2.13 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too; and so do a lot cited through the
+///          Department of State and an agency's own files
+///   2.14 — 2026-12-28 (row L182, the owner's answer 950): a job of the Central Intelligence Agency's is a target, and its targets are a
+///          group of their own (`Target.isAtTheCIA`), listed after the Department of State's
 public struct TripPacketModel: Equatable, Sendable {
 
     /// One archival group the reading list touches.
@@ -224,18 +234,22 @@ public struct TripPacketModel: Equatable, Sendable {
             /// The source note as printed in FRUS — what A5 quotes verbatim when the
             /// citation resolves to no NARA series.
             public let sourceNote: String
+            /// The box the note puts the document in, as it prints it (row L182); `nil` where it prints none, and where
+            /// ``fileDesignation`` has it already, as a library's or a lot's does: "Box 38".
+            public let box: String?
 
             public var id: String { "\(volumeId)/\(documentId)" }
 
             /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
             public init(volumeId: String, documentId: String, citation: String, fileDesignation: String?,
-                        documentDay: DecimalFileSegment.DocumentDay?, sourceNote: String) {
+                        documentDay: DecimalFileSegment.DocumentDay?, sourceNote: String, box: String? = nil) {
                 self.volumeId = volumeId
                 self.documentId = documentId
                 self.citation = citation
                 self.fileDesignation = fileDesignation
                 self.documentDay = documentDay
                 self.sourceNote = sourceNote
+                self.box = box
             }
         }
 
@@ -348,6 +362,48 @@ public struct TripPacketModel: Equatable, Sendable {
         /// Whether NARA divides this lot across several series — routed into the inquiry
         /// draft as a question when true, because a divided lot IS a question.
         public var isDivided: Bool { claimantCount > 1 }
+        /// Whether the line asks something of the reader: a series is restricted, or NARA records no status for one of them, so
+        /// staff have to be asked. The packet's access block counts a divided lot as unclear by it, and the plan colors a line as
+        /// a warning by it (row L182, issue 2389), so an unrestricted series is not drawn as one.
+        public var needsAsking: Bool { worstSeverity.warrantsAdvanceContact || unmeasuredClaimantCount > 0 }
+    }
+
+    /// Boxes that are numbered together, and what their notes print before the number (row L182, the owner's answer 930): what
+    /// a researcher writes on a request.
+    ///
+    /// A number names one box only within the series, the lot or the shipment it was given in. *Tehran Embassy Files* has two
+    /// boxes 10, of 1950–1952 and of 1953–1955. So a target's boxes stand on one line only where their notes print one lot
+    /// number, one entry number of the National Archives' finding aids, or the same words, and an accession's on one line
+    /// always. The words are the notes' own, and nothing is guessed: "Box 14" under other words is another line, whatever box
+    /// 14 it is. A library's boxes have the words alone (the owner's answer 949), so its collection can have many lines: the
+    /// Johnson Library's *National Security File* has 54 in a visit of one volume, *Arms Control and Disarmament*
+    /// (`frus1964-68v11`). A lot's and an agency's files' have the words alone too, and most print none: "Boxes 3, 9, and 10".
+    public struct BoxLine: Equatable, Sendable {
+        /// What the notes print between the target's name and the box: "1950–1952, classified general records". Where they
+        /// don't agree, what more than half of them open with. Empty where they print nothing.
+        public let words: String
+        /// The boxes, as printed, in the order of their numbers. A span is one: `570–573`.
+        public let boxes: [String]
+
+        /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
+        public init(words: String, boxes: [String]) {
+            self.words = words
+            self.boxes = boxes
+        }
+    }
+
+    /// What the builder read of the boxes of one group's documents, those of a lot stated apart left to ``CitedLots/Part``.
+    public struct GroupBoxes: Equatable, Sendable {
+        /// The boxes, a line for those numbered together.
+        public var lines: [BoxLine]
+        /// How many of the group's documents have a note that prints no box.
+        public var documentsWithout: Int
+
+        /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
+        public init(lines: [BoxLine] = [], documentsWithout: Int = 0) {
+            self.lines = lines
+            self.documentsWithout = documentsWithout
+        }
     }
 
     /// What the builder read of the lots a collection target's documents cite through the National
@@ -372,14 +428,17 @@ public struct TripPacketModel: Equatable, Sendable {
             public let recordGroups: Set<String>
             /// The lot's one NARA series, when the bundle holds one under those record groups.
             public let resolution: ArchivalResolution?
+            /// The boxes of the documents that cite it (row L182).
+            public var boxes: [BoxLine]
 
             /// The memberwise initialiser, spelt out because a synthesized one is never `public`.
             public init(lotAsPrinted: String, documentCount: Int, recordGroups: Set<String>,
-                        resolution: ArchivalResolution?) {
+                        resolution: ArchivalResolution?, boxes: [BoxLine] = []) {
                 self.lotAsPrinted = lotAsPrinted
                 self.documentCount = documentCount
                 self.recordGroups = recordGroups
                 self.resolution = resolution
+                self.boxes = boxes
             }
         }
 
@@ -413,6 +472,8 @@ public struct TripPacketModel: Equatable, Sendable {
             public let seriesYears: String?
             /// The lot's claimant-aware access line, when anything is measured or divided.
             public let restriction: TargetRestriction?
+            /// The boxes of the documents that cite it, where their notes print them.
+            public let boxes: [BoxLine]
 
             /// A3's four-field records line — shared composition with ``Group/recordsLine``.
             public var recordsLine: String? {
@@ -474,6 +535,26 @@ public struct TripPacketModel: Equatable, Sendable {
         /// every other target. The target's own ``resolution`` and ``restriction`` are `nil` then:
         /// they would speak for one lot over documents that cite another.
         public let lots: [Lot]
+        /// The boxes its documents are in, where their source notes print them (row L182): a National Archives series', a library's
+        /// collection's, a lot's or an agency's own files'. A lot stated apart in ``lots`` has its own. The boxes that footnotes cite
+        /// stand with their citations, in ``pointedAt``.
+        public let boxes: [BoxLine]
+        /// How many of the documents published from it have a note that prints no box. Read beside ``listsBoxes``: where no
+        /// note prints one, nothing is said of boxes.
+        public let documentsWithoutBox: Int
+        /// The keys its documents' targets had while each box of a series was a target of its own, and notes that name no series
+        /// shared one (before row L182): its own among them where a document had it, as one from boxes 1 to 9 did. A tier, a note
+        /// or an exclusion stored on one of them answers for this target (`ArchiveVisitTargetKeys.textKeys(of:)`). None for a
+        /// target that goes by nothing of the kind: a library's, a lot's, or an agency's files by name.
+        public let formerKeys: Set<String>
+        /// How many of the documents published from it have a note that puts them at the Washington National Records Center, in
+        /// Suitland, Maryland (`SourceNoteParser.isAtRecordsCenter(_:)`). The index gives most such notes the National Archives as
+        /// their repository, and the target stands under College Park whichever it gives, unless nothing in the note was read. So it
+        /// says this of itself (`ArchiveVisitCopy.recordsCenter(_:)`).
+        public let documentsAtRecordsCenter: Int
+
+        /// Whether any of its documents' boxes are listed.
+        public var listsBoxes: Bool { !boxes.isEmpty || lots.contains { !$0.boxes.isEmpty } }
 
         public var id: String { key }
         public var canHeadChapter: Bool { facility.chapterHeading != nil }
@@ -483,6 +564,12 @@ public struct TripPacketModel: Equatable, Sendable {
         /// Whether the Department of State still holds the target's records (``ResearchFacility/stateDepartment``), which puts
         /// it in a group of its own, neither at a repository nor unplaced.
         public var isStillAtState: Bool { facility == .stateDepartment }
+        /// Whether the target's records are at the Central Intelligence Agency (``ResearchFacility/centralIntelligenceAgency``), which puts
+        /// it in the group of its own that the plan and the packet have for them.
+        public var isAtTheCIA: Bool { facility == .centralIntelligenceAgency }
+        /// Whether the app can't say where the target's records are: no repository serves them, and neither the Department of State
+        /// nor the Central Intelligence Agency is known to have them.
+        public var isUnplaced: Bool { !canHeadChapter && !isStillAtState && !isAtTheCIA }
 
         /// A3's four-field records line — shared composition with ``Group/recordsLine``.
         public var recordsLine: String? {
@@ -585,7 +672,9 @@ public struct TripPacketModel: Equatable, Sendable {
     /// Reported rather than dropped: a collection the packet cannot place is exactly what the
     /// reader must ring ahead about, and silently omitting it would leave part of their reading
     /// unplanned. A presidential library with a curated row is not among them since #1459.
-    public var needingConfirmation: [Group] { groups.filter { !$0.canHeadChapter && $0.facility != .stateDepartment } }
+    public var needingConfirmation: [Group] {
+        groups.filter { !$0.canHeadChapter && $0.facility != .stateDepartment && $0.facility != .centralIntelligenceAgency }
+    }
 
     /// Assembles the packet.
     ///
@@ -617,6 +706,10 @@ public struct TripPacketModel: Equatable, Sendable {
     ///     own lot, or each lot apart. A key absent here has neither.
     ///   - stillAtState: the keys of the groups whose every document the Department of State still holds
     ///     (`ForeignPolicyFileCustody`), which the builder reads from the notes and the documents' dates.
+    ///   - boxes: per group key, the boxes the builder read of its documents' notes (row L182), those of a lot stated apart
+    ///     being the part's in `citedLots`.
+    ///   - formerKeys: per group key, the keys its documents' targets had (``Target/formerKeys``).
+    ///   - atRecordsCenter: per group key, how many of its documents their notes put at the Washington National Records Center.
     public static func build(
         groups: [(key: String, label: String, category: SourceProvenanceCategory?,
                   repository: String?, lotAsPrinted: String?,
@@ -638,7 +731,10 @@ public struct TripPacketModel: Equatable, Sendable {
         claimants: (String) -> [LotClaimant]?,
         lotResolution: (String) -> ArchivalResolution?,
         citedLots: [String: CitedLots] = [:],
-        stillAtState: Set<String> = []
+        stillAtState: Set<String> = [],
+        boxes: [String: GroupBoxes] = [:],
+        formerKeys: [String: Set<String>] = [:],
+        atRecordsCenter: [String: Int] = [:]
     ) -> TripPacketModel {
         let built = groups.map { group in
             Group(id: group.key,
@@ -731,8 +827,13 @@ public struct TripPacketModel: Equatable, Sendable {
                         restriction: Self.restriction(
                             resolution: part.resolution, lotAsPrinted: part.lotAsPrinted,
                             citedRecordGroups: part.recordGroups,
-                            facts: facts, claimants: claimants))
-                }))
+                            facts: facts, claimants: claimants),
+                        boxes: part.boxes)
+                },
+                boxes: boxes[group.id]?.lines ?? [],
+                documentsWithoutBox: boxes[group.id]?.documentsWithout ?? 0,
+                formerKeys: formerKeys[group.id] ?? [],
+                documentsAtRecordsCenter: atRecordsCenter[group.id] ?? 0))
         }
         for reference in references {
             if let index = targetIndexByKey[reference.key] {
@@ -745,7 +846,11 @@ public struct TripPacketModel: Equatable, Sendable {
                     drawnFrom: existing.drawnFrom,
                     pointedAt: reference.seedings,
                     restriction: existing.restriction,
-                    lots: existing.lots)
+                    lots: existing.lots,
+                    boxes: existing.boxes,
+                    documentsWithoutBox: existing.documentsWithoutBox,
+                    formerKeys: existing.formerKeys,
+                    documentsAtRecordsCenter: existing.documentsAtRecordsCenter)
                 continue
             }
             // A pointed-at-only target: FRUS cites it and never printed from it — the
@@ -777,16 +882,16 @@ public struct TripPacketModel: Equatable, Sendable {
                     resolution: resolution,
                     lotAsPrinted: reference.form == .lotFile ? reference.lotAsPrinted : nil,
                     facts: facts, claimants: claimants),
-                lots: []))
+                lots: [], boxes: [], documentsWithoutBox: 0, formerKeys: [], documentsAtRecordsCenter: 0))
         }
         // Facility order first (the artifact groups by repository), label second — stable
         // and deterministic. The user's priority tiers are a render-time overlay applied by
         // `ArchiveVisitOverlay.tierOrderIndex` (TripPacketExporter, ArchiveVisitEditorView),
         // never by this derivation, so they do not belong in this sort.
-        // The repositories first, then what the Department of State still holds, then what nothing places: the order the
-        // packet's groups and the editor's sections are drawn in.
+        // The repositories first, then what the Department of State still holds, then the Central Intelligence Agency's, then what
+        // nothing places: the order the packet's groups and the editor's sections are drawn in.
         func place(_ target: Target) -> String {
-            target.facility.chapterHeading ?? (target.isStillAtState ? "\u{FFFE}" : "\u{FFFF}")
+            target.facility.chapterHeading ?? (target.isStillAtState ? "\u{FFFD}" : target.isAtTheCIA ? "\u{FFFE}" : "\u{FFFF}")
         }
         targets.sort {
             let left = place($0)

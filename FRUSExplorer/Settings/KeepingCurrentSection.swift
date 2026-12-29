@@ -210,18 +210,28 @@ struct KeepingCurrentSection: View {
 /// The title takes the width the control leaves and wraps there. The Mac drew its Update button
 /// in an overlay on the title, which a long early title ran under (#1660's screenshot); iPhone
 /// and iPad already laid them side by side, and limited the title to two lines, which could hide
-/// the part number that tells two volumes apart. No limit now.
+/// the part number that tells two volumes apart. No limit now. At the accessibility text sizes the
+/// control goes under them: beside them there, *Updated* left an iPhone's title four letters wide.
 ///
 /// Version history:
 ///   1.0 — #1660: initial implementation
-private struct KeepingCurrentRow: View {
+///   1.1 — 2026-12-28 (row L186): a finished update's word is drawn beside its check, which stood alone on an iPhone; and
+///          the control goes under the words at the accessibility text sizes
+struct KeepingCurrentRow: View {
 
+    /// The volume, and where its update stands.
     let row: KeepingCurrentModel.Row
     /// Update or Retry.
     let update: () -> Void
 
+    /// The reader's text size, which says where the control stands.
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
+        let isUnderWords = textSize.isAccessibilitySize
+        let layout = isUnderWords ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                                  : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+        layout {
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.entry.displayTitle)
                     .fixedSize(horizontal: false, vertical: true)
@@ -239,8 +249,9 @@ private struct KeepingCurrentRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
+            // Whole at the words' side. Under them it wraps: *Already downloading* is wider than an iPhone at the largest size.
             control
-                .fixedSize()
+                .fixedSize(horizontal: !isUnderWords, vertical: true)
         }
     }
 
@@ -280,13 +291,13 @@ private struct KeepingCurrentRow: View {
         case .indexing:
             progress(KeepingCurrentCopy.indexing)
         case .updated:
-            Label {
-                Text(KeepingCurrentCopy.updated)
-                    .foregroundStyle(.secondary)
-            } icon: {
+            // Not a `Label`: under iOS 27 one in a list's row, on its trailing side, draws its picture and leaves its word out.
+            HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .accessibilityHidden(true)
+                Text(KeepingCurrentCopy.updated)
+                    .foregroundStyle(.secondary)
             }
         }
     }

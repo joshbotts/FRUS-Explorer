@@ -160,9 +160,10 @@ struct DocumentChangeReviewSheet: View {
     /// Removed by an update (`recordsRemoval`): no text to judge against, every annotation an orphan.
     private var isVanished: Bool { revision?.recordsRemoval ?? false }
 
-    /// Whether the row can still be stamped.
+    /// Whether the row can still be stamped. Not one of a document an update added (L186): it's no change to look at, and
+    /// After an Update's own list is where it's marked.
     private var canMarkReviewed: Bool {
-        guard let revision else { return false }
+        guard let revision, !revision.recordsAddition else { return false }
         return revision.changedAt != nil && revision.reviewedAt == nil
     }
 

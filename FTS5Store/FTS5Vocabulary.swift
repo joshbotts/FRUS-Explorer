@@ -29,12 +29,12 @@ extension FTS5Store {
     /// input is not exactly one token.
     ///
     /// ## Why this does not use `PorterStemmer`
-    /// The app ships two stemmers. `PorterStemmer` (Swift) is used for snippet
-    /// highlighting; SQLite's `porter unicode61` is what actually built the index and
-    /// answers every query. Nothing has ever asserted that the two agree, and where they
-    /// disagree a Swift-computed stem would name a term the engine never wrote — so a
-    /// stem line sourced from it could confidently display a lookup that must return
-    /// zero. `FTS5VocabularyTests` measures the disagreement rather than assuming it away.
+    /// The app ships two stemmers. `PorterStemmer` (Swift) finds, in a document's text, the
+    /// words a search found; SQLite's `porter unicode61` is what actually built the index and
+    /// answers every query. Until row L185 the two disagreed on some words, *statement* and
+    /// *alliance* among them, and a Swift-computed stem could name a term the engine never wrote.
+    /// They agree since, and `PorterStemmerParityTests` holds them to it, but a stem line says what
+    /// the engine did, so it is still the engine that's asked.
     ///
     /// This method sidesteps the question entirely by asking SQLite: it tokenizes the
     /// word through a scratch FTS5 table declared with **this store's own tokenizer** and

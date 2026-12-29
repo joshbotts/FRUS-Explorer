@@ -21,6 +21,7 @@ import SwiftData
 ///          `SessionLogSnapshot.fetch(from:limit:)`, moved here unchanged from
 ///          `Models/ResearchTrailSessions.swift` when the rest of it moved into the kit; the merge
 ///          is the kit's `newestFirst(_:limit:)`
+///   1.1 — 2026-12-28 (row L184, the owner's answer 940): a search's activity takes the row's scope signature
 extension ResearchTrailSessions {
 
     // MARK: - Loading
@@ -68,7 +69,8 @@ extension ResearchTrailSessions {
             guard let at = query.executedAt else { continue }
             merged.append(ResearchTrailActivity(
                 id: query.id,
-                kind: .search(query: query.queryText, resultCount: query.resultCount),
+                kind: .search(query: query.queryText, resultCount: query.resultCount,
+                              scopeSignature: query.scopeSignature),
                 timestamp: at,
                 projectId: query.projectId))
         }

@@ -84,6 +84,8 @@ import SwiftUI
 ///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.11 — 2026-12-23 (row L175, the owner's answer 820): a source whose list prints a colon after it gains its number, and one
 ///          kept by a bureau no longer shows the bureau's; and a 0 says that the list also tries the other names
+///   1.12 — 2026-12-28 (row L186, #2368): reads the list again when an indexing pass over its volume ends, as after an update,
+///          where it kept the old one until it was opened again. The branches the reader had closed stay closed
 struct VolumeSourcesView: View {
 
     /// The volume whose sources list is being shown.
@@ -113,12 +115,13 @@ struct VolumeSourcesView: View {
 
     @State private var sources: [VolumeSourceEntry] = []
     @State private var isLoading = true
-    /// Guards `loadSources()` against duplicate runs. The body is a `Group` emitting list
+    /// How many indexing passes over the volume had ended when the list was last read, or `nil` before the first read.
+    ///
+    /// Guards `loadSources(after:)` against duplicate runs. The body is a `Group` emitting list
     /// sections, and SwiftUI applies `Group` modifiers to each child — so `.task` fires
     /// again for every section that appears when the loading branch swaps to the loaded
-    /// one. Without the guard each re-run rebuilt `collectionTree` with fresh node UUIDs,
-    /// collapsing the outline's disclosure state.
-    @State private var didLoad = false
+    /// one. Without the guard each re-run read the same rows, and rebuilt `collectionTree`.
+    @State private var loadedPasses: Int?
     /// When set by a row's button, the PARENT presents the Archival Neighbors sheet.
     /// **iOS only** — on macOS the row opens the S6 Archival Neighbors window directly
     /// and this binding is never written.
@@ -161,10 +164,11 @@ struct VolumeSourcesView: View {
         sources.enumerated().compactMap { $0.element.kind == .bibliography ? ($0.offset, $0.element) : nil }
     }
 
-    /// The archival-collection outline, built **once** in `loadSources`. It must be stored
+    /// The archival-collection outline, built in `loadSources(after:)`. It must be stored
     /// (not recomputed per render): `SourceTreeNode` ids are `UUID`s, so rebuilding the tree
     /// on each body evaluation would hand `OutlineGroup` fresh identities and collapse the
     /// user's expanded disclosure state on any re-render (e.g. opening the neighbors sheet).
+    /// A second read keeps the ids of the rows it finds again (`keepingIDs(of:in:)`).
     @State private var collectionTree: [SourceTreeNode] = []
     /// Ids of the outline branches currently open. Seeded with **every** branch when the tree
     /// is built (see `loadSources`), so the outline opens the way the published Sources page
@@ -281,7 +285,8 @@ struct VolumeSourcesView: View {
                 }
             }
         }
-        .task { await loadSources() }
+        // As the list opens, and again each time an indexing pass over its volume ends (#2368).
+        .task(id: finishedPasses) { await loadSources(after: finishedPasses) }
         // Refresh the count badges when a bulk indexing run finishes (Settings-triggered
         // or otherwise): newly indexed volumes can add neighbors, and a stale subdued 0
         // says that no document in the indexed volumes cites the source — now
@@ -289,7 +294,7 @@ struct VolumeSourcesView: View {
         // document list. The `isRefreshingCounts` flag absorbs the Group-modifier
         // replication (this body emits sections, so `.onChange` fires once per child).
         .onChange(of: appState.currentIndexingProgress) { _, progress in
-            guard progress == nil, didLoad, !isRefreshingCounts else { return }
+            guard progress == nil, loadedPasses != nil, !isRefreshingCounts else { return }
             isRefreshingCounts = true
             Task {
                 await loadNeighborCounts()
@@ -593,6 +598,26 @@ struct VolumeSourcesView: View {
         return build(items, &index, depth: 0)
     }
 
+    /// `new` with the ids that `old` has for the same rows, so that a list read again keeps the reader's place and the
+    /// branches they closed (#2368).
+    ///
+    /// A row is the same one where it prints the same text under the same row. Where a branch prints one text twice, the
+    /// two are matched in order.
+    ///
+    /// - Parameters:
+    ///   - old: The outline on screen.
+    ///   - new: The outline just read.
+    /// - Returns: The new outline.
+    static func keepingIDs(of old: [SourceTreeNode], in new: [SourceTreeNode]) -> [SourceTreeNode] {
+        var unmatched = Dictionary(grouping: old, by: \.entry.rawText)
+        return new.map { node in
+            guard let match = unmatched[node.entry.rawText]?.first else { return node }
+            unmatched[node.entry.rawText]?.removeFirst()
+            return SourceTreeNode(id: match.id, entry: node.entry,
+                                  children: node.children.map { keepingIDs(of: match.children ?? [], in: $0) })
+        }
+    }
+
     private static func build(_ items: [VolumeSourceEntry], _ index: inout Int, depth: Int) -> [SourceTreeNode] {
         var nodes: [SourceTreeNode] = []
         while index < items.count {
@@ -681,9 +706,16 @@ struct VolumeSourcesView: View {
 
     // MARK: - Data Loading
 
-    private func loadSources() async {
-        guard !didLoad else { return }
-        didLoad = true
+    /// How many indexing passes over the volume have ended since launch.
+    private var finishedPasses: Int { appState.finishedIndexingPasses[volumeId, default: 0] }
+
+    /// Reads the volume's sources. A list on screen stays until the new one takes its place, so the reader's place in it
+    /// stays too, and each branch they closed (`keepingIDs(of:in:)`).
+    ///
+    /// - Parameter passes: How many passes had ended when this was asked for.
+    private func loadSources(after passes: Int) async {
+        guard loadedPasses != passes else { return }
+        loadedPasses = passes
         // Warm the bundled indexes (~1.5 MB, ~2 MB and ~3.4 MB decodes) off the main thread
         // so the per-row catalog / collection-authority lookups in `sourceNodeRow` never
         // block rendering.
@@ -703,9 +735,12 @@ struct VolumeSourcesView: View {
             return
         }
         let entries = (try? await pipeline.volumeSources(forVolumeId: volumeId)) ?? []
+        // A pass that has ended meanwhile reads its own.
+        guard loadedPasses == passes else { return }
+        let closed = Self.expandableIDs(collectionTree).subtracting(expandedNodes)
         sources = entries
-        collectionTree = Self.buildTree(entries.filter { $0.kind == .item })
-        expandedNodes = Self.expandableIDs(collectionTree)
+        collectionTree = Self.keepingIDs(of: collectionTree, in: Self.buildTree(entries.filter { $0.kind == .item }))
+        expandedNodes = Self.expandableIDs(collectionTree).subtracting(closed)
         isLoading = false
         #if DEBUG
         print("[VolumeSourcesView] Loaded \(entries.count) sources for \(volumeId)")
@@ -718,7 +753,7 @@ struct VolumeSourcesView: View {
 
     /// Resolves (or re-resolves) the batched neighbor counts for the loaded entries —
     /// ONE `IndexingPipeline.archivalNeighborCounts(forKeys:)` round-trip per call,
-    /// never per row. Called once from `loadSources()` and again whenever a bulk
+    /// never per row. Called from `loadSources(after:)` and again whenever a bulk
     /// indexing run finishes (`currentIndexingProgress` → `nil`): newly indexed
     /// volumes can turn a subdued 0 badge into a real count, and a stale 0 would
     /// falsely say that no document in the indexed volumes cites the source.
@@ -775,7 +810,8 @@ struct VolumeSourceNeighborsTarget: Identifiable {
 /// is `nil` for a leaf so the disclosure triangle only appears where there is something to
 /// expand.
 struct SourceTreeNode: Identifiable {
-    let id = UUID()
+    /// The row's identity: its own, or the one it had in the outline it takes the place of (`VolumeSourcesView.keepingIDs`).
+    var id = UUID()
     let entry: VolumeSourceEntry
     var children: [SourceTreeNode]?
 }

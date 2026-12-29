@@ -139,6 +139,9 @@ public enum PersonAuthorityIndexBuilder {
         /// Identifiers an entry carrying several people offers, each kept off the one record it is not
         /// the person of (#1767's follow-up): `PersonsCompleteCorrections.Withheld`.
         public let withheld: [PersonsCompleteCorrections.Withheld]
+        /// Anchors the registry gives to a person they are not, taken from that record before the
+        /// overlay is applied (L183): `PersonsCompleteCorrections.Separated`.
+        public let separated: [PersonsCompleteCorrections.Separated]
 
         public init(entries: [PersonsCompleteOverlay.Entry],
                     flaggedPeopleIds: Set<String>,
@@ -148,7 +151,8 @@ public enum PersonAuthorityIndexBuilder {
                     assigned: [PersonsCompleteCorrections.Assigned] = [],
                     identifierRule: PersonIdentifierRule? = nil,
                     standingApart: [PersonsCompleteCorrections.StandsApart] = [],
-                    withheld: [PersonsCompleteCorrections.Withheld] = []) {
+                    withheld: [PersonsCompleteCorrections.Withheld] = [],
+                    separated: [PersonsCompleteCorrections.Separated] = []) {
             self.entries = entries
             self.flaggedPeopleIds = flaggedPeopleIds
             self.roleCharacterLimit = roleCharacterLimit
@@ -158,6 +162,7 @@ public enum PersonAuthorityIndexBuilder {
             self.identifierRule = identifierRule
             self.standingApart = standingApart
             self.withheld = withheld
+            self.separated = separated
         }
     }
 
@@ -172,12 +177,15 @@ public enum PersonAuthorityIndexBuilder {
     /// crosswalk anchors. It runs **after** the registry pass, so
     /// the registry always wins a disagreement — the overlay is a different pipeline carrying
     /// 1,662 unreviewed auto-merges, and it fills gaps rather than overwriting reconciled answers.
+    /// What the registry itself gives to the wrong person is taken from its record before the overlay
+    /// is applied (`separate`, L183).
     /// The overlay's assignments are written after it (`applyAssignments`), and the anchors its
-    /// corrections hold apart that nothing answered, with those it lists as standing apart, are the
-    /// index's `apart` (#1767).
+    /// corrections hold apart that nothing answered, with those it lists as standing apart and those
+    /// taken from a registry record that join no other, are the index's `apart` (#1767).
     ///
-    /// - Throws: `PersonsCompleteCorrections.Problem` when one of the overlay's corrections, or an
-    ///   identifier it keeps off one record, does not fit the registry or the overlay (#1657, #1767),
+    /// - Throws: `PersonsCompleteCorrections.Problem` when one of the overlay's corrections, an
+    ///   identifier it keeps off one record, or an anchor it takes from a registry record does not fit
+    ///   the registry or the overlay (#1657, #1767, L183),
     ///   before anything is applied, or when an assignment or an anchor that stands apart does not fit
     ///   them (#1767); `WikidataSnapshot.Problem` when the identifier rule would test an overlay id the
     ///   snapshot has no facts for (#1767), before anything is applied; or a read error.
@@ -234,6 +242,12 @@ public enum PersonAuthorityIndexBuilder {
                 registryName: { registry[$0]?.n }, isKnown: { authority[$0] != nil }) {
                 throw misfit
             }
+            let registryCrosswalk = crosswalk
+            if let misfit = PersonsCompleteCorrections.misfit(
+                ofSeparated: overlay.separated, registryCrosswalk: registryCrosswalk,
+                keepVolume: keepVolume, registryName: { registry[$0]?.n }) {
+                throw misfit
+            }
             // An id the snapshot has no facts for would be withheld unread: the overlay or the registry
             // has moved since it was fetched, and a refresh reads it (#1767).
             if overlay.takesIdentifiers, let rule = overlay.identifierRule {
@@ -243,7 +257,7 @@ public enum PersonAuthorityIndexBuilder {
                         count: unread.count, ids: Array(unread.prefix(10)))
                 }
             }
-            let registryCrosswalk = crosswalk
+            separate(overlay.separated, from: &crosswalk, stats: &stats)
             applyOverlay(overlay, crosswalk: &crosswalk, authority: &authority,
                          keepVolume: keepVolume, stats: &stats, registry: registry,
                          registryFacts: registryFacts)
@@ -253,7 +267,7 @@ public enum PersonAuthorityIndexBuilder {
             try checkStandingApart(overlay.standingApart, registryCrosswalk: registryCrosswalk,
                                    crosswalk: crosswalk)
             apart = apartAnchors(of: overlay.corrections, standingApart: overlay.standingApart,
-                                 crosswalk: crosswalk, keepVolume: keepVolume)
+                                 separated: overlay.separated, crosswalk: crosswalk, keepVolume: keepVolume)
             stats.anchorsStandingApart = apart.values.reduce(0) { $0 + $1.count }
         }
 
@@ -270,6 +284,21 @@ public enum PersonAuthorityIndexBuilder {
         return (index, stats)
     }
 
+    /// Takes from the registry's crosswalk the anchors the corrections file separates from their record
+    /// (L183): `PersonsCompleteCorrections.Separated`, checked first by `misfit(ofSeparated:)`.
+    ///
+    /// Run before the overlay, whose entries carry most of the same merges: `applyOverlay` gives a
+    /// separated anchor to no entry's people, and then to the record its entry names. The record itself
+    /// stays as the registry has it, its remarks and years with it, so nothing the identifier rule reads
+    /// changes.
+    static func separate(_ separated: [PersonsCompleteCorrections.Separated],
+                         from crosswalk: inout [String: [String: Int]], stats: inout BuildStats) {
+        for anchor in separated.flatMap(\.parsedAnchors)
+        where crosswalk[anchor.volumeId]?.removeValue(forKey: anchor.ref) != nil {
+            stats.registryAnchorsSeparated += 1
+        }
+    }
+
     /// Folds the `frus-name-authority` drop into an already-built registry index.
     ///
     /// Two independent passes, because they answer to different rules. Enrichment only touches
@@ -283,7 +312,8 @@ public enum PersonAuthorityIndexBuilder {
     /// identifiers and role text the correction lists are not the keyed person's, and reach none of
     /// the entry's people-ids. The rest of the entry applies as any entry does. After every entry,
     /// the anchors of a correction that names the record they belong to join it where no source
-    /// answered for them, and a joined record `authority` lacks is taken from `registry` (#1767).
+    /// answered for them, and a joined record `authority` lacks is taken from `registry` (#1767). So
+    /// do the anchors `separate` took from a registry record, which no entry's people are given (L183).
     ///
     /// With `overlay.identifierRule`, each Wikidata and VIAF id is tested against each record it would
     /// be stamped on, and stamped only where the rule takes it (#1767, item 1). An entry carrying several
@@ -304,6 +334,7 @@ public enum PersonAuthorityIndexBuilder {
         for correction in overlay.corrections { correctionsByPeopleId[correction.peopleId] = correction }
         var withheldByPeopleId: [String: PersonsCompleteCorrections.Withheld] = [:]
         for entry in overlay.withheld { withheldByPeopleId[entry.peopleId] = entry }
+        let separated = Set(overlay.separated.flatMap(\.parsedAnchors))
 
         for entry in overlay.entries {
             // Every people-id, not just the first: 64 entries are auto-merges carrying several,
@@ -411,6 +442,8 @@ public enum PersonAuthorityIndexBuilder {
                     stats.overlayAnchorsHeldApart += 1
                     continue
                 }
+                // Taken from the registry's record, whose merge the overlay mostly repeats (L183).
+                if separated.contains(anchor) { continue }
                 if let existing = crosswalk[anchor.volumeId]?[anchor.ref] {
                     // The registry already answered. Recorded for review, never overwritten:
                     // measured, the two sources agree on 98.96% of shared anchors, and the 0.45%
@@ -428,13 +461,16 @@ public enum PersonAuthorityIndexBuilder {
         }
         // A held-apart anchor joins the record its correction names, wherever neither the registry
         // nor an overlay entry answered for it: held apart and left to the app's clusterer, it can
-        // be merged back by name with the person it was held apart from.
-        for correction in overlay.corrections {
-            guard let joins = correction.joins, let joinedId = Int(joins.peopleId) else { continue }
-            for anchor in correction.parsedAnchors where keepVolume?(anchor.volumeId) ?? true {
+        // be merged back by name with the person it was held apart from. One taken from a registry
+        // record joins the same way.
+        let joining = overlay.corrections.map { ($0.joins, $0.parsedAnchors, \BuildStats.overlayAnchorsJoined) }
+            + overlay.separated.map { ($0.joins, $0.parsedAnchors, \BuildStats.separatedAnchorsJoined) }
+        for (joins, anchors, counted) in joining {
+            guard let joins, let joinedId = Int(joins.peopleId) else { continue }
+            for anchor in anchors where keepVolume?(anchor.volumeId) ?? true {
                 guard crosswalk[anchor.volumeId]?[anchor.ref] == nil else { continue }
                 crosswalk[anchor.volumeId, default: [:]][anchor.ref] = joinedId
-                stats.overlayAnchorsJoined += 1
+                stats[keyPath: counted] += 1
                 keepRecord(joins.peopleId, from: registry, in: &authority, stats: &stats)
             }
         }
@@ -553,9 +589,10 @@ public enum PersonAuthorityIndexBuilder {
     }
 
     /// The anchors that belong to no reconciled person (#1767): each anchor a correction holds apart,
-    /// in a kept volume, that no source answered and no join or assignment placed, and each the file
-    /// lists as standing apart. No record could be shown to be their person's: where one is, the
-    /// correction joins it or an assignment names it.
+    /// in a kept volume, that no source answered and no join or assignment placed, each the file
+    /// lists as standing apart, and each taken from a registry record that joins no other (L183). No
+    /// record could be shown to be their person's: where one is, the correction joins it or an
+    /// assignment names it.
     ///
     /// Left uncovered and unmarked, the app's clusterer can join such an anchor by name to the person
     /// it was held apart from: nine did, among them Hamilton Fish III and IV under the Secretary of
@@ -565,10 +602,12 @@ public enum PersonAuthorityIndexBuilder {
     /// - Returns: `volumeId → [ref]`, refs sorted; empty when every held-apart anchor is answered.
     static func apartAnchors(of corrections: [PersonsCompleteCorrections.HeldApart],
                              standingApart: [PersonsCompleteCorrections.StandsApart] = [],
+                             separated: [PersonsCompleteCorrections.Separated] = [],
                              crosswalk: [String: [String: Int]],
                              keepVolume: ((String) -> Bool)?) -> [String: [String]] {
         var apart: [String: Set<String>] = [:]
         let anchors = corrections.flatMap(\.parsedAnchors) + standingApart.compactMap(\.parsedAnchor)
+            + separated.flatMap(\.parsedAnchors)
         for anchor in anchors
         where (keepVolume?(anchor.volumeId) ?? true) && crosswalk[anchor.volumeId]?[anchor.ref] == nil {
             apart[anchor.volumeId, default: []].insert(anchor.ref)

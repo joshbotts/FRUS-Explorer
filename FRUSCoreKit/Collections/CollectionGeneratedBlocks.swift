@@ -2808,7 +2808,22 @@ enum PrintedLotName {
     ///
     /// - Parameter notes: The notes that cite the lot, each with the lot's number as it prints it.
     static func agreed(in notes: [(lot: String?, text: String)]) -> String? {
-        let names = notes.compactMap { note in note.lot.flatMap { printed(before: $0, in: note.text) } }
+        agreed(among: notes.compactMap { note in note.lot.flatMap { printed(before: $0, in: note.text) } })
+    }
+
+    /// The name more than half of the notes agree on for a records center's accession, read just before its "FRC" as a lot's
+    /// is before its "Lot": "Files of Under Secretary Volcker" of "…, Files of Under Secretary Volcker: FRC 56 79 15" (row L182).
+    ///
+    /// - Parameter notes: The notes that cite the accession, each with the number as it prints it.
+    static func agreed(beforeAccession notes: [(number: String, text: String)]) -> String? {
+        agreed(among: notes.compactMap { printed(before: $0.number, in: $0.text, past: centerWord) }).map(recordGroup.removed)
+    }
+
+    /// `words` with no space at a slash or a dash, as a name is given (``printed(before:in:)``).
+    static func closedUp(_ words: String) -> String { joint.replaced(in: words, by: "$1") }
+
+    /// The name more than half of `names` are, in its commonest spelling.
+    private static func agreed(among names: [String]) -> String? {
         guard let agreed = Dictionary(grouping: names, by: compared).values.first(where: { $0.count * 2 > names.count })
         else { return nil }
         let spellings = Dictionary(grouping: agreed, by: { $0 }).mapValues(\.count)
@@ -2819,10 +2834,13 @@ enum PrintedLotName {
     ///
     /// The spaces are the index's: `PrintedText` puts one between two marked-up pieces, so "S/S–NSC Files" is stored as "S/S –
     /// NSC Files". Of 1,937 source notes whose lot's name has such a space, the volume's file has none in 1,931.
-    static func printed(before lot: String, in note: String) -> String? {
-        let text = oneSpaced(note), number = oneSpaced(lot)
+    static func printed(before lot: String, in note: String) -> String? { printed(before: lot, in: note, past: lotWord) }
+
+    /// The name `note` prints just before `number`, past the word or the letters that lead up to it.
+    private static func printed(before number: String, in note: String, past leadingUp: Pattern) -> String? {
+        let text = oneSpaced(note), number = oneSpaced(number)
         guard !number.isEmpty, let cited = text.range(of: number, options: .literal) else { return nil }
-        let lead = sourceWord.removed(from: lotWord.removed(from: String(text[..<cited.lowerBound])))
+        let lead = sourceWord.removed(from: leadingUp.removed(from: String(text[..<cited.lowerBound])))
         guard var words = clauses(of: lead).last(where: { !$0.isEmpty && !wholeDate.matches($0) }) else { return nil }
 
         // A sentence around the name: "(SWNCC Files", "located in the Moscow Embassy Files for 1946".
@@ -2882,6 +2900,10 @@ enum PrintedLotName {
     private static let spaces = Pattern(#"\s+"#)
     /// "Lot", as the notes lead up to a number with it: ", Lot", ": FRC Lot", " Lot Files", " lot no.".
     private static let lotWord = Pattern(#"[\s(,:;–—-]*\b(?:FRC\s+)?lots?(?:\s+files?)?(?:\s+(?:no|nos|number)s?\.?)?\s*[:,]?\s*$"#)
+    /// "FRC", as the notes lead up to an accession with it: ": FRC", ", FRC:", " FRC #".
+    private static let centerWord = Pattern(#"[\s(,:;.–—-]*\b(?:FRCs?|FR)\b[\s:.#–—-]*$"#)
+    /// A record group that no comma parts from the name after it: "RG 330 OASD/ISA Files" (`frus1969-76v02` d157).
+    private static let recordGroup = Pattern(#"^(?:RG|Record Group)\s*\d+\s+"#)
     private static let sourceWord = Pattern(#"^\s*\[?source:?\]?\s*"#)
     /// Where a clause ends. The stop of an initial ("C.F.M. Files") ends none, nor does the comma before "Jr.", nor its stop.
     private static let clauseEnd = Pattern(#"[,:;]\s+(?!Jr\b)|(?<!\b[A-Za-z])(?<!\bJr)\.\s+(?=[A-Z])"#, matchingCase: true)

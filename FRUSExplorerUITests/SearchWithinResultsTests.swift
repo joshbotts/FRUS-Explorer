@@ -36,14 +36,18 @@ struct LayerScreen {
     /// Words two fixture documents hold, and nothing published: Two, which has a vector, and Nested Document Two, which
     /// has none. Of the near question's three closest matches only Two holds them (#1577 lane 7).
     static let swapWords = "\(fixturePhrase) Two"
+    /// A phrase that all six fixture documents hold and, in a launch with `spokenVolume`, that volume's document, its
+    /// editorial note and its preface. No published document holds it (#2371).
+    static let phraseThePrefaceHolds = "\"UI test\""
     /// Long, because a wait that is met returns at once and this Mac is not always quiet.
     static let patience: TimeInterval = 30
 
     /// A launch on the Search tab with the fixture volume and the Meaning seam, offline, and with a search with text in
     /// it fetched at `searchCeiling` rows where one is given (`UITestSearchCeiling`, #1577 lane 6); with `iCloudOff`, as a
-    /// reader with iCloud off sees it (``UITestLaunch/iCloudOffEnvironment``, L152).
+    /// reader with iCloud off sees it (``UITestLaunch/iCloudOffEnvironment``, L152); and with `spokenVolume`, beside a second
+    /// volume, which has a preface and no vectors (`UITestSpokenVolumeSeeder`).
     static func launch(contentSizeCategory: String? = nil, searchCeiling: Int? = nil,
-                       iCloudOff: Bool = false) -> XCUIApplication {
+                       iCloudOff: Bool = false, spokenVolume: Bool = false) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
@@ -51,6 +55,7 @@ struct LayerScreen {
         app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
         app.launchEnvironment["FRUS_UI_TEST_SEED_MEANING"] = "1"
         if let searchCeiling { app.launchEnvironment["FRUS_UI_TEST_SEARCH_CEILING"] = String(searchCeiling) }
+        if spokenVolume { app.launchEnvironment["FRUS_UI_TEST_SEED_SPOKEN_VOLUME"] = "1" }
         if iCloudOff { app.launchEnvironment.merge(UITestLaunch.iCloudOffEnvironment) { _, named in named } }
         app.launchArguments = UITestLaunch.arguments(startingOn: .search, contentSizeCategory: contentSizeCategory)
         // The reader's own automatic match-file download, off; see `MeaningResultsSeamTests.setUp`.
@@ -234,6 +239,41 @@ struct LayerScreen {
         if tries > 1 { print("[#2251] \(item) took \(tries) tries of the Sort menu") }
     }
 
+    /// Turns off the switch `name` in Filters, and closes Filters with Done, which searches again.
+    ///
+    /// The sheet opens at its medium height and the switch is far down it, so the sheet is raised by its own navigation bar
+    /// first and then swiped up, as `FilterSheetDoneTests` reaches Document Type.
+    func turnOffInFilters(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let filters = element("search.actions.filter")
+        XCTAssertTrue(filters.waitForExistence(timeout: Self.patience), "The actions bar has no Filters control",
+                      file: file, line: line)
+        filters.tap()
+        let bar = app.navigationBars["Filters"]
+        XCTAssertTrue(bar.waitForExistence(timeout: Self.patience), "Filters did not open", file: file, line: line)
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)))
+        let toggle = app.switches[name].firstMatch
+        var swipes = 0
+        while !(toggle.exists && toggle.isHittable), swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(toggle.exists && toggle.isHittable, "Filters offers no \"\(name)\" after \(swipes) swipes",
+                      file: file, line: line)
+        XCTAssertEqual(toggle.value as? String, "1", "\"\(name)\" is not on, so turning it off tests nothing",
+                       file: file, line: line)
+        // A form's switch is an element of its own inside the row's, and a tap on the row's label does not flip it.
+        let knob = toggle.switches.firstMatch
+        if knob.exists { knob.tap() } else { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap() }
+        let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [off], timeout: Self.patience), .completed, "\"\(name)\" did not turn off",
+                       file: file, line: line)
+        bar.buttons["Done"].firstMatch.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: bar)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: Self.patience), .completed, "Filters did not close",
+                       file: file, line: line)
+    }
+
     /// Waits for the row that names the base to read `label`.
     func waitForBaseRow(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = element("search.layer.base")
@@ -267,6 +307,8 @@ struct LayerScreen {
 /// - **Swap** (#1577 lane 7): the words found in one of the Meaning list's three, swapped, list every document that
 ///   holds them, closest to the question first, a row with no vector that the Meaning list never held among them; and
 ///   swapped back, the words are found in the three again.
+/// - **Front matter** (#2371), with a second volume that has a preface: a phrase finds nine sections, the preface among
+///   them, the near question ranks them, and Filters ▸ Include front matter, turned off, leaves the other eight.
 ///
 /// ## Devices
 /// An iPhone 17 and an iPad Pro 13-inch (M5); nothing skips. The view is shared, but the iPad adds the regular-width
@@ -283,6 +325,7 @@ struct LayerScreen {
 ///   1.5 — row L169 (2026-12-22): the recalled-search test reads why Save this search is dimmed, under its name, and
 ///          that the menu draws the whole of it (the owner's answer 800). It reads the words from iOS 27 on, and under
 ///          iOS 26 the lines' count alone
+///   1.6 — row L184 (2026-12-28, #2371): Filters leaves front matter out of a list that a question ranks
 @MainActor
 final class SearchWithinResultsTests: XCTestCase {
 
@@ -521,6 +564,27 @@ final class SearchWithinResultsTests: XCTestCase {
         XCTAssertEqual(screen.listed().map(\.title), ["UI Test Document Two"])
         XCTAssertEqual(app.searchFields.firstMatch.value as? String, LayerScreen.swapWords,
                        "The field holds the words again")
+    }
+
+    /// Front matter in a list that a question ranks: it has no vector, so it stays, not ranked, until Filters leaves it out
+    /// (#2371). A question's own list never holds any, so Filters has no such switch over one, and row L170 left the switch
+    /// out here too, with no other way on an iPhone or an iPad to take the front matter away.
+    func testFiltersLeavesFrontMatterOutOfAListThatAQuestionRanks() throws {
+        app.terminate()
+        app = LayerScreen.launch(spokenVolume: true)
+        XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped, "Could not open the Search tab again")
+        let screen = LayerScreen(app: app)
+        screen.searchUntilHeader(LayerScreen.phraseThePrefaceHolds, reads: "9 results")
+        screen.waitForTheMeaningEngine()
+        screen.chooseFromSortUntilTheBaseIsHeld("Closest to a Question…")
+        screen.type(LayerScreen.nearQuestion)
+        screen.waitForText("9 results · 3 ranked · 6 not ranked", "after the question was asked")
+
+        screen.turnOffInFilters("Include front matter")
+        screen.waitForText("8 results · 3 ranked · 5 not ranked", "after front matter was left out")
+        XCTAssertEqual(screen.listed().map(\.title), ["UI Test Document Two", "UI Test Document One", "UI Test Document Three"],
+                       "The ranked documents stay, in their order")
+        XCTAssertTrue(screen.element("search.layer.base").exists, "Leaving front matter out left the held list")
     }
 }
 

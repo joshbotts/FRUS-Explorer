@@ -1786,3 +1786,196 @@ enum DownloadSeamWalk {
         }
     }
 }
+
+// MARK: - UpdateReviewNewDocumentsTests
+
+/// Settings ▸ Volumes & Storage ▸ After an Update, once an update has added documents to a volume (L186, #2356): the volume's
+/// row, the list it opens, a document opened from the list, and the list put away. Then the line for a document it changed,
+/// which carries none of the reader's research, put away by a button of its own.
+///
+/// `FRUS_UI_TEST_SEED_UPDATE=1` has the app take in the browse fixture and then the same file with one more chapter and one
+/// document corrected, through the pipeline's own passes, before Settings can be opened. Which passes name a document is
+/// `UpdateAdditionsTests`' to say.
+///
+/// On the code before L186 the section reads "No changes waiting", and the suite fails at the volume's row.
+///
+/// Version history:
+///   1.0 — L186: initial implementation
+@MainActor
+final class UpdateReviewNewDocumentsTests: XCTestCase {
+
+    private static let volumeId = "frus1961-63v06"
+    private static let addedDocuments = ["UI Test Added Document Alpha", "UI Test Added Document Beta"]
+
+    private var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator(app: { self.app })
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = UITestLaunch.arguments(startingOn: .settings)
+        app.launchEnvironment = ["FRUS_UI_TEST_MODE": "1", "FRUS_UI_TEST_DISABLE_ANIMATIONS": "1",
+                                 "FRUS_UI_TEST_SEED_VOLUME": Self.volumeId, "FRUS_UI_TEST_SEED_UPDATE": "1"]
+        app.launch()
+        // The fixture and its update are two passes, which the app counts as a queue, and a queue's guide opens over Settings.
+        DownloadSeamWalk.settleAfterLaunch(in: app)
+    }
+
+    override func tearDown() async throws {
+        app.terminate()
+        app = nil
+    }
+
+    /// The volume's row in After an Update.
+    private var row: XCUIElement { app.buttons["settings.updateReview.new.\(Self.volumeId)"].firstMatch }
+
+    /// The first text that begins with `words`. A status row is one element, with its name and its sentence in one label.
+    private func text(_ words: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    /// Drags Volumes & Storage up until `element` stands clear of the bars. Not at the window's edge, where a drag takes hold
+    /// of the scroll bar.
+    private func bring(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch
+        for _ in 0..<20 where !(element.exists && element.isHittable && element.frame.maxY < window.frame.height * 0.8) {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.45)),
+                       withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "\(element) can't be reached. Tree:\n\(app.debugDescription)", file: file, line: line)
+    }
+
+    private func openStorage() {
+        if !app.navigationBars["Settings"].waitForExistence(timeout: 30) {
+            XCTAssertTrue(navigator.select(.settings, resolveTimeout: 20).tapped, "The Settings tab could not be selected")
+        }
+        let pane = app.buttons["Volumes & Storage"].firstMatch
+        XCTAssertTrue(pane.waitForExistence(timeout: 20), "Settings has no Volumes & Storage row")
+        pane.tap()
+        XCTAssertTrue(app.navigationBars["Volumes & Storage"].waitForExistence(timeout: 20))
+    }
+
+    func testTheReviewNamesWhatAnUpdateAdded() throws {
+        openStorage()
+        bring(row)
+        XCTAssertTrue(row.label.contains("2 new documents"), "the volume's row reads \"\(row.label)\"")
+        XCTAssertFalse(text("No changes waiting").exists, "the section says that the update did nothing")
+        row.tap()
+
+        let page = app.navigationBars["New Documents"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "The volume's row opened no list")
+        XCTAssertTrue(app.staticTexts["UI Test Added Chapter"].waitForExistence(timeout: 10), """
+            The documents aren't under their chapter's heading. Tree:
+            \(app.debugDescription)
+            """)
+        for id in ["a1", "a2"] { XCTAssertTrue(app.buttons["settings.updateReview.new.document.\(id)"].exists, "\(id) isn't listed") }
+        XCTAssertFalse(app.staticTexts["UI Test Document One"].exists, "a document the volume always had is called new")
+
+        // A document opens over the list, and Back returns to it.
+        app.buttons["settings.updateReview.new.document.a2"].tap()
+        XCTAssertTrue(app.webViews.staticTexts[Self.addedDocuments[1]].firstMatch.waitForExistence(timeout: 20), """
+            The document didn't open. Tree:
+            \(app.debugDescription)
+            """)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "Back didn't return to the list")
+
+        app.buttons["settings.updateReview.new.markReviewed"].tap()
+        XCTAssertTrue(app.navigationBars["Volumes & Storage"].waitForExistence(timeout: 10), "Mark Reviewed left the list open")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the volume's row is still there")
+
+        // The new documents alone were put away. The changed one's line is a single element, its button at its top right.
+        let line = app.descendants(matching: .any)["settings.updateReview.summary"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "the changed document's line went with the new ones. Tree:\n\(app.debugDescription)")
+        XCTAssertTrue(line.label.contains("1 document changed in 1 updated volume. It doesn’t carry your research."), "the line reads \"\(line.label)\"")
+        bring(line)
+        line.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0)).withOffset(CGVector(dx: -40, dy: 14)).tap()
+        XCTAssertTrue(text("No changes waiting").waitForExistence(timeout: 10), """
+            Nothing is left to review, and the section doesn't say so. Tree:
+            \(app.debugDescription)
+            """)
+        XCTAssertFalse(line.exists, "the line is still there")
+    }
+}
+
+// MARK: - BrowseFilterWordsTests
+
+/// What Browse says of a list that something narrows (L186): the downloaded-only filter, which outlasts a relaunch (#2421), and
+/// a search of All Volumes that finds nothing (#2355).
+///
+/// On the code before L186 the root's Subseries tile counts every volume with the filter on and neither list says what narrows
+/// it, and All Volumes goes blank.
+///
+/// Version history:
+///   1.0 — L186: initial implementation
+@MainActor
+final class BrowseFilterWordsTests: XCTestCase {
+
+    private var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator(app: { self.app })
+
+    private func launch(downloadedOnly: Bool) {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = UITestLaunch.arguments() + ["-frus.filterDownloadedOnly", downloadedOnly ? "YES" : "NO"]
+        app.launchEnvironment = ["FRUS_UI_TEST_MODE": "1", "FRUS_UI_TEST_DISABLE_ANIMATIONS": "1",
+                                 "FRUS_UI_TEST_SEED_VOLUME": "frus1961-63v06"]
+        app.launch()
+        // A fresh install indexes the fixture at its first launch, and the guide that opens meanwhile takes a tap on Browse.
+        DownloadSeamWalk.settleAfterLaunch(in: app)
+        // The app can come back on the tab where the simulator's last test left it.
+        XCTAssertTrue(navigator.select(.browse, resolveTimeout: 20).tapped, "The Browse tab could not be selected")
+    }
+
+    override func tearDown() async throws {
+        app?.terminate()
+        app = nil
+    }
+
+    /// The root's door named `identifier`, once it's drawn.
+    private func door(_ identifier: String) -> XCUIElement {
+        let door = app.buttons[identifier].firstMatch
+        XCTAssertTrue(door.waitForExistence(timeout: 40), "Browse's root has no \(identifier)")
+        return door
+    }
+
+    /// The line over a list that the filter narrows, and its close button.
+    private var line: XCUIElement { app.staticTexts["browse.downloadedFilter.banner"].firstMatch }
+    private var clear: XCUIElement { app.buttons["browse.downloadedFilter.clear"].firstMatch }
+
+    /// It opens as a reader finds it who turned the filter on in an earlier session.
+    func testBrowseOpenedNarrowedSaysSo() throws {
+        launch(downloadedOnly: true)
+        let tile = door("browse.root.subseriesTile")
+        let narrowed = NSPredicate(format: "value BEGINSWITH %@", "1 downloaded volume")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: narrowed, object: tile)], timeout: 20), .completed,
+                       "with the filter on the Subseries tile says \"\(tile.value ?? "")\"")
+        tile.tap()
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "the narrowed list of subseries doesn't say so. Tree:\n\(app.debugDescription)")
+        XCTAssertEqual(line.label, "This list shows only subseries with downloaded volumes.")
+        let subseries = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Subseries "))
+        XCTAssertEqual(subseries.count, 1)
+
+        subseries.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Volumes (1)"].waitForExistence(timeout: 10), "the subseries's page didn't open on its one volume")
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the narrowed subseries doesn't say so. Tree:\n\(app.debugDescription)")
+        XCTAssertEqual(line.label, "This list shows downloaded volumes only.")
+        clear.tap()
+        XCTAssertTrue(line.waitForNonExistence(timeout: 10), "the line's button left the filter on")
+        XCTAssertTrue(app.staticTexts["Volumes (27)"].waitForExistence(timeout: 10), "the subseries still lists the downloaded volume alone")
+    }
+
+    func testAllVolumesSaysThatNothingMatches() throws {
+        launch(downloadedOnly: false)
+        door("browse.root.catalogueTile").tap()
+        // Upright, an iPad under iOS 27 folds the field into a button in the bar. The tab bar's Search has the same name.
+        let field = app.searchFields.firstMatch, folded = app.navigationBars.buttons["Search"].firstMatch
+        if !field.waitForExistence(timeout: 5), folded.exists { folded.tap() }
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "All Volumes has no search field. Tree:\n\(app.debugDescription)")
+        field.tap()
+        field.typeText("zebra")
+        XCTAssertTrue(app.staticTexts["browse.search.none"].waitForExistence(timeout: 10), "the list is blank. Tree:\n\(app.debugDescription)")
+        XCTAssertTrue(app.staticTexts["No Matching Volumes"].exists)
+    }
+}

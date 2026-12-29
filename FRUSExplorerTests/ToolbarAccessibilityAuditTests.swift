@@ -31,10 +31,11 @@ import Foundation
 /// ## Known exceptions
 /// ``knownImageOnlyToolbarLabels`` records the sites this wave did not convert, with the
 /// reason. It is an exception list, not permission: adding to it is a decision to leave a
-/// control mis-announcing when its toolbar overflows.
+/// control mis-announcing when its toolbar overflows. It has been empty since row L186.
 ///
 /// Version history:
 ///   1.0 — Wave R / R-8: initial implementation
+///   1.1 — 2026-12-28 (row L186, #2421): no exception is left
 struct ToolbarAccessibilityAuditTests {
 
     // MARK: - Roots
@@ -48,19 +49,13 @@ struct ToolbarAccessibilityAuditTests {
     private static let sourceRoot: URL =
         projectRoot.appendingPathComponent("FRUSExplorer")
 
-    /// Files allowed to keep image-only toolbar labels, with the count expected in each.
+    /// Files allowed to keep image-only toolbar labels, with the count expected in each. None does: the last three were
+    /// the buttons over the Mac Corpus Browser's sidebar, which R-8 could not verify and row L186 named, where the
+    /// toolbar's » menu had listed them as three blank lines.
     ///
-    /// - `MacCorpusBrowserWindow.swift` (3): macOS-only sidebar toolbar. These three
-    ///   buttons carry `.help(_:)` and **no** `accessibilityLabel` at all, and their
-    ///   tooltips are raw English literals rather than `String(localized:)`, so
-    ///   converting them is a localization change on a surface R-8 could not verify (the
-    ///   verification for this wave was done on an iPad simulator). Reported, not fixed.
-    ///
-    /// The count is part of the contract: adding a fourth image-only label to one of
-    /// these files fails the test rather than being absorbed silently.
-    static let knownImageOnlyToolbarLabels: [String: Int] = [
-        "MacCorpusBrowserWindow.swift": 3
-    ]
+    /// The count is part of the contract: one image-only label more in a file listed here fails the test rather than
+    /// being absorbed silently.
+    static let knownImageOnlyToolbarLabels: [String: Int] = [:]
 
     // MARK: - Test
 
@@ -4848,8 +4843,8 @@ struct SystemOrangeAuditTests {
                 code: ".background(Color.orange.opacity(0.08))", count: 1,
                 reason: "the wash under a warning banner, whose words are the text's color"),
         Allowed(path: "FRUSExplorer/Browser/ScopeBrowseView.swift",
-                code: ".listRowBackground(Color.orange.opacity(0.12))", count: 1,
-                reason: "the wash under a scope's banner row, whose words are the text's color"),
+                code: ".listRowBackground(Color.orange.opacity(0.12))", count: 2,
+                reason: "the wash under a scope's banner row and the downloaded filter's (L186), whose words are the text's color"),
         Allowed(path: "FRUSExplorer/Citation/CitationLookupView.swift",
                 code: "case .sharedPage: return .orange", count: 1,
                 reason: "a match strategy's color: its icon takes it, and its words are mixed 45% toward the text's"),
@@ -6147,6 +6142,8 @@ extension MaskedSwift {
 ///   1.0 — 2026-12-23 (row L175): Look Up in NARA's link to a record it found, and a plan's *Show all* under a target
 ///   1.1 — 2026-12-23 (row L175, the owner's answer 855): every stack of several buttons, on iPhone and iPad. Row L174's
 ///         `buttonsAnswerAlone()` counts as a style: it is one there
+///   1.2 — 2026-12-28 (row L182): the first test reads what an iPhone and an iPad compile, as the second does. On the Mac a
+///         plan's *Show all* is a link, by a style in the Mac's own branch
 @Suite("A second button in a list's row has a style of its own (row L175)")
 struct SecondButtonInARowSourceTests {
 
@@ -6167,7 +6164,7 @@ struct SecondButtonInARowSourceTests {
                                      ?? source.range(of: "private func \(declaration)("), "\(path) no longer declares \(declaration)")
         let rest = source[start.lowerBound...]
         let end = try #require(rest.range(of: "\n    }\n"), "\(declaration)'s end")
-        let code = MaskedSwift(String(rest[..<end.upperBound]))
+        let code = MaskedSwift(String(rest[..<end.upperBound])).compiled(for: .iOS).code
         for button in buttons {
             let offsets = code.wordOffsets(button)
             #expect(!offsets.isEmpty, "\(declaration) has no \(button)")

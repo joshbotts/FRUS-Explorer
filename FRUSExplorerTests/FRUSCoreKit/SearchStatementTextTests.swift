@@ -51,6 +51,9 @@ import Crypto
 ///   1.3 — 2026-12-23 (row L178): the pin re-taken for the number order of a search with filters and no words, whose own
 ///         tests are `FilterOnlySearchOrderTests`, below. The rows of a long list, read with no text, are held to
 ///         these statements by `SearchRowsTests`
+///   1.4 — 2026-12-28 (row L184): the pin re-taken for a list of both halves, which asks first whether a note or a summary
+///         holds its words, and weighs the halves where one does. The order that gives a very common word is
+///         `VeryCommonWordOrderTests`', below
 @Suite("FRUSCoreKit — the app's search statements on its user half, by their text")
 struct SearchStatementTextTests {
 
@@ -204,7 +207,13 @@ struct SearchStatementTextTests {
         // 856), and twelve statements changed, each of them that search's, in its `ORDER BY` and in the index it names. With
         // both put back, the record's digest is the one it had (`ab7a4ce9…`), so nothing else in it moved. None of these
         // searches asks for a phrase, so L170's rule for one (`PhraseAcrossHeading`) left them as they were.
-        let pinned = (count: 365, sha256: "e76d32228b4a82abdb22b426e4f68d58223ccc35a0696e574f7de59931d7891a")
+        // Re-taken for row L184 (the owner's answer 939), when a list of both halves began to ask first whether a note or a
+        // summary of the reader's holds its words, and to weigh the two halves where one does. The record holds 48 such lists,
+        // each for words that a note here holds, so it has 48 questions more, and the 48 lists are asked for by the statement
+        // that weighs. With the questions taken out and the old clause put back, the record's digest is the one it had
+        // (`e76d3222…`), so nothing else in it moved. That words no note holds are searched by the old statement is
+        // `VeryCommonWordOrderTests`'.
+        let pinned = (count: 413, sha256: "f5d457bb9c53eec8afef9cb99a42cc21006810491f19683befe282a83fc9186f")
         if statements.count != pinned.count || digest != pinned.sha256 {
             let record = FileManager.default.temporaryDirectory
                 .appendingPathComponent("SearchStatementText-\(digest.prefix(12)).txt")
@@ -352,6 +361,176 @@ struct FilterOnlySearchOrderTests {
                 corpusMatch: nil, userContentMatch: nil,
                 filters: SearchSQLFilters(documentIds: Self.expected, personRef: "p1"), limit: 7_500, offset: 0)
             #expect(plan.contains("SEARCH dc USING INTEGER PRIMARY KEY (rowid=?)"), "\(plan)")
+        }
+    }
+}
+
+// MARK: - VeryCommonWordOrderTests (row L184, the owner's answer 939)
+
+/// For a very common word, the documents' own text sets the order of a search's results. A reader's summary or note still
+/// finds its document, and no longer lifts it.
+///
+/// A word counts for less the more documents hold it, and for next to nothing once half of them do. Among a reader's summaries
+/// and notes the same word is rare, so there it still counted, and each document was placed by the better of its two scores.
+/// A search for *government* then opened on the reader's summarized documents, whatever their own text said.
+///
+/// ## The fixture
+/// Thirty documents in one volume. "Cable", and the phrase "telegram berlin", are in the text of twenty, d1 to d20, once in d1
+/// and twenty times in d20, over texts of one length, so their own order is d20 first and d1 last. "Zanzibar" is in three: six
+/// times in d21, once in d22 and in d23. d24 holds the phrase only from its heading into its text, which is no match. The reader
+/// has summarized d1 and d2, the two that the documents' order puts last, in words that repeat "cable"; has a note on d30, whose
+/// text has none of these words, that holds them all; and a summary of d23 that repeats "zanzibar".
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L184, the owner's answer 939): initial implementation
+@Suite("FRUSCoreKit — for a very common word, the documents' own text sets the order (row L184)")
+struct VeryCommonWordOrderTests {
+
+    static let volume = "frus1969-76v01"
+    /// The documents that hold "cable" and the phrase, in the order their own text gives them.
+    static let ownOrder = (1...20).reversed().map { "d\($0)" }
+
+    /// An index of the fixture, as the app's writers fill it, with or without the reader's summaries and notes.
+    private func withIndex(notes: Bool = true, _ body: (IndexingPipeline, SearchService) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSCommonWord-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let documents = (1...30).map { n in
+            let cables = n <= 20 ? n : 0
+            let words = Array(repeating: "telegram berlin cable", count: cables)
+                + Array(repeating: "filler filler filler", count: 40 - cables)
+            // d24's heading ends in the first word of a phrase, and its text opens with the second.
+            let head = n == 24 ? "Telegram" : "Item"
+            let opening = switch n {
+            case 21: String(repeating: "Zanzibar ", count: 6) + "spoke. "
+            case 22, 23: "Zanzibar spoke. "
+            case 24: "Berlin spoke. "
+            default: "Nobody spoke. "
+            }
+            return "<div type=\"document\" xml:id=\"d\(n)\" n=\"\(n)\"><head>\(n). \(head)</head>"
+                + "<p>\(opening)\(words.joined(separator: " "))</p></div>"
+        }.joined(separator: "\n")
+        try Data("""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>\(Self.volume)</title></titleStmt>
+              <publicationStmt><date>1970</date></publicationStmt>
+              <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+              <text><body><div type="compilation" xml:id="comp1">\(documents)</div></body></text>
+            </TEI>
+            """.utf8).write(to: volumes.appendingPathComponent("\(Self.volume).xml"))
+        let database = dir.appendingPathComponent("index.db")
+        let store = try FTS5Store(databaseURL: database)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
+                                            resources: .none, defaults: InMemoryIndexingStampStore())
+        try await pipeline.indexVolume(Self.volume)
+        if notes {
+            try await pipeline.updateSummaryText(volumeId: Self.volume, documentId: "d1", responseText: "Telegram berlin cable, telegram berlin cable, telegram berlin cable.")
+            try await pipeline.updateSummaryText(volumeId: Self.volume, documentId: "d2", responseText: "A telegram berlin cable, and another telegram berlin cable.")
+            try await pipeline.updateSummaryText(volumeId: Self.volume, documentId: "d23", responseText: "Zanzibar, zanzibar and zanzibar.")
+            try await pipeline.updateNoteText(volumeId: Self.volume, documentId: "d30", bodyText: "Ask about the telegram berlin cable and Zanzibar.")
+        }
+        try await body(pipeline, SearchService(fts5Store: store, pipeline: pipeline))
+    }
+
+    /// A search's documents, in order.
+    private func found(_ service: SearchService, _ keywords: String, _ edit: (inout SearchParameters) -> Void = { _ in }) async throws -> [String] {
+        var parameters = SearchParameters(keywords: keywords)
+        edit(&parameters)
+        return try await service.search(parameters: parameters, limit: 100).map(\.documentId)
+    }
+
+    @Test("A word that most documents hold lists them by their own text, and one that only a note finds after them", arguments: ["cable", "\"telegram berlin\""])
+    func ownTextSetsTheOrderOfACommonWord(keywords: String) async throws {
+        try await withIndex { pipeline, service in
+            let documentsAlone = try await found(service, keywords) { $0.includeSummaries = false; $0.includeNotes = false }
+            #expect(documentsAlone == Self.ownOrder, "precondition: d24 holds the phrase only across its heading, and is not found")
+            #expect(try await found(service, keywords) == Self.ownOrder + ["d30"])
+            #expect(try await service.searchCount(parameters: SearchParameters(keywords: keywords)) == 21, "each is still found")
+
+            // What it was: the summarized documents first, the last two by their own text, and the note's among the first.
+            let expressions = try await service.matchExpressions(for: SearchParameters(keywords: keywords))
+            let before = try await pipeline.searchDocumentsForTesting(
+                weighsNotes: false, corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
+                filters: SearchSQLFilters(), limit: 100, offset: 0).map(\.documentId)
+            #expect(Set(before.prefix(3)) == ["d1", "d2", "d30"], "the control: \(before.prefix(5))")
+        }
+    }
+
+    @Test("The order holds through a page, a filter and a set of documents")
+    func theOrderHoldsThroughAPageAndAFilter() async throws {
+        try await withIndex { _, service in
+            let parameters = SearchParameters(keywords: "cable")
+            let first = try await service.search(parameters: parameters, limit: 5).map(\.documentId)
+            #expect(first == Array(Self.ownOrder.prefix(5)))
+            let last = try await service.search(parameters: parameters, limit: 5, offset: 18).map(\.documentId)
+            #expect(last == ["d2", "d1", "d30"])
+            let inTheVolume = try await found(service, "cable") { $0.volumeIds = [Self.volume] }
+            #expect(inTheVolume == Self.ownOrder + ["d30"])
+            let set = ["d1", "d3", "d30"].map { "\(Self.volume)/\($0)" }
+            let inTheSet = try await found(service, "cable") { $0.documentIds = set }
+            #expect(inTheSet == ["d3", "d1", "d30"])
+        }
+    }
+
+    /// Where a document has the best score the weighing changes nothing: the same documents, in the same order, with the same
+    /// scores. Each is still placed by the better of its two, so d23's summary puts it before d22, whose text holds the word as
+    /// often.
+    @Test("A word that few documents hold lists what it did, in the order and with the scores it had")
+    func anOrdinaryWordKeepsItsOrder() async throws {
+        try await withIndex { pipeline, service in
+            let expressions = try await service.matchExpressions(for: SearchParameters(keywords: "zanzibar"))
+            func rows(weighing: Bool) async throws -> [String] {
+                try await pipeline.searchDocumentsForTesting(
+                    weighsNotes: weighing, corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
+                    filters: SearchSQLFilters(), limit: 100, offset: 0).map { "\($0.documentId) \($0.score)" }
+            }
+            let before = try await rows(weighing: false)
+            #expect(before.map { String($0.prefix { $0 != " " }) } == ["d21", "d23", "d22", "d30"],
+                    "the note's document is last, as in every ordinary search: \(before)")
+            #expect(try await rows(weighing: true) == before, "weighing changed a list that a document leads")
+            let now = try await pipeline.searchDocuments(corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
+                                                         filters: SearchSQLFilters(), limit: 100, offset: 0)
+            #expect(now.map { "\($0.documentId) \($0.score)" } == before)
+        }
+    }
+
+    /// The question reads the reader's half alone, so nothing else changes for a reader with no summaries and no notes, or with
+    /// none that holds the words.
+    @Test("Words that no note or summary holds are searched by the statement they were, common or not",
+          arguments: [(notes: false, keywords: "cable"), (notes: true, keywords: "nobody")])
+    func withNothingToWeighTheStatementIsTheOldOne(notes: Bool, keywords: String) async throws {
+        try await withIndex(notes: notes) { pipeline, service in
+            let expressions = try await service.matchExpressions(for: SearchParameters(keywords: keywords))
+            let trace = StatementTraceForTesting()
+            await pipeline.setStatementTraceForTesting(trace)
+            let rows = try await pipeline.searchDocuments(corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
+                                                          filters: SearchSQLFilters(), limit: 100, offset: 0)
+            await pipeline.setStatementTraceForTesting(nil)
+            #expect(notes ? rows.count > 20 : rows.map(\.documentId) == Self.ownOrder, "\(rows.map(\.documentId))")
+            #expect(trace.statements.count == 2, "the question, and the search")
+            let search = try #require(trace.statements.last)
+            #expect(search.hasPrefix("WITH merged(docrowid, score) AS (\n  SELECT docrowid, MIN(score) FROM ("), "\(search.prefix(200))")
+            #expect(!search.contains("corpus_matches"))
+        }
+    }
+
+    /// The question is for a list's order, so nothing but the list asks it, and a search of one half alone has nothing to weigh.
+    @Test("A count, the keys and a search of one half ask nothing and change nothing")
+    func onlyAListOfBothHalvesAsks() async throws {
+        try await withIndex { pipeline, service in
+            let trace = StatementTraceForTesting()
+            await pipeline.setStatementTraceForTesting(trace)
+            let both = SearchParameters(keywords: "cable")
+            #expect(try await service.searchCount(parameters: both) == 21)
+            #expect(try await service.matchKeys(parameters: both).count == 21)
+            _ = try await service.resultSetFacets(parameters: both, request: FacetRequest(sections: []))
+            #expect(try await found(service, "cable") { $0.includeSummaries = false; $0.includeNotes = false } == Self.ownOrder)
+            #expect(try await found(service, "cable") { $0.includeDocumentText = false } == ["d1", "d2", "d30"])
+            await pipeline.setStatementTraceForTesting(nil)
+            #expect(!trace.statements.contains { $0.contains("corpus_matches") || $0.hasPrefix("SELECT EXISTS (SELECT 1 FROM user_content") })
         }
     }
 }

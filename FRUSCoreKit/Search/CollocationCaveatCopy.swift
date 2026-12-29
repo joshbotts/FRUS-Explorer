@@ -31,10 +31,12 @@ import Foundation
 ///         and no longer as the note's first sentence (the owner's answer 618); the words are unchanged
 ///   1.3 — 2026-12-23 (row L176, the owner's answer 836): that each word of a phrase counts on its own, and what the
 ///         score beside each word measures
+///   1.4 — 2026-12-28 (row L185, the owner's answer 945): the first of those is gone, since a phrase is read as one; and a
+///         row's numbers as VoiceOver reads them, its score first (#2372)
 public enum CollocationCaveatCopy {
 
     /// "1,268 occurrences of your terms, in 409 documents that had indexed text": what the scan read, as the note under
-    /// Collocates gives it after the scope's opening clause (`ResultSetScope.collocationNote(occurrences:documents:wordsSoughtTogether:)`),
+    /// Collocates gives it after the scope's opening clause (`ResultSetScope.collocationNote(occurrences:documents:)`),
     /// which closes the sentence. Occurrences, as the Concordance counts them, and not matches, which Facets counts in
     /// documents (row *1.1's copy pass*, answer 414).
     ///
@@ -55,23 +57,6 @@ public enum CollocationCaveatCopy {
                                              defaultValue: "%@ occurrences of your terms"),
                                 locale: locale),
                CountCopy.documents(documents, locale: locale))
-    }
-
-    /// That a phrase's words, or a proximity search's, are each counted wherever they stand in the documents found: the
-    /// sentence the note adds for a search that asked for its words together (row L176, the owner's answer 836).
-    ///
-    /// - Parameter together: How the search asked for its words to stand together
-    ///   (`CollocationResult.wordsSoughtTogether`).
-    /// - Returns: The sentence.
-    public static func eachWordCounts(_ together: WordsSoughtTogether) -> String {
-        switch together {
-        case .inPhrase:
-            String(localized: "search.collocation.caveat.eachWord.phrase",
-                   defaultValue: "Each of your words counts wherever it stands in those documents, not only in the phrase.")
-        case .nearOneAnother:
-            String(localized: "search.collocation.caveat.eachWord.near",
-                   defaultValue: "Each of your words counts wherever it stands in those documents, not only near the others.")
-        }
     }
 
     /// What the number at the end of each row measures while the list ranks by *Evidence* (row L176, the owner's answer
@@ -145,6 +130,18 @@ public enum CollocationCaveatCopy {
         String(format: String(localized: "search.collocation.row.unpriced %@ %@ %@",
                               defaultValue: "%1$@× more often here · %2$@ nearby · fewer than %3$@ series-wide (unpriced)"),
                fold, nearby.formatted(.number.locale(locale)), cutoff.formatted(.number.locale(locale)))
+    }
+
+    /// A row's numbers as VoiceOver reads them after its word while the list ranks by *Evidence*: "Score 10,277.3. 12.4× more
+    /// often here…" (#2372). The score is what the list is ordered by, and stands at the row's end, where its line doesn't
+    /// have it.
+    ///
+    /// - Parameters:
+    ///   - score: The score, as the row prints it.
+    ///   - counts: The row's line (``rowCounts(fold:nearby:seriesWide:locale:)``).
+    /// - Returns: The two, the score first.
+    public static func spokenRow(score: String, counts: String) -> String {
+        String(format: String(localized: "search.collocation.row.spoken %@ %@", defaultValue: "Score %1$@. %2$@"), score, counts)
     }
 
     /// "The scan stopped at 500 of your 1,204 results…": the scan read fewer of the results than there are.
