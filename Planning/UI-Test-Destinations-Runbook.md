@@ -2397,6 +2397,7 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -only-testing FRUSExplorerUITests/ChartStopsTests \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
 ```
+The iPad's run is the same, with `name=iPad Pro 13-inch (M5),OS=27.2`.
 
 **`SearchResultAddToCollectionTests` (#1576 lane 2) runs on an iPhone and an iPad, and only the
 iPad guards the picker row's tap.** Each of its two tests seeds the six-document volume
