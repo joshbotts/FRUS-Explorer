@@ -93,7 +93,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///
 /// ## Normalization population (the CA-4 lesson)
 /// The `% of documents` numerator (distinct dated documents mentioning a person in year Y)
-/// and the denominator (all dated documents in year Y) are BOTH dated-only, so a share
+/// and the denominator (the dated documents of year Y in volumes whose editors tagged people,
+/// which are the ones that could name anyone: row L206) are BOTH dated-only, so a share
 /// never exceeds 100%. This deliberately does not reuse
 /// `CorpusAnalyticsService.documentTotalsByYear`, whose volume-start-year fallback for
 /// undated documents would mismatch this dated-only numerator.
@@ -152,6 +153,14 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///          without its accents, as Search's Person filter does, and say which it was. They looked at people's main names
 ///          alone. A slow answer to an earlier letter no longer takes the place of a later one's. And on an iPhone the
 ///          comparison's field comes to the top once it lists people, whom the keyboard covered
+///   1.15 — 2026-12-29 (row L206, the owner's answers 954, 960 and 961): a share is of the dated documents in volumes whose
+///          editors tagged people, where it was of every dated document, and the line under the chart says so. A year or a
+///          decade with fewer than 15 of them has no share: the line breaks there, a saved table keeps the row, and a chart
+///          with nothing else to draw says why
+///   1.16 — 2026-12-29 (row L206): a chart stays its own person's when the index numbers its people afresh, as it does when
+///          a volume comes or goes and when two people are merged or separated. The view went on reading by the numbers it
+///          had, and drew someone else's documents under the name the reader chose. The people compared, and what is read
+///          for them, are ``PersonComparison``'s, which finds each of them again first, and so does the network
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -219,45 +228,28 @@ struct PersonAnalyticsView: View {
     ///   - onNavigate: Invoked just before a door inside this view navigates away, so a
     ///     presentation that would otherwise sit over the destination can close. Sheets pass one;
     ///     windows pass `nil`.
-    init(initialMode: PersonAnalyticsMode = .trends, onNavigate: (() -> Void)? = nil) {
+    ///   - comparison: The people *Mention Trajectories* compares. A test passes its own, to ask what the chart draws.
+    ///   - networkFocus: Whom the network is centered on. A test passes its own.
+    init(initialMode: PersonAnalyticsMode = .trends, onNavigate: (() -> Void)? = nil,
+         comparison: PersonComparison = PersonComparison(), networkFocus: PersonNetworkFocus = PersonNetworkFocus()) {
         self.initialMode = initialMode
         self.onNavigate = onNavigate
         _mode = State(initialValue: initialMode)
+        _comparison = State(initialValue: comparison)
+        _networkFocus = State(initialValue: networkFocus)
     }
 
     /// Network mode's focus (CA-8, #1433): the graph it draws, seeded with the person picked in the
     /// focus search or else the top-ranked, and navigated by the graph's own Explore connections and
     /// Back. The Focus bar and the graph read the one view model this holds.
-    @State private var networkFocus = PersonNetworkFocus()
+    @State private var networkFocus: PersonNetworkFocus
 
-    /// The two-person relationship-dynamics timeline (year → co-mention count), loaded when
-    /// EXACTLY two people are in the comparison (CA-8).
-    @State private var relationshipTimeline: [Int: Int] = [:]
-    @State private var isLoadingRelationship = false
-    /// Latest-fetch token guarding the relationship refetch race (mirrors the trajectory guard).
-    @State private var relationshipFetchToken = 0
-
-    /// Selected people (rollups) for the comparison, in add order. Capped at
-    /// `maxComparisonPeople`.
-    @State private var selectedPeople: [PersonMentionRanking] = []
+    /// The people *Mention Trajectories* compares, capped at ``maxComparisonPeople``, and what is read for them: found again
+    /// first, each time (row L206).
+    @State private var comparison: PersonComparison
     @State private var searchText: String = ""
     /// Whom the typed name finds, for the comparison's field and the network's, the best match first (#2350).
     @State private var searchResults: [PersonNameMatch] = []
-
-    /// The dated documents that name each selected person (rollup → year → count): what the chart
-    /// draws, and the normalized numerator.
-    @State private var mentioningDocs: [Int: [Int: Int]] = [:]
-    /// Dated-document totals per year — the normalized denominator.
-    @State private var datedTotals: [Int: Int] = [:]
-    /// The years with a dated document in a volume that tags people: where a line stands at zero, and where it breaks
-    /// (row L176).
-    @State private var taggedYears: Set<Int> = []
-    @State private var isLoadingTrajectories = false
-
-    /// Monotonic token identifying the most recently issued trajectory fetch. A fetch only
-    /// writes its results back if it is still the latest, so a fast double-add can't let an
-    /// earlier task's (smaller) selection clobber a later task's fuller one (finding CA-5-2).
-    @State private var trajectoryFetchToken = 0
 
     /// Decade toggle for the trajectory chart. Off → per-year.
     /// Active volume scope for every Person Analytics query (`nil` = whole corpus). Set via the
@@ -301,15 +293,20 @@ struct PersonAnalyticsView: View {
 
     private var atComparisonCap: Bool { selectedPeople.count >= Self.maxComparisonPeople }
 
-    /// Names keyed by rollup id, for the chart series labels.
-    private var selectedNames: [Int: String] {
-        Dictionary(uniqueKeysWithValues: selectedPeople.map { ($0.rollupId, $0.canonicalName) })
-    }
+    /// The people compared, in the order they were added.
+    private var selectedPeople: [ChosenPerson] { comparison.people }
+
+    /// The dated documents that name each of them (rollup → year → count): what the chart draws, and the normalized
+    /// numerator.
+    private var mentioningDocs: [Int: [Int: Int]] { comparison.documents }
+
+    /// The dated documents of each year in volumes whose editors tagged people: the normalized denominator (row L206), and
+    /// the years where a line stands at zero rather than breaking (row L176).
+    private var datedTotals: [Int: Int] { comparison.datedTotals }
 
     /// The chart points for the current normalization + decade toggle.
     private var trajectoryPoints: [PersonTrajectoryPoint] {
-        PersonAnalyticsMath.points(documents: mentioningDocs, datedTotals: datedTotals, names: selectedNames,
-                                   range: yearRange, byDecade: byDecade, isShare: isNormalized)
+        comparison.points(range: yearRange, byDecade: byDecade, isShare: isNormalized)
     }
 
     /// The points of one person's line, with its zeros and its breaks (`PersonAnalyticsMath.line`), each with an identity
@@ -327,10 +324,22 @@ struct PersonAnalyticsView: View {
     private var trajectoryLines: [TrajectoryLinePoint] {
         let byPerson = Dictionary(grouping: trajectoryPoints, by: \.rollupId)
         return selectedPeople.flatMap { person in
-            PersonAnalyticsMath.line(through: byPerson[person.rollupId] ?? [], taggedYears: taggedYears, range: yearRange,
-                                     byDecade: byDecade)
+            PersonAnalyticsMath.line(through: byPerson[person.rollupId] ?? [], datedTotals: datedTotals, range: yearRange,
+                                     byDecade: byDecade, isShare: isNormalized)
                 .map { TrajectoryLinePoint(rollupId: person.rollupId, name: person.canonicalName, point: $0) }
         }
+    }
+
+    /// Whether the chart draws shares and leaves one out, since someone in it is named in a year, or a decade, with too few
+    /// documents for one (row L206).
+    private var leavesOutShares: Bool {
+        isNormalized && PersonAnalyticsMath.leavesOutShares(documents: mentioningDocs, datedTotals: datedTotals,
+                                                            range: yearRange, byDecade: byDecade)
+    }
+
+    /// The trajectories, as their picture and their table both describe them.
+    private var trajectoryFigure: PersonAnalyticsExport.Figure {
+        .trajectories(byDecade: byDecade, isNormalized: isNormalized, leavesOutShares: leavesOutShares)
     }
 
     /// Whether the charts are by decade and the years chosen start or end partway through one: each decade counts whole,
@@ -365,7 +374,7 @@ struct PersonAnalyticsView: View {
     ///   - figureTitle: The chart's title.
     ///   - periodGrain: The period grain shown (`By Year` / `By Decade`), or `nil` for the ranking.
     ///   - valueMode: The value mode, or `nil` where normalization does not apply.
-    ///   - figure: The figure it's printed under, or `nil` for a table.
+    ///   - figure: The chart it is of, for a picture and for a table alike, or `nil` for the relationship's table.
     /// - Returns: The provenance to stamp on the export.
     private func personProvenance(figureTitle: String,
                                   periodGrain: String?,
@@ -404,29 +413,15 @@ struct PersonAnalyticsView: View {
     private func exportRankingCSV() {
         let title = String(localized: "personAnalytics.ranking.heading", defaultValue: "Most-Mentioned People")
         deliver(rankingInspectorTable(title: title),
-                personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil))
+                personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil, figure: .ranking))
     }
 
     /// The per-person trajectory series exactly as the CSV exports them — plotted value
     /// included — shared with the render-time descriptor so the two cannot drift (#268). It carries
-    /// both sides of a share, so the plotted value can be recomputed from the file.
-    private func trajectoryExportSeries()
-        -> [(rollupId: Int, name: String, points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])] {
-        let plottedByPerson = Dictionary(grouping: trajectoryPoints, by: { $0.rollupId })
-        return selectedPeople.map { person in
-            let points = (plottedByPerson[person.rollupId] ?? []).sorted { $0.year < $1.year }.map { point in
-                let years = PersonAnalyticsMath.sourceYears(forPeriod: point.year, byDecade: byDecade)
-                // A document carries one date, so it falls in exactly one year — summing the
-                // per-year distinct-document counts across a decade cannot double-count.
-                let documents = years.reduce(0) { $0 + (mentioningDocs[person.rollupId]?[$1] ?? 0) }
-                let totals = years.compactMap { datedTotals[$0] }
-                return (period: point.year,
-                        documents: documents,
-                        datedTotal: totals.isEmpty ? nil : totals.reduce(0, +),
-                        plotted: point.value)
-            }
-            return (rollupId: person.rollupId, name: person.canonicalName, points: points)
-        }
+    /// both sides of a share, so the plotted value can be recomputed from the file, and a period
+    /// with too few documents for a share, whose plotted value is `nil` (row L206).
+    private func trajectoryExportSeries() -> [PersonComparison.Series] {
+        comparison.series(range: yearRange, byDecade: byDecade, isShare: isNormalized)
     }
 
     /// Exports the mention-trajectory comparison.
@@ -436,7 +431,8 @@ struct PersonAnalyticsView: View {
         deliver(trajectoryInspectorTable(title: title, series: series),
                 personProvenance(figureTitle: title,
                                  periodGrain: periodGrainLabel,
-                                 valueMode: normalization.pickerLabel))
+                                 valueMode: normalization.pickerLabel,
+                                 figure: trajectoryFigure))
     }
 
     /// Renders one Person chart as a publication figure and shares (iOS) or saves (macOS).
@@ -484,8 +480,7 @@ struct PersonAnalyticsView: View {
                       provenance: personProvenance(figureTitle: title,
                                                    periodGrain: periodGrainLabel,
                                                    valueMode: normalization.pickerLabel,
-                                                   figure: .trajectories(byDecade: byDecade,
-                                                                         isNormalized: isNormalized)),
+                                                   figure: trajectoryFigure),
                       chartHeight: 420) {
             trajectoryChart
         }
@@ -494,8 +489,7 @@ struct PersonAnalyticsView: View {
     /// The trajectory's tabular form — one build shared by export and descriptor (#268).
     private func trajectoryInspectorTable(
         title: String,
-        series: [(rollupId: Int, name: String,
-                  points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])]
+        series: [PersonComparison.Series]
     ) -> ChartInspectorData {
         AnalyticsChartTables.personTrajectoryTable(
             title: title, periodColumn: periodGrainLabel, series: series,
@@ -517,7 +511,7 @@ struct PersonAnalyticsView: View {
 
     /// The relationship-dynamics chart points for the current year range + decade toggle (CA-8).
     private var relationshipPoints: [PersonRelationshipPoint] {
-        PersonRelationshipMath.points(timeline: relationshipTimeline, range: yearRange, byDecade: byDecade)
+        PersonRelationshipMath.points(timeline: comparison.sharedDocuments, range: yearRange, byDecade: byDecade)
     }
 
     /// Stable color for a person, by their position in the selection.
@@ -591,11 +585,11 @@ struct PersonAnalyticsView: View {
         .onChange(of: appState.readOnlyStoresGeneration) { _, _ in
             reloadForScopeChange()
         }
-        // A correction or a corpus change rebuilds `person_rollup` *without* reopening the store,
-        // so `readOnlyStoresGeneration` never moves and this dashboard kept charting rollup ids
-        // that had since been renumbered — every series silently re-attributed to a neighbour
-        // (#747 / audit M-27). Reloading re-queries by the ids currently on screen; the focus and
-        // comparison rows are rebuilt from that reload.
+        // A correction rebuilds `person_rollup` *without* reopening the store, so
+        // `readOnlyStoresGeneration` never moves and this dashboard kept charting rollup ids that
+        // had since been renumbered — every series silently re-attributed to a neighbour (#747 /
+        // audit M-27). Reading again by the ids on screen, as this did until row L206, is what drew
+        // the neighbour: everyone is found again first.
         .onChange(of: appState.personRollupGeneration) { _, _ in
             reloadForScopeChange()
         }
@@ -652,10 +646,14 @@ struct PersonAnalyticsView: View {
         )
     }
 
-    /// Re-runs the trends-mode queries after the scope changes. The Network graph reloads
-    /// itself — its `.task` is keyed on the scope — so it is not refetched here.
+    /// Reads everything again: after the scope changes, when the stores are reopened, and when the index has grouped its
+    /// people afresh. Everyone on screen is found again first (row L206), so that the rows chosen in the ranking are the
+    /// same people's. The Network graph reloads itself, and finds its own people: its `.task` is keyed on the scope and on
+    /// the grouping.
     private func reloadForScopeChange() {
         Task {
+            await networkFocus.findPeopleAgain(using: appState.personMentionStore)
+            await comparison.findPeopleAgain(using: appState.personMentionStore)
             await loadRanking()
             await loadTrajectories()
             await loadRelationship()
@@ -761,7 +759,7 @@ struct PersonAnalyticsView: View {
         }
             .disabled(selectedPeople.isEmpty)
             .help(String(localized: "personAnalytics.normalize.help",
-                         defaultValue: "Plot how many dated documents tag each person, or each person’s share of all dated documents in that period — so a growing corpus doesn’t masquerade as a rising person."))
+                         defaultValue: "Show how many dated documents name each person, or what share of the dated documents do, counting only the volumes whose editors tagged people. With shares, you can compare years that have many documents with years that have few."))
     }
 
     @ViewBuilder
@@ -837,7 +835,8 @@ struct PersonAnalyticsView: View {
     }
 
     /// That few volumes tag people for the years before 1952, under both charts whenever the years
-    /// chosen reach back that far (row L176, the owner's answer 838).
+    /// chosen reach back that far (row L176, the owner's answer 838). A chart of shares has
+    /// ``shareNote`` in its place.
     @ViewBuilder
     private var sparseTaggingNote: some View {
         if let note = PersonAnalyticsCopy.sparseTaggingNote(yearRange) {
@@ -847,6 +846,15 @@ struct PersonAnalyticsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal)
         }
+    }
+
+    /// Under the lines when they are shares: what a share is of, and what that leaves thin (row L206).
+    private var shareNote: some View {
+        Text(PersonAnalyticsCopy.shareNote(yearRange, byDecade: byDecade, leavesOutShares: leavesOutShares))
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal)
     }
 
     /// Under the lines and the bars by decade, when the years chosen cut one: that each counts whole decades
@@ -1030,10 +1038,14 @@ struct PersonAnalyticsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
-            } else if isLoadingTrajectories {
+            } else if comparison.isReadingDocuments {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if trajectoryPoints.isEmpty, leavesOutShares {
+                // Everyone chosen is named, but only where there are too few documents for a share.
+                let none = PersonAnalyticsCopy.noShares(byDecade: byDecade)
+                ContentUnavailableView(none.title, systemImage: "chart.xyaxis.line", description: Text(none.detail))
             } else if trajectoryPoints.isEmpty {
                 ContentUnavailableView(
                     String(localized: "personAnalytics.comparison.noData.title", defaultValue: "No Dated Mentions"),
@@ -1046,7 +1058,7 @@ struct PersonAnalyticsView: View {
                 trajectoryChart
                 trajectoryCaption
                 wholeDecadesNote
-                sparseTaggingNote
+                if isNormalized { shareNote } else { sparseTaggingNote }
             }
 
             if isTwoPersonComparison {
@@ -1072,7 +1084,7 @@ struct PersonAnalyticsView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)
 
-            if isLoadingRelationship {
+            if comparison.isReadingShared {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
@@ -1155,9 +1167,9 @@ struct PersonAnalyticsView: View {
                     vm: graph,
                     store: store,
                     volumeIds: scopeVolumeIds,
+                    peopleGeneration: appState.personRollupGeneration,
                     onOpenPerson: { rollupId, name in
-                        openPersonMentions(PersonMentionRanking(
-                            rollupId: rollupId, canonicalName: name, mentionCount: 0))
+                        openPersonMentions(ChosenPerson(rollupId: rollupId, canonicalName: name))
                     }
                 )
                 // A replaced graph is a new view, so its load runs against the store as it is now.
@@ -1213,7 +1225,7 @@ struct PersonAnalyticsView: View {
                 VStack(spacing: 0) {
                     ForEach(searchResults.prefix(6)) { result in
                         Button {
-                            networkFocus.pick(result.ranking, storesGeneration: appState.readOnlyStoresGeneration)
+                            networkFocus.pick(ChosenPerson(result), storesGeneration: appState.readOnlyStoresGeneration)
                             searchText = ""
                             searchResults = []
                         } label: {
@@ -1281,7 +1293,7 @@ struct PersonAnalyticsView: View {
                 VStack(spacing: 0) {
                     ForEach(searchResults.prefix(6)) { result in
                         Button {
-                            addToComparison(result.ranking)
+                            addToComparison(ChosenPerson(result))
                             searchText = ""
                             searchResults = []
                         } label: {
@@ -1294,7 +1306,7 @@ struct PersonAnalyticsView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .disabled(isSelected(result.ranking))
+                        .disabled(isSelected(ChosenPerson(result)))
                         Divider()
                     }
                 }
@@ -1352,7 +1364,8 @@ struct PersonAnalyticsView: View {
             : String(localized: "personAnalytics.axis.mentions", defaultValue: "Documents")
         return Chart {
             // The lines, at zero in a year when no document that could have named the person does, and broken where the
-            // editors tagged no one (row L176). The marks below are what VoiceOver reads.
+            // editors tagged no one (row L176), or too few documents for a share (row L206). The marks below are what
+            // VoiceOver reads.
             ForEach(trajectoryLines) { entry in
                 LineMark(
                     x: .value(String(localized: "personAnalytics.axis.year", defaultValue: "Year"), entry.point.period),
@@ -1482,28 +1495,31 @@ struct PersonAnalyticsView: View {
         yearRangeEnd = corpusMaxYear
     }
 
-    private func isSelected(_ row: PersonMentionRanking) -> Bool {
-        selectedPeople.contains { $0.rollupId == row.rollupId }
+    private func isSelected(_ person: ChosenPerson) -> Bool {
+        selectedPeople.contains { $0.rollupId == person.rollupId }
     }
 
+    /// Whether a row of the ranking is someone compared.
+    private func isSelected(_ row: PersonMentionRanking) -> Bool { isSelected(ChosenPerson(row)) }
+
     private func toggleSelection(_ row: PersonMentionRanking) {
-        if isSelected(row) {
-            removeFromComparison(row)
+        let person = ChosenPerson(row)
+        if isSelected(person) {
+            removeFromComparison(person)
         } else {
-            addToComparison(row)
+            addToComparison(person)
         }
     }
 
-    private func addToComparison(_ row: PersonMentionRanking) {
-        guard !isSelected(row), selectedPeople.count < Self.maxComparisonPeople else { return }
-        selectedPeople.append(row)
+    private func addToComparison(_ person: ChosenPerson) {
+        guard !isSelected(person), selectedPeople.count < Self.maxComparisonPeople else { return }
+        comparison.add(person)
         Task { await loadTrajectories() }
         Task { await loadRelationship() }
     }
 
-    private func removeFromComparison(_ row: PersonMentionRanking) {
-        selectedPeople.removeAll { $0.rollupId == row.rollupId }
-        mentioningDocs[row.rollupId] = nil
+    private func removeFromComparison(_ person: ChosenPerson) {
+        comparison.remove(person)
         // No trajectory re-fetch needed on removal — the remaining series stay cached.
         Task { await loadRelationship() }
     }
@@ -1511,9 +1527,11 @@ struct PersonAnalyticsView: View {
     /// Person tap → open the person's mentions in Search (the established person
     /// deep-link, reused from the People browser's "Find all mentions" action).
     /// macOS opens the window directly, binding it to this analytics window's provenance.
-    private func openPersonMentions(_ person: PersonMentionRanking) {
-        appState.openSearch(SearchParameters(personRollupId: person.rollupId,
-                                             personLabel: person.canonicalName), from: sceneID)
+    ///
+    /// Search finds the person again as it runs, by their name and by their entry where this has one.
+    private func openPersonMentions(_ person: ChosenPerson) {
+        appState.openSearch(SearchParameters(personRollupId: person.rollupId, personLabel: person.canonicalName,
+                                             personAnchor: person.entry), from: sceneID)
         #if os(macOS)
         appState.bindTool(.search, to: appState.provenance(of: .personAnalytics))
         openWindow.fronting(id: "frus.search")
@@ -1528,7 +1546,7 @@ struct PersonAnalyticsView: View {
     @ViewBuilder
     private func findMentionsButton(_ row: PersonMentionRanking) -> some View {
         Button {
-            openPersonMentions(row)
+            openPersonMentions(ChosenPerson(row))
         } label: {
             Label(String(localized: "personAnalytics.row.findMentions", defaultValue: "Find all mentions"),
                   systemImage: "magnifyingglass")
@@ -1565,54 +1583,185 @@ struct PersonAnalyticsView: View {
         searchResults = found
     }
 
+    /// Reads what the trajectories draw (``PersonComparison/readDocuments(from:volumeIds:)``).
     private func loadTrajectories() async {
-        guard let store = appState.personMentionStore, !selectedPeople.isEmpty else { return }
-        let ids = selectedPeople.map(\.rollupId)
-        trajectoryFetchToken += 1
-        let token = trajectoryFetchToken
-        isLoadingTrajectories = true
-        async let docs = store.mentioningDocumentTrajectories(rollupIds: ids, volumeIds: scopeVolumeIds)
-        async let totals = store.datedDocumentTotalsByYear(volumeIds: scopeVolumeIds)
-        async let tagged = store.datedYearsInTaggedVolumes(volumeIds: scopeVolumeIds)
-        let docsResult = (try? await docs) ?? [:]
-        let totalsResult = (try? await totals) ?? [:]
-        let taggedResult = (try? await tagged) ?? []
-        // Only the latest-issued fetch may write back: a fast double-add enqueues two
-        // tasks with different captured selections, and without this guard whichever
-        // resumes last (not guaranteed to be the fuller one) would win (finding CA-5-2).
-        guard token == trajectoryFetchToken else { return }
-        mentioningDocs = docsResult
-        datedTotals = totalsResult
-        taggedYears = taggedResult
-        isLoadingTrajectories = false
+        guard let store = appState.personMentionStore else { return }
+        await comparison.readDocuments(from: store, volumeIds: scopeVolumeIds)
     }
 
-    /// Loads the two-person co-mention timeline when EXACTLY two people are selected (CA-8).
-    /// Clears it otherwise, so the relationship section is only offered for a pair. A
-    /// latest-fetch token guards against a fast add/remove race writing stale data back.
+    /// Reads the documents that name both people, when EXACTLY two are compared (CA-8)
+    /// (``PersonComparison/readSharedDocuments(from:volumeIds:)``).
     private func loadRelationship() async {
-        guard let store = appState.personMentionStore, selectedPeople.count == 2 else {
-            relationshipTimeline = [:]
-            return
-        }
-        let a = selectedPeople[0].rollupId
-        let b = selectedPeople[1].rollupId
-        relationshipFetchToken += 1
-        let token = relationshipFetchToken
-        isLoadingRelationship = true
-        let timeline = (try? await store.coMentionTimeline(rollupA: a, rollupB: b, volumeIds: scopeVolumeIds)) ?? [:]
-        guard token == relationshipFetchToken else { return }
-        relationshipTimeline = timeline
-        isLoadingRelationship = false
+        await comparison.readSharedDocuments(from: appState.personMentionStore, volumeIds: scopeVolumeIds)
     }
 }
 
-// MARK: - PersonNameMatch
+// MARK: - PersonComparison
 
-private extension PersonNameMatch {
-    /// The person as the charts and the network hold them. The index numbers everyone it finds by name.
-    var ranking: PersonMentionRanking {
-        PersonMentionRanking(rollupId: person.rollupId ?? PersonFilterBinding.personNotOnDevice,
-                             canonicalName: person.entry.name, mentionCount: person.mentionCount)
+/// The people Person Analytics' *Mention Trajectories* compares, and the documents its charts and its saved files draw for
+/// them (row L206).
+///
+/// ## The defect it ends
+/// The view held each person by their number, and read their documents by it. The index gives everyone another number
+/// whenever its people change, and #747 had the view read again each time that it did: by the numbers it had. So a chart of
+/// Stalin became one of Grigory Sokolnikov's documents, under Stalin's name, on its screen, in its picture and in its file.
+/// Removing one volume of 1932 from the whole library gives another number to 15,132 of its 18,029 people.
+///
+/// ## What holds now
+/// - Everything is read for people who have been found again first, by Search's own rule (``ChosenPerson/foundAgain(using:)``).
+/// - Each person's documents are kept with them and not by their number, so a new number takes them along. What a read finds
+///   goes only to the people it was asked for.
+///
+/// It is the view's state, out of the view so that a test can ask whose documents the chart draws.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L206): out of `PersonAnalyticsView`, which had it as eight states of its own
+@Observable
+@MainActor
+final class PersonComparison {
+
+    /// One person's rows in a saved table, and in what VoiceOver plays: their number, their name, and each period with both
+    /// sides of its share.
+    typealias Series = (rollupId: Int, name: String,
+                        points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double?)])
+
+    /// One person compared.
+    private struct Line: Equatable {
+        /// Who they are.
+        var person: ChosenPerson
+        /// The dated documents that name them, by year. None until they have been read.
+        var documents: [Int: Int] = [:]
+    }
+
+    /// Everyone compared, in the order they were added.
+    private var lines: [Line] = []
+
+    /// The dated documents of each year in volumes whose editors tagged people.
+    private(set) var datedTotals: [Int: Int] = [:]
+    /// The dated documents that name both people, by year, while exactly two are compared (CA-8).
+    private(set) var sharedDocuments: [Int: Int] = [:]
+    /// Whether the documents that name each person are being read.
+    private(set) var isReadingDocuments = false
+    /// Whether the documents that name both people are being read.
+    private(set) var isReadingShared = false
+
+    /// How many readings of their documents have started. Only the last to start writes what it finds, so that two people
+    /// added quickly don't leave the chart with what the first reading found, for one of them (finding CA-5-2).
+    @ObservationIgnored private(set) var readsStarted = 0
+    /// The same, of the documents that name both.
+    @ObservationIgnored private var sharedReadsStarted = 0
+
+    /// Creates a comparison of no one.
+    init() {}
+
+    /// The people compared, in the order they were added.
+    var people: [ChosenPerson] { lines.map(\.person) }
+
+    /// The dated documents that name each of them (their number → year → count).
+    var documents: [Int: [Int: Int]] {
+        Dictionary(lines.map { ($0.person.rollupId, $0.documents) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The points the trajectories' chart draws (`PersonAnalyticsMath.points`).
+    /// - Parameters:
+    ///   - range: The years chosen above the charts.
+    ///   - byDecade: Whether a point is a whole decade.
+    ///   - isShare: Whether a point is a share of the dated documents.
+    func points(range: ClosedRange<Int>, byDecade: Bool, isShare: Bool) -> [PersonTrajectoryPoint] {
+        PersonAnalyticsMath.points(
+            documents: documents, datedTotals: datedTotals,
+            names: Dictionary(lines.map { ($0.person.rollupId, $0.person.canonicalName) }, uniquingKeysWith: { first, _ in first }),
+            range: range, byDecade: byDecade, isShare: isShare)
+    }
+
+    /// The rows of the trajectories' saved table (`PersonAnalyticsMath.periods`).
+    /// - Parameters: As ``points(range:byDecade:isShare:)``' own.
+    func series(range: ClosedRange<Int>, byDecade: Bool, isShare: Bool) -> [Series] {
+        lines.map { line in
+            (rollupId: line.person.rollupId, name: line.person.canonicalName,
+             points: PersonAnalyticsMath.periods(documents: line.documents, datedTotals: datedTotals, range: range,
+                                                 byDecade: byDecade, isShare: isShare))
+        }
+    }
+
+    // MARK: - Who is compared
+
+    /// Adds someone, unless they are compared already. Their documents are read by the next
+    /// ``readDocuments(from:volumeIds:)``.
+    func add(_ person: ChosenPerson) {
+        guard !lines.contains(where: { $0.person.rollupId == person.rollupId }) else { return }
+        lines.append(Line(person: person))
+    }
+
+    /// Takes someone away. The others keep what was read for them.
+    func remove(_ person: ChosenPerson) {
+        lines.removeAll { $0.person.rollupId == person.rollupId }
+    }
+
+    /// Finds everyone again, as the index numbers its people now.
+    ///
+    /// Someone no volume names any more leaves the comparison, as they leave a search's filter. Two people who have been merged
+    /// are one from here on, in the place of the first. Whoever the reader added or took away meanwhile stays as they left them.
+    func findPeopleAgain(using store: PersonMentionStore?) async {
+        let asked = people
+        var found: [ChosenPerson?] = []
+        for person in asked { found.append(await person.foundAgain(using: store)) }
+        var kept: [Line] = []
+        for var line in lines {
+            if let index = asked.firstIndex(of: line.person) {
+                guard let person = found[index] else { continue }
+                line.person = person
+            }
+            if !kept.contains(where: { $0.person.rollupId == line.person.rollupId }) { kept.append(line) }
+        }
+        if kept != lines { lines = kept }
+    }
+
+    // MARK: - What is read for them
+
+    /// Reads the dated documents that name each person, and those of each year that could name anyone.
+    /// - Parameters:
+    ///   - store: The index's people.
+    ///   - volumeIds: The volumes to count in, or `nil` for them all.
+    func readDocuments(from store: PersonMentionStore, volumeIds: [String]?) async {
+        guard !lines.isEmpty else { return }
+        readsStarted += 1
+        let read = readsStarted
+        isReadingDocuments = true
+        await findPeopleAgain(using: store)
+        let asked = people, numbers = asked.map(\.rollupId)
+        async let named = store.mentioningDocumentTrajectories(rollupIds: numbers, volumeIds: volumeIds)
+        async let totals = store.datedDocumentsInTaggedVolumesByYear(volumeIds: volumeIds)
+        let documents = (try? await named) ?? [:]
+        let byYear = (try? await totals) ?? [:]
+        guard read == readsStarted else { return }
+        for index in lines.indices where asked.contains(lines[index].person) {
+            lines[index].documents = documents[lines[index].person.rollupId] ?? [:]
+        }
+        datedTotals = byYear
+        isReadingDocuments = false
+    }
+
+    /// Reads the dated documents that name both people, when exactly two are compared, and holds none otherwise.
+    /// - Parameters: As ``readDocuments(from:volumeIds:)``' own.
+    func readSharedDocuments(from store: PersonMentionStore?, volumeIds: [String]?) async {
+        sharedReadsStarted += 1
+        let read = sharedReadsStarted
+        guard let store, lines.count == 2 else {
+            sharedDocuments = [:]
+            isReadingShared = false
+            return
+        }
+        isReadingShared = true
+        await findPeopleAgain(using: store)
+        let pair = people
+        var byYear: [Int: Int] = [:]
+        if pair.count == 2 {
+            byYear = (try? await store.coMentionTimeline(rollupA: pair[0].rollupId, rollupB: pair[1].rollupId,
+                                                         volumeIds: volumeIds)) ?? [:]
+        }
+        guard read == sharedReadsStarted else { return }
+        sharedDocuments = byYear
+        isReadingShared = false
     }
 }

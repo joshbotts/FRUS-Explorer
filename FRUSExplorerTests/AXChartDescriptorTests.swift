@@ -724,7 +724,7 @@ struct AnalyticsAudioGraphTests {
     // MARK: Person Analytics
 
     private typealias Person = (rollupId: Int, name: String,
-                                points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])
+                                points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double?)])
 
     /// Acheson at 12.4% and 12%, Dulles at 6.25%: shares as the trajectory holds them, fractions.
     private static let shares: [Person] = [
@@ -778,6 +778,25 @@ struct AnalyticsAudioGraphTests {
             compared += 1
         }
         #expect(compared == 2)
+    }
+
+    /// Row L206, the owner's answer 960: a year with too few documents for a share keeps its row, with an empty Plotted
+    /// cell. The graph has no point there. Read back by its columns, the whole table would be refused.
+    @Test("A year with no share has a row and no tone, and leaves the other years theirs")
+    func aYearWithNoShareHasNoTone() throws {
+        let people: [Person] = [
+            (rollupId: 185, name: "Lansing", points: [
+                (period: 1919, documents: 153, datedTotal: 1_013, plotted: 153.0 / 1_013),
+                (period: 1920, documents: 3, datedTotal: 7, plotted: nil)]),
+            (rollupId: 9, name: "Polk", points: [(period: 1920, documents: 1, datedTotal: 7, plotted: nil)]),
+        ]
+        let table = AnalyticsChartTables.personTrajectoryTable(
+            title: "Mention Trajectories", periodColumn: "Year", series: people, isNormalized: true, locale: Self.american)
+        #expect(table.rows.map { $0.cells[5] } == ["15.1", "", ""])
+        #expect(AXChartDescriptorBuilder.seriesSplit(from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 5) == nil)
+        #expect(table.audioGraph?.series.map { $0.points.count } == [1, 0])
+        #expect(try built(table).series.map { $0.name } == ["Lansing"], "someone with no share to play has no series")
+        #expect(try described(table) == [[15.1]])
     }
 
     @Test("One person charted is spoken as that person, not as the chart")

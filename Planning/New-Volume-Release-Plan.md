@@ -887,7 +887,9 @@ L26's measured changes alone (§10a).
     Its dates are the index's, at version 78 (#2256), so `figures.json`'s counts of documents placed
     on a day and dated to a span are what the app's own index holds.
     Read each `REVIEW:` line it prints. A decade's new densest month may want a subject in its
-    `SUBJECTS`, and a newly most-cited document a name in its `HUBS` (`tools/series-maps/README.md`).
+    `SUBJECTS`, and a newly most-cited document a name in the app's own table, `SeriesDocumentNames`
+    (`tools/series-maps/README.md`), which refuses the run where a volume's new file changes a named
+    document's heading.
     Then pack what the same run wrote for the app (row L76, #2119): `SERIES_MAPS_DATA=.cache/series-maps/data
     swift run -c release SeriesMapsGenerator`, which writes `series-dates.bin`, `series-links.bin`,
     `series-layout.bin` and `series-maps-index.json` into `FRUSExplorer/Resources/`, and refuses data

@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 714 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 717 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -3702,7 +3702,7 @@ People appear here once the app finishes indexing your volumes.
 <!-- END SOURCE: search.personref.matches.notYet -->
 
 #### Person filter — One of \(…)
-<!-- SOURCE: FRUSExplorer/Models/PersonRollupRefresh.swift | PersonFilterBinding.shownName(amongPeople:) | lines: 155–156 | key: search.narrowing.person.oneOf -->
+<!-- SOURCE: FRUSExplorer/Models/PersonRollupRefresh.swift | PersonFilterBinding.shownName(amongPeople:) | lines: 157–158 | key: search.narrowing.person.oneOf -->
 
 One of \(CountCopy.people(people))
 
@@ -3729,7 +3729,7 @@ The app updated your saved search with the person you chose. If you meant someon
 <!-- END SOURCE: search.personref.chosen -->
 
 #### Person filter — One person
-<!-- SOURCE: FRUSExplorer/Models/PersonRollupRefresh.swift | PersonFilterBinding.shownName(amongPeople:) | lines: 158–159 | key: search.narrowing.person -->
+<!-- SOURCE: FRUSExplorer/Models/PersonRollupRefresh.swift | PersonFilterBinding.shownName(amongPeople:) | lines: 160–161 | key: search.narrowing.person -->
 
 One person
 

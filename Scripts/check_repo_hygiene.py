@@ -27,12 +27,17 @@ Each check prints PASS or FAIL with what it found, and the exit status is 1 when
 7. The corpus watch passes its own selftest (`tools/corpus-watch/selftest.py`): what it would post
    names nothing of the Office's outside a code span, its workflow's commands are ones it takes, and
    its list of known markup is from the corpus the app's bundled files were made from (2026-12-13).
+8. Every Swift file in a folder that `project.yml` gives a target is in the Xcode project, which
+   names its files one by one. A new file isn't, until `xcodegen generate` is run, and nothing else
+   says so: the package compiles a folder whole, so a kit's test file ran there while the half of
+   it that only Xcode compiles ran nowhere, and its row passed (2026-12-29, row L189).
 
 Written 2026-11-26 with the CI it serves, on the owner's word ("Yes, all three"). Each of these
 had a gate only in a session's memory or a runbook's checklist; the rules a test can hold (the
 CLAUDE.md budget, the license headers, the plan of record) stay in `CodingStandardsAuditTests`.
 """
 
+import collections
 import json
 import os
 import pathlib
@@ -134,6 +139,43 @@ def check_corpus_watch():
     return status == 0, next((line for line in lines if line.startswith("FAILED")), lines[-1])
 
 
+def check_project_files():
+    """Each Swift file under the targets' source folders, against the project's own list of what it compiles."""
+    sources, empty, inside = [], [], False
+    for line in (ROOT / "project.yml").read_text(encoding="utf-8").splitlines():
+        if re.match(r"  \w+:|\w+:|    \w+:", line):
+            inside = line == "    sources:"
+            if inside:
+                empty.append(True)
+        elif inside:
+            found = re.match(r"      - path: (\S+)$", line)
+            if found:
+                sources.append(found.group(1))
+                empty[-1] = False
+    if not sources or any(empty):
+        return False, "could not read each target's sources in project.yml: its layout changed"
+    status, output = run(["git", "ls-files", "-z", "--"] + sorted(set(sources)))
+    if status != 0:
+        return False, "git ls-files failed: " + output
+    wanted = collections.defaultdict(list)
+    for path in output.split("\0"):
+        if path.endswith(".swift"):
+            wanted[path.rsplit("/", 1)[-1]].append(path)
+    if not wanted:
+        return False, "found no Swift file in the folders project.yml names"
+    project = (ROOT / "FRUSExplorer.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
+    # A file has an entry for each target that compiles it, two for a kit's, and each points to the one file. So the
+    # files are counted, not the entries: a new file can't pass on the entries of another of its name.
+    compiled = collections.defaultdict(set)
+    for name, file in re.findall(r"/\* (.+?\.swift) in Sources \*/ = \{isa = PBXBuildFile; fileRef = (\w+)", project):
+        compiled[name].add(file)
+    missing = [path for name in sorted(wanted) if len(compiled[name]) < len(wanted[name]) for path in wanted[name]]
+    if missing:
+        return False, "not in the project, so Xcode doesn't compile them: {}. Run xcodegen, and restore the schemes".format(
+            ", ".join(missing[:10]) + (" and {} more".format(len(missing) - 10) if len(missing) > 10 else ""))
+    return True, "{:,} Swift files, each in the project".format(sum(map(len, wanted.values())))
+
+
 CHECKS = [
     ("the website's pages", lambda: check_script("Scripts/build_website_pages.py")),
     ("the paste kit", lambda: check_script("Planning/website-drafts/build_paste.py")),
@@ -142,6 +184,7 @@ CHECKS = [
     ("workflow scripts", check_workflow_scripts),
     ("conflict markers", check_conflict_markers),
     ("the corpus watch", check_corpus_watch),
+    ("the project's files", check_project_files),
 ]
 
 
