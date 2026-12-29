@@ -2946,7 +2946,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4737–4737, 5340–5340| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4745–4745, 5348–5348| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -4012,14 +4012,14 @@ The model could not be downloaded. You can try again from the button above, or f
 *Coverage captions and empty states on the Browse axes that §16 does not carry, and the Browse root's tile tooltips.*
 
 #### You can browse this volume’s contents now. Re-index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2148–2149 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2161–2162 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Re-index it to restore full search coverage and document text.
 
 <!-- END SOURCE: corpus.volume.indexInterrupted.detail -->
 
 #### You can browse this volume’s contents now. Index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2150–2151 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2163–2164 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Index it to search inside it and open its documents.
 
@@ -4062,19 +4062,19 @@ This volume lists its sources. Index the volume from its page to see them here.
 <!-- END SOURCE: corpus.section.needsIndex.sources -->
 
 #### Indexing will begin automatically when the download completes.
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1586–1586 | key: corpus.volume.downloading | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1599–1599 | key: corpus.volume.downloading | shared: macOS only -->
 
 Downloading…
 
 <!-- END SOURCE: corpus.volume.downloading -->
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1589–1590 | key: corpus.volume.downloading.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1602–1603 | key: corpus.volume.downloading.detail | shared: macOS only -->
 
 Indexing will begin automatically when the download completes.
 
 <!-- END SOURCE: corpus.volume.downloading.detail -->
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1916–1916 | key: corpus.volume.loadingContents | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1929–1929 | key: corpus.volume.loadingContents | shared: macOS only -->
 
 Loading contents…
 
@@ -4262,7 +4262,7 @@ Made from a capture whose completeness is not recorded
 <!-- END SOURCE: browser.corpora.derived.unrecorded -->
 
 #### Tooltip — Browse an alphabetical index of all people mentioned across…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 353–354 | key: browser.corpus.people.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 348–349 | key: browser.corpus.people.help -->
 
 Browse an alphabetical index of all people mentioned across your indexed volumes — tap a name to search for every document where they appear
 
@@ -4278,21 +4278,21 @@ Browse an alphabetical index of all people mentioned across your indexed volumes
 <!-- END SOURCE: browser.corpus.search.prompt.one/.many -->
 
 #### Tooltip — Browse an index of the subjects across the whole series…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 384–385 | key: browser.corpus.subjects.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 379–380 | key: browser.corpus.subjects.help -->
 
 Browse an index of the subjects across the whole series — including volumes you have not downloaded. Tap one to see its reach and find documents on it
 
 <!-- END SOURCE: browser.corpus.subjects.help -->
 
 #### Tooltip — One catalog of every volume — search it, or arrange it by…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 437–438 | key: browser.corpus.tile.catalogue.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 433–434 | key: browser.corpus.tile.catalogue.help -->
 
 One catalog of every volume: search it, or arrange it by title, publication year, era, or length.
 
 <!-- END SOURCE: browser.corpus.tile.catalogue.help -->
 
 #### Tooltip — the Archives tile
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 511–512 | key: browser.corpus.tile.archives.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 507–508 | key: browser.corpus.tile.archives.help -->
 
 Volumes filed by the type of source their documents cite, and the archival collections and central-file classes that FRUS drew on
 
@@ -4307,28 +4307,28 @@ Show the volumes whose source notes cite this type of source
 <!-- END SOURCE: browser.archives.door.help -->
 
 #### Tooltip — Documents grouped by the language they share, computed from…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 528–529 | key: browser.corpus.tile.clusters.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 524–525 | key: browser.corpus.tile.clusters.help -->
 
 Documents grouped by the language they share, computed from the text — labels are sampled terms, not subject headings
 
 <!-- END SOURCE: browser.corpus.tile.clusters.help -->
 
 #### Tooltip — Fixed document sets captured from Search results or the…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 607–608 | key: browser.corpus.corpora.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 603–604 | key: browser.corpus.corpora.help -->
 
 Fixed document sets captured from Search results or the semantic map — browse each one’s documents, grouped by volume
 
 <!-- END SOURCE: browser.corpus.corpora.help -->
 
 #### Empty state — A scope is a set of volumes you assemble yourself. Create…
-<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 372–373 | key: browser.scopes.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 405–406 | key: browser.scopes.empty.detail -->
 
 A scope is a set of volumes you assemble yourself. Create one here, or use “Save as Scope” on any axis’s volume list.
 
 <!-- END SOURCE: browser.scopes.empty.detail -->
 
 #### A scope’s volumes — the caption
-<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | lines: 249–252 | keys: browser.scopes.drill.caption.one, browser.scopes.drill.caption.many -->
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | lines: 282–285 | keys: browser.scopes.drill.caption.one, browser.scopes.drill.caption.many -->
 
 **One:** %@ volume in this scope, by volume number.
 
@@ -4337,7 +4337,7 @@ A scope is a set of volumes you assemble yourself. Create one here, or use “Sa
 <!-- END SOURCE: browser.scopes.drill.caption.one/.many -->
 
 #### Volume sets you assemble yourself, most recently edited…
-<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 378–379 | key: browser.scopes.coverage -->
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 411–412 | key: browser.scopes.coverage -->
 
 Volume sets you assemble yourself, most recently edited first. Scopes also narrow Search, analytics, and word clouds — and sync via iCloud.
 
@@ -4368,14 +4368,14 @@ The first three figures describe the whole series, including volumes you have no
 <!-- END SOURCE: subjects.detail.footer -->
 
 #### Tooltip — Filter volumes by research topic — select one or more tags…
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.addButton | lines: 400–401 | key: browser.filter.addTag.help -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.addButton | lines: 405–406 | key: browser.filter.addTag.help -->
 
 Filter volumes by research topic — select one or more tags to narrow the list to volumes covering those themes
 
 <!-- END SOURCE: browser.filter.addTag.help -->
 
 #### \(…) volumes. Publication year is the print year. Document…
-<!-- SOURCE: FRUSExplorer/Browser/VolumeCatalogueView.swift | VolumeCatalogueView.controlSection | lines: 405–408 | keys: browser.catalogue.coverage.one, browser.catalogue.coverage.many -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeCatalogueView.swift | VolumeCatalogueView.controlSection | lines: 409–412 | keys: browser.catalogue.coverage.one, browser.catalogue.coverage.many -->
 
 **One:** %@ volume. Publication year is the print year. Document counts are FRUS document divs from the bundled index; Search over the same volume can return more rows.
 
@@ -4384,7 +4384,7 @@ Filter volumes by research topic — select one or more tags to narrow the list 
 <!-- END SOURCE: browser.catalogue.coverage.one/.many -->
 
 #### Tooltip — Archival Neighbors beside a source, where the count is 0
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 441–442 | key: browser.sources.archivalNeighbors.zero.help -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 446–447 | key: browser.sources.archivalNeighbors.zero.help -->
 
 No document in your indexed volumes cites this source as it’s listed here. The list also tries any other names the app knows for it.
 
@@ -4392,7 +4392,7 @@ No document in your indexed volumes cites this source as it’s listed here. The
 
 #### Listed in 131 volumes — what VoiceOver adds to the button
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 515–516 | key: browser.sources.crossVolume.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | VolumeSourcesView.sourceNodeRow | lines: 520–521 | key: browser.sources.crossVolume.hint | shared: iOS+macOS (single edit point) -->
 
 Shows the volumes whose Sources have this heading
 
@@ -4455,7 +4455,7 @@ Shows this subject’s reach across the whole series, and finds the documents on
 <!-- END SOURCE: browser.editors.coverage -->
 
 #### This volume’s editors did not publish a list of persons.…
-<!-- SOURCE: FRUSExplorer/Browser/FrontMatterPersonsView.swift | FrontMatterPersonsView.body | lines: 95–96 | key: browser.persons.empty.noEditorList -->
+<!-- SOURCE: FRUSExplorer/Browser/FrontMatterPersonsView.swift | FrontMatterPersonsView.body | lines: 99–100 | key: browser.persons.empty.noEditorList -->
 
 This volume’s editors did not publish a list of persons. Roughly half the corpus has none — they are most common from 1940 onward.
 
@@ -4952,7 +4952,7 @@ Top subjects
 
 #### The Corpus Browser’s sort button — help, while the newest are first
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 300–300 | key: corpus.sidebar.sort.oldest.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 229–229 | key: corpus.sidebar.sort.oldest.help | shared: macOS only -->
 
 Sort oldest first
 
@@ -4960,7 +4960,7 @@ Sort oldest first
 
 #### The Corpus Browser’s sort button — help, while the oldest are first
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 301–301 | key: corpus.sidebar.sort.newest.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 230–230 | key: corpus.sidebar.sort.newest.help | shared: macOS only -->
 
 Sort newest first
 
@@ -4968,7 +4968,7 @@ Sort newest first
 
 #### The Corpus Browser’s download filter — help, while it’s off
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 310–310 | key: corpus.sidebar.filter.downloaded.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 237–237 | key: corpus.sidebar.filter.downloaded.help | shared: macOS only -->
 
 Show downloaded only
 
@@ -4976,7 +4976,7 @@ Show downloaded only
 
 #### The Corpus Browser’s download filter — help, while it’s on
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 309–309 | key: corpus.sidebar.filter.all.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 236–236 | key: corpus.sidebar.filter.all.help | shared: macOS only -->
 
 Show all subseries
 
@@ -5721,14 +5721,14 @@ Dismiss
 *What the page of a volume says once it has been removed and the app has no address to download it from, as it has none for a volume added from the reader's own file. A chapter that was open when the volume went says the same, on iPhone, iPad and Mac, and neither has a button (the owner's answer 738, 2026-12-22). Before L162, an iPhone or iPad offered a **Download Volume** that couldn't start, and the Mac's page was blank.*
 
 #### Volume Removed
-<!-- SOURCE: FRUSExplorer/Browser/CorpusVolumePresence.swift | VolumeRemovedCopy.title | lines: 79–79 | key: browser.volume.removed | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusVolumePresence.swift | VolumeRemovedCopy.title | lines: 84–84 | key: browser.volume.removed | shared: iOS+macOS -->
 
 Volume Removed
 
 <!-- END SOURCE: browser.volume.removed -->
 
 #### The sentence under it
-<!-- SOURCE: FRUSExplorer/Browser/CorpusVolumePresence.swift | VolumeRemovedCopy.detail | lines: 81–82 | key: browser.volume.removed.detail | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusVolumePresence.swift | VolumeRemovedCopy.detail | lines: 86–87 | key: browser.volume.removed.detail | shared: iOS+macOS -->
 
 You added this volume from your own file, so the app can’t download it. To read it again, add that file in Settings → Volumes & Storage.
 
@@ -5739,7 +5739,7 @@ You added this volume from your own file, so the app can’t download it. To rea
 *What a subseries's page on iPhone and iPad says under **No Matching Volumes** (the owner's answer 790, 2026-12-22). Three filters narrow its list: **Show downloaded volumes only**, the tags chosen on the page, and a scope being browsed within. Before L162 the page said “No volumes match the selected tags.”, whichever of them had emptied it and with no tag chosen too. Since L180 the Mac's Corpus Browser says the second, under the same heading, where its tags or its search field leave a list of volumes with none.*
 
 #### The heading over a subseries's volumes
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesVolumesHeader.text | lines: 171–171 | key: browser.subseries.volumes.count -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesVolumesHeader.text | lines: 176–176 | key: browser.subseries.volumes.count -->
 
 *Interpolated with how many volumes the list shows: “Volumes (19)”. Keep the placeholder. On iPhone and iPad always; on the Mac while a tag narrows the list.*
 
@@ -5747,8 +5747,37 @@ Volumes (\(count.formatted()))
 
 <!-- END SOURCE: browser.subseries.volumes.count -->
 
+#### Narrowed by Show downloaded volumes only — over the list of subseries (row L186)
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | DownloadedFilter.subseriesLine | lines: 687–688 | key: browser.filter.downloaded.subseries | shared: iOS only -->
+
+*While that filter is on, with a ✕ beside it that turns the filter off. Each row under it still counts every volume of its subseries, so the line says which subseries are listed.*
+
+This list shows only subseries with downloaded volumes.
+
+<!-- END SOURCE: browser.filter.downloaded.subseries -->
+
+#### Narrowed by Show downloaded volumes only — over a subseries's volumes (row L186)
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | DownloadedFilter.volumesLine | lines: 691–692 | key: browser.filter.downloaded.volumes | shared: iOS only -->
+
+*The same, on one subseries's page. A page that the filter leaves empty says the sentence under **Emptied by Show downloaded volumes only** instead.*
+
+This list shows downloaded volumes only.
+
+<!-- END SOURCE: browser.filter.downloaded.volumes -->
+
+#### The Subseries tile while Show downloaded volumes only is on (row L186)
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeAxis.downloadedTileCaption | lines: 204–210 | keys: browser.corpus.tile.subseries.downloaded.one, browser.corpus.tile.subseries.downloaded.many, browser.corpus.tile.subseries.downloaded.span | shared: iOS only -->
+
+*On Browse's root, in place of “553 volumes by era, 1861–1989”. A volume scope being browsed within is named before it, as with the filter off.*
+
+**One / several:** %@ downloaded volume / %@ downloaded volumes
+
+**With the years they span:** \(count) by era, \(String(span.first))–\(String(span.last)) *(as in “5 downloaded volumes by era, 1894–1981”)*
+
+<!-- END SOURCE: browser.corpus.tile.subseries.downloaded -->
+
 #### Emptied by Show downloaded volumes only
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 193–194 | key: browser.subseries.empty.downloadedOnly | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 198–199 | key: browser.subseries.empty.downloadedOnly | shared: iOS only -->
 
 *Said where turning that filter off would list a volume. **Show All Volumes**, under it, turns it off.*
 
@@ -5757,7 +5786,7 @@ This list shows downloaded volumes only, and none of these is downloaded.
 <!-- END SOURCE: browser.subseries.empty.downloadedOnly -->
 
 #### Emptied by the tags, the scope, or the Mac's search field
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 196–197 | key: browser.subseries.empty.filters -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 201–202 | key: browser.subseries.empty.filters -->
 
 No volumes match the current filters.
 

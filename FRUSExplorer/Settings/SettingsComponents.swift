@@ -452,8 +452,12 @@ final class OneMeasurementAtATime {
 /// Replaces roughly ten hand-rolled "green check + label" constructions that had drifted to four
 /// different fonts across the two settings surfaces.
 ///
+/// The control stands at the row's end, and under the words at the accessibility text sizes, as ``SettingsNavRow``'s value
+/// does. At the end there, it left an iPhone's words so narrow that they broke inside, and it broke the same way (L186).
+///
 /// Version history:
 ///   1.0 — S-2a: initial implementation
+///   1.1 — 2026-12-28 (row L186): the control goes under the words at the accessibility text sizes
 struct SettingsStatusRow<Action: View>: View {
 
     /// What the row is about.
@@ -462,8 +466,11 @@ struct SettingsStatusRow<Action: View>: View {
     let detail: String
     /// How the state reads.
     var state: State = .ok
-    /// Optional trailing control.
+    /// Optional control.
     @ViewBuilder var action: () -> Action
+
+    /// The reader's text size, which says where the control stands.
+    @Environment(\.dynamicTypeSize) private var textSize
 
     /// The three states a settings condition can be in.
     enum State {
@@ -494,6 +501,7 @@ struct SettingsStatusRow<Action: View>: View {
     }
 
     var body: some View {
+        let isUnderWords = textSize.isAccessibilitySize
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: state.systemImage)
                 .foregroundStyle(state.tint)
@@ -504,9 +512,10 @@ struct SettingsStatusRow<Action: View>: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if isUnderWords { action().padding(.top, 8) }
             }
             Spacer(minLength: 8)
-            action()
+            if !isUnderWords { action() }
         }
         .accessibilityElement(children: .combine)
     }

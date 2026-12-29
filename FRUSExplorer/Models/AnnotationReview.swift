@@ -264,6 +264,21 @@ enum AnnotationReviewStore {
         return row
     }
 
+    /// Records that the reader marked every one of `revisions` in one press (L186).
+    ///
+    /// The rows are those that ``record(kind:annotationId:volumeId:documentId:contentHash:changeKind:reviewedAt:context:)``
+    /// makes one at a time, and one this device already holds is not made again. The ledger is read once: a fetch for each
+    /// row reads all of it, and an update can change every document of a volume.
+    static func record(_ revisions: [IndexingPipeline.DocumentRevision], reviewedAt: Date = Date(), context: ModelContext) {
+        var held = Set(((try? context.fetch(FetchDescriptor<AnnotationReview>())) ?? []).map(\.id))
+        for revision in revisions where !revision.contentHash.isEmpty {
+            let row = AnnotationReview(kind: .document, annotationId: nil, volumeId: revision.volumeId,
+                                       documentId: revision.documentId, contentHash: revision.contentHash,
+                                       changeKind: revision.changeKind, reviewedAt: reviewedAt)
+            if held.insert(row.id).inserted { context.insert(row) }
+        }
+    }
+
     /// Every row, as `Sendable` values for the actor crossing.
     static func snapshot(context: ModelContext) -> [AnnotationReviewData] {
         let rows = (try? context.fetch(FetchDescriptor<AnnotationReview>())) ?? []

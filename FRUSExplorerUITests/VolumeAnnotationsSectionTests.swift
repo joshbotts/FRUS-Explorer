@@ -40,6 +40,8 @@ import Vision
 ///   1.3 — L180: `testATagNarrowsTheSubseriesAndAnotherNarrowsItFurther`, over code the Mac now shares
 ///   1.4 — L181 (#2412): the walk closes the FRUS Research Guide where it is up, and the tag test makes sure of the
 ///         keyboard before it types, so the suite's first run on a simulator just made counts
+///   1.5 — 2026-12-28 (L186): the walk taps a row where it shows above the tab shell's banner, since at AX5 the line over a
+///         narrowed list leaves the volume's row with its middle under it
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -161,7 +163,7 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
             reached it.
             """)
         scrollUntilHittable(subseries, in: app, attempts: 6)
-        subseries.tap()
+        tapWhatShows(of: subseries, in: app)
         Thread.sleep(forTimeInterval: 0.8)
 
         let volume = app.buttons.matching(
@@ -169,8 +171,30 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         if !volume.waitForExistence(timeout: 10) { scrollUntilHittable(volume, in: app, attempts: 6) }
         XCTAssertTrue(volume.exists, "The seeded volume's row did not appear in the subseries list.")
         scrollUntilHittable(volume, in: app, attempts: 6)
-        volume.tap()
+        tapWhatShows(of: volume, in: app)
         Thread.sleep(forTimeInterval: 0.8)
+    }
+
+    /// Taps `row`. One whose foot is under the tab shell's banner is tapped in the middle of what shows of it, and is brought
+    /// up first where less than a line shows.
+    ///
+    /// At AX5 on an iPhone 17 a volume's row is taller than the list. One whose top has just come into view is hittable, and
+    /// `tap()` aims at its middle, which is under the banner. It did once row L186 had put a line over a list that shows
+    /// downloaded volumes alone: one swipe left the volume's row just there, and the volume never opened.
+    private static func tapWhatShows(of row: XCUIElement, in app: XCUIApplication) {
+        let banner = app.descendants(matching: .any).matching(identifier: "tabShell.syncBanner").firstMatch
+        guard banner.exists else { return row.tap() }
+        // Frames are in the screen's coordinates, whose origin is the app element's. The bars and the breadcrumb take the
+        // upper third of the screen at that size.
+        let foot = banner.frame.minY, bars = app.frame.height * 0.4, origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<4 where row.frame.maxY > foot {
+            let head = max(row.frame.minY, bars), x = row.frame.midX
+            if foot - head >= 60 { return origin.withOffset(CGVector(dx: x, dy: (head + foot) / 2)).tap() }
+            origin.withOffset(CGVector(dx: x, dy: foot - 10))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: x, dy: foot - 160)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        row.tap()
     }
 
     /// Opens the section whose header is `identifier`: brings the header on screen and above the tab

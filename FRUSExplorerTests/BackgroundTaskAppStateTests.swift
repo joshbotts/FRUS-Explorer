@@ -632,7 +632,9 @@ struct BackgroundTaskIndexWorkTests {
         for call in ["await appState.runLaunchReindex(with: pipeline)",
                      "try? await pipeline.rebuildSearchIndexFromCache()",
                      "await pipeline.runPostIndexPasses(overrides: overrides)",
-                     "await pipeline.finishIndexing(of: waiting)"] {
+                     "await pipeline.finishIndexing(of: waiting)",
+                     // L186: and what follows that pass, where an update was among the volumes.
+                     "await appState.reviewsFollowPasses(pipeline: pipeline, container: modelContainer)"] {
             let calls = Self.codeRanges(of: call, in: boot)
             #expect(!calls.isEmpty, "The boot no longer calls \(call)")
             for found in calls {

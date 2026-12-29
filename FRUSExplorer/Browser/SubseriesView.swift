@@ -29,6 +29,7 @@ import SwiftData
 ///          Show All Volumes where the downloaded-only filter did. It said "No volumes match the selected tags."
 ///          whichever did, with no tag chosen too
 ///   1.5 — L180 (the owner's answer 895): a tag tapped on a volume's page opens the list at its top, with the tags in view
+///   1.6 — 2026-12-28 (row L186, #2421): says at its head that the downloaded-only filter narrows it
 struct SubseriesView: View {
 
     /// The identifier of the row that names the subseries on an iPad, which `BrowsePageNameTests` reads
@@ -51,9 +52,18 @@ struct SubseriesView: View {
             scopes: scopes,
             manifestIds: Set(vm.allVolumes.map(\.volumeId))
         )
+        // Volume list — the scope filter composes with the tag and downloaded filters
+        // (#1051 B-3; `.empty`/`.unavailable` show the explicit nothing, never the
+        // whole corpus).
+        let volumes = ScopeAxis.scopedVolumes(vm.filteredVolumes(for: group.subseries), state: filterState)
         List {
             BrowseScopeFilterSection(state: filterState) {
                 appState.browseScopeFilterId = nil
+            }
+            if vm.filterDownloadedOnly, !volumes.isEmpty {
+                BrowseDownloadedFilterSection(line: DownloadedFilter.volumesLine) {
+                    appState.filterDownloadedOnly = false
+                }
             }
 
             // Subseries statistics, under the subseries's name on an iPad (row L101), where nothing else
@@ -69,11 +79,6 @@ struct SubseriesView: View {
                 SubseriesTagFilterBar(choice: SubseriesTagChoice(vm: vm, subseries: group.subseries))
             }
 
-            // Volume list — the scope filter composes with the tag and downloaded filters
-            // (#1051 B-3; `.empty`/`.unavailable` show the explicit nothing, never the
-            // whole corpus).
-            let volumes = ScopeAxis.scopedVolumes(vm.filteredVolumes(for: group.subseries),
-                                                  state: filterState)
             Section(header: Text(SubseriesVolumesHeader.text(count: volumes.count))) {
                 if volumes.isEmpty {
                     let reason = vm.emptyReason(for: group.subseries, within: filterState)

@@ -748,6 +748,13 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.15 — 2026-12-28 (plan of record row L183, #2349; the owner's answers 932 and 941): `currentPersonRollupVersion` →
 ///         16 — a person's description and role are those of one entry, which their volumes choose by a vote
 ///         (`PersonLine`), and 32 entries leave a person they are not, by the bundled authority file. No index version
+///  5.16 — 2026-12-28 (plan of record row L186, #2356): an update marks the documents it adds to a volume as `added` in
+///         `document_revisions`, all of them before its first batch (`auxRecordAdditions(_:toVolume:mode:)`).
+///         `newDocuments()` lists them, `markNewDocumentsReviewed(volumeId:)` puts them away, and what lists changes
+///         leaves them out. A document that comes back is one of them, where it read as changed. No index version
+///  5.17 — 2026-12-28 (the same row): a launch indexes a volume whose file was replaced with nothing there to index it, as
+///         by a download that finished while the app was closed (`markFileReplaced(_:in:)`). Until then it was passed over
+///         at every launch, since the index held its documents. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -3624,6 +3631,7 @@ public actor IndexingPipeline {
         // A volume that borrowed from this one loses what it borrowed, so its people exist exactly
         // while the list they point into is indexed — what a fresh index of the library would hold.
         try resolveBorrowedPersonLists(touching: volumeId)
+        Self.clearReplacedFileMark(volumeId, in: volumesDirectory)
         await stateTracker?.markCompleted(volumeId: volumeId)
         await donor?.withdraw(volumeId: volumeId)
 
@@ -4814,9 +4822,73 @@ public actor IndexingPipeline {
         return marked.union(unfinished).subtracting(volumesUnderWay)
     }
 
+    // MARK: - Files put in place and not indexed yet (L186)
+
+    /// Writes down that another file is about to be put in a volume's place, so that a pass over it is owed whatever becomes
+    /// of the app before one can run (L186).
+    ///
+    /// A download puts a file in place, and only then is it indexed. The app can be closed between the two. iOS starts it
+    /// in the background to hand over a download that has finished, with nothing there to index it; and where many volumes
+    /// are updated at once, their files wait for their turn. The index then goes on describing the file that was there
+    /// before, and nothing else says so: the volume has its documents, and its last pass finished. So
+    /// ``volumesAwaitingIndex(excluding:)`` lists a volume marked here, and the pass that stores its new file takes the
+    /// mark away.
+    ///
+    /// **Call it before the file is moved.** An app closed between the two then owes a pass that changes nothing. The other
+    /// way about, it would owe one that nobody knew of.
+    ///
+    /// The mark is an empty file named for the volume, in a hidden folder beside the volumes, so that a download can make one
+    /// while a pass takes another away. Where it can't be made, the file's size is what is left to go by.
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume.
+    ///   - volumesDirectory: The folder that holds the volumes' files.
+    public nonisolated static func markFileReplaced(_ volumeId: String, in volumesDirectory: URL) {
+        let folder = replacedFileMarks(in: volumesDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = FileManager.default.createFile(atPath: folder.appendingPathComponent(volumeId).path, contents: nil)
+    }
+
+    /// Takes a volume's mark away: its file has been indexed, or has gone, or was never moved.
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume.
+    ///   - volumesDirectory: The folder that holds the volumes' files.
+    public nonisolated static func clearReplacedFileMark(_ volumeId: String, in volumesDirectory: URL) {
+        try? FileManager.default.removeItem(at: replacedFileMarks(in: volumesDirectory).appendingPathComponent(volumeId))
+    }
+
+    /// The folder that holds the marks.
+    private nonisolated static func replacedFileMarks(in volumesDirectory: URL) -> URL {
+        volumesDirectory.appendingPathComponent(".awaiting-index", isDirectory: true)
+    }
+
+    /// Whether the file in a volume's place is another than the one its last finished pass read (L186): it has been marked
+    /// since (``markFileReplaced(_:in:)``), or it has another size.
+    ///
+    /// The size is for a file put in place before there were marks. It misses one in twenty of the Office's corrections,
+    /// which leave a file as long as it was. A volume with no record of its file isn't known to have another.
+    ///
+    /// - Parameters:
+    ///   - url: The volume's file.
+    ///   - isMarked: Whether the volume is marked.
+    ///   - indexed: The file its last finished pass read (`indexedVolumeFiles()`), if that is on record.
+    /// - Returns: Whether the file still has to be read.
+    private nonisolated static func isAnotherFile(at url: URL, isMarked: Bool, than indexed: IndexedVolumeFile?) -> Bool {
+        if isMarked { return true }
+        guard let indexed, let size = fileSize(at: url) else { return false }
+        return size != indexed.sizeBytes
+    }
+
+    /// A file's length in bytes, or `nil` where there is none.
+    private nonisolated static func fileSize(at url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int
+    }
+
     /// The downloaded volumes a launch indexes without being asked, in id order (#1566): each one
-    /// with no document in the index, and each one whose last store pass did not finish
-    /// (`volumesWithUnfinishedStore()`), less those `interrupted` names.
+    /// with no document in the index, each one whose last store pass did not finish
+    /// (`volumesWithUnfinishedStore()`), and each one whose file isn't the one that pass read (L186,
+    /// ``markFileReplaced(_:in:)``), less those `interrupted` names.
     ///
     /// `interrupted` is the sentinel's list (`IndexingStateTracker.interruptedVolumeIds()`). A
     /// volume on it is the reader's to re-index, from its amber badge: its pass ended with the app
@@ -4833,18 +4905,36 @@ public actor IndexingPipeline {
     public nonisolated func volumesAwaitingIndex(excluding interrupted: Set<String>) throws -> [String] {
         let indexed = try allIndexedVolumeIds()
         let unfinished = try volumesWithUnfinishedStore()
+        let files = Dictionary(uniqueKeysWithValues: try indexedVolumeFiles().map { ($0.volumeId, $0) })
+        let marks = (try? FileManager.default.contentsOfDirectory(atPath: Self.replacedFileMarks(in: volumesDirectory).path)) ?? []
+        let marked = Set(marks)
         return Self.findDownloadedVolumes(in: volumesDirectory)
+            .filter { volume in
+                guard !interrupted.contains(volume.volumeId) else { return false }
+                return !indexed.contains(volume.volumeId) || unfinished.contains(volume.volumeId)
+                    || Self.isAnotherFile(at: volume.url, isMarked: marked.contains(volume.volumeId),
+                                          than: files[volume.volumeId])
+            }
             .map(\.volumeId)
-            .filter { (!indexed.contains($0) || unfinished.contains($0)) && !interrupted.contains($0) }
+    }
+
+    /// Whether a volume is in the index whole, from the file that is in its place now.
+    private nonisolated func isIndexedFromItsFile(_ volumeId: String) -> Bool {
+        guard (try? isVolumeIndexed(volumeId)) == true, (try? isStoreUnfinished(volumeId)) == false else { return false }
+        let mark = Self.replacedFileMarks(in: volumesDirectory).appendingPathComponent(volumeId)
+        return !Self.isAnotherFile(at: volumesDirectory.appendingPathComponent("\(volumeId).xml"),
+                                   isMarked: FileManager.default.fileExists(atPath: mark.path),
+                                   than: try? indexedVolumeFile(forVolumeId: volumeId))
     }
 
     /// Indexes each of `volumeIds` that still awaits it, one at a time and in the order given: the
     /// launch pass over `volumesAwaitingIndex(excluding:)`, for downloads that finished with the
-    /// app closed, volumes whose indexing failed, and volumes cut short with no sentinel left
-    /// (#1566).
+    /// app closed, updates among them (L186), volumes whose indexing failed, and volumes cut short with
+    /// no sentinel left (#1566).
     ///
     /// A volume another pass has finished since the list was read is passed over, and so is one
-    /// whose pass fails; the rest go on. For a host that turned on
+    /// whose pass fails; the rest go on. One whose file can't be parsed keeps the rows of the file before
+    /// it, and the sentinel names it from then on, so a launch tries it once. For a host that turned on
     /// `setStopsBetweenBatchesWhenCancelled(_:)`, a cancelled task stops the pass before its next
     /// volume, as it stops the volume under way; the app's passes go on as before.
     ///
@@ -4854,7 +4944,7 @@ public actor IndexingPipeline {
         var indexed: [String] = []
         for volumeId in volumeIds {
             if stopsBetweenBatchesWhenCancelled, Task.isCancelled { break }
-            if (try? isVolumeIndexed(volumeId)) == true, (try? isStoreUnfinished(volumeId)) == false { continue }
+            if isIndexedFromItsFile(volumeId) { continue }
             do {
                 try await indexVolume(volumeId)
                 indexed.append(volumeId)
@@ -8610,7 +8700,14 @@ public actor IndexingPipeline {
         // in order through a power loss, so if any later write survives one, this delete has.
         // Until the row is back the Browser reads the structure from the file, as it does for a
         // volume not indexed.
-        try auxDeleteVolumeStructure(forVolumeId: data.volumeId)
+        //
+        // L186 (#2356): and before it, in the same transaction, the documents this pass brings to the volume. An update
+        // cut short has then named all of them, or none, and the row still says that the last pass finished, which is
+        // how an update is told from a first pass cut short.
+        try inTransaction {
+            try auxRecordAdditions(data.documentRevisions, toVolume: data.volumeId, mode: revisions)
+            try auxDeleteVolumeStructure(forVolumeId: data.volumeId)
+        }
 
         // Remove cache rows for documents that no longer exist in this volume's
         // TEI (upstream revisions occasionally renumber or drop documents). The
@@ -8765,6 +8862,10 @@ public actor IndexingPipeline {
         // the file the pass parsed (#1909).
         try auxInsertVolumeStructure(volumeId: data.volumeId, structureJSON: data.structureJSON,
                                      file: data.file)
+        // L186: and with it the volume's mark goes, unless its file has been replaced again since this pass read it.
+        if Self.fileSize(at: volumesDirectory.appendingPathComponent("\(data.volumeId).xml")) == data.file.sizeBytes {
+            Self.clearReplacedFileMark(data.volumeId, in: volumesDirectory)
+        }
         // #308: this volume's subject rows, now that its `document_cache` rows exist. Placed HERE
         // rather than in `indexVolume` because there are two store paths — the single-volume index
         // and the batch `TaskGroup` one — and a hook added to one of them is the twin-drift this
@@ -11461,8 +11562,8 @@ public actor IndexingPipeline {
     /// BEFORE `auxDeleteVanishedCacheRows`, which computes the same set and deletes it (R-5 P1).
     ///
     /// The row itself is kept, hashes and all: it is the only record that the document ever
-    /// existed on this device. A document that later reappears under the same id is handled by the
-    /// upsert, which resets the kind from its hashes.
+    /// existed on this device. A document that later reappears under the same id is
+    /// ``auxRecordAdditions(_:toVolume:mode:)``'s, which runs before this.
     ///
     /// ## The mark in both modes — checked at R-1e, 2026-09-07
     /// This runs on a `.rebaseline` pass too, so a **parser** change that stops emitting a document
@@ -11550,13 +11651,105 @@ public actor IndexingPipeline {
         try auxStep(mark)
     }
 
+    /// Records what a pass brings to its volume, before the pass writes anything else (L186, #2356): a row for each
+    /// document the index has none for, and a new one for each marked `'vanished'` that the file has again.
+    ///
+    /// **An update's are marked `'added'` and stamped,** which is how the review can name them
+    /// (``newDocuments()``). Any other pass writes them with no change, as a first index writes every document's. A pass
+    /// is an update of its volume when all four of these hold:
+    ///
+    /// - **It follows a file change** (`.stamp`). A whole-index pass follows none, so whatever it finds was in the file.
+    /// - **The index has had the volume's documents before.** To a first index every document is new.
+    /// - **This version of the parser wrote all of them** (`index_version`, the upsert's own guard), or a document could
+    ///   be one that only a newer parser finds. A row marked `'vanished'` isn't asked, since no pass has written it since.
+    /// - **The pass before it finished** (`isStoreUnfinished(_:)`). One cut short leaves documents unwritten, and the
+    ///   pass that completes it brings none that the reader's copy hadn't. By its rows alone, a first pass stopped
+    ///   half way looks like an update that adds the second half.
+    ///
+    /// A volume removed and downloaded again passes all four, and is an update, as it is for the other kinds
+    /// (`removeVolume(_:)` keeps its rows): what its file has gained is new to this reader.
+    ///
+    /// **All at once, and ahead of the batches.** They can be cut short, and the pass that completes them is no update by
+    /// the fourth rule, so a document left to its own batch could go unnamed: 12 new documents for the reader, of 47.
+    /// The rows a first index writes here are for the same reason. One cut short, removed, and downloaded again would
+    /// otherwise have only its first documents on record.
+    ///
+    /// **A document marked `'vanished'` that is back is `'added'` too,** whatever its hashes say: the volume had lost it,
+    /// and an update put it there. Until L186 it was `'apparatus'`, whose sentence says that its footnotes changed and
+    /// its text didn't. The mark is only taken off, and nothing stamped, where no update brought the document back: on
+    /// one the index holds, which a whole-index pass had found again and left marked, and on one that a parser had
+    /// stopped finding (no `changed_at`), unless this pass is an update.
+    private func auxRecordAdditions(_ rows: [DocumentRevisionRow], toVolume volumeId: String,
+                                    mode: RevisionRecording) throws {
+        // Every document on record, and whether it's marked as gone: `true` where an update removed it.
+        var recorded: Set<String> = []
+        var gone: [String: Bool] = [:]
+        var isSameParse = true
+        let read = try auxPrepare("""
+            SELECT document_id, change_kind IS 'vanished', changed_at IS NOT NULL, index_version IS ?2
+              FROM document_revisions WHERE volume_id = ?1
+            """)
+        defer { sqlite3_finalize(read) }
+        sqlite3_bind_text(read, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
+        sqlite3_bind_int(read, 2, Int32(Self.currentDateIndexVersion))
+        while try auxStep(read) {
+            guard let documentId = auxColumnString(read, 0) else { continue }
+            recorded.insert(documentId)
+            if sqlite3_column_int(read, 1) != 0 {
+                gone[documentId] = sqlite3_column_int(read, 2) != 0
+            } else if sqlite3_column_int(read, 3) == 0 {
+                isSameParse = false
+            }
+        }
+        let isUpdate = try mode == .stamp && recorded.count > gone.count && isSameParse && !isStoreUnfinished(volumeId)
+
+        let held = try auxPrepare("SELECT 1 FROM document_cache WHERE volume_id = ?1 AND document_id = ?2")
+        defer { sqlite3_finalize(held) }
+        let write = try auxPrepare("""
+            INSERT INTO document_revisions
+                (volume_id, document_id, content_hash, body_hash, changed_at, change_kind, reviewed_at, index_version)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7)
+            ON CONFLICT(volume_id, document_id) DO UPDATE SET
+                content_hash = excluded.content_hash, body_hash = excluded.body_hash,
+                changed_at = excluded.changed_at, change_kind = excluded.change_kind,
+                reviewed_at = NULL, index_version = excluded.index_version
+            """)
+        defer { sqlite3_finalize(write) }
+        let now = Self.isoNow()
+        for row in rows {
+            let isAdded: Bool
+            if let wasRemoved = gone[row.documentId] {
+                sqlite3_reset(held)
+                sqlite3_bind_text(held, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
+                sqlite3_bind_text(held, 2, row.documentId, -1, SQLITE_TRANSIENT_IP)
+                let isHeld = try auxStep(held)
+                isAdded = !isHeld && mode == .stamp && (wasRemoved || isUpdate)
+            } else if recorded.contains(row.documentId) {
+                continue
+            } else {
+                isAdded = isUpdate
+            }
+            sqlite3_reset(write)
+            sqlite3_bind_text(write, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
+            sqlite3_bind_text(write, 2, row.documentId, -1, SQLITE_TRANSIENT_IP)
+            sqlite3_bind_text(write, 3, row.contentHash, -1, SQLITE_TRANSIENT_IP)
+            sqlite3_bind_text(write, 4, row.bodyHash, -1, SQLITE_TRANSIENT_IP)
+            auxBindOptional(write, 5, isAdded ? now : nil)
+            auxBindOptional(write, 6, isAdded ? DocumentRevision.addedKind : nil)
+            sqlite3_bind_int(write, 7, Int32(Self.currentDateIndexVersion))
+            try auxStep(write)
+        }
+    }
+
     /// Writes each document's hashes, stamping a change only when a hash actually moved (R-5 P1).
     ///
     /// **One statement, no prior read.** The `ON CONFLICT` clause compares the incoming hashes to
     /// the stored ones in SQL: an identical document keeps its `changed_at`, `change_kind` and
     /// `reviewed_at` untouched, so a re-index that changed nothing leaves no trace and a reader's
-    /// disposition survives it. A first index inserts with `changed_at` NULL — a document cannot
-    /// have changed before the reader had it. `change_kind` is `'body'` when the highlight space
+    /// disposition survives it. Every document has a row by now, new or not, and one that was gone and is back is
+    /// marked no longer (``auxRecordAdditions(_:toVolume:mode:)``), so hashes are all this reads. A document the last
+    /// update added keeps that kind until its hashes move, when it is changed like any other: a reader who has written on
+    /// it is told so. `change_kind` is `'body'` when the highlight space
     /// moved and `'apparatus'` when only the content did (a footnote, a source note, a header),
     /// which is the distinction §3 of the design exists to draw.
     ///
@@ -11586,13 +11779,11 @@ public actor IndexingPipeline {
             VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?)
             ON CONFLICT(volume_id, document_id) DO UPDATE SET
                 changed_at  = CASE
-                                WHEN document_revisions.change_kind = 'vanished' THEN ?
                                 WHEN document_revisions.index_version IS NOT excluded.index_version
                                 THEN document_revisions.changed_at
                                 WHEN excluded.content_hash != document_revisions.content_hash
                                 THEN ? ELSE document_revisions.changed_at END,
                 change_kind = CASE
-                                WHEN document_revisions.change_kind = 'vanished' THEN 'apparatus'
                                 WHEN document_revisions.index_version IS NOT excluded.index_version
                                 THEN document_revisions.change_kind
                                 WHEN excluded.body_hash != document_revisions.body_hash THEN 'body'
@@ -11602,7 +11793,6 @@ public actor IndexingPipeline {
                                 WHEN excluded.content_hash != document_revisions.content_hash THEN 'apparatus'
                                 ELSE document_revisions.change_kind END,
                 reviewed_at = CASE
-                                WHEN document_revisions.change_kind = 'vanished' THEN NULL
                                 WHEN document_revisions.index_version IS NOT excluded.index_version
                                 THEN document_revisions.reviewed_at
                                 WHEN excluded.content_hash != document_revisions.content_hash
@@ -11637,13 +11827,7 @@ public actor IndexingPipeline {
                 // Bound in BOTH arms (Q-9): a rebaseline that left the column stale would re-arm
                 // the very bug this fixes on the next stamp.
                 sqlite3_bind_int(stmt, 5, Int32(Self.currentDateIndexVersion))
-                if mode == .stamp {
-                    // `now` twice: the `changed_at` CASE tests 'vanished' BEFORE the version
-                    // guard, so it carries two `?` — a returning document is stamped whatever
-                    // parse version wrote its row, because presence is a fact and not a hash claim.
-                    sqlite3_bind_text(stmt, 6, now, -1, SQLITE_TRANSIENT_IP)
-                    sqlite3_bind_text(stmt, 7, now, -1, SQLITE_TRANSIENT_IP)
-                }
+                if mode == .stamp { sqlite3_bind_text(stmt, 6, now, -1, SQLITE_TRANSIENT_IP) }
                 try auxStep(stmt)
                 sqlite3_reset(stmt)
             }
@@ -11681,12 +11865,28 @@ public actor IndexingPipeline {
 
     /// Stamps every unreviewed change in a volume as reviewed — the storage hub's grain (R-5 P3).
     /// Returns how many rows were stamped. Same write as the per-document form, over the volume.
+    ///
+    /// The documents an update added are left as they were (L186): the reader has gone over what changed, and may not
+    /// have seen what came. ``markNewDocumentsReviewed(volumeId:)`` is theirs.
     @discardableResult
     public func markVolumeRevisionsReviewed(volumeId: String) throws -> Int {
+        try auxMarkReviewed(volumeId: volumeId, added: false)
+    }
+
+    /// Stamps the documents that updates added to a volume as reviewed, so that ``newDocuments()`` leaves them out, and
+    /// returns how many rows were stamped (L186, #2356). The volume's changed documents are left as they were.
+    @discardableResult
+    public func markNewDocumentsReviewed(volumeId: String) throws -> Int {
+        try auxMarkReviewed(volumeId: volumeId, added: true)
+    }
+
+    /// Stamps a volume's unreviewed rows as reviewed: those an update added where `added`, or every other.
+    private func auxMarkReviewed(volumeId: String, added: Bool) throws -> Int {
         let stmt = try auxPrepare("""
             UPDATE document_revisions SET reviewed_at = ?
              WHERE volume_id = ?
                AND changed_at IS NOT NULL AND reviewed_at IS NULL
+               AND change_kind \(added ? "IS" : "IS NOT") '\(DocumentRevision.addedKind)'
             """)
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, Self.isoNow(), -1, SQLITE_TRANSIENT_IP)
@@ -11732,14 +11932,13 @@ public actor IndexingPipeline {
     /// caused it. Neither `markDocumentRevisionReviewed` nor `markVolumeRevisionsReviewed` can
     /// serve here, because neither reads a hash at all.
     ///
-    /// **But the hash alone is NOT sufficient, and a restoration is the proof.** The upsert's
-    /// `reviewed_at` CASE has a second arm — `OR change_kind = 'vanished'` — which clears the
-    /// stamp at an UNCHANGED hash, because `auxMarkVanishedRevisions` keeps the hash ("the row
-    /// itself is kept, hashes and all"). So a document that vanishes and is then restored
+    /// **But the hash alone is NOT sufficient, and a restoration is the proof.** ``auxRecordAdditions(_:toVolume:mode:)``
+    /// clears the stamp of a document that is back at an UNCHANGED hash, because `auxMarkVanishedRevisions` keeps the
+    /// hash ("the row itself is kept, hashes and all"). So a document that vanishes and is then restored
     /// unchanged is re-opened at the very hash a reader already reviewed, and matching on the hash
     /// alone would silently stamp the restoration as seen — the reader would never learn their
     /// document came back. `change_kind IS ?` closes it: the ledger records WHICH change was
-    /// dispositioned, and a restoration (`'apparatus'`) is not the change that was reviewed. The
+    /// dispositioned, and a restoration (`'added'`) is not the change that was reviewed. The
     /// same term lets a vanished document's own disposition cross devices, which a blanket refusal
     /// of vanished rows could not — an orphan the reader has explicitly looked at stops being
     /// raised everywhere, while one they have not is still raised on every device.
@@ -11830,8 +12029,16 @@ public actor IndexingPipeline {
         public let contentHash: String
         public let bodyHash: String
         public let changedAt: String?
+        /// What the last change was: `"body"`, `"apparatus"`, `"vanished"`, or ``addedKind``; `nil` with no change recorded.
         public let changeKind: String?
         public let reviewedAt: String?
+
+        /// The kind of a document an update added to its volume, or put back there (L186, #2356).
+        public static let addedKind = "added"
+
+        /// Whether the row records that an update added the document to its volume, reviewed or not (L186). Nothing about
+        /// it changed, so what lists or counts changes leaves it out, and ``newDocuments()`` lists it.
+        public var recordsAddition: Bool { changeKind == Self.addedKind && changedAt != nil }
 
         /// Whether the row records that an update removed the document: `'vanished'` with a change
         /// stamped, reviewed or not — the rows `vanishedDocumentKeys()` returns. A row marked with no
@@ -11884,6 +12091,9 @@ public actor IndexingPipeline {
     /// summary can say which update this was. A first index stamps nothing, so a fresh library
     /// returns nothing — the only honest answer before any correction has landed.
     ///
+    /// **A document an update added isn't here** (L186, #2356): nothing about it changed, and a reader's note on it is not
+    /// one to check. ``newDocuments()`` lists those.
+    ///
     /// **Only volumes on this device (R-5 P3b-1, design Q-9 decision c).** A removed volume's rows
     /// are kept — they are the only record of what changed while it was gone for the five
     /// annotation types that carry no version of their own — but they must not count while the
@@ -11895,7 +12105,7 @@ public actor IndexingPipeline {
         let stmt = try auxPrepare("""
             SELECT volume_id, document_id, content_hash, body_hash, changed_at, change_kind, reviewed_at
               FROM document_revisions
-             WHERE changed_at IS NOT NULL AND reviewed_at IS NULL
+             WHERE changed_at IS NOT NULL AND reviewed_at IS NULL AND change_kind IS NOT '\(DocumentRevision.addedKind)'
                AND EXISTS (SELECT 1 FROM document_cache dc WHERE dc.volume_id = document_revisions.volume_id)
              ORDER BY changed_at DESC, volume_id, rowid
             """)
@@ -11912,6 +12122,40 @@ public actor IndexingPipeline {
                 reviewedAt: auxColumnString(stmt, 6)))
         }
         return out
+    }
+
+    /// The documents that updates have added to the volumes on this device, and that the reader hasn't marked as reviewed:
+    /// by volume, the one updated last first, and in the volume's own order (L186, #2356).
+    ///
+    /// Documents alone, by the rule ``numberedPageKeys(among:)`` counts them by. A chapter's own text and a page of front
+    /// matter have rows too, and an update can add one, but neither is a document the volume prints. A removed volume's
+    /// documents are left out, and come back with it, as a changed one's do; and so is one the pass under way hasn't
+    /// stored yet.
+    public func newDocuments() throws -> [VolumeUpdateReview.NewDocuments] {
+        let order = volumeOrder == "rowid" ? "c.rowid" : "c.document_order, c.rowid"
+        let stmt = try auxPrepare("""
+            SELECT r.volume_id, r.changed_at, c.document_id, c.document_number, c.header, c.dateline, c.is_editorial_note
+              FROM document_revisions r
+              JOIN document_cache c ON c.volume_id = r.volume_id AND c.document_id = r.document_id
+             WHERE r.change_kind = '\(DocumentRevision.addedKind)' AND r.changed_at IS NOT NULL AND r.reviewed_at IS NULL
+               AND COALESCE(c.document_number, '') <> '' AND c.is_front_matter = 0
+             ORDER BY r.volume_id, \(order)
+            """)
+        defer { sqlite3_finalize(stmt) }
+        var volumes: [VolumeUpdateReview.NewDocuments] = []
+        while try auxStep(stmt) {
+            let volumeId = auxColumnString(stmt, 0) ?? "", addedAt = auxColumnString(stmt, 1) ?? ""
+            let document = DocumentBrowserEntry(
+                documentId: auxColumnString(stmt, 2) ?? "", volumeId: volumeId,
+                documentNumber: auxColumnString(stmt, 3), header: auxColumnString(stmt, 4) ?? "",
+                dateline: auxColumnString(stmt, 5), isEditorialNote: sqlite3_column_int(stmt, 6) != 0)
+            if volumes.last?.volumeId == volumeId {
+                volumes[volumes.count - 1].add(document, addedAt: addedAt)
+            } else {
+                volumes.append(.init(volumeId: volumeId, addedAt: addedAt, documents: [document]))
+            }
+        }
+        return volumes.sorted { $0.addedAt != $1.addedAt ? $0.addedAt > $1.addedAt : $0.volumeId < $1.volumeId }
     }
 
     /// One document's revision row, or `nil` when it was never indexed on this device (R-5 P2).

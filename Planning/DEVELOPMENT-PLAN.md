@@ -10610,3 +10610,32 @@ The landing set passed at `052d5abd3`, with L185's head merged: `swift test`, 6,
 **Records.** The plan: L183's record, and decisions 1579 to 1586. Both manuals, the agents' guide, the kit's runbook and the generators', EditableContent (19 ranges and a block), and the picture ledger: two People pictures are stale. #2443's Merged line. The web edition's note comes after the merge.
 
 **Not done:** a device, and iOS 26. What Person Analytics' *% of documents* is a share of was this row's to ask, and L206 builds the owner's answer (954). Five findings are in the record, offered and not taken. The one that a reader would meet first: at the accessibility text sizes, an iPhone's keyboard covers the people that a name finds.
+
+## Session 2026-12-28 — L186: an update names the documents it added, and Browse's small faults (#2355, #2356, #2367, #2368, #2378, #2421; the owner's answers 942 to 944)
+
+On `claude/l186-browse-after-an-update`, cut from `v2` at `c43039b7`, in its own session. No index version, no stored property, no iCloud change and no bundled file. The kit's half is in `IndexingPipeline.swift` and `VolumeUpdateReview.swift`, and `Planning/FRUSCoreKit-Runbook.md` has its entry.
+
+**What was wrong.** The Office corrected `frus1952-54v09p1` on October 9, 2026, and put back the last 47 documents of a chapter. A reader who updated it was told "No changes waiting." The index wrote a new document's row as a first index does, so nothing could tell the two apart. Two more faults came out while this was being built. An update whose download finished while the app was closed was never indexed on an iPhone or an iPad. And the line for changes that carry none of the reader's research had no button, and nothing listed its documents.
+
+**What it did.** The plan's record of this row says it in full. In short: `document_revisions` has a fourth kind of change, `added`; *After an Update* has a row for each volume with new documents, and the row opens their list; each downloaded file is written down before it's put in place, so the next launch knows of it; and six smaller mends in Browse, Settings and the Mac's Corpus Browser.
+
+**How it was checked.** Each fault was seen first, on 1.1.1's rules: the kit's by the two files of `frus1952-54v09p1`, and the others by switches that put the old rules back in a copy of the tree. 20 tests of 8 suites fail there, and so do both new UI suites. On the new code:
+- the kit's package by itself, 4,362 tests in 523 suites;
+- on an iPhone 17 under iOS 27.0, 2,624 tests in 228 suites. One failed and was right to: the launch said that its pass had ended only after more work than the pass. It passes since;
+- the UI suites that reach a changed screen, 132 tests on five devices: an iPhone 17 and an iPad Pro 13-inch under iOS 27, an iPad mini, and an iPad Pro 11-inch and an iPhone 17 Pro under iOS 26.4. 120 pass and 12 skip, each as its row says;
+- the update driven for real, from the old file to the new, on an iPhone 17, an iPhone SE and an iPad, at text sizes up to the largest;
+- and on the Mac, a hidden copy walked through each changed screen.
+
+The landing set passed at `7211696d1`, with L183's head merged: `swift test`, 6,727 tests in 794 suites; the unit target on the iPhone 17 under iOS 27.0, 10,707 tests, with 10,690 passed and 17 skipped; the Mac build, with the two known warnings; and hygiene, 7 of 7. A first set had failed on three unit tests, and the app was right in each.
+
+**The owner's answers:** 942 (the new documents, "Yes, as shown"), 943 (the button's picture and Browse's words, "The filter") and 944 (a **Mark Reviewed** on the line for other changes, "Yes, add it").
+
+**Found.**
+- **A list that says what narrows it takes room, and a test's walk can depend on that room.** At the largest text size the new line put a volume's row half under the banner, and a walk that taps a row's middle opened nothing. The suite taps what shows of the row now.
+- **An audit's list of exceptions fails when it's too long.** Three toolbar buttons were allowed to have no name. Naming them failed the audit until the list was emptied, so the list can't become permission.
+- **A test that opens one source file by its name is in no list of scans.** Two of them stopped the first landing set, for a comment put inside a pattern and for code put after a footer. Which tests name a file I changed is a question of its own, and a quick one to ask.
+- **"Once the queue is done" is later than it sounds.** The app says so two seconds after the last volume. A page that waits for it tells a reader nothing while the others go on.
+
+**Records.** The plan: L186's record, and decisions 1587 to 1603. Both manuals, the kit's runbook, the UI suites' index and runbook, `New-Volume-Release-Plan.md`, EditableContent (8 blocks and 111 ranges), and the picture ledger: 34 pictures show the button as it was. #2444's Merged line. The web edition's note comes after the merge.
+
+**Not done:** a device. Five findings are in the record, offered and not taken. The one that a reader would meet first: Browse's tiles keep their names at one size, whatever text size the reader has set.

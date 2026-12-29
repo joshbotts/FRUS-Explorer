@@ -297,6 +297,18 @@ private extension EnvironmentValues {
     @Entry var blockFrames: SampleFrames?
 }
 
+/// How tall `row` is in a form `width` points wide, at `size`.
+@MainActor
+private func rowHeight(of row: some View, at size: DynamicTypeSize, in width: CGFloat) async throws -> CGFloat {
+    let frames = SampleFrames()
+    let form = Form {
+        Section { row.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["row"] = $0 } }
+    }
+    .frame(width: width).dynamicTypeSize(size)
+    _ = try await DrawnView(form, in: .init(style: .light, contrast: .normal))
+    return try #require(frames.frames["row"], "the form drew no row").height
+}
+
 // MARK: - SettingsRowValueTests (L174)
 
 /// A Settings row's value stands under its title at the accessibility text sizes, and at its side at every other
@@ -326,13 +338,7 @@ struct SettingsRowValueTests {
 
     /// How tall `row` is in a form as wide as an iPhone 17's screen, at `size`.
     private func height(of row: some View, at size: DynamicTypeSize) async throws -> CGFloat {
-        let frames = SampleFrames()
-        let form = Form {
-            Section { row.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["row"] = $0 } }
-        }
-        .frame(width: 402).dynamicTypeSize(size)
-        _ = try await DrawnView(form, in: .init(style: .light, contrast: .normal))
-        return try #require(frames.frames["row"], "the form drew no row").height
+        try await rowHeight(of: row, at: size, in: 402)
     }
 
     /// The title, the detail line and the value of `row`, each as the row draws it.
@@ -372,6 +378,95 @@ struct SettingsRowValueTests {
     func whatVoiceOverReads() {
         #expect(Self.rows[2].spoken == "Downloaded, Zero KB of 162.4 MB on this device., 0 of 553")
         #expect(SettingsNavRow(label: "Generated so far", value: "4").spoken == "Generated so far, 4")
+    }
+}
+
+// MARK: - SettingsRowControlTests (L186)
+
+/// A row's button, or the word for where an update stands, is under the row's words at the accessibility text sizes, and at
+/// their side at every other (`SettingsStatusRow`, `KeepingCurrentRow`), as a row's value is (the owner's answer 854).
+///
+/// ## The defect it stops
+/// On an iPhone SE at the largest size, *Updates changed documents* read "Up- / date / s / cha / nge / d" beside its button's
+/// "Ma / rk / Re / vie / we / d", and in Keeping Current *Updated* left its volume's title room for "For- / eign".
+///
+/// ## What it measures
+/// What `SettingsRowValueTests` does, in a form as wide as an iPhone SE's screen: the row's height, against the same parts laid
+/// out by hand.
+///
+/// Version history:
+///   1.0 — L186: initial implementation
+@Suite("A settings row's button goes under its words at the largest text sizes (L186)")
+@MainActor
+struct SettingsRowControlTests {
+
+    /// The narrowest iPhone's screen.
+    private static let width: CGFloat = 375
+    private static let words = (label: "Updates changed documents",
+                                detail: "1 document changed in 1 updated volume. It doesn’t carry your research.")
+
+    private var button: some View { Button("Mark Reviewed") {}.buttonStyle(.bordered).controlSize(.small) }
+
+    /// A status row as After an Update has it, the same with no button, as most of the app's have it, and the parts of
+    /// each by hand.
+    private var status: some View {
+        SettingsStatusRow(label: Self.words.label, detail: Self.words.detail) { button }
+    }
+    private var statusAlone: some View { SettingsStatusRow(label: Self.words.label, detail: Self.words.detail) }
+    private func statusByHand(isUnder: Bool, hasButton: Bool = true) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Self.words.label)
+                Text(Self.words.detail).font(.caption).fixedSize(horizontal: false, vertical: true)
+                if hasButton, isUnder { button.padding(.top, 8) }
+            }
+            Spacer(minLength: 8)
+            if hasButton, !isUnder { button }
+        }
+    }
+
+    /// Keeping Current's row for an update that is done, or waits to be asked for, and its parts by hand. A spinner's row
+    /// can't be drawn here, since it never comes to rest.
+    private func update(_ status: KeepingCurrentModel.Status) throws -> KeepingCurrentRow {
+        let entry = try #require(ManifestStore().entry(forVolumeId: "frus1952-54v09p1"))
+        return KeepingCurrentRow(row: .init(entry: entry, isSideloaded: false, status: status)) {}
+    }
+    @ViewBuilder
+    private func updateByHand(_ row: KeepingCurrentModel.Row, isUnder: Bool) -> some View {
+        let words = VStack(alignment: .leading, spacing: 2) {
+            Text(row.entry.displayTitle).fixedSize(horizontal: false, vertical: true)
+            Text(row.entry.volumeId).font(.caption)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        let control = Group {
+            if row.status == .updated {
+                HStack(spacing: 6) { Image(systemName: "checkmark.circle.fill"); Text("Updated") }
+            } else {
+                Button("Update") {}.buttonStyle(.borderless)
+            }
+        }
+        if isUnder {
+            VStack(alignment: .leading, spacing: 10) { words; control }
+        } else {
+            HStack(alignment: .center, spacing: 10) { words; control.fixedSize() }
+        }
+    }
+
+    @Test("Under the words at the accessibility sizes, and at their side at every other",
+          arguments: [.xSmall, .large, .xxxLarge, .accessibility1, .accessibility3, .accessibility5] as [DynamicTypeSize])
+    func whereTheControlStands(_ size: DynamicTypeSize) async throws {
+        let isUnder = size.isAccessibilitySize
+        #expect(try await rowHeight(of: status, at: size, in: Self.width)
+                == rowHeight(of: statusByHand(isUnder: isUnder), at: size, in: Self.width), "a status row")
+        #expect(try await rowHeight(of: statusAlone, at: size, in: Self.width)
+                == rowHeight(of: statusByHand(isUnder: isUnder, hasButton: false), at: size, in: Self.width),
+                "a status row with no button keeps no room for one")
+        for status in [KeepingCurrentModel.Status.available, .updated] {
+            let row = try update(status)
+            #expect(try await rowHeight(of: row, at: size, in: Self.width)
+                    == rowHeight(of: updateByHand(row.row, isUnder: isUnder), at: size, in: Self.width), "Keeping Current: \(status)")
+        }
     }
 }
 

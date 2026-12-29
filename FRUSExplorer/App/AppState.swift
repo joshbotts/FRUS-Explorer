@@ -2976,6 +2976,20 @@ final class AppState {
     /// A counter rather than a payload: every reader re-reads the whole set anyway.
     var revisionReviewToken: Int = 0
 
+    /// What a download's own pass does for the reader's reviews, after passes that no download ran (L186): the launch's, over
+    /// volumes whose files were put in place while the app was closed.
+    ///
+    /// A review the reader made on another device matches a document here only once this device holds the same text, so the
+    /// ledger is gone over again. Then what lists changed documents, and new ones, reads them again.
+    ///
+    /// - Parameters:
+    ///   - pipeline: The index.
+    ///   - container: The reader's store.
+    func reviewsFollowPasses(pipeline: IndexingPipeline, container: ModelContainer) async {
+        _ = await AnnotationReviewStore.reconcile(container: container, pipeline: pipeline)
+        revisionReviewToken += 1
+    }
+
     /// A Summarize Again that failed after its sheet was dismissed, for the document twins to show.
     ///
     /// The review sheet's Summarize Again spawns a task that outlives the sheet, and the sheet is
