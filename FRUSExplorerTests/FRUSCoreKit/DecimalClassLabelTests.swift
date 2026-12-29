@@ -581,13 +581,14 @@ struct DecimalClassLabelTests {
             one the per-key span rescued.
             """)
         #expect(band1.contains { $0.id == "862.00" && $0.gloss == "Germany — Political affairs" })
-        // And 702 whose volumes' years reach two schedules read what the two agree on (row L188, the owner's answer 970). Six
+        // And 704 whose volumes' years reach two schedules read what the two agree on (row L188, the owner's answer 970). Six
         // of them are among the chart's twelve, and were bare numbers.
         let first = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents, hidingUmbrella: false).rows
         #expect(first.count == ArchivalCollectionsData.rowCap)
         #expect(first.contains { $0.id == "795.00" && $0.gloss == "Korea" } && first.contains { $0.id == "893.00" && $0.gloss == "China" },
                 "\(first.map { "\($0.id) \($0.gloss ?? "bare")" })")
-        #expect(band1.count > 2_700, "\(band1.count): 2,152 are named by one schedule, and 702 by what two agree on")
+        #expect(band1.count > 2_700, "\(band1.count): 2,164 are named by one schedule, and 704 by what two agree on")
+        #expect(band1.contains { $0.id == "400.116" && $0.gloss == "United States — Export trade" }, "two schedules (row L187)")
         #expect(!band1.contains { $0.id == "868.00" }, "Greece's number until 1949, and Yugoslavia's after")
 
         // Bands 2–4 open in 1961. All three labelled nothing while the file carried one decimal
@@ -1285,6 +1286,26 @@ struct DecimalClassLabelTests {
         #expect(table.gloss(for: "400.11", coveringYears: 1910...1949) == nil)
         // The rest of class 4 still reads by its importing country.
         #expect(table.gloss(for: "411.4131", coveringYears: 1950...1959) == "United States")
+    }
+
+    /// Where a file's volumes reach both later manuals, the ranking of classes and Flows between files say what the two agree on
+    /// (`agreedGloss(for:coveringYears:)`, row L188), and there a file on export trade reads as it does under one of them.
+    ///
+    /// `400.119` is such a file over the whole series, and `400.116` in the era from 1948 to 1960. The two rows met here: one
+    /// named these files by their exporter, and the other asked two manuals for the country before the point, which they lack.
+    @Test("A file under 400 whose years reach both later manuals reads what the two agree on (rows L187 and L188)")
+    func exportTradeUnderTwoManuals() throws {
+        let table = try table(), both = 1950...1963
+        #expect(table.agreedGloss(for: "400.119", coveringYears: both) == "United States — Export controls")
+        #expect(table.agreedGloss(for: "400.116", coveringYears: 1958...1960) == "United States — Export trade")
+        #expect(table.agreedGloss(for: "400.1141", coveringYears: both) == "United States",
+                "trade relations in the later manual alone, so the two agree on the exporter and on nothing more")
+        #expect(table.agreedGloss(for: "400.009", coveringYears: both) == "Export controls", "every country's, so it names none")
+        #expect(table.agreedAlternates(for: "400.379", coveringYears: both) == ["Isle of Pines"])
+        #expect(table.agreedAlternates(for: "400.119", coveringYears: both).isEmpty)
+        #expect(table.agreedAlternates(for: "400.009", coveringYears: both).isEmpty)
+        // The manual of 1910 to 1949 has no such heading, so a file whose years reach that one too stays a number.
+        #expect(table.agreedGloss(for: "400.119", coveringYears: 1948...1958) == nil)
     }
 
     /// The collection export's Sources & Archives block reads a class through the same table, over the years its
