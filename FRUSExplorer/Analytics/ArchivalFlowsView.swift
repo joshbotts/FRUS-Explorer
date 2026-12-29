@@ -52,6 +52,7 @@ import SwiftUI
 ///   1.6 — 2026-12-29 (row L188, the owner's answer 947): the State Department's central files are drawn, as a third entry of
 ///      *References*, which is a menu in the page's own style (#2382, #2394); a file is found by its number, its name or
 ///      another name of its country, and its card opens its Archival Neighbors and its page in Browse
+///      Its rows grow with the text size, and at the accessibility sizes the page is one column, a list in the diagram's place
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -96,6 +97,12 @@ struct ArchivalFlowsView: View {
     @State private var isChoosingFocus = false
     /// The focus search field's text.
     @State private var searchText = ""
+
+    /// The reader's text size. At the five largest the page is one column (``isOneColumn``).
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// How tall a row of the diagram is at the usual text size, which grows with its text: a file's number and meaning take
+    /// two lines of it.
+    @ScaledMetric(relativeTo: .caption) private var scaledRow: CGFloat = 44
 
     /// The derivation. Cached in state rather than computed per body pass: the corpus-wide view
     /// sorts all 4,864 stored flows, and a focused view linear-scans them after a `firstIndex`
@@ -194,13 +201,21 @@ struct ArchivalFlowsView: View {
                 diagramCard(data)
                 if isRemainderExpanded { remainderList(data) }
             }
-            if let selected = data.endpoints.first(where: { $0.id == selectedEndpointId }),
+            // In one column the card stands under its own row (`endpointList`).
+            if !isOneColumn, let selected = data.endpoints.first(where: { $0.id == selectedEndpointId }),
                !selected.isRemainder {
                 flowCard(selected, data: data)
             }
             caveats(data)
         }
     }
+
+    /// Whether the page lists what it would draw, one end of a reference under the other. At the accessibility text sizes a
+    /// block of the diagram has room for one digit of a number, and two columns break it in the middle.
+    private var isOneColumn: Bool { textSize.isAccessibilitySize }
+
+    /// The height of a row of the diagram, never less than a finger needs.
+    private var rowHeight: CGFloat { max(scaledRow, 44) }
 
     // MARK: - Intro and filters
 
@@ -281,32 +296,37 @@ struct ArchivalFlowsView: View {
             searchText = ""
         }
 
-        Button {
-            isChoosingFocus = true
-        } label: {
-            chipLabel(systemImage: "scope",
-                      caption: String(localized: "archival.flows.focus", defaultValue: "Focus"),
-                      value: focus?.name ?? focusFile?.title ?? String(localized: "archival.flows.focus.all",
-                                                                       defaultValue: "The whole series"))
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .accessibilityIdentifier("archival.flows.focus")
-
-        if focus != nil || focusFile != nil {
+        // One row, so that on a narrow screen the button that clears the focus stands beside it.
+        HStack(spacing: 8) {
             Button {
-                clearFocus()
+                isChoosingFocus = true
             } label: {
-                Label(String(localized: "archival.flows.clearFocus", defaultValue: "Clear focus"),
-                      systemImage: "xmark.circle.fill")
-                    .font(.caption)
-                    .labelStyle(.iconOnly)
+                chipLabel(systemImage: "scope",
+                          caption: String(localized: "archival.flows.focus", defaultValue: "Focus"),
+                          value: focus?.name ?? focusFile?.title ?? String(localized: "archival.flows.focus.all",
+                                                                           defaultValue: "The whole series"))
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .accessibilityLabel(String(localized: "archival.flows.clearFocus",
-                                       defaultValue: "Clear focus"))
+            .accessibilityIdentifier("archival.flows.focus")
 
+            if focus != nil || focusFile != nil {
+                Button {
+                    clearFocus()
+                } label: {
+                    Label(String(localized: "archival.flows.clearFocus", defaultValue: "Clear focus"),
+                          systemImage: "xmark.circle.fill")
+                        .font(.caption)
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel(String(localized: "archival.flows.clearFocus",
+                                           defaultValue: "Clear focus"))
+            }
+        }
+
+        if focus != nil || focusFile != nil {
             Picker(String(localized: "archival.flows.direction", defaultValue: "Direction"),
                    selection: $direction) {
                 ForEach(ArchivalFlowDirection.allCases) { option in
@@ -329,12 +349,15 @@ struct ArchivalFlowsView: View {
     }
 
     /// A control's label in the page's own style: a picture, what it sets, and what it's set to, as the ranking's menus have
-    /// (`ArchivalAnalyticsView`).
+    /// (`ArchivalAnalyticsView`). In one column what it's set to goes under what it sets, whole.
     private func chipLabel(systemImage: String, caption: String, value: String) -> some View {
-        HStack(spacing: 4) {
+        let words = isOneColumn ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 4))
+        return HStack(spacing: isOneColumn ? 8 : 4) {
             Image(systemName: systemImage).font(.caption2)
-            Text(caption).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.caption.weight(.medium)).lineLimit(1)
+            words {
+                Text(caption).font(.caption).foregroundStyle(.secondary)
+                Text(value).font(.caption.weight(.medium)).lineLimit(isOneColumn ? nil : 1).multilineTextAlignment(.leading)
+            }
             Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
         }
     }
@@ -426,13 +449,22 @@ struct ArchivalFlowsView: View {
                         defaultValue: "Choose a focus file above to see everywhere its documents point."))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            let most = data.topPairs.first?.source.count ?? 0
             ForEach(Array(data.topPairs.enumerated()), id: \.offset) { _, pair in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    fileEnd(pair.source).frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
-                    fileEnd(pair.target).frame(maxWidth: .infinity, alignment: .leading)
-                    Text(pair.source.count, format: .number)
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Group {
+                    if isOneColumn {
+                        stackedPair(pair)
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            fileEnd(pair.source).frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                            fileEnd(pair.target).frame(maxWidth: .infinity, alignment: .leading)
+                            // Every count takes the largest one's width, so the arrows stand in one line.
+                            Text(most, format: .number).hidden()
+                                .overlay(alignment: .trailing) { Text(pair.source.count, format: .number).fixedSize() }
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(CountCopy.phrase(pair.source.count,
@@ -458,6 +490,19 @@ struct ArchivalFlowsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// A pair in one column: where the reference runs from, where to, and how many.
+    private func stackedPair(_ pair: (source: ArchivalFlowEndpoint, target: ArchivalFlowEndpoint)) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            fileEnd(pair.source)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                fileEnd(pair.target)
+            }
+            Text(pair.source.count, format: .number).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private func collectionPairsCard(_ data: ArchivalFlowsData) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(data.layer == .toUnprinted
@@ -474,15 +519,21 @@ struct ArchivalFlowsView: View {
                           defaultValue: "Choose a focus collection above to see everywhere its documents point."))
                 .font(.caption).foregroundStyle(.secondary)
             ForEach(Array(data.topPairs.enumerated()), id: \.offset) { _, pair in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Circle().fill(pair.source.category.color).frame(width: 7, height: 7)
-                    Text(pair.source.label).font(.callout).lineLimit(1)
-                    Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
-                    Circle().fill(pair.target.category.color).frame(width: 7, height: 7)
-                    Text(pair.target.label).font(.callout).lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(pair.source.count, format: .number)
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Group {
+                    if isOneColumn {
+                        stackedPair(pair)
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Circle().fill(pair.source.category.color).frame(width: 7, height: 7)
+                            Text(pair.source.label).font(.callout).lineLimit(1)
+                            Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+                            Circle().fill(pair.target.category.color).frame(width: 7, height: 7)
+                            Text(pair.target.label).font(.callout).lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(pair.source.count, format: .number)
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(CountCopy.phrase(pair.source.count,
@@ -499,10 +550,12 @@ struct ArchivalFlowsView: View {
     // MARK: - The focused diagram
 
     private func diagramCard(_ data: ArchivalFlowsData) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+        let head = isOneColumn ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        return VStack(alignment: .leading, spacing: 8) {
+            head {
                 Text(diagramTitle(data)).font(.headline).accessibilityAddTraits(.isHeader)
-                Spacer()
+                if !isOneColumn { Spacer() }
                 // #1374 review, round 1: "all 1 destinations" at one, and ungrouped past 999.
                 Text(direction == .outgoing
                      ? CountCopy.phrase(data.allEndpoints.count,
@@ -519,13 +572,25 @@ struct ArchivalFlowsView: View {
             }
             Text(AttributedString(markdownBody: ArchivalFlowsCopy.caption(data, direction: direction))).font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            GeometryReader { geometry in
-                ZStack(alignment: .topLeading) {
-                    ribbonCanvas(data, size: geometry.size)
-                    blockOverlay(data, size: geometry.size)
+            if isOneColumn {
+                endpointList(data)
+            } else {
+                GeometryReader { geometry in
+                    ZStack(alignment: .topLeading) {
+                        ribbonCanvas(data, size: geometry.size)
+                        blockOverlay(data, size: geometry.size)
+                    }
                 }
+                .frame(height: diagramHeight(data))
             }
-            .frame(height: diagramHeight(data))
+        }
+    }
+
+    /// The diagram's blocks as a list, at the text sizes it can't be read at. A row's card opens under it.
+    private func endpointList(_ data: ArchivalFlowsData) -> some View {
+        ForEach(data.endpoints) { endpoint in
+            block(endpoint, data: data, size: nil)
+            if endpoint.id == selectedEndpointId, !endpoint.isRemainder { flowCard(endpoint, data: data) }
         }
     }
 
@@ -556,14 +621,13 @@ struct ArchivalFlowsView: View {
     }
 
     private func diagramHeight(_ data: ArchivalFlowsData) -> CGFloat {
-        CGFloat(max(data.endpoints.count, 1)) * 44 + 24
+        CGFloat(max(data.endpoints.count, 1)) * rowHeight + 24
     }
 
     /// Block geometry, shared by the canvas and the button overlay so a ribbon always lands on
     /// the block a reader can actually tap.
     private func blockFrames(_ data: ArchivalFlowsData, size: CGSize) -> [String: CGRect] {
         let width = destinationWidth(for: size)
-        let rowHeight: CGFloat = 44
         var frames: [String: CGRect] = [:]
         for (index, endpoint) in data.endpoints.enumerated() {
             frames[endpoint.id] = CGRect(x: size.width - width,
@@ -583,8 +647,8 @@ struct ArchivalFlowsView: View {
 
     private func focusFrame(_ data: ArchivalFlowsData, size: CGSize) -> CGRect {
         let width = max(size.width - destinationWidth(for: size) - 48, 60)
-        let height = min(CGFloat(data.endpoints.count) * 44, size.height - 24)
-        return CGRect(x: 0, y: 12, width: width, height: max(height - 8, 44))
+        let height = min(CGFloat(data.endpoints.count) * rowHeight, size.height - 24)
+        return CGRect(x: 0, y: 12, width: width, height: max(height - 8, rowHeight))
     }
 
     private func ribbonCanvas(_ data: ArchivalFlowsData, size: CGSize) -> some View {
@@ -640,60 +704,75 @@ struct ArchivalFlowsView: View {
 
         ForEach(data.endpoints) { endpoint in
             if let frame = frames[endpoint.id] {
-                Button {
-                    if endpoint.isRemainder {
-                        isRemainderExpanded.toggle()
-                    } else {
-                        selectedEndpointId = selectedEndpointId == endpoint.id ? nil : endpoint.id
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(endpoint.label).font(.caption).lineLimit(1)
-                            if let name = endpoint.file?.name {
-                                Text(name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                            if let repository = endpoint.repository {
-                                Text(repository).font(.system(size: 9)).foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer(minLength: 4)
-                        Text(endpoint.count, format: .number)
-                            .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, 8)
-                    .frame(width: frame.width, height: frame.height, alignment: .leading)
-                    .background {
-                        RoundedRectangle(cornerRadius: 7)
-                            .fill(endpoint.category.color.opacity(0.14))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 7)
-                                    .strokeBorder(endpoint.category.color.opacity(0.5),
-                                                  style: StrokeStyle(lineWidth: 1,
-                                                                     dash: endpoint.isRemainder ? [4, 3] : []))
-                            }
-                    }
-                    .contentShape(RoundedRectangle(cornerRadius: 7))
-                }
-                .buttonStyle(.plain)
-                .position(x: frame.midX, y: frame.midY)
-                .accessibilityLabel(endpoint.file?.title ?? endpoint.label)
-                .accessibilityValue(CountCopy.phrase(endpoint.count,
-                                                     one: String(localized: "archival.flows.block.a11y.one",
-                                                                 defaultValue: "%@ reference"),
-                                                     many: String(localized: "archival.flows.block.a11y.many",
-                                                                  defaultValue: "%@ references")))
-                .accessibilityHint(endpoint.isRemainder
-                                   ? (data.layer == .betweenCentralFiles
-                                      ? String(localized: "archival.flows.block.hint.remainder.files",
-                                               defaultValue: "Shows the rest of the files")
-                                      : String(localized: "archival.flows.block.hint.remainder",
-                                               defaultValue: "Shows the rest of the collections"))
-                                   : String(localized: "archival.flows.block.hint",
-                                            defaultValue: "Selects these references"))
+                block(endpoint, data: data, size: frame.size).position(x: frame.midX, y: frame.midY)
             }
         }
+    }
+
+    /// One block: a collection or a file at the other end, with its count. It opens its card, and the block that folds the rest
+    /// opens their list.
+    ///
+    /// - Parameters:
+    ///   - endpoint: What the block is.
+    ///   - data: The diagram.
+    ///   - size: Its place in the diagram, or `nil` for a row of the list, which is as tall as its words.
+    private func block(_ endpoint: ArchivalFlowEndpoint, data: ArchivalFlowsData, size: CGSize?) -> some View {
+        let lines: Int? = size == nil ? nil : 1
+        // In the diagram the ribbon says which is chosen.
+        let isChosen = size == nil && endpoint.id == selectedEndpointId
+        return Button {
+            if endpoint.isRemainder {
+                isRemainderExpanded.toggle()
+            } else {
+                selectedEndpointId = selectedEndpointId == endpoint.id ? nil : endpoint.id
+            }
+        } label: {
+            HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(endpoint.label).font(.caption).lineLimit(lines)
+                    if let name = endpoint.file?.name {
+                        Text(name).font(.caption2).foregroundStyle(.secondary).lineLimit(lines)
+                    }
+                    if let repository = endpoint.repository {
+                        Text(repository).font(size == nil ? .caption2 : .system(size: 9)).foregroundStyle(.secondary)
+                            .lineLimit(lines)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                Text(endpoint.count, format: .number)
+                    .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, size == nil ? 8 : 0)
+            .frame(width: size?.width, height: size?.height, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(endpoint.category.color.opacity(isChosen ? 0.3 : 0.14))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 7)
+                            .strokeBorder(endpoint.category.color.opacity(0.5),
+                                          style: StrokeStyle(lineWidth: 1,
+                                                             dash: endpoint.isRemainder ? [4, 3] : []))
+                    }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 7))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(endpoint.file?.title ?? endpoint.label)
+        .accessibilityValue(CountCopy.phrase(endpoint.count,
+                                             one: String(localized: "archival.flows.block.a11y.one",
+                                                         defaultValue: "%@ reference"),
+                                             many: String(localized: "archival.flows.block.a11y.many",
+                                                          defaultValue: "%@ references")))
+        .accessibilityHint(endpoint.isRemainder
+                           ? (data.layer == .betweenCentralFiles
+                              ? String(localized: "archival.flows.block.hint.remainder.files",
+                                       defaultValue: "Shows the rest of the files")
+                              : String(localized: "archival.flows.block.hint.remainder",
+                                       defaultValue: "Shows the rest of the collections"))
+                           : String(localized: "archival.flows.block.hint",
+                                    defaultValue: "Selects these references"))
     }
 
     /// The expanded remainder — every collection or file the diagram folded, listed in full.
@@ -708,7 +787,7 @@ struct ArchivalFlowsView: View {
             ForEach(Array(data.allEndpoints.dropFirst(ArchivalFlowsData.endpointCap))) { endpoint in
                 HStack(spacing: 8) {
                     Circle().fill(endpoint.category.color).frame(width: 6, height: 6)
-                    Text(endpoint.file?.title ?? endpoint.label).font(.caption).lineLimit(1)
+                    Text(endpoint.file?.title ?? endpoint.label).font(.caption).lineLimit(isOneColumn ? nil : 1)
                     Spacer(minLength: 8)
                     Text(endpoint.count, format: .number)
                         .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
@@ -741,22 +820,11 @@ struct ArchivalFlowsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             // "Browse these citations" is deliberately absent — see the caveats. What the app can
             // honestly offer is the other half of the pair, through a route that exists.
+            // Side by side where both are whole, as on an iPad.
             if let record = authority.record(id: endpoint.id) {
-                HStack {
-                    Button {
-                        onOpenNeighbors(record)
-                    } label: {
-                        Label(String(localized: "archival.flows.card.neighbors",
-                                     defaultValue: "Show Archival Neighbors"),
-                              systemImage: "square.stack.3d.up")
-                    }
-                    Button {
-                        onOpenCollection(record)
-                    } label: {
-                        Label(String(localized: "archival.flows.card.openCollection",
-                                     defaultValue: "Open Collection"),
-                              systemImage: "archivebox")
-                    }
+                ViewThatFits(in: .horizontal) {
+                    HStack { collectionActions(record) }
+                    VStack(alignment: .leading, spacing: 8) { collectionActions(record) }
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -771,6 +839,25 @@ struct ArchivalFlowsView: View {
         }
         .padding(12)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// What the app has on a collection: the documents in the reader's index that came from it, and its record.
+    @ViewBuilder
+    private func collectionActions(_ record: AuthorityCollectionRecord) -> some View {
+        Button {
+            onOpenNeighbors(record)
+        } label: {
+            Label(String(localized: "archival.flows.card.neighbors",
+                         defaultValue: "Show Archival Neighbors"),
+                  systemImage: "square.stack.3d.up")
+        }
+        Button {
+            onOpenCollection(record)
+        } label: {
+            Label(String(localized: "archival.flows.card.openCollection",
+                         defaultValue: "Open Collection"),
+                  systemImage: "archivebox")
+        }
     }
 
     /// What the app has on a central file: the documents in the reader's index that came from it, and the volumes that cite
@@ -800,7 +887,8 @@ struct ArchivalFlowsView: View {
                         }
                     }
                 } label: { label }
-                .fixedSize()
+                // On the Mac a menu takes all the width it's given. At the largest text sizes its words are wider than a phone.
+                .fixedSize(horizontal: !isOneColumn, vertical: false)
             }
         }
     }

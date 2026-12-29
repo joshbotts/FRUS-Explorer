@@ -1657,6 +1657,7 @@ struct CrossReferenceGraphView: View {
             Text(String(localized: "graph.degree.depthLabel", defaultValue: "Depth:"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .fixedSize()
             if asMenu {
                 ChoiceMenu(label: label, choices: choices.map { (name: $0.name, tag: $0.tag) }, chosen: chosen)
             } else {
@@ -1710,7 +1711,8 @@ struct CrossReferenceGraphView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(idealWidth: 88, maxWidth: 100)
+            // No wider than the width the row is measured by, or it takes what "Depth:" needs.
+            .frame(idealWidth: 88, maxWidth: 88)
         }
         #endif
     }

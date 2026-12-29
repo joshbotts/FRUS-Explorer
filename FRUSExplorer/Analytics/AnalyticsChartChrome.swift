@@ -461,6 +461,9 @@ enum SegmentedNames {
 /// It's a `Menu` with a label of its own, and not a `Picker` in the menu style, which outside a form is a UIKit button that
 /// breaks a name at about one width in four (L170).
 ///
+/// On an iPhone and an iPad the name wraps where even the menu has no room for it, as *Provenance Types* hasn't at the largest
+/// text sizes. A menu that kept its width there made the page wider than the screen, and the segments then fit the wider page.
+///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188)
 struct ChoiceMenu<Choice: Hashable>: View {
@@ -482,12 +485,15 @@ struct ChoiceMenu<Choice: Hashable>: View {
             .labelsHidden()
         } label: {
             HStack(spacing: 4) {
-                Text(name)
+                Text(name).multilineTextAlignment(.leading)
                 Image(systemName: "chevron.up.chevron.down").imageScale(.small)
             }
             .contentShape(Rectangle())
         }
+        #if os(macOS)
+        // On the Mac a menu takes all the width it's given.
         .fixedSize()
+        #endif
         .accessibilityLabel(label)
         .accessibilityValue(name)
     }
