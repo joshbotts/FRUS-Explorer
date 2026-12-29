@@ -745,6 +745,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         would be scored above every document, the documents' own text sets a search's order
 ///         (`hasNotesToWeigh(against:userContentMatch:userSource:)`). Every other search lists what it did, row for row, and one
 ///         whose words are in no note or summary runs the statement it ran. No index version
+///  5.15 — 2026-12-28 (plan of record row L183, #2349; the owner's answers 932 and 941): `currentPersonRollupVersion` →
+///         16 — a person's description and role are those of one entry, which their volumes choose by a vote
+///         (`PersonLine`), and 32 entries leave a person they are not, by the bundled authority file. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -2404,7 +2407,22 @@ public actor IndexingPipeline {
     /// the General's 61-member rollup to one of his own; the rollups go from 18,024 to 18,025, and the
     /// candidate pairs from 171 to 172, the new one the two Wheelers; 1,607 rollups carry a `viaf_id`
     /// where 1,610 did. A rebuild took 13.0 s, against 13.2 s. A rollup rebuild only; no index version.
-    public static let currentPersonRollupVersion: Int = 15
+    /// v16 (#2349; decision 1579, the owner's answer 932): a rollup's description and role are those of one member, the one that
+    /// `PersonLine` chooses by a vote of the person's volumes, where each was the first by the alphabet. Kennedy's was
+    /// *Democratic Senator from Massachusetts*. The rule moves no member, count or year.
+    /// The same version carries the owner's answer 941: the bundled `person-authority-index.json` no longer gives one
+    /// person's entries to another where the register, or the clusterer by name, had joined the two
+    /// (`PersonsCompleteCorrections.Separated`, in the generator). 32 members change person, among them seven entries of
+    /// Charles Edward Wilson, who ran the Office of Defense Mobilization, from the Secretary of Defense; Congressman John M.
+    /// Murphy's from John E. Murphy of AID; and Crown Prince Hassan's from King Hussein. The rollups go from 18,019 to
+    /// 18,029, and the candidate pairs from 168 to 169.
+    /// Measured over a full library (553 volumes at index v81, 63,661 members, 2026-12-28), grouped by v15 and by this
+    /// version, each with its own file: 4,333 of the 18,019 rollups get another description, 3,700 of them by more than its
+    /// dates and small words, and so do 877 of the 1,023 people whom 100 or more documents name. 81 descriptions open with a
+    /// bracket, where 174 did; 31 only point elsewhere (*See Pahlevi*), where 43 did, for people with nothing else; and no
+    /// rollup's description and role come from two members, where 24 did. A rebuild took 4.8 s in an optimized build on a
+    /// Mac, against 4.6 s, and one after a correction 1.5 s, against 1.1 s. A rollup rebuild only; no index version.
+    public static let currentPersonRollupVersion: Int = 16
     /// UserDefaults key under which the installed person-rollup version is persisted.
     public static let personRollupVersionKey = "frusExplorer.personRollupVersion"
     /// UserDefaults key holding the fingerprint of the override set the rollup was last built with,
@@ -2829,8 +2847,9 @@ public actor IndexingPipeline {
         }?.key
     }
 
-    /// Aggregated rollup metadata for a cluster's members: the most complete name, the first
-    /// available description/role, and the widest active span (min start … max end of effective years).
+    /// Aggregated rollup metadata for a cluster's members: the most complete name, the description and
+    /// role of one entry, the one ``PersonLine`` chooses, and the widest active span (min start … max
+    /// end of effective years).
     private static func aggregateRollup(_ members: [PersonClusterInput]) -> RollupAggregate {
         // Canonical name: the most complete (longest); ties broken lexicographically for stability.
         let names: [String] = members.map(\.name)
@@ -2838,14 +2857,7 @@ public actor IndexingPipeline {
             if a.count != b.count { return a.count > b.count }
             return a < b
         } ?? ""
-        let description: String? = members.compactMap { (m: PersonClusterInput) -> String? in
-            guard let d = m.description, !d.isEmpty else { return nil }
-            return d
-        }.min()
-        let role: String? = members.compactMap { (m: PersonClusterInput) -> String? in
-            guard let r = m.role, !r.isEmpty else { return nil }
-            return r
-        }.min()
+        let line = PersonLine.entry(among: members)
         let starts: [Int] = members.compactMap(\.effectiveStartYear)
         let ends: [Int] = members.compactMap(\.effectiveEndYear)
         let namekey = canonical.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2853,8 +2865,8 @@ public actor IndexingPipeline {
         return RollupAggregate(
             canonicalName: canonical,
             namekey: namekey,
-            description: description,
-            role: role,
+            description: line?.description,
+            role: line?.role,
             startYear: starts.min(),
             endYear: ends.max(),
             volumeCount: volumeCount

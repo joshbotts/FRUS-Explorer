@@ -10574,3 +10574,39 @@ The landing set passed at `43143e701`, with L184's head merged: `swift test`, 6,
 **Records.** The plan: L185's record, and decisions 1567 to 1578. Both manuals. EditableContent: seven blocks added, five retired and ten ranges, with the Amendment-Log's line. The kit's runbook: the matcher and the stemmer. `FRUS-API.openapi.yaml`: what the two pages answer. The UI suites' index and runbook: `MeaningResultsSeamTests` wants the app left installed. #2442's Merged line. The web edition's note comes after the merge.
 
 **Not done:** a device, iOS 26, and VoiceOver by ear. Three faults were found, and their rows have them: both pages at the largest text sizes (L202), a Concordance that says nothing when it can't be read (L198), and a Collocates row's place, which VoiceOver leaves out (L201).
+
+## Session 2026-12-28 — L183: a person's one line, people found by any printed spelling, and 32 entries given back to the people they name
+
+On `claude/l183-people`, from `v2` at `c43039b7`, for #2349, #2350 and #2429 and the owner's answers 932 and 941. No index version, no stored property, no CloudKit change. Grouping version 16.
+
+**What was wrong.**
+- **#2349.** A person's line in People was the first of their volumes' descriptions by the alphabet. John F. Kennedy was *Democratic Senator from Massachusetts*.
+- **#2350.** People, both fields of Person Analytics, and the list a person is merged from looked at people's main names alone, accents and all. *Chou En-lai* found no one, since the main name is *Zhou Enlai*, and neither did *Rusk, Dean*.
+- **#2429.** A saved search kept the first of its person's records in order of volume. Take that record out with *Separate*, and the search went with it.
+- **Found on the way:** sixteen people's records held another person's documents, for most of them because the Office's register gives two people one number.
+
+**What it did.**
+- **`PersonLine`** (the kit) chooses the line as the app groups its people: each volume votes for the office it gives, with the square root of its documents that name the person. The description and the role come from one entry. The owner chose the rule among seven, measured over the two hundred people *FRUS* names most.
+- **`PersonSpellings`** holds every name that the volumes print, for the two lists that hold everyone. Person Analytics asks `peopleMatchingName(_:limit:)`, as Search's Person filter does. The row says which spelling it was.
+- **`PersonNameMatch.anchor`** is the record that most documents name the person by. A search already saved keeps its own.
+- **`separated`,** a new list in `persons-complete-corrections.json`, takes an entry from a register record that isn't its person's, before the second file is read. 28 entries, each read against its volume; one correction and seven assignments beside them. `person-authority-index.json` and `pocom-index.json` were made again.
+
+**How it was checked.** Each fault was seen first. On the kit as it was, the two new tests for #2429 fail and the other 16 of their suite pass, and in 1.1.1's own app *Chou En-lai* finds no one in People, in either field of Person Analytics or in the merge list. On the new code:
+- the kit's suites on the Mac, 4,353 tests. Three suites that measure waits failed while another session's job had stopped mine for 13 minutes, and their 94 tests passed alone;
+- the generators' packages, 135 tests, and each generator's control, which gives the shipped file byte for byte;
+- on an iPhone 17 under iOS 27.0, 2,496 tests in 215 suites: 2,485 passed and 11 skipped, for files that the repository doesn't hold;
+- the UI tests of these screens, 6 on that iPhone and 8 on an iPad Pro 13-inch under iOS 27.2, all passed;
+- the grouping of the whole series, 63,661 entries in 553 volumes, against 1.1.1's: 32 change person, each to the one named. An iPhone's own grouping agrees with it;
+- and by eye, beside 1.1.1, on an iPhone 17, an iPhone SE, an iPad and the Mac.
+
+The landing set passed at `052d5abd3`, with L185's head merged: `swift test`, 6,704 tests in 792 suites; the unit target on the iPhone 17 under iOS 27.0, 10,665 tests, with 10,648 passed and 17 skipped; the Mac build, with the two known warnings; and hygiene, 7 of 7.
+
+**Found.**
+- **What an entry says and what it tags can be two people.** Howard D. Jones's line in the list is plain, and 74 of the 76 documents tagged with it name Ambassador Howard P. Jones. Going by the list alone would have taken them from the man who is in them. So the documents were read as well, all of them, and ten entries stayed.
+- **Giving one man his record can take another's.** With only William J. Burns's record in the file, all of General William F. Burns's entries went to him, by way of one volume's plain *Burns, William*. Both had to be named.
+- **A person's first record is a poor one to keep.** For William P. Clark it was Ramsey Clark's, whom the app had joined to him by name.
+- **A data file has readers that the code doesn't show.** With the two files made again, I ran the suites whose code I had touched. One that counts the notes in the careers file wasn't among them, and it stopped the first landing set. Who opens the file is the question to ask.
+
+**Records.** The plan: L183's record, and decisions 1579 to 1586. Both manuals, the agents' guide, the kit's runbook and the generators', EditableContent (19 ranges and a block), and the picture ledger: two People pictures are stale. #2443's Merged line. The web edition's note comes after the merge.
+
+**Not done:** a device, and iOS 26. What Person Analytics' *% of documents* is a share of was this row's to ask, and L206 builds the owner's answer (954). Five findings are in the record, offered and not taken. The one that a reader would meet first: at the accessibility text sizes, an iPhone's keyboard covers the people that a name finds.

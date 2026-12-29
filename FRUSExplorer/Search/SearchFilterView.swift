@@ -1703,10 +1703,11 @@ private struct SubjectCategoryFacetPicker: View {
 
 // MARK: - PersonFieldAboveItsPeople
 
-/// Brings the Person field to the top of the form when it has people to list. On an iPhone the keyboard otherwise leaves the
-/// field the last row in view, and covers everyone it found.
-private struct PersonFieldAboveItsPeople: ViewModifier {
-    /// The field's row, by which the form finds it.
+/// Brings a field for a person's name to the top of its form, or its page, when it has people to list: the Person field here,
+/// and Person Analytics' (#2350). On an iPhone the keyboard otherwise leaves the field the last thing in view, and covers
+/// everyone it found.
+struct PersonFieldAboveItsPeople: ViewModifier {
+    /// The field, by which its form or page finds it. Only iOS gives a field this id, so a Mac's never moves.
     static let fieldID = "search.person.field"
     /// Whether a typed name has been looked up. It turns true once for a name typed, whose later letters only change the
     /// list, so a reader who has moved down the list stays there.
@@ -1723,6 +1724,17 @@ private struct PersonFieldAboveItsPeople: ViewModifier {
                 }
             }
         }
+    }
+}
+
+// MARK: - PrintedSpelling
+
+/// What a list of people says under a name that another spelling found: “Also printed as “Chou En-lai”” for Zhou Enlai. Every
+/// list that looks people up by the names the volumes print says it so (#2210, #2350).
+enum PrintedSpelling {
+    /// The line, for the spelling that matched what was typed.
+    static func line(_ spelling: String) -> String {
+        String(localized: "search.personref.match.printed", defaultValue: "Also printed as “\(spelling)”")
     }
 }
 
@@ -1747,11 +1759,7 @@ private struct PersonMatchRow: View {
     }
 
     /// The spelling that matched, where the person's own name does not.
-    private var spelling: String? {
-        match.printedSpelling.map {
-            String(localized: "search.personref.match.printed", defaultValue: "Also printed as “\($0)”")
-        }
-    }
+    private var spelling: String? { match.printedSpelling.map(PrintedSpelling.line) }
 
     var body: some View {
         Button(action: pick) {
