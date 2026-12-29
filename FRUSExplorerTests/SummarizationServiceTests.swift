@@ -1131,9 +1131,9 @@ private actor HeldProvider: SummarizationProvider {
 
 /// A single document's summary says which part it's on, and stops when the reader says so (L197, #2422).
 ///
-/// Until then a long document showed a spinner for minutes. The service reported each part and nothing asked for it; the
-/// work was started in a task that nothing kept, so nothing could stop it; the service never looked for a cancel between
-/// two parts; and a cancel in the synthesis was thrown as *Summary synthesis failed*.
+/// Until then a long document showed a spinner for as long as it took. The service reported each part and nothing asked for
+/// it; the work was started in a task that nothing kept, so nothing could stop it; the service never looked for a cancel
+/// between two parts; and a cancel in the synthesis was thrown as *Summary synthesis failed*.
 ///
 /// Version history:
 ///   1.0 — L197 (#2422): initial implementation
