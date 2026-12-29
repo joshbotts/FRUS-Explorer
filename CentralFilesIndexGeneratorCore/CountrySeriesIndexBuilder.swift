@@ -21,8 +21,8 @@ public struct CountrySeriesHarvestResult: Sendable, Equatable {
     public let rollsWithoutGeo: Int
     /// Rolls whose date range could not be parsed.
     public let rollsWithoutDate: Int
-    /// Rolls whose title gives one date, or two inverted, dated by the rolls beside them in their file unit
-    /// (`CountrySeriesIndexBuilder.boundedByNeighbours`, L105).
+    /// Rolls whose title gives one date, two inverted, or a year that isn't theirs, dated by the rolls beside them in
+    /// their file unit (`CountrySeriesIndexBuilder.boundedByNeighbours`, L105 and L187).
     public let rollsBoundedByNeighbours: Int
     /// Sample titles whose geo did not resolve (capped).
     public let sampleNoGeo: [String]
@@ -106,7 +106,8 @@ public enum CountrySeriesIndexBuilder {
     }
 
     /// Dates by the rolls beside it a roll whose title the grammar cannot date in full: one date, or two that run
-    /// backwards (L105, #2070). Either matched a lookup far outside the roll's span (`CountryRoll.matchesDates`).
+    /// backwards (L105, #2070). Either matched a lookup far outside the roll's span (`CountryRoll.matchesDates`). So
+    /// did a title whose dates run in order and misprint a year (L187, #2359), and some hid the roll's own letters.
     ///
     /// An item-level series numbers its rolls in each file unit as they run: of the pairs of adjacent rolls whose own
     /// dates read in order, 98% start in order. So the rolls on either side of a roll in its file unit, ordered by
@@ -126,8 +127,14 @@ public enum CountrySeriesIndexBuilder {
     ///   them, and the other is theirs: the next roll's start for an end, the previous roll's end for a start
     ///   (`Despatches: January 3, 1883 - February 15, 1866` ends by 3 April 1886). Where both dates or neither lie in
     ///   order, it stays.
+    /// - A roll with two dates in order, of which one or both run over a roll beside it, has the year in which it follows
+    ///   on from that roll within a month (``followingOn(_:from:to:)``). The roll before counts as this rule left it, so
+    ///   two in a row can be put right.
+    /// - Last, one roll whose two dates are inverted, or several in a row, have the one reading of their years that puts them
+    ///   in order between the roll before and the roll after, a 6 for an 8 or an 8 for a 6 (``onlyReading(of:from:to:)``,
+    ///   L187). It takes the place of the date that a neighbour lent, since it's the roll's own.
     ///
-    /// The rolls it leaves (9 with one date and 22 inverted of 6,654, measured 2026-12-05) stay in the hands of the
+    /// The rolls it leaves (9 with one date and 13 inverted of 6,654, measured 2026-12-28) stay in the hands of the
     /// guards the app reads them through. A file-unit roll has no file unit above it and is never bounded.
     ///
     /// - Parameters:
@@ -142,24 +149,45 @@ public enum CountrySeriesIndexBuilder {
                   let end = rolls[position].endISO, start <= end else { return nil }
             return (start, end)
         }
+        /// The dates of the roll at `position`, where its title gives both and the first of them is the later.
+        func backwards(_ position: Int) -> (start: String, end: String)? {
+            guard startDecades[position] == nil, let start = rolls[position].startISO,
+                  let end = rolls[position].endISO, start > end else { return nil }
+            return (start, end)
+        }
         var result = rolls
-        var count = 0
+        /// The dates that the roll at `position` has been given so far, where they are in order.
+        func inOrder(_ position: Int) -> (start: String, end: String)? {
+            guard let start = result[position].startISO, let end = result[position].endISO, start <= end else { return nil }
+            return (start, end)
+        }
+        var dated: Set<Int> = []
         var units: [String: [Int]] = [:]
         for (position, roll) in rolls.enumerated() {
             guard let unit = roll.fileUnitNaId, !unit.isEmpty else { continue }
             units[unit, default: []].append(position)
         }
+        /// What the last rule may take for evidence: a roll dated in order whose title names a month and a day.
+        func evidence(_ position: Int) -> (start: String, end: String)? {
+            HistoricalDateParser.monthDayCount(in: rolls[position].title) > 0 ? span(position) : nil
+        }
         for members in units.values {
+            var corrected: [Int: (start: String, end: String)] = [:]
             let ordered = members.sorted {
                 (Int(rolls[$0].naId) ?? .max, rolls[$0].naId) < (Int(rolls[$1].naId) ?? .max, rolls[$1].naId)
             }
             for (place, position) in ordered.enumerated() {
                 let roll = rolls[position]
-                guard span(position) == nil, roll.startISO != nil || roll.endISO != nil else { continue }
+                guard roll.startISO != nil || roll.endISO != nil else { continue }
                 let previous = place > 0 ? span(ordered[place - 1]) : nil
                 let next = place + 1 < ordered.count ? span(ordered[place + 1]) : nil
                 let bounds: (start: String, end: String)?
-                if let decade = startDecades[position], let start = roll.startISO, let end = roll.endISO {
+                if let own = span(position) {
+                    guard place > 0, place + 1 < ordered.count else { continue }
+                    let before = ordered[place - 1], after = ordered[place + 1]
+                    bounds = Self.followingOn(own, from: corrected[before] ?? evidence(before), to: evidence(after))
+                    corrected[position] = bounds
+                } else if let decade = startDecades[position], let start = roll.startISO, let end = roll.endISO {
                     // The start's month and day in each year of its decade: the first that follows the roll before.
                     guard let previous else { continue }
                     let starts = (0...9).map { "\(decade)\($0)\(start.dropFirst(4))" }
@@ -189,7 +217,25 @@ public enum CountrySeriesIndexBuilder {
                 guard let bounds else { continue }
                 result[position].startISO = bounds.start
                 result[position].endISO = bounds.end
-                count += 1
+                dated.insert(position)
+            }
+            var place = 0
+            while place < ordered.count {
+                let first = place
+                while place < ordered.count, backwards(ordered[place]) != nil { place += 1 }
+                guard place > first else {
+                    place += 1
+                    continue
+                }
+                let run = ordered[first..<place]
+                guard first > 0, place < ordered.count, let before = inOrder(ordered[first - 1]),
+                      let after = inOrder(ordered[place]),
+                      let read = Self.onlyReading(of: run.compactMap(backwards), from: before.end, to: after.start) else { continue }
+                for (position, dates) in zip(run, read) {
+                    result[position].startISO = dates.start
+                    result[position].endISO = dates.end
+                    dated.insert(position)
+                }
             }
         }
         return (result, count)

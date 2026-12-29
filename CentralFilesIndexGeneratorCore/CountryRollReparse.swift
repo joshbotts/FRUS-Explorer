@@ -29,6 +29,7 @@ import Foundation
 ///   1.0 — 2026-12-05 (L105, #2070): initial implementation
 ///   1.1 — 2026-12-17 (L138, #2258): the read takes each roll's places from the build too, where it kept them as
 ///         stored, so Argentina's 40 despatch rolls are keyed `argentina` by the parser's widened lead
+///   1.2 — 2026-12-28 (L187): the read takes each roll's mark for a misprinted year from the build, and counts them
 public enum CountryRollReparse {
 
     /// One roll whose dates or places the new read moved.

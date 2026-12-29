@@ -378,18 +378,6 @@
           "title" : "Volume 5- November 1, 1799 - April 26, 1806"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189349946",
-          "endISO" : "1891-03-31",
-          "fileUnitNaId" : "177380755",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Peru, 1826-1906",
-          "geoKeys" : [
-            "peru"
-          ],
-          "naId" : "189349946",
-          "startISO" : "1800-04-15",
-          "title" : "Apr. 15, 1800-Mar. 31, 1891"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188669701",
           "endISO" : "1801-08-02",
           "fileUnitNaId" : "177380727",
@@ -969,19 +957,6 @@
           "title" : "July 12, 1816-Apr. 3, 1817"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188864751",
-          "endISO" : "1822-08-13",
-          "fileUnitNaId" : "177380733",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Sweden and Norway, 1813-1906",
-          "geoKeys" : [
-            "sweden",
-            "norway"
-          ],
-          "naId" : "188864751",
-          "startISO" : "1816-10-23",
-          "title" : "Oct. 23, 1616-Aug. 13, 1622"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188607314",
           "endISO" : "1817-12-23",
           "fileUnitNaId" : "177380726",
@@ -1113,6 +1088,19 @@
           "naId" : "188918042",
           "startISO" : "1818-10-22",
           "title" : "Volume 1, Part 2 October 22, 1818-April 8, 1820"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188864751",
+          "endISO" : "1822-08-13",
+          "fileUnitNaId" : "177380733",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Sweden and Norway, 1813-1906",
+          "geoKeys" : [
+            "sweden",
+            "norway"
+          ],
+          "naId" : "188864751",
+          "startISO" : "1818-10-23",
+          "title" : "Oct. 23, 1616-Aug. 13, 1622"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188674089",
@@ -3414,18 +3402,6 @@
           "title" : "Apr, 6, 1846-Aug. 8, 1850"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188944847",
-          "endISO" : "1849-04-21",
-          "fileUnitNaId" : "177380736",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
-          "geoKeys" : [
-            "venezuela"
-          ],
-          "naId" : "188944847",
-          "startISO" : "1846-09-21",
-          "title" : "Sept. 21. 1846-Apr. 21, 1849"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188530262",
           "endISO" : "1847-12-29",
           "fileUnitNaId" : "177380725",
@@ -3690,6 +3666,18 @@
           "naId" : "188811746",
           "startISO" : "1848-08-22",
           "title" : "Volume 5- Prussia: Aug. 22, 1848-June 16, 1849; Volume 6- Prussia: Apr. 25, 1849-Dec. 9, 1850"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188944847",
+          "endISO" : "1849-04-21",
+          "fileUnitNaId" : "177380736",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
+          "geoKeys" : [
+            "venezuela"
+          ],
+          "naId" : "188944847",
+          "startISO" : "1848-09-21",
+          "title" : "Sept. 21. 1846-Apr. 21, 1849"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188531169",
@@ -4273,7 +4261,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188680545",
-          "endISO" : "1855-01-10",
+          "endISO" : "1854-01-10",
           "fileUnitNaId" : "177380727",
           "fileUnitTitle" : "Despatches from U.S. Ministers to France, 1789-1906",
           "geoKeys" : [
@@ -4693,18 +4681,6 @@
           "title" : "Dec. 21, 1855-Jan. 13, 1858"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189307191",
-          "endISO" : "1862-07-18",
-          "fileUnitNaId" : "177380753",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Ecuador, 1848-1906",
-          "geoKeys" : [
-            "ecuador"
-          ],
-          "naId" : "189307191",
-          "startISO" : "1856-01-01",
-          "title" : "Jan. 1, 1856-July 18, 1862"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188922134",
           "endISO" : "1856-08-12",
           "fileUnitNaId" : "177380735",
@@ -5101,6 +5077,18 @@
           "naId" : "188618277",
           "startISO" : "1857-10-01",
           "title" : "Volume 41- October 1, 1857 - June 20, 1859"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189307191",
+          "endISO" : "1862-07-18",
+          "fileUnitNaId" : "177380753",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Ecuador, 1848-1906",
+          "geoKeys" : [
+            "ecuador"
+          ],
+          "naId" : "189307191",
+          "startISO" : "1858-01-01",
+          "title" : "Jan. 1, 1856-July 18, 1862"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189257951",
@@ -6031,18 +6019,6 @@
           "title" : "Volume 20: July 2, 1861 - September 9, 1863"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189336681",
-          "endISO" : "1870-04-28",
-          "fileUnitNaId" : "177380755",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Peru, 1826-1906",
-          "geoKeys" : [
-            "peru"
-          ],
-          "naId" : "189336681",
-          "startISO" : "1861-09-30",
-          "title" : "Sept. 30, 18611-Apr. 28, 1870"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188461345",
           "endISO" : "1873-06-30",
           "fileUnitNaId" : "177380749",
@@ -6187,6 +6163,18 @@
           "title" : "June 13, 1862-Jan. 30, 1863"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188947939",
+          "endISO" : "1863-12-15",
+          "fileUnitNaId" : "177380736",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
+          "geoKeys" : [
+            "venezuela"
+          ],
+          "naId" : "188947939",
+          "startISO" : "1862-06-18",
+          "title" : "June 18, 1882-Dec. 15, 1863"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188620534",
           "endISO" : "1863-12-28",
           "fileUnitNaId" : "177380726",
@@ -6231,7 +6219,7 @@
             "colombia"
           ],
           "naId" : "189280521",
-          "startISO" : "1862-07-11",
+          "startISO" : "1862-07-12",
           "title" : "July 12. 1882-Oct. 25, 1862"
         },
         {
@@ -6399,7 +6387,7 @@
             "colombia"
           ],
           "naId" : "189281340",
-          "startISO" : "1863-06-01",
+          "startISO" : "1863-06-03",
           "title" : "June 3, 1883-Dec. 31, 1864"
         },
         {
@@ -6569,6 +6557,18 @@
           "naId" : "188363646",
           "startISO" : "1864-01-04",
           "title" : "Jan. 4, 1864 - Dec. 31, 1864"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188948291",
+          "endISO" : "1866-07-13",
+          "fileUnitNaId" : "177380736",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
+          "geoKeys" : [
+            "venezuela"
+          ],
+          "naId" : "188948291",
+          "startISO" : "1864-01-04",
+          "title" : "Jan. 4, 1884-July 13, 1868"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188759462",
@@ -6822,18 +6822,6 @@
           "naId" : "188541930",
           "startISO" : "1865-03-24",
           "title" : "Volume 89- March 24-June 23, 1865"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189220198",
-          "endISO" : "1866-09-30",
-          "fileUnitNaId" : "177380757",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Austria, 1832-1906",
-          "geoKeys" : [
-            "austria"
-          ],
-          "naId" : "189220198",
-          "startISO" : "1865-04-01",
-          "title" : "Apr. 1, 1865-Sept. 30, 1666"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188622143",
@@ -7124,6 +7112,18 @@
           "title" : "Feb. 6, 1866-Nov. 25, 1869"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189283298",
+          "endISO" : "1866-06-09",
+          "fileUnitNaId" : "177380752",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
+          "geoKeys" : [
+            "colombia"
+          ],
+          "naId" : "189283298",
+          "startISO" : "1866-02-16",
+          "title" : "Feb. 16-June 9, 1886"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188543169",
           "endISO" : "1866-10-13",
           "fileUnitNaId" : "177380725",
@@ -7331,7 +7331,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189284973",
-          "endISO" : "1868-04-30",
+          "endISO" : "1868-04-04",
           "fileUnitNaId" : "177380752",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
           "geoKeys" : [
@@ -7607,18 +7607,6 @@
           "title" : "Apr. 30, 1868--Aug. 9, 1869"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189266536",
-          "endISO" : "1890-08-19",
-          "fileUnitNaId" : "177380751",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Hawaii, 1843-1900",
-          "geoKeys" : [
-            "hawaii"
-          ],
-          "naId" : "189266536",
-          "startISO" : "1868-05-01",
-          "title" : "May 1, 1868-Aug. 19, 1890"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189115294",
           "endISO" : "1868-07-28",
           "fileUnitNaId" : "177380741",
@@ -7762,6 +7750,18 @@
           "naId" : "188329906",
           "startISO" : "1868-09-24",
           "title" : "Volume 34: September 24, 1868 - June 26, 1869"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189336681",
+          "endISO" : "1870-04-28",
+          "fileUnitNaId" : "177380755",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Peru, 1826-1906",
+          "geoKeys" : [
+            "peru"
+          ],
+          "naId" : "189336681",
+          "startISO" : "1868-09-30",
+          "title" : "Sept. 30, 18611-Apr. 28, 1870"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188416598",
@@ -10151,18 +10151,6 @@
           "title" : "Volume 37: September 15, 1874 - March 30, 1875"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189124641",
-          "endISO" : "1876-02-07",
-          "fileUnitNaId" : "177380741",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Mexico, 1823-1906",
-          "geoKeys" : [
-            "mexico"
-          ],
-          "naId" : "189124641",
-          "startISO" : "1874-09-22",
-          "title" : "Volume 55; September 22, 1874-February 7, 1876"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188735019",
           "endISO" : "1875-02-19",
           "fileUnitNaId" : "177380728",
@@ -10720,6 +10708,18 @@
           "title" : "10\/Central\/America\/George Williamson\/September 20, 1875\/May 24, 1876\/433-504\/Department\/of stateÂ and (2) Â11\/Central\/America\/Geprge Williamson\/May 31, 1876\/February 19, 1877\/505-580\/Department of State"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189124641",
+          "endISO" : "1876-02-07",
+          "fileUnitNaId" : "177380741",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Mexico, 1823-1906",
+          "geoKeys" : [
+            "mexico"
+          ],
+          "naId" : "189124641",
+          "startISO" : "1875-09-22",
+          "title" : "Volume 55; September 22, 1874-February 7, 1876"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188635309",
           "endISO" : "1875-10-23",
           "fileUnitNaId" : "177380726",
@@ -10878,18 +10878,6 @@
           "title" : "Volume 40: January 7 - May 12, 1876"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188892181",
-          "endISO" : "1876-10-10",
-          "fileUnitNaId" : "177380734",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Turkey, 1818-1906",
-          "geoKeys" : [
-            "turkey"
-          ],
-          "naId" : "188892181",
-          "startISO" : "1876-01-12",
-          "title" : "Jan. 12-Oct. 10, 1876"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189214984",
           "endISO" : "1876-08-10",
           "fileUnitNaId" : "177380757",
@@ -10973,6 +10961,18 @@
           "naId" : "189125103",
           "startISO" : "1876-02-12",
           "title" : "Volume 56; February 12-August 25, 1876"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189247067",
+          "endISO" : "1876-08-19",
+          "fileUnitNaId" : "177380759",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Greece, 1868-1906",
+          "geoKeys" : [
+            "greece"
+          ],
+          "naId" : "189247067",
+          "startISO" : "1876-02-26",
+          "title" : "Feb. 26-Aug. 19, 1878"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188977379",
@@ -11122,18 +11122,6 @@
           "title" : "86 May 29-July 14, 1876"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189216481",
-          "endISO" : "1879-04-22",
-          "fileUnitNaId" : "177380757",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Austria, 1832-1906",
-          "geoKeys" : [
-            "austria"
-          ],
-          "naId" : "189216481",
-          "startISO" : "1876-06-11",
-          "title" : "June 11, 1876-Apr. 22, 1879"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188418490",
           "endISO" : "1877-07-14",
           "fileUnitNaId" : "177380746",
@@ -11193,19 +11181,6 @@
           "naId" : "189287822",
           "startISO" : "1876-07-25",
           "title" : "July 25, 1876-May 2, 1879"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188871519",
-          "endISO" : "1863-10-31",
-          "fileUnitNaId" : "177380733",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Sweden and Norway, 1813-1906",
-          "geoKeys" : [
-            "sweden",
-            "norway"
-          ],
-          "naId" : "188871519",
-          "startISO" : "1876-07-29",
-          "title" : "July 29. 1676-Oct. 31. 1863"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188435782",
@@ -11342,7 +11317,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188870957",
-          "endISO" : "1876-06-24",
+          "endISO" : "1878-06-24",
           "fileUnitNaId" : "177380733",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Sweden and Norway, 1813-1906",
           "geoKeys" : [
@@ -11389,18 +11364,6 @@
           "naId" : "188639682",
           "startISO" : "1876-11-07",
           "title" : "Volume 90- November 7-December 17, 1876"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189340116",
-          "endISO" : "1879-04-16",
-          "fileUnitNaId" : "177380755",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Peru, 1826-1906",
-          "geoKeys" : [
-            "peru"
-          ],
-          "naId" : "189340116",
-          "startISO" : "1876-11-20",
-          "title" : "Nov. 20, 1876--Apr. 16, 1879"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189041188",
@@ -11924,6 +11887,18 @@
           "title" : "Jan. 9-Dec. 24, 1878"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188892181",
+          "endISO" : "1878-10-10",
+          "fileUnitNaId" : "177380734",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Turkey, 1818-1906",
+          "geoKeys" : [
+            "turkey"
+          ],
+          "naId" : "188892181",
+          "startISO" : "1878-01-12",
+          "title" : "Jan. 12-Oct. 10, 1876"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188927526",
           "endISO" : "1881-07-01",
           "fileUnitNaId" : "177380735",
@@ -11970,18 +11945,6 @@
           "naId" : "188642367",
           "startISO" : "1878-02-21",
           "title" : "Volume 96- February 21-October 30, 1878"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189247067",
-          "endISO" : "1878-08-19",
-          "fileUnitNaId" : "177380759",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Greece, 1868-1906",
-          "geoKeys" : [
-            "greece"
-          ],
-          "naId" : "189247067",
-          "startISO" : "1878-02-26",
-          "title" : "Feb. 26-Aug. 19, 1878"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189339822",
@@ -12080,6 +12043,18 @@
           "title" : "Volume 48: June 8 - October 4, 1878"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189216481",
+          "endISO" : "1879-04-22",
+          "fileUnitNaId" : "177380757",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Austria, 1832-1906",
+          "geoKeys" : [
+            "austria"
+          ],
+          "naId" : "189216481",
+          "startISO" : "1878-06-11",
+          "title" : "June 11, 1876-Apr. 22, 1879"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188379103",
           "endISO" : "1878-12-27",
           "fileUnitNaId" : "177380744",
@@ -12090,6 +12065,19 @@
           "naId" : "188379103",
           "startISO" : "1878-07-24",
           "title" : "July 24, 1878 - Dec. 27, 1878"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188871519",
+          "endISO" : "1883-10-31",
+          "fileUnitNaId" : "177380733",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Sweden and Norway, 1813-1906",
+          "geoKeys" : [
+            "sweden",
+            "norway"
+          ],
+          "naId" : "188871519",
+          "startISO" : "1878-07-29",
+          "title" : "July 29. 1676-Oct. 31. 1863"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188829555",
@@ -12211,6 +12199,18 @@
           "naId" : "188642784",
           "startISO" : "1878-11-09",
           "title" : "Volume 97- November 9, 1878 - August 22, 1879"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189340116",
+          "endISO" : "1879-04-16",
+          "fileUnitNaId" : "177380755",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Peru, 1826-1906",
+          "geoKeys" : [
+            "peru"
+          ],
+          "naId" : "189340116",
+          "startISO" : "1878-11-20",
+          "title" : "Nov. 20, 1876--Apr. 16, 1879"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188560531",
@@ -12575,7 +12575,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189288783",
-          "endISO" : "1880-11-02",
+          "endISO" : "1880-10-31",
           "fileUnitNaId" : "177380752",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
           "geoKeys" : [
@@ -13708,18 +13708,6 @@
           "title" : "Volume 77; June 17-September 27, 1882"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188947939",
-          "endISO" : "1863-12-15",
-          "fileUnitNaId" : "177380736",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
-          "geoKeys" : [
-            "venezuela"
-          ],
-          "naId" : "188947939",
-          "startISO" : "1882-06-18",
-          "title" : "June 18, 1882-Dec. 15, 1863"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188980966",
           "endISO" : "1883-08-04",
           "fileUnitNaId" : "177380737",
@@ -14432,18 +14420,6 @@
           "title" : "Jan. 2, 1884-June 11, 1887"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188707227",
-          "endISO" : "1885-08-26",
-          "fileUnitNaId" : "177380727",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to France, 1789-1906",
-          "geoKeys" : [
-            "france"
-          ],
-          "naId" : "188707227",
-          "startISO" : "1884-01-02",
-          "title" : "Jan. 2, 1884-Aug. 26, 1885"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189054132",
           "endISO" : "1884-02-29",
           "fileUnitNaId" : "177380739",
@@ -14454,18 +14430,6 @@
           "naId" : "189054132",
           "startISO" : "1884-01-02",
           "title" : "Volume 68: January 2 - February 29, 1884"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188948291",
-          "endISO" : "1868-07-13",
-          "fileUnitNaId" : "177380736",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
-          "geoKeys" : [
-            "venezuela"
-          ],
-          "naId" : "188948291",
-          "startISO" : "1884-01-04",
-          "title" : "Jan. 4, 1884-July 13, 1868"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188384972",
@@ -14963,6 +14927,18 @@
           "title" : "Volume 151- January 1-May 30, 1885"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188707227",
+          "endISO" : "1885-08-26",
+          "fileUnitNaId" : "177380727",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to France, 1789-1906",
+          "geoKeys" : [
+            "france"
+          ],
+          "naId" : "188707227",
+          "startISO" : "1885-01-02",
+          "title" : "Jan. 2, 1884-Aug. 26, 1885"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188424514",
           "endISO" : "1891-01-17",
           "fileUnitNaId" : "177380747",
@@ -15061,6 +15037,18 @@
           "title" : "24\/Central\/America\/Henry C. Hall\/March 26, 1885\/June 30, 1885\/327-378\/Department of State"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189220198",
+          "endISO" : "1886-09-30",
+          "fileUnitNaId" : "177380757",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Austria, 1832-1906",
+          "geoKeys" : [
+            "austria"
+          ],
+          "naId" : "189220198",
+          "startISO" : "1885-04-01",
+          "title" : "Apr. 1, 1865-Sept. 30, 1666"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189291368",
           "endISO" : "1886-06-30",
           "fileUnitNaId" : "177380752",
@@ -15110,7 +15098,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188959173",
-          "endISO" : "1888-01-21",
+          "endISO" : "1886-01-21",
           "fileUnitNaId" : "177380736",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
           "geoKeys" : [
@@ -15509,18 +15497,6 @@
           "title" : "Volume 47: February 9, 1886 - July 29, 1887"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189283298",
-          "endISO" : "1886-06-09",
-          "fileUnitNaId" : "177380752",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
-          "geoKeys" : [
-            "colombia"
-          ],
-          "naId" : "189283298",
-          "startISO" : "1886-02-16",
-          "title" : "Feb. 16-June 9, 1886"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188780335",
           "endISO" : "1887-02-27",
           "fileUnitNaId" : "177380730",
@@ -15605,18 +15581,6 @@
           "title" : "Volume 90; June 29-August 31, 1886"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189291970",
-          "endISO" : "1887-03-31",
-          "fileUnitNaId" : "177380752",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
-          "geoKeys" : [
-            "colombia"
-          ],
-          "naId" : "189291970",
-          "startISO" : "1886-06-30",
-          "title" : "July 3, 1888-Mar. 31, 1887"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188983347",
           "endISO" : "1887-10-31",
           "fileUnitNaId" : "177380737",
@@ -15654,18 +15618,6 @@
           "title" : "Volume 42-Germany: July 1-Nov. 29, 1886"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189293019",
-          "endISO" : "1889-02-25",
-          "fileUnitNaId" : "177380752",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
-          "geoKeys" : [
-            "colombia"
-          ],
-          "naId" : "189293019",
-          "startISO" : "1886-07-02",
-          "title" : "July 2, 1886-Feb. 25, 1889"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188440503",
           "endISO" : "1887-10-26",
           "fileUnitNaId" : "177380748",
@@ -15676,6 +15628,18 @@
           "naId" : "188440503",
           "startISO" : "1886-07-02",
           "title" : "July 2, 1886-Oct. 26, 1887"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189291970",
+          "endISO" : "1887-03-31",
+          "fileUnitNaId" : "177380752",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
+          "geoKeys" : [
+            "colombia"
+          ],
+          "naId" : "189291970",
+          "startISO" : "1886-07-03",
+          "title" : "July 3, 1888-Mar. 31, 1887"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189059205",
@@ -16346,7 +16310,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189221283",
-          "endISO" : "1889-04-01",
+          "endISO" : "1889-03-31",
           "fileUnitNaId" : "177380757",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Austria, 1832-1906",
           "geoKeys" : [
@@ -16367,6 +16331,18 @@
           "naId" : "188571322",
           "startISO" : "1888-04-03",
           "title" : "Volume 158 and 159-April 3-November 30, 1888"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189266536",
+          "endISO" : "1890-08-19",
+          "fileUnitNaId" : "177380751",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Hawaii, 1843-1900",
+          "geoKeys" : [
+            "hawaii"
+          ],
+          "naId" : "189266536",
+          "startISO" : "1888-05-01",
+          "title" : "May 1, 1868-Aug. 19, 1890"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189061677",
@@ -16428,6 +16404,18 @@
           "naId" : "188741506",
           "startISO" : "1888-07-01",
           "title" : "July 1, 1888-Dec. 31, 1889"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189293019",
+          "endISO" : "1889-02-25",
+          "fileUnitNaId" : "177380752",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
+          "geoKeys" : [
+            "colombia"
+          ],
+          "naId" : "189293019",
+          "startISO" : "1888-07-02",
+          "title" : "July 2, 1886-Feb. 25, 1889"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189348649",
@@ -17129,6 +17117,18 @@
           "naId" : "189063607",
           "startISO" : "1890-03-03",
           "title" : "Volume 87: March 3 - August 28, 1890"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189349946",
+          "endISO" : "1891-03-31",
+          "fileUnitNaId" : "177380755",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Peru, 1826-1906",
+          "geoKeys" : [
+            "peru"
+          ],
+          "naId" : "189349946",
+          "startISO" : "1890-04-15",
+          "title" : "Apr. 15, 1800-Mar. 31, 1891"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188574116",
@@ -20002,18 +20002,6 @@
           "title" : "July 5, 1896-Dec. 22, 1900"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189299800",
-          "endISO" : "1899-04-25",
-          "fileUnitNaId" : "177380752",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
-          "geoKeys" : [
-            "colombia"
-          ],
-          "naId" : "189299800",
-          "startISO" : "1896-08-01",
-          "title" : "Aug. 1, 1896-Apr. 25, 1699"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189163920",
           "endISO" : "1896-12-30",
           "fileUnitNaId" : "177380741",
@@ -20036,18 +20024,6 @@
           "naId" : "189013925",
           "startISO" : "1896-08-03",
           "title" : "Italy: Aug. 3, 1896--Sept. 30, 1897"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188966839",
-          "endISO" : "1899-06-30",
-          "fileUnitNaId" : "177380736",
-          "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
-          "geoKeys" : [
-            "venezuela"
-          ],
-          "naId" : "188966839",
-          "startISO" : "1896-09-01",
-          "title" : "Sept. 1, 1696-June 30, 1899"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188583820",
@@ -21029,6 +21005,18 @@
           "title" : "Volume 193- July 19-September 30, 1898"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189299800",
+          "endISO" : "1899-04-25",
+          "fileUnitNaId" : "177380752",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Colombia, 1820-1906",
+          "geoKeys" : [
+            "colombia"
+          ],
+          "naId" : "189299800",
+          "startISO" : "1898-08-01",
+          "title" : "Aug. 1, 1896-Apr. 25, 1699"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189226338",
           "endISO" : "1899-06-28",
           "fileUnitNaId" : "177380757",
@@ -21051,6 +21039,18 @@
           "naId" : "189015419",
           "startISO" : "1898-08-02",
           "title" : "Italy: Aug. 2, 1898-Apr. 13. 1899"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188966839",
+          "endISO" : "1899-06-30",
+          "fileUnitNaId" : "177380736",
+          "fileUnitTitle" : "Despatches from U.S. Ministers to Venezuela, 1835-1906",
+          "geoKeys" : [
+            "venezuela"
+          ],
+          "naId" : "188966839",
+          "startISO" : "1898-09-01",
+          "title" : "Sept. 1, 1696-June 30, 1899"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189072424",
@@ -25284,7 +25284,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/189201862",
-          "endISO" : "1907-02-27",
+          "endISO" : "1906-02-27",
           "fileUnitNaId" : "177380741",
           "fileUnitTitle" : "Despatches from U.S. Ministers to Mexico, 1823-1906",
           "geoKeys" : [
@@ -28898,7 +28898,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188180236",
-          "endISO" : "1880-12-19",
+          "endISO" : "1860-12-19",
           "fileUnitNaId" : "183303927",
           "fileUnitTitle" : "Notes from the Legations of the German States and Germany in the United States to the Department of State, 1817-1906",
           "geoKeys" : [
@@ -29354,18 +29354,6 @@
           "title" : "Oct. l, 1859-May 26, 1860"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188076705",
-          "endISO" : "1860-10-30",
-          "fileUnitNaId" : "183303919",
-          "fileUnitTitle" : "Notes from the British Legation in the United States to the Department of State, 1791-1906",
-          "geoKeys" : [
-            "great britain"
-          ],
-          "naId" : "188076705",
-          "startISO" : "1860-01-02",
-          "title" : "Jan. 2-0ct. 30, 1860"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188052294",
           "endISO" : "1861-02-25",
           "fileUnitNaId" : "183303919",
@@ -29376,18 +29364,6 @@
           "naId" : "188052294",
           "startISO" : "1860-06-01",
           "title" : "June 1, 1860--Feb. 25, 1861"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188077239",
-          "endISO" : "1881-10-20",
-          "fileUnitNaId" : "183303919",
-          "fileUnitTitle" : "Notes from the British Legation in the United States to the Department of State, 1791-1906",
-          "geoKeys" : [
-            "great britain"
-          ],
-          "naId" : "188077239",
-          "startISO" : "1860-11-01",
-          "title" : "Nov. 1, 1860--0ct. 20, 1881"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188180993",
@@ -30319,7 +30295,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188182567",
-          "endISO" : "1888-07-31",
+          "endISO" : "1868-07-31",
           "fileUnitNaId" : "183303927",
           "fileUnitTitle" : "Notes from the Legations of the German States and Germany in the United States to the Department of State, 1817-1906",
           "geoKeys" : [
@@ -30329,18 +30305,6 @@
           "naId" : "188182567",
           "startISO" : "1867-01-07",
           "title" : "Jan. 7, 1867-July 31, 1888"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188229418",
-          "endISO" : "1893-05-31",
-          "fileUnitNaId" : "183303929",
-          "fileUnitTitle" : "Notes from the Swedish Legation in the United States to the Department of State, 1813-1906",
-          "geoKeys" : [
-            "sweden"
-          ],
-          "naId" : "188229418",
-          "startISO" : "1867-01-12",
-          "title" : "January 12, 1867-May 31, 1893"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188262104",
@@ -30365,6 +30329,18 @@
           "naId" : "188284516",
           "startISO" : "1867-01-22",
           "title" : "Jan. 22, 1867-June 6, 1870"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188234458",
+          "endISO" : "1881-05-20",
+          "fileUnitNaId" : "183303931",
+          "fileUnitTitle" : "Notes from the Chilean Legation in the United States to the Department of State, 1811-1906",
+          "geoKeys" : [
+            "chile"
+          ],
+          "naId" : "188234458",
+          "startISO" : "1867-01-26",
+          "title" : "Jan. 26, 1887-May 20, 1881"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188125539",
@@ -31456,6 +31432,18 @@
           "title" : "Volume 26 October 14, 1879-December 31, 1880"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188076705",
+          "endISO" : "1880-10-30",
+          "fileUnitNaId" : "183303919",
+          "fileUnitTitle" : "Notes from the British Legation in the United States to the Department of State, 1791-1906",
+          "geoKeys" : [
+            "great britain"
+          ],
+          "naId" : "188076705",
+          "startISO" : "1880-01-02",
+          "title" : "Jan. 2-0ct. 30, 1860"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/187996989",
           "endISO" : "1883-12-20",
           "fileUnitNaId" : "183303935",
@@ -31516,6 +31504,18 @@
           "title" : "June 7, 1880-December 29, 1884"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188077239",
+          "endISO" : "1881-10-20",
+          "fileUnitNaId" : "183303919",
+          "fileUnitTitle" : "Notes from the British Legation in the United States to the Department of State, 1791-1906",
+          "geoKeys" : [
+            "great britain"
+          ],
+          "naId" : "188077239",
+          "startISO" : "1880-11-01",
+          "title" : "Nov. 1, 1860--0ct. 20, 1881"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188006752",
           "endISO" : "1883-07-29",
           "fileUnitNaId" : "183303937",
@@ -31553,7 +31553,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188235142",
-          "endISO" : "1866-12-31",
+          "endISO" : "1886-12-31",
           "fileUnitNaId" : "183303931",
           "fileUnitTitle" : "Notes from the Chilean Legation in the United States to the Department of State, 1811-1906",
           "geoKeys" : [
@@ -31613,7 +31613,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188078332",
-          "endISO" : "1883-03-01",
+          "endISO" : "1883-02-28",
           "fileUnitNaId" : "183303919",
           "fileUnitTitle" : "Notes from the British Legation in the United States to the Department of State, 1791-1906",
           "geoKeys" : [
@@ -32047,7 +32047,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188081737",
-          "endISO" : "1887-10-03",
+          "endISO" : "1887-09-29",
           "fileUnitNaId" : "183303919",
           "fileUnitTitle" : "Notes from the British Legation in the United States to the Department of State, 1791-1906",
           "geoKeys" : [
@@ -32080,18 +32080,6 @@
           "naId" : "188235852",
           "startISO" : "1887-01-04",
           "title" : "Jan. 4, 1887-Apr. 21. 1893"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188234458",
-          "endISO" : "1881-05-20",
-          "fileUnitNaId" : "183303931",
-          "fileUnitTitle" : "Notes from the Chilean Legation in the United States to the Department of State, 1811-1906",
-          "geoKeys" : [
-            "chile"
-          ],
-          "naId" : "188234458",
-          "startISO" : "1887-01-26",
-          "title" : "Jan. 26, 1887-May 20, 1881"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188188808",
@@ -32214,6 +32202,18 @@
           "naId" : "188267827",
           "startISO" : "1889-01-02",
           "title" : "Jan. 2. 1889-Dec. 21, 1899"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188229418",
+          "endISO" : "1893-05-31",
+          "fileUnitNaId" : "183303929",
+          "fileUnitTitle" : "Notes from the Swedish Legation in the United States to the Department of State, 1813-1906",
+          "geoKeys" : [
+            "sweden"
+          ],
+          "naId" : "188229418",
+          "startISO" : "1889-01-12",
+          "title" : "January 12, 1867-May 31, 1893"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/188287079",
@@ -35994,18 +35994,6 @@
           "title" : "Despatches: March 1, 1800 - December 31, 1800"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211807366",
-          "endISO" : "1867-12-21",
-          "fileUnitNaId" : "196006861",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Hamburg, Germany, 1790-1906",
-          "geoKeys" : [
-            "hamburg"
-          ],
-          "naId" : "211807366",
-          "startISO" : "1800-03-17",
-          "title" : "Despatches: March 17, 1800 - December 21, 1867"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211735534",
           "endISO" : "1850-10-16",
           "fileUnitNaId" : "196006848",
@@ -37902,18 +37890,6 @@
           "title" : "Despatches: April 16, 1830 - October 31, 1850"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211220741",
-          "endISO" : "1888-05-30",
-          "fileUnitNaId" : "196006765",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Batavia, Java, Netherlands East Indies, 1818-1906",
-          "geoKeys" : [
-            "batavia"
-          ],
-          "naId" : "211220741",
-          "startISO" : "1830-04-30",
-          "title" : "Despatches: Volume 8: April 30, 1830 - October 22, 1884 \/ Volume 9: November 1, 1884: May 30, 1888"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212089635",
           "endISO" : "1850-12-03",
           "fileUnitNaId" : "196006933",
@@ -39078,18 +39054,6 @@
           "title" : "Despatches: Volume 1: April 30, 1836 - March 15, 1841"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210898372",
-          "endISO" : "1838-04-18",
-          "fileUnitNaId" : "196006796",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in La Guaira, Venezuela, 1810-1906",
-          "geoKeys" : [
-            "la guaira"
-          ],
-          "naId" : "210898372",
-          "startISO" : "1836-05-20",
-          "title" : "Despatches: August 2, 1838 - April 18, 1838"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211657374",
           "endISO" : "1840-12-31",
           "fileUnitNaId" : "196006835",
@@ -39124,6 +39088,18 @@
           "naId" : "210875282",
           "startISO" : "1836-07-19",
           "title" : "Despatches: San Juan: July 19, 1836 - August 26, 1844"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210898372",
+          "endISO" : "1838-04-18",
+          "fileUnitNaId" : "196006796",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in La Guaira, Venezuela, 1810-1906",
+          "geoKeys" : [
+            "la guaira"
+          ],
+          "naId" : "210898372",
+          "startISO" : "1836-08-02",
+          "title" : "Despatches: August 2, 1838 - April 18, 1838"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211116669",
@@ -44914,7 +44890,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211845879",
-          "endISO" : "1881-12-09",
+          "endISO" : "1861-12-09",
           "fileUnitNaId" : "196006868",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Malta, 1801-1906",
           "geoKeys" : [
@@ -45454,7 +45430,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211534379",
-          "endISO" : "1883-12-05",
+          "endISO" : "1863-12-05",
           "fileUnitNaId" : "196006811",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Barcelona, Spain, 1797-1906",
           "geoKeys" : [
@@ -45526,7 +45502,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211708589",
-          "endISO" : "1880-12-24",
+          "endISO" : "1860-12-24",
           "fileUnitNaId" : "196006845",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Colon, Panama, 1852-1906",
           "geoKeys" : [
@@ -45694,7 +45670,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211884940",
-          "endISO" : "1883-12-31",
+          "endISO" : "1863-12-31",
           "fileUnitNaId" : "196006875",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Paramaribo, Surinam, 1799-1897",
           "geoKeys" : [
@@ -46186,7 +46162,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211941629",
-          "endISO" : "1887-06-30",
+          "endISO" : "1867-06-30",
           "fileUnitNaId" : "196006890",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Vienna, Austria, 1830-1906",
           "geoKeys" : [
@@ -46401,18 +46377,6 @@
           "title" : "Despatches: January 1 - June 30, 1859"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211805998",
-          "endISO" : "1863-12-26",
-          "fileUnitNaId" : "196006861",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Hamburg, Germany, 1790-1906",
-          "geoKeys" : [
-            "hamburg"
-          ],
-          "naId" : "211805998",
-          "startISO" : "1859-01-28",
-          "title" : "Despatches: January 28, 1859 - December 26, 1863"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211265887",
           "endISO" : "1869-12-16",
           "fileUnitNaId" : "196006778",
@@ -46570,7 +46534,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211666869",
-          "endISO" : "1863-12-31",
+          "endISO" : "1859-12-31",
           "fileUnitNaId" : "196006837",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Bremen, Germany, 1794-1906",
           "geoKeys" : [
@@ -46699,18 +46663,6 @@
           "naId" : "211118049",
           "startISO" : "1860-01-05",
           "title" : "Despatches: Volume 5: January 5, 1860 - November 21, 1862"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211774103",
-          "endISO" : "1873-10-01",
-          "fileUnitNaId" : "196006856",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Funchal, Madeira, Portugal, 1793-1906",
-          "geoKeys" : [
-            "funchal"
-          ],
-          "naId" : "211774103",
-          "startISO" : "1860-01-06",
-          "title" : "Despatches: January 6, 1860 - October 1, 1873"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211891081",
@@ -46954,7 +46906,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212028050",
-          "endISO" : "1883-12-09",
+          "endISO" : "1863-12-09",
           "fileUnitNaId" : "196006914",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Matanzas, Cuba, 1820-1899",
           "geoKeys" : [
@@ -47613,18 +47565,6 @@
           "title" : "Despatches: January 1, 1862 - December 31, 1862"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211606506",
-          "endISO" : "1863-06-26",
-          "fileUnitNaId" : "196006827",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in London, England, 1790-1906",
-          "geoKeys" : [
-            "london"
-          ],
-          "naId" : "211606506",
-          "startISO" : "1862-01-01",
-          "title" : "Despatches: January 1, 1862 - June 26, 1863"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211093776",
           "endISO" : "1862-12-31",
           "fileUnitNaId" : "196006720",
@@ -48021,6 +47961,18 @@
           "title" : "Despatches: December 31, 1862 - March 31, 1866"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211606506",
+          "endISO" : "1863-06-26",
+          "fileUnitNaId" : "196006827",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in London, England, 1790-1906",
+          "geoKeys" : [
+            "london"
+          ],
+          "naId" : "211606506",
+          "startISO" : "1863-01-01",
+          "title" : "Despatches: January 1, 1862 - June 26, 1863"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212259961",
           "endISO" : "1863-06-30",
           "fileUnitNaId" : "196007016",
@@ -48178,7 +48130,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211514730",
-          "endISO" : "1889-12-31",
+          "endISO" : "1869-12-31",
           "fileUnitNaId" : "196006801",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Melbourne, Australia, 1852-1906",
           "geoKeys" : [
@@ -48199,6 +48151,18 @@
           "naId" : "211118360",
           "startISO" : "1863-01-20",
           "title" : "Despatches: Volume 6: January 20, 1863 - December 31, 1869"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211805998",
+          "endISO" : "1863-12-26",
+          "fileUnitNaId" : "196006861",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Hamburg, Germany, 1790-1906",
+          "geoKeys" : [
+            "hamburg"
+          ],
+          "naId" : "211805998",
+          "startISO" : "1863-01-28",
+          "title" : "Despatches: January 28, 1859 - December 26, 1863"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211837488",
@@ -48799,18 +48763,6 @@
           "naId" : "211885364",
           "startISO" : "1864-01-05",
           "title" : "Despatches: January 5, 1864 - December 31, 1869"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211712401",
-          "endISO" : "1886-02-03",
-          "fileUnitNaId" : "196006845",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Colon, Panama, 1852-1906",
-          "geoKeys" : [
-            "colon"
-          ],
-          "naId" : "211712401",
-          "startISO" : "1864-01-05",
-          "title" : "Despatches: January 5, 1864 - February 3, 1886"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211226368",
@@ -49473,18 +49425,6 @@
           "title" : "Despatches: October 1, 1864 - March 1, 1866"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211551657",
-          "endISO" : "1886-03-31",
-          "fileUnitNaId" : "196006815",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Victoria, Canada, 1862-1906",
-          "geoKeys" : [
-            "victoria"
-          ],
-          "naId" : "211551657",
-          "startISO" : "1864-10-05",
-          "title" : "Despatches: October 5, 1864 - March 31, 1886"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211969385",
           "endISO" : "1867-12-31",
           "fileUnitNaId" : "196006895",
@@ -49917,18 +49857,6 @@
           "title" : "Despatches: November 23, 1865 - December 14, 1868"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211891538",
-          "endISO" : "1867-12-27",
-          "fileUnitNaId" : "196006877",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Puerto Cabello, Venezuela, 1823-1906",
-          "geoKeys" : [
-            "puerto cabello"
-          ],
-          "naId" : "211891538",
-          "startISO" : "1865-11-27",
-          "title" : "Despatches: January 4, 1886 - December 27, 1867"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212240454",
           "endISO" : "1877-11-01",
           "fileUnitNaId" : "196007010",
@@ -50037,6 +49965,18 @@
           "title" : "Despatches: January 3, 1866 - December 31, 1869"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211891538",
+          "endISO" : "1867-12-27",
+          "fileUnitNaId" : "196006877",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Puerto Cabello, Venezuela, 1823-1906",
+          "geoKeys" : [
+            "puerto cabello"
+          ],
+          "naId" : "211891538",
+          "startISO" : "1866-01-04",
+          "title" : "Despatches: January 4, 1886 - December 27, 1867"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211641966",
           "endISO" : "1869-11-25",
           "fileUnitNaId" : "196006831",
@@ -50131,6 +50071,18 @@
           "naId" : "210962453",
           "startISO" : "1866-02-22",
           "title" : "Despatches: Volume 8: February 22, 1866 - December 23, 1867"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211807366",
+          "endISO" : "1867-12-21",
+          "fileUnitNaId" : "196006861",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Hamburg, Germany, 1790-1906",
+          "geoKeys" : [
+            "hamburg"
+          ],
+          "naId" : "211807366",
+          "startISO" : "1866-03-17",
+          "title" : "Despatches: March 17, 1800 - December 21, 1867"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212076630",
@@ -50470,7 +50422,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210900851",
-          "endISO" : "1866-12-31",
+          "endISO" : "1868-12-31",
           "fileUnitNaId" : "196006796",
           "fileUnitTitle" : "Despatches from U.S. Consuls in La Guaira, Venezuela, 1810-1906",
           "geoKeys" : [
@@ -50842,18 +50794,6 @@
           "title" : "Despatches: October 1, 1867 - December 24, 1869"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210860361",
-          "endISO" : "1873-03-31",
-          "fileUnitNaId" : "196006791",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Buenos Aires, Argentina, 1811-1906",
-          "geoKeys" : [
-            "buenos aires"
-          ],
-          "naId" : "210860361",
-          "startISO" : "1867-11-09",
-          "title" : "Despatches: January 9. 1888 - March 31, 1873"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211482246",
           "endISO" : "1871-10-25",
           "fileUnitNaId" : "196007120",
@@ -51044,6 +50984,18 @@
           "naId" : "211189767",
           "startISO" : "1868-01-08",
           "title" : "Register: January 8, 1868 - July 28, 1906 \/ Despatches: Piedras Negra: Volumes 1 - 2: January 8, 1868 - July 14, 1881"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210860361",
+          "endISO" : "1873-03-31",
+          "fileUnitNaId" : "196006791",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Buenos Aires, Argentina, 1811-1906",
+          "geoKeys" : [
+            "buenos aires"
+          ],
+          "naId" : "210860361",
+          "startISO" : "1868-01-09",
+          "title" : "Despatches: January 9. 1888 - March 31, 1873"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211704613",
@@ -51490,6 +51442,18 @@
           "title" : "Despatches: January 5, 1869 - June 25, 1877"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211774103",
+          "endISO" : "1873-10-01",
+          "fileUnitNaId" : "196006856",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Funchal, Madeira, Portugal, 1793-1906",
+          "geoKeys" : [
+            "funchal"
+          ],
+          "naId" : "211774103",
+          "startISO" : "1869-01-06",
+          "title" : "Despatches: January 6, 1860 - October 1, 1873"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211564534",
           "endISO" : "1890-12-31",
           "fileUnitNaId" : "196006818",
@@ -51728,18 +51692,6 @@
           "naId" : "211338506",
           "startISO" : "1869-08-02",
           "title" : "Despatches: August 2 - September 9, 1869"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210871897",
-          "endISO" : "1894-12-03",
-          "fileUnitNaId" : "196006792",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Montevideo, Uruguay, 1821-1906",
-          "geoKeys" : [
-            "montevideo"
-          ],
-          "naId" : "210871897",
-          "startISO" : "1869-08-02",
-          "title" : "Despatches: August 2, 1869 - December 3, 1894"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211338866",
@@ -52067,7 +52019,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212189479",
-          "endISO" : "1882-09-30",
+          "endISO" : "1882-08-14",
           "fileUnitNaId" : "196006983",
           "fileUnitTitle" : "Despatches from U.S. Consuls in St. Paul de Loanda, Portuguese Africa, 1854-1893",
           "geoKeys" : [
@@ -52535,7 +52487,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211974970",
-          "endISO" : "1881-04-27",
+          "endISO" : "1881-03-31",
           "fileUnitNaId" : "196006898",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Bucharest, Romania, 1892-1906",
           "geoKeys" : [
@@ -52823,7 +52775,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211938144",
-          "endISO" : "1881-03-08",
+          "endISO" : "1881-01-18",
           "fileUnitNaId" : "196006889",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Trieste, Italy, 1800-1906",
           "geoKeys" : [
@@ -56147,18 +56099,6 @@
           "title" : "Despatches: Volume 14: July 10, 1876 - March 31, 1879"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211722220",
-          "endISO" : "1877-08-22",
-          "fileUnitNaId" : "196006846",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Constantinople, Turkey, 1820-1906",
-          "geoKeys" : [
-            "constantinople"
-          ],
-          "naId" : "211722220",
-          "startISO" : "1876-07-21",
-          "title" : "Despatches: September 13, 1878 - August 22, 1877"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212342875",
           "endISO" : "1882-07-16",
           "fileUnitNaId" : "196007063",
@@ -56207,6 +56147,18 @@
           "title" : "Despatches: September 4, 1876 - July 6, 1878"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211722220",
+          "endISO" : "1877-08-22",
+          "fileUnitNaId" : "196006846",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Constantinople, Turkey, 1820-1906",
+          "geoKeys" : [
+            "constantinople"
+          ],
+          "naId" : "211722220",
+          "startISO" : "1876-09-13",
+          "title" : "Despatches: September 13, 1878 - August 22, 1877"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211069678",
           "endISO" : "1882-06-30",
           "fileUnitNaId" : "196006715",
@@ -56217,18 +56169,6 @@
           "naId" : "211069678",
           "startISO" : "1876-10-12",
           "title" : "Despatches: Volume 10: October 12, 1876 - June 30, 1882"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211902544",
-          "endISO" : "1880-06-30",
-          "fileUnitNaId" : "196006879",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Rome, Italy, 1801-1906",
-          "geoKeys" : [
-            "rome"
-          ],
-          "naId" : "211902544",
-          "startISO" : "1876-11-01",
-          "title" : "Despatches: November 1, 1876 - June 30, 1880"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210949095",
@@ -56328,7 +56268,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211311216",
-          "endISO" : "1879-01-15",
+          "endISO" : "1878-12-27",
           "fileUnitNaId" : "196006799",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Paris, France, 1790-1906",
           "geoKeys" : [
@@ -57360,6 +57300,18 @@
           "title" : "Despatches: Volumes 1 - 2: October 8, 1878 - June 22, 1906"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211902544",
+          "endISO" : "1880-06-30",
+          "fileUnitNaId" : "196006879",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Rome, Italy, 1801-1906",
+          "geoKeys" : [
+            "rome"
+          ],
+          "naId" : "211902544",
+          "startISO" : "1878-11-01",
+          "title" : "Despatches: November 1, 1876 - June 30, 1880"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210862259",
           "endISO" : "1880-06-10",
           "fileUnitNaId" : "196006791",
@@ -58176,6 +58128,18 @@
           "title" : "Despatches: April 15, 1880 - December 21, 1887"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211220741",
+          "endISO" : "1888-05-30",
+          "fileUnitNaId" : "196006765",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Batavia, Java, Netherlands East Indies, 1818-1906",
+          "geoKeys" : [
+            "batavia"
+          ],
+          "naId" : "211220741",
+          "startISO" : "1880-04-30",
+          "title" : "Despatches: Volume 8: April 30, 1830 - October 22, 1884 \/ Volume 9: November 1, 1884: May 30, 1888"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212409270",
           "endISO" : "1894-07-17",
           "fileUnitNaId" : "196007129",
@@ -58213,7 +58177,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210862776",
-          "endISO" : "1882-02-04",
+          "endISO" : "1882-01-24",
           "fileUnitNaId" : "196006791",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Buenos Aires, Argentina, 1811-1906",
           "geoKeys" : [
@@ -58357,7 +58321,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211627350",
-          "endISO" : "1883-01-02",
+          "endISO" : "1882-12-30",
           "fileUnitNaId" : "196006828",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Lyon, France, 1829-1906",
           "geoKeys" : [
@@ -59844,7 +59808,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211546950",
-          "endISO" : "1887-09-20",
+          "endISO" : "1887-08-23",
           "fileUnitNaId" : "196006814",
           "fileUnitTitle" : "Despatches from U.S. Consuls in St. John's, Newfoundland, Canada, 1852-1906",
           "geoKeys" : [
@@ -60049,7 +60013,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211780826",
-          "endISO" : "1886-04-03",
+          "endISO" : "1886-02-15",
           "fileUnitNaId" : "196006857",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Gibraltar, Spain, 1791-1906",
           "geoKeys" : [
@@ -60875,6 +60839,18 @@
           "title" : "Despatches: January 4, 1884 - April 25, 1887"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211712401",
+          "endISO" : "1886-02-03",
+          "fileUnitNaId" : "196006845",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Colon, Panama, 1852-1906",
+          "geoKeys" : [
+            "colon"
+          ],
+          "naId" : "211712401",
+          "startISO" : "1884-01-05",
+          "title" : "Despatches: January 5, 1864 - February 3, 1886"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212133775",
           "endISO" : "1891-12-31",
           "fileUnitNaId" : "196006955",
@@ -61307,8 +61283,20 @@
           "title" : "Despatches: October 2, 1884 - December 31, 1885"
         },
         {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211551657",
+          "endISO" : "1886-03-31",
+          "fileUnitNaId" : "196006815",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Victoria, Canada, 1862-1906",
+          "geoKeys" : [
+            "victoria"
+          ],
+          "naId" : "211551657",
+          "startISO" : "1884-10-05",
+          "title" : "Despatches: October 5, 1864 - March 31, 1886"
+        },
+        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211431452",
-          "endISO" : "1888-07-31",
+          "endISO" : "1886-07-31",
           "fileUnitNaId" : "196006966",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Cairo, Egypt, 1864-1906",
           "geoKeys" : [
@@ -61693,7 +61681,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211628660",
-          "endISO" : "1866-12-31",
+          "endISO" : "1886-12-31",
           "fileUnitNaId" : "196006828",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Lyon, France, 1829-1906",
           "geoKeys" : [
@@ -62074,18 +62062,6 @@
           "naId" : "211238940",
           "startISO" : "1886-01-02",
           "title" : "Despatches: Volume 6: January 2, 1886 - December 20, 1889 \/ Volume 7: January 1, 1890 - October 24, 1892"
-        },
-        {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211947606",
-          "endISO" : "1889-06-28",
-          "fileUnitNaId" : "196006890",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Vienna, Austria, 1830-1906",
-          "geoKeys" : [
-            "vienna"
-          ],
-          "naId" : "211947606",
-          "startISO" : "1886-01-03",
-          "title" : "Despatches: January 3, 1886 - June 28, 1889"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211810452",
@@ -63169,7 +63145,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211629225",
-          "endISO" : "1869-09-30",
+          "endISO" : "1889-09-30",
           "fileUnitNaId" : "196006828",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Lyon, France, 1829-1906",
           "geoKeys" : [
@@ -63815,6 +63791,18 @@
           "naId" : "211210604",
           "startISO" : "1888-01-02",
           "title" : "Despatches: Volumes 11 - 12: January 2, 1888 - August 30, 1894"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211947606",
+          "endISO" : "1889-06-28",
+          "fileUnitNaId" : "196006890",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Vienna, Austria, 1830-1906",
+          "geoKeys" : [
+            "vienna"
+          ],
+          "naId" : "211947606",
+          "startISO" : "1888-01-03",
+          "title" : "Despatches: January 3, 1886 - June 28, 1889"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211849275",
@@ -64742,7 +64730,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211537151",
-          "endISO" : "1894-12-31",
+          "endISO" : "1891-12-31",
           "fileUnitNaId" : "196006811",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Barcelona, Spain, 1797-1906",
           "geoKeys" : [
@@ -65100,6 +65088,18 @@
           "naId" : "212008030",
           "startISO" : "1889-07-31",
           "title" : "Despatches: July 31, 1889 - June 13, 1893"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/210871897",
+          "endISO" : "1894-12-03",
+          "fileUnitNaId" : "196006792",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Montevideo, Uruguay, 1821-1906",
+          "geoKeys" : [
+            "montevideo"
+          ],
+          "naId" : "210871897",
+          "startISO" : "1889-08-02",
+          "title" : "Despatches: August 2, 1869 - December 3, 1894"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211905824",
@@ -70037,7 +70037,7 @@
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211316420",
-          "endISO" : "1899-01-05",
+          "endISO" : "1898-12-23",
           "fileUnitNaId" : "196006799",
           "fileUnitTitle" : "Despatches from U.S. Consuls in Paris, France, 1790-1906",
           "geoKeys" : [
@@ -70888,18 +70888,6 @@
           "title" : "Despatches: San Juan: April 4, 1898 - July 1, 1899"
         },
         {
-          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211420828",
-          "endISO" : "1899-06-23",
-          "fileUnitNaId" : "196006901",
-          "fileUnitTitle" : "Despatches from U.S. Consuls in Kingston, Jamaica, British West Indies, 1796-1906",
-          "geoKeys" : [
-            "kingston"
-          ],
-          "naId" : "211420828",
-          "startISO" : "1898-04-06",
-          "title" : "Despatches: April 6, 1898 - June 23, 1899"
-        },
-        {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/212360996",
           "endISO" : "1899-08-28",
           "fileUnitNaId" : "196007077",
@@ -71462,6 +71450,18 @@
           "naId" : "211088121",
           "startISO" : "1899-03-05",
           "title" : "Despatches: Volume 6: March 5, 1899 - September 2, 1903"
+        },
+        {
+          "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211420828",
+          "endISO" : "1899-06-23",
+          "fileUnitNaId" : "196006901",
+          "fileUnitTitle" : "Despatches from U.S. Consuls in Kingston, Jamaica, British West Indies, 1796-1906",
+          "geoKeys" : [
+            "kingston"
+          ],
+          "naId" : "211420828",
+          "startISO" : "1899-04-06",
+          "title" : "Despatches: April 6, 1898 - June 23, 1899"
         },
         {
           "catalogURL" : "https:\/\/catalog.archives.gov\/id\/211783231",
@@ -78764,7 +78764,7 @@
       "seriesNaId" : "871874"
     }
   ],
-  "generated" : "2026-12-23",
+  "generated" : "2026-12-28",
   "lotFiles" : [
     {
       "catalogURL" : "https:\/\/catalog.archives.gov\/id\/2124670",
