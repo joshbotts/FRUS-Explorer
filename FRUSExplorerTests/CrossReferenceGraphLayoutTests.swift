@@ -8,6 +8,10 @@
 
 import Testing
 import Foundation
+#if os(iOS)
+import SwiftUI
+import UIKit
+#endif
 @testable import FRUSExplorer
 
 // MARK: - VolumeConnectionLayoutTests
@@ -435,3 +439,66 @@ struct CrossReferenceGraphLayoutTests {
         #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
     }
 }
+
+// MARK: - GraphKeyTests
+
+#if os(iOS)
+/// The keys under the two graphs, at an iPhone's widths and every text size (row L190, the owner's answers 1005 and 1020).
+///
+/// A row's words wrap where they don't fit, which makes the key taller than its rows, so each check is of a height.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation
+@MainActor
+@Suite("The graphs' keys fit an iPhone with no word cut (#2438)")
+struct GraphKeyTests {
+
+    /// How tall a view is at a width, at a text size.
+    private func height(_ view: some View, width: CGFloat, size: DynamicTypeSize) -> CGFloat {
+        UIHostingController(rootView: view.environment(\.dynamicTypeSize, size)).sizeThatFits(in: CGSize(width: width, height: 2_000)).height
+    }
+
+    /// How tall a key of so many rows is: its lines, 4 points over and under them, and `spacing` between two.
+    private func rows(_ count: Int, spacing: CGFloat, size: DynamicTypeSize) -> CGFloat {
+        let line = height(Text(verbatim: "Cites").font(.caption2), width: 375, size: size)
+        return line * CGFloat(count) + spacing * CGFloat(count - 1) + 8
+    }
+
+    @Test("Volume Connections' key takes one row at ordinary text sizes and two at the largest")
+    func theVolumesKey() {
+        for width in [375, 402] as [CGFloat] {
+            #expect(abs(height(VolumeConnectionKey(), width: width, size: .large) - rows(1, spacing: 0, size: .large)) < 1.5)
+        }
+        let largest = height(VolumeConnectionKey(), width: 375, size: .accessibility5)
+        #expect(abs(largest - rows(2, spacing: 2, size: .accessibility5)) < 2, "\(largest)")
+    }
+
+    @Test("A document's key says what gray is, and takes a second row only where an iPhone's graph has archives as well")
+    func theDocumentsKey() {
+        func key(_ farther: Bool, _ collections: Bool, _ files: Bool) -> CrossReferenceGraphKey {
+            CrossReferenceGraphKey(hasFartherDocuments: farther, hasCollections: collections, hasCentralFiles: files)
+        }
+        let one = rows(1, spacing: 3, size: .large), two = rows(2, spacing: 3, size: .large)
+        for width in [375, 402] as [CGFloat] {
+            for (shown, expected) in [(key(false, false, false), one), (key(true, false, false), one), (key(false, true, false), one),
+                                      (key(false, false, true), one), (key(true, true, false), two), (key(true, false, true), two)] {
+                let drawn = height(shown, width: width, size: .large)
+                #expect(abs(drawn - expected) < 1.5, "\(shown) at \(width): \(drawn)")
+            }
+        }
+        // An iPad's graph beside its list, and one that fills the screen, have room for all of it on one.
+        #expect(abs(height(key(true, true, true), width: 700, size: .large) - one) < 1.5)
+        #expect(abs(height(key(true, true, true), width: 1_032, size: .large) - one) < 1.5)
+    }
+
+    @Test("A document's key stops growing at the first accessibility size, where two rows still hold every word")
+    func theDocumentsKeyAtTheLargestSizes() {
+        let key = CrossReferenceGraphKey(hasFartherDocuments: true, hasCollections: true, hasCentralFiles: true)
+        let two = rows(2, spacing: 3, size: .accessibility1)
+        for size in [DynamicTypeSize.accessibility1, .accessibility3, .accessibility5] {
+            let drawn = height(key, width: 375, size: size)
+            #expect(abs(drawn - two) < 2, "at \(size): \(drawn), not \(two)")
+        }
+    }
+}
+#endif

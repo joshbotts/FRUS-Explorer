@@ -4852,7 +4852,7 @@ struct SystemOrangeAuditTests {
                 code: "case .bestGuess: return .orange", count: 1,
                 reason: "a match strategy's color: its icon takes it, and its words are mixed 45% toward the text's"),
         Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
-                code: "legendItem(color: .orange, text: String(", count: 2,
+                code: "item(color: .orange, text: String(", count: 2,
                 reason: "the legend's dot for the documents this one cites; its words are the text's color"),
         Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
                 code: ".background(.orange.opacity(0.08))", count: 1,

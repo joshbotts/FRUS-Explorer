@@ -598,11 +598,13 @@ struct CrossReferenceGraphView: View {
                 }
                 let isTimeline = vm.layoutMode == .timeline && vm.timelineEligible
                 graphContentArea(room: CGSize(width: area.size.width,
-                                              height: max(area.size.height - legendRowHeight - (isTimeline ? 30 : 0), 0)))
+                                              height: max(area.size.height - min(legendRowHeight, 40) - (isTimeline ? 30 : 0), 0)))
                 if isTimeline {
                     TimelineBrushView(vm: vm)
                 }
-                legendFooter
+                CrossReferenceGraphKey(hasFartherDocuments: vm.displayNodes.contains(where: CrossReferenceGraphViewModel.isFarther),
+                                       hasCollections: vm.displayNodes.contains(where: \.isUnit),
+                                       hasCentralFiles: vm.displayNodes.contains { $0.centralFileClassKey != nil })
             }
         }
     }
@@ -1174,82 +1176,6 @@ struct CrossReferenceGraphView: View {
             .disabled(!node.isDownloaded)
             .help(String(localized: "graph.contextMenu.archivalNeighbors.help",
                          defaultValue: "Find other FRUS documents drawn from the same archival source — lot file, central file, collection, or library"))
-        }
-    }
-
-    // MARK: - Legend
-
-    /// One-line legend strip rendered *below* the canvas (never over it —
-    /// the floating overlay version obscured nodes; Session 162 live-testing
-    /// feedback). Decodes node colour, the arrow convention, and node size.
-    private var legendFooter: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
-                legendItem(color: .blue, text: String(
-                    localized: "graph.legend.inbound",
-                    defaultValue: "Cites this document"))
-                legendItem(color: .orange, text: String(
-                    localized: "graph.legend.outbound",
-                    defaultValue: "Cited by this document"))
-                legendItem(color: .secondary.opacity(0.5), text: String(
-                    localized: "graph.legend.extended",
-                    defaultValue: "Further hops"))
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 8, weight: .semibold))
-                    Text(String(localized: "graph.legend.arrow.short",
-                                defaultValue: "Points to the cited document"))
-                }
-                Text(String(localized: "graph.legend.size",
-                            defaultValue: "Size = connection count"))
-                // #837, conditional: the key appears only when the canvas carries a unit node.
-                // A permanent entry for something usually absent teaches a vocabulary the
-                // reader will not see, and the strip is already at its width budget.
-                if vm.displayNodes.contains(where: \.isUnit) {
-                    legendItem(color: .teal, text: String(
-                        localized: "graph.legend.unit",
-                        defaultValue: "Not printed — opens the collection"))
-                }
-            }
-            // Narrow fallback (iPhone graph mode): colours + arrow only.
-            HStack(spacing: 12) {
-                legendItem(color: .blue, text: String(
-                    localized: "graph.legend.inbound.short",
-                    defaultValue: "Cites"))
-                legendItem(color: .orange, text: String(
-                    localized: "graph.legend.outbound.short",
-                    defaultValue: "Cited by"))
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 8, weight: .semibold))
-                    Text(String(localized: "graph.legend.arrow.shorter",
-                                defaultValue: "To the cited document"))
-                }
-                if vm.displayNodes.contains(where: \.isUnit) {
-                    legendItem(color: .teal, text: String(
-                        localized: "graph.legend.unit.short",
-                        defaultValue: "Not printed"))
-                }
-            }
-        }
-        .font(.caption2)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "graph.legend.a11y",
-                                   defaultValue: "Graph legend"))
-    }
-
-    /// One colour-swatch item of the legend strip.
-    private func legendItem(color: Color, text: String) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(color.opacity(0.45))
-                .frame(width: 8, height: 8)
-            Text(text)
         }
     }
 
@@ -2309,6 +2235,9 @@ struct GraphControlBar: View {
 ///
 /// VoiceOver hears only the counts: its list of the graph has every document, and no group to open.
 ///
+/// Its text stops growing at the first accessibility size, as a bar's does (the owner's answer 671): at the largest it would take
+/// four lines, 204 points, from an iPhone SE's graph.
+///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L190): initial implementation
 struct GraphGroupsNote: View {
@@ -2343,6 +2272,131 @@ struct GraphGroupsNote: View {
                     .buttonStyle(.plain)
                 }
             }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        }
+    }
+}
+
+// MARK: - CrossReferenceGraphKey
+
+/// What the colors of a document's graph mean, on a strip *below* the canvas (never over it: the floating overlay version obscured
+/// nodes; Session 162 live-testing feedback), with the arrow's convention and, where there's room, what sets a circle's size.
+///
+/// On an iPhone, and in the Mac's window as it opens, its words are shorter, on two rows where one can't hold them all: an iPhone's
+/// can't where the graph has both farther documents and archives (row L190, the owner's answer 1020). Until that row those words
+/// left the gray circles out, which are most of a graph at two hops or three, and neither key had a word for the archives of a graph
+/// whose only ones are central files.
+///
+/// Its text stops growing at the first accessibility size, as a bar's does (the owner's answer 671): at the largest, no iPhone held
+/// one row's words, and each row takes its height from the graph.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation, from the graph's own view, with *Further hops* in the shorter words
+struct CrossReferenceGraphKey: View {
+
+    /// Whether the graph draws documents two or three hops away, alone or in groups: the gray circles.
+    let hasFartherDocuments: Bool
+
+    /// Whether it draws an archival collection (#837). A permanent entry for something usually absent would teach a vocabulary the
+    /// reader doesn't see, on a strip that's already at its width.
+    let hasCollections: Bool
+
+    /// Whether it draws a central file (#834), which has a collection's color and none to open.
+    let hasCentralFiles: Bool
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                item(color: .blue, text: String(
+                    localized: "graph.legend.inbound",
+                    defaultValue: "Cites this document"))
+                item(color: .orange, text: String(
+                    localized: "graph.legend.outbound",
+                    defaultValue: "Cited by this document"))
+                fartherItem
+                arrowItem(String(localized: "graph.legend.arrow.short",
+                                 defaultValue: "Points to the cited document"))
+                Text(String(localized: "graph.legend.size",
+                            defaultValue: "Size = connection count"))
+                if hasCollections {
+                    item(color: .teal, text: String(
+                        localized: "graph.legend.unit",
+                        defaultValue: "Not printed — opens the collection"))
+                } else if hasCentralFiles {
+                    notPrintedItem
+                }
+            }
+            HStack(spacing: 12) {
+                shorterColors
+                shorterRest
+            }
+            VStack(spacing: 3) {
+                HStack(spacing: 12) { shorterColors }
+                HStack(spacing: 12) { shorterRest }
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(String(localized: "graph.legend.a11y",
+                                   defaultValue: "Graph legend"))
+    }
+
+    /// The documents' colors, in fewer words.
+    @ViewBuilder
+    private var shorterColors: some View {
+        item(color: .blue, text: String(
+            localized: "graph.legend.inbound.short",
+            defaultValue: "Cites"))
+        item(color: .orange, text: String(
+            localized: "graph.legend.outbound.short",
+            defaultValue: "Cited by"))
+        if hasFartherDocuments { fartherItem }
+    }
+
+    /// The arrow and the archival color, in fewer words.
+    @ViewBuilder
+    private var shorterRest: some View {
+        arrowItem(String(localized: "graph.legend.arrow.shorter",
+                         defaultValue: "To the cited document"))
+        if hasCollections || hasCentralFiles { notPrintedItem }
+    }
+
+    /// The archives, in fewer words, which are true of a central file too.
+    private var notPrintedItem: some View {
+        item(color: .teal, text: String(
+            localized: "graph.legend.unit.short",
+            defaultValue: "Not printed"))
+    }
+
+    /// The gray circles, in the reference list's words.
+    private var fartherItem: some View {
+        item(color: .secondary.opacity(0.5), text: String(
+            localized: "graph.legend.extended",
+            defaultValue: "Further hops"))
+    }
+
+    /// The arrow, and what it means.
+    private func arrowItem(_ text: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "arrow.right")
+                .font(.system(size: 8, weight: .semibold))
+            Text(text)
+        }
+    }
+
+    /// One color of the graph, and what it means.
+    private func item(color: Color, text: String) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(color.opacity(0.45))
+                .frame(width: 8, height: 8)
+            Text(text)
         }
     }
 }
