@@ -857,7 +857,7 @@ enum ExportDestinationWriter {
     /// The line under an export saved as one file: its name, and the folder it went into.
     static func savedFileLine(_ destination: URL) -> String {
         let name = destination.lastPathComponent
-        let folder = name(ofFolder: destination.deletingLastPathComponent())
+        let folder = Self.name(ofFolder: destination.deletingLastPathComponent())
         return String(localized: "settings.export.saved.file",
                       defaultValue: "Saved “\(name)” in \(folder).")
     }
@@ -867,7 +867,7 @@ enum ExportDestinationWriter {
     /// a number after it at most, so the comma stands inside the quotation mark as it is written (row L169).
     static func savedFolderLine(_ folder: URL, count: Int) -> String {
         let name = folder.lastPathComponent
-        let parent = name(ofFolder: folder.deletingLastPathComponent())
+        let parent = Self.name(ofFolder: folder.deletingLastPathComponent())
         return CountCopy.phrase(
             count,
             one: String(localized: "settings.export.saved.folder.one %@",

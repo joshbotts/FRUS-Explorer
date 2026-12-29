@@ -736,7 +736,7 @@ final class DownloadedVolumesListModel {
             },
             remeasure: {
                 if volumeIds.count > 1 {
-                    try? await pipeline?.vacuumIndex()
+                    _ = try? await pipeline?.vacuumIndex()
                 }
                 appState.refreshAfterCorpusChange(context: context)
                 await remeasure()

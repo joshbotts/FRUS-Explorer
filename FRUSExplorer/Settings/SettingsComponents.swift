@@ -754,7 +754,7 @@ enum IndexCompaction {
     ///
     /// Until then an iPhone and an iPad said "Could not measure storage" over the system's sentence, and the Mac kept the error
     /// and drew nothing.
-    static var failedRow: SettingsStatusRow<EmptyView> {
+    @MainActor static var failedRow: SettingsStatusRow<EmptyView> {
         SettingsStatusRow(
             label: String(localized: "settings.storage.compact.failed", defaultValue: "Couldn’t compact the database"),
             detail: String(localized: "settings.storage.compact.failed.detail",
