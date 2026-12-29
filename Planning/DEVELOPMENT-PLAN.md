@@ -10544,3 +10544,33 @@ The landing set passed at `cf05650f5`, with L181's head merged: `swift test`, 6,
 **Records.** The plan: L184's record, and decisions 1558 to 1566. Both manuals: the row that names the filters, front matter over a ranked list, the search log, and what decides relevance. EditableContent: one block re-keyed, one new, one note, and 40 ranges, with the Amendment-Log's line. `Docs/screenshots/README.md`: two pictures marked stale. The kit's runbook: a search's user half. The UI suites' index and runbook: a seventh test, and a suite that wants the app left installed. And #2441's Merged line, once it has merged.
 
 **Not done:** a device, and iOS 26. Seven findings are in the record, each with the row that takes it: L194, L196, L198, L199, L200 (two) and L202.
+
+## Session 2026-12-28 — L185: the Concordance and Collocates find what the search found (#2352, #2353, #2372, #2399; the owner's answer 945)
+
+Row L185 of the plan of record from 2026-12-26, on `claude/l185-concordance`, from `v2` at `c43039b7`, in its own session and worktree. Shared code. No index version, no stored property on a `@Model` and no iCloud schema change, and the search itself is as it was.
+
+**Why.** A search for an exact word, a word with a `*` or one with a hyphen found its documents, and then the Concordance and Collocates had nothing to show for them, or next to nothing. For a word typed without its accent they had only the places that print it without one. A phrase was taken apart in both, and in the passage under a result too. And VoiceOver never said the score that Collocates ranks by.
+
+**What it did:**
+- **One matcher for all three.** `KeywordMatcher`, in the kit, finds a search's words in a document's text, for a result's passage, for a line of the Concordance and for the places Collocates reads around. It takes what to look for from the parse that the search runs, so a phrase is one match, and words near one another count where they stand near.
+- **The stemmer is SQLite's now.** The app's own copy of the Porter rules had two of them wrong, and gave another stem than the index for one of the series' words in a hundred: *statement* was read as *state*. It wasn't in the brief. The orchestrator gave it a yes, as a commit of its own.
+- **The pages say what's left of the reason** when they have nothing: the words are in the reader's own notes or summaries alone, or the search has none. The sentences that blamed the search are gone, from the app and from both manuals, in the owner's words.
+- **VoiceOver says the score first,** then the counts.
+- **The matching takes less time than before,** 14 seconds down to 0.6 for the lines of 15,000 documents, since one pass over a text's bytes takes the place of stemming every word in it.
+
+**What went wrong on the way:**
+- **I counted by hand what a machine should count.** Thirteen of my own tests failed on their first run, most of them because I had the number of words between two others wrong. They ask FTS5 for the answer now, or carry one that I checked against it.
+- **A guard on speed failed because the code had got faster.** It compared a search's cost with that of stemming every word, and the new stemmer is thirteen times as fast. I measured the matcher with its shortcuts and without them, and set the guard again between the two.
+- **My build copy had left out `.claude/rules`,** so a scan of those files failed on nothing.
+- **The first pictures of the hidden Mac app were blank.** A window that's off the display draws nothing for that kind of picture, so a second walk had the app draw its own window.
+- **A UI test failed on the iPhone and the iPad, and it was my script.** It removed the app between its warm-up and the test, so the test met a new installation's first launch, when the FRUS Research Guide opens by itself. A frame of the test's own recording showed the guide.
+
+**How it was checked.** The judge was SQLite. Its `highlight()` marks exactly the places that a search counted, so the matcher was laid beside it: 135 searches over the whole series, 2,823,928 places in 260,080 documents, and none differs. The stemmer was laid beside SQLite's own tokenizer for each of the series' 337,565 different words, and for 900,010 made up from the endings that its rules name. A suite asks both questions again at every run, of smaller sets. The faults themselves were shown first over the full index. `ResultSelectionBarFitTests` passed on two iPhones, and `MeaningResultsSeamTests`' test of the binoculars menu on an iPhone and an iPad.
+
+The landing set passed at `43143e701`, with L184's head merged: `swift test`, 6,687 tests in 790 suites; the unit target on the iPhone 17 under iOS 27.0, 10,645 tests, with 10,628 passed and 17 skipped; the Mac build, with the two known warnings; and hygiene, 7 of 7.
+
+**Found.** **Three readers of one text had three ideas of a word.** Each was right for the plain words it was tested with, and nobody had asked whether they agree. An independent judge was there all along, in the same library. And **a copy of an algorithm is only as good as the comparison that holds it:** the stemmer had a dozen words to pass, and passed them.
+
+**Records.** The plan: L185's record, and decisions 1567 to 1578. Both manuals. EditableContent: seven blocks added, five retired and ten ranges, with the Amendment-Log's line. The kit's runbook: the matcher and the stemmer. `FRUS-API.openapi.yaml`: what the two pages answer. The UI suites' index and runbook: `MeaningResultsSeamTests` wants the app left installed. #2442's Merged line. The web edition's note comes after the merge.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear. Three faults were found, and their rows have them: both pages at the largest text sizes (L202), a Concordance that says nothing when it can't be read (L198), and a Collocates row's place, which VoiceOver leaves out (L201).
