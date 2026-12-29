@@ -946,7 +946,7 @@ struct DocumentView: View {
             await vm.loadPublicationYear(from: url)
         }
         Task {
-            await vm.load(volumeURL: url)
+            await vm.load(volumeURL: url, chaptersMissing: appState.chapterState(of: entry.volumeId).missingIds)
             if vm.renderModel != nil {
                 vm.recordReadingHistory(projectId: appState.activeProjectId, in: modelContext)
                 vm.loadSummaries(context: modelContext)

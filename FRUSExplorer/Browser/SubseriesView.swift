@@ -104,8 +104,7 @@ struct SubseriesView: View {
                                 isDownloaded: vm.isDownloaded(volume.volumeId),
                                 isIndexed: vm.isIndexed(volume.volumeId),
                                 isDownloading: appState.downloadQueue.contains(volume.volumeId),
-                                documentCount: appState.administrationProfilesStore
-                                    .documentCount(forVolumeId: volume.volumeId)
+                                documentCount: appState.documentCount(ofVolume: volume.volumeId)
                             )
                         }
                         .buttonStyle(.plain)

@@ -1859,6 +1859,9 @@ final class AppState {
     /// Looks again for a volume the Office of the Historian has published, while the app stays open (row L205). The launch sets it.
     @ObservationIgnored var newVolumeWatch: NewVolumeWatch?
 
+    /// The chapters each volume's copy on this device holds, for ``chapterState(of:)`` (row L211).
+    @ObservationIgnored let chaptersInCopies = ChaptersInCopies()
+
     /// Holds the bundled `source-provenance-index.json` aggregate (Series Analytics
     /// SA-3a), the offline data source for the "Archival Sourcing Over Time"
     /// dashboard (SA-3b). Decoded from the bundle at init; `nil` if unavailable.

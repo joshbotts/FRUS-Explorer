@@ -16,9 +16,8 @@ import Foundation
 /// The notes come with the app's updates, and nothing is read from the network to know what to show (decision 849). The
 /// release that takes in what the Office has published writes its notes into the file (the release runbook's step,
 /// `Planning/New-Volume-Release-Plan.md`). Since row L205 a whole new volume is told of before that, from the Office's own day
-/// (`NewVolumeNotice`, the owner's answer 933), and a reader who is done with that isn't told again by the version's note. For
-/// chapters added to a volume the days until the app's update stay silent: *Check for Corrections* offers the volume, as it did
-/// before.
+/// (`NewVolumeNotice`, the owner's answer 933), and since row L211 so are the chapters added to one (`NewChapterNotice`, the
+/// owner's answer 994). A reader who is done with that isn't told again by the version's note.
 ///
 /// A note names its volume by identifier and its chapters by the titles the volume prints, or a feature of the app by
 /// name (`WhatsNewFeature`, the owner's answer 613). The sentences are the app's (`WhatsNewCopy`), so they are edited
@@ -275,16 +274,28 @@ enum WhatsNewRules {
     }
 
     /// Whether this device is done with `note`: the reader closed it or took it, or it tells of a new volume that the app told
-    /// them of on the Office's own day (`NewVolumeNotice`, row L205).
+    /// them of on the Office's own day (`NewVolumeNotice`, row L205), or of chapters it told them of, every one (`NewChapterNotice`,
+    /// row L211).
     ///
     /// - Parameters:
     ///   - note: The note.
     ///   - done: The notes this device is done with (`WhatsNewLedger`).
+    ///   - chapters: A volume's chapters, by the catalogue, whose titles the note names its own by.
     /// - Returns: Whether it's done.
-    static func isDone(_ note: WhatsNewNote, done: Set<String>) -> Bool {
+    static func isDone(_ note: WhatsNewNote, done: Set<String>, chapters: (String) -> [VolumeChapter] = { _ in [] }) -> Bool {
         if done.contains(note.id) { return true }
-        guard note.kind == .volumeAdded, let volumeId = note.volumeId else { return false }
-        return done.contains(NewVolumeNotice.id(for: volumeId))
+        guard let volumeId = note.volumeId else { return false }
+        switch note.kind {
+        case .volumeAdded:
+            return done.contains(NewVolumeNotice.id(for: volumeId))
+        case .documentsAdded:
+            let titles = note.chapters ?? [], listed = chapters(volumeId)
+            return !titles.isEmpty && titles.allSatisfy { title in
+                listed.contains { $0.title == title && done.contains(NewChapterNotice.id(for: $0.id, of: volumeId)) }
+            }
+        case .feature:
+            return false
+        }
     }
 
     /// The note to show now: the first in showing order that this device isn't done with and that it can show.
@@ -293,10 +304,11 @@ enum WhatsNewRules {
     ///   - notes: The file's notes, in its order.
     ///   - done: The notes this device is done with (`WhatsNewLedger`).
     ///   - isShowable: Whether this device can show a note (`isShowable(_:isListed:)`).
+    ///   - chapters: A volume's chapters, by the catalogue (`isDone(_:done:chapters:)`).
     /// - Returns: The note, or `nil` for none.
-    static func current(in notes: [WhatsNewNote], done: Set<String>,
-                        isShowable: (WhatsNewNote) -> Bool) -> WhatsNewNote? {
-        showingOrder(notes).first { !isDone($0, done: done) && isShowable($0) }
+    static func current(in notes: [WhatsNewNote], done: Set<String>, isShowable: (WhatsNewNote) -> Bool,
+                        chapters: (String) -> [VolumeChapter] = { _ in [] }) -> WhatsNewNote? {
+        showingOrder(notes).first { !isDone($0, done: done, chapters: chapters) && isShowable($0) }
     }
 }
 

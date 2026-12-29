@@ -78,6 +78,14 @@ struct TEIHeaderFetcherTests {
         await #expect(throws: TEIHeaderFetcherError.headerNotFound) { _ = try await Self.fetch("headerless-\(length)") }
     }
 
+    @Test("A file that is here already is cut at the same place (row L211)")
+    func aFileHere() throws {
+        let file = Data("<TEI><teiHeader><a/></teiHeader><text>The rest</text></TEI>".utf8)
+        #expect(TEIHeaderFetcher.header(of: file) == Data("<TEI><teiHeader><a/></teiHeader></TEI>".utf8))
+        #expect(TEIHeaderFetcher.header(of: file.dropFirst(5)) == Data("<teiHeader><a/></teiHeader></TEI>".utf8), "a part of a file")
+        #expect(TEIHeaderFetcher.header(of: Data("<TEI><text/></TEI>".utf8)) == nil)
+    }
+
     @Test("A status that is no success is the error, and only a busy host is worth asking again", arguments: [
         (404, false), (403, false), (429, true), (503, true),
     ])

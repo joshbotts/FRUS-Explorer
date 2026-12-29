@@ -70,6 +70,11 @@ public struct LiveListingError: Error, Sendable, Equatable {
 /// kept on the device and read first at the next launch. Until L205 nothing offered such a volume before an update of the app
 /// (D-1 of `Planning/New-Volume-Release-Plan.md`).
 ///
+/// ## Chapters added to a volume since (row L211, the owner's answer 994)
+/// Three volumes come out in parts, a chapter at a time. Where the listing's file of one isn't the one the app was made with, the
+/// store reads its beginning in the same way, and a chapter that is out and that `manifest.json` doesn't have is in ``newChapters``
+/// from its own day. It changes no list of volumes: the volume was in each of them already.
+///
 /// ## Which list to read
 /// - ``catalogueEntries``: the volumes the app offers. A screen that lists volumes, counts them, or asks whether one can be
 ///   downloaded reads this.
@@ -106,6 +111,8 @@ public struct LiveListingError: Error, Sendable, Equatable {
 ///   1.9 — 2026-12-29 (row L205, the owner's answer 933): the volumes published since the app was made, listed from the
 ///          Office's own day (``newVolumes``), and ``catalogueEntries``, which 51 places had each written out for
 ///          themselves as `diffResult?.known ?? bundledEntries`
+///   2.0 — 2026-12-29 (row L211, the owner's answer 994): the chapters added to a volume since the app was made
+///          (``newChapters``)
 @Observable
 @MainActor
 public final class ManifestStore {
@@ -120,6 +127,10 @@ public final class ManifestStore {
     /// The volumes the Office of the Historian has published since the app was made, from each one's own day, in the
     /// catalogue's order (row L205).
     public private(set) var newVolumes: [VolumeManifestEntry] = []
+
+    /// The chapters the Office of the Historian has added to a volume since the app was made, from each one's own day, by the
+    /// volume's identifier (row L211). A volume with none, as nearly every one is, isn't here.
+    public private(set) var newChapters: [String: [VolumeChapter]] = [:]
 
     /// The bundled volumes with ``newVolumes`` in their places among them.
     private var offeredEntries: [VolumeManifestEntry] = []
@@ -334,6 +345,7 @@ public final class ManifestStore {
     private func relist() {
         newVolumes = newVolumeCatalog.published(by: now(), besides: Set(bundledEntries.map(\.volumeId)))
         offeredEntries = bundledEntries.including(newVolumes)
+        newChapters = chaptersAdded()
         if let listedFiles { diffResult = ManifestDiffResult.diff(bundled: offeredEntries, live: listedFiles) }
         rebuildEntryIndex()
     }
@@ -378,7 +390,7 @@ public final class ManifestStore {
     ///
     /// A volume that the app's own data covers now is let go of. If it's on this device it's marked, for the launch to index it
     /// once more (`IndexingPipeline.markFileReplaced(_:in:)`): it was indexed with a page map that had none of the pages it alone
-    /// cites (`NewVolumeCatalog.cover(with:addedFromFiles:isHere:)`).
+    /// cites (`NewVolumeCatalog.cover(with:addedFromFiles:isHere:)`). The same goes for a chapter, in a copy that has it.
     ///
     /// The launch calls this once, before it matches the files on disk (``refreshLocalEntries(volumesDirectory:)``) and before it
     /// asks the index which volumes to finish.
@@ -390,12 +402,15 @@ public final class ManifestStore {
         newVolumesFile = file
         let kept = NewVolumeCatalog.load(from: file)
         newVolumeCatalog = kept
-        for record in Self.recordsReadBeforeAUITest() { newVolumeCatalog.keep(record, at: now()) }
-        let toIndexAgain = newVolumeCatalog.cover(
+        Self.keepWhatAUITestAsks(in: &newVolumeCatalog, at: now())
+        func copy(of volumeId: String) -> URL { volumesDirectory.appendingPathComponent("\(volumeId).xml") }
+        let volumes = newVolumeCatalog.cover(
             with: Set(bundledEntries.map(\.volumeId)),
             addedFromFiles: LocalVolumeCatalog.load(from: volumesDirectory).map(\.volumeId),
-            isHere: { FileManager.default.fileExists(atPath: volumesDirectory.appendingPathComponent("\($0).xml").path) })
-        for volumeId in toIndexAgain { IndexingPipeline.markFileReplaced(volumeId, in: volumesDirectory) }
+            isHere: { FileManager.default.fileExists(atPath: copy(of: $0).path) })
+        let withChapters = newVolumeCatalog.coverChapters(with: bundledEntries,
+                                                          chaptersInCopy: { VolumeChapter.published(inFileAt: copy(of: $0)) })
+        for volumeId in Set(volumes + withChapters).sorted() { IndexingPipeline.markFileReplaced(volumeId, in: volumesDirectory) }
         if newVolumeCatalog != kept { newVolumeCatalog.save(to: file) }
         relist()
     }
@@ -412,11 +427,30 @@ public final class ManifestStore {
         listingAskedAt.map { now().timeIntervalSince($0) >= Self.askingInterval } ?? true
     }
 
-    /// Lists a new volume whose day has come since the lists were last worked out: an app can be open, or wait in memory, across
-    /// midnight in Washington. It asks nothing of the network.
+    /// Lists a new volume, or a volume's new chapter, whose day has come since the lists were last worked out: an app can be open,
+    /// or wait in memory, across midnight in Washington. It asks nothing of the network.
     public func listNewVolumesDue() {
         let due = newVolumeCatalog.published(by: now(), besides: Set(bundledEntries.map(\.volumeId)))
-        if due != newVolumes { relist() }
+        if due != newVolumes || chaptersAdded() != newChapters { relist() }
+    }
+
+    /// What ``newChapters`` holds, by the clock as it is now.
+    private func chaptersAdded() -> [String: [VolumeChapter]] {
+        offeredEntries.filter { $0.status == .partiallyPublished }.reduce(into: [:]) { added, volume in
+            let chapters = newVolumeCatalog.newChapters(in: volume, by: now())
+            if !chapters.isEmpty { added[volume.volumeId] = chapters }
+        }
+    }
+
+    /// Every chapter that is out of a volume that comes out in parts, whether the app was made with it or it came since: what a copy
+    /// of the volume should hold. None for a volume that is out whole, or one of the reader's own files.
+    ///
+    /// - Parameter volumeId: The volume.
+    /// - Returns: The chapters, in the volume's order.
+    public func publishedChapters(of volumeId: String) -> [VolumeChapter] {
+        guard let volume = entryIndex[volumeId], volume.status == .partiallyPublished,
+              volume.provenance == .publishedCatalogue else { return [] }
+        return newVolumeCatalog.publishedChapters(in: volume, by: now())
     }
 
     /// The day the Office of the Historian published one of ``newVolumes``, or `nil` for any other volume.
@@ -433,7 +467,8 @@ public final class ManifestStore {
         diffResult.map { $0.listedVolumeIds.subtracting(newVolumeCatalog.waiting(at: now())) }
     }
 
-    /// Reads the beginning of each new volume's file that this device hasn't read, or that the Office has changed since.
+    /// Reads the beginning of each new volume's file that this device hasn't read, or that the Office has changed since; and of the
+    /// file of each volume that comes out in parts, where it isn't the one the app was made with (row L211).
     ///
     /// A file with no header in it is recorded, and asked for again only when it changes. Where the network or the host fails,
     /// nothing is, so the next read of the listing asks again. With nothing to read, which is nearly every launch, nothing is
@@ -444,22 +479,38 @@ public final class ManifestStore {
         newVolumeCatalog.keepOnly(listedIn: Set(listedFiles.map(\.name)))
         let newFiles = ManifestDiffResult.diff(bundled: bundledEntries, live: listedFiles).newlyAvailable
         for volume in newVolumeCatalog.unread(among: newFiles) {
-            guard let url = URL(string: volume.downloadUrl) else { continue }
-            do {
-                let header = try await TEIHeaderFetcher.fetch(from: url, session: session, userAgent: Self.userAgent,
-                                                              timeout: Self.headerTimeout)
-                newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: header), at: now())
-            } catch TEIHeaderFetcherError.headerNotFound {
-                newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: Data()), at: now())
-            } catch {
-                #if DEBUG
-                print("[FRUSExplorer] ManifestStore: \(volume.filename)'s header was not read — \(error)")
-                #endif
-            }
+            guard let header = await header(of: volume, session: session) else { continue }
+            newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: header), at: now())
+        }
+        for file in newVolumeCatalog.unreadParts(of: bundledEntries, among: listedFiles) {
+            guard let volume = bundledEntries.first(where: { $0.filename == file.filename }),
+                  let header = await header(of: file, session: session) else { continue }
+            newVolumeCatalog.keepChapters(of: file, header: header, for: volume)
         }
         guard newVolumeCatalog != kept else { return }
         if let newVolumesFile { newVolumeCatalog.save(to: newVolumesFile) }
         relist()
+    }
+
+    /// The beginning of a file, as the Office has it now.
+    ///
+    /// - Parameters:
+    ///   - file: The file, as the listing names it.
+    ///   - session: The session to ask with.
+    /// - Returns: The header, nothing at all for a file that has none, or `nil` where the network or the host failed.
+    private func header(of file: NewlyAvailableVolume, session: URLSession) async -> Data? {
+        guard let url = URL(string: file.downloadUrl) else { return nil }
+        do {
+            return try await TEIHeaderFetcher.fetch(from: url, session: session, userAgent: Self.userAgent,
+                                                    timeout: Self.headerTimeout)
+        } catch TEIHeaderFetcherError.headerNotFound {
+            return Data()
+        } catch {
+            #if DEBUG
+            print("[FRUSExplorer] ManifestStore: \(file.filename)'s header was not read — \(error)")
+            #endif
+            return nil
+        }
     }
 
     // MARK: - Live Manifest Fetch
@@ -468,7 +519,7 @@ public final class ManifestStore {
     private static let userAgent = "FRUSExplorer/2.0"
 
     /// Fetches the live GitHub listing, computes the diff against the volumes the app offers, and reads the beginning of any new
-    /// volume's file (row L205).
+    /// volume's file (row L205), and of any changed one that may hold a new chapter (row L211).
     ///
     /// Safe to call multiple times (e.g., when the user taps "Check for Corrections"). A call made
     /// while a fetch is under way waits for that fetch and starts none of its own (#1660): it
@@ -508,7 +559,7 @@ public final class ManifestStore {
             await readNewVolumes(session: session)
             #if DEBUG
             let d = diffResult!
-            print("[FRUSExplorer] ManifestStore: diff complete — \(d.known.count) known, \(newVolumes.count) of them published since this build; \(d.newlyAvailable.count) not out, or not read; \(d.noLongerPublished.count) removed.")
+            print("[FRUSExplorer] ManifestStore: diff complete — \(d.known.count) known, \(newVolumes.count) of them published since this build; \(d.newlyAvailable.count) not out, or not read; \(d.noLongerPublished.count) removed; new chapters \(newChapters.mapValues { $0.map(\.id) }).")
             #endif
         } catch {
             liveFetchError = error
@@ -531,7 +582,7 @@ public final class ManifestStore {
         do {
             let data = try Data(contentsOf: url)
             let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: data)
-            return withoutUnlistedVolumes(entries)
+            return asMadeBefore(entries)
         } catch {
             #if DEBUG
             print("[FRUSExplorer] ManifestStore: failed to decode manifest.json — \(error)")
@@ -569,9 +620,15 @@ extension ManifestStore {
     /// `2026-09-18T12:00:00Z`: the day before a volume's day, the day itself, or the day after. The clock stands still at it.
     static let nowKey = "FRUS_UI_TEST_NOW"
 
+    /// The launch key, read in a debug build only, whose value names chapters to take as still to come, between commas, each as
+    /// `frus1981-88v16/ch7`: a build that has the chapter then meets it in the Office's own file as one made before it would (row
+    /// L211).
+    static let chaptersToComeKey = "FRUS_UI_TEST_CHAPTERS_TO_COME"
+
     /// The launch key, read in a debug build only, whose value is the day, such as `2026-09-18`, that the volumes
-    /// ``unlistedVolumesKey`` names have on this device: the app opens as if a launch before had read their files, so a UI test meets
-    /// a new volume with no network. Without it the app reads them itself, as any launch does.
+    /// ``unlistedVolumesKey`` names and the chapters ``chaptersToComeKey`` does have on this device: the app opens as if a launch
+    /// before had read their files, so a UI test meets a new volume or a new chapter with no network. Without it the app reads them
+    /// itself, as any launch does.
     static let newVolumeDayKey = "FRUS_UI_TEST_NEW_VOLUME_DAY"
 
     /// The volumes ``unlistedVolumesKey`` names; none in a build that isn't for debugging.
@@ -583,23 +640,52 @@ extension ManifestStore {
         #endif
     }
 
-    /// `entries` without the volumes ``unlistedVolumesKey`` names.
-    private static func withoutUnlistedVolumes(_ entries: [VolumeManifestEntry]) -> [VolumeManifestEntry] {
-        let unlisted = unlistedVolumes
-        return unlisted.isEmpty ? entries : entries.filter { !unlisted.contains($0.volumeId) }
+    /// The chapters ``chaptersToComeKey`` names, by volume; none in a build that isn't for debugging.
+    private static var chaptersToCome: [String: [String]] {
+        #if DEBUG
+        return (ProcessInfo.processInfo.environment[chaptersToComeKey] ?? "").split(separator: ",").reduce(into: [:]) { named, chapter in
+            let parts = chapter.split(separator: "/").map(String.init)
+            if parts.count == 2 { named[parts[0], default: []].append(parts[1]) }
+        }
+        #else
+        return [:]
+        #endif
     }
 
-    /// What a launch before would have kept of the volumes ``unlistedVolumesKey`` names, by ``newVolumeDayKey``; nothing without it.
-    private static func recordsReadBeforeAUITest() -> [NewVolumeRecord] {
+    /// `entries` as a build made before what ``unlistedVolumesKey`` and ``chaptersToComeKey`` name would have them: without those
+    /// volumes, and with those chapters still to come, in a file of another size.
+    private static func asMadeBefore(_ entries: [VolumeManifestEntry]) -> [VolumeManifestEntry] {
+        let unlisted = unlistedVolumes, toCome = chaptersToCome
+        guard !unlisted.isEmpty || !toCome.isEmpty else { return entries }
+        return entries.filter { !unlisted.contains($0.volumeId) }.map { entry in
+            guard let chapters = toCome[entry.volumeId] else { return entry }
+            return VolumeManifestEntry(
+                volumeId: entry.volumeId, filename: entry.filename, subseries: entry.subseries, title: entry.title,
+                dateRange: entry.dateRange, publicationDate: entry.publicationDate, status: .partiallyPublished,
+                editors: entry.editors, generalEditor: entry.generalEditor, sizeBytes: entry.sizeBytes - 1, tags: entry.tags,
+                chapters: entry.chapters?.map {
+                    chapters.contains($0.id) ? VolumeChapter(id: $0.id, title: $0.title, published: nil) : $0
+                })
+        }
+    }
+
+    /// Keeps in `catalogue` what a launch before would have read of the volumes ``unlistedVolumesKey`` names and the chapters
+    /// ``chaptersToComeKey`` does, by ``newVolumeDayKey``; nothing without it.
+    private static func keepWhatAUITestAsks(in catalogue: inout NewVolumeCatalog, at now: Date) {
         #if DEBUG
         guard let day = ProcessInfo.processInfo.environment[newVolumeDayKey].flatMap({ PublicationDay($0) }),
               let url = Bundle.main.url(forResource: "manifest", withExtension: "json"), let data = try? Data(contentsOf: url),
-              let entries = try? JSONDecoder().decode([VolumeManifestEntry].self, from: data) else { return [] }
-        let unlisted = unlistedVolumes
-        return entries.filter { unlisted.contains($0.volumeId) }
-            .map { NewVolumeRecord(filename: $0.filename, sha: nil, sizeBytes: $0.sizeBytes, entry: $0, day: day) }
-        #else
-        return []
+              let entries = try? JSONDecoder().decode([VolumeManifestEntry].self, from: data) else { return }
+        let unlisted = unlistedVolumes, toCome = chaptersToCome
+        for entry in entries {
+            if unlisted.contains(entry.volumeId) {
+                catalogue.keep(NewVolumeRecord(filename: entry.filename, sha: nil, sizeBytes: entry.sizeBytes, entry: entry, day: day),
+                               at: now)
+            } else if let chapters = toCome[entry.volumeId] {
+                catalogue.keep(NewChapterRecord(filename: entry.filename, sha: nil, sizeBytes: entry.sizeBytes,
+                                                chapters: chapters.map { VolumeChapter(id: $0, title: nil, published: day.text) }))
+            }
+        }
         #endif
     }
 

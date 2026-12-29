@@ -12,39 +12,25 @@ import SwiftUI
 
 /// What the app says of a volume that the Office of the Historian has published since the app was made (row L205, the owner's
 /// answer 933): the note in Browse, which stands where a version's own notes do (`WhatsNewRow`), and the line on the volume's page
-/// (`NewVolumeLine`).
+/// (`NewVolumeLine`). What it says of a chapter added to a volume is `NewChapterNotice`'s (row L211).
 ///
 /// ## Who sees the note
-/// A reader whose app lists a new volume (`ManifestStore.newVolumes`), from the volume's own day: the volume with the newest day
-/// first, and any of them before what the version itself brings. It goes when they close it or take it, and never comes back on
+/// A reader whose app lists a new volume (`ManifestStore.newVolumes`), from the volume's own day: the news with the newest day
+/// first (`SeriesNews`), and any of it before what the version itself brings. It goes when they close it or take it, and never comes back on
 /// that device, since `WhatsNewLedger` keeps it as it keeps a version's notes. An app update that covers the volume can bring a note
 /// of its own (`WhatsNewNote.Kind.volumeAdded`), and a reader who is done with this one isn't told again (`WhatsNewRules`). A new
 /// reader's first run marks the volumes then listed as done.
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L205): initial implementation
+///   1.1 — 2026-12-29 (row L211): which news shows first is `SeriesNews`'s to say, now that a new chapter is news too
 enum NewVolumeNotice {
-
-    // MARK: Which volume
 
     /// The identifier the device records once the reader is done with a volume's note.
     ///
     /// - Parameter volumeId: The volume.
     /// - Returns: The identifier, which no version's note has.
     static func id(for volumeId: String) -> String { "published-\(volumeId)" }
-
-    /// The volume to tell of now: of the ones this device isn't done with, the one with the newest day.
-    ///
-    /// - Parameters:
-    ///   - volumes: The new volumes the app lists.
-    ///   - day: The day of a volume.
-    ///   - done: The notes this device is done with (`WhatsNewLedger`).
-    /// - Returns: The volume, or `nil` for none.
-    static func next(among volumes: [VolumeManifestEntry], day: (String) -> PublicationDay?,
-                     done: Set<String>) -> VolumeManifestEntry? {
-        volumes.filter { !done.contains(id(for: $0.volumeId)) }
-            .max { (day($0.volumeId)?.moment ?? .distantPast, $1.volumeId) < (day($1.volumeId)?.moment ?? .distantPast, $0.volumeId) }
-    }
 
     // MARK: The note in Browse
 
@@ -106,11 +92,18 @@ enum NewVolumeNotice {
 
 // MARK: - NewVolumeLine
 
-/// The line on a new volume's page (``NewVolumeNotice/pageLine(day:locale:)``), under the volume's details on iPhone and iPad and
-/// under its title in the Mac's Corpus Browser. It draws nothing for any other volume, so a page can always hold it.
+/// The line on a volume's page that says what is newer than the app, under the volume's details on iPhone and iPad and under its title
+/// in the Mac's Corpus Browser. It draws nothing for a volume with nothing newer, so a page can always hold it.
+///
+/// It says one thing at a time:
+/// - while the copy on this device lacks a chapter that is out, which it is, over **Update Volume** (row L211). That holds after an
+///   update of the app has brought the chapter's data too, since the app updates itself and a volume waits for the reader;
+/// - then, for a volume published since the app was made, what works and what waits (``NewVolumeNotice/pageLine(day:locale:)``);
+/// - or the same of the chapters added since (``NewChapterNotice/pageLine(_:locale:)``).
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L205): initial implementation
+///   1.1 — 2026-12-29 (row L211): the chapters added to a volume, with *Update Volume* where the copy lacks one
 struct NewVolumeLine: View {
 
     /// The page's volume.
@@ -123,26 +116,41 @@ struct NewVolumeLine: View {
     ///
     /// - Parameters:
     ///   - volumeId: The page's volume.
-    ///   - manifestStore: The app's catalogue.
-    /// - Returns: `true` for a volume published since the app was made.
+    ///   - appState: The app's state, for the catalogue and the volume's copy on this device.
+    /// - Returns: `true` for a volume published since the app was made, one with a chapter that was, and one whose copy here lacks
+    ///   a chapter that is out.
     @MainActor
-    static func isShown(for volumeId: String, in manifestStore: ManifestStore) -> Bool {
-        manifestStore.newVolumes.contains { $0.volumeId == volumeId }
+    static func isShown(for volumeId: String, in appState: AppState) -> Bool {
+        if appState.manifestStore.newVolumes.contains(where: { $0.volumeId == volumeId }) { return true }
+        let chapters = appState.chapterState(of: volumeId)
+        return !chapters.new.isEmpty || !chapters.missing.isEmpty
     }
 
     var body: some View {
-        if Self.isShown(for: volumeId, in: appState.manifestStore) {
-            let words = NewVolumeNotice.pageLine(day: appState.manifestStore.publicationDay(ofNewVolume: volumeId))
-            line(words)
-                .font(.callout)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(words)
-                .accessibilityIdentifier("volume.newVolume.line")
+        let chapters = appState.chapterState(of: volumeId)
+        if !chapters.missing.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                line(NewChapterNotice.missingLine(chapters.missing))
+                UpdateVolumeControl(volumeId: volumeId)
+            }
+        } else if appState.manifestStore.newVolumes.contains(where: { $0.volumeId == volumeId }) {
+            line(NewVolumeNotice.pageLine(day: appState.manifestStore.publicationDay(ofNewVolume: volumeId)))
+        } else if !chapters.new.isEmpty {
+            line(NewChapterNotice.pageLine(chapters.new))
         }
     }
 
-    @ViewBuilder
+    /// The words with their mark, read as the words alone.
     private func line(_ words: String) -> some View {
+        drawn(words)
+            .font(.callout)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(words)
+            .accessibilityIdentifier("volume.newVolume.line")
+    }
+
+    @ViewBuilder
+    private func drawn(_ words: String) -> some View {
         #if os(macOS)
         // No `fixedSize`: the page's column doesn't scroll, and a text that may not compress blanks it (L15).
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -159,5 +167,52 @@ struct NewVolumeLine: View {
             Label(words, systemImage: "info.circle")
         }
         #endif
+    }
+}
+
+// MARK: - UpdateVolumeControl
+
+/// **Update Volume** on the page of a volume whose copy lacks a chapter that is out (row L211), in the reader's words for a document
+/// that the copy lacks (`DocumentNotInCopyCopy`): it gets the volume's file again and has it indexed, as Keeping Current's *Update*
+/// does, with the reader's research kept. While that runs its place says so, and where it fails, why, with **Retry**
+/// (`DownloadFailureNotice`).
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L211): initial implementation
+private struct UpdateVolumeControl: View {
+
+    /// The volume.
+    let volumeId: String
+
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        if appState.downloadQueue.contains(volumeId) {
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text(DocumentNotInCopyCopy.updating)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        } else if let failure = appState.downloadFailures[volumeId] {
+            DownloadFailureNotice(failure: failure, onRetry: update)
+        } else {
+            Button(DocumentNotInCopyCopy.update, action: update)
+                #if os(macOS)
+                .buttonStyle(.bordered)
+                #else
+                .buttonStyle(.borderedProminent)
+                #endif
+                .accessibilityIdentifier("volume.newChapter.update")
+        }
+    }
+
+    /// Asks for the volume's file again.
+    private func update() {
+        guard let downloads = appState.downloadManager,
+              let volume = appState.manifestStore.downloadableEntry(forVolumeId: volumeId) else { return }
+        Task { await downloads.enqueueDownload(volume, force: true) }
     }
 }

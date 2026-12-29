@@ -114,6 +114,22 @@ struct TEIHeaderParserTests {
         #expect(try parse(TEIFixtures.fullHeader).volumeIdno == nil)
     }
 
+    @Test("The other published lines are the volume's parts, in the file's order, and one still being cleared isn't (row L211)")
+    func thePublishedParts() throws {
+        #expect(try parse(TEIFixtures.partiallyPublishedFromRevisionDesc).publishedParts
+                == [PublishedPart(id: "ch7", when: "2026-07-01"), PublishedPart(id: "ch8", when: "2026-07-01")])
+        #expect(try parse(TEIFixtures.printYearAndDigitalDateDisagree).publishedParts.isEmpty, "a volume that is out whole")
+        // The first line of a part stands, and one with no day says nothing of when.
+        let twice = TEIFixtures.partiallyPublishedFromRevisionDesc.replacingOccurrences(
+            of: ##"<change corresp="#ch1" status="being-cleared"/>"##,
+            with: ##"<change corresp="#ch7" status="published" when="2027-01-01"/><change corresp="#ch1" status="published"/>"##)
+        #expect(try parse(twice).publishedParts.map(\.when) == ["2026-07-01", "2026-07-01"])
+        // A header that doesn't say whose it is could be calling the volume itself published.
+        let nameless = TEIFixtures.partiallyPublishedFromRevisionDesc.replacingOccurrences(
+            of: #"<idno type="frus">frus1981-88v16</idno>"#, with: "")
+        #expect(try parse(nameless).publishedParts.isEmpty)
+    }
+
     @Test("In-progress modern volume: empty publication-date → nil; content-date attrs → range")
     func inProgressModernVolumeDates() throws {
         let result = try parse(TEIFixtures.inProgressModernVolume)

@@ -43,6 +43,7 @@ import Foundation
 ///   1.2 — FRUSCoreKit, part 1: names the app's `ManifestModels.swift` at
 ///         `FRUSCoreKit/Models/Manifest/`, where it moved
 ///   1.3 — 2026-12-29 (row L205): `volumeIdno`, whose volume the header says it is
+///   1.4 — 2026-12-29 (row L211): `publishedParts`, the chapters of a volume that comes out in parts
 public struct ParsedTEIHeader: Sendable, Equatable {
 
     /// The volume's full title, e.g. *Foreign Relations of the United States, 1969–1976, Volume I*.
@@ -103,6 +104,17 @@ public struct ParsedTEIHeader: Sendable, Equatable {
     /// corpus cf8abf696; `frus1950v01` prints 1977 and was published digitally in 1998).
     public var publishedWhen: String? = nil
 
+    /// The parts of the volume that `revisionDesc` marks published, each with its `@when`, in the file's order: the chapters of a
+    /// volume that comes out in parts, by the identifiers its text gives them.
+    ///
+    /// Each is a `<change corresp="#ch7" status="published" when="2026-09-18"/>`, as ``publishedWhen`` is for the volume whole. Of
+    /// the corpus's 744 files three have any, and they name nothing but chapters (corpus `e971439bc`, 2026-12-29): 27 are
+    /// published, and 13 are `being-cleared`, which have no `@when` and aren't here. **A chapter can be in none of these lines:**
+    /// `frus1977-80v27`'s text holds a chapter still to come, *United Kingdom*, that its header leaves out.
+    ///
+    /// Empty when the header doesn't say whose it is (``volumeIdno``), since nothing then tells a part's line from the volume's.
+    public var publishedParts: [PublishedPart] = []
+
     /// The volume the header says it is, the text of `publicationStmt/idno[@type="frus"]`, or nil when it names none.
     ///
     /// Every one of the corpus's 744 files names itself as its file is named (corpus `e971439bc`, 2026-12-29). The app asks, of a
@@ -118,6 +130,25 @@ public struct ParsedTEIHeader: Sendable, Equatable {
 
     /// Creates an empty header, which is what the parser fills in place.
     public init() {}
+}
+
+// MARK: - PublishedPart
+
+/// A part of a volume that its file marks published (``ParsedTEIHeader/publishedParts``).
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L211): initial implementation
+public struct PublishedPart: Sendable, Equatable {
+    /// The part's `xml:id` in the volume's text: `ch7`.
+    public let id: String
+    /// The day the Office of the Historian published it, as the file gives it: `2026-09-18`.
+    public let when: String
+
+    /// Creates a part.
+    public init(id: String, when: String) {
+        self.id = id
+        self.when = when
+    }
 }
 
 // MARK: - Errors

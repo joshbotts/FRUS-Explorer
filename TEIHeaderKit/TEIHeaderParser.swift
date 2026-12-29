@@ -30,6 +30,7 @@ import FoundationXML
 /// | `//keywords[@scheme="https://history.state.gov/tags"]/term` | `tags` |
 /// | `//revisionDesc/@status` | `publicationStatus` |
 /// | `//revisionDesc/change[@corresp="#<idno>"][@status="published"]/@when` | `publishedWhen` |
+/// | `//revisionDesc/change[@corresp][@status="published"][@when]` of any other `@corresp` | `publishedParts` |
 /// | `//publicationStmt/idno[@type="frus"]` | `volumeIdno` |
 ///
 /// ### Date semantics
@@ -67,6 +68,7 @@ import FoundationXML
 ///   1.4 — Session 2026-10-04: imports `FoundationXML` where it exists (Linux), which holds `XMLParser`
 ///          there
 ///   1.5 — 2026-12-29 (row L205): reports `volumeIdno`, which it had read to match the `<change>` by
+///   1.6 — 2026-12-29 (row L211): reports the other published `<change>`s too, as `publishedParts`
 public struct TEIHeaderParser {
 
     private init() {}
@@ -147,6 +149,13 @@ final class TEIHeaderParserDelegate: NSObject, XMLParserDelegate, @unchecked Sen
         out.volumeIdno = volumeIdno
         if let id = volumeIdno {
             out.publishedWhen = publishedChangeCandidates.first { $0.corresp == "#\(id)" }?.when
+            for (corresp, when) in publishedChangeCandidates where corresp.hasPrefix("#") && corresp != "#\(id)" {
+                let part = String(corresp.dropFirst())
+                // The first line of a part stands, as the volume's own does.
+                if !out.publishedParts.contains(where: { $0.id == part }) {
+                    out.publishedParts.append(PublishedPart(id: part, when: when))
+                }
+            }
         }
         return out
     }

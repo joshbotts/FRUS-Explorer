@@ -1168,7 +1168,7 @@ struct MacDocumentView: View {
         let isHere = dm.isVolumeDownloaded(entry.volumeId)
         loadGate = isHere ? .open : .volumeMissing
         if isHere {
-            await vm.load(volumeURL: volumeURL)
+            await vm.load(volumeURL: volumeURL, chaptersMissing: appState.chapterState(of: entry.volumeId).missingIds)
             if vm.renderModel == nil, !dm.isVolumeDownloaded(entry.volumeId) { loadGate = .volumeMissing }
         }
         // From here the window's title and center name the document as it names itself (L165). A load that failed or

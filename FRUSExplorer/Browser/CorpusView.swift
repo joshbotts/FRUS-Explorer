@@ -295,8 +295,7 @@ struct CorpusView: View {
                                 isDownloaded: vm.isDownloaded(entry.volumeId),
                                 isIndexed: vm.isIndexed(entry.volumeId),
                                 isDownloading: appState.downloadQueue.contains(entry.volumeId),
-                                documentCount: appState.administrationProfilesStore
-                                    .documentCount(forVolumeId: entry.volumeId)
+                                documentCount: appState.documentCount(ofVolume: entry.volumeId)
                             )
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())

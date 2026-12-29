@@ -24,11 +24,13 @@ import SwiftUI
 /// what it offers, and never comes back on this device (`WhatsNewLedger`). Then the next note shows, if any.
 ///
 /// A volume that the Office has published since the app was made comes before any of them, from the Office's own day, in words of
-/// its own (`NewVolumeNotice`, row L205).
+/// its own (`NewVolumeNotice`, row L205), and so do the chapters it has added to one (`NewChapterNotice`, row L211): `SeriesNews` says
+/// which of them shows.
 ///
 /// Version history:
 ///   1.0 — L133 (decisions 848 and 849): the notice, with *Update*, the volume's page or *Open Search*
 ///   1.1 — 2026-12-29 (row L205, the owner's answer 933): a volume published since the app was made
+///   1.2 — 2026-12-29 (row L211, the owner's answer 994): the chapters added to a volume since the app was made
 struct WhatsNewRow: View {
 
     /// Opens a volume's page: Browse's on iPhone and iPad, and the Corpus Browser's on the Mac.
@@ -51,11 +53,11 @@ struct WhatsNewRow: View {
 
     /// The note on show: what the row says of it and what it offers.
     private struct Shown {
-        /// What the device records once the reader is done with it.
-        let id: String
+        /// What the device records once the reader is done with it: one identifier, but for chapters told together.
+        let ids: [String]
         /// The row's title.
         let title: String
-        /// What the row says (`WhatsNewCopy`, `NewVolumeNotice`).
+        /// What the row says (`WhatsNewCopy`, `NewVolumeNotice`, `NewChapterNotice`).
         let sentence: String
         /// What the row offers: for the Office's notes, from the state of the volume's copy on this device.
         let offer: WhatsNewOffer
@@ -68,24 +70,31 @@ struct WhatsNewRow: View {
         guard !Self.isHidden, appState.isBootComplete, let downloads = appState.downloadManager else { return nil }
         let catalogue = appState.manifestStore
         let done = WhatsNewLedger.ids(in: doneStored)
-        if let volume = NewVolumeNotice.next(among: catalogue.newVolumes, day: catalogue.publicationDay(ofNewVolume:), done: done) {
-            return Shown(id: NewVolumeNotice.id(for: volume.volumeId), title: NewVolumeNotice.title,
-                         sentence: NewVolumeNotice.sentence(for: volume, day: catalogue.publicationDay(ofNewVolume: volume.volumeId),
-                                                            isHere: appState.isVolumeDownloaded(volume.volumeId)),
+        if let news = appState.seriesNews(done: done) {
+            let volume = news.volume
+            if let chapters = news.chapters {
+                let copy = appState.chapterState(of: volume.volumeId).copy(for: chapters)
+                return Shown(ids: news.ids, title: NewVolumeNotice.title,
+                             sentence: NewChapterNotice.sentence(for: chapters, of: volume, copy: copy),
+                             offer: .of(.documentsAdded, copy: copy), entry: volume)
+            }
+            return Shown(ids: news.ids, title: NewVolumeNotice.title,
+                         sentence: NewVolumeNotice.sentence(for: volume, day: news.day, isHere: appState.isVolumeDownloaded(volume.volumeId)),
                          offer: .showVolume, entry: volume)
         }
         guard let note = WhatsNewRules.current(
             in: Self.notes, done: done,
-            isShowable: { WhatsNewRules.isShowable($0, isListed: { catalogue.entry(forVolumeId: $0) != nil }) })
+            isShowable: { WhatsNewRules.isShowable($0, isListed: { catalogue.entry(forVolumeId: $0) != nil }) },
+            chapters: { catalogue.entry(forVolumeId: $0)?.chapters ?? [] })
         else { return nil }
         let title = WhatsNewCopy.title(version: note.version)
         if note.kind == .feature, let feature = note.feature {
-            return Shown(id: note.id, title: title, sentence: WhatsNewCopy.sentence(for: feature), offer: .of(feature), entry: nil)
+            return Shown(ids: [note.id], title: title, sentence: WhatsNewCopy.sentence(for: feature), offer: .of(feature), entry: nil)
         }
         guard let volumeId = note.volumeId, let entry = catalogue.entry(forVolumeId: volumeId) else { return nil }
         let copy = VolumeCopyState.of(fileAt: downloads.volumeURL(for: entry.volumeId), catalogueSize: entry.sizeBytes)
         let volume = ReaderCopy.volumeName(entry.volumeId, entry: entry)
-        return Shown(id: note.id, title: title, sentence: WhatsNewCopy.sentence(for: note, volume: volume, copy: copy),
+        return Shown(ids: [note.id], title: title, sentence: WhatsNewCopy.sentence(for: note, volume: volume, copy: copy),
                      offer: .of(note.kind, copy: copy), entry: entry)
     }
 
@@ -158,7 +167,7 @@ struct WhatsNewRow: View {
     ///
     /// - Parameter shown: The note on show.
     private func markDone(_ shown: Shown) {
-        doneStored = WhatsNewLedger.adding([shown.id], to: doneStored)
+        doneStored = WhatsNewLedger.adding(shown.ids, to: doneStored)
     }
 }
 
@@ -229,6 +238,33 @@ enum WhatsNewCopy {
         }
     }
 
+    /// What the copy on this device needs for a reader to read new chapters: the second sentence of a note of them, a version's own or
+    /// one told on the Office's day (`NewChapterNotice`, row L211).
+    ///
+    /// - Parameters:
+    ///   - copy: How the volume's copy on this device stands: without the chapters, not here, or with them.
+    ///   - isOne: Whether there is one chapter.
+    /// - Returns: The sentence.
+    static func needs(_ copy: VolumeCopyState, isOne: Bool) -> String {
+        switch copy {
+        case .differsFromCatalogue:
+            isOne ? String(localized: "browser.whatsNew.chapter.update",
+                           defaultValue: "Update the volume to read the chapter.")
+                  : String(localized: "browser.whatsNew.chapters.update",
+                           defaultValue: "Update the volume to read the chapters.")
+        case .notOnDevice:
+            isOne ? String(localized: "browser.whatsNew.chapter.download",
+                           defaultValue: "Download the volume to read the chapter.")
+                  : String(localized: "browser.whatsNew.chapters.download",
+                           defaultValue: "Download the volume to read the chapters.")
+        case .matchesCatalogue:
+            isOne ? String(localized: "browser.whatsNew.chapter.current",
+                           defaultValue: "Your copy already has the chapter.")
+                  : String(localized: "browser.whatsNew.chapters.current",
+                           defaultValue: "Your copy already has the chapters.")
+        }
+    }
+
     /// What the row says of `note`: what the Office has published, then what the copy on this device needs.
     ///
     /// - Parameters:
@@ -247,28 +283,7 @@ enum WhatsNewCopy {
                          defaultValue: "The Office of the Historian has published the \(names) chapter of \(volume).")
                 : String(localized: "browser.whatsNew.chapters.published",
                          defaultValue: "The Office of the Historian has published the \(names) chapters of \(volume).")
-            let needs: String
-            switch copy {
-            case .differsFromCatalogue:
-                needs = isOne
-                    ? String(localized: "browser.whatsNew.chapter.update",
-                             defaultValue: "Update the volume to read the chapter.")
-                    : String(localized: "browser.whatsNew.chapters.update",
-                             defaultValue: "Update the volume to read the chapters.")
-            case .notOnDevice:
-                needs = isOne
-                    ? String(localized: "browser.whatsNew.chapter.download",
-                             defaultValue: "Download the volume to read the chapter.")
-                    : String(localized: "browser.whatsNew.chapters.download",
-                             defaultValue: "Download the volume to read the chapters.")
-            case .matchesCatalogue:
-                needs = isOne
-                    ? String(localized: "browser.whatsNew.chapter.current",
-                             defaultValue: "Your copy already has the chapter.")
-                    : String(localized: "browser.whatsNew.chapters.current",
-                             defaultValue: "Your copy already has the chapters.")
-            }
-            return published + " " + needs
+            return published + " " + needs(copy, isOne: isOne)
         case .volumeAdded:
             let published = String(localized: "browser.whatsNew.volume.published",
                                    defaultValue: "The Office of the Historian has published \(volume).")

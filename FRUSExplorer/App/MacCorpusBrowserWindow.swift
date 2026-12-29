@@ -800,9 +800,7 @@ struct CorpusBrowserWindowView: View {
     private var catalogueView: some View {
         VolumeCatalogueView(
             entries: allEntries,
-            documentCount: { [store = appState.administrationProfilesStore] id in
-                store.documentCount(forVolumeId: id)
-            },
+            documentCount: { [appState] id in appState.documentCount(ofVolume: id) },
             status: { [appState] id in
                 VolumeCatalogueStatus(
                     isDownloaded: appState.isVolumeDownloaded(id),
@@ -1116,8 +1114,7 @@ struct SubseriesVolumeListView: View {
                             isDownloaded: appState.isVolumeDownloaded(vol.volumeId),
                             isIndexed: appState.isVolumeIndexed(vol.volumeId),
                             isDownloading: appState.downloadQueue.contains(vol.volumeId),
-                            documentCount: appState.administrationProfilesStore
-                                .documentCount(forVolumeId: vol.volumeId),
+                            documentCount: appState.documentCount(ofVolume: vol.volumeId),
                             showsVolumeId: true
                         )
                         if let accessory, let text = accessory(vol) {
@@ -1740,6 +1737,7 @@ private extension View {
 ///          remembered as the other two are. With three blocks the column shares its height between the open ones and the
 ///          contents (`VolumeColumnRoom`), and has a least height of its own, so that nothing pushes the title up
 ///   1.20 — 2026-12-29 (row L205): a volume published since the app was made says so under its title (`NewVolumeLine`)
+///   1.21 — 2026-12-29 (row L211): so does one that has gained a chapter since, with *Update Volume* where this copy lacks it
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1838,8 +1836,9 @@ private struct CorpusVolumeDetailView: View {
                 VStack(spacing: 0) {
                     BoundedTitleHeader(title: volume.displayTitle)
                     // Row L205: a volume the Office has published since the app was made says so, and what waits for an app
-                    // update. It's measured with the title, so the open blocks leave it its room.
-                    if NewVolumeLine.isShown(for: volume.volumeId, in: appState.manifestStore) {
+                    // update; and so does one it has added a chapter to, with the way to it (row L211). It's measured with the
+                    // title, so the open blocks leave it its room.
+                    if NewVolumeLine.isShown(for: volume.volumeId, in: appState) {
                         NewVolumeLine(volumeId: volume.volumeId)
                             .padding(.horizontal, 16)
                             .padding(.bottom, 10)

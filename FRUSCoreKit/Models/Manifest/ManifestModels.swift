@@ -34,6 +34,7 @@ import TEIHeaderKit
 ///          volume's full citation names, and ``titleMatchText``, the text a list's filter matches. ``title`` and
 ///          `manifest.json` are unchanged.
 ///   1.3 — L176 (the owner's answer 793): ``coveredYears``, the years the volume covers by TEIHeaderKit's one rule
+///   1.4 — 2026-12-29 (row L211, the owner's answer 994): ``chapters``, for a volume that comes out in parts
 public struct VolumeManifestEntry: Codable, Sendable, Identifiable, Equatable {
     /// Unique identifier derived from the volume filename without extension.
     /// e.g. `"frus1969-76v01"`. Acts as the stable primary key across all data layers.
@@ -81,6 +82,13 @@ public struct VolumeManifestEntry: Codable, Sendable, Identifiable, Equatable {
     /// entries is `.publishedCatalogue` without a byte moving. Only `LocalVolumeCatalog` mints
     /// the other case.
     public var provenance: VolumeOrigin = .publishedCatalogue
+
+    /// The volume's chapters, published and still to come, in its order, where the Office of the Historian publishes it in
+    /// parts: `frus1969-76ve10`, `frus1977-80v27` and `frus1981-88v16` when this was written. `nil` for every other volume, whose
+    /// entry in `manifest.json` says nothing of chapters.
+    ///
+    /// A chapter that the Office calls published and this doesn't is news to a reader (`NewVolumeCatalog.newChapters(in:by:)`).
+    public var chapters: [VolumeChapter]? = nil
 
     public var id: String { volumeId }
 
@@ -164,6 +172,48 @@ extension VolumeManifestEntry {
         tags            = rawTags.reduce(into: [String]()) { seen, slug in
             if !seen.contains(slug) { seen.append(slug) }
         }
+        chapters        = try c.decodeIfPresent([VolumeChapter].self, forKey: .chapters)
+    }
+}
+
+// MARK: - VolumeChapter
+
+/// A chapter of a volume that the Office of the Historian publishes in parts (row L211).
+///
+/// `manifest.json` gives every chapter of such a volume with its title, and the published ones with their day
+/// (`ManifestGeneratorCore`'s type of the same name). The beginning of a file read since gives the published ones alone, by their
+/// identifiers, since a chapter's title stands in the volume's text.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L211): initial implementation
+public struct VolumeChapter: Codable, Sendable, Equatable, Identifiable {
+    /// The chapter's `xml:id` in the volume's text: `ch2`.
+    public let id: String
+    /// Its title, as the volume prints it: *Argentina*. `nil` where only a file's beginning has been read.
+    public let title: String?
+    /// The day the Office published it, as the file gives it: `2026-09-18`. `nil` for a chapter still to come.
+    public let published: String?
+
+    /// Creates a chapter.
+    public init(id: String, title: String?, published: String?) {
+        self.id = id
+        self.title = title
+        self.published = published
+    }
+
+    /// The day the Office published it, or `nil` for a chapter still to come, or one whose file gives something else.
+    public var day: PublicationDay? { published.flatMap { PublicationDay($0) } }
+
+    /// The chapters that a volume's file says are out, by their identifiers: what a copy on this device holds, asked of the
+    /// copy itself. The beginning of the file is read, and no more.
+    ///
+    /// - Parameter url: The file.
+    /// - Returns: The identifiers, none for a volume that didn't come out in parts, or `nil` where there is no file, or its
+    ///   beginning can't be read.
+    public static func published(inFileAt url: URL) -> Set<String>? {
+        guard let file = try? Data(contentsOf: url, options: .alwaysMapped), let header = TEIHeaderFetcher.header(of: file),
+              let parsed = try? TEIHeaderParser.parse(header) else { return nil }
+        return Set(parsed.publishedParts.map(\.id))
     }
 }
 

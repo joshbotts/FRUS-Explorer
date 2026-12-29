@@ -175,6 +175,7 @@ public struct NewVolumeRecord: Codable, Sendable, Equatable {
                 header: parsed, provenance: .publishedCatalogue)
             // No title is invented for a volume whose header has none.
             entry = minted.title == volumeId ? nil : minted
+            if parsed.isPartiallyPublished { entry?.chapters = VolumeChapter.published(by: parsed) }
         }
         self.init(filename: volume.filename, sha: volume.sha, sizeBytes: volume.sizeBytes, entry: entry,
                   day: entry == nil ? nil : parsed?.publishedWhen.flatMap { PublicationDay($0) })
@@ -182,6 +183,52 @@ public struct NewVolumeRecord: Codable, Sendable, Equatable {
 
     /// The volume the file is named for, which is the entry's own where there is one.
     var volumeId: String { filename.hasSuffix(".xml") ? String(filename.dropLast(4)) : filename }
+
+    /// Whether the record was read from the copy of the file that `volume` names.
+    func isOf(_ volume: NewlyAvailableVolume) -> Bool {
+        filename == volume.filename && sha == volume.sha && sizeBytes == volume.sizeBytes
+    }
+}
+
+extension VolumeChapter {
+
+    /// The chapters a file's header says are out, in its order, without their titles.
+    ///
+    /// The Office calls a chapter `ch` and its number. A part of another kind, which no volume has yet, isn't one, and nothing
+    /// is said of it: every sentence the app has is of a chapter.
+    static func published(by header: ParsedTEIHeader) -> [VolumeChapter] {
+        header.publishedParts.filter { $0.id.hasPrefix("ch") }.map { VolumeChapter(id: $0.id, title: nil, published: $0.when) }
+    }
+}
+
+// MARK: - NewChapterRecord
+
+/// What the beginning of a changed file said of its chapters, for a volume that the app was built with and that comes out in
+/// parts, and which copy of the file it was read from (row L211).
+///
+/// A file with nothing new in it has a record too, as nearly every correction will, so that it isn't read again at each launch.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L211): initial implementation
+public struct NewChapterRecord: Codable, Sendable, Equatable {
+
+    /// The file's name in the Office's repository: `frus1981-88v16.xml`.
+    public let filename: String
+    /// The git blob SHA-1 the listing gave the file, where it gave one.
+    public let sha: String?
+    /// The file's size in bytes, by the listing.
+    public let sizeBytes: Int
+    /// The chapters it says are out that the app's own data didn't have when it was read, each with its day and without its
+    /// title.
+    public let chapters: [VolumeChapter]
+
+    /// Creates a record.
+    public init(filename: String, sha: String?, sizeBytes: Int, chapters: [VolumeChapter]) {
+        self.filename = filename
+        self.sha = sha
+        self.sizeBytes = sizeBytes
+        self.chapters = chapters
+    }
 
     /// Whether the record was read from the copy of the file that `volume` names.
     func isOf(_ volume: NewlyAvailableVolume) -> Bool {
@@ -210,10 +257,17 @@ public struct NewVolumeRecord: Codable, Sendable, Equatable {
 /// cites. The host has it indexed once more, by `IndexingPipeline.markFileReplaced(_:in:)`. The same goes for a volume the reader
 /// added from a file before any version listed it.
 ///
+/// ## The chapters of a volume that comes out in parts (row L211, the owner's answer 994)
+/// The Office puts a new chapter in the file of a volume the app already has, so the listing names nothing new: the file's size
+/// changes. The app reads the beginning of such a file again, once for each copy of it, and a chapter that it calls published, and
+/// `manifest.json` doesn't, is new from its own day. A correction changes the file too, and none of those lines: of the 15 to the two
+/// volumes that came out in parts since August 2025, none did (corpus `e971439bc`, 2026-12-29).
+///
 /// Rules over values: the host reads the listing, the headers and the clock, and keeps the file this is written to.
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L205): initial implementation
+///   1.1 — 2026-12-29 (row L211): the chapters added to a volume that comes out in parts
 public struct NewVolumeCatalog: Codable, Sendable, Equatable {
 
     /// What each new file said, by the file's name.
@@ -223,8 +277,19 @@ public struct NewVolumeCatalog: Codable, Sendable, Equatable {
     /// each launch.
     public private(set) var indexedAgain: [String] = []
 
+    /// What the changed file of each volume that comes out in parts said of its chapters, by the file's name (row L211).
+    public private(set) var chapterRecords: [NewChapterRecord] = []
+
     /// An empty catalogue: a device that has met no new volume.
     public init() {}
+
+    /// Reads what a device keeps. A list that the version before didn't keep reads as empty.
+    public init(from decoder: any Decoder) throws {
+        let kept = try decoder.container(keyedBy: CodingKeys.self)
+        records = try kept.decodeIfPresent([NewVolumeRecord].self, forKey: .records) ?? []
+        indexedAgain = try kept.decodeIfPresent([String].self, forKey: .indexedAgain) ?? []
+        chapterRecords = try kept.decodeIfPresent([NewChapterRecord].self, forKey: .chapterRecords) ?? []
+    }
 
     // MARK: Which volumes are out
 
@@ -297,6 +362,122 @@ public struct NewVolumeCatalog: Codable, Sendable, Equatable {
     public mutating func keepOnly(listedIn filenames: Set<String>) {
         guard !filenames.isEmpty else { return }
         records.removeAll { !filenames.contains($0.filename) }
+        chapterRecords.removeAll { !filenames.contains($0.filename) }
+    }
+
+    // MARK: New chapters
+
+    /// The chapters the Office has published in a volume since the app was made, whose day has come, in the volume's order.
+    ///
+    /// For a volume the app was built with they are the ones its entry doesn't call published. For one that is new itself they are
+    /// the ones that came after the volume did: those of its own day came out with it.
+    ///
+    /// - Parameters:
+    ///   - volume: The volume's entry, as the app lists it.
+    ///   - now: The moment to ask of.
+    /// - Returns: The chapters, each with its title where the entry has one.
+    public func newChapters(in volume: VolumeManifestEntry, by now: Date) -> [VolumeChapter] {
+        let later: [VolumeChapter]
+        if let record = chapterRecords.first(where: { $0.filename == volume.filename }) {
+            later = record.chapters.filter { !volume.hasPublished(chapter: $0.id) }
+        } else if let record = records.first(where: { $0.filename == volume.filename }), let first = record.day {
+            later = (record.entry?.chapters ?? []).filter { ($0.day?.moment ?? .distantPast) > first.moment }
+        } else {
+            return []
+        }
+        let out = later.filter { $0.day?.hasCome(by: now) ?? false }
+        guard !out.isEmpty else { return [] }
+        // In the volume's order, by its own list, which has the titles; one the list doesn't have comes last.
+        let listed = volume.chapters ?? []
+        return listed.compactMap { chapter in
+            out.first { $0.id == chapter.id }.map { VolumeChapter(id: $0.id, title: chapter.title, published: $0.published) }
+        } + out.filter { chapter in !listed.contains { $0.id == chapter.id } }
+    }
+
+    /// Every chapter of a volume that is out, the ones the app was made with and the ones since (``newChapters(in:by:)``): what a
+    /// copy of the volume should hold.
+    ///
+    /// - Parameters:
+    ///   - volume: The volume's entry, as the app lists it.
+    ///   - now: The moment to ask of.
+    /// - Returns: The chapters, in the volume's order.
+    public func publishedChapters(in volume: VolumeManifestEntry, by now: Date) -> [VolumeChapter] {
+        let new = newChapters(in: volume, by: now), listed = volume.chapters ?? []
+        return listed.compactMap { chapter in
+            new.first { $0.id == chapter.id } ?? (chapter.day?.hasCome(by: now) == true ? chapter : nil)
+        } + new.filter { chapter in !listed.contains { $0.id == chapter.id } }
+    }
+
+    /// The files that may hold a new chapter: those of the volumes that come out in parts, where the listing's file is neither
+    /// the one the app was made with nor one read since.
+    ///
+    /// A chapter takes the place of the notice the Office leaves for it, and is far longer. So a file of the size the manifest gives
+    /// has no new one, and a launch that finds all of them so, as nearly every launch does, reads nothing.
+    ///
+    /// - Parameters:
+    ///   - bundled: The volumes the app was built with.
+    ///   - listed: The listing's files.
+    /// - Returns: The files to read, as the listing names them.
+    public func unreadParts(of bundled: [VolumeManifestEntry], among listed: [GitHubLiveEntry]) -> [NewlyAvailableVolume] {
+        bundled.filter { $0.status == .partiallyPublished && $0.chapters != nil }.compactMap { volume in
+            guard let file = listed.first(where: { $0.name == volume.filename }), file.size != volume.sizeBytes else { return nil }
+            let changed = NewlyAvailableVolume(filename: file.name, sizeBytes: file.size, downloadUrl: file.downloadUrl,
+                                               subseries: volume.subseries, sha: file.sha)
+            return chapterRecords.contains { $0.isOf(changed) } ? nil : changed
+        }
+    }
+
+    /// Keeps which chapters a changed file says are out, in place of what its last copy did.
+    ///
+    /// Where the new copy can't be read, or isn't this volume's, what the last one said stands, and the new one isn't asked for
+    /// again. Where it can, its own word is the only one: a chapter that the Office has taken back is no news.
+    ///
+    /// - Parameters:
+    ///   - file: The file, as the listing names it.
+    ///   - header: Its header, as `TEIHeaderFetcher` returns it, or anything else.
+    ///   - volume: The volume's entry, as the app was built with it.
+    public mutating func keepChapters(of file: NewlyAvailableVolume, header: Data, for volume: VolumeManifestEntry) {
+        let parsed = try? TEIHeaderParser.parse(header)
+        let chapters = if let parsed, parsed.volumeIdno == volume.volumeId {
+            VolumeChapter.published(by: parsed).filter { !volume.hasPublished(chapter: $0.id) }
+        } else {
+            chapterRecords.first { $0.filename == file.filename }?.chapters ?? []
+        }
+        keep(NewChapterRecord(filename: file.filename, sha: file.sha, sizeBytes: file.sizeBytes, chapters: chapters))
+    }
+
+    /// Keeps a record of a changed file, in place of the one of its last copy.
+    mutating func keep(_ record: NewChapterRecord) {
+        chapterRecords.removeAll { $0.filename == record.filename }
+        chapterRecords.append(record)
+        chapterRecords.sort { $0.filename < $1.filename }
+    }
+
+    /// Lets go of the chapters the app's own data covers now, and says which volumes the host has to have indexed once more: the
+    /// ones whose copy on this device holds such a chapter, for the reason a new volume is (``cover(with:addedFromFiles:isHere:)``).
+    ///
+    /// A record goes with the last thing it's for: when the app was made with that very copy of the file, or with the whole volume
+    /// out. Until then it stands, since the file it was read from is still not the app's own.
+    ///
+    /// - Parameters:
+    ///   - bundled: The volumes the app was built with.
+    ///   - chaptersInCopy: The chapters that a volume's copy on this device holds (`VolumeChapter.published(inFileAt:)`), or `nil`
+    ///     where it isn't here. Asked only of a volume that a covered chapter is in.
+    /// - Returns: The volumes to index once more, in the catalogue's order. A second call names none of them.
+    public mutating func coverChapters(with bundled: [VolumeManifestEntry], chaptersInCopy: (String) -> Set<String>?) -> [String] {
+        var toIndex: [String] = []
+        chapterRecords = chapterRecords.compactMap { record in
+            guard let volume = bundled.first(where: { $0.filename == record.filename }) else { return nil }
+            let isWhole = volume.status != .partiallyPublished
+            let covered = record.chapters.filter { isWhole || volume.hasPublished(chapter: $0.id) }
+            if !covered.isEmpty, let here = chaptersInCopy(volume.volumeId), covered.contains(where: { here.contains($0.id) }) {
+                toIndex.append(volume.volumeId)
+            }
+            guard !isWhole, record.sizeBytes != volume.sizeBytes else { return nil }
+            return NewChapterRecord(filename: record.filename, sha: record.sha, sizeBytes: record.sizeBytes,
+                                    chapters: record.chapters.filter { chapter in !covered.contains { $0.id == chapter.id } })
+        }
+        return toIndex.sorted()
     }
 
     // MARK: Once the app's data covers a volume
@@ -339,6 +520,17 @@ public struct NewVolumeCatalog: Codable, Sendable, Equatable {
         try? data.write(to: url, options: .atomic)
         // It can all be read again, so it has no place in a backup, as the volumes' own files haven't.
         try? (url as NSURL).setResourceValue(true, forKey: .isExcludedFromBackupKey)
+    }
+}
+
+extension VolumeManifestEntry {
+
+    /// Whether the app was made with one of this volume's chapters out.
+    ///
+    /// - Parameter chapter: The chapter's identifier.
+    /// - Returns: `false` for a chapter that was still to come then, or that the entry doesn't name.
+    func hasPublished(chapter: String) -> Bool {
+        chapters?.contains { $0.id == chapter && $0.published != nil } ?? false
     }
 }
 

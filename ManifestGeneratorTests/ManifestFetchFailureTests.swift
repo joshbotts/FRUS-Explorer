@@ -129,6 +129,7 @@ struct ManifestFetchFailureTests {
                 outputPath: output.path, concurrencyLimit: 8,
                 listing: { Self.listing },
                 fetchHeader: { url in try await host.answer(url) },
+                fetchVolume: { url in try await host.answer(url) },
                 pause: { duration in await pauses.record(duration) })
         } catch {
             thrown = error

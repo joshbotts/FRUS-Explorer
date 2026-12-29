@@ -42,6 +42,7 @@ public enum TEIHeaderFetcherError: Error, Sendable, Equatable {
 ///   1.2 — #2022 (row L61): `isWorthRetrying(_:)`, the statuses the manifest run tries again
 ///   1.3 — 2026-12-29 (row L205): moved into TEIHeaderKit from ManifestGeneratorCore, for the app to read a new volume's header
 ///          with. It takes the name it gives the host and how long it waits, and ends the transfer once it has the header
+///   1.4 — 2026-12-29 (row L211): `header(of:)`, the same cut for a file that is here already
 public struct TEIHeaderFetcher {
 
     /// The name the manifest generator gives the host.
@@ -127,19 +128,19 @@ public struct TEIHeaderFetcher {
             buffer.append(contentsOf: chunk)
         }
 
-        guard buffer.range(of: terminator) != nil else {
-            throw TEIHeaderFetcherError.headerNotFound
-        }
+        guard let header = header(of: buffer) else { throw TEIHeaderFetcherError.headerNotFound }
+        return header
+    }
 
-        // Truncate at the end of </teiHeader> to discard any partial body bytes.
-        if let range = buffer.range(of: terminator) {
-            buffer = Data(buffer[..<range.upperBound])
-        }
-
-        // Append </TEI> to close the root element, making the fragment valid XML
-        // for Foundation's XMLParser. The <text> element was never opened in this chunk.
-        buffer.append(contentsOf: Data("</TEI>".utf8))
-
-        return buffer
+    /// The beginning of a volume's file, up to and including `</teiHeader>`, which any partial text after it is no part of.
+    ///
+    /// `</TEI>` is appended to close the root element, which makes the fragment valid XML for Foundation's `XMLParser`: the
+    /// `<text>` element was never opened in it.
+    ///
+    /// - Parameter file: The file's bytes, or its first ones.
+    /// - Returns: The header, or `nil` where `file` doesn't hold the end of one.
+    public static func header(of file: Data) -> Data? {
+        guard let end = file.range(of: Data("</teiHeader>".utf8)) else { return nil }
+        return Data(file[..<end.upperBound]) + Data("</TEI>".utf8)
     }
 }

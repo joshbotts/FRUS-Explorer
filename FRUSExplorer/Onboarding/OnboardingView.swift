@@ -886,9 +886,10 @@ struct OnboardingView: View {
         // L133: a new reader's first run marks every bundled note of what a version brings as done, so the
         // notice beside Continue reading tells them nothing as news. A reader who finished the first run
         // before has none marked, and sees the notes of the versions they updated to.
-        // Row L205: nor a volume the Office has published since the app was made, which it already lists.
+        // Row L205: nor a volume the Office has published since the app was made, which it already lists. Row L211: nor a
+        // chapter it has added to one, which a volume downloaded now has.
         WhatsNewLedger.markAllDone()
-        WhatsNewLedger.markDone(appState.manifestStore.newVolumes.map { NewVolumeNotice.id(for: $0.volumeId) })
+        WhatsNewLedger.markDone(SeriesNews.ids(volumes: appState.manifestStore.newVolumes, chapters: appState.manifestStore.newChapters))
         appState.hasCompletedOnboarding = true
     }
 

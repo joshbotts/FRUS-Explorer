@@ -467,7 +467,12 @@ public final class DocumentViewModel {
 
     /// Parses the document, populates lookup tables, converts to a render model,
     /// and fetches subject tags. Idempotent if already loaded.
-    public func load(volumeURL: URL) async {
+    ///
+    /// - Parameters:
+    ///   - volumeURL: The volume's file.
+    ///   - chaptersMissing: The chapters that are out and that the file lacks (`VolumeChapterState.missingIds`), so that a document
+    ///     of one says that the copy is older than it, and not that it will be published (row L211).
+    public func load(volumeURL: URL, chaptersMissing: Set<String> = []) async {
         guard renderModel == nil else { return }
         isLoading = true
         loadError = nil
@@ -521,7 +526,7 @@ public final class DocumentViewModel {
                 // L133: the copy has no such document. The Office may have published it since the copy was downloaded.
                 copyOutcome = await DocumentCopyCheck.outcome(
                     documentId: entry.documentId, volumeId: entry.volumeId, inCopy: .absent,
-                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL)
+                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL, chaptersMissing: chaptersMissing)
                 loadError = DocumentLoadError.documentNotFound(entry.documentId)
                 isLoading = false
                 return
@@ -532,7 +537,7 @@ public final class DocumentViewModel {
             if ast.printedNumber == nil {
                 let outcome = await DocumentCopyCheck.outcome(
                     documentId: entry.documentId, volumeId: entry.volumeId, inCopy: nil,
-                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL)
+                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL, chaptersMissing: chaptersMissing)
                 if outcome == .notInYourCopy {
                     copyOutcome = outcome
                     isLoading = false
