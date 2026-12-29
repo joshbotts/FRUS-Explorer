@@ -148,9 +148,7 @@ struct CrossReferenceGraphTests {
     @Test("FallbackLayoutTest: force-directed positions within bounds; no node overlap")
     @MainActor
     func forceDirectedLayoutPositionsWithinBounds() throws {
-        // Pass one unique volume per edge so volume-based clustering produces a
-        // size-1 cluster per edge (50 display nodes total), which exercises the
-        // force-directed layout path without collapsing nodes into a few clusters.
+        // Forty-nine direct references, which this canvas draws one by one.
         let graph = makeTestGraph(
             inboundCount: 25,
             outboundCount: 24,
@@ -167,7 +165,6 @@ struct CrossReferenceGraphTests {
         #expect(vm.displayNodes.count == 50)
         #expect(vm.nodePositions.count == 50)
 
-        let nodeRadius: CGFloat = 18
         let padding: CGFloat = 32
 
         // All nodes within padded canvas bounds
@@ -176,69 +173,68 @@ struct CrossReferenceGraphTests {
             #expect(pos.y >= padding && pos.y <= canvasSize.height - padding)
         }
 
-        // No two nodes overlap (centre-to-centre distance > 2 × radius)
-        let positions = Array(vm.nodePositions)
-        var overlapCount = 0
-        for i in 0..<positions.count {
-            for j in (i + 1)..<positions.count {
-                let dx = positions[i].value.x - positions[j].value.x
-                let dy = positions[i].value.y - positions[j].value.y
-                if hypot(dx, dy) < nodeRadius * 2 { overlapCount += 1 }
-            }
-        }
-        // Tolerate up to 5% overlap pairs — force-directed layouts may not be perfect
-        let pairCount = positions.count * (positions.count - 1) / 2
-        #expect(overlapCount <= pairCount / 20, "Too many overlapping nodes: \(overlapCount)")
+        // No two discs touch (row L190; up to 5% of pairs could, until its last step parted them)
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
     }
     #endif
 
-    // MARK: - ClusteringTest
+    // MARK: - The graph is built whole (row L190)
 
-    @Test("ClusteringTest: >30 nodes from 3 volumes are grouped into cluster nodes")
-    func clusteringGroupsSameVolumeNodes() throws {
-        // 35 inbound edges from 3 different volumes (12, 12, 11 each)
-        let graph = makeTestGraph(
-            inboundCount: 35,
-            outboundCount: 0,
-            inboundVolumeIds: ["vol-a", "vol-b", "vol-c"]
-        )
+    /// Above 30 direct references the build folded them into one node a volume, and at two or three hops added the same
+    /// documents again among the farther ones, joined to each other and not to the center: 33 of the 39 of NSC 68
+    /// (`frus1950v01` d85). The fixture has that shape: 35 documents of three volumes cite the center, and each is cited by
+    /// one more.
+    @Test("A graph with more than 30 references holds each of them once, joined to the center, at one hop and at three")
+    func aLargeGraphIsBuiltWhole() throws {
+        let graph = makeTestGraph(inboundCount: 35, outboundCount: 0, inboundVolumeIds: ["vol-a", "vol-b", "vol-c"])
         let centralKey = "vol1/d0"
-
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
-            graph: graph,
-            centralKey: centralKey,
-            expandedClusterKeys: [],
-            downloadedVolumeIds: []
-        )
+            graph: graph, centralKey: centralKey, downloadedVolumeIds: [])
+        #expect(nodes.count == 36, "the center and its 35 references, not \(nodes.count) nodes")
+        #expect(edges.count == 35 && edges.allSatisfy { $0.target == centralKey })
 
-        // Should have 1 central + 3 cluster nodes (not 36 individual nodes)
-        #expect(nodes.count == 4, "Expected 4 nodes (central + 3 clusters), got \(nodes.count)")
-
-        let clusterNodes = nodes.filter(\.isCluster)
-        #expect(clusterNodes.count == 3)
-        // A cluster names its volume as the host does, and by its id where the host has no name (row L176).
-        let named = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
-            graph: graph, centralKey: centralKey, expandedClusterKeys: [], downloadedVolumeIds: [],
-            volumeName: { $0 == "vol-a" ? "FRUS, 1969–1976, vol. I" : nil }).nodes.filter(\.isCluster).map(\.accessibilityLabel)
-        #expect(named.contains("12 inbound documents from FRUS, 1969–1976, vol. I") && named.contains("12 inbound documents from vol-b"),
-                "\(named)")
-
-        // All cluster keys present as edges to central
-        #expect(edges.count == 3)
-        for edge in edges {
-            #expect(edge.target == centralKey)
-            #expect(edge.source.hasPrefix("cluster/inbound/"))
+        let farther = graph.inboundEdges.enumerated().map { index, edge in
+            CrossReferenceEdge(sourceDocumentId: "far\(index)", sourceVolumeId: "vol-far", targetDocumentId: edge.sourceDocumentId,
+                               targetVolumeId: edge.sourceVolumeId, context: nil, referenceType: .footnote)
         }
+        let deep = CrossReferenceGraph(
+            centralDocumentId: "d0", centralVolumeId: "vol1", inboundEdges: graph.inboundEdges, outboundEdges: [],
+            hasUndownloadedSources: false, nodeMetadata: graph.nodeMetadata, extendedEdges: farther, fetchedDegree: 3)
+        let whole = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(graph: deep, centralKey: centralKey, downloadedVolumeIds: [])
+        #expect(whole.nodes.count == 71)
+        #expect(Set(whole.nodes.map(\.id)).count == 71, "a document is in the graph twice")
+        let direct = whole.nodes.filter { if case .inbound = $0.kind { true } else { false } }
+        #expect(direct.count == 35, "\(35 - direct.count) of the direct references are among the farther documents")
+        // Every document has a way back to the center.
+        let leads = CrossReferenceGraphDisplay.leads(nodes: whole.nodes, edges: whole.edges, centralKey: centralKey)
+        #expect(leads.count == 70, "\(70 - leads.count) documents have no way back to the center")
+    }
 
-        // Expanding one cluster reveals its individual nodes
-        let firstClusterKey = clusterNodes[0].id
-        let (expandedNodes, _) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
-            graph: graph,
-            centralKey: centralKey,
-            expandedClusterKeys: [firstClusterKey],
-            downloadedVolumeIds: []
-        )
-        #expect(expandedNodes.count > 4, "Expanding cluster should add individual nodes")
+    @Test("A volume's documents carry its name, and one with no heading here goes by its number and never by its file (#2384)")
+    func documentsCarryTheirVolumesName() throws {
+        let graph = CrossReferenceGraph(
+            centralDocumentId: "d85", centralVolumeId: "frus1950v01",
+            inboundEdges: [CrossReferenceEdge(sourceDocumentId: "d12", sourceVolumeId: "frus1961-63v06", targetDocumentId: "d85",
+                                              targetVolumeId: "frus1950v01", context: nil, referenceType: .footnote)],
+            outboundEdges: [CrossReferenceEdge(sourceDocumentId: "d85", sourceVolumeId: "frus1950v01", targetDocumentId: "d7",
+                                               targetVolumeId: "frus1948v01p2", context: nil, referenceType: .footnote)],
+            hasUndownloadedSources: true,
+            nodeMetadata: ["frus1948v01p2/d7": CrossReferenceNodeMetadata(
+                documentId: "d7", volumeId: "frus1948v01p2", documentNumber: "7", header: "Memorandum of Conversation", dateline: nil)])
+        let names = ["frus1950v01": "FRUS, 1950, vol. I", "frus1961-63v06": "FRUS, 1961–1963, vol. VI"]
+        let nodes = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
+            graph: graph, centralKey: "frus1950v01/d85", downloadedVolumeIds: [], volumeName: { names[$0] }).nodes
+        func node(_ id: String) throws -> DisplayNode { try #require(nodes.first { $0.id == id }) }
+        // No heading here: its number where the row names the volume beside it, and both where nothing does.
+        let citing = try node("frus1961-63v06/d12")
+        #expect(citing.title == "Document 12")
+        #expect(citing.titleWithVolume == "FRUS, 1961–1963, vol. VI, Doc. 12")
+        #expect(citing.accessibilityLabel == "Inbound: FRUS, 1961–1963, vol. VI, Doc. 12")
+        #expect(try node("frus1950v01/d85").accessibilityLabel == "FRUS, 1950, vol. I, Doc. 85")
+        // A heading stands as it is, and a host with no name for a volume gets its id.
+        let cited = try node("frus1948v01p2/d7")
+        #expect(cited.title == "Memorandum of Conversation" && cited.titleWithVolume == cited.title)
+        #expect(cited.volumeName == nil)
     }
 
     #if !SWIFT_PACKAGE // the view model, which lays the graph out on its canvas and keeps the selection, is the app's
@@ -312,7 +308,6 @@ struct CrossReferenceGraphTests {
         let (nodes, _) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph,
             centralKey: centralKey,
-            expandedClusterKeys: [],
             downloadedVolumeIds: ["vol1"]
         )
 
@@ -321,21 +316,6 @@ struct CrossReferenceGraphTests {
                     "Node \(node.id) has empty accessibility label")
         }
 
-        // Cluster nodes (when applicable) also have labels
-        let largeGraph = makeTestGraph(
-            inboundCount: 35, outboundCount: 0,
-            inboundVolumeIds: ["vol-a", "vol-b", "vol-c"]
-        )
-        let (clusterNodes, _) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
-            graph: largeGraph,
-            centralKey: centralKey,
-            expandedClusterKeys: [],
-            downloadedVolumeIds: []
-        )
-        for node in clusterNodes {
-            #expect(!node.accessibilityLabel.isEmpty,
-                    "Cluster node \(node.id) has empty accessibility label")
-        }
     }
 
     // MARK: - ExtendedNodesTest
@@ -371,7 +351,6 @@ struct CrossReferenceGraphTests {
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: extendedGraph,
             centralKey: centralKey,
-            expandedClusterKeys: [],
             downloadedVolumeIds: ["vol1", "vol-src", "vol-tgt"]
         )
 
@@ -397,7 +376,7 @@ struct CrossReferenceGraphTests {
 
         // VoiceOver says how far away it is as the Depth control does (row L176: it said "Degree 2:").
         if let extN = extNode {
-            #expect(extN.accessibilityLabel == "2 hops: \(extN.metadata?.header ?? extN.id)", "\(extN.accessibilityLabel)")
+            #expect(extN.accessibilityLabel == "2 hops: vol-ext, d-ext-99", "\(extN.accessibilityLabel)")
         }
     }
 
@@ -454,7 +433,7 @@ struct CrossReferenceGraphTests {
         let centralKey = "vol1/d0"
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey,
-            expandedClusterKeys: [], downloadedVolumeIds: ["vol1"]
+            downloadedVolumeIds: ["vol1"]
         )
         let dateValues = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
         let result = CrossReferenceGraphDisplay.timelineLayout(
@@ -495,7 +474,7 @@ struct CrossReferenceGraphTests {
         let centralKey = "vol1/d0"
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey,
-            expandedClusterKeys: [], downloadedVolumeIds: ["vol1"]
+            downloadedVolumeIds: ["vol1"]
         )
         let dateValues = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
         let calendar = Calendar(identifier: .gregorian)
@@ -533,7 +512,7 @@ struct CrossReferenceGraphTests {
         let centralKey = "vol1/d0"
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey,
-            expandedClusterKeys: [], downloadedVolumeIds: ["vol1"]
+            downloadedVolumeIds: ["vol1"]
         )
         let dateValues = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
         #expect(dateValues.isEmpty)
@@ -590,7 +569,7 @@ struct CrossReferenceGraphTests {
     /// The year-span graph's nodes and date values, as the view model passes them to the layout.
     private func yearSpanLayoutInput() -> (nodes: [DisplayNode], edges: [DisplayEdge], dateValues: [String: TimeInterval]) {
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
-            graph: makeYearSpanGraph(), centralKey: "vol1/d0", expandedClusterKeys: [], downloadedVolumeIds: ["vol1"])
+            graph: makeYearSpanGraph(), centralKey: "vol1/d0", downloadedVolumeIds: ["vol1"])
         return (nodes, edges, CrossReferenceGraphDisplay.buildDateValues(for: nodes))
     }
 
@@ -644,10 +623,10 @@ struct CrossReferenceGraphTests {
         }
     }
 
-    // MARK: - DateClusterTest
+    // MARK: - Groups of dates
 
-    @Test("DateClusterTest: four-plus docs in one x-window collapse into an expandable cluster with rerouted, aggregated edges")
-    func dateClusteringCollapsesPileups() throws {
+    @Test("Four documents or more that would lie on one another on the timeline are drawn as one, with one edge for all of theirs")
+    func aPileupOfDatesIsDrawnAsAGroup() throws {
         let centralKey = "vol1/d0"
         var meta: [String: CrossReferenceNodeMetadata] = [:]
         meta[centralKey] = CrossReferenceNodeMetadata(
@@ -688,54 +667,48 @@ struct CrossReferenceGraphTests {
         )
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey,
-            expandedClusterKeys: [], downloadedVolumeIds: ["vol1"]
+            downloadedVolumeIds: ["vol1"]
         )
         let dateValues = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
 
-        let clustered = CrossReferenceGraphDisplay.dateClusteredDisplay(
+        let (display, groupDates) = CrossReferenceGraphDisplay.dateGroupedDisplay(
             nodes: nodes, edges: edges, dateValues: dateValues,
-            canvasWidth: 800, canvasHeight: 600, expandedKeys: []
+            canvasWidth: 800, canvasHeight: 600, openKeys: []
         )
 
-        // One date cluster replaces the five members; central + far survive.
-        let clusterNode = try #require(clustered.nodes.first { $0.isDateCluster })
-        guard case .dateCluster(let label, let count, let members) = clusterNode.kind else {
-            Issue.record("Expected dateCluster kind")
-            return
-        }
-        #expect(count == 5)
-        #expect(members.count == 5)
-        #expect(!label.isEmpty)
-        #expect(clustered.nodes.count == 3, "central + far + cluster, got \(clustered.nodes.count)")
-        #expect(!clustered.nodes.contains { $0.id == "vol1/m0" }, "Members must be hidden")
-        #expect(clustered.clusterDateValues[clusterNode.id] != nil,
-                "Cluster needs a date value for x placement")
+        // One group stands for the five; central + far survive.
+        let circle = try #require(display.nodes.first { $0.group != nil })
+        let group = try #require(circle.group)
+        #expect(group.count == 5 && group.memberKeys.count == 5)
+        #expect(group.relation == .inbound, "the five cite the center, so the group is blue")
+        #expect(group.basis == .dates("Jun 1967"))
+        #expect(display.nodes.count == 3, "central + far + group, got \(display.nodes.count)")
+        #expect(!display.nodes.contains { $0.id == "vol1/m0" }, "Members must be hidden")
+        #expect(groupDates[circle.id] != nil, "A group needs a date value for x placement")
+        #expect(display.isInGroups && display.openGroups.isEmpty)
 
-        // The five member→central edges aggregate into one cluster→central edge.
-        let clusterEdge = try #require(clustered.edges.first {
-            $0.source == clusterNode.id && $0.target == centralKey
-        })
-        #expect(clusterEdge.referenceCount == 5)
-        #expect(clusterEdge.contexts.count == 5)
-        #expect(Set(clustered.edges.map(\.id)).count == clustered.edges.count,
+        // The five member→central edges aggregate into one group→central edge, which carries their footnotes.
+        let edge = try #require(display.edges.first { $0.source == circle.id && $0.target == centralKey })
+        #expect(edge.referenceCount == 5)
+        #expect(edge.contexts.count == 5)
+        #expect(Set(display.edges.map(\.id)).count == display.edges.count,
                 "Edge IDs must stay unique after rerouting")
 
-        // Expanding the cluster restores the original display.
-        let expanded = CrossReferenceGraphDisplay.dateClusteredDisplay(
+        // Opening the group restores the original display, and says that a group is open.
+        let opened = CrossReferenceGraphDisplay.dateGroupedDisplay(
             nodes: nodes, edges: edges, dateValues: dateValues,
-            canvasWidth: 800, canvasHeight: 600, expandedKeys: [clusterNode.id]
-        )
-        #expect(!expanded.nodes.contains { $0.isDateCluster })
-        #expect(expanded.nodes.count == nodes.count)
+            canvasWidth: 800, canvasHeight: 600, openKeys: [circle.id, "dates/inbound/gone"]
+        ).display
+        #expect(!opened.nodes.contains { $0.group != nil })
+        #expect(opened.nodes.count == nodes.count)
+        #expect(opened.isInGroups && opened.openGroups == [circle.id])
     }
 
     #if !SWIFT_PACKAGE // the view model, which lays the graph out on its canvas, is the app's
     // MARK: - #1914: the timeline through a relayout
 
     /// A graph four of whose five dated neighbours share one date, two days after the central document's, and
-    /// the fifth eleven weeks later. On the timeline the four fold into one date cluster. The fifth gives the
-    /// sweep the span it clusters over: neighbours of one date alone span nothing, so they never fold, and the
-    /// defect needs a fold.
+    /// the fifth eleven weeks later. On the timeline the four stand in one group.
     private func makeSharedDateGraph() -> CrossReferenceGraph {
         var meta: [String: CrossReferenceNodeMetadata] = [:]
         meta["vol1/d0"] = CrossReferenceNodeMetadata(
@@ -762,7 +735,7 @@ struct CrossReferenceGraphTests {
             hasUndownloadedSources: false, nodeMetadata: meta)
     }
 
-    @Test("A graph whose dated neighbours share one date stays on the timeline after a resize, a brushed range and its cluster expanded (#1914)")
+    @Test("A graph whose dated neighbours share one date stays on the timeline after a resize, a brushed range and its group opened (#1914)")
     func timelineSurvivesARelayout() throws {
         let vm = CrossReferenceGraphViewModel(centralDocumentId: "d0", centralVolumeId: "vol1",
                                               downloadedVolumeIds: ["vol1"])
@@ -771,26 +744,28 @@ struct CrossReferenceGraphTests {
         vm.rebuildDisplay()
         let sameDay = (0..<4).map { "vol1/same\($0)" }
 
-        /// What the canvas draws: the timeline, its axis, the four folded into one cluster unless it is
-        /// expanded, and the picker and brush enabled (the view reads `timelineEligible` for both).
-        func expectTimeline(_ step: String, clusterExpanded: Bool = false) {
+        /// What the canvas draws: the timeline, its axis, the four in one group unless it is
+        /// open, and the picker and brush enabled (the view reads `timelineEligible` for both).
+        func expectTimeline(_ step: String, groupOpen: Bool = false) {
             #expect(vm.layoutMode == .timeline, "\(step)")
             #expect(!vm.timelineTicks.isEmpty, "\(step): the canvas draws the date axis only with ticks")
             #expect(vm.timelineEligible, "\(step): the layout picker and the brush read this")
-            let clusters = vm.displayNodes.filter(\.isDateCluster)
-            if clusterExpanded {
-                #expect(clusters.isEmpty, "\(step)")
+            let groups = vm.displayNodes.filter { $0.group != nil }
+            #expect(vm.hasOpenGroups == groupOpen, "\(step)")
+            #expect(vm.groupsNote == "6 documents, in groups. Select one to open it.", "\(step): \(vm.groupsNote ?? "no line")")
+            if groupOpen {
+                #expect(groups.isEmpty, "\(step)")
                 let xs = Set(sameDay.compactMap { vm.nodePositions[$0]?.x })
                 #expect(xs.count == 1, "\(step): the four share one date, so one x: \(xs)")
             } else {
-                #expect(clusters.count == 1, "\(step): \(vm.displayNodes.map(\.id))")
+                #expect(groups.count == 1, "\(step): \(vm.displayNodes.map(\.id))")
                 #expect(sameDay.allSatisfy { key in !vm.displayNodes.contains { $0.id == key } }, "\(step)")
             }
             #expect(vm.nodePositions["vol1/d0"] != nil && vm.nodePositions["vol1/later"] != nil, "\(step)")
         }
 
         expectTimeline("the first layout")
-        let cluster = try #require(vm.displayNodes.first { $0.isDateCluster })
+        let group = try #require(vm.displayNodes.first { $0.group != nil })
 
         vm.onCanvasSizeChanged(CGSize(width: 900, height: 640), reduceMotion: true)
         expectTimeline("after a resize")
@@ -805,10 +780,12 @@ struct CrossReferenceGraphTests {
         vm.setTimelineBrush(nil)
         expectTimeline("with the brush cleared")
 
-        vm.toggleDateCluster(cluster.id)
-        expectTimeline("with its cluster expanded", clusterExpanded: true)
+        vm.openGroup(group.id)
+        expectTimeline("with its group open", groupOpen: true)
         vm.onCanvasSizeChanged(CGSize(width: 900, height: 640), reduceMotion: true)
-        expectTimeline("expanded, after a resize", clusterExpanded: true)
+        expectTimeline("open, after a resize", groupOpen: true)
+        vm.closeGroups()
+        expectTimeline("with the groups closed again")
     }
     #endif
 
@@ -857,7 +834,6 @@ struct CrossReferenceGraphTests {
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph,
             centralKey: centralKey,
-            expandedClusterKeys: [],
             downloadedVolumeIds: ["vol1", "vol-src"]
         )
 
@@ -891,12 +867,12 @@ struct CrossReferenceGraphTests {
 
         let first = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey,
-            expandedClusterKeys: [], downloadedVolumeIds: []
+            downloadedVolumeIds: []
         )
         for _ in 0..<5 {
             let again = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
                 graph: graph, centralKey: centralKey,
-                expandedClusterKeys: [], downloadedVolumeIds: []
+                downloadedVolumeIds: []
             )
             #expect(again.nodes.map(\.id) == first.nodes.map(\.id),
                     "Node order must be deterministic so layouts are stable across visits")
@@ -915,7 +891,6 @@ struct CrossReferenceGraphTests {
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph,
             centralKey: centralKey,
-            expandedClusterKeys: [],
             downloadedVolumeIds: ["vol1"]
         )
 
@@ -1314,7 +1289,7 @@ struct VolumeConnectionHoverSelectionTests {
 /// the title named volume A over volume B's discs and figures. The window now keeps the view model
 /// in its stage and titles the stage through ``VolumeConnectionGraphViewModel/centreTitle(in:)``.
 /// `exploreAndBackMoveTheTitleAndOpenWithAnEmptyPanel` drives two Explores and two Backs and reads
-/// the title after each; `aCentreTheManifestDoesNotListIsTitledByItsId` is the lookup's fallback.
+/// the title after each; `aCentreTheManifestDoesNotListIsTitledByItsName` is the lookup's fallback.
 ///
 /// **#1471.** After Explore connections or Back the panel showed a partner no click had chosen —
 /// the last-sorted one — and no click on empty canvas closed it. The view model already dropped the
@@ -1465,15 +1440,15 @@ struct VolumeConnectionGraphRecentreTests {
         #expect(!graph.isPreviewingHover)
     }
 
-    @Test("A centre the manifest does not list is titled by its volume id")
-    func aCentreTheManifestDoesNotListIsTitledByItsId() async throws {
+    @Test("A centre the manifest does not list is titled by its name (#2439)")
+    func aCentreTheManifestDoesNotListIsTitledByItsName() async throws {
         let (dir, store) = try makeStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         let graph = VolumeConnectionGraphViewModel(centralVolumeId: opening)
         await graph.load(from: store, naming: catalogued)
         await graph.recenterOn(volumeId: explored, from: store, naming: catalogued)
         let withoutTheCentre = entries.filter { $0.volumeId != explored }
-        #expect(graph.centreTitle(in: withoutTheCentre) == explored,
+        #expect(graph.centreTitle(in: withoutTheCentre) == "FRUS, 1961–1963, vol. XIV",
                 "a centre with no manifest entry is titled \(graph.centreTitle(in: withoutTheCentre))")
     }
 
@@ -1559,7 +1534,7 @@ struct VolumeConnectionGraphRecentreTests {
                 "the empty canvas is not GraphEmptyCanvas() with a Mac-only .onTapGesture { vm.clearSelection() }")
         #expect(Self.count("allowsHitTesting", in: emptyCanvas) == 0,
                 "the empty canvas turns its hits off, so no click, drag or double-click reaches it")
-        let graphContent = try Self.body("private var graphContent: some View {", in: view)
+        let graphContent = try Self.body("private var graphArea: some View {", in: view)
         // After the pan offset, so the empty canvas stays under the window however far the graph
         // is panned; before the gestures, so a drag or double-click on it still pans or resets; and
         // on both platforms (#1517).
@@ -1653,12 +1628,14 @@ struct VolumeConnectionLabelTests {
                 == ["The Conference of Berlin (The", "Potsdam Conference), 1945, vol. II"])
     }
 
-    @Test("A volume the catalogue doesn't list is labelled by its id, cut and marked where it's longer than a line")
-    func aVolumeTheCatalogueDoesNotListIsLabelledByItsId() {
+    @Test("A volume the catalogue doesn't list is labelled by the name in its id (#2439), and one whose id has none by its id, cut and marked where it's longer than a line")
+    func aVolumeTheCatalogueDoesNotListIsLabelledByItsName() {
         let vm = VolumeConnectionGraphViewModel(centralVolumeId: "mine")
         let long = "frus1969-76v99-longer-than-any-id-of-the-series"
-        vm.outboundEdges = [VolumeConnectionEdge(sourceVolumeId: "mine", targetVolumeId: long, count: 1)]
+        vm.outboundEdges = [long, "frus1981-88v12"].map { VolumeConnectionEdge(sourceVolumeId: "mine", targetVolumeId: $0, count: 1) }
         vm.nameVolumes(from: { _ in nil })
+        #expect(vm.name(of: "frus1981-88v12") == "FRUS, 1981–1988, vol. XII")
+        #expect(vm.labelLines(for: "frus1981-88v12") == ["1981–1988, vol. XII"])
         #expect(vm.name(of: "mine") == "mine")
         #expect(vm.labelLines(for: "mine") == ["mine"])
         let drawn = vm.labelLines(for: long)
@@ -1731,13 +1708,14 @@ struct VolumeConnectionLabelTests {
 
     @Test("Over a layout the graph produces, the central volume is labelled on its plate, and no partner label touches a label, the plate or a disc",
           arguments: [LayoutCase(canvas: CGSize(width: 700, height: 520), placed: 24),
-                      LayoutCase(canvas: CGSize(width: 360, height: 420), placed: 17)])
+                      LayoutCase(canvas: CGSize(width: 360, height: 420), placed: 7)])
     func aLaidOutGraphPlacesClearLabels(_ layoutCase: LayoutCase) throws {
         let vm = try fortyNinePartnerGraph()
         let central = vm.centralVolumeId
         // Reduce Motion settles the layout synchronously through the same `runPhysics` the view runs.
         vm.onCanvasSizeChanged(layoutCase.canvas, reduceMotion: true)
         #expect(vm.nodePositions.count == 49)
+        #expect(Set(vm.nodePositions.values.map { "\($0)" }).count == 49, "a volume lies exactly under another")
 
         let requests = vm.labelRequests(sizes: labelSizes(vm))
         let canvas = CGRect(origin: .zero, size: layoutCase.canvas)
@@ -1757,8 +1735,9 @@ struct VolumeConnectionLabelTests {
                 == GraphNodeLabels.plateRect(behind: centralRect))
         let overlaps = GraphNodeLabelTests.plateOverlaps(placed: placed, requests: requests)
         #expect(overlaps.isEmpty, "\(overlaps)")
-        // Pinned, so the counts `labelLimit`'s comment states cannot drift unnoticed; the sizes are
-        // `estimatedSize`'s, not a font's.
+        // Pinned, so the counts cannot drift unnoticed; the sizes are `estimatedSize`'s, not a font's. On the narrow canvas
+        // it was 17 until row L190, because 28 of the 48 partners lay exactly under others, whose names had the room: now each
+        // stands by itself (#2436), and 7 names fit. The wide canvas's 24 stands, since no two of its circles touched.
         #expect(placed.count == layoutCase.placed, "placed \(placed.count) of \(requests.count)")
         let violations = GraphNodeLabelTests.clearanceViolations(placed: placed, requests: requests)
         #expect(violations.isEmpty, "\(violations.count) violation(s): \(violations.prefix(5))")
@@ -1851,18 +1830,20 @@ struct VolumeConnectionLabelTests {
 ///         reads "View Document" on iOS; `CodingStandardsAuditTests.macClickVariantsStayOffIOS`
 ///         holds the Mac's "Open in Main Window" apart
 ///   1.3 — 2026-12-23 (row L176, the owner's answer 838): the paragraph on Depth, in the control's own words
+///   1.4 — 2026-12-29 (row L190): and on the groups
 @Suite("Cross-reference graph — interaction help")
 struct CrossReferenceGraphHelpTests {
 
     /// The paragraph said "1°", "2°" and "3°" beside a control whose choices are hops, and told an iPhone's reader to
-    /// resize a window.
-    @Test("The help explains Depth in the control's words, and only a window's reader is told to resize it")
+    /// resize a window. Since row L190 it ends with the groups a deep graph is drawn in (the owner's answer 1014).
+    @Test("The help explains Depth in the control's words, and the groups; and only a window's reader is told to resize it")
     @MainActor
     func helpExplainsDepthInTheControlsWords() {
-        let phone = CrossReferenceGraphView.depthHelp(resizesWindow: false)
-        #expect(phone == "1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further.")
+        let hops = "1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further."
+        let groups = "Where there isn’t room for every document, the graph draws them in groups: by volume, by their volumes’ years, or, on the timeline, by date. Select a group to open it."
+        #expect(CrossReferenceGraphView.depthHelp(resizesWindow: false) == "\(hops) \(groups)")
         #expect(CrossReferenceGraphView.depthHelp(resizesWindow: true)
-                == phone + " Resize the window to see denser graphs more clearly.")
+                == "\(hops) Resize the window to see denser graphs more clearly. \(groups)")
     }
 
     @Test("On iOS the graph's help says tap, long-press and pinch, and never click (#1481)")
@@ -1949,8 +1930,12 @@ enum D16ThreeHopFixture {
         "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "
 
     /// The canvas of the iPad capture: the iPad Pro 13-inch in landscape with the reference list
-    /// open, measured from the corner nodes the clamp held 32 pt from each edge.
+    /// open, measured from the corner nodes the clamp held 32 pt from each edge. The graph's 247 circles have 57 pt a side each
+    /// here, so the canvas draws it in groups since row L190.
     static let canvas = CGSize(width: 1055, height: 861)
+
+    /// The iPad's canvas with the list closed, where each circle has 65 pt a side and the graph is drawn whole.
+    static let wideCanvas = CGSize(width: 1376, height: 860)
 
     /// The central document's key.
     static let centralKey = "frus1952-54v02p1/d16"
@@ -1990,15 +1975,29 @@ enum D16ThreeHopFixture {
         })
     }
 
-    /// The network layout the canvas draws for the graph, settled as Reduce Motion settles it.
-    static func settledLayout() -> [String: CGPoint] {
-        let nodes = nodes()
-        return CrossReferenceGraphViewModel.forceDirectedLayout(
-            nodes: nodes, edges: displayEdges(),
-            initialPositions: CrossReferenceGraphViewModel.initialPositions(
-                nodes: nodes, centralKey: centralKey, canvasSize: canvas),
-            centralKey: centralKey, canvasSize: canvas,
-            iterations: CrossReferenceGraphViewModel.layoutIterations)
+    /// The graph's view model with the graph laid out on `canvas`, as Reduce Motion draws it.
+    static func viewModel(on canvas: CGSize) -> CrossReferenceGraphViewModel {
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: "d16", centralVolumeId: "frus1952-54v02p1")
+        vm.nodeConnectionCounts = counts()
+        vm.displayNodes = nodes()
+        vm.displayEdges = displayEdges()
+        vm.onCanvasSizeChanged(canvas, reduceMotion: true)
+        return vm
+    }
+}
+
+extension CrossReferenceGraphViewModel {
+    /// The pairs of circles that touch, as the canvas draws them.
+    var touchingPairs: [String] {
+        let circles = displayNodes.compactMap { node in nodePositions[node.id].map { (id: node.id, at: $0, radius: nodeRadius(for: node)) } }
+        var pairs: [String] = []
+        for i in circles.indices {
+            for j in circles.indices where j > i {
+                let (a, b) = (circles[i], circles[j])
+                if hypot(a.at.x - b.at.x, a.at.y - b.at.y) < a.radius + b.radius { pairs.append("\(a.id) and \(b.id)") }
+            }
+        }
+        return pairs
     }
 }
 
@@ -2052,21 +2051,20 @@ struct NetworkLayoutCensus: CustomStringConvertible {
 struct NetworkAtThreeHopsTests {
     #if !SWIFT_PACKAGE // the network layout, the node sizes and the canvas's labels are the app's view model's
 
-    @Test("At three hops from d16 the network layout stacks no nodes and holds none in a corner")
+    @Test("At three hops from d16 the network leaves no two circles touching and holds none at an edge")
     func theD16NetworkStacksNothing() {
-        let positions = D16ThreeHopFixture.settledLayout()
-        let census = NetworkLayoutCensus(positions, canvas: D16ThreeHopFixture.canvas)
-        print("[#1764] d16 at three hops, 1055 × 861: \(census)")
+        let canvas = D16ThreeHopFixture.wideCanvas
+        let vm = D16ThreeHopFixture.viewModel(on: canvas)
+        #expect(vm.grouping == .none && vm.groupsNote == nil, "each circle has 65 pt a side here, so all are drawn")
+        let positions = vm.nodePositions
+        let census = NetworkLayoutCensus(positions, canvas: canvas)
+        print("[#1764] d16 at three hops, 1376 × 860: \(census)")
         #expect(positions.count == 247)
-        // Before #1764, over this order: 189 at an edge, 173 in four stacks on the corners (up to
-        // 52 a stack), 3,788 overlapping pairs, the closest at 0 pt. Measured: none at an edge, one
-        // overlapping pair, the closest 19.5 pt apart.
-        #expect(census.coincidentPairs == 0, "\(census)")
+        // Before #1764, 189 of them were at an edge of the capture's canvas and 173 in four stacks on its corners; since row
+        // L190 the last step parts any two whose discs still touch, as they're drawn.
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs.count): \(vm.touchingPairs.prefix(5))")
         #expect(census.atCorner == 0, "\(census)")
-        #expect(census.atEdge == 0, "\(census)")
-        #expect(census.overlappingPairs <= 3, "\(census)")
         let pad = CrossReferenceGraphViewModel.layoutPad
-        let canvas = D16ThreeHopFixture.canvas
         for (id, point) in positions {
             #expect((pad...(canvas.width - pad)).contains(point.x) && (pad...(canvas.height - pad)).contains(point.y),
                     "\(id) at \(point)")
@@ -2075,36 +2073,36 @@ struct NetworkAtThreeHopsTests {
     }
 
     @Test("The animated layout's batches end where Reduce Motion's one call does")
-    func theAnimatedBatchesEndAtTheReduceMotionLayout() {
-        let nodes = D16ThreeHopFixture.nodes()
-        let edges = D16ThreeHopFixture.displayEdges()
-        let canvas = D16ThreeHopFixture.canvas
-        let central = D16ThreeHopFixture.centralKey
-        let total = CrossReferenceGraphViewModel.layoutIterations
-        let batches = CrossReferenceGraphViewModel.layoutBatches
-        var current = CrossReferenceGraphViewModel.initialPositions(nodes: nodes, centralKey: central,
-                                                                     canvasSize: canvas)
-        for batch in 0..<batches {
-            current = CrossReferenceGraphViewModel.forceDirectedLayout(
-                nodes: nodes, edges: edges, initialPositions: current, centralKey: central,
-                canvasSize: canvas, iterations: total / batches,
-                startingAt: batch * (total / batches), of: total)
-        }
-        #expect(current == D16ThreeHopFixture.settledLayout())
+    func theAnimatedBatchesEndAtTheReduceMotionLayout() async throws {
+        let canvas = D16ThreeHopFixture.wideCanvas
+        let still = D16ThreeHopFixture.viewModel(on: canvas)
+        let moving = D16ThreeHopFixture.viewModel(on: CGSize(width: 800, height: 600))
+        moving.onCanvasSizeChanged(canvas, reduceMotion: false)
+        #expect(moving.isAnimatingLayout, "precondition: the layout animates")
+        for _ in 0..<400 where moving.isAnimatingLayout { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(!moving.isAnimatingLayout, "the layout went on settling")
+        #expect(moving.nodePositions == still.nodePositions)
     }
 
     @Test("The central document and its direct references weigh 4 in the layout, and a graph of them alone still fits the canvas")
     func directReferencesWeighMoreAndAGraphOfThemAloneFits() {
-        for kind: DisplayNode.Kind in [.central, .inbound, .outbound,
-                                       .clusterInbound(volumeId: "v", count: 2), .clusterOutbound(volumeId: "v", count: 2)] {
+        func group(_ relation: DisplayGroup.Relation, of count: Int) -> DisplayNode.Kind {
+            .group(DisplayGroup(relation: relation, basis: .volume("FRUS, 1951, vol. I"), members: (0..<count).map {
+                DisplayNode(id: "v/d\($0)", kind: .extended, metadata: nil, isDownloaded: true)
+            }))
+        }
+        for kind: DisplayNode.Kind in [.central, .inbound, .outbound, group(.inbound, of: 2), group(.outbound, of: 2)] {
             #expect(CrossReferenceGraphViewModel.layoutWeight(for: kind) == 4)
         }
         for kind: DisplayNode.Kind in [.extended, .unit(collectionId: "u", name: "U"),
-                                       .centralFileClass(key: "711.00", gloss: nil),
-                                       .dateCluster(label: "Jun 1967", count: 3, memberKeys: [])] {
+                                       .centralFileClass(key: "711.00", gloss: nil), group(.extended, of: 3)] {
             #expect(CrossReferenceGraphViewModel.layoutWeight(for: kind) == 1)
         }
-        // Forty-nine single-document volume clusters around the central document: every node weighs
+        // Past one hop the center weighs most, and a group of farther documents the more it holds.
+        let farther = [2, 8, 128].map { CrossReferenceGraphViewModel.networkWeight(for: group(.extended, of: $0)) }
+        #expect(farther == farther.sorted() && farther[0] > CrossReferenceGraphViewModel.networkWeight(for: .extended))
+        #expect(CrossReferenceGraphViewModel.networkWeight(for: .central) > farther[2])
+        // Forty-nine direct references around the central document: every node weighs
         // 4, so the weights cancel (`k′ = k / w̄`) and the star fills the canvas as an unweighted one
         // would. Without that division, measured on this star in a harness, all 49 settled at the
         // canvas's edge.
@@ -2185,29 +2183,27 @@ struct NetworkAtThreeHopsTests {
 
     // MARK: Labels
 
-    @Test("Over the settled d16 network, labels keep clear of each other and of every disc, 24 are placed where the focus's alone was, and 7 of them name its 10 direct references")
+    @Test("Over the settled d16 network, labels keep clear of each other, of every disc and of the canvas's edges, and all 10 direct references have theirs")
     func theD16NetworkPlacesClearLabels() {
-        let positions = D16ThreeHopFixture.settledLayout()
-        let nodes = D16ThreeHopFixture.nodes()
-        let counts = D16ThreeHopFixture.counts()
+        let canvas = D16ThreeHopFixture.wideCanvas
+        let vm = D16ThreeHopFixture.viewModel(on: canvas)
+        let nodes = vm.displayNodes
         let central = D16ThreeHopFixture.centralKey
-        let order = CrossReferenceGraphViewModel.labelPriority(nodes: nodes, connectionCounts: counts,
-                                                               selectedKey: nil, focusKeys: nil)
+        let order = vm.labelPriority(focusKeys: nil)
         #expect(order.first == central)
         // A document's label as the canvas draws it, its number over its date, at the canvas's font
         // sizes; an archival unit or a class has none. The sizes are `estimatedSize`'s, not a font's.
         var sizes: [String: CGSize] = [:]
         var radii: [String: CGFloat] = [:]
         for (index, node) in nodes.enumerated() {
-            radii[node.id] = CrossReferenceGraphViewModel.radius(for: node.kind,
-                                                                 connectionCount: counts[node.id] ?? 1)
+            radii[node.id] = vm.nodeRadius(for: node)
             guard !node.terminatesWalk else { continue }
-            let fontSize: CGFloat = node.isCentral ? 10 : 8
+            let fontSize = CrossReferenceGraphViewModel.labelPointSize(isCentral: node.isCentral)
             let title = GraphNodeLabelTests.estimatedSize("Doc. \(index)", fontSize: fontSize)
             let date = GraphNodeLabelTests.estimatedSize("Aug 15, 1952", fontSize: fontSize - 1)
             sizes[node.id] = CGSize(width: max(title.width, date.width), height: title.height + 1 + date.height)
         }
-        let requests = CrossReferenceGraphViewModel.labelRequests(order: order, positions: positions,
+        let requests = CrossReferenceGraphViewModel.labelRequests(order: order, positions: vm.nodePositions,
                                                                   radii: radii, sizes: sizes)
         #expect(requests.count == 247)
         #expect(requests.first?.id == central)
@@ -2216,46 +2212,55 @@ struct NetworkAtThreeHopsTests {
         #expect(requests.prefix(166).allSatisfy { sizes[$0.id] != nil })
         #expect(requests.dropFirst(166).allSatisfy { sizes[$0.id] == nil && $0.size == .zero })
 
-        let placed = GraphNodeLabels.place(requests).filter { sizes[$0.key] != nil }
-        print("[#1764] d16 at three hops, 1055 × 861: \(placed.count) of \(sizes.count) labels placed")
-        // Before #1764 the canvas labelled the central document alone on a graph this size. Pinned,
-        // so the count cannot drift unnoticed; the sizes are `estimatedSize`'s, not a font's.
+        let bounds = CGRect(origin: .zero, size: canvas)
+        let placed = GraphNodeLabels.place(requests, within: bounds).filter { sizes[$0.key] != nil }
+        print("[#1764] d16 at three hops, 1376 × 860: \(placed.count) of \(sizes.count) labels placed")
         #expect(placed[central] == GraphNodeLabels.labelRect(for: requests[0]))
-        #expect(placed.count == 24, "placed \(placed.count) of \(sizes.count)")
-        // The central document's own references: with every node weighing the same in the layout's
-        // repulsion, none of the ten had room for its label.
-        let direct = nodes.filter { if case .inbound = $0.kind { true } else if case .outbound = $0.kind { true } else { false } }
-        let labelledDirect = direct.filter { placed[$0.id] != nil }.count
-        print("[#1764] d16 at three hops: \(labelledDirect) of \(direct.count) direct references labelled")
+        #expect(placed.values.allSatisfy { bounds.contains($0) }, "a label crosses the canvas's edge")
+        // Pinned, so the count cannot drift unnoticed; the sizes are `estimatedSize`'s, not a font's. As #1764 placed the
+        // graph, 45 fitted here, and 32 pairs of discs touched.
+        #expect(placed.count == 88, "placed \(placed.count) of \(sizes.count)")
+        let direct = nodes.filter(CrossReferenceGraphViewModel.isDirect)
+        let unlabelled = direct.filter { placed[$0.id] == nil }.map(\.id)
         #expect(direct.count == 10)
-        #expect(labelledDirect == 7, "\(labelledDirect) of \(direct.count)")
+        #expect(unlabelled.isEmpty, "\(unlabelled) of the center's own references have no label")
         let violations = GraphNodeLabelTests.clearanceViolations(placed: placed, requests: requests)
         #expect(violations.isEmpty, "\(violations.count) violation(s): \(violations.prefix(5))")
         #expect(GraphNodeLabelTests.plateOverlaps(placed: placed, requests: requests).isEmpty)
+        // Row L190: no circle lies under the central document's label.
+        let under = GraphNodeLabelTests.discsUnder(GraphNodeLabels.labelRect(for: requests[0]), of: central, requests: requests)
+        #expect(under.isEmpty, "\(under)")
         // While the layout animates, the central document's label alone.
         #expect(Set(GraphNodeLabels.place(requests, settling: true).keys) == [central])
     }
 
-    @Test("Labels are offered the central document first, then the selected node, its neighbours, clusters, and the rest by connections, hops and list order")
+    @Test("Labels are offered the central document first, then the selected node and its neighbours, then direct references, groups of farther documents and the rest, each by documents or connections, hops and list order")
     func labelsAreOfferedInPriorityOrder() {
         func node(_ id: String, _ kind: DisplayNode.Kind, degree: Int = 1) -> DisplayNode {
             DisplayNode(id: id, kind: kind, metadata: nil, isDownloaded: true, degree: degree)
         }
+        func group(_ id: String, _ relation: DisplayGroup.Relation, of count: Int) -> DisplayNode {
+            node(id, .group(DisplayGroup(relation: relation, basis: .volume("FRUS, 1951, vol. I"),
+                                         members: (0..<count).map { node("v9/d\($0)", .extended) })))
+        }
         let nodes = [node("v1/d9", .extended, degree: 3), node("v1/d8", .outbound), node("v1/d7", .inbound),
-                     node("cluster/inbound/v2", .clusterInbound(volumeId: "v2", count: 4)),
+                     group("volume/extended/v3", .extended, of: 2), group("volume/extended/v2", .extended, of: 90),
+                     group("volume/inbound/v2", .inbound, of: 4), node("v1/d11", .extended, degree: 2),
                      node("v1/d6", .inbound), node("v1/d5", .outbound), node("v1/d10", .inbound),
                      node("v1/d1", .central, degree: 0)]
-        // d8 and d9 tie on connections, and d8 is fewer hops out; d7 and d10 tie on both, and d7
-        // comes first in the list, as d5 does before d6.
-        let counts = ["v1/d9": 50, "v1/d8": 50, "v1/d7": 2, "v1/d10": 2, "v1/d6": 1, "v1/d5": 1]
+        // d8 has more connections than the group has documents; d7 and d10 tie, and d7 comes first in the list, as d5 does before
+        // d6; d9 and d11 tie, and d11 is nearer.
+        let counts = ["v1/d9": 50, "v1/d11": 50, "v1/d8": 50, "v1/d7": 2, "v1/d10": 2, "v1/d6": 1, "v1/d5": 1]
         #expect(CrossReferenceGraphViewModel.labelPriority(nodes: nodes, connectionCounts: counts,
                                                            selectedKey: nil, focusKeys: nil)
-                == ["v1/d1", "cluster/inbound/v2", "v1/d8", "v1/d9", "v1/d7", "v1/d10", "v1/d5", "v1/d6"])
-        // Selecting d6, which d5 and the central document neighbour.
+                == ["v1/d1", "v1/d8", "volume/inbound/v2", "v1/d7", "v1/d10", "v1/d5", "v1/d6",
+                    "volume/extended/v2", "volume/extended/v3", "v1/d11", "v1/d9"])
+        // Selecting d9, which d11 and a group neighbour.
         #expect(CrossReferenceGraphViewModel.labelPriority(nodes: nodes, connectionCounts: counts,
-                                                           selectedKey: "v1/d6",
-                                                           focusKeys: ["v1/d6", "v1/d5", "v1/d1"])
-                == ["v1/d1", "v1/d6", "v1/d5", "cluster/inbound/v2", "v1/d8", "v1/d9", "v1/d7", "v1/d10"])
+                                                           selectedKey: "v1/d9",
+                                                           focusKeys: ["v1/d9", "v1/d11", "volume/extended/v3"])
+                == ["v1/d1", "v1/d9", "v1/d11", "volume/extended/v3", "v1/d8", "volume/inbound/v2", "v1/d7", "v1/d10",
+                    "v1/d5", "v1/d6", "volume/extended/v2"])
     }
 
     @Test("A node with no label is offered last at no size, the central document stays first, and a node with no position is left out")
@@ -2295,23 +2300,19 @@ struct NetworkAtThreeHopsTests {
                     "frus1948v01p2/pg_507"])
 
         // Volumes in Finder's order; within one, printed numbers in Finder's order (373a between 373
-        // and 374), then a document with none; a cluster in its volume's place; pages by volume, then
-        // page.
+        // and 374), then a document with none; pages by volume, then page.
         let mixed = [node("frus1952-54v02p1/pg_328"), node("frus1952-54v10/d1", number: "1"),
                      node("frus1952-54v02p1/d1", number: "374"), node("frus1952-54v02p1/d0"),
                      node("frus1952-54v02p1/d2", number: "373a"), node("frus1952-54v02p1/pg_49"),
                      node("frus1952-54v02p1/d3", number: "373"), node("frus1948v01p2/pg_507"),
-                     node("cluster/outbound/frus1951v01", kind: .clusterOutbound(volumeId: "frus1951v01", count: 3)),
                      node("frus1952-54v02p2/d1", number: "1")]
         #expect(mixed.sorted(by: CrossReferenceGraphDisplay.precedesInReferenceList).map(\.id)
-                == ["cluster/outbound/frus1951v01",
-                    "frus1952-54v02p1/d3", "frus1952-54v02p1/d2", "frus1952-54v02p1/d1", "frus1952-54v02p1/d0",
+                == ["frus1952-54v02p1/d3", "frus1952-54v02p1/d2", "frus1952-54v02p1/d1", "frus1952-54v02p1/d0",
                     "frus1952-54v02p2/d1", "frus1952-54v10/d1",
                     "frus1948v01p2/pg_507", "frus1952-54v02p1/pg_49", "frus1952-54v02p1/pg_328"])
         // A page node is one whatever its page is called.
         #expect(node("frus1952-54v02p1/pg_III").isPageNode)
         #expect(!node("frus1952-54v02p1/d16").isPageNode)
-        #expect(!node("cluster/outbound/frus1951v01", kind: .clusterOutbound(volumeId: "frus1951v01", count: 3)).isPageNode)
     }
 }
 
@@ -2348,7 +2349,7 @@ private struct GraphVisitStub: TripPacketReferenceDataSource {
 }
 
 /// The rule behind the graph's two saves (#1990, decisions 180 and 181): every document the graph
-/// holds as drawn, at its depth, with the documents its volume and date clusters stand for and those in
+/// holds as drawn, at its depth, with the documents its groups stand for and those in
 /// volumes not downloaded, within a brushed range where one is brushed, and without its page nodes; and
 /// the words each save says it in.
 ///
@@ -2406,18 +2407,18 @@ struct CrossReferenceGraphCaptureTests {
     }
 
     /// The graph's nodes and edges as the view model builds them, with their archival nodes attached.
-    private func built(_ graph: CrossReferenceGraph, expanded: Set<String> = [],
+    private func built(_ graph: CrossReferenceGraph,
                        units: [String: [DisplayNode]] = [:]) -> (nodes: [DisplayNode], edges: [DisplayEdge]) {
         let display = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: "\(graph.centralVolumeId)/\(graph.centralDocumentId)",
-            expandedClusterKeys: expanded, downloadedVolumeIds: ["v1", "v2", "v3"])
+            downloadedVolumeIds: ["v1", "v2", "v3"])
         return CrossReferenceGraphDisplay.attachingUnits(units, to: display.nodes, edges: display.edges)
     }
 
-    private func capture(_ graph: CrossReferenceGraph, expanded: Set<String> = [],
+    private func capture(_ graph: CrossReferenceGraph,
                          units: [String: [DisplayNode]] = [:],
                          window: ClosedRange<TimeInterval>? = nil) -> CrossReferenceGraphCapture {
-        let (nodes, edges) = built(graph, expanded: expanded, units: units)
+        let (nodes, edges) = built(graph, units: units)
         return CrossReferenceGraphDisplay.capture(
             nodes: nodes, edges: edges, graph: graph,
             dateValues: CrossReferenceGraphDisplay.buildDateValues(for: nodes), dateWindow: window)
@@ -2460,33 +2461,39 @@ struct CrossReferenceGraphCaptureTests {
                 "an archival node is not a document, and neither save takes one")
     }
 
-    @Test("A volume cluster's documents are taken, and the set is the same with every cluster open")
-    func takesAVolumeClustersDocuments() {
-        // 25 + 10 direct references is over the display's threshold of 30, so each volume clusters.
+    @Test("The saves take every document of a graph that the canvas draws in groups, and read a group through its documents")
+    func takesTheDocumentsOfGroups() {
+        // Above 30 direct references the build folded them by volume until row L190, and the saves unfolded them.
         let graph = makeTestGraph(inboundCount: 25, outboundCount: 10,
                                   inboundVolumeIds: ["volA", "volB"], outboundVolumeIds: ["volC"])
-        let (nodes, _) = built(graph)
-        #expect(nodes.contains { $0.isCluster }, "precondition: the graph draws volume clusters")
-        let closed = capture(graph)
-        let open = capture(graph, expanded: ["cluster/inbound/volA", "cluster/inbound/volB",
-                                             "cluster/outbound/volC"])
-        #expect(closed.documentCount == 36, "the central document and its 35 references: \(closed.documentCount)")
-        #expect(Set(closed.documentKeys) == Set(open.documentKeys))
-        #expect(closed.documentKeys.first == "vol1/d0")
+        let taken = capture(graph)
+        #expect(taken.documentCount == 36, "the central document and its 35 references: \(taken.documentCount)")
+        #expect(taken.documentKeys.first == "vol1/d0")
+        // A host that hands over the nodes as drawn gets the same documents.
+        let (nodes, edges) = built(graph)
+        let drawn = CrossReferenceGraphDisplay.groupedDisplay(nodes: nodes, edges: edges, grouping: .byVolume)
+        #expect(drawn.nodes.count == 4, "precondition: the center and three groups, \(drawn.nodes.map(\.id))")
+        let throughGroups = CrossReferenceGraphDisplay.capture(nodes: drawn.nodes, edges: drawn.edges, graph: graph,
+                                                               dateValues: [:], dateWindow: nil)
+        #expect(Set(throughGroups.documentKeys) == Set(taken.documentKeys))
     }
 
-    @Test("A page a closed cluster stands for is left out and counted")
-    func leavesOutAPageInAClosedCluster() {
+    @Test("A page among many references is left out and counted, in a group and out of one")
+    func leavesOutAPageAmongMany() {
         var edges = (0..<31).map { edge("w\($0 % 2)/d\($0)", "v1/d0") }
         edges.append(edge("w0/pg_9", "v1/d0"))
         var metadata = ["v1/d0": meta("v1/d0", number: "0")]
         for e in edges { metadata["\(e.sourceVolumeId)/\(e.sourceDocumentId)"] = meta("\(e.sourceVolumeId)/\(e.sourceDocumentId)") }
         let graph = CrossReferenceGraph(centralDocumentId: "d0", centralVolumeId: "v1", inboundEdges: edges,
                                         outboundEdges: [], hasUndownloadedSources: false, nodeMetadata: metadata)
-        let taken = capture(graph)
-        #expect(taken.pageCount == 1)
-        #expect(taken.documentCount == 32)
-        #expect(!taken.documentKeys.contains("w0/pg_9"))
+        let (nodes, links) = built(graph)
+        let drawn = CrossReferenceGraphDisplay.groupedDisplay(nodes: nodes, edges: links, grouping: .byVolume)
+        for taken in [capture(graph), CrossReferenceGraphDisplay.capture(nodes: drawn.nodes, edges: drawn.edges, graph: graph,
+                                                                         dateValues: [:], dateWindow: nil)] {
+            #expect(taken.pageCount == 1)
+            #expect(taken.documentCount == 32)
+            #expect(!taken.documentKeys.contains("w0/pg_9"))
+        }
     }
 
     @Test("A brushed range leaves out the documents dated outside it and keeps the undated ones")
@@ -2501,8 +2508,8 @@ struct CrossReferenceGraphCaptureTests {
         #expect(taken.dateWindow == window)
     }
 
-    @Test("A brushed range holds a volume cluster's documents to their own dates")
-    func holdsAClustersDocumentsToTheRange() {
+    @Test("A brushed range holds many documents of one volume to their own dates")
+    func holdsManyDocumentsToTheRange() {
         var edges: [CrossReferenceEdge] = []
         var metadata = ["v1/d0": meta("v1/d0", number: "0", date: "1962-07-25")]
         for index in 0..<31 {
@@ -2513,14 +2520,8 @@ struct CrossReferenceGraphCaptureTests {
         }
         let graph = CrossReferenceGraph(centralDocumentId: "d0", centralVolumeId: "v1", inboundEdges: edges,
                                         outboundEdges: [], hasUndownloadedSources: false, nodeMetadata: metadata)
-        let window = day("1962-01-01")...day("1962-12-31")
-        let closed = capture(graph, window: window)
-        let open = capture(graph, expanded: ["cluster/inbound/w"], window: window)
-        #expect(closed.documentCount == 11, "the central document and the ten dated in 1962: \(closed.documentCount)")
-        #expect(Set(closed.documentKeys) == Set(open.documentKeys), """
-            The range holds a closed cluster's documents as it holds them with the cluster open, which is \
-            what the timeline draws.
-            """)
+        let taken = capture(graph, window: day("1962-01-01")...day("1962-12-31"))
+        #expect(taken.documentCount == 11, "the central document and the ten dated in 1962: \(taken.documentCount)")
     }
 
     @Test("A brushed range with no document in it leaves nothing to save, and the saves say so")
@@ -2546,13 +2547,14 @@ struct CrossReferenceGraphCaptureTests {
         #expect(taken.classKeys.isEmpty, "the class hangs off v2/d1, which the range leaves out")
     }
 
-    @Test("A timeline's date cluster is read through its members")
-    func readsADateClustersMembers() {
+    @Test("A timeline's group is read through its documents")
+    func readsAGroupOfDates() {
         let graph = threeHopGraph()
         let (nodes, edges) = built(graph)
-        let folded = ["v2/d1", "v2/d2", "v3/pg_12"]
-        let displayed = nodes.filter { !folded.contains($0.id) } + [
-            DisplayNode(id: "datecluster/v2/d1", kind: .dateCluster(label: "1962", count: 3, memberKeys: folded),
+        let gathered = ["v2/d1", "v2/d2", "v3/pg_12"]
+        let displayed = nodes.filter { !gathered.contains($0.id) } + [
+            DisplayNode(id: "dates/inbound/v2/d1", kind: .group(DisplayGroup(
+                relation: .inbound, basis: .dates("1961–1963"), members: nodes.filter { gathered.contains($0.id) })),
                         metadata: nil, isDownloaded: true)]
         let taken = CrossReferenceGraphDisplay.capture(
             nodes: displayed, edges: edges, graph: graph,
@@ -2877,9 +2879,10 @@ struct TimelineArchivalNodeTests {
         #expect(parked.allSatisfy { $0.x <= width - 44 && $0.y >= 72 && $0.y <= height - 94 }, "\(parked)")
     }
 
-    @Test("Folding documents into a date cluster changes no node the band holds")
-    func foldingKeepsTheBand() throws {
-        // Four documents within a week of each other fold into one cluster; each cites two archival nodes.
+    /// Until row L190 the archival nodes of a group's documents stayed in the band: the 336 of NSC 68's graph filled it.
+    @Test("A group of dates takes its documents' archival nodes with it, and the band is as wide as what's left in it")
+    func aGroupTakesItsArchivalNodes() throws {
+        // Four documents within a week of each other make a group; each cites two archival nodes, as a document outside it does.
         func document(_ id: String, _ kind: DisplayNode.Kind, _ iso: String) -> DisplayNode {
             DisplayNode(id: "v/\(id)", kind: kind,
                         metadata: CrossReferenceNodeMetadata(documentId: id, volumeId: "v", documentNumber: nil,
@@ -2901,19 +2904,32 @@ struct TimelineArchivalNodeTests {
             }
         }
         let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
-        let clustered = CrossReferenceGraphDisplay.dateClusteredDisplay(
-            nodes: nodes, edges: edges, dateValues: values, canvasWidth: canvasWidth, canvasHeight: canvasHeight,
-            expandedKeys: [])
-        let folds = clustered.nodes.contains(where: \.isDateCluster)
-        #expect(folds, "precondition: the four fold")
-        let merged = values.merging(clustered.clusterDateValues) { base, _ in base }
+        for j in 0..<2 {
+            let unit = DisplayNode(id: "unit/v/dEarly/lot:\(j)", kind: .unit(collectionId: "lot:\(j)", name: "L"), metadata: nil,
+                                   isDownloaded: true)
+            nodes.append(unit)
+            edges.append(DisplayEdge(source: "v/dEarly", target: unit.id, referenceType: .footnote, context: nil))
+        }
         let before = CrossReferenceGraphDisplay.undatedNodes(nodes: nodes, edges: edges, dateValues: values, domain: nil)
-        let after = CrossReferenceGraphDisplay.undatedNodes(nodes: clustered.nodes, edges: clustered.edges,
-                                                            dateValues: merged, domain: nil)
-        #expect(before.map(\.id) == after.map(\.id) && before.count == 8, "\(before.map(\.id)) against \(after.map(\.id))")
-        let layout = CrossReferenceGraphDisplay.timelineLayout(
-            nodes: clustered.nodes, edges: clustered.edges, dateValues: merged, centralKey: "v/d0",
-            canvasWidth: canvasWidth, canvasHeight: canvasHeight)
-        #expect(after.allSatisfy { layout.positions[$0.id] != nil }, "a folded document's archival nodes stay in the band")
+        #expect(before.count == 10, "precondition: ten archival nodes, \(before.map(\.id))")
+        func band(openKeys: Set<String>) -> (parked: [String], groups: [String], drawn: [String]) {
+            let (display, dates) = CrossReferenceGraphDisplay.dateGroupedDisplay(
+                nodes: nodes, edges: edges, dateValues: values, canvasWidth: canvasWidth, canvasHeight: canvasHeight,
+                openKeys: openKeys)
+            let merged = values.merging(dates) { base, _ in base }
+            let layout = CrossReferenceGraphDisplay.timelineLayout(
+                nodes: display.nodes, edges: display.edges, dateValues: merged, centralKey: "v/d0",
+                canvasWidth: canvasWidth, canvasHeight: canvasHeight)
+            let parked = CrossReferenceGraphDisplay.undatedNodes(nodes: display.nodes, edges: display.edges, dateValues: merged,
+                                                                 domain: nil).map(\.id)
+            return (parked, display.nodes.filter { $0.group != nil }.map(\.id), display.nodes.filter { layout.positions[$0.id] != nil }.map(\.id))
+        }
+        let closed = band(openKeys: [])
+        #expect(closed.groups == ["dates/inbound/v/f1"], "precondition: the four make a group")
+        #expect(closed.parked == ["unit/v/dEarly/lot:0", "unit/v/dEarly/lot:1"], "\(closed.parked)")
+        #expect(closed.drawn.count == 6, "the center, two documents, the group and two archival nodes: \(closed.drawn)")
+        // Opened, its documents bring theirs back.
+        let open = band(openKeys: ["dates/inbound/v/f1"])
+        #expect(open.groups.isEmpty && open.parked == before.map(\.id), "\(open.parked)")
     }
 }

@@ -171,8 +171,9 @@ final class CrossReferenceGraphViewModel {
 
     /// Total corpus-wide reference count per node key (inbound + outbound), loaded
     /// after the graph itself so the layout appears immediately and node sizes
-    /// refine when the counts arrive. Drives `nodeRadius(for:)`.
-    private(set) var nodeConnectionCounts: [String: Int] = [:]
+    /// refine when the counts arrive. Drives `nodeRadius(for:)`. Settable for the reason `unitsByDocument`
+    /// is: the layout reads the circles' sizes, and a test that can't seed them can't drive it.
+    var nodeConnectionCounts: [String: Int] = [:]
 
     /// Unprinted archival units the graph's documents point at (#837), by document node key.
     ///
@@ -394,7 +395,7 @@ final class CrossReferenceGraphViewModel {
     }
 
     /// Re-runs the current layout (without re-querying the store) when layout
-    /// inputs like date-cluster expansion or the timeline brush change.
+    /// inputs like the open groups or the timeline brush change.
     func refreshLayout() {
         if canvasSize.width > 0 && canvasSize.height > 0 {
             rerunLayout(reduceMotion: true)
@@ -623,9 +624,9 @@ final class CrossReferenceGraphViewModel {
     /// The sizing rule itself, as a pure function of what a node is and how connected it is.
     ///
     /// **Split out of ``nodeRadius(for:)`` so it can be driven at a connection count the app has
-    /// not yet fetched.** The counts arrive asynchronously into `nodeConnectionCounts`, which is
-    /// `private(set)`, so a test going through the instance method sees every document node at the
-    /// same size and cannot reach the cap below. Measured: with the rule inline, raising that cap
+    /// not yet fetched.** The counts arrive asynchronously into `nodeConnectionCounts`, so a test
+    /// going through the instance method saw every document node at the
+    /// same size and could not reach the cap below. Measured: with the rule inline, raising that cap
     /// from 22 to 30 — above the central node's fixed 24, which would have let a well-connected
     /// document out-size the centre of its own graph — passed the suite unnoticed.
     ///
@@ -1406,9 +1407,8 @@ final class CrossReferenceGraphViewModel {
     /// farther out, and each node in the middle of a slice as wide as what hangs from it needs (row L190).
     ///
     /// Starting in a circle in the order of their keys, as one hop does, nodes that hang together started apart, and the lines
-    /// between them crossed for good. Over 161 layouts of 95 graphs of the series, started this way half as many of the lines that
-    /// lead back cross, and 81 names in 100 fit where each circle has the room to stand alone, against 79 (measured
-    /// 2026-12-29).
+    /// between them crossed for good: twice as many of the lines that lead back as with this start, over 161 layouts of 95
+    /// graphs of the series (measured 2026-12-29).
     ///
     /// - Parameters:
     ///   - nodes: The nodes to place.
@@ -1488,19 +1488,21 @@ final class CrossReferenceGraphViewModel {
     }
 
     /// A node's weight in the repulsion of a network past one hop (row L190), where only the line that leads each circle back to
-    /// the center pulls: 6 for the central document, 3 for its direct references, 2 for the rest, and more for a group of farther
-    /// documents the more it holds, since its circle is larger and its label has three lines.
+    /// the center pulls: 5 for the central document and its direct references, 2.5 for a document farther out, more for a group
+    /// of them the more it holds, since its circle is larger and its label has three lines, and 2 for an archival node, which
+    /// has no label.
     ///
-    /// With the weights of one hop, the center's references stood off so far that the farther circles were pressed against the
-    /// canvas's edges.
+    /// Chosen from 24 sets by the names they leave room for (measured 2026-12-29 over 95 graphs of the series, on an iPhone's
+    /// canvas, the Mac's window and an iPad's). Of the graphs drawn whole, 82 names in 100 fit, and 95 of 100 direct references'.
+    /// As #1764 placed them it was 73 and 97, with one circle in ten touching another. Of those in groups, it's 86 and 97.
     /// - Parameter kind: The node's kind.
     /// - Returns: The weight.
     nonisolated static func networkWeight(for kind: DisplayNode.Kind) -> CGFloat {
         switch kind {
-        case .central: return 6
-        case .inbound, .outbound: return 3
-        case .group(let group): return group.relation == .extended ? 2 + log2(CGFloat(max(group.count, 1))) / 3 : 3
-        case .extended, .unit, .centralFileClass: return 2
+        case .central, .inbound, .outbound: return 5
+        case .group(let group): return group.relation == .extended ? 2.5 + log2(CGFloat(max(group.count, 1))) / 3 : 5
+        case .extended: return 2.5
+        case .unit, .centralFileClass: return 2
         }
     }
 

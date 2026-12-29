@@ -1739,7 +1739,7 @@ struct CodingStandardsAuditTests {
         EmptyCanvasClaim(
             name: "the document graph",
             file: "CrossReference/CrossReferenceGraphView.swift",
-            declaration: "private var graphContentArea: some View {",
+            declaration: "private func graphContentArea(room: CGSize) -> some View {",
             pattern: #"\.offset\(vm\.panOffset\)\s*\.background\s*\{\s*GraphEmptyCanvas\(\)\s*\}\s*\.gesture\(magnificationGesture\)"#),
         EmptyCanvasClaim(
             name: "the co-mention graph",

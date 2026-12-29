@@ -189,8 +189,8 @@ extension CrossReferenceGraphDisplay {
 
     // MARK: How far to group
 
-    /// The side of the square of canvas each circle has, at or above which a network is drawn whole: the size at which more than
-    /// half of the circles have room for a name (measured 2026-12-29 over 161 layouts of 95 graphs of the series).
+    /// The side of the square of canvas each circle has, at or above which a network is drawn whole. Where circles have 60 to 75
+    /// points a side, half of them have room for a name, and below that fewer (measured 2026-12-29 over 95 graphs of the series).
     public static let roomToStandAlone: Double = 60
 
     /// The side each circle has once a graph is in groups: more than ``roomToStandAlone``, since a group's label is of three

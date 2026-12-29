@@ -1,0 +1,437 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Testing
+import Foundation
+@testable import FRUSExplorer
+
+// MARK: - VolumeConnectionLayoutTests
+
+/// Volume Connections on the canvases the app gives it (#2436 to #2438; row L190, the owner's answers 1005 and 1007): every volume
+/// where it can be seen and chosen, and what VoiceOver says of each.
+///
+/// The fixture is *FRUS*, 1907, pt. II, with the 97 volumes that cite it or that it cites and their counts, read from a full index
+/// at version 81 on 2026-12-29. Until row L190, 89 of the 97 lay wholly under others on an iPhone's sheet as it opens, 71 with it
+/// pulled up, and 39 in the Mac's window.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation
+@MainActor
+@Suite("Volume Connections draws every volume where it can be seen and chosen (#2436)")
+struct VolumeConnectionLayoutTests {
+
+    private static let central = "frus1907p2"
+    private static let citing =
+        "1907p1:3 1908:9 1909:2 1910:1 1911:2 1912:1 1913:1 1916:5 1918Russiav01:1 1919Parisv03:1 1919Parisv04:1 " +
+        "1919Parisv05:2 1919Parisv06:3 1919Parisv07:2 1919Parisv08:2 1919Parisv09:4 1920v01:2 1921v01:2 1921v02:3 " +
+        "1922v01:8 1922v02:2 1923v01:2 1923v02:1 1924v01:2 1925v02:2 1926v01:1 1926v02:5 1927v01:4 1927v03:1 " +
+        "1928v01:4 1928v02:4 1928v03:12 1929v01:2 1929v02:2 1929v03:4 1930v01:1 1930v02:2 1930v03:5 1931v01:1 " +
+        "1931v02:2 1931v03:3 1932v01:3 1932v05:3 1933-39:3 1933v01:2 1933v03:1 1933v04:4 1934v01:2 1934v04:1 " +
+        "1935v01:3 1935v04:1 1936v03:2 1937v02:1 1937v04:1 1938v02:1 1938v04:3 1938v05:4 1939v01:4 1939v02:3 " +
+        "1939v03:1 1939v05:1 1940v01:3 1940v02:1 1940v03:2 1940v04:1 1940v05:4 1941v01:3 1941v02:1 1941v04:1 " +
+        "1941v06:2 1942v01:1 1942v02:2 1942v03:5 1943v01:1 1943v02:2 1943v03:7 1944v01:4 1944v03:1 1944v04:3 " +
+        "1944v05:11 1945Berlinv02:1 1945v01:1 1945v03:1 1945v05:1 1945v06:15 1945v07:1 1946v08:3"
+    private static let cited = "1876:2 1878:1 1879:1 1892:1 1899:2 1902:1 1904:2 1905:5 1906p1:3 1906p2:14 1907p1:6 1908:1"
+
+    private static func counts(_ text: String) -> [(volumeId: String, count: Int)] {
+        text.split(separator: " ").map { item in
+            let parts = item.split(separator: ":")
+            return ("frus\(parts[0])", Int(parts[1]) ?? 0)
+        }
+    }
+
+    /// The fixture's graph, not laid out yet.
+    private static func graph() -> VolumeConnectionGraphViewModel {
+        let vm = VolumeConnectionGraphViewModel(centralVolumeId: central)
+        vm.inboundEdges = counts(citing).map { VolumeConnectionEdge(sourceVolumeId: $0.volumeId, targetVolumeId: central, count: $0.count) }
+        vm.outboundEdges = counts(cited).map { VolumeConnectionEdge(sourceVolumeId: central, targetVolumeId: $0.volumeId, count: $0.count) }
+        vm.nameVolumes(from: { _ in nil })
+        return vm
+    }
+
+    /// The canvases: an iPhone 17's sheet and an iPhone SE's, as they open and pulled up, under a key of one row; the SE's at the
+    /// largest text size, under a key of two; and the Mac's window, at two sizes.
+    nonisolated static let canvases = [CGSize(width: 402, height: 358), CGSize(width: 402, height: 718), CGSize(width: 375, height: 255),
+                                       CGSize(width: 375, height: 478), CGSize(width: 375, height: 396), CGSize(width: 700, height: 498),
+                                       CGSize(width: 900, height: 568)]
+
+    @Test("Each of 97 volumes stands clear of every other and of the center's name, on every canvas", arguments: canvases)
+    func everyVolumeStandsClear(canvas: CGSize) throws {
+        let vm = Self.graph()
+        #expect(vm.partnerVolumeIds.count == 97, "precondition")
+        vm.onCanvasSizeChanged(canvas, reduceMotion: true)
+        let center = try #require(vm.nodePositions[Self.central])
+        #expect(center == CGPoint(x: canvas.width / 2, y: canvas.height / 2))
+        let label = GraphLabelRequest(id: Self.central, center: center, radius: VolumeConnectionGraphViewModel.centralRadius,
+                                      size: GraphTextMeasure.size(of: vm.labelLines(for: Self.central).map { ($0, 9, true) }))
+        let ids = vm.allVolumeIds, discs = ids.map { vm.nodePositions[$0] ?? .zero }
+        #expect(GraphDiscs.areClear(discs, radii: ids.map(vm.nodeRadius(for:)), pinned: 0,
+                                    plate: GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: label))))
+        // Inside the edges the layout keeps, and as large as the canvas allows: smaller only on a sheet that isn't pulled up.
+        #expect(discs.allSatisfy { $0.x >= 48 && $0.x <= canvas.width - 48 && $0.y >= 48 && $0.y <= canvas.height - 48 })
+        #expect(vm.partnerRadius >= 9)
+        if canvas.height >= 450 { #expect(vm.partnerRadius >= 16, "\(vm.partnerRadius)") }
+        if canvas.width >= 700 || canvas.height >= 700 { #expect(vm.partnerRadius == 18, "\(vm.partnerRadius)") }
+    }
+
+    @Test("A click or a tap anywhere on a volume's circle chooses that volume", arguments: canvases)
+    func aTouchChoosesTheVolumeSeen(canvas: CGSize) {
+        let vm = Self.graph()
+        vm.onCanvasSizeChanged(canvas, reduceMotion: true)
+        // The hit areas lie in the order of the volumes, a later one over an earlier (`nodeHitAreas`).
+        let partners = vm.partnerVolumeIds
+        var wrong: [String] = []
+        for id in partners {
+            guard let at = vm.nodePositions[id] else { continue }
+            for step in 0..<12 {
+                let angle = CGFloat(step) * .pi / 6, out = vm.partnerRadius - 0.5
+                let touch = CGPoint(x: at.x + out * cos(angle), y: at.y + out * sin(angle))
+                let taken = partners.last { other in
+                    guard let there = vm.nodePositions[other], let reach = vm.touchRadii[other] else { return false }
+                    return hypot(there.x - touch.x, there.y - touch.y) <= reach
+                }
+                if taken != id { wrong.append("\(id) gives \(taken ?? "nothing")") }
+            }
+        }
+        #expect(wrong.isEmpty, "\(wrong.count): \(wrong.prefix(5))")
+        #expect(partners.allSatisfy { (vm.touchRadii[$0] ?? 0) <= 24 })
+    }
+
+    @Test("An animated layout ends where a still one does, clear, in the change that lets the names in")
+    func anAnimatedLayoutEndsClear() async throws {
+        let still = Self.graph(), moving = Self.graph(), canvas = CGSize(width: 402, height: 358)
+        still.onCanvasSizeChanged(canvas, reduceMotion: true)
+        moving.onCanvasSizeChanged(canvas, reduceMotion: false)
+        #expect(moving.isLayoutSettling, "precondition: the layout animates")
+        for _ in 0..<400 where moving.isLayoutSettling { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(!moving.isLayoutSettling)
+        let ids = moving.allVolumeIds
+        #expect(GraphDiscs.areClear(ids.map { moving.nodePositions[$0] ?? .zero }, radii: ids.map(moving.nodeRadius(for:)), pinned: 0))
+        #expect(moving.partnerRadius < 18 && still.partnerRadius < 18, "97 circles of 18 points don't fit this sheet")
+        #expect(moving.touchRadii.count == 98)
+    }
+
+    @Test("A canvas too narrow for the layout's edges draws the graph without trapping")
+    func aSliverOfACanvas() {
+        let vm = Self.graph()
+        vm.onCanvasSizeChanged(CGSize(width: 60, height: 40), reduceMotion: true)
+        #expect(vm.nodePositions.count == 98 && vm.nodePositions.values.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+    }
+
+    @Test("VoiceOver says how often each volume cites the one at the center and is cited by it (the owner's answer 1007)")
+    func voiceOverSaysBothWays() {
+        let vm = VolumeConnectionGraphViewModel(centralVolumeId: "frus1961-63v06")
+        func citing(_ id: String, _ count: Int) -> VolumeConnectionEdge { VolumeConnectionEdge(sourceVolumeId: id, targetVolumeId: "frus1961-63v06", count: count) }
+        func cited(_ id: String, _ count: Int) -> VolumeConnectionEdge { VolumeConnectionEdge(sourceVolumeId: "frus1961-63v06", targetVolumeId: id, count: count) }
+        vm.inboundEdges = [citing("frus1961-63v05", 70), citing("frus1945v06", 15), citing("frus1961-63v08", 1), citing("frus1961-63v13", 1)]
+        vm.outboundEdges = [cited("frus1961-63v05", 13), cited("frus1906p2", 1_214), cited("frus1961-63v04", 1), cited("frus1961-63v13", 2)]
+        vm.nameVolumes(from: { _ in nil })
+        let said = Dictionary(uniqueKeysWithValues: vm.partnerVolumeIds.map { ($0, vm.spokenLabel(for: $0, locale: Locale(identifier: "en_US"))) })
+        #expect(said == ["frus1961-63v05": "FRUS, 1961–1963, vol. V. 70 references to this volume, 13 from it.",
+                         "frus1945v06": "FRUS, 1945, vol. VI. 15 references to this volume.",
+                         "frus1906p2": "FRUS, 1906, pt. 2. 1,214 references from this volume.",
+                         "frus1961-63v08": "FRUS, 1961–1963, vol. VIII. 1 reference to this volume.",
+                         "frus1961-63v04": "FRUS, 1961–1963, vol. IV. 1 reference from this volume.",
+                         "frus1961-63v13": "FRUS, 1961–1963, vol. XIII. 1 reference to this volume, 2 from it."], "\(said)")
+        // In the order of their years, the oldest first.
+        #expect(vm.partnerVolumeIds.first == "frus1906p2" && vm.partnerVolumeIds.dropFirst().first == "frus1945v06")
+    }
+}
+
+// MARK: - CrossReferenceGraphLayoutTests
+
+/// A document's graph on the canvases the app gives it (#2427; row L190, the owner's answer 1014): whole where there's room and in
+/// groups where there isn't, with no two circles touching, and what opening and closing a group does.
+///
+/// The fixture is shaped like NSC 68's graph (`frus1950v01` d85) at three hops: 39 direct references, most of them of two volumes, and
+/// hundreds of farther documents, pages and archival nodes. Until row L190, 33 of NSC 68's 39 had no line to the center there, and on
+/// an iPad all but 3 of its 1,285 circles touched another.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation
+@MainActor
+@Suite("A document's graph is whole where there's room, and in groups where there isn't (#2427)")
+struct CrossReferenceGraphLayoutTests {
+
+    private static let central = "frus1950v01/d85"
+    nonisolated static let phone = CGSize(width: 402, height: 640), mac = CGSize(width: 579, height: 532), iPad = CGSize(width: 1_055, height: 861)
+
+    private static func edge(_ source: String, _ target: String) -> CrossReferenceEdge {
+        let s = source.split(separator: "/", maxSplits: 1).map(String.init), t = target.split(separator: "/", maxSplits: 1).map(String.init)
+        return CrossReferenceEdge(sourceDocumentId: s[1], sourceVolumeId: s[0], targetDocumentId: t[1], targetVolumeId: t[0],
+                                  context: "See the document.", referenceType: .footnote)
+    }
+
+    /// A graph of `direct` references, two thirds of them citing, and `farther` documents and pages of 40 volumes, 150 more of them
+    /// in 1951, vol. I when `heavy`.
+    private static func graph(direct: Int = 39, farther: Int = 600, heavy: Bool = true) -> CrossReferenceGraph {
+        let near = (0..<direct).map { index in
+            index.isMultiple(of: 3) ? "frus1950v01/d\(300 + index)" : index % 3 == 1 ? "frus1951v01/d\(300 + index)" : "frus195\(index % 7)v02/d\(300 + index)"
+        }
+        var far = (0..<farther).map { index in
+            "frus\(1941 + (index % 40) / 4)v0\((index % 40) % 4 + 1)/\(index.isMultiple(of: 12) ? "pg_" : "d")\(500 + index)"
+        }
+        if heavy { far += (0..<150).map { "frus1951v01/d\(2_000 + $0)" } }
+        var metadata: [String: CrossReferenceNodeMetadata] = [:]
+        for key in [central] + near + far {
+            let parts = key.split(separator: "/", maxSplits: 1).map(String.init), number = String(parts[1].drop { !$0.isNumber })
+            let isPage = parts[1].hasPrefix("pg_")
+            metadata[key] = CrossReferenceNodeMetadata(documentId: parts[1], volumeId: parts[0], documentNumber: isPage ? nil : number,
+                                                       header: "Document \(key)", dateline: nil, citedPage: isPage ? Int(number) : nil)
+        }
+        return CrossReferenceGraph(
+            centralDocumentId: "d85", centralVolumeId: "frus1950v01",
+            inboundEdges: near.prefix(direct * 2 / 3).map { edge($0, central) }, outboundEdges: near.dropFirst(direct * 2 / 3).map { edge(central, $0) },
+            hasUndownloadedSources: false, nodeMetadata: metadata,
+            extendedEdges: far.enumerated().map { edge($0.element, near.isEmpty ? central : near[$0.offset % near.count]) }, fetchedDegree: 3)
+    }
+
+    /// The graph's view model, with an archival node for every fourth document, not laid out yet.
+    private static func viewModel(_ graph: CrossReferenceGraph) -> CrossReferenceGraphViewModel {
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: graph.centralDocumentId, centralVolumeId: graph.centralVolumeId,
+                                              downloadedVolumeIds: Set(graph.nodeMetadata.values.map(\.volumeId)))
+        vm.graph = graph
+        for (index, key) in graph.nodeMetadata.keys.sorted().enumerated() where index.isMultiple(of: 4) {
+            vm.unitsByDocument[key] = [DisplayNode(id: "unit/\(key)/lot", kind: .unit(collectionId: "lot", name: "Lot"), metadata: nil,
+                                                   isDownloaded: true)]
+            vm.nodeConnectionCounts[key] = index
+        }
+        vm.rebuildDisplay()
+        return vm
+    }
+
+    private static func laidOut(_ graph: CrossReferenceGraph, on canvas: CGSize) -> CrossReferenceGraphViewModel {
+        let vm = viewModel(graph)
+        vm.onCanvasSizeChanged(canvas, reduceMotion: true)
+        return vm
+    }
+
+    // MARK: Whole or in groups
+
+    @Test("A graph with room for every document is drawn whole, and says nothing of groups")
+    func aSmallGraphIsWhole() {
+        let vm = Self.laidOut(Self.graph(direct: 12, farther: 20, heavy: false), on: Self.phone)
+        #expect(vm.grouping == .none && vm.groupsNote == nil && !vm.hasOpenGroups && vm.leadingEdgeIds == nil)
+        #expect(vm.displayNodes.map(\.id) == vm.baseDisplayNodes.map(\.id))
+        #expect(vm.displayNodes.allSatisfy { vm.nodePositions[$0.id] != nil })
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
+        #expect(vm.layoutSize == Self.phone && vm.fitScale == 1)
+    }
+
+    @Test("A graph with no room for every document is drawn in groups that fit, with no two circles touching",
+          arguments: [phone, mac, iPad])
+    func aLargeGraphIsInGroups(canvas: CGSize) throws {
+        let vm = Self.laidOut(Self.graph(), on: canvas)
+        #expect(vm.baseDisplayNodes.count > 900, "precondition: \(vm.baseDisplayNodes.count) circles")
+        #expect(vm.grouping != .none)
+        // The line counts every document and page: 1 + 39 + 550 + 150 documents, and the 50 pages.
+        #expect(vm.groupsNote == "740 documents and 50 pages, in groups. Select one to open it.", "\(vm.groupsNote ?? "no line")")
+        #expect(vm.displayNodes.allSatisfy { vm.nodePositions[$0.id] != nil })
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs.prefix(5))")
+        #expect(vm.layoutSize == canvas && vm.fitScale == 1, "\(vm.displayNodes.count) circles fit no canvas of \(canvas)")
+        // Its circles stay on the canvas, and clear of the center's name.
+        let center = try #require(vm.displayNodes.firstIndex { $0.isCentral })
+        let at = vm.displayNodes.map { vm.nodePositions[$0.id] ?? .zero }
+        #expect(at.allSatisfy { $0.x >= 32 && $0.x <= canvas.width - 32 && $0.y >= 32 && $0.y <= canvas.height - 32 })
+        let label = GraphLabelRequest(id: Self.central, center: at[center], radius: 24, size: GraphTextMeasure.size(of: [("Doc. 85", 10, false)]))
+        #expect(GraphDiscs.areClear(at, radii: vm.displayNodes.map(vm.nodeRadius(for:)), pinned: center,
+                                    plate: GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: label))))
+        // The edges that lead back to the center keep their strength: one for each circle but the center, either way.
+        let leading = try #require(vm.leadingEdgeIds)
+        #expect(vm.displayEdges.contains { leading.contains($0.id) } && vm.displayEdges.contains { !leading.contains($0.id) })
+    }
+
+    @Test("Whatever is in groups, the list has every document once and the saves take every one")
+    func theListAndTheSavesKeepEveryDocument() throws {
+        let graph = Self.graph(), vm = Self.laidOut(graph, on: Self.phone)
+        #expect(vm.listedNodes.count == graph.nodeMetadata.count - 1, "each document and page but the center has a row")
+        #expect(Set(vm.listedNodes.map(\.id)).count == vm.listedNodes.count, "a document has two rows")
+        #expect(vm.listedNodes.count(where: CrossReferenceGraphViewModel.isDirect) == 39)
+        let before = try #require(vm.saveCapture())
+        #expect(before.documentCount == 740 && before.pageCount == 50)
+        let group = try #require(vm.displayNodes.first { $0.group != nil })
+        vm.openGroup(group.id)
+        #expect(vm.saveCapture() == before)
+    }
+
+    // MARK: Opening and closing
+
+    @Test("A tap opens years into volumes and a volume into its documents, the graph grows past the canvas and is shown whole, and Close Groups puts all back")
+    func openingAndClosing() throws {
+        let vm = Self.laidOut(Self.graph(), on: Self.phone)
+        let closed = vm.displayNodes.map(\.id), positions = vm.nodePositions
+        #expect(vm.grouping == .fartherByYears, "precondition")
+        // The pointer stands on the group it's about to open.
+        vm.hoveredNodeKey = "years/extended/1951"
+        #expect(!closed.contains("years/extended/1951"), "1951's farther documents are all of one volume, so it's named")
+        let years = try #require(vm.displayNodes.first { $0.id == "years/extended/1945" })
+        vm.tapNode(years.id, reduceMotion: true)
+        #expect(vm.selectedNodeKey == nil, "a group is opened, not chosen")
+        #expect(vm.hoveredNodeKey == nil, "a group that's gone is still under the pointer")
+        #expect(vm.hasOpenGroups && !vm.displayNodes.contains { $0.id == years.id })
+        let volumes = vm.displayNodes.filter { $0.id.hasPrefix("volume/extended/frus1945") }
+        #expect(volumes.count == 4, "\(volumes.map(\.id))")
+
+        vm.navigateToNode("volume/extended/frus1951v01")
+        #expect(vm.centralKey == Self.central, "opening a group re-centred the graph")
+        #expect(vm.displayNodes.count(where: { $0.id.hasPrefix("frus1951v01/d2") }) == 150)
+        #expect(vm.groupsNote != nil, "the line went, and Close Groups with it")
+        // More circles than the canvas has room for: a sheet of the same shape, shown whole.
+        #expect(vm.layoutSize.width > Self.phone.width * 1.5)
+        #expect(abs(vm.layoutSize.width / vm.layoutSize.height - Self.phone.width / Self.phone.height) < 0.001)
+        #expect(abs(vm.fitScale * vm.layoutSize.width - Self.phone.width) < 0.01)
+        #expect(vm.scale == vm.fitScale && vm.panOffset == .zero)
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs.prefix(5))")
+        #expect(vm.nodePositions[Self.central] == CGPoint(x: vm.layoutSize.width / 2, y: vm.layoutSize.height / 2))
+
+        // The reader zooms in to read it, and Reset View shows it whole again.
+        vm.magnificationChanged(2)
+        vm.magnificationEnded()
+        #expect(abs(vm.scale - 2 * vm.fitScale) < 0.001)
+        vm.resetViewport(animated: false)
+        #expect(vm.scale == vm.fitScale)
+
+        vm.closeGroups()
+        #expect(!vm.hasOpenGroups && vm.displayNodes.map(\.id) == closed && vm.nodePositions == positions)
+        #expect(vm.layoutSize == Self.phone && vm.scale == 1)
+    }
+
+    @Test("A document chosen in the list is drawn, in place of the group that holds it, and the next one chosen closes it again")
+    func choosingInTheList() throws {
+        let vm = Self.laidOut(Self.graph(), on: Self.phone)
+        func isDrawn(_ key: String) -> Bool { vm.displayNodes.contains { $0.id == key } }
+        let first = "frus1945v01/d516", second = "frus1951v01/d2010"
+        #expect(vm.baseDisplayNodes.contains { $0.id == first } && !isDrawn(first) && !isDrawn(second), "precondition")
+        vm.selectedNodeKey = first
+        vm.showInGraph(first)
+        #expect(isDrawn(first) && vm.hasOpenGroups)
+        vm.selectedNodeKey = second
+        vm.showInGraph(second)
+        #expect(isDrawn(second) && !isDrawn(first), "a reader going down the list would open every group")
+        // One the reader opened stays open.
+        vm.openGroup("years/extended/1945")
+        vm.showInGraph(first)
+        #expect(isDrawn(first) && vm.openGroupKeys == ["years/extended/1945"])
+        vm.showInGraph(second)
+        #expect(isDrawn(second) && vm.displayNodes.contains { $0.id == "volume/extended/frus1945v01" })
+        // One that stands by itself opens nothing.
+        let alone = try #require(vm.displayNodes.first { CrossReferenceGraphViewModel.isDirect($0) && $0.group == nil })
+        vm.showInGraph(alone.id)
+        #expect(!isDrawn(second))
+    }
+
+    @Test("VoiceOver chooses a document that stands in a group, and one chosen before the graph is up is drawn when it is")
+    func choosingWhatIsInAGroup() {
+        let vm = Self.viewModel(Self.graph()), key = "frus1951v01/d2010"
+        vm.selectedNodeKey = key
+        vm.showInGraph(key)
+        vm.onCanvasSizeChanged(Self.phone, reduceMotion: true)
+        #expect(vm.displayNodes.contains { $0.id == key }, "the list's choice isn't on the canvas")
+        let other = Self.laidOut(Self.graph(), on: Self.phone)
+        other.tapNode(key, reduceMotion: true)
+        #expect(other.selectedNodeKey == key && other.displayNodes.contains { $0.id == key })
+    }
+
+    @Test("A new depth, a new document and a new layout start with every group closed")
+    func groupsCloseWithTheirGraph() throws {
+        let vm = Self.laidOut(Self.graph(), on: Self.phone)
+        let group = try #require(vm.displayNodes.first { $0.group != nil })
+        vm.openGroup(group.id)
+        vm.degreePickerChanged()
+        #expect(vm.openGroupKeys.isEmpty)
+        vm.openGroup(group.id)
+        vm.recenterOn(documentId: "d1", volumeId: "frus1951v01", header: nil)
+        #expect(vm.openGroupKeys.isEmpty && !vm.hasOpenGroups && vm.groupsNote == nil && vm.leadingEdgeIds == nil)
+        // The strip over the graph names where the reader came from.
+        #expect(vm.history.last?.title == "Document frus1950v01/d85")
+    }
+
+    // MARK: The line over the graph
+
+    /// 54 circles have 60 points a side on an iPhone's canvas and 58 once the line takes 36 of its height: by the canvas alone, the
+    /// line would keep the graph in groups that it wasn't in without it.
+    @Test("The line that says a graph is in groups has no part in whether it is")
+    func theLineDecidesNothing() {
+        let graph = Self.graph(direct: 12, farther: 31, heavy: false)
+        let whole = Self.phone, under = CGSize(width: Self.phone.width, height: Self.phone.height - 36)
+        let vm = Self.viewModel(graph)
+        #expect(vm.baseDisplayNodes.count == 54 || vm.baseDisplayNodes.count == 55, "precondition: \(vm.baseDisplayNodes.count)")
+        vm.onCanvasSizeChanged(whole, room: whole, reduceMotion: true)
+        let grouping = vm.grouping
+        vm.onCanvasSizeChanged(under, room: whole, reduceMotion: true)
+        #expect(vm.grouping == grouping)
+        #expect(CrossReferenceGraphDisplay.room(for: 54, canvasWidth: whole.width, canvasHeight: whole.height) >= 60
+                && CrossReferenceGraphDisplay.room(for: 54, canvasWidth: under.width, canvasHeight: under.height) < 60, "precondition")
+    }
+
+    @Test("When only the line comes or goes, the graph is drawn settled at once, and a real change of size animates it")
+    func theLineStartsNoAnimation() {
+        let vm = Self.viewModel(Self.graph())
+        vm.onCanvasSizeChanged(Self.phone, room: Self.phone, reduceMotion: false)
+        #expect(vm.isAnimatingLayout, "precondition: the first layout animates")
+        vm.onCanvasSizeChanged(CGSize(width: Self.phone.width, height: 604), room: Self.phone, reduceMotion: false)
+        #expect(!vm.isAnimatingLayout, "the graph started to settle a second time")
+        #expect(vm.touchingPairs.isEmpty)
+        vm.onCanvasSizeChanged(Self.mac, room: Self.mac, reduceMotion: false)
+        #expect(vm.isAnimatingLayout)
+    }
+
+    @Test("A graph shown whole stays whole as its window changes, and one the reader has zoomed keeps their view")
+    func theViewportThroughAResize() {
+        let vm = Self.laidOut(Self.graph(), on: Self.phone)
+        vm.openGroup("volume/extended/frus1951v01")
+        let before = vm.fitScale
+        #expect(before < 0.7, "precondition: \(before)")
+        vm.onCanvasSizeChanged(Self.mac, reduceMotion: true)
+        #expect(vm.fitScale != before && vm.scale == vm.fitScale)
+        vm.magnificationChanged(1.5)
+        vm.magnificationEnded()
+        let zoomed = vm.scale
+        vm.onCanvasSizeChanged(Self.phone, reduceMotion: true)
+        #expect(vm.scale == zoomed)
+    }
+
+    // MARK: One hop
+
+    @Test("Ten to twenty references on one side stay on an iPhone's canvas", arguments: [9, 10, 15, 20])
+    func aLongColumnStaysOnTheCanvas(count: Int) {
+        var graph = Self.graph(direct: count, farther: 0, heavy: false)
+        graph = CrossReferenceGraph(centralDocumentId: "d85", centralVolumeId: "frus1950v01",
+                                    inboundEdges: graph.inboundEdges + graph.outboundEdges.map { Self.edge("\($0.targetVolumeId)/\($0.targetDocumentId)", Self.central) },
+                                    outboundEdges: [], hasUndownloadedSources: false, nodeMetadata: graph.nodeMetadata)
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: "d85", centralVolumeId: "frus1950v01")
+        vm.graph = graph
+        vm.rebuildDisplay()
+        vm.onCanvasSizeChanged(CGSize(width: 402, height: 590), reduceMotion: true)
+        #expect(vm.nodePositions.count == count + 1)
+        let off = vm.nodePositions.filter { $0.value.y < 12 || $0.value.y > 578 || $0.value.x < 12 || $0.value.x > 390 }
+        #expect(off.isEmpty, "\(off.count) of \(count) run off the canvas: \(off.prefix(3))")
+        #expect(vm.touchingPairs.isEmpty)
+    }
+
+    @Test("At one hop NSC 68's 39 references are drawn one by one on an iPhone, where they were folders")
+    func manyDirectReferences() {
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: "d85", centralVolumeId: "frus1950v01")
+        vm.graph = Self.graph(direct: 39, farther: 0, heavy: false)
+        vm.rebuildDisplay()
+        vm.onCanvasSizeChanged(Self.phone, reduceMotion: true)
+        #expect(vm.groupsNote == nil && vm.displayNodes.count == 40)
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
+    }
+
+    @Test("The circles' own sizes, which come after the graph, don't leave them touching")
+    func sizesThatComeLater() {
+        let vm = Self.viewModel(Self.graph(direct: 12, farther: 30, heavy: false))
+        vm.nodeConnectionCounts = [:]
+        vm.onCanvasSizeChanged(Self.iPad, reduceMotion: true)
+        vm.nodeConnectionCounts = Dictionary(uniqueKeysWithValues: vm.baseDisplayNodes.map { ($0.id, 400) })
+        vm.rebuildDisplay()
+        #expect(vm.displayNodes.contains { vm.nodeRadius(for: $0) == 22 }, "precondition: the largest circles")
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
+    }
+}

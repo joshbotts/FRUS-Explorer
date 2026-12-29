@@ -1244,8 +1244,7 @@ struct UndatedEndpointTests {
                                            axisEndX: Double, hasParkedNodes: Bool)) {
         let centralKey = "frus1946v06/d475"
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
-            graph: graph, centralKey: centralKey, expandedClusterKeys: [],
-            downloadedVolumeIds: ["frus1946v06", "frus1943v03"])
+            graph: graph, centralKey: centralKey, downloadedVolumeIds: ["frus1946v06", "frus1943v03"])
         let layout = CrossReferenceGraphDisplay.timelineLayout(
             nodes: nodes, edges: edges, dateValues: CrossReferenceGraphDisplay.buildDateValues(for: nodes),
             centralKey: centralKey, canvasWidth: 800, canvasHeight: 600)
