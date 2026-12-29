@@ -164,7 +164,7 @@ struct KitFailureSentenceTests {
 
     @Test("A Zotero send that stopped says why in Zotero's words, and a cancelled one says nothing")
     func zotero() {
-        let progress = ZoteroSendProgress(userID: 1)
+        let progress = ZoteroSendProgress(userID: 1, at: Date(timeIntervalSince1970: 0))
         #expect(ZoteroSendStopped(cause: ZoteroAPIError.network("x"), progress: progress).errorDescription
                 == "Couldn’t reach Zotero. Check your connection and try again.")
         #expect(ZoteroSendStopped(cause: CancellationError(), progress: progress).errorDescription == nil,

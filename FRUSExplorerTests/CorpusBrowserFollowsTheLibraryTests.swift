@@ -389,12 +389,12 @@ private struct WiredLibrary {
                 appState.keepingCurrent.downloadStateDidChange(state)
             },
             onVolumeDownloaded: { [appState] volumeId in
-                let failure: String?
+                let failure: FailureCause?
                 do {
                     try await pipeline.indexVolume(volumeId)
                     failure = nil
                 } catch {
-                    failure = error.localizedDescription
+                    failure = FailureCause(error)
                 }
                 await MainActor.run { appState.keepingCurrent.indexingDidFinish(volumeId, failure: failure) }
             },
