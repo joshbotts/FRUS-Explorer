@@ -341,6 +341,30 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1643. **"6 targets."** A visit whose records are at no repository gives their number and no more, since the headings under it say where they are. The owner was told, and didn't object.
 
+### L191's, 2026-12-28
+
+1644. **A collection's file leaves out a summary prompt that this device doesn't have** (answer 935, "Drop it", 01:32:43 UTC on 2026-12-28). The section or the document follows the collection's prompt. One that the device has is kept. The kit asks its host, by `holdsPrompt`, and a host that says nothing keeps every id. Where the store can't be read, the app keeps them all.
+
+1645. **A file of the reader's own, opened on a new device before its prompts have come, loses them, and nothing waits for iCloud.** *Rejected:* waiting for the first import, since nothing says that it has ended; and keeping the id with a mark, which is what stopped a colleague's export.
+
+1646. **With no prompt chosen, the export sheet says the export's own sentence before Export, as a line of its own under what prints** (answer 952, "Yes to all", 14:53:27 UTC on 2026-12-28). It's said with a prompt that's gone where a collection has both, a paragraph each. The error an export stops with is unchanged.
+
+1647. **Cancel in the save panel leaves Export Complete as it was.** Nothing else happens on the way out: the file stays in its temporary folder, and **Save To…** can be pressed again.
+
+1648. **In a page under 600 px a document's text closes up its side margins, and at 504 px they're gone** (answer 952). By degrees, so that nothing jumps as a window narrows; and in the collection's own sheet, since only there do two pairs of margins stand one inside the other. *Rejected:* the change in `ReaderPage`, which the issue names: the reader has one pair, and its lines hold 40 characters or more.
+
+1649. **In WebKit a heading asks for room below itself, and only WebKit reads that rule.** 5rem for a heading, and 16 for a section's, since a document's title, citation, address and own heading follow it, with 4 more for each heading straight under it. *Rejected:* one rule for both engines (L134's, decision 920); `break-before` on what follows, which moves whole documents; and a script that measures the page, since an exported page has none.
+
+1650. **A document closes on one margin of 6rem, on paper,** where it closed on 48 px of padding and a margin of 3rem. The space is the same, and it no longer takes a page of its own.
+
+1651. **A block of the text that prints nothing makes no paragraph in a Word file, and no line in a PDF.** A table's cell and a list's item still make theirs: Word asks for one in each cell, and an item has its bullet.
+
+1652. ***Show Parts* outlines and names every part of the page that a reader can change, and a click opens what changes it** (answer 952). A heading and a note open in Contents, ready to type in, since their words are all that a reader changes there. What **Apparatus** prints opens at its switch. The project's lines and the query log come with the rest, though the issue doesn't name them: without them they'd be the only lines on the page with no outline. *Left unmarked:* a passage, which nothing in the app changes, and the contents list, whose links would lead nowhere.
+
+1653. **Pointing at a heading or a note on the Mac does what a click there does.** A heading's row is selected and its title is edited in its own white field. A note's words take the caret, and whatever row was selected stays selected. The inspector stays as it is in both cases: it holds a section's defaults, and a reader who points at words wants the words. *Rejected:* selecting a note's row too, as the first form did, since a selected row is drawn in the accent color, where the note's words stay black (3.84 to 1, where the app keeps to 4.5). That is so today for a reader who clicks beside a note's words, and is a finding.
+
+1654. **A row takes a request for the keyboard once, within a second of the click.** A list builds a row as it comes into view, so the request has to stand for a moment, and must be gone before the reader scrolls back to it.
+
 ---
 
 ## 1. The rows, in landing order
@@ -954,6 +978,65 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **#2397** needs a rule that both browsers keep: the mend that worked in Safari moved other text in Chrome.
 - **Asks the owner:** idea 6, whether opening a shared collection drops a prompt this device doesn't have (`FRUSCoreKit/Collections/NativeCollectionFormat.swift:1036`), so that its export doesn't stop.
 - **Shows:** the same collection printed from Safari's engine and Chrome's, as L134 did; and a Word file with no empty paragraph over a heading.
+
+**L191's record, 2026-12-28.** Built on `claude/l191-what-a-collection-prints` from `v2` at `c43039b7`, in its own session. Issues 2373, 2374, 2395, 2396, 2397 and 2426, and the owner's answer 935. Shared code. No index version, no stored property and no iCloud change, and no file format changes.
+
+**Shown first** (decision 183):
+
+| What | Before | After |
+|---|---|---|
+| A collection that prints summaries, with no prompt chosen (2373) | The sheet says nothing, and **Export** stops | The sheet says the export's own sentence before **Export** |
+| The Mac's save panel, **Cancel** (2374) | *Export Complete* closes | It stays |
+| A document's text in the preview (2395), characters a line at 263, 339, 393 and 480 points | 13, 24, 32 and 44 | 27, 38, 45 and 58; from 600 points up, as it was |
+| *Christmas in the Diplomatic Record* as a Word file (2396) | 26 empty paragraphs over 52 headings | none |
+| The same as a PDF, from the owner's own export | 26 headings stand 37 points under their address, and 25 stand 25 | a heading stands no lower for its note: in the row's test, 48 points became 36, as without one |
+| Two collections printed from WebKit, 16 prints (2397) | 27 pages end on a heading, and 20 are blank | none |
+| The same from Chrome, 4 prints | 1 page ends on a heading | none |
+| *Show Parts* (2426): a click on a heading, a note, a list, the project's lines, the query log or the colophon | nothing | its row in Contents, or its switch under **Apparatus** |
+| A section's prompt in a file from someone else (answer 935) | *Prompt not found*, and an export with a summary to write stops | the section follows the collection's prompt |
+
+- **Issue 2397 was wider than its one heading.** L134 counted section headings, and found one. Read by the page's own marks, *Footnotes* ended a page too (page 12 of *R12 L112* and two of the 295), with an attachment's heading and a list's at other margins. L134 missed the first because the page draws it in capitals. A collection whose documents run on had 5 to 11 in every print.
+- **And there were blank pages,** which nobody had reported: pages 154 and 237 of the 295 on US Letter with one-inch margins, and up to three in the other prints. WebKit drops a margin that crosses a page's foot and keeps a padding, and a document closed on both.
+- **Why the rule that Chrome keeps does nothing in Safari.** WebKit reads `break-after: avoid`, and `@supports` says that it knows it. It doesn't keep it. It keeps `break-inside: avoid`, so a heading there asks for room below itself: a clear box after its words, with a negative margin that gives the height back. It stands under `@supports (font: -apple-system-body)`, a font that no other engine knows, so Chrome never reads it. That's how it differs from the mend L134 tried and left, which moved text in Chrome.
+- **Printed again with the finished rules,** word for word as the source has them, at 11:16 to 11:18 UTC on December 28 (macOS 27.3; Chrome 159.0.8154.113), on US Letter and A4, and in WebKit at margins of 36, 54 and 72 points and macOS's own:
+
+| | US Letter, pages | A4, pages | Page ends that moved |
+|---|---|---|---|
+| *R12 L112*, Chrome | 50, still 50 | 46, still 46 | none |
+| *R12 L112*, WebKit | 53, 52, 51 and 53, now 52, 51, 51 and 53 | 49, 48, 46 and 49, now 48, 47, 45 and 49 | 1, 0, 4 and 12; 6, 0, 17 and 1 |
+| *Christmas*, Chrome | 237, now 236 | 224, now 222 | 4; none |
+| *Christmas*, WebKit | 245, 271, 295 and 312, now 242, 270, 294 and 310 | 233, 264, 285 and 298, now 233, 261, 284 and 297 | 12, 17, 12 and 9; 11, 14, 12 and 19 |
+
+  Every print holds the text it held. In one, WebKit used to draw a table's line across two pages, with *LOANS* at the foot of one and at the top of the next, and draws it once now. One hit remains in the count and isn't a heading: "Notes", a word in a table (*R12 L112*, A4, 54 points, page 40), before and after.
+- **And at every place on a page.** A heading of each kind was set at every tenth pixel of a page, in 12 arrangements, 1,212 places: WebKit left 166 at a page's foot and 72 pages blank, and Chrome 3 at a page's foot. Neither leaves any.
+- **What the width does elsewhere** (the brief asked): an exported web page changes with the preview, on a phone and in a narrow window. A narrow iPad window and an iPhone gain what the Mac does. **The reader's page doesn't change,** on any device: it has one pair of margins, not two, and holds 40 to 54 characters a line between 374 and 480 points. So `ReaderPage` is untouched, and its pins stand.
+- **The PDF had 2396's fault too,** and was mended with it, in a commit of its own (the orchestrator's yes, 11:28 UTC on December 28): the same call drew a line break of its own.
+- **Nothing new runs past a phone's edge.** Both collections' pages were measured at nine widths from 320 to 640 points, every box of them. Lists stay inside at each, before and after. Wide tables ran past already, and run past by less.
+- **Issue 2396's cause:** the call of a source note that the volume prints above its document's heading, where the file number stands. The export prints that note once, in the *Source:* line, so its call printed nothing, in a paragraph of its own. About 188,000 of the series' 314,616 documents, in 262 volumes, have the shape.
+- **How likely answer 935 is to drop a prompt of the reader's own.** Not very. A new device whose prompts haven't come from iCloud yet drops them only when the reader opens a collection's *file* there before the first import has ended, or with iCloud off, where they'd never come. The collection itself comes by iCloud too, with every choice as it was. There's no flag that says the first import has ended, so I accept it, and the import's comment says so. A file that's opened again once they've arrived keeps them.
+- **Pins, taken again once:** three of `CollectionRenderingPinTests`' seven, the web pages' (history 1.21), after the owner's answer. Each page grows by 1,417 bytes (53,008 to 54,425, 34,062 to 35,479, 33,727 to 35,144), and the source's own stylesheets grow by the same: 392 for the narrow window and 1,025 for print (29 for one rule where there were two, 224 for the margin a document closes on, 772 for WebKit's part). The Word files', BibTeX's and RIS's four hold, since no fixture document prints its source note above its heading. `ReaderPageTests`' and `ReaderAnnotationScriptTests`' stand, and so does every proof under `Docs/EditableContent/Proofs/`.
+- **Checked, while developing,** on this row's code over the rows before it (`e8c7bd006`, which holds `873e9ec48`), except where another commit is named:
+  - 3,594 tests in 375 suites on an iPhone 17 (iOS 27.0): every suite of the test files this row changed, every one that names a file it changed, the source scans, the kit's types that only Xcode compiles, the owner's blocks and the proofs. A clean build, with the two known warnings.
+  - The kit's suites that this row's code reaches, on the Mac: 277 tests in 46 suites. With each of the kit's mends undone, in this row's first full build (`7c4ca4a0`, not on the branch), 15 of its tests fail, every new one that should among them, and the three pages' pins print the digests they had, so nothing else on a page moved.
+  - With every mend undone, the app's and the kit's, on the iPhone 17: 25 of 261 tests fail. They are 21 of this row's new and changed tests, the three pages' pins, and the check that the app's print stylesheet has the page's rules. The rest of the row's are controls, or test code that didn't exist before.
+  - `CollectionSettingsColumnTests` on an iPad Pro 13-inch (M5) under iOS 27.2: 9 of 9, in 187 s. On an iPad Air 11-inch (M4) under iOS 26.5, its two new tests: 2 of 2.
+  - The suites on what these changes could reach. The export sheet's fit, a template's steps, the line of coverage, a section's pills and **Apparatus**' switches: 11 of 11 on the iPhone 17, and 8 of 8 on the iPad without the sheet's. The sheet's again on an iPhone SE: 3 of 3. A note's block at rest, under iOS 26.5: 5 of 5 on the same iPad Air, and on an iPhone Air.
+  - The Mac's app of `v2` and of this row, each walked in a hidden copy by the same steps (`ef62eaa0`, this row's code before the rows before it were merged in).
+  - Both apps' screens, side by side, on an iPhone SE, an iPhone 17 and the iPad, at sizes from the default to the largest.
+- **The landing set,** at `d6ba31851` (tree `23165b863`) over `873e9ec48`, 04:33 to 05:08 UTC on December 29, all passing: `swift test`, 6,832 tests in 798 suites; the unit target on the shared iPhone 17 (iOS 27.0), 10,792 tests in 1,366 suites, 17 of them skipped; the Mac build, with the two known warnings; the kit's build; and hygiene, 7 of 7. No proof was rewritten.
+- **Not run:** a device, VoiceOver by ear, a page printed by hand from Safari, and Microsoft Word, which isn't on this Mac.
+- **Found, and left.** The first five are so in 1.1.1 too. L193 has the first three, the fourth if it has room, and the sixth if its own change to a collection's file makes that small. L192 has the fifth.
+  - A wide table makes an exported web page scroll sideways on a phone: 8 of the 11 tables in *R12 L112* at 393 points, the widest by 302 points in 1.1.1, and by 254 now.
+  - A line break in a signature prints as an empty line in Word.
+  - At the largest text size, the export sheet's warning triangle touches the line under it. The sheet's two other warnings do the same.
+  - Where a volume's notes print, a Word file and a PDF have a • alone over the document's heading. It's the source note's call.
+  - On the Mac, a click beside a note's words in Contents selects its row, and the words are black on blue, at 3.84 to 1.
+  - A colleague has the app's standard prompts, but never by their ids, so a section that names *General Summary* loses it with the rest. The file could carry a standard prompt's name.
+- **For testers:** "Collections: the export sheet now asks for a summary prompt before you export, not after. A page printed from Safari no longer ends on a heading. And with **Show Parts** on (iPad and Mac), a tap or a click on a heading or a note opens it for editing, and on a list or the colophon opens its switch."
+- **For the owner's device pass:** on an iPad, open a collection with a note and a colophon, turn on **Show Parts**, and tap each. The keyboard comes up over the note, with the cursor after its words; the colophon opens **Collection settings** at its switch. With VoiceOver on, each says what opened.
+- **Pictures it makes stale:** none. `ipad/collections-editor` has a preview about 915 points wide, and `macos/collections` shows the title page and the contents list, which don't change. *Show Parts* is off in both, and no other picture shows a collection's preview.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-29):** L182's pushed head, `138e8c34` (#2446), merged in as `489d6c63`, from L182's tested head, the last commit that both sides hold. Nothing but documents came in, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places.
 
 **L192. A collection's editor** (#2366, #2398, #2409; answer 771). Medium.
 - **#2409:** sort, fingerprint and count when an entry changes, and not when a letter does. No mend has been tried, so it's timed first on R14's collection of 307 documents.
