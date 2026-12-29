@@ -3010,7 +3010,7 @@ struct AnalyticsView: View {
                               || valueUnit == .occurrences)
                     .help(String(
                         localized: "analytics.normalize.help",
-                        defaultValue: "Plot raw matching-document counts, or each period’s matches as a share of the indexed documents in that period so a rising corpus size doesn’t masquerade as a rising term."
+                        defaultValue: "Show how many documents match each term, or what share of the indexed documents do. With shares, you can compare years that have many documents with years that have few."
                     ))
                 }
             }

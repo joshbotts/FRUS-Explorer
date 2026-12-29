@@ -1660,12 +1660,14 @@ struct ExportProofTests {
         ExportProof.check(document.text, file: "cross-reference-analytics.md")
     }
 
-    /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` calls the kit's builder with no scope.
+    /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` calls the kit's builder, with no scope unless
+    /// one is given.
     private static func personStatement(title: String, periodGrain: String?, valueMode: String?,
-                                        figure: PersonAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
+                                        figure: PersonAnalyticsExport.Figure? = nil, scope: String? = nil,
+                                        years: ClosedRange<Int> = analyticsYears) -> AnalyticsProvenance {
         PersonAnalyticsExport.provenance(figureTitle: title, periodGrain: periodGrain, valueMode: valueMode,
-                                         scopeLabel: nil, indexedVolumes: indexedVolumes,
-                                         yearRange: analyticsYears, figure: figure,
+                                         scopeLabel: scope, indexedVolumes: indexedVolumes,
+                                         yearRange: years, figure: figure,
                                          locale: ExportProof.locale, timeZone: ExportProof.timeZone)
     }
 
@@ -1703,12 +1705,28 @@ struct ExportProofTests {
                            ["The trajectories by decade, as a percentage of documents."])
         let percent = PersonTrajectoryNormalization.percentOfDocuments.pickerLabel
         let decade = app("analytics.axis.decade")
+        func shares(byDecade: Bool, leavesOut: Bool = false, scope: String? = nil,
+                    years: ClosedRange<Int> = Self.analyticsYears) -> AnalyticsProvenance {
+            Self.personStatement(title: trajectoriesTitle, periodGrain: byDecade ? decade : year, valueMode: percent,
+                                 figure: .trajectories(byDecade: byDecade, isNormalized: true, leavesOutShares: leavesOut),
+                                 scope: scope, years: years)
+        }
+        let byDecade = shares(byDecade: true)
         document.export(trajectoriesTitle)
-        let plate = document.plate(Self.personStatement(title: trajectoriesTitle, periodGrain: decade,
-                                                        valueMode: percent,
-                                                        figure: .trajectories(byDecade: true, isNormalized: true)))
-        document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent),
-                     plate: plate)
+        let plate = document.plate(byDecade)
+        document.csv(byDecade, plate: plate)
+
+        document.situation("3. As a share of documents, with one left out (row L206)", [
+            "Someone chosen is named in a year, or a decade, with fewer than 15 dated documents in volumes whose editors tagged people, as Robert Lansing is in 1920: 3 of 7.",
+            "The second is a scope of one small volume. Its years all come after 1952, so the sentence on a year left out follows the one on what a share is of.",
+        ])
+        document.variant(trajectoriesTitle + ", by year", shares(byDecade: false, leavesOut: true), of: byDecade)
+        document.variant(trajectoriesTitle + ", by year, in a scope of later years",
+                         shares(byDecade: false, leavesOut: true,
+                                scope: "Foreign Relations of the United States, 1981–1988, Volume XVI, South America",
+                                years: 1981...1988),
+                         of: byDecade)
+        document.variant(trajectoriesTitle + ", by decade", shares(byDecade: true, leavesOut: true), of: byDecade)
         ExportProof.check(document.text, file: "person-analytics.md")
     }
 

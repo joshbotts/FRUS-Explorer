@@ -387,7 +387,9 @@ struct AnalyticsProvenanceTests {
         #expect(ranking.paragraphs.first?.hasPrefix("The figure ranks the people named most often in the dated documents in the 3 volumes this device has indexed. ") == true)
         #expect(ranking.paragraphs.count == 2)
         let share = try #require(statement(.trajectories(byDecade: true, isNormalized: true)).plate)
-        #expect(share.paragraphs.first?.hasSuffix("A line’s height at each decade is the share of that decade’s dated documents that name the person.") == true)
+        #expect(share.paragraphs.first?.hasSuffix("A line’s height at each decade is the share of that decade’s dated documents that name the person, counting only the volumes whose editors tagged people.") == true)
+        let year = try #require(statement(.trajectories(byDecade: false, isNormalized: true)).plate)
+        #expect(year.paragraphs.first?.hasSuffix("A line’s height at each year is the share of that year’s dated documents that name the person, counting only the volumes whose editors tagged people.") == true)
         #expect(statement(nil).plate == nil)
         #expect(statement(.ranking).plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1"))
             .contains { $0.role == .attribution && $0.text.hasPrefix("Sources: ") })
@@ -1145,40 +1147,48 @@ struct AnalyticsExportDeliveryTests {
 
 // MARK: - PersonTrajectoryExportPeriodTests
 
-/// Tests the period→source-years mapping the Person trajectory CSV depends on (D3 Phase 4).
+/// Tests the two columns of counts beside a plotted value in the Person trajectory CSV (D3 Phase 4).
 ///
 /// The bug this guards: in **By Decade** mode a plotted point is keyed by the decade's start, but the
 /// raw dictionaries are keyed by single year. Reading them with the decade start alone put a single
 /// year's documents and dated documents next to a whole-decade Plotted value, so a reader
 /// could not recompute the plotted share from the file — which is the entire reason those columns
-/// are exported. What the chart draws for a decade is `PersonAnalyticsMathTests`' (row L176).
+/// are exported. Since row L206 one function gives a period its counts and its plotted value
+/// (`PersonAnalyticsMath.periods`), whose rule `PersonAnalyticsMathTests` tests, so the mapping from a
+/// decade to its years, which the exporter used, is gone.
 ///
 /// It runs in the package too since FRUS Explorer Light's S24b (2026-11-12), `PersonAnalyticsMath`
 /// being the kit's.
 struct PersonTrajectoryExportPeriodTests {
 
-    @Test("Year mode maps a period to exactly its own year")
+    private static let documents = [1960: 10, 1964: 9, 1990: 4]
+    private static let datedTotals = [1960: 100, 1961: 120, 1962: 140, 1963: 0, 1964: 90, 1999: 60]
+
+    private func cells(byDecade: Bool, isNormalized: Bool) -> [[String]] {
+        AnalyticsChartTables.personTrajectoryTable(
+            title: "T", periodColumn: byDecade ? "Decade" : "Year",
+            series: [(rollupId: 7, name: "Kissinger", points: PersonAnalyticsMath.periods(
+                documents: Self.documents, datedTotals: Self.datedTotals, range: 1861...1992, byDecade: byDecade,
+                isShare: isNormalized))],
+            isNormalized: isNormalized, locale: Locale(identifier: "en_US")).rows.map { Array($0.cells.dropFirst(2)) }
+    }
+
+    @Test("By year, a row gives its own year's two counts")
     func yearMode() {
-        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1962, byDecade: false) == [1962])
+        #expect(cells(byDecade: false, isNormalized: true)
+            == [["1960", "10", "100", "10"], ["1964", "9", "90", "10"], ["1990", "4", "", ""]])
+        #expect(cells(byDecade: false, isNormalized: false)
+            == [["1960", "10", "100", "10"], ["1964", "9", "90", "9"], ["1990", "4", "", "4"]])
     }
 
     /// All ten years, whatever years the reader chose: since row L176 the plotted point counts them all (answer 838). The
-    /// columns were clipped to the years chosen while the point was.
-    @Test("Decade mode spans the whole decade")
+    /// columns were clipped to the years chosen while the point was. 1999 is after 1992, and in the 1990s.
+    @Test("By decade, a row gives the sums of its ten years, which its plotted share is worked out from")
     func decadeMode() {
-        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true) == Array(1960...1969))
-        #expect(PersonAnalyticsMath.sourceYears(forPeriod: 1990, byDecade: true) == Array(1990...1999))
-    }
-
-    /// A decade's summed denominator has to be the sum of its years, not one year's — the concrete
-    /// arithmetic the export now performs.
-    @Test("Summing over the mapped years reproduces the decade, not its first year")
-    func summingOverSpan() {
-        let datedTotals = [1960: 100, 1961: 120, 1962: 140, 1963: 0, 1964: 90]
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true)
-        let total = years.compactMap { datedTotals[$0] }.reduce(0, +)
-        #expect(total == 450)
-        #expect(total != datedTotals[1960])
+        #expect(cells(byDecade: true, isNormalized: true)
+            == [["1960", "19", "450", "4.2"], ["1990", "4", "60", "6.7"]])
+        #expect(cells(byDecade: true, isNormalized: false)
+            == [["1960", "19", "450", "19"], ["1990", "4", "60", "4"]])
     }
 }
 

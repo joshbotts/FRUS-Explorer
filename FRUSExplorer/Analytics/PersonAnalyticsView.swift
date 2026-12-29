@@ -93,7 +93,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///
 /// ## Normalization population (the CA-4 lesson)
 /// The `% of documents` numerator (distinct dated documents mentioning a person in year Y)
-/// and the denominator (all dated documents in year Y) are BOTH dated-only, so a share
+/// and the denominator (the dated documents of year Y in volumes whose editors tagged people,
+/// which are the ones that could name anyone: row L206) are BOTH dated-only, so a share
 /// never exceeds 100%. This deliberately does not reuse
 /// `CorpusAnalyticsService.documentTotalsByYear`, whose volume-start-year fallback for
 /// undated documents would mismatch this dated-only numerator.
@@ -152,6 +153,10 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///          without its accents, as Search's Person filter does, and say which it was. They looked at people's main names
 ///          alone. A slow answer to an earlier letter no longer takes the place of a later one's. And on an iPhone the
 ///          comparison's field comes to the top once it lists people, whom the keyboard covered
+///   1.15 — 2026-12-29 (row L206, the owner's answers 954, 960 and 961): a share is of the dated documents in volumes whose
+///          editors tagged people, where it was of every dated document, and the line under the chart says so. A year or a
+///          decade with fewer than 15 of them has no share: the line breaks there, a saved table keeps the row, and a chart
+///          with nothing else to draw says why
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -247,11 +252,9 @@ struct PersonAnalyticsView: View {
     /// The dated documents that name each selected person (rollup → year → count): what the chart
     /// draws, and the normalized numerator.
     @State private var mentioningDocs: [Int: [Int: Int]] = [:]
-    /// Dated-document totals per year — the normalized denominator.
+    /// The dated documents of each year in volumes whose editors tagged people: the normalized denominator (row L206), and
+    /// the years where a line stands at zero rather than breaking (row L176).
     @State private var datedTotals: [Int: Int] = [:]
-    /// The years with a dated document in a volume that tags people: where a line stands at zero, and where it breaks
-    /// (row L176).
-    @State private var taggedYears: Set<Int> = []
     @State private var isLoadingTrajectories = false
 
     /// Monotonic token identifying the most recently issued trajectory fetch. A fetch only
@@ -327,10 +330,22 @@ struct PersonAnalyticsView: View {
     private var trajectoryLines: [TrajectoryLinePoint] {
         let byPerson = Dictionary(grouping: trajectoryPoints, by: \.rollupId)
         return selectedPeople.flatMap { person in
-            PersonAnalyticsMath.line(through: byPerson[person.rollupId] ?? [], taggedYears: taggedYears, range: yearRange,
-                                     byDecade: byDecade)
+            PersonAnalyticsMath.line(through: byPerson[person.rollupId] ?? [], datedTotals: datedTotals, range: yearRange,
+                                     byDecade: byDecade, isShare: isNormalized)
                 .map { TrajectoryLinePoint(rollupId: person.rollupId, name: person.canonicalName, point: $0) }
         }
+    }
+
+    /// Whether the chart draws shares and leaves one out, since someone in it is named in a year, or a decade, with too few
+    /// documents for one (row L206).
+    private var leavesOutShares: Bool {
+        isNormalized && PersonAnalyticsMath.leavesOutShares(documents: mentioningDocs, datedTotals: datedTotals,
+                                                            range: yearRange, byDecade: byDecade)
+    }
+
+    /// The trajectories, as their picture and their table both describe them.
+    private var trajectoryFigure: PersonAnalyticsExport.Figure {
+        .trajectories(byDecade: byDecade, isNormalized: isNormalized, leavesOutShares: leavesOutShares)
     }
 
     /// Whether the charts are by decade and the years chosen start or end partway through one: each decade counts whole,
@@ -365,7 +380,7 @@ struct PersonAnalyticsView: View {
     ///   - figureTitle: The chart's title.
     ///   - periodGrain: The period grain shown (`By Year` / `By Decade`), or `nil` for the ranking.
     ///   - valueMode: The value mode, or `nil` where normalization does not apply.
-    ///   - figure: The figure it's printed under, or `nil` for a table.
+    ///   - figure: The chart it is of, for a picture and for a table alike, or `nil` for the relationship's table.
     /// - Returns: The provenance to stamp on the export.
     private func personProvenance(figureTitle: String,
                                   periodGrain: String?,
@@ -404,28 +419,19 @@ struct PersonAnalyticsView: View {
     private func exportRankingCSV() {
         let title = String(localized: "personAnalytics.ranking.heading", defaultValue: "Most-Mentioned People")
         deliver(rankingInspectorTable(title: title),
-                personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil))
+                personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil, figure: .ranking))
     }
 
     /// The per-person trajectory series exactly as the CSV exports them — plotted value
     /// included — shared with the render-time descriptor so the two cannot drift (#268). It carries
-    /// both sides of a share, so the plotted value can be recomputed from the file.
+    /// both sides of a share, so the plotted value can be recomputed from the file, and a period
+    /// with too few documents for a share, whose plotted value is `nil` (row L206).
     private func trajectoryExportSeries()
-        -> [(rollupId: Int, name: String, points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])] {
-        let plottedByPerson = Dictionary(grouping: trajectoryPoints, by: { $0.rollupId })
-        return selectedPeople.map { person in
-            let points = (plottedByPerson[person.rollupId] ?? []).sorted { $0.year < $1.year }.map { point in
-                let years = PersonAnalyticsMath.sourceYears(forPeriod: point.year, byDecade: byDecade)
-                // A document carries one date, so it falls in exactly one year — summing the
-                // per-year distinct-document counts across a decade cannot double-count.
-                let documents = years.reduce(0) { $0 + (mentioningDocs[person.rollupId]?[$1] ?? 0) }
-                let totals = years.compactMap { datedTotals[$0] }
-                return (period: point.year,
-                        documents: documents,
-                        datedTotal: totals.isEmpty ? nil : totals.reduce(0, +),
-                        plotted: point.value)
-            }
-            return (rollupId: person.rollupId, name: person.canonicalName, points: points)
+        -> [(rollupId: Int, name: String, points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double?)])] {
+        selectedPeople.map { person in
+            (rollupId: person.rollupId, name: person.canonicalName,
+             points: PersonAnalyticsMath.periods(documents: mentioningDocs[person.rollupId] ?? [:], datedTotals: datedTotals,
+                                                 range: yearRange, byDecade: byDecade, isShare: isNormalized))
         }
     }
 
@@ -436,7 +442,8 @@ struct PersonAnalyticsView: View {
         deliver(trajectoryInspectorTable(title: title, series: series),
                 personProvenance(figureTitle: title,
                                  periodGrain: periodGrainLabel,
-                                 valueMode: normalization.pickerLabel))
+                                 valueMode: normalization.pickerLabel,
+                                 figure: trajectoryFigure))
     }
 
     /// Renders one Person chart as a publication figure and shares (iOS) or saves (macOS).
@@ -484,8 +491,7 @@ struct PersonAnalyticsView: View {
                       provenance: personProvenance(figureTitle: title,
                                                    periodGrain: periodGrainLabel,
                                                    valueMode: normalization.pickerLabel,
-                                                   figure: .trajectories(byDecade: byDecade,
-                                                                         isNormalized: isNormalized)),
+                                                   figure: trajectoryFigure),
                       chartHeight: 420) {
             trajectoryChart
         }
@@ -495,7 +501,7 @@ struct PersonAnalyticsView: View {
     private func trajectoryInspectorTable(
         title: String,
         series: [(rollupId: Int, name: String,
-                  points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])]
+                  points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double?)])]
     ) -> ChartInspectorData {
         AnalyticsChartTables.personTrajectoryTable(
             title: title, periodColumn: periodGrainLabel, series: series,
@@ -733,7 +739,7 @@ struct PersonAnalyticsView: View {
             .pickerStyle(.segmented)
             .disabled(selectedPeople.isEmpty)
             .help(String(localized: "personAnalytics.normalize.help",
-                         defaultValue: "Plot how many dated documents tag each person, or each person’s share of all dated documents in that period — so a growing corpus doesn’t masquerade as a rising person."))
+                         defaultValue: "Show how many dated documents name each person, or what share of the dated documents do, counting only the volumes whose editors tagged people. With shares, you can compare years that have many documents with years that have few."))
             Spacer()
             // D3: the trajectory export, plus the relationship series when exactly two people are
             // compared (that chart is nested in this section and appears only in that case).
@@ -808,7 +814,8 @@ struct PersonAnalyticsView: View {
     }
 
     /// That few volumes tag people for the years before 1952, under both charts whenever the years
-    /// chosen reach back that far (row L176, the owner's answer 838).
+    /// chosen reach back that far (row L176, the owner's answer 838). A chart of shares has
+    /// ``shareNote`` in its place.
     @ViewBuilder
     private var sparseTaggingNote: some View {
         if let note = PersonAnalyticsCopy.sparseTaggingNote(yearRange) {
@@ -818,6 +825,15 @@ struct PersonAnalyticsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal)
         }
+    }
+
+    /// Under the lines when they are shares: what a share is of, and what that leaves thin (row L206).
+    private var shareNote: some View {
+        Text(PersonAnalyticsCopy.shareNote(yearRange, byDecade: byDecade, leavesOutShares: leavesOutShares))
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal)
     }
 
     /// Under the lines and the bars by decade, when the years chosen cut one: that each counts whole decades
@@ -1005,6 +1021,10 @@ struct PersonAnalyticsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if trajectoryPoints.isEmpty, leavesOutShares {
+                // Everyone chosen is named, but only where there are too few documents for a share.
+                let none = PersonAnalyticsCopy.noShares(byDecade: byDecade)
+                ContentUnavailableView(none.title, systemImage: "chart.xyaxis.line", description: Text(none.detail))
             } else if trajectoryPoints.isEmpty {
                 ContentUnavailableView(
                     String(localized: "personAnalytics.comparison.noData.title", defaultValue: "No Dated Mentions"),
@@ -1017,7 +1037,7 @@ struct PersonAnalyticsView: View {
                 trajectoryChart
                 trajectoryCaption
                 wholeDecadesNote
-                sparseTaggingNote
+                if isNormalized { shareNote } else { sparseTaggingNote }
             }
 
             if isTwoPersonComparison {
@@ -1323,7 +1343,8 @@ struct PersonAnalyticsView: View {
             : String(localized: "personAnalytics.axis.mentions", defaultValue: "Documents")
         return Chart {
             // The lines, at zero in a year when no document that could have named the person does, and broken where the
-            // editors tagged no one (row L176). The marks below are what VoiceOver reads.
+            // editors tagged no one (row L176), or too few documents for a share (row L206). The marks below are what
+            // VoiceOver reads.
             ForEach(trajectoryLines) { entry in
                 LineMark(
                     x: .value(String(localized: "personAnalytics.axis.year", defaultValue: "Year"), entry.point.period),
@@ -1543,18 +1564,15 @@ struct PersonAnalyticsView: View {
         let token = trajectoryFetchToken
         isLoadingTrajectories = true
         async let docs = store.mentioningDocumentTrajectories(rollupIds: ids, volumeIds: scopeVolumeIds)
-        async let totals = store.datedDocumentTotalsByYear(volumeIds: scopeVolumeIds)
-        async let tagged = store.datedYearsInTaggedVolumes(volumeIds: scopeVolumeIds)
+        async let totals = store.datedDocumentsInTaggedVolumesByYear(volumeIds: scopeVolumeIds)
         let docsResult = (try? await docs) ?? [:]
         let totalsResult = (try? await totals) ?? [:]
-        let taggedResult = (try? await tagged) ?? []
         // Only the latest-issued fetch may write back: a fast double-add enqueues two
         // tasks with different captured selections, and without this guard whichever
         // resumes last (not guaranteed to be the fuller one) would win (finding CA-5-2).
         guard token == trajectoryFetchToken else { return }
         mentioningDocs = docsResult
         datedTotals = totalsResult
-        taggedYears = taggedResult
         isLoadingTrajectories = false
     }
 

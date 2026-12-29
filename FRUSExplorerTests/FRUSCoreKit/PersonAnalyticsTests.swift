@@ -31,7 +31,7 @@ import CoreGraphics
 // MARK: - PersonAnalyticsQueryTests
 
 /// Query-layer tests for the CA-5 person-analytics read path in `PersonMentionStore`:
-/// `topPeopleByMentions`, `datedDocumentTotalsByYear`, and `mentioningDocumentTrajectories`.
+/// `topPeopleByMentions`, `datedDocumentsInTaggedVolumesByYear`, and `mentioningDocumentTrajectories`.
 /// Its fields for a name ask `peopleMatchingName`, which `PersonFilterIndexTests` covers.
 ///
 /// Each test builds a fresh SQLite database (schema seeded via `IndexingPipeline`) and
@@ -261,33 +261,25 @@ struct PersonAnalyticsQueryTests {
         #expect(limited.first?.rollupId == 1)  // the most-mentioned
     }
 
-    @Test("datedDocumentTotalsByYear counts only dated documents")
-    func datedTotalsCountsDatedOnly() async throws {
-        let (dir, dbURL, store) = try makeFixture()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        seedStandard(dbURL)
-
-        let totals = try await store.datedDocumentTotalsByYear()
-        // 1969: d1,d2 → 2; 1970: d3 → 1; 1971: d4 → 1. The undated dU is not counted.
-        #expect(totals == [1969: 2, 1970: 1, 1971: 1])
-    }
-
-    /// Where a person's line may stand at zero (row L176): 1941 has a document here, in a volume whose editors tagged no
-    /// one, so it can't say that no document names Kissinger.
-    @Test("datedYearsInTaggedVolumes leaves out the years of volumes that tag no one, and honors the scope")
-    func taggedYears() async throws {
+    /// What a person's share is of (row L206, the owner's answer 954), and where their line may stand at zero (row L176).
+    /// The documents of 1941 and one of 1969's are in a volume whose editors tagged no one, so they can't name Kissinger,
+    /// and 1941 can't say that no document names him.
+    @Test("A share is of the dated documents in volumes whose editors tagged people, and in a scope of the scope's")
+    func datedDocumentsInTaggedVolumes() async throws {
         let (dir, dbURL, store) = try makeFixture()
         defer { try? FileManager.default.removeItem(at: dir) }
         seedStandard(dbURL)
         insertDate(dbURL, volumeId: "v3", documentId: "d1", dateISO: "1941-12-08")
+        insertDate(dbURL, volumeId: "v3", documentId: "d2", dateISO: "1969-07-20")
         // A dated document that tags no one, in a volume that tags people: its year can be a zero.
         insertDate(dbURL, volumeId: "v2", documentId: "d9", dateISO: "1974-08-09")
 
-        #expect(try await store.datedDocumentTotalsByYear()[1941] == 1, "control: 1941 has a dated document")
-        #expect(try await store.datedYearsInTaggedVolumes() == [1969, 1970, 1971, 1974])
-        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: ["v2", "v3"]) == [1971, 1974])
-        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: ["v3"]).isEmpty)
-        #expect(try await store.datedYearsInTaggedVolumes(volumeIds: []) == [1969, 1970, 1971, 1974], "no scope is every volume")
+        // The undated dU, which is in a volume that tags people, isn't counted either.
+        let whole = [1969: 2, 1970: 1, 1971: 1, 1974: 1]
+        #expect(try await store.datedDocumentsInTaggedVolumesByYear() == whole)
+        #expect(try await store.datedDocumentsInTaggedVolumesByYear(volumeIds: ["v2", "v3"]) == [1971: 1, 1974: 1])
+        #expect(try await store.datedDocumentsInTaggedVolumesByYear(volumeIds: ["v3"]).isEmpty)
+        #expect(try await store.datedDocumentsInTaggedVolumesByYear(volumeIds: []) == whole, "no scope is every volume")
     }
 
     @Test("share numerator and denominator are both dated-only, so no share exceeds 100%")
@@ -297,10 +289,10 @@ struct PersonAnalyticsQueryTests {
         seedStandard(dbURL)
 
         let numer = try await store.mentioningDocumentTrajectories(rollupIds: [1, 2])
-        let denom = try await store.datedDocumentTotalsByYear()
+        let denom = try await store.datedDocumentsInTaggedVolumesByYear()
 
         // For every (rollup, year), the distinct dated documents mentioning the person
-        // cannot exceed the total dated documents that year — share is always in 0...1.
+        // cannot exceed the documents that could name anyone that year — share is always in 0...1.
         for (_, byYear) in numer {
             for (year, docs) in byYear {
                 let total = try #require(denom[year], "every mentioned year must have a dated total")
@@ -1871,11 +1863,19 @@ struct PersonCoMentionLabelTests {
 ///
 /// Version history:
 ///   1.0 — CA-5 (analytics CA-track): initial implementation
+///   1.1 — 2026-12-29 (row L206, the owner's answers 954 and 960): a period with too few documents has no share. The
+///          fixture's numbers are larger than they were, since a year of 5 or 10 documents has none now
 struct PersonAnalyticsMathTests {
 
-    /// Kissinger's documents and all dated ones, by year.
-    private static let documents = [1: [1961: 3, 1969: 2, 1970: 5, 1980: 9]]
-    private static let totals = [1961: 30, 1965: 60, 1969: 10, 1970: 5]
+    /// Kissinger's documents and the ones that could name anyone, by year.
+    private static let documents = [1: [1961: 6, 1969: 4, 1970: 50, 1980: 90]]
+    private static let totals = [1961: 60, 1965: 120, 1969: 20, 1970: 50]
+
+    /// Robert Lansing's, read from an index of the whole series on 2026-12-28: more documents from before 1952 name him than
+    /// anyone else. 3 of the 13 of the 1920s do, and 1 of the 3 of 1911.
+    private static let lansing = [1911: 1, 1914: 180, 1915: 263, 1916: 339, 1917: 746, 1918: 1_034, 1919: 153, 1920: 3]
+    private static let early = [1911: 3, 1913: 2, 1914: 1_368, 1915: 1_553, 1916: 1_307, 1917: 3_078, 1918: 4_472, 1919: 1_013,
+                                1920: 7, 1928: 2, 1929: 4]
 
     private func points(_ documents: [Int: [Int: Int]] = documents, totals: [Int: Int] = totals, range: ClosedRange<Int>,
                         byDecade: Bool, isShare: Bool) -> [Int: Double] {
@@ -1888,10 +1888,10 @@ struct PersonAnalyticsMathTests {
 
     @Test("By year, a point is the year's documents, or their share of its dated documents, inside the chart's years")
     func byYear() {
-        #expect(points(range: 1969...1975, byDecade: false, isShare: false) == [1969: 2, 1970: 5])
+        #expect(points(range: 1969...1975, byDecade: false, isShare: false) == [1969: 4, 1970: 50])
         #expect(points(range: 1969...1975, byDecade: false, isShare: true) == [1969: 0.2, 1970: 1])
         // 1980 has no dated document to be a share of, so it has a count and no share.
-        #expect(points(range: 1961...1980, byDecade: false, isShare: false)[1980] == 9)
+        #expect(points(range: 1961...1980, byDecade: false, isShare: false)[1980] == 90)
         #expect(points(range: 1961...1980, byDecade: false, isShare: true)[1980] == nil)
         #expect(points(totals: [1969: 0], range: 1861...1992, byDecade: false, isShare: true).isEmpty)
         // Several people, in one order.
@@ -1904,33 +1904,80 @@ struct PersonAnalyticsMathTests {
     /// person: Gorbachev stood at 23.8% of the 1980s, where 762 of the decade's 6,212 dated documents name him, 12.3%.
     @Test("By decade, a share is the decade's documents that name the person over all of its dated documents")
     func byDecade() {
-        #expect(points(range: 1861...1992, byDecade: true, isShare: false) == [1960: 5, 1970: 5, 1980: 9])
-        // 1965 names no one and is in the decade all the same: 5 of 100, where the yearly shares average 15%.
+        #expect(points(range: 1861...1992, byDecade: true, isShare: false) == [1960: 10, 1970: 50, 1980: 90])
+        // 1965 names no one and is in the decade all the same: 10 of 200, where the yearly shares average 15%.
         #expect(points(range: 1861...1992, byDecade: true, isShare: true) == [1960: 0.05, 1970: 1])
-        // One document in one year of ten: 1%, and not the 10% of that year.
+        // One document in one year of ten: 1%, and not the 10% of that year. Each year is too thin for a share of its own,
+        // and the decade isn't.
         let years = Dictionary(uniqueKeysWithValues: (1980...1989).map { ($0, 10) })
         #expect(points([1: [1985: 1]], totals: years, range: 1861...1992, byDecade: true, isShare: true) == [1980: 0.01])
+        #expect(points([1: [1985: 1]], totals: years, range: 1861...1992, byDecade: false, isShare: true).isEmpty)
     }
 
-    /// The table gives both sides of a share, so what the chart draws can be worked out from the file, by decade too.
-    @Test("What a decade draws is what its two columns give")
+    /// The table gives both sides of a share, so what the chart draws can be worked out from the file, by decade too. A
+    /// decade's two columns once gave its first year's numbers beside the whole decade's share.
+    @Test("What a decade draws is what its two columns give, and both are of all ten years")
     func theColumnsGiveThePlottedShare() throws {
-        let years = PersonAnalyticsMath.sourceYears(forPeriod: 1960, byDecade: true)
-        let documents = years.compactMap { Self.documents[1]?[$0] }.reduce(0, +)
-        let dated = years.compactMap { Self.totals[$0] }.reduce(0, +)
-        let drawn = try #require(points(range: 1861...1992, byDecade: true, isShare: true)[1960])
-        #expect(documents == 5 && dated == 100)
-        #expect(drawn == Double(documents) / Double(dated))
+        let rows = PersonAnalyticsMath.periods(documents: [1961: 6, 1969: 4], datedTotals: Self.totals, range: 1861...1992,
+                                               byDecade: true, isShare: true)
+        let sixties = try #require(rows.first)
+        #expect(rows.count == 1 && sixties.period == 1960)
+        #expect(sixties.documents == 10 && sixties.datedTotal == 200)
+        #expect(sixties.plotted == Double(sixties.documents) / 200)
+        // In a chart of counts the row gives the same two numbers, and draws the first.
+        let counts = PersonAnalyticsMath.periods(documents: [1961: 6, 1969: 4], datedTotals: Self.totals, range: 1861...1992,
+                                                 byDecade: true, isShare: false)
+        let count = try #require(counts.first)
+        #expect(counts.count == 1 && count.documents == 10 && count.datedTotal == 200 && count.plotted == 10)
+        // A year is its own, and one with no document that could name anyone has no second number.
+        let years = PersonAnalyticsMath.periods(documents: [1969: 4, 1980: 90], datedTotals: Self.totals, range: 1962...1992,
+                                                byDecade: false, isShare: false)
+        #expect(years.map { $0.period } == [1969, 1980] && years.map { $0.datedTotal } == [20, nil])
     }
 
     /// The owner's answer 838. With the years set to 1953–1961, two years of the 1960s counted, and Khrushchev's line fell
     /// from 961 documents in the 1950s to 821 in the 1960s. In the whole decades it rises to 1,984.
     @Test("By decade, a decade that the years chosen cut counts whole, in a count and in both sides of a share")
     func aCutDecadeCountsWhole() {
-        #expect(points(range: 1969...1975, byDecade: true, isShare: false) == [1960: 5, 1970: 5], "1961 is in the 1960s")
+        #expect(points(range: 1969...1975, byDecade: true, isShare: false) == [1960: 10, 1970: 50], "1961 is in the 1960s")
         #expect(points(range: 1969...1975, byDecade: true, isShare: true) == [1960: 0.05, 1970: 1])
         // By year the years chosen are the years counted.
-        #expect(points(range: 1969...1975, byDecade: false, isShare: false) == [1969: 2, 1970: 5])
+        #expect(points(range: 1969...1975, byDecade: false, isShare: false) == [1969: 4, 1970: 50])
+    }
+
+    /// The owner's answer 960. With every year drawn, Lansing's highest would be 1920, at 42.9%: 3 of 7 documents.
+    @Test("A year or a decade with fewer than 15 documents in volumes that tag people has no share, and keeps its count")
+    func thinPeriodsHaveNoShare() throws {
+        let shares = points([1: Self.lansing], totals: Self.early, range: 1861...1992, byDecade: false, isShare: true)
+        #expect(shares.keys.sorted() == Array(1914...1919), "1911 and 1920 are left out")
+        let highest = try #require(shares.max { $0.value < $1.value })
+        #expect(highest.key == 1916 && highest.value == 339.0 / 1_307)
+        #expect(points([1: Self.lansing], totals: Self.early, range: 1861...1992, byDecade: false, isShare: false)
+            == Self.lansing.mapValues(Double.init), "a chart of counts keeps every year")
+        // The 1920s have 13 of them in all.
+        #expect(points([1: Self.lansing], totals: Self.early, range: 1861...1992, byDecade: true, isShare: true)
+            == [1910: 2_716.0 / 12_796])
+        // At the number itself, and one under it.
+        #expect(points([1: [1950: 3]], totals: [1950: 15], range: 1861...1992, byDecade: false, isShare: true) == [1950: 0.2])
+        #expect(points([1: [1950: 3]], totals: [1950: 14], range: 1861...1992, byDecade: false, isShare: true).isEmpty)
+    }
+
+    @Test("The saved table keeps a year with too few documents for a share, with both counts and nothing plotted")
+    func theTableKeepsAThinYear() throws {
+        let rows = PersonAnalyticsMath.periods(documents: Self.lansing, datedTotals: Self.early, range: 1861...1992,
+                                               byDecade: false, isShare: true)
+        #expect(rows.map { $0.period } == Self.lansing.keys.sorted())
+        #expect(rows.filter { $0.plotted == nil }.map { $0.period } == [1911, 1920])
+        let us = Locale(identifier: "en_US")
+        let table = AnalyticsChartTables.personTrajectoryTable(
+            title: "T", periodColumn: "Year", series: [(rollupId: 185, name: "Lansing, Robert", points: rows)],
+            isNormalized: true, locale: us)
+        #expect(table.columns[4] == "Dated documents in volumes that tag people")
+        #expect(table.rows.first?.cells == ["Lansing, Robert", "185", "1911", "1", "3", ""])
+        #expect(table.rows[3].cells == ["Lansing, Robert", "185", "1916", "339", "1307", "25.9"])
+        #expect(table.rows.last?.cells == ["Lansing, Robert", "185", "1920", "3", "7", ""])
+        // VoiceOver's graph plays what the chart draws.
+        #expect(table.audioGraph?.series.first?.points.compactMap(\.x) == (1914...1919).map(Double.init))
     }
 
     /// Stalin, from 1938 to 1946: named in every year but the three whose volumes tag no one.
@@ -1938,8 +1985,9 @@ struct PersonAnalyticsMathTests {
     func theLine() {
         let stalin = PersonAnalyticsMath.points(documents: [7: [1938: 16, 1939: 27, 1943: 175, 1945: 426]], datedTotals: [:],
                                                 names: [7: "Stalin"], range: 1938...1946, byDecade: false, isShare: false)
-        let tagged: Set<Int> = [1937, 1938, 1939, 1943, 1944, 1945, 1946, 1947]
-        let line = PersonAnalyticsMath.line(through: stalin, taggedYears: tagged, range: 1938...1946, byDecade: false)
+        let tagged = Dictionary(uniqueKeysWithValues: [1937, 1938, 1939, 1943, 1944, 1945, 1946, 1947].map { ($0, 1) })
+        let line = PersonAnalyticsMath.line(through: stalin, datedTotals: tagged, range: 1938...1946, byDecade: false,
+                                            isShare: false)
         #expect(line.map(\.period) == [1938, 1939, 1943, 1944, 1945, 1946], "the years chosen, and no other")
         #expect(line.map(\.value) == [16, 27, 175, 0, 426, 0])
         #expect(line.map(\.run) == [0, 0, 1, 1, 1, 1])
@@ -1947,18 +1995,61 @@ struct PersonAnalyticsMathTests {
         // By decade a decade is held when any of its years is, the years outside those chosen among them.
         let decades = PersonAnalyticsMath.points(documents: [7: [1938: 16]], datedTotals: [:], names: [:], range: 1938...1946,
                                                  byDecade: true, isShare: false)
-        #expect(PersonAnalyticsMath.line(through: decades, taggedYears: [1931, 1949], range: 1938...1946, byDecade: true)
+        #expect(PersonAnalyticsMath.line(through: decades, datedTotals: [1931: 1, 1949: 1], range: 1938...1946, byDecade: true,
+                                         isShare: false)
             .map(\.value) == [16, 0])
+    }
+
+    /// A zero there would say that none of 1920's documents names him, where 3 of its 7 do.
+    @Test("A line of shares breaks at a year with too few documents, where the same line of counts goes on")
+    func aLineOfSharesBreaksAtAThinYear() {
+        func line(isShare: Bool) -> [ChartLinePoint<Double>] {
+            let points = PersonAnalyticsMath.points(documents: [1: Self.lansing], datedTotals: Self.early, names: [:],
+                                                    range: 1861...1992, byDecade: false, isShare: isShare)
+            return PersonAnalyticsMath.line(through: points, datedTotals: Self.early, range: 1861...1992, byDecade: false,
+                                            isShare: isShare)
+        }
+        #expect(line(isShare: true).map(\.period) == Array(1914...1919))
+        #expect(Set(line(isShare: true).map(\.run)).count == 1 && line(isShare: true).allSatisfy(\.isCounted))
+        // In counts 1911 and 1920 have their points, and the few documents of 1913, 1928 and 1929 bring the line to zero.
+        #expect(line(isShare: false).map(\.period) == [1911, 1913] + Array(1914...1920) + [1928, 1929])
+        #expect(line(isShare: false).filter { !$0.isCounted }.map(\.period) == [1913, 1928, 1929])
+        // A thin year that names no one is no zero either.
+        let one = PersonAnalyticsMath.points(documents: [1: [1919: 153]], datedTotals: Self.early, names: [:], range: 1914...1920,
+                                             byDecade: false, isShare: true)
+        #expect(PersonAnalyticsMath.line(through: one, datedTotals: Self.early, range: 1914...1920, byDecade: false, isShare: true)
+            .map(\.period) == [1914, 1918, 1919])
+    }
+
+    @Test("A chart of shares knows when it leaves one out, by the years and the period it draws")
+    func whetherAShareIsLeftOut() {
+        func leavesOut(_ documents: [Int: Int], _ range: ClosedRange<Int>, byDecade: Bool) -> Bool {
+            PersonAnalyticsMath.leavesOutShares(documents: [1: documents], datedTotals: Self.early, range: range,
+                                                byDecade: byDecade)
+        }
+        #expect(leavesOut(Self.lansing, 1861...1992, byDecade: false))
+        #expect(!leavesOut(Self.lansing, 1914...1919, byDecade: false), "neither thin year is drawn")
+        #expect(leavesOut(Self.lansing, 1861...1992, byDecade: true), "the 1920s")
+        #expect(!leavesOut(Self.lansing, 1914...1919, byDecade: true), "1911 counts in a decade that has a share")
+        // 1913 has two documents and names no one here, so there was no share to leave out.
+        #expect(!leavesOut([1914: 180], 1861...1992, byDecade: false))
+        // One person of several is enough.
+        #expect(PersonAnalyticsMath.leavesOutShares(documents: [1: [1916: 339], 2: [1929: 1]], datedTotals: Self.early,
+                                                    range: 1861...1992, byDecade: false))
+        #expect(!PersonAnalyticsMath.leavesOutShares(documents: [:], datedTotals: Self.early, range: 1861...1992,
+                                                     byDecade: false))
     }
 }
 
 // MARK: - PersonTaggingTests
 
 /// That few volumes tag people for the years before 1952, which Person Analytics says under both charts, in its ⓘ and in
-/// every file it saves (the owner's answer 838), held to the shipped count of what each volume's editors annotated.
+/// every file it saves (the owner's answer 838), held to the shipped count of what each volume's editors annotated; and
+/// what it says of a share (row L206, the owner's answers 954, 960 and 961), in the owner's words.
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L176): initial implementation
+///   1.1 — 2026-12-29 (row L206): the sentences on shares
 @Suite("The years before 1952 have few volumes that tag people")
 struct PersonTaggingTests {
 
@@ -2004,4 +2095,143 @@ struct PersonTaggingTests {
         #expect(!statement(1952...1960).extraCaveats.contains(sentence))
         #expect(statement(1952...1960).plate?.paragraphs.last?.contains("before 1952") == false)
     }
+
+    /// What the trajectories' picture and table say, in one locale.
+    private func trajectories(_ years: ClosedRange<Int>, byDecade: Bool = false, isNormalized: Bool = true,
+                              leavesOutShares: Bool = false) -> AnalyticsProvenance {
+        PersonAnalyticsExport.provenance(
+            figureTitle: "Mention Trajectories", periodGrain: byDecade ? "Decade" : "Year",
+            valueMode: isNormalized ? "% of documents" : "Raw count", scopeLabel: nil,
+            indexedVolumes: .device(indexed: 3, of: 553), yearRange: years,
+            figure: .trajectories(byDecade: byDecade, isNormalized: isNormalized, leavesOutShares: leavesOutShares),
+            locale: Locale(identifier: "en_US"), timeZone: .gmt)
+    }
+
+    @Test("A saved table says what a person's share is of, in either value mode, and Corpus Analytics keeps its own sentence")
+    func theTableSaysWhatAShareIsOf() {
+        let share = "A share is the period’s dated documents that name the person, divided by all of its dated documents in volumes "
+            + "whose editors tagged people. So a person does not seem to rise only because there are more documents."
+        let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"), timeZone: .gmt)
+        for (statement, mode) in [(trajectories(1861...1992), "% of documents"),
+                                  (trajectories(1861...1992, isNormalized: false), "Raw count")] {
+            #expect(statement.valueModeCaveat == "Values: \(mode). " + share)
+            #expect(statement.allCaveats(for: host).filter { $0.hasPrefix("Values: ") } == ["Values: \(mode). " + share])
+        }
+        let corpus = CorpusAnalyticsExport.provenance(terms: ["Berlin"], axis: .byYear, scopeLabel: nil,
+                                                      indexedVolumes: .device(indexed: 3, of: 553), yearRange: 1861...1992,
+                                                      isNormalized: true, normalizationMode: .percentOfDocuments, unit: .documents)
+        #expect(corpus.valueModeCaveat?.hasSuffix("A share is the period’s matching documents divided by all of its documents in the "
+            + "volumes counted, so a term does not seem to rise only because there are more documents.") == true)
+        // A caller that doesn't name the chart gets the sentence all the same, and never Corpus Analytics'.
+        #expect(PersonAnalyticsExport.provenance(figureTitle: "F", periodGrain: "Year", valueMode: "% of documents", scopeLabel: nil,
+                                                 indexedVolumes: .device(indexed: 3, of: 553), yearRange: 1861...1992)
+            .valueModeCaveat == "Values: % of documents. " + share)
+        // The relationship's table has no share in it, and says nothing of one.
+        #expect(PersonAnalyticsExport.provenance(figureTitle: "F", periodGrain: "Year", valueMode: nil, scopeLabel: nil,
+                                                 indexedVolumes: .device(indexed: 3, of: 553), yearRange: 1861...1992)
+            .valueModeCaveat == nil)
+    }
+
+    /// Counts of the years before 1952 leave people out. Shares don't, but can rest on a volume or two.
+    @Test("For the years before 1952 a chart of shares says that one can rest on a volume or two, in the table and the picture")
+    func whatASavedShareSaysOfTheEarlyYears() {
+        let few = "FRUS editors tagged people in few volumes for the years before 1952, so "
+        let year = few + "a year’s share can rest on one or two of them.", decade = few + "a decade’s share can rest on one or two of them."
+        let said: [(AnalyticsProvenance, String)] = [
+            (trajectories(1861...1992), year),
+            (trajectories(1861...1992, byDecade: true), decade),
+            (trajectories(1861...1992, leavesOutShares: true),
+             year + " A year with fewer than 15 dated documents in such volumes has no share."),
+            (trajectories(1861...1992, byDecade: true, leavesOutShares: true),
+             decade + " A decade with fewer than 15 dated documents in such volumes has no share."),
+            // Counts leave none out, whatever they're told.
+            (trajectories(1861...1992, isNormalized: false, leavesOutShares: true),
+             few + "people from those years are missing from these counts, or undercounted."),
+        ]
+        for (statement, sentence) in said {
+            #expect(statement.extraCaveats.filter { $0.hasPrefix(few) } == [sentence])
+            #expect(statement.plate?.paragraphs.last?.hasSuffix(" " + sentence) == true)
+            #expect(statement.plate?.paragraphs.first?.contains("has no share") == false)
+        }
+    }
+
+    /// A scope of one small volume can have years with too few documents, and all of them after 1952. "Such volumes" are named
+    /// in the sentence on what a share is of, so it stands there.
+    @Test("For years from 1952 on, a share left out is said beside what a share is of")
+    func aShareLeftOutInALaterScope() {
+        let none = " A year with fewer than 15 dated documents in such volumes has no share."
+        let statement = trajectories(1981...1988, leavesOutShares: true)
+        #expect(statement.valueModeCaveat?.hasSuffix("only because there are more documents." + none) == true)
+        #expect(statement.plate?.paragraphs.first?.hasSuffix("counting only the volumes whose editors tagged people." + none) == true)
+        #expect(!statement.extraCaveats.contains { $0.contains("has no share") || $0.contains("before 1952") })
+        #expect(statement.plate?.paragraphs.last?.contains("has no share") == false)
+        // With nothing left out, neither says anything of it.
+        #expect(trajectories(1981...1988).valueModeCaveat?.contains("has no share") == false)
+        #expect(trajectories(1981...1988).plate?.paragraphs.joined().contains("has no share") == false)
+    }
+
+    /// The number is written in each sentence, so that the owner reads and edits whole sentences.
+    @Test("Every sentence that gives the fewest documents a share can be of gives the number the app goes by")
+    func theSentencesGiveTheNumber() {
+        let few = "fewer than \(PersonTagging.leastForAShare) "
+        let saved = [false, true].compactMap { trajectories(1861...1992, byDecade: $0, leavesOutShares: true).extraCaveats.last }
+        #if SWIFT_PACKAGE
+        let shown: [String] = []
+        #else
+        let shown = [false, true].flatMap {
+            [PersonAnalyticsCopy.shareNote(1861...1992, byDecade: $0, leavesOutShares: true),
+             PersonAnalyticsCopy.noShares(byDecade: $0).detail]
+        }
+        #expect(shown.count == 4)
+        #endif
+        #expect(saved.count == 2 && (saved + shown).allSatisfy { $0.contains(few) }, "\(saved + shown)")
+        #expect(PersonTagging.hasShare(of: 15) && !PersonTagging.hasShare(of: 14))
+    }
+
+    #if !SWIFT_PACKAGE
+    @Test("The line under a chart of shares, in the owner's words")
+    func theLineUnderAChartOfShares() {
+        let of = "Each share is of the dated documents in volumes whose editors tagged people."
+        func note(_ years: ClosedRange<Int>, byDecade: Bool, leavesOut: Bool = false) -> String {
+            PersonAnalyticsCopy.shareNote(years, byDecade: byDecade, leavesOutShares: leavesOut)
+        }
+        #expect(note(1861...1992, byDecade: false)
+            == of + " There are few such volumes for the years before 1952, so a year’s share can rest on one or two of them.")
+        #expect(note(1861...1992, byDecade: true)
+            == of + " There are few such volumes for the years before 1952, so a decade’s share can rest on one or two of them.")
+        #expect(note(1952...1992, byDecade: false) == of && note(1952...1992, byDecade: true) == of)
+        #expect(note(1861...1992, byDecade: false, leavesOut: true)
+            == note(1861...1992, byDecade: false) + " A year with fewer than 15 such documents has no share.")
+        #expect(note(1861...1992, byDecade: true, leavesOut: true)
+            == note(1861...1992, byDecade: true) + " A decade with fewer than 15 such documents has no share.")
+        #expect(note(1981...1988, byDecade: false, leavesOut: true)
+            == of + " A year with fewer than 15 such documents has no share.")
+    }
+
+    @Test("A chart with no share to draw says why, by year and by decade")
+    func aChartWithNoShareToDraw() {
+        let year = PersonAnalyticsCopy.noShares(byDecade: false), decade = PersonAnalyticsCopy.noShares(byDecade: true)
+        #expect(year.title == "No Shares for These Years" && decade.title == "No Shares for These Decades")
+        #expect(year.detail == "The people you chose are named only in years with fewer than 15 dated documents in volumes whose "
+            + "editors tagged people. Choose Raw count to see how many documents name them.")
+        #expect(decade.detail == year.detail.replacingOccurrences(of: "only in years", with: "only in decades"))
+        // The choice it names is the control's own.
+        #expect(year.detail.contains("Choose \(PersonTrajectoryNormalization.raw.pickerLabel) to"))
+    }
+
+    /// The view asks the store for one count, and gives its picture and its table one account of the chart. Its own arithmetic
+    /// is gone: a table's rows and a chart's points come from the kit.
+    @Test("The trajectories' chart, line, table and picture read one count and one rule")
+    func theViewReadsOneCount() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"), encoding: .utf8)
+        let view = source.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(view.contains("store.datedDocumentsInTaggedVolumesByYear(volumeIds: scopeVolumeIds)"))
+        #expect(view.contains("datedTotals: datedTotals, range: yearRange, byDecade: byDecade, isShare: isNormalized) .map {"), "the line")
+        #expect(view.contains("points: PersonAnalyticsMath.periods(documents: mentioningDocs[person.rollupId] ?? [:], datedTotals: datedTotals, range: yearRange, byDecade: byDecade, isShare: isNormalized)"), "the table")
+        #expect(view.components(separatedBy: "figure: trajectoryFigure)").count - 1 == 2, "the table and the picture")
+        #expect(view.contains("if isNormalized { shareNote } else { sparseTaggingNote }"))
+        #expect(view.contains("} else if trajectoryPoints.isEmpty, leavesOutShares {"))
+    }
+    #endif
 }
