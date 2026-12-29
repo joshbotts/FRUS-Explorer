@@ -219,6 +219,44 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1586. **An entry stays where its documents name the person it stands under,** though its list names someone else. An entry is two things, a line in a list and the documents tagged with it, and a reader who opens a person comes for the documents.
 
+### L186's, 2026-12-28
+
+*1587, 1588 and 1602 are the owner's (answers 942 to 944). The others are this row's own choices, and the owner can change any of them.*
+
+1587. **A volume's new documents are named in *After an Update*, in the words and on the screens that the owner was shown** (answer 942, "Yes, as shown", at 05:11:57 UTC on 2026-12-28). A row for the volume, *47 new documents*; its list, **New Documents**, with "A volume update added these 47 documents."; and **Mark Reviewed**, with "Mark Reviewed takes this list out of After an Update. With iCloud sync, it goes from your other devices too." Chosen over also saying the count on the update's own row in Keeping Current, over other words, and over hearing more first. They knew that **Mark Reviewed** stands in the list and not in the bar, where it cut the title short at larger text sizes. They were told of the update that lands with the app closed (1597), and didn't say no.
+
+1588. **Browse's button for downloaded volumes has the filter's picture, three lines in a circle, filled while it's on, and All Volumes' tile has a list's** (answer 943, at 05:22:32 UTC on 2026-12-28). Chosen over a disk, over a filter that opens a menu, and over changing something. With it came the words on iPhone and iPad while it's on: "5 downloaded volumes by era, 1894–1981" on the Subseries tile, "This list shows only subseries with downloaded volumes." over the subseries, and "This list shows downloaded volumes only." over one subseries's volumes. The Mac has the picture alone.
+
+1589. **A document that an update adds has a kind of its own, `added`, in the table that already holds the changes.** Chosen over a new column, which needs an index version, and over working it out later from the order of the rows, which a re-index can change.
+
+1590. **All of an update's new documents are recorded before its first batch.** A batch can be cut short, and the pass that finishes it is no update by the rule, so a document left to its own batch could go unnamed.
+
+1591. **A volume removed and downloaded again names what it gained while it was away,** as the changed ones do (R-5).
+
+1592. **A document that comes back is new, whatever its hashes say.** It was called changed, which it wasn't.
+
+1593. **Only documents are named.** A chapter's own text and a page of front matter have rows too, and an update can add one, but neither is a document the volume prints.
+
+1594. **New documents and changed ones are marked reviewed apart.** A reader who has gone over the changes may not have seen what came.
+
+1595. **Each list says what it leaves out, in a sentence of its own.** The subseries' line can't be the volumes' one: a subseries in the list still counts all its volumes, so "This list shows downloaded volumes only." wouldn't be true over it.
+
+1596. **Each of the three pages keeps what's on the screen until its new contents are ready,** and its rows keep their identities, so the reader's place doesn't jump.
+
+1597. **Every downloaded file is written down before it's put in place, whether or not anything is there to hear of it.** The orchestrator had proposed doing it where nothing hears. This also catches a file that waits its turn when the app is closed, and the web edition's server had come to the same rule by itself.
+
+1598. **The mark is a file of its own for each volume, beside the volumes.** Not a list in the app's settings, which a download and a pass could each write over the other's change. The kit can read it, so the rule stays in one place.
+
+1599. **Marked before the move, not after.** An app closed between the two then owes a pass that changes nothing.
+
+1600. **After an Update hears Keeping Current's own count of ended updates.** Chosen over the count of finished passes that the three pages follow, since a rebuild of the whole library would have it read 553 times while the page is open, and over the rows themselves, which would draw it again at each step of every download.
+
+1601. **A settings row's button goes under its words at the accessibility text sizes, in the shared row.** The owner decided it for a row's value (answer 854), and the button is the same case. Chosen over a layout for this row's own button, since the three rows it reaches on iPhone and iPad are all on this page.
+
+1602. **The line for changes that carry none of the reader's research has a Mark Reviewed** (answer 944, "Yes, add it", at 14:50:35 UTC on 2026-12-28). Pressed, the line goes, and so does the note over each of those documents, on the reader's other devices too with iCloud sync. It asks nothing first, since nothing of the reader's is at stake. Where a changed document carries their research, its volume's own **Mark Reviewed** stays the only one. Chosen over leaving the line as it was.
+
+1603. **One press writes its reviews in one go.** The ledger was read once for each document marked, which is as slow as the square of their number, and a line over every volume can mark thousands. It's read once now, for a volume's button and for a list of new documents too.
+
 ---
 
 ## 1. The rows, in landing order
@@ -618,6 +656,87 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - **The case to show it on** is `frus1952-54v09p1`. Its file from before 2026-10-09 lacks the 47 documents that the Office restored, so the old file is indexed and then updated.
 - The rest are Browse's own, each small.
 - **Asks the owner:** the review's words for a new document, and the picture for the button (#2421).
+
+**L186's record, 2026-12-28.** Built on `claude/l186-browse-after-an-update` from `v2` at `c43039b7`, in its own session and in the worktree `l186-browse-after-an-update-f053ef`. Shared code: `FRUSCoreKit/Search/IndexingPipeline.swift` and `FRUSCoreKit/Settings/VolumeUpdateReview.swift`. No index version, no stored property, no iCloud schema change and no bundled file.
+
+- **An update's new documents are named** (issue 2356). *After an Update*, in Volumes & Storage, has a row for each volume that updates have added documents to: its title, and how many came. The row opens **New Documents**, a page on iPhone and iPad and a sheet on the Mac: the documents under the headings the volume prints, each of which opens. **Mark Reviewed** puts the list away.
+    - **How the index knows:** `document_revisions` has a fourth kind, `added`. An update used to write a new document's row as a first index does, with no change, so nothing could tell them apart. The pass now records what it brings before it stores anything else, in the transaction that withdraws the volume's record. So an update cut short has named all its new documents, or none.
+    - **What counts as an update:** a pass that follows a new file, over a volume whose documents are on record at this version of the parser, where the pass before it finished. Each half has a test in which it alone keeps a document from being called new.
+    - **A document that comes back** is a new one. It was called changed, in a sentence that says its footnotes changed and its text didn't.
+    - **What lists or counts changes leaves the new ones out:** the changed documents' summary, *Changed by an update* in Research, the banner over a document, and its sheet.
+    - **The section reads again as each update ends** (found by this row, in the iPad's pictures). It read again only when the whole queue was done, which the app says two seconds after its last volume. So a volume's row said *Updated* over "No changes waiting," and after **Update All** it stayed so until the last of them.
+    - **The mark goes to the reader's other devices** through `AnnotationReview`, whose kind of change is a string. A device on 1.1 or 1.1.1 matches nothing with it, and shows nothing wrong.
+- **An update that finishes downloading while the app is closed is indexed at the next launch** (found by this row; the orchestrator's go at 03:21 UTC on 2026-12-28). On an iPhone or an iPad it never was. iOS starts the app in the background to hand over the file, and nothing there indexes it; and the launch's own pass took only volumes with no documents, or whose last pass was cut short. So the new documents weren't in Browse or Search, the changed ones weren't flagged, and Keeping Current called the volume current, since its file was.
+    - **Each file is written down just before it's put in place,** by an empty file named for its volume, and the pass that stores it takes that away. It covers files that wait their turn when the app is closed, as in **Update All**, as well.
+    - **Volumes that are stuck already** are known by their file's size, which the index has kept since version 75. The orchestrator counted what that misses: 1,759 of the 37,807 times the Office changed a volume's file in the corpus's history (4.7%).
+    - **After that pass the reader's reviews are gone over again,** as after a download's, and *After an Update* reads what there is.
+    - **A volume cut short is the reader's to index, as before. A volume with no record of its file** isn't taken for one whose file changed. **A file that can't be parsed** is tried once: its pass fails, and the volume is among those that need attention from then on.
+- **Keeping Current says "Updated"** beside its green check. On an iPhone the check stood alone (the orchestrator's go, the same time).
+- **At the accessibility text sizes a settings row's button goes under its words** (found by this row, on an iPhone SE at the largest size). Beside *Mark Reviewed*, *Updates changed documents* read "Up- / date / s / cha / nge / d", and *Updated* left its volume's title four letters wide. A row's value has gone under its title at those sizes since L174 (the owner's answer 854), and this is the same rule in the row above it. Four rows in the app give the shared row a button: this section's two, *Re-index* on the same page, and the Mac's, where text has no such sizes. The control of a volume's row in Keeping Current does the same.
+- **A search in All Volumes that finds nothing says so** (issue 2355), in the words of Browse's own search. *Add Volumes*, in a scope, is the same list.
+- **On the Mac, *Continue reading* has a close button** (issue 2367), as the note of what's new has beside it. The row stands in no list there, where a swipe does nothing.
+- **Three pages follow an update while they're open** (issue 2368): a volume's list of persons, its list of sources and a visit's packet. Each reads again when a pass over its volume ends, and keeps what's on the screen until the new contents take its place. The branches a reader closed in a list of sources stay closed.
+- **A volume's page on the Mac leaves "Preparing…" when an update fails** (issue 2378). The rule heard a cancelled download and not a failed one. It goes back to the contents of the file that's here.
+- **Browse's button for downloaded volumes has a filter's picture** (issue 2421), as the owner chose, on iPhone, iPad and the Mac. On iPhone and iPad a list it narrows says so at its head, with a ✕ that turns it off, and the Subseries tile counts the downloaded volumes. The tile of All Volumes had the filter's picture, with nothing filtered, and has a list's now. On the Mac the sidebar's three buttons have names, for VoiceOver and for the toolbar's » menu, which listed them blank. They were the last three that `ToolbarAccessibilityAuditTests` let go without one, and its list of exceptions is empty now.
+- **The line for changes that carry none of the reader's research has a Mark Reviewed** (found by this row; the owner's answer 944). It had no button and nothing listed its documents, so it stayed until each had been opened and marked on its own page, and its count grew with each update. My page to the owner said that it stays for good, which was too strong.
+
+- **Shown first** (decision 183):
+
+| What | 1867's code | This row |
+|---|---|---|
+| `frus1952-54v09p1`, from its file of 899 documents to its file of 946, through the kit | 47 rows added, none with a change; the review lists nothing | the 47, `d900` to `d946`, under one heading; nothing changed |
+| The same update in the app, on an iPhone 17 | *No changes waiting*, and no row for the volume (by the old rule, in this row's build) | *47 new documents*, 5 seconds after **Update** |
+| An update's file put in place while the app is closed: `frus1952-54v09p1` again, 9,876,428 bytes on disk and 9,468,521 in the index | the next launch would index nothing, and `d946` isn't in the index | the launch lists the volume and indexes it, and `d946` is there |
+| All Volumes, searched for *zebra* | a blank list | "No volume title or number matches this search." |
+| A volume's list of persons, open when an update brings nine more | 90 people until it's opened again | 99, in the same place |
+| A volume's list of sources, open when an update brings one more | 41 rows until it's opened again | 42, in the same place |
+| A visit's packet, open when an update changes the lot a document came from | names the old lot until it's opened again | names the new one |
+| On the Mac, the page of a volume never indexed, open when an update of it fails | waits for a pass that nobody starts, until it's opened again | goes back to the contents of the file that's here |
+| *After an Update*, on the page, when one volume of a queue is updated | "No changes waiting" until the queue is done | what it brought, as its row says *Updated* |
+| *Updates changed documents* with a button beside it, on an iPhone SE at the largest text size | words and button both break inside a word, and the row is 1,561 points tall | the button is under the words, which stand whole, and the row is 834 points tall |
+| The Subseries tile, with the filter on | "4 volumes by era, 1861–1969" | "2 downloaded volumes by era, 1917–1969" |
+
+The small ones, and the index's own rule, were shown by switches that put the old rules back: 20 tests of the 8 suites that read them fail there, and all of them pass on the new. The switches were in a copy of the tree, never in the branch. The test of the list of persons failed on both at first. Its people had numbers in their names, which the parser takes for lines of an index, so the list was empty. With letters it fails on the old rule alone.
+
+- **Checked:**
+    - **The kit,** before the merge: its package builds by itself, and its 4,362 tests in 523 suites pass. This row's part of it hasn't changed since.
+    - **iPhone 17, iOS 27.0,** before the merge: 2,624 tests in 228 suites. They are this row's 34, the ones that search the sources, and the kit's that only Xcode runs. One failed, on the launch (below). With that mended, the 16 suites of the files changed since pass, 202 tests. With L183's head merged, this row's 34 pass again, 402 tests.
+    - **The text scans,** on the merged code: 209 tests in 29 suites.
+    - **The Mac:** the app builds, with only the two known warnings. A hidden copy was walked through the new documents and their sheet, the line's button, the filter's picture, the » menu and the ✕ of *Continue reading*.
+    - **An update driven for real,** from the Office's old file to its new one, handed over by a throwaway switch in place of the network: on an iPhone 17, an iPhone SE and an iPad Pro 13-inch. The two rows whose button moves were drawn at five text sizes, at an iPhone 17's width and an SE's. At the two ordinary sizes the SE's are the same as before, byte for byte.
+    - **The UI suites that reach a screen this row changes:**
+        - iPhone 17 (27.0): 57 tests in 15 suites, 48 passed and 9 skipped, as their rows say. Eleven suites ran on the code before the merge: `UpdateReviewNewDocumentsTests`, `BrowseFilterWordsTests`, `BrowseNestedSectionTests`, `BrowsePageNameTests`, `IndexSeeLinkTests`, `AnnotationsAxisBrowseTests`, `CompilationDocumentsTests`, `DownloadCancelAllTests`, `VolumeDownloadFailureTests`, `OnboardingBackCancelsDownloadsTests` and `VolumeRemovalTests`. Four ran on the merged code: `VolumeAnnotationsSectionTests`, `VolumeBarTitleTests`, `VolumeSectionFoldVoiceOverTests` and `ResearchRailMapsTests`.
+        - iPad Pro 13-inch (27.2): 53 tests in 14 suites, 50 passed and 3 skipped, as their rows say. Six suites ran on the code before the merge: `UpdateReviewNewDocumentsTests`, `BrowseNestedSectionTests`, `BrowsePageNameTests`, `BrowseRootSelectionTests`, `IndexSeeLinkTests` and `CompilationDocumentsTests`. Eight ran on the merged code: `BrowseFilterWordsTests`, `VolumeAnnotationsSectionTests`, `AnnotationsAxisBrowseTests`, `DownloadCancelAllTests`, `VolumeDownloadFailureTests`, `OnboardingBackCancelsDownloadsTests`, `VolumeRemovalTests` and `TwoPaneDocumentTests`.
+        - iPad mini (27.0): 5 of 5: `BrowseNestedSectionTests`' two-pane gate and `ToolbarOverflowAccessibilityTests`.
+        - iPad Pro 11-inch (26.4): 11 of 11: `BrowseWithinScopeTests` and `VolumeRemovalTests`.
+        - iPhone 17 Pro (26.4): 6 of 6: `UpdateReviewNewDocumentsTests`, `BrowseFilterWordsTests` and `BrowseWithinScopeTests`.
+    - **What those runs found in the tests, and not in the app:** the volume page's walk tapped the middle of a row that this row's new line had pushed half under the banner, at the largest text size. The search of All Volumes was looked for as a field where an iPad folds it into a button. And Browse's suite never chose its tab, so it failed where a simulator had been left on Settings. All three are mended. `BrowseFilterWordsTests` ran again on the last code, on the two iOS 27 devices and the iPhone under 26.4, right after a test that leaves the app on Settings.
+- **The landing set,** at `7211696d1` (tree `4b84d4eb8`), which is L183's tested head with this row merged, on 2026-12-28 from 17:48 to 18:13 UTC. All of it passed.
+    - `swift test`: 6,727 tests in 794 suites, 23 more than L183's.
+    - The whole unit target on the iPhone 17 under iOS 27.0: 10,707 tests, 10,690 passed and 17 skipped. That's 42 more than L183's, all this row's. The same 17 skip.
+    - The test build and the Mac build, with only the two known warnings. Hygiene: 7 of 7. Both apps say 1.1.1 (1867).
+    - **A first set, at `58bfb0eeb`, failed on three of the 10,707 unit tests,** and the app was right in each. Two open one source file by its name and read a pattern in it. A comment of this row's stood inside one pattern, and the other read past the footer it judges, into code that differs by platform. The third was this row's own, for issue 2378. It looked before the page had opened: the failure is reported before the queue lets the volume go, so the page reads *Downloading…* for a moment first. Each was mended, the third ran 20 times over, and 105 suites passed, 1,059 tests, before the second set. One of the first two then measured what it's for: *All Volumes* fits beside its new picture in the narrowest tile, with Bold Text too.
+    - **Why my checks had missed two of them:** I had run the suites that search the whole tree, and one that opens a single file isn't among those. `l186/tools/named.py` lists the suites that name a file the branch changed: 345, for this row.
+- **What my own checks found on the way:**
+    - The color audit allows each line that names the system's orange by its file and its count, and the row over a narrowed list is a second one with a scope's wash. `SystemOrangeAuditTests`' entry for `ScopeBrowseView.swift` says two now, with the reason.
+    - The toolbar audit failed on its own list, which still let the Mac sidebar's three buttons go unnamed.
+    - `LiveActivityLifecycleTests` failed on the launch. A pass there says when it has ended, and until it does, an activity left on the Lock Screen by an earlier run isn't cleared. This row had it say so only after the reviews had been gone over again. It says so first now.
+    - `Scripts/check_repo_hygiene.py` failed on the iPhone's Quick Start, whose website copy and paste kit are made from it. So that sentence waits for this version's release day, below. All seven of its checks pass.
+    - **A last read of the whole change found two gaps in the list of new documents,** both only where one volume gains documents twice while Volumes & Storage is open. The list would have kept its first documents under the second number, and on the Mac its sheet could have opened by itself. Both are mended, and neither was seen.
+- **Not run:** a physical device, where iOS itself closes the app in the middle of a download; a **Mark Reviewed** that iCloud carries to a second device; and VoiceOver by ear, though what it reads was read from the screen's own labels. The Mac copy wasn't walked again after the last mends: one is read from the code, and the other draws nothing new on a Mac, whose text has no such sizes. `AuxWindowCloseTests` and the two Read tests of `RailAtCompactWidthTests` go through Browse's narrowed list to a document, as `TwoPaneDocumentTests` does, and weren't run.
+- **To know:** at about 02:09:20 UTC a window of my hidden Mac copy was on the display for a second or two. And two of my type-checks ran beside another row's run on the iPad, before the Mac had one queue.
+- **Offered, and not taken.** The plan has placed four of the five with rows to come:
+    - Browse's tiles keep their names at 16 and 14 points, whatever text size the reader has set (`CorpusView.swift`). The smallest names on the page are then the ones a reader who needs large text has to press. L202 has it.
+    - The Mac's Corpus Browser opens with its sidebar 170 points wide, so its three buttons are behind the toolbar's » menu until it's widened. The width is a look for the owner, and L196 has it.
+    - At the largest ordinary text size on an iPhone SE, *Already downloading…* leaves its volume's title about four letters of room in Keeping Current. L202 has it.
+    - Browse's filter narrows Subseries alone, and its button is in an iPad's bar over every page of Browse. The orchestrator has it stay so.
+    - `AnnotationsAxisBrowseTests` fails when it's the first thing a new installation runs, since the Research Guide opens over its walk. L181 mended that in the suite beside it, and L200 has it for the others, about 25 suites.
+- **For the TestFlight notes:** "When you update a volume, **Settings ▸ Volumes & Storage ▸ After an Update** lists the documents it gained."
+- **For the device pass:** update `frus1952-54v09p1` from a copy older than October 9, 2026, if a device still has one. Its row should say *47 new documents*. Or, with any volume: turn on the filter in Browse, quit, open the app again, and see that Subseries says so.
+- **Pictures it makes stale:** 34. In 31 of the iPad's and 3 of the Mac's, the button for downloaded volumes has its old picture. `Docs/screenshots/README.md` lists them, under *Stale since L186*. No picture shows Volumes & Storage, nor *Continue reading* on the Mac.
+- **For this version's release day, with the owner's word:** the iPhone's Quick Start still calls Browse's filter "the arrow". `l186/tools/quickstart.py <worktree>` changes it to "three lines in a circle", makes the website's page and the paste kit from it, as L133 and L169 did, and runs the hygiene check. It changes what the website's page says, so it waits until the app that it describes is out.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-29):** GitHub checked this row beside the ones before it (the owner's answer 986). So L183's pushed head, `f05c813a` (#2444), came in first, as `b79409cc`, and `v2` once L183 was in it. Nothing but documents came in, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places.
 
 ### Wave 2: archives, analytics and maps
 
