@@ -734,6 +734,30 @@ struct ArchivalFlowsCentralFilesTests {
         #expect(table.agreedGloss(for: "396.1-GE", coveringYears: 1952...1963) == nil)
     }
 
+    @Test("A country renamed between two manuals is one country, by its later name, where either lists the other's name for it")
+    func aRenamedCountryIsOne() throws {
+        func table(_ earlier: String, _ later: String) throws -> DecimalClassLabelTable {
+            try JSONDecoder().decode(DecimalClassLabelTable.self, from: Data("""
+            {"schemaVersion": 2, "generated": "2026-12-29", "provenance": "test", "schedules": [
+              {"id": "1910-1949", "startYear": 1910, "endYear": 1949, "source": "test", "classes": {"8": "Internal Affairs"},
+               "relationsClasses": ["7"], "countryArrangedClasses": ["8"], "countries": {"92": "Siam", "68": "Greece"},
+               "countryAlternates": {"92": \(earlier)}, "subjects": {"8": {"00": "Political affairs"}}},
+              {"id": "1950-1959", "startYear": 1950, "endYear": 1959, "source": "test", "classes": {"8": "Internal Economic Affairs"},
+               "relationsClasses": ["6"], "countryArrangedClasses": ["8"], "countries": {"92": "Thailand", "68": "Yugoslavia"},
+               "countryAlternates": {"92": \(later)}, "subjects": {}}]}
+            """.utf8))
+        }
+        let years = 1945...1955
+        for named in [try table(#"["Thailand"]"#, #"["Siam"]"#), try table(#"["Thailand"]"#, "[]"), try table("[]", #"["Siam"]"#)] {
+            #expect(named.agreedGloss(for: "892.00", coveringYears: years) == "Thailand")
+            #expect(named.agreedAlternates(for: "892.00", coveringYears: years) == ["Siam"], "so that a search for Siam finds it")
+            #expect(named.agreedGloss(for: "868.00", coveringYears: years) == nil, "68 went to another country")
+        }
+        // Neither manual says that the two are one.
+        #expect(try table("[]", "[]").agreedGloss(for: "892.00", coveringYears: years) == nil)
+        #expect(try table("[]", "[]").agreedAlternates(for: "892.00", coveringYears: years).isEmpty)
+    }
+
     @Test("It says nothing where one schedule covers the years, where the ordinary reading answers, or past the last one")
     func agreementIsForCrossingYearsAlone() throws {
         let table = try #require(DecimalClassLabelStore.shared)

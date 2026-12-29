@@ -69,6 +69,12 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         /// Absent from artifacts before L158, so it decodes to empty rather than failing.
         let subjectHeads: [String]?
 
+        /// The other names this schedule lists under the number of a key's country, or none.
+        func otherNames(of key: String) -> [String] {
+            let head = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)[0]
+            return countryAlternates?[head.dropFirst().lowercased()] ?? []
+        }
+
         /// Whether `head`, the part of a key before its point, is one of ``subjectHeads``.
         func filesBySubject(_ head: Substring) -> Bool {
             subjectHeads?.contains(head.lowercased()) ?? false
@@ -234,12 +240,27 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         return reached.count > 1 ? reached : []
     }
 
+    /// The country that all of `reached` file a key under, by the latest one's name for it, or `nil`.
+    ///
+    /// A country renamed between two manuals is one country, and they say so: the 1910–1949 table has Thailand as the other name of
+    /// number 92, Siam, and the 1950–1959 one has Siam as Thailand's. The other numbers whose name changed went to another place,
+    /// as 68 did from Greece to Yugoslavia, and there neither table lists the other's name.
+    private static func agreedCountry(of key: String, under reached: [Schedule]) -> String? {
+        let names = reached.compactMap { country(of: key, under: $0) }
+        guard names.count == reached.count, let latest = reached.last, let name = names.last else { return nil }
+        let isOne = zip(reached, names).allSatisfy { schedule, was in
+            was == name || schedule.otherNames(of: key).contains(name) || latest.otherNames(of: key).contains(was)
+        }
+        return isOne ? name : nil
+    }
+
     /// What the schedules agree a key means, where its years reach more than one of them and ``gloss(for:coveringYears:)``
     /// therefore says nothing: the reading they all give, in the same words, or else the country they all give.
     ///
     /// `893.00` is cited in volumes that cover 1910 to 1960. The first schedule reads it as China's political affairs and the
     /// later two as an economic file of China's, so its subject changed and its country didn't: it reads "China". `740.5`
-    /// is Europe's under all three. `868.00` is Greece's in the first and Yugoslavia's from 1950, so it stays a number. It is
+    /// is Europe's under all three. `868.00` is Greece's in the first and Yugoslavia's from 1950, so it stays a number. `892.00`
+    /// was Siam's and is Thailand's, which is one country (``agreedCountry(of:under:)``). It is
     /// the Subject-Numeric table's rule for years that both its editions cover (`SubjectNumericLabelTable`, decision 68).
     ///
     /// - Parameters:
@@ -248,23 +269,23 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     /// - Returns: The reading, the country alone, or `nil`, also where one schedule covers all the years.
     func agreedGloss(for key: String, coveringYears span: ClosedRange<Int>) -> String? {
         let reached = schedulesSharing(span)
-        guard let first = reached.first, let nation = Self.country(of: key, under: first),
-              reached.allSatisfy({ Self.country(of: key, under: $0) == nation }) else { return nil }
+        guard let nation = Self.agreedCountry(of: key, under: reached) else { return nil }
         let readings = Set(reached.map { Self.reading(of: key, under: $0) })
         return readings.count == 1 ? readings.first ?? nil : Self.readable(nation)
     }
 
-    /// The other places that any of the schedules behind ``agreedGloss(for:coveringYears:)`` files under the key's country,
-    /// alphabetically; empty where that is `nil`.
+    /// The other places that any of the schedules behind ``agreedGloss(for:coveringYears:)`` files under the key's country, and
+    /// the country's earlier name where it was renamed, alphabetically; empty where that is `nil`.
     ///
     /// - Parameters:
     ///   - key: A class key as a source note wrote it.
     ///   - span: The coverage years the surface's figures describe.
     /// - Returns: The other names.
     func agreedAlternates(for key: String, coveringYears span: ClosedRange<Int>) -> [String] {
-        guard agreedGloss(for: key, coveringYears: span) != nil else { return [] }
-        let code = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)[0].dropFirst().lowercased()
-        return Set(schedulesSharing(span).flatMap { $0.countryAlternates?[code] ?? [] }).sorted()
+        let reached = schedulesSharing(span)
+        guard let nation = Self.agreedCountry(of: key, under: reached) else { return [] }
+        let names = reached.compactMap { Self.country(of: key, under: $0) } + reached.flatMap { $0.otherNames(of: key) }
+        return Set(names).subtracting([nation]).sorted()
     }
 
     /// The other places this key's country code also names, or empty.
