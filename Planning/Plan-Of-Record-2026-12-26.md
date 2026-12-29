@@ -464,6 +464,7 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
     - In the list a person is merged from, the line under a name is cut at large text sizes, since it's held to one line. So are People's rows. Both are 1.1.1's.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-29):** L185's pushed head, `94260c8d` (#2443), merged in as `870da9d2`. Nothing but documents came in, so the app, the kit and the tests are the landing set's. GitHub checked the finished rows side by side (the owner's answer 986), so this pull request was opened over L185's, to go in after it.
+- **Merged** as #2444, `641689d8`, a squash onto `cb42623f` (#2443) at 17:33:54 UTC on 2026-12-29, by the orchestrator, from its head `63106fa1`, whose tree, `5e208c71d`, it keeps; auto-merge was off, and it closed #2349, #2350 and #2429. A passed on that head. B passed on its first push, `f05c813a`, in 62 minutes, and only this plan changed between the two (answer 986). Recorded by L186, at its head.
 
 **L184. The search log says what was asked, and Filters what it filters** (#2348, #2351, #2371, #2385). Small to medium.
 - iPhone and iPad share one view model and the Mac has its own, so #2348 is mended and checked in both.
