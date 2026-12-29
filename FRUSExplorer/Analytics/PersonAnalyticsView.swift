@@ -726,6 +726,7 @@ struct PersonAnalyticsView: View {
             }
             VStack(alignment: .leading, spacing: 8) { decadeToggle; valuesControl(asMenu: true); comparisonExports }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal)
     }
 
