@@ -1239,8 +1239,10 @@ struct SummaryRunTests {
         let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
         let work = Task { await page.summarize(on: reader, with: provider) }
         await provider.hasReachedTheHeldCall()
-        #expect(await waits { reader.summaryRun?.step == .chunk(index: 2, of: 3) }, "\(String(describing: reader.summaryRun?.step))")
-        #expect(SummaryRunCopy.line(for: reader.summaryRun?.step) == "Summarizing part 2 of 3…")
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { reader.summaryRun?.step == part }
+        let line = SummaryRunCopy.line(for: reader.summaryRun?.step)
+        #expect(isThere && line == "Summarizing part 2 of 3…", "\(line)")
         #expect(reader.isSummarizing)
         await provider.letGo()
         await work.value
@@ -1266,7 +1268,8 @@ struct SummaryRunTests {
         #expect(!reader.isSummarizing, "the page still waits for the model")
         await work.value
         #expect(run.end == .stopped)
-        #expect(reader.summarizationError == nil, "a stop is shown as a failure: \(reader.summarizationError ?? "")")
+        let failure = reader.summarizationError
+        #expect(failure == nil, "a stop is shown as a failure: \(failure ?? "")")
         #expect(reader.activeSummary?.responseText == "The earlier one.")
 
         // The model answers late, and nothing comes of it.
@@ -1287,12 +1290,15 @@ struct SummaryRunTests {
         await provider.hasReachedTheHeldCall()
 
         let again = page.opened()
-        #expect(await waits { again.summaryRun?.step == .chunk(index: 2, of: 3) })
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { again.summaryRun?.step == part }
+        #expect(isThere, "the page that comes back says nothing of the summary being made")
         // It isn't started a second time.
         await page.summarize(on: again, with: provider)
         #expect(await provider.requests.count == 2)
 
-        try #require(again.summaryRun).stop()
+        let run = try #require(again.summaryRun)
+        run.stop()
         await work.value
         #expect(!before.isSummarizing && !again.isSummarizing)
         await provider.letGo()

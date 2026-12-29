@@ -2316,7 +2316,7 @@ struct DeadLinkMarkSelectionTests {
 
     /// Draws a fixture on the reader's own page, and requires the † on it.
     private func page(_ fixture: String, of volume: String) async throws -> Page {
-        let model = try await model(fixture, of: volume)
+        let model = try await self.model(fixture, of: volume)
         let harness = OffsetEngineTestHarness()
         try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
         let marks = try await harness.evaluateString("Array.from(document.querySelectorAll('.cross-ref-broken-mark')).map(m => m.textContent).join('')")
@@ -2373,7 +2373,7 @@ struct DeadLinkMarkSelectionTests {
     /// Each selection starts one character further on, so that what the page said of the one before can't pass for its own.
     @Test("A selection in a document that ends on the † ends after the link's words, and keeps the edit menu's seven actions")
     func aSelectionEndingOnTheDagger() async throws {
-        let page = try await page(Self.letter, of: "frus1904")
+        let page = try await self.page(Self.letter, of: "frus1904")
         page.harness.webView.onSelectionVerb = { _ in }
         let begins = try page.offset(of: "The Department has ruled"), stands = try page.offset(after: "p. 1191")
         #expect(stands == (try page.offset(of: "); and again")), "the † must add nothing to the flat text")
@@ -2392,7 +2392,7 @@ struct DeadLinkMarkSelectionTests {
 
     @Test("A selection that starts on the † starts at the text after it")
     func aSelectionStartingOnTheDagger() async throws {
-        let page = try await page(Self.letter, of: "frus1904")
+        let page = try await self.page(Self.letter, of: "frus1904")
         let after = try page.offset(of: "); and again")
         for (step, place) in Self.places.enumerated() {
             let selection = try await select(page, from: place.1, to: "text('); and again', \(8 + step))")
@@ -2404,7 +2404,7 @@ struct DeadLinkMarkSelectionTests {
 
     @Test("So does one on a page of a volume's index, where most of the dead links are")
     func aSelectionInAnIndex() async throws {
-        let page = try await page(Self.index, of: "frus1961-63v10")
+        let page = try await self.page(Self.index, of: "frus1961-63v10")
         let begins = try page.offset(of: "Alianza"), stands = try page.offset(after: "Alliance for Progress")
         for (step, place) in Self.places.enumerated() {
             let selection = try await select(page, from: "text('Alianza', \(step))", to: place.1)
@@ -2417,7 +2417,7 @@ struct DeadLinkMarkSelectionTests {
     /// popover, which stands inside the document, and in the Footnotes list under it.
     @Test("A selection that ends on a † in a footnote is still a footnote's")
     func aDaggerInAFootnote() async throws {
-        let page = try await page(Self.footnote, of: "frus1933v04")
+        let page = try await self.page(Self.footnote, of: "frus1933v04")
         let popover = try await select(page, mark: "aside.footnote", prepare: "document.querySelector('aside.footnote').showPopover()",
                                        from: "text('Bryan peace', 0)", to: "inside(1)")
         #expect(!popover.hasOffsets, "in the popover: start \(popover.start), end \(popover.end)")
@@ -2435,7 +2435,7 @@ struct DeadLinkMarkSelectionTests {
             #expect(!HTMLTemplate.build(model: plain, colorScheme: .light).contains("class=\"cross-ref-broken-mark\""), "\(volume)")
             #expect(buildFlatText(from: marked) == buildFlatText(from: plain), "\(volume)")
             #expect(ASTToRenderNodeConverter.renderingVersion(for: marked) == ASTToRenderNodeConverter.renderingVersion(for: plain), "\(volume)")
-            let page = try await page(fixture, of: volume)
+            let page = try await self.page(fixture, of: volume)
             #expect(try await page.harness.evalFlatText() == page.flat, "\(volume): the page's text and the app's differ")
         }
     }
