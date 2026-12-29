@@ -716,13 +716,16 @@ struct PersonAnalyticsView: View {
     /// The values are segments where the row holds both names whole, and a menu where it doesn't, as on an iPhone, which cut
     /// them to "Raw co…" and "% of doc…" (#2382). With two people chosen there's a second export, which an iPhone gives a row
     /// of its own; and at the largest text sizes each control has one.
+    ///
+    /// Each keeps its own width but in that last form, where a name wraps: a row that's chosen has room for them all, and would
+    /// share it out equally if they didn't.
     private var comparisonControls: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) { decadeToggle; valuesControl(asMenu: false); Spacer(minLength: 0); comparisonExports }
-            HStack(spacing: 12) { decadeToggle; valuesControl(asMenu: true); Spacer(minLength: 0); comparisonExports }
+            HStack(spacing: 12) { decadeToggle.fixedSize(); valuesControl(asMenu: false); Spacer(minLength: 0); comparisonExports.fixedSize() }
+            HStack(spacing: 12) { decadeToggle.fixedSize(); valuesControl(asMenu: true).fixedSize(); Spacer(minLength: 0); comparisonExports.fixedSize() }
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 12) { decadeToggle; valuesControl(asMenu: true); Spacer(minLength: 0) }
-                HStack(spacing: 12) { comparisonExports; Spacer(minLength: 0) }
+                HStack(spacing: 12) { decadeToggle.fixedSize(); valuesControl(asMenu: true).fixedSize(); Spacer(minLength: 0) }
+                HStack(spacing: 12) { comparisonExports.fixedSize(); Spacer(minLength: 0) }
             }
             VStack(alignment: .leading, spacing: 8) { decadeToggle; valuesControl(asMenu: true); comparisonExports }
         }

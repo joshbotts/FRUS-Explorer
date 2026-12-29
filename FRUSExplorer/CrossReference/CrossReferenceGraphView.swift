@@ -1575,6 +1575,9 @@ struct CrossReferenceGraphView: View {
     ///
     /// The two are segments where the row holds all five names whole, and menus where it doesn't, as on every iPhone held
     /// upright, which cut all five (#2382). At the largest text sizes the menus themselves need two rows.
+    ///
+    /// A row that's chosen has room for each control at its own width, so each keeps it. Left to share the row out equally, the
+    /// depth broke "1 hop" over three lines on an iPhone SE, beside room that nothing used.
     private var filterToolbar: some View {
         VStack(alignment: .leading, spacing: 4) {
             ViewThatFits(in: .horizontal) {
@@ -1586,9 +1589,9 @@ struct CrossReferenceGraphView: View {
                     contentPicker
                 }
                 HStack(spacing: 12) {
-                    layoutControl(asMenu: true)
+                    layoutControl(asMenu: true).fixedSize()
                     Divider().frame(height: 16)
-                    depthControl(asMenu: true)
+                    depthControl(asMenu: true).fixedSize()
                     sparseGraphNoteInRow
                     contentPicker
                 }
@@ -1633,7 +1636,7 @@ struct CrossReferenceGraphView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(idealWidth: SegmentedNames.width(choices.map(\.name)), maxWidth: 170)
+                .frame(width: isNarrow ? SegmentedNames.width(choices.map(\.name)) : 170)
             }
         }
         .popoverTip(TimelineLayoutTip())
@@ -1666,7 +1669,7 @@ struct CrossReferenceGraphView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(idealWidth: SegmentedNames.width(choices.map(\.name)), maxWidth: 190)
+                .frame(width: isNarrow ? SegmentedNames.width(choices.map(\.name)) : 190)
             }
         }
         .help(String(localized: "graph.degree.picker.help",
