@@ -197,7 +197,25 @@ private struct UpdateVolumeControl: View {
             }
             .accessibilityElement(children: .combine)
         } else if let failure = appState.downloadFailures[volumeId] {
+            #if os(macOS)
+            // `DownloadFailureNotice`'s words and its Retry, without its text that may not compress: this column doesn't scroll (L15).
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(FRUSTheme.warningText)
+                        .accessibilityHidden(true)
+                    Text(DownloadFailureNotice.line(for: failure))
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .accessibilityElement(children: .combine)
+                Button(KeepingCurrentCopy.retry, action: update)
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("volume.download.retry")
+            }
+            #else
             DownloadFailureNotice(failure: failure, onRetry: update)
+            #endif
         } else {
             Button(DocumentNotInCopyCopy.update, action: update)
                 #if os(macOS)
