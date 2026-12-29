@@ -14,6 +14,7 @@
 
 import Testing
 import Foundation
+import TEIHeaderKit
 @testable import ManifestGeneratorCore
 
 /// Whether this platform's `XMLParser.parse()` returns false for a document it could not read to its end, as

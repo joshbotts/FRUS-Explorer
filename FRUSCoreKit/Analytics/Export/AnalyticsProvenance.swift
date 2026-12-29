@@ -322,15 +322,16 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// A count of the volumes the host offers claims the whole series only with the day the host checked it online:
     /// the owner's rule, "claims to represent "the whole series" are only valid when accompanied with a date" (answer
     /// 260). The app's catalog is the bundled manifest, filtered by the live listing once the app has read it
-    /// (`ManifestDiffResult.known`), so it can only shrink: a volume published after this version was built is never in
-    /// it, and nothing downloads one. What the listing named, and when, is all the host knows of the series beyond its
-    /// own build.
+    /// (`ManifestDiffResult.known`), with the volumes published since this version was built, each from its own day (row
+    /// L205). What the listing named, and when, says whether that is all of the series: a new volume's file may be there and
+    /// not yet read, or give no day.
     ///
     /// **Published means 20,000 bytes or more.** The listing also names placeholders for volumes not yet published,
     /// files of a few kilobytes. The download browser drops a file under 20,000 bytes, and so does the app's read of the
     /// listing (`GitHubLiveEntry.volumes(inListing:)`), so a host passes ``Listing/publishedVolumeIds`` without them
-    /// (`ManifestDiffResult.listedVolumeIds`). A placeholder that grew past the floor would make a complete device read
-    /// as incomplete: a wrong "not the entire FRUS series", never a wrong "whole series".
+    /// (`ManifestDiffResult.listedVolumeIds`), and without a file that waits for its day. A placeholder that grew past the
+    /// floor would make a complete device read as incomplete: a wrong "not the entire FRUS series", never a wrong "whole
+    /// series".
     public struct SeriesCatalog: Sendable, Equatable {
 
         /// The live listing as the host last read it.

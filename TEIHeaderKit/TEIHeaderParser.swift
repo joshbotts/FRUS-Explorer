@@ -30,6 +30,7 @@ import FoundationXML
 /// | `//keywords[@scheme="https://history.state.gov/tags"]/term` | `tags` |
 /// | `//revisionDesc/@status` | `publicationStatus` |
 /// | `//revisionDesc/change[@corresp="#<idno>"][@status="published"]/@when` | `publishedWhen` |
+/// | `//publicationStmt/idno[@type="frus"]` | `volumeIdno` |
 ///
 /// ### Date semantics
 /// - `publicationDate` is the historical **print year** — the *text content* of the
@@ -65,6 +66,7 @@ import FoundationXML
 ///         holding a different fact — over the shipped volumes the two years differ in 26 cases.
 ///   1.4 — Session 2026-10-04: imports `FoundationXML` where it exists (Linux), which holds `XMLParser`
 ///          there
+///   1.5 — 2026-12-29 (row L205): reports `volumeIdno`, which it had read to match the `<change>` by
 public struct TEIHeaderParser {
 
     private init() {}
@@ -142,6 +144,7 @@ final class TEIHeaderParserDelegate: NSObject, XMLParserDelegate, @unchecked Sen
     /// - Returns: The finished header.
     func resolvedResult() -> ParsedTEIHeader {
         var out = result
+        out.volumeIdno = volumeIdno
         if let id = volumeIdno {
             out.publishedWhen = publishedChangeCandidates.first { $0.corresp == "#\(id)" }?.when
         }

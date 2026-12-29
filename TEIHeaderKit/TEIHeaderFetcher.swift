@@ -12,21 +12,26 @@ import FoundationNetworking
 #endif
 
 /// Errors thrown by `TEIHeaderFetcher`.
-public enum TEIHeaderFetcherError: Error, Sendable {
+public enum TEIHeaderFetcherError: Error, Sendable, Equatable {
+    /// The host answered with this status, which is not a success.
     case badHTTPStatus(Int)
+    /// The answer was not HTTP's.
     case unexpectedResponseType
+    /// The file ended, or 512,000 bytes of it had been read, with no `</teiHeader>`.
     case headerNotFound
 }
 
 /// Streams a FRUS volume XML file and returns only the `<teiHeader>` portion.
 ///
-/// FRUS volumes range from 1 MB to 30+ MB, but the `<teiHeader>` is always within
-/// the first ~50 KB. This fetcher reads the response byte-by-byte in 4 KB chunks and
-/// stops as soon as `</teiHeader>` is encountered, avoiding the cost of downloading the
-/// full file.
+/// FRUS volumes range from 1 MB to 30+ MB, and a header is far shorter: half of the 553 end within 8 KB, and the longest,
+/// a microfiche supplement's, at 441 KB (measured 2026-12-29, corpus `e971439bc`). This fetcher reads the response in 4 KB
+/// chunks and stops as soon as `</teiHeader>` is encountered, avoiding the cost of downloading the full file.
 ///
-/// The returned `Data` ends with `</teiHeader>` and may be appended with `</TEI>` to
-/// form valid XML for passing to `TEIHeaderParser`.
+/// Two read a header with it: the manifest generator, for every volume, and the app, for a volume that the Office of the
+/// Historian has published since the app was made (`NewVolumeCatalog`, row L205). What the app needs last, the day of
+/// publication, stands at the header's end, so nothing shorter would do.
+///
+/// The returned `Data` ends with `</teiHeader></TEI>`, valid XML for passing to `TEIHeaderParser`.
 ///
 /// Version history:
 ///   1.0 — Session 02: initial implementation
@@ -35,7 +40,12 @@ public enum TEIHeaderFetcherError: Error, Sendable {
 ///          Linux the response is read whole with `data(for:)` and then scanned for `</teiHeader>`
 ///          as before; Apple platforms still stream it with `bytes(for:)`
 ///   1.2 — #2022 (row L61): `isWorthRetrying(_:)`, the statuses the manifest run tries again
+///   1.3 — 2026-12-29 (row L205): moved into TEIHeaderKit from ManifestGeneratorCore, for the app to read a new volume's header
+///          with. It takes the name it gives the host and how long it waits, and ends the transfer once it has the header
 public struct TEIHeaderFetcher {
+
+    /// The name the manifest generator gives the host.
+    public static let generatorUserAgent = "FRUSExplorer/ManifestGenerator 2.0"
 
     /// Whether a fetch that failed may succeed if it is tried again: the host answered 429, too
     /// many requests, or a 5xx (#2022). Anything else, a 404 or a header that is not there among
@@ -44,7 +54,7 @@ public struct TEIHeaderFetcher {
     ///
     /// - Parameter error: What `fetch(from:session:)` threw.
     /// - Returns: `true` for `badHTTPStatus` 429 or 500 to 599.
-    static func isWorthRetrying(_ error: any Error) -> Bool {
+    public static func isWorthRetrying(_ error: any Error) -> Bool {
         guard let fetchError = error as? TEIHeaderFetcherError,
               case .badHTTPStatus(let status) = fetchError else { return false }
         return status == 429 || (500...599).contains(status)
@@ -64,12 +74,15 @@ public struct TEIHeaderFetcher {
     /// - Parameters:
     ///   - url: The raw download URL for the volume XML.
     ///   - session: URLSession to use. Defaults to `.shared`.
+    ///   - userAgent: The name to give the host. The generator's by default.
+    ///   - timeout: How long the host may say nothing before the read fails, in seconds. Default 60, `URLRequest`'s own.
     /// - Returns: Raw XML bytes from the start of the file through `</teiHeader>`.
     /// - Throws: `TEIHeaderFetcherError` if the request fails or the header is not found
     ///   within `maxBytesToRead` bytes.
-    public static func fetch(from url: URL, session: URLSession = .shared) async throws -> Data {
-        var request = URLRequest(url: url)
-        request.setValue("FRUSExplorer/ManifestGenerator 2.0", forHTTPHeaderField: "User-Agent")
+    public static func fetch(from url: URL, session: URLSession = .shared, userAgent: String = generatorUserAgent,
+                             timeout: TimeInterval = 60) async throws -> Data {
+        var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
 
         #if canImport(FoundationNetworking)
         // URLSession.bytes(for:) does not exist in swift-corelibs-foundation.
@@ -77,6 +90,8 @@ public struct TEIHeaderFetcher {
         let asyncBytes = AsyncStream<UInt8> { c in for b in fullData { c.yield(b) }; c.finish() }
         #else
         let (asyncBytes, response) = try await session.bytes(for: request)
+        // The rest of the file is not wanted once the header is here, or once the read has failed.
+        defer { asyncBytes.task.cancel() }
         #endif
 
         guard let http = response as? HTTPURLResponse else {

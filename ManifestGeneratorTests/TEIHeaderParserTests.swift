@@ -108,6 +108,12 @@ struct TEIHeaderParserTests {
         #expect(result.publishedWhen == nil)
     }
 
+    @Test("The header says whose volume it is, and one that doesn't gives none (row L205)")
+    func theVolumesOwnId() throws {
+        #expect(try parse(TEIFixtures.partiallyPublishedFromRevisionDesc).volumeIdno == "frus1981-88v16")
+        #expect(try parse(TEIFixtures.fullHeader).volumeIdno == nil)
+    }
+
     @Test("In-progress modern volume: empty publication-date → nil; content-date attrs → range")
     func inProgressModernVolumeDates() throws {
         let result = try parse(TEIFixtures.inProgressModernVolume)

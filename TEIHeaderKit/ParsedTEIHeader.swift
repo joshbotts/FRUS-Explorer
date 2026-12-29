@@ -42,6 +42,7 @@ import Foundation
 ///         both facts stated in `revisionDesc` instead.
 ///   1.2 — FRUSCoreKit, part 1: names the app's `ManifestModels.swift` at
 ///         `FRUSCoreKit/Models/Manifest/`, where it moved
+///   1.3 — 2026-12-29 (row L205): `volumeIdno`, whose volume the header says it is
 public struct ParsedTEIHeader: Sendable, Equatable {
 
     /// The volume's full title, e.g. *Foreign Relations of the United States, 1969–1976, Volume I*.
@@ -101,6 +102,12 @@ public struct ParsedTEIHeader: Sendable, Equatable {
     /// years agree in 526 and **differ in 26** (525 until OH printed frus1981-88v16's year at
     /// corpus cf8abf696; `frus1950v01` prints 1977 and was published digitally in 1998).
     public var publishedWhen: String? = nil
+
+    /// The volume the header says it is, the text of `publicationStmt/idno[@type="frus"]`, or nil when it names none.
+    ///
+    /// Every one of the corpus's 744 files names itself as its file is named (corpus `e971439bc`, 2026-12-29). The app asks, of a
+    /// file nobody here has read yet, before it lists a volume under the file's name.
+    public var volumeIdno: String? = nil
 
     /// Whether the volume's own header says it is only partly out.
     ///

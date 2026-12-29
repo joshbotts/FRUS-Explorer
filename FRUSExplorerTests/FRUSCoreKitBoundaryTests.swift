@@ -957,9 +957,11 @@ struct SharedKitsBoundaryTests {
             suitesAnywhere: suiteModules("CrossRefKit"), declares: "CrossRefGrammar"),
         Kit(name: "GeneratorKit", suites: "GeneratorKitTests",
             suitesAnywhere: suiteModules("GeneratorKit"), declares: "VolumeCorpusEnumerator"),
-        // Its suites are in ManifestGeneratorTests, ManifestGeneratorCore's, which imports it.
+        // Its suites are in ManifestGeneratorTests, ManifestGeneratorCore's, which imports it. FoundationNetworking, which holds
+        // `URLSession` on Linux, since the header's fetcher moved in from that core (row L205).
         Kit(name: "TEIHeaderKit", suites: nil,
-            guarded: ["FoundationXML": ("canImport(FoundationXML)", false)], declares: "TEIHeaderParser"),
+            guarded: ["FoundationXML": ("canImport(FoundationXML)", false),
+                      "FoundationNetworking": ("canImport(FoundationNetworking)", false)], declares: "TEIHeaderParser"),
         Kit(name: "SemanticVectorsKit", suites: "SemanticVectorsKitTests", guarded: crypto,
             suitesAnywhere: suiteModules("SemanticVectorsKit"), declares: "SemanticVectorsArtifacts"),
         Kit(name: "WordCloudKit", suites: "WordCloudKitTests",
