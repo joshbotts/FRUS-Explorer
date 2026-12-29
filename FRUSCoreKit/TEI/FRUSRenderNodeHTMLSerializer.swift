@@ -1414,7 +1414,7 @@ public struct FRUSRenderNodeHTMLSerializer {
         case "unknownPage":
             detail = String(localized: "the referenced page could not be found")
         case "unknownVolume":
-            detail = String(localized: "the referenced volume isn't part of this collection")
+            detail = String(localized: "the referenced volume isn’t part of this collection")
         case "emptyTarget":
             detail = String(localized: "it has no destination")
         default:   // unknownAnchor and any future reason

@@ -540,11 +540,10 @@ struct BackgroundSummarizationSettingsView: View {
                         : String(localized: "bg.summarizer.control.start", defaultValue: "Start"),
                     systemImage: isRunning ? "stop.fill" : "play.fill"
                 )
-                // Dim the label when Start is disabled (e.g. a custom scope with no indexed
-                // members, #367) so an explicit accent tint doesn't make a disabled control
-                // read as tappable.
-                .foregroundStyle(isRunning ? .red : (canStart ? Color.accentColor : Color.secondary))
+                // Stop alone takes a color of its own. A disabled Start dims, icon and words (#367, issue 2408).
+                .foregroundStyle(isRunning ? AnyShapeStyle(.red) : AnyShapeStyle(.foreground))
             }
+            .rowIconDims()
             .disabled(!canStart && !isRunning)
         } footer: {
             // The North Star's rule: a start-disabled state surfaces as a footer reason, not as a

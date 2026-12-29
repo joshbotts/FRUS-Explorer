@@ -177,6 +177,7 @@ struct TagEditorView: View {
                                          defaultValue: "Merge into Another Tag…"),
                                   systemImage: "arrow.triangle.merge")
                         }
+                        .rowIconDims()
                         .disabled(peerTagCount < 2)
                     }
                     if onDeleted != nil {

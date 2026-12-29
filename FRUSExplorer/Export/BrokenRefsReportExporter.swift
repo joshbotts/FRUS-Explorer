@@ -97,7 +97,7 @@ enum BrokenRefsReportExporter {
         var errorDescription: String? {
             switch self {
             case .resourceMissing:
-                return String(localized: "The broken cross-references dataset isn't available in this build.")
+                return String(localized: "The broken cross-references dataset isn’t available in this build.")
             }
         }
     }

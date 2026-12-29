@@ -403,7 +403,8 @@ extension CollectionWordCloud.Distinctive {
                 rankedAmongTopFrequent: ranking.rankedAmongTopFrequent,
                 candidateCount: ranking.candidateCount,
                 referenceCutoffCount: ranking.referenceCutoffCount,
-                comparedAsPrinted: ranking.wordForm == .printed))
+                comparedAsPrinted: ranking.wordForm == .printed,
+                countedOn: ranking.generated))
         case .unavailable(.noTermsAboveFloor(let minimum)):
             self = .unavailable(.noTermsAboveFloor(minimum: minimum))
         case .unavailable(.nothingOverRepresented):

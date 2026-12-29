@@ -65,6 +65,7 @@ struct SyncDiagnosticsView: View {
                     Label(String(localized: "settings.syncDiag.copy", defaultValue: "Copy to Clipboard"),
                           systemImage: "doc.on.doc")
                 }
+                .rowIconDims()
                 .disabled(!hasEntries)
                 #endif
 
@@ -73,6 +74,7 @@ struct SyncDiagnosticsView: View {
                         Label(String(localized: "settings.syncDiag.export", defaultValue: "Export…"),
                               systemImage: "square.and.arrow.up")
                     }
+                    .rowIconDims()
                     .disabled(!hasEntries)
                 }
 

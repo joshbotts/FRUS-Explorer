@@ -623,6 +623,7 @@ struct CollectionDetailView: View {
                                                             defaultValue: "Add the %@ citing documents to an Archives Visit…")),
                               systemImage: "building.columns")
                     }
+                    .rowIconDims()
                     .disabled(isFetchingPlanSeeds)
                 } else {
                     Text(String(localized: "collection.detail.local.empty",

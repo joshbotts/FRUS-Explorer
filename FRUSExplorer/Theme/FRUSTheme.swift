@@ -1225,7 +1225,37 @@ extension View {
         self
         #endif
     }
+
+    /// Dims the icon of a button in a list's or a form's row with its words, on iPhone and iPad (row L198, issue 2408).
+    ///
+    /// For a button whose label is a `Label`, SwiftUI grays the words alone there when the button is off, and leaves the icon in
+    /// the accent color: with nothing to copy, the Sync Log's *Copy to Clipboard* was a bright blue picture beside gray words.
+    /// Apply it to the button, before `.disabled`, whose answer it reads. A destructive button has ``destructiveRowColor()``.
+    ///
+    /// On the Mac such a button is a push button, whose icon and words dim together already, so nothing is done there. Nor does a
+    /// menu, a toolbar or a button with a style of its own need it.
+    ///
+    /// `DimmedRowIconTests` finds a button of this shape without it.
+    @ViewBuilder
+    func rowIconDims() -> some View {
+        #if os(iOS)
+        modifier(RowIconDims())
+        #else
+        self
+        #endif
+    }
 }
+
+#if os(iOS)
+/// ``SwiftUI/View/rowIconDims()``: one color for the icon and the words, by whether the button is on.
+private struct RowIconDims: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+    }
+}
+#endif
 
 // MARK: - EditorialNoteBadge
 

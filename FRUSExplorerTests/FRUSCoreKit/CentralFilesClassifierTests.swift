@@ -1598,7 +1598,7 @@ struct SourceExplorerEvaluationTests {
     /// The d573 History route — no dateline, no year — with every gate condition passing unless overridden.
     private static func input(facts: SourceExplorerFactsLookup = .found(d573Facts), routeYear: Int? = nil,
                               volumeId: String? = "frus1863p2", documentId: String? = "d573",
-                              pipeline: Bool = true, index: Bool = true,
+                              pipeline: Bool = true, indexFailed: Bool = false, index: Bool = true,
                               path: CountrySeriesSectionPathRead = .path(AddresseeRuleTests.d573Path)) -> CountrySeriesGateInput {
         CountrySeriesGateInput(
             routeYear: routeYear, volumeId: volumeId, documentId: documentId, pipelineAvailable: pipeline,
@@ -1606,7 +1606,7 @@ struct SourceExplorerEvaluationTests {
             context: SourceExplorerDocumentContext.hydrate(routeHeader: documentId, routeDateline: nil,
                                                            routeYear: routeYear, documentId: documentId,
                                                            indexed: facts.facts),
-            centralFilesIndexAvailable: index, sectionPath: path)
+            centralFilesIndexAvailable: index, sectionPath: path, indexFailed: indexFailed)
     }
 
     private static func facts(dateline: String?) -> SourceExplorerFactsLookup {
@@ -1627,6 +1627,8 @@ struct SourceExplorerEvaluationTests {
             (Self.input(volumeId: nil), .notChecked(.noDocumentIdentity)),
             (Self.input(documentId: nil), .notChecked(.noDocumentIdentity)),
             (Self.input(pipeline: false), .notChecked(.indexStarting)),
+            // An index that wouldn't open isn't starting (row L198, issue 2407).
+            (Self.input(pipeline: false, indexFailed: true), .notChecked(.indexFailed)),
             (Self.input(facts: .failed), .notChecked(.indexReadFailed)),
             (Self.input(facts: .missing), .notChecked(.documentNotIndexed)),
             (Self.input(facts: Self.facts(dateline: nil)), .notChecked(.noDateline)),

@@ -649,6 +649,7 @@ struct SubjectDetailSheet: View {
                                      defaultValue: "Find documents on this subject"),
                               systemImage: "magnifyingglass")
                     }
+                    .rowIconDims()
                     .disabled(!appState.isBootComplete)
 
                     // #1051 B-6: the .group door — this sheet knows its subject's

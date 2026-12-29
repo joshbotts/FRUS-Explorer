@@ -2860,8 +2860,8 @@ struct SmartCollectionLinkRows: View {
             return String(localized: "collection.editor.smart.deletedTag",
                           defaultValue: "This saved search filters by a tag that has been deleted, here or on another device, so this collection has no documents. Unlink it, then link another saved search or add documents by hand.")
         }
-        return String(localized: "collection.editor.smart.explanation",
-                      defaultValue: "Documents are resolved from this saved search at export time. Static entries are ignored.")
+        return String(localized: "collection.editor.smart.explanation.v2",
+                      defaultValue: "This collection takes its documents from the saved search each time you preview or export it. It leaves out any documents, headings, notes, and passages you added before you linked it.")
     }
 
     var body: some View {
@@ -2917,6 +2917,7 @@ struct SmartCollectionLinkButton: View {
         }
         // `CollectionEditorTitleTests` (#1704) opens the picker from Collection settings with it.
         .accessibilityIdentifier("collection.editor.smart.link")
+        .rowIconDims()
         .disabled(!hasSavedSearches)
         .collectionSettingsStop("collection.editor.smart.link.button")
         if !hasSavedSearches {

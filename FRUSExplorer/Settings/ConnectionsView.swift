@@ -504,11 +504,7 @@ struct ZoteroConnectionView: View {
             Section {
                 SettingsStatusRow(
                     label: String(localized: "settings.connections.zotero.name", defaultValue: "Zotero"),
-                    detail: isConnected
-                        ? String(localized: "settings.connections.zotero.status.on",
-                                 defaultValue: "Connected as \(connectedUsername ?? String(localized: "settings.connections.zotero.yourLibrary", defaultValue: "your library"))")
-                        : String(localized: "settings.connections.zotero.status.off",
-                                 defaultValue: "Not connected"),
+                    detail: Self.statusLine(isConnected: isConnected, username: connectedUsername),
                     state: isConnected ? .ok : .warning
                 )
             } footer: {
@@ -553,11 +549,8 @@ struct ZoteroConnectionView: View {
     private var accountSection: some View {
         Section {
             if isConnected {
-                SettingsNavRow(
-                    label: String(localized: "settings.zotero.connectedAs", defaultValue: "Connected as"),
-                    value: connectedUsername ?? String(localized: "settings.zotero.unknownUser",
-                                                       defaultValue: "your library")
-                )
+                let account = Self.accountRow(username: connectedUsername)
+                SettingsNavRow(label: account.label, value: account.value)
                 Button(role: .destructive) {
                     showDisconnectConfirmation = true
                 } label: {
@@ -619,6 +612,27 @@ struct ZoteroConnectionView: View {
                  : String(localized: "settings.connections.zotero.account.footer.off",
                           defaultValue: "The key is checked with Zotero before it’s stored, so a bad paste is caught here rather than the first time you try to send something."))
         }
+    }
+
+    /// The page's first line. Zotero may give no name with a key, and it read "Connected as your library" then, as the row on
+    /// Connections did until L174 (row L198, issue 2404; the owner's answer 978).
+    nonisolated static func statusLine(isConnected: Bool, username: String?) -> String {
+        guard isConnected else {
+            return String(localized: "settings.connections.zotero.status.off", defaultValue: "Not connected")
+        }
+        guard let username, !username.isEmpty else {
+            return String(localized: "settings.connections.zotero.status.on.unnamed", defaultValue: "Connected to your library")
+        }
+        return String(localized: "settings.connections.zotero.status.on", defaultValue: "Connected as \(username)")
+    }
+
+    /// Account's first row: whose account it is, or that it's the reader's library where Zotero gave no name.
+    nonisolated static func accountRow(username: String?) -> (label: String, value: String) {
+        guard let username, !username.isEmpty else {
+            return (String(localized: "settings.zotero.connectedTo", defaultValue: "Connected to"),
+                    String(localized: "settings.zotero.unknownUser", defaultValue: "your library"))
+        }
+        return (String(localized: "settings.zotero.connectedAs", defaultValue: "Connected as"), username)
     }
 
     /// What went wrong with the last action, in red beside or under its button.
