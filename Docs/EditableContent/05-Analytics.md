@@ -1357,7 +1357,7 @@ Choose what the chart counts and how it looks, or export it.
 <!-- END SOURCE: analytics.yearRange.reset.help/.volumes -->
 
 #### The scope menu's first item and the bar's label, on Corpus, Person and Cross-Reference Analytics (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.wholeLabel | lines: 651–651 | key: analytics.scope.indexed -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.wholeLabel | lines: 653–653 | key: analytics.scope.indexed -->
 
 *New with Copy-2a (your answer 266). The scope menu on these three screens counts the volumes indexed on this device, so the scope with nothing narrowed says so, where every screen read “Whole corpus”. The bar's label and its clear button read the same. Archival Analytics and the semantic map scope over the series, from data that ships with the app, and keep “Whole corpus”, which carries no block.*
 
@@ -1369,7 +1369,7 @@ All indexed volumes
 
 *(L176, your answer 836: one text for Corpus, Person, Cross-Reference and Archival Analytics and the semantic map. There were two, and both left out subjects and your volume scopes. The first item above says what the whole counts.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 674–675 | key: analytics.scope.menu.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsScopeBar.menuHelp | lines: 676–677 | key: analytics.scope.menu.help -->
 
 Count only the volumes you choose: a subseries, a volume, a subject, or one of your volume scopes.
 

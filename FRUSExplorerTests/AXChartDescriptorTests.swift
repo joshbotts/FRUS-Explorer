@@ -1356,6 +1356,7 @@ struct ChartsOverYearsTests {
         let drawn = try #require(body.range(of: "        content\n")), asked = try #require(body.range(of: ".accessibilityChildren {"))
         #expect(read.upperBound <= drawn.lowerBound)
         #expect(!body[asked.upperBound...].contains("places"), "and is read there alone")
+        #expect(body[asked.upperBound...].contains(".accessibilityElement(children: .contain)"), "a chart's only stop would be the whole chart")
     }
 
     /// Every `Chart` in a source: the function or computed property it's in, and its modifiers.

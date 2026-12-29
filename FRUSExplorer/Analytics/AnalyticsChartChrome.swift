@@ -586,6 +586,8 @@ private struct ChartStopsLayout: ViewModifier {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                // Or a stop that's the only one is taken for the chart itself, and stands over all of it.
+                .accessibilityElement(children: .contain)
             }
     }
 
