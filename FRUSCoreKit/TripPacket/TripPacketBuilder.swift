@@ -116,6 +116,24 @@ import SourceNoteKit
 ///          labelled by what the index stores as its first document's series, most often nothing or a box. No key moves
 ///   1.21 — 2026-12-22 (L171, the owner's answer 810): documentation only — the parser no longer hands over the word
 ///          "File" or "Files" alone, so `folderDesignation(_:)`'s doc says what it still leaves out, measured again
+///   1.22 — 2026-12-28 (row L182, the owner's answer 930, "By series"; issue 2347): the National Archives' records go by series,
+///          and a series lists its boxes. Each box from 10 up was a target of its own, and boxes 1 to 9 the series', since the
+///          key was what the index stores, the series and the box in one name. A note that prints a records center's accession
+///          goes by its number, where notes with no series stored shared one target, or one for each box number ("Box 70")
+///          (`SourceNoteParser.place(of:parsed:)`, `ArchiveVisitTargetKeys.entryKeys(_:)`). A target keeps the keys its
+///          documents had (`TripPacketModel.Target.formerKeys`), so a stored tier or note follows them
+///   1.23 — 2026-12-28 (row L182): a target knows how many of its documents their notes put at the Washington National Records
+///          Center, in Suitland, whichever archive the index gives them (`SourceNoteParser.isAtRecordsCenter(_:)`)
+///   1.24 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too, each under the words its
+///          notes print before it (`SourceNoteParser.boxes(of:parsed:)`). No key and no label moves
+///   1.25 — 2026-12-28 (row L182): so do a lot cited through the Department of State and an agency's own files, by the same rule
+///   1.26 — 2026-12-28 (row L182, the owner's answer 950, "An entry per job"): each job number of the Central Intelligence Agency's is
+///          a target, with its boxes, where all of the Agency's records were one, and the notes that print no number share one. They
+///          stand in a group of their own (`ResearchFacility.centralIntelligenceAgency`)
+///   1.27 — 2026-12-28 (row L182, the owner's answer 965, "By number"): an agency's own files whose notes name the Washington National
+///          Records Center go by their shipment's number, and into the National Archives' target of that number where the visit has
+///          one (`SourceNoteParser.shipment(of:parsed:)`). They shared a target by their files' name, whichever shipments they were from
+///   1.28 — 2026-12-28 (row L182): a document's own line says its box where the file it gives leaves it out (`boxLeftOut(of:printed:)`)
 @MainActor
 public enum TripPacketBuilder {
 
@@ -213,6 +231,8 @@ public enum TripPacketBuilder {
         // one target, under the spelling more of them print, whichever channel prints which (L105, #2073).
         var placedRows: [(keyed: (key: String, label: String, lotAsPrinted: String?),
                           record: CollectionGeneratedBlocks.SourceRecord,
+                          place: ArchivalPlace?,
+                          boxes: PrintedBoxes?,
                           document: TripPacketModel.Group.DocumentRef)] = []
         // The substitute lookup's input, one entry per PLACED document. A document with no
         // indexed source note contributes nothing rather than a nil: it was never testable,
@@ -237,24 +257,37 @@ public enum TripPacketBuilder {
             let category = record.citationEra.map {
                 SourceProvenanceCategory.from(citationEra: $0, repository: record.repository)
             }
-            let keyed = Self.targetKey(for: record, category: category, parsed: parsed)
-            placedRows.append((keyed, record, .init(
+            // Where a note of the National Archives' or the Central Intelligence Agency's says its document is, or an agency's that
+            // cites a shipment by its number: what its target goes by, and its box (row L182).
+            let place = Self.place(of: record, parsed: parsed)
+            let keyed = Self.targetKey(for: record, category: category, parsed: parsed, place: place)
+            let boxes = SourceNoteParser.boxes(of: record.rawText, parsed: parsed)
+            // The parse's own designation, else the one the central-files rule reads from the
+            // note (#1543): a citation worded through the National Archives parses as a
+            // record-group collection, which carries no designation, and one the class grammar
+            // refuses (`AID (US) S VIET`) stores none.
+            let designation = Self.fileDesignation(from: parsed)
+                ?? CollectionKeying.centralFileDesignation(parsed: parsed, note: record.rawText)
+            placedRows.append((keyed, record, place, boxes, .init(
                 volumeId: document.volumeId,
                 documentId: document.documentId,
                 citation: dataSource.citation(volumeId: document.volumeId,
                                               documentId: document.documentId,
                                               printedNumber: printedNumbers[documentKey]),
-                // The parse's own designation, else the one the central-files rule reads from the
-                // note (#1543): a citation worded through the National Archives parses as a
-                // record-group collection, which carries no designation, and one the class grammar
-                // refuses (`AID (US) S VIET`) stores none.
-                fileDesignation: Self.fileDesignation(from: parsed)
-                    ?? CollectionKeying.centralFileDesignation(parsed: parsed, note: record.rawText),
+                fileDesignation: designation,
                 documentDay: dates[documentKey].flatMap {
                     DecimalFileSegment.DocumentDay(iso: $0.dateISO, precision: $0.precision)
                 },
-                sourceNote: record.rawText)))
+                sourceNote: record.rawText,
+                box: record.repository == nil || place == nil ? Self.boxLeftOut(of: designation, printed: boxes) : place?.box)))
         }
+        // The key each such target is listed under: a series, or a job, that its notes print two ways is one target, and so is a
+        // shipment, whether a note gives its record group or not.
+        let entryKeys = ArchiveVisitTargetKeys.entryKeys(placedRows.compactMap { row in
+            row.place.map { (key: row.keyed.key, place: $0) }
+        })
+        var places: [String: [(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord)]] = [:]
+        var printedBoxes: [String: [NoteBoxes]] = [:], atRecordsCenter: [String: Int] = [:]
 
         // The pointed-at channel's rows (below), in the packet's channel, and the key each carries: with the
         // drawn-from rows', what picks the one key a class printed two ways is listed under.
@@ -270,17 +303,27 @@ public enum TripPacketBuilder {
             .filter { $0.key.hasPrefix("lot|") }
             .mapValues { notes in notes.map { (lot: $0.lotFile, text: $0.rawText) } }
         for row in placedRows {
-            let key = sharedClassKeys[row.keyed.key] ?? row.keyed.key
+            let key = row.place.flatMap { entryKeys[$0.identity] } ?? sharedClassKeys[row.keyed.key] ?? row.keyed.key
+            if let place = row.place {
+                places[key, default: []].append((place, row.record))
+            } else if let printed = row.boxes {
+                printedBoxes[key, default: []].append(NoteBoxes(printed))
+            }
+            if SourceNoteParser.isAtRecordsCenter(row.record.rawText) { atRecordsCenter[key, default: 0] += 1 }
             if grouped[key] == nil {
                 grouped[key] = (row.record, Self.label(of: key, keyed: row.keyed.key, label: row.keyed.label),
                                 row.keyed.lotAsPrinted, [], [])
                 order.append(key)
+            } else if grouped[key]?.record.repository == nil, row.record.repository != nil {
+                // A shipment is the National Archives' where any of its notes says so, whichever comes first.
+                grouped[key]?.record = row.record
             }
             grouped[key]?.records.append(row.record)
             grouped[key]?.documents.append(row.document)
         }
 
         var citedLots: [String: TripPacketModel.CitedLots] = [:]
+        var boxes: [String: TripPacketModel.GroupBoxes] = [:]
         let groups = order.compactMap { key -> (key: String, label: String,
                                                 category: SourceProvenanceCategory?,
                                                 repository: String?,
@@ -303,14 +346,28 @@ public enum TripPacketBuilder {
             // resolves (L72).
             if key.hasPrefix("rg256|") { resolution = ParisPeaceRecords.generalRecordsResolution }
             if key.hasPrefix("nf|") { resolution = TripPacketBuilder.numericalFileResolution }
+            // A library's, a lot's or an agency's; those of an entry that goes by its place are below.
+            if let printed = printedBoxes[key] { boxes[key] = Self.boxes(of: printed) }
             // #1692: a collection's key is its repository and series, so its documents can differ
             // in everything else the label names. It names what they all share, and a lot cited
             // through the National Archives speaks for the target only when every document cites
             // it; otherwise each lot is stated apart.
             if key.hasPrefix("coll|") {
-                label = CollectionGeneratedBlocks.tripPacketLabel(for: Self.sharedRecord(of: entry.records))
-                if record.repository == "National Archives" {
-                    let lots = Self.citedLots(in: entry.records, indexes: indexes.archival)
+                // An agency's own note of a shipment gives no archive and no record group, and takes none away.
+                let shared = Self.sharedRecord(of: entry.records.filter { $0.repository == record.repository })
+                label = CollectionGeneratedBlocks.tripPacketLabel(for: shared)
+                let rows = places[key] ?? []
+                if !rows.isEmpty {
+                    label = Self.entryLabel(of: rows, shared: shared)
+                    boxes[key] = Self.boxes(of: rows.map { NoteBoxes(place: $0.place, record: $0.record) })
+                }
+                if record.repository == Self.centralIntelligenceAgency {
+                    // Its job number stands where a lot's does in the index, and is no lot of the Department of State's.
+                    lotAsPrinted = nil
+                    resolution = nil
+                } else if record.repository == Self.nationalArchives {
+                    var lots = Self.citedLots(in: entry.records, indexes: indexes.archival)
+                    let noted = rows.map { (lot: Self.lotFold($0.record.lotFile ?? ""), boxes: NoteBoxes(place: $0.place, record: $0.record)) }
                     if lots.count == 1, let lot = lots.first, lot.documentCount == entry.records.count {
                         lotAsPrinted = lot.lotAsPrinted
                         resolution = lot.resolution
@@ -318,6 +375,13 @@ public enum TripPacketBuilder {
                     } else {
                         lotAsPrinted = nil
                         resolution = nil
+                        // Each lot's boxes stand with it, and the rest with the target.
+                        for index in lots.indices {
+                            let lot = Self.lotFold(lots[index].lotAsPrinted)
+                            lots[index].boxes = Self.boxes(of: noted.filter { $0.lot == lot }.map { $0.boxes }).lines
+                        }
+                        boxes[key] = .init(lines: Self.boxes(of: noted.filter { $0.lot.isEmpty }.map { $0.boxes }).lines,
+                                           documentsWithout: noted.filter { $0.boxes.numbers.isEmpty }.count)
                         if !lots.isEmpty { citedLots[key] = .init(parts: lots) }
                     }
                 }
@@ -438,8 +502,188 @@ public enum TripPacketBuilder {
             claimants: indexes.claimants(forRawLot:),
             lotResolution: indexes.lotResolution(lotFile:),
             citedLots: citedLots,
-            stillAtState: stillAtState)
+            stillAtState: stillAtState,
+            boxes: boxes,
+            formerKeys: places.mapValues { rows in Set(rows.map { Self.storedKey(of: $0.record) }) },
+            atRecordsCenter: atRecordsCenter)
     }
+
+    // MARK: - The National Archives by series, and the Central Intelligence Agency by job (row L182)
+
+    /// The repository the index gives every note of the National Archives' and of its records centers.
+    nonisolated static let nationalArchives = "National Archives"
+
+    /// The repository the index gives every note of the Central Intelligence Agency's.
+    nonisolated static let centralIntelligenceAgency = "Central Intelligence Agency"
+
+    /// What a note says of its place, where its target goes by that and not by the repository and the series the index stores: a
+    /// National Archives note's and the Central Intelligence Agency's, and the shipment that an agency's own files are cited in, which
+    /// the index gives no archive (`SourceNoteParser.shipment(of:parsed:)`, the owner's answer 965). `nil` for any other note.
+    private static func place(of record: CollectionGeneratedBlocks.SourceRecord, parsed: ParsedSourceNote) -> ArchivalPlace? {
+        switch record.repository {
+        case nationalArchives, centralIntelligenceAgency: return SourceNoteParser.place(of: record.rawText, parsed: parsed)
+        case nil: return SourceNoteParser.shipment(of: record.rawText, parsed: parsed)
+        default: return nil
+        }
+    }
+
+    /// The key such a note's target had before: a National Archives note's while each box of a series was a target of its own, the
+    /// series and the box as the index stores them, in one name; the Agency's one key, which names no job; and an agency's files' name.
+    static func storedKey(of record: CollectionGeneratedBlocks.SourceRecord) -> String {
+        "coll|\(record.repository ?? "")|\(record.seriesName ?? "")"
+    }
+
+    /// What such a note's own target is called in its key, before the notes of one entry are read together: the series as the parse
+    /// gives it, without the mark that ends it, so that a target with no box keeps the key it had; an accession where the parse names
+    /// no series; the record group; a job; or, for the Agency's notes that print no number, that. The Agency's old key is none of
+    /// these, so a choice saved on all of its records is never read as one on the last.
+    static func entryName(of place: ArchivalPlace, parsed: ParsedSourceNote) -> String {
+        switch place.unit {
+        case .series(let name): return name
+        case .accession(let accession):
+            if case .naraCollection(_, let series?, _, _) = parsed, series.contains(accession.printed) {
+                return series.trimmingCharacters(in: CharacterSet(charactersIn: ",;:").union(.whitespaces))
+            }
+            return "FRC \(accession.printed)"
+        case .recordGroup: return "RG \(place.recordGroup)"
+        case .job(let job): return "Job \(job.printed)"
+        case .agency: return "No job number"
+        }
+    }
+
+    /// Such a target's label: "Tehran Embassy Files, RG 84, National Archives", "OSD Files, FRC 330–76–0197, RG 330,
+    /// National Archives", or "RG 263, National Archives" where its notes name nothing in the record group; "DDO Files, Job
+    /// 79–01228A, Central Intelligence Agency", or "No job number, Central Intelligence Agency"; or "OSD Files, FRC 330–780002",
+    /// where the visit has only an agency's own notes of the shipment, which name no archive.
+    ///
+    /// A series is called as most of its notes print it. An accession is called by the name more than half of its notes print
+    /// just before the number, as a lot is (``PrintedLotName``), then by the number as most of them print it, the longer of two
+    /// as common. Where they print no such name, all that more than half of them print before the number stands for it:
+    /// "Department of the Treasury, Office of the Assistant Secretary for International Affairs". So is a job, whose notes print an
+    /// office's files before its number, or "Files" alone, which names none. The lot and the record group are named where every
+    /// note gives the same one, and a series the notes call by its lot alone ("Lot File 81D286") doesn't name it twice.
+    static func entryLabel(of rows: [(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord)],
+                           shared: CollectionGeneratedBlocks.SourceRecord) -> String {
+        // What more than half of the notes print before the number: an accession's office, or a job's files.
+        let sharedOffice = PrintedLotName.closedUp(ArchivalPlace.sharedWords(of: rows.map { $0.place.wordsBeforeNumber }))
+        // A number as most of the notes print it, the longer of two as common.
+        func commonestNumber(_ printed: [String]) -> String? {
+            Dictionary(grouping: printed) { $0 }.mapValues { $0.count }.min { ($1.value, $1.key.count, $0.key) < ($0.value, $0.key.count, $1.key) }?.key
+        }
+        var name: String?, lot = shared.lotFile
+        switch rows.first?.place.unit {
+        case .series:
+            name = ArchivalPlace.commonest(rows.compactMap { row -> String? in
+                guard case .series(let printed) = row.place.unit else { return nil }
+                return printed
+            })
+        case .accession:
+            let cited = rows.compactMap { row -> (number: String, text: String)? in
+                guard case .accession(let accession) = row.place.unit else { return nil }
+                return (accession.printed, row.record.rawText)
+            }
+            let office = PrintedLotName.agreed(beforeAccession: cited) ?? sharedOffice
+            name = [office, commonestNumber(cited.map { $0.number }).map { "FRC \($0)" } ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+        case .job:
+            name = PrintedLotName.isKindAlone(sharedOffice) ? nil : sharedOffice
+            // A label gives a job number where it gives a lot's, as the index keeps one (`CollectionGeneratedBlocks`).
+            lot = commonestNumber(rows.compactMap { row -> String? in
+                guard case .job(let job) = row.place.unit else { return nil }
+                return job.printed
+            })
+        case .agency:
+            name = String(localized: "archiveVisit.target.noJob", defaultValue: "No job number")
+        case .recordGroup, nil: name = nil
+        }
+        if case .series = rows.first?.place.unit, let cited = lot, !cited.isEmpty,
+           name.map(ArchivalPlace.compared)?.contains(lotFold(cited).lowercased()) == true { lot = nil }
+        return CollectionGeneratedBlocks.tripPacketLabel(
+            for: .init(volumeId: shared.volumeId, documentId: shared.documentId, repository: shared.repository,
+                       recordGroup: shared.recordGroup, lotFile: lot, seriesName: nil, rawText: shared.rawText),
+            lotName: name)
+    }
+
+    /// The boxes one note prints, what it prints before them, and what they are numbered within: two notes of one target share a
+    /// line where that is the same.
+    struct NoteBoxes {
+        let numbers: [String], words: String, numbering: String
+
+        /// A National Archives note's. Boxes are numbered within an accession, a lot and an entry of the finding aids, so notes that
+        /// print one share a line however they word the rest: "1973–77, Entry 5403" and "Entry 5403" are one. Others share it where
+        /// they print the same words. The lot is left out of the words, since the target or the lot's own lines give it.
+        ///
+        /// Or the Central Intelligence Agency's, whose boxes are numbered within a job.
+        init(place: ArchivalPlace, record: CollectionGeneratedBlocks.SourceRecord) {
+            let lot = (record.lotFile ?? "").isEmpty ? nil : record.lotFile, printed = place.wordsBeforeBox(withoutLot: lot)
+            numbers = place.box.map { [$0] } ?? []
+            switch place.unit {
+            case .accession, .job: (words, numbering) = ("", "number")
+            case .agency: (words, numbering) = (printed, Self.sameWords(printed))
+            case .series, .recordGroup:
+                words = printed
+                numbering = lot.map { "lot|\(TripPacketBuilder.lotFold($0))" } ?? place.entryNumber.map { "entry|\($0)" } ?? Self.sameWords(printed)
+            }
+        }
+
+        /// A library's note's, or one's that cites a lot through the Department of State or an agency's own files. The words are all
+        /// that says which boxes are numbered together: *National Security Affairs* has a box 38 of its *Trip File* and another of its
+        /// *Subject File*. A lot's notes seldom print any (91 of the 1,543 that print a box), so its boxes nearly always share a line.
+        init(_ printed: PrintedBoxes) {
+            numbers = printed.numbers
+            words = printed.wordsBefore
+            numbering = Self.sameWords(printed.wordsBefore)
+        }
+
+        private static func sameWords(_ words: String) -> String { "words|\(ArchivalPlace.compared(words))" }
+    }
+
+    /// The boxes of `notes`, a line for those numbered together (``TripPacketModel/BoxLine``), and how many of the notes print none.
+    static func boxes(of notes: [NoteBoxes]) -> TripPacketModel.GroupBoxes {
+        let lines = Dictionary(grouping: notes.filter { !$0.numbers.isEmpty }, by: \.numbering).values.map { line in
+            // One box printed two ways, "H–116" and "H116", or "SR–094" and "SR 94", is listed once.
+            let printed = Dictionary(grouping: line.flatMap(\.numbers), by: boxCompared).values.compactMap(ArchivalPlace.commonest)
+            // The files print some names with a space beside a dash: "NSC Institutional Files (H -Files)".
+            var words = ArchivalPlace.sharedWords(of: line.map { PrintedLotName.closedUp($0.words) })
+            // A short name stands in parentheses after a file's own, "NSC Institutional Files (H-Files)". Here it opens the line, and
+            // stands without them: "H-Files: boxes 21 and 42".
+            words = words.replacingOccurrences(of: #"^\(([^()]+)\)"#, with: "$1", options: .regularExpression)
+            // The entry number is what numbers these boxes together, so it's said where the words they share leave it out.
+            if ArchivalPlace.entry(in: words) == nil,
+               let entry = ArchivalPlace.commonest(line.compactMap { ArchivalPlace.entry(in: $0.words)?.printed }) {
+                words = words.isEmpty ? entry : "\(words), \(entry)"
+            }
+            return TripPacketModel.BoxLine(words: words, boxes: printed.sorted(by: inBoxOrder))
+        }
+        return .init(lines: lines.sorted { ($0.words == $1.words) ? inBoxOrder($0.boxes[0], $1.boxes[0]) : inPrintedOrder($0.words, $1.words) },
+                     documentsWithout: notes.filter(\.numbers.isEmpty).count)
+    }
+
+    /// The box a note prints where the file its document's line gives leaves it out: 1, of "MSA – FOA Director’s files, FRC 56 A 632,
+    /// box 1, “Bureau of the Budget 1953”", whose file is read as "FRC 56 A 632" (`frus1952-54v01p1` d167). A library's file is
+    /// the box itself, or names it, so 25 of the 18,864 such notes that print a box need this, in five volumes (counted 2026-12-28).
+    private static func boxLeftOut(of designation: String?, printed: PrintedBoxes?) -> String? {
+        guard let printed, printed.numbers.count == 1,
+              designation?.range(of: #"\bbox"#, options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
+        return printed.numbers[0]
+    }
+
+    /// What two forms of one box's number share: its letters and digits (`ArchivalPlace.compared(_:)`), without zeros before a number.
+    private static func boxCompared(_ box: String) -> String {
+        ArchivalPlace.compared(box).replacingOccurrences(of: #"(?<!\d)0+(?=\d)"#, with: "", options: .regularExpression)
+    }
+
+    /// Whether box `one` stands before box `other` in a list: by its letters, then by its number, whatever is printed between them,
+    /// so that "SR–088" stands before "SR 94".
+    private static func inBoxOrder(_ one: String, _ other: String) -> Bool { inPrintedOrder(boxCompared(one), boxCompared(other)) }
+
+    /// Whether `one` stands before `other` in a list, their numbers read as numbers: box 9 before 10, and 1950 before 1953.
+    private static func inPrintedOrder(_ one: String, _ other: String) -> Bool {
+        let order = one.compare(other, options: [.numeric, .caseInsensitive])
+        return order == .orderedSame ? one < other : order == .orderedAscending
+    }
+
+    /// A lot's number as the bundled lookups compare it.
+    private nonisolated static func lotFold(_ lot: String) -> String { LotResolutionAcceptance.foldControlNumber(lot) }
 
     // MARK: - A collection's documents (#1692)
 
@@ -526,6 +770,10 @@ public enum TripPacketBuilder {
     /// |---|---|---|
     /// | central file | `class\|611.51` | the class is what a researcher consults; the file number is the seeding's detail |
     /// | central file through the National Archives | `coll\|National Archives\|Central Files 1970–73` | the key index v64 gave the row, kept so a stored plan row stays on its target (#1543) |
+    /// | a National Archives series | `coll\|National Archives\|Tehran Embassy Files` | the series is what a researcher asks for, and lists its boxes (row L182) |
+    /// | a records center's accession | `coll\|National Archives\|FRC 330–76–0197` | the number a request names, where the note names no series |
+    /// | a shipment that an agency's own files are cited in | `coll||FRC 330–780002` | the same number, where no note of the visit gives it an archive (row L182, the owner's answer 965) |
+    /// | a job of the Central Intelligence Agency's | `coll\|Central Intelligence Agency\|Job 79–01228A` | the number a request to it names (row L182, the owner's answer 950) |
     /// | lot file | `lot\|60D627` | `lotFileNorm`, the normalizer `external_citations` stores — merge parity by construction |
     /// | library / collection | `coll\|repo\|series` | the box/folder is the seeding's detail |
     /// | unparsed | `r\|<raw>` | distinct notes must never merge on a guess |
@@ -550,14 +798,30 @@ public enum TripPacketBuilder {
     /// - Parameters:
     ///   - record: the stored source note.
     ///   - category: its provenance category.
-    ///   - parsed: the note's parse, when the caller holds it; parsed here only when needed.
+    ///   - parsed: the note's parse, when the caller holds it; parsed here when it doesn't.
+    ///
+    /// **A National Archives note keys on its series, without its box** (row L182, the owner's answer 930): `build` then lists
+    /// the notes of one series under one key, whichever way each prints its name (`ArchiveVisitTargetKeys.entryKeys(_:)`), and
+    /// reads the label from all of them (``entryLabel(of:shared:)``), so the one given here is this note's alone. So does a note of
+    /// the Central Intelligence Agency's, on its job, and an agency's own on the shipment it cites.
     public static func targetKey(
         for record: CollectionGeneratedBlocks.SourceRecord,
         category: SourceProvenanceCategory?,
         parsed: ParsedSourceNote? = nil
     ) -> (key: String, label: String, lotAsPrinted: String?) {
+        let parsed = parsed ?? SourceNoteParser().parse(record.rawText)
+        return targetKey(for: record, category: category, parsed: parsed, place: place(of: record, parsed: parsed))
+    }
+
+    /// ``targetKey(for:category:parsed:)`` with the place the note was read to give (``place(of:parsed:)``).
+    private static func targetKey(
+        for record: CollectionGeneratedBlocks.SourceRecord,
+        category: SourceProvenanceCategory?,
+        parsed: ParsedSourceNote?,
+        place: ArchivalPlace?
+    ) -> (key: String, label: String, lotAsPrinted: String?) {
         // `where` on each pattern: in a multi-pattern case it binds only the pattern it follows.
-        let keysAsCentralFile = record.repository != "National Archives"
+        let keysAsCentralFile = record.repository != nationalArchives
         switch category {
         // #1543, owner decision 8: no stored key moves. A central-file row whose stored repository
         // is the National Archives was a `structured` row until index v65 and keyed on its series,
@@ -606,6 +870,10 @@ public enum TripPacketBuilder {
             return ("r|\(record.rawText)",
                     CollectionGeneratedBlocks.tripPacketLabel(for: record), nil)
         default:
+            if let place, let parsed {
+                return ("coll|\(record.repository ?? "")|\(entryName(of: place, parsed: parsed))",
+                        entryLabel(of: [(place, record)], shared: record), nil)
+            }
             let repository = record.repository ?? ""
             let series = record.seriesName ?? ""
             if !repository.isEmpty || !series.isEmpty {

@@ -6142,6 +6142,8 @@ extension MaskedSwift {
 ///   1.0 — 2026-12-23 (row L175): Look Up in NARA's link to a record it found, and a plan's *Show all* under a target
 ///   1.1 — 2026-12-23 (row L175, the owner's answer 855): every stack of several buttons, on iPhone and iPad. Row L174's
 ///         `buttonsAnswerAlone()` counts as a style: it is one there
+///   1.2 — 2026-12-28 (row L182): the first test reads what an iPhone and an iPad compile, as the second does. On the Mac a
+///         plan's *Show all* is a link, by a style in the Mac's own branch
 @Suite("A second button in a list's row has a style of its own (row L175)")
 struct SecondButtonInARowSourceTests {
 
@@ -6162,7 +6164,7 @@ struct SecondButtonInARowSourceTests {
                                      ?? source.range(of: "private func \(declaration)("), "\(path) no longer declares \(declaration)")
         let rest = source[start.lowerBound...]
         let end = try #require(rest.range(of: "\n    }\n"), "\(declaration)'s end")
-        let code = MaskedSwift(String(rest[..<end.upperBound]))
+        let code = MaskedSwift(String(rest[..<end.upperBound])).compiled(for: .iOS).code
         for button in buttons {
             let offsets = code.wordOffsets(button)
             #expect(!offsets.isEmpty, "\(declaration) has no \(button)")

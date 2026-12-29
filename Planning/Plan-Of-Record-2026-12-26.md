@@ -257,6 +257,90 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1603. **One press writes its reviews in one go.** The ledger was read once for each document marked, which is as slow as the square of their number, and a line over every volume can mark thousands. It's read once now, for a volume's button and for a list of new documents too.
 
+### L182's, 2026-12-28
+
+*1604, 1620, 1627, 1634, 1635 and 1641 are the owner's (answers 930, 950, 949, 964, 965 and 966), and 1634 made 1605 to 1633 theirs too. The other seven are this row's own choices, and the owner can change any of them.*
+
+1604. **The owner's: an Archives Visit lists the National Archives' records by series, and each series lists its boxes** (answer 930, "By series", at 01:13:50 UTC on 2026-12-28), as this row's brief has it. Chosen over by box, with unrelated boxes kept apart. Records that print an accession number and no series go by that number, a tier or a note belongs to the whole series, and the 601 documents with no series stored come apart.
+
+1605. **A printed accession decides the entry,** whatever office the note names before it, since one shipment is one set of boxes. *OSD Files* and *OSD/Admin Files* print FRC 69 A 7425 for the same shipment. The entry is called by the name more than half of its notes print, then by the number: *OSD Files, FRC 330–76–0197, RG 330, National Archives*. **An embassy's files are the exception:** they go by the embassy, because one accession can hold the files of several (66 A 878 has Saigon's and Phnom Penh's).
+
+1606. **What makes two printed accessions one:** leading zeros, dashes, an *A* some volumes leave out, and a record group printed apart. **Any other letter, part or digit keeps them apart.** Each pair joined was read.
+
+1607. **What makes two printed series one:** punctuation, spacing, capitals and a short second year (*1970–73*, *1970–1973*). A name that differs by a word stays two. Two record groups never share a series: *Executive Secretariat* is the State Department's in Record Group 59 and the Treasury's in 56, and each entry says which.
+
+1608. **A long name is read whole.** The parse stops at 60 characters, which left 207 notes with no series. A note that names nothing but a record group goes by it (five notes, all of Record Group 263).
+
+1609. **Which boxes share a line.** One line for an accession, for a lot, and for an entry number of NARA's finding aids, since boxes are numbered within each. Any others share a line only where the notes print the same words before the box. The words are the notes' own, and nothing is guessed. A line is never cut. The longest of the National Archives' has 18 boxes, and the longest of a library's 78 (*NSC Files*, in `frus1969-76v06`).
+
+1610. **"Acc." and "Accession" stay words.** 55 notes print the number that way. They name their series too, or the number stands as its name already.
+
+1611. **A key moves only where it must.** A series keeps the key it had, which is the one its boxes 1 to 9 used, so a choice saved on it stays put. Where notes print a name two ways, the key is the one most of them give.
+
+1612. **A choice saved on a box shows on its series:** the tier and the note, which opens with its box there ("Box 29: Ask for this one first"), since it was written of that box, and where two boxes have their own, the series' own row first, then the one made first. The other is listed under Stored targets.
+
+1613. **An excluded box doesn't take its series out of the packet,** unless every box of it that the visit reaches was excluded. It would hide boxes the reader wanted. The box's row stays under Stored targets and says that it was excluded.
+
+1614. **A change to an entry that shows an older choice is written to a row of its own,** which starts from what it showed: a series that shows one box's choice, and any entry that shows one saved on a key no entry has now (*Box 70*, *National Archives*, *Central Intelligence Agency*, or a series and its box). The older row is left as it is, so a device still on 1.1.1 finds it, and it's under Stored targets here. Written to the older row, a new choice would leave the entry as soon as a document from another job, or another shipment's Box 70, joined the visit.
+
+1615. **A choice whose documents are now in several entries shows on none of them.** It's kept under Stored targets, which names them. "Box 70", and 1.1.1's shared "National Archives", are such.
+
+1616. **The access line's color.** It warns where a series is restricted, and where NARA records no status for one of the series that claim the lot, since both mean asking. It doesn't for "Unrestricted", or for a divided lot whose series are all recorded as unrestricted.
+
+1617. **At an accessibility text size, an entry's name stands over its tier,** and not beside it, where it broke inside its words. At every other size the row is as it was.
+
+1618. **On the Mac, what a group says under its heading is the group's first row,** since a Mac list draws a heading on one line and cut the sentence short. The Department of State's group has it too.
+
+1619. **A central-file entry** says why it has no box numbers only for the documents whose notes print none. Some 20 notes of nearly 6,000 print one.
+
+1620. **The owner's: the CIA's records stand in a group of their own, with an entry for each job number, and D3 changes for the CIA** (answer 950, "An entry per job", at 13:42:59 UTC on 2026-12-28). Each job number has its own entry, tier and note, in a group outside College Park's section and outside the email. D3 sent the CIA's records to College Park because CREST was read there. That ended on January 17, 2017, when the CIA put CREST online, nine years before D3 was written, and CREST holds copies of what's released, not the job files. The reader is told instead that *FRUS*'s editors found the records at the CIA, that CREST is at cia.gov/readingroom, and how to ask for the rest. `ResearchFacilityTests.ciaRoutesToCollegePark` held D3, and is `ciaRecordsAreAtTheCIA` now. D3 stands for the Department of State. Decisions 1621 to 1626 are what the row chose within it.
+
+1621. **What makes two printed job numbers one:** dashes and spaces, leading zeros, and a letter *O* printed for a zero (*80–BO1676R*). A letter that one of them lacks keeps them apart (*80–B01285* and *80–B01285A*). The entry has the form that most of its notes print.
+
+1622. **An entry is called by its files, its number and the CIA:** *DDO Files, Job 79–01228A, Central Intelligence Agency*. The files are named where more than half of the job's notes print one name for them. The word "Files" or "Records" alone isn't a name.
+
+1623. **The notes that print no job number share one entry,** *No job number, Central Intelligence Agency*. It stands in the group by the alphabet, as every entry does.
+
+1624. **A tier, a note or an exclusion on the old entry** follows to the job where a visit cites one, and is under Stored targets, by decision 1615's rule, where it cites more. The notes with no number count as one of them, which answer 950 leaves unsaid: in four of the 138 volumes, a visit cites one job and has such notes too, and the choice was made on both.
+
+1625. **The group comes after the Department of State's,** in the plan and in the packet, and like it is no repository: the summary doesn't count it, an export of one repository leaves it to the full plan, and the email has nothing of it.
+
+1626. **The group's line names two ways to ask,** the Freedom of Information Act and mandatory declassification review, since the law lets the CIA leave its operational files out of a search under the first (50 U.S.C. § 3141), and *FRUS* cites some of those.
+
+1627. **The owner's: a library's collection lists its boxes** (answer 949, "Yes, list them", at 13:14:38 UTC on 2026-12-28), as a National Archives series does, each under the words its notes print before it. Decisions 1628 to 1631 are what the row chose within it.
+
+1628. **Six lines, then a button.** Nine in ten of the libraries' entries need no more in a visit of a whole volume. The button is **Show all boxes**, with no number, since a line can hold several boxes and one box can stand on two lines. The packet has no such limit, and neither has the email in it.
+
+1629. **A box is listed as its note prints it,** with a space at a dash closed up (*H –117* is *H–117*). "Boxes H–67 and H–68" are two, "H–176 and 177" are H–176 and H–177, and a span, *570–573*, is one entry. Two forms that differ in a dash, a space or a zero before the number are one box (*SR 94* and *SR–094*), in the form most of the notes print, and a list goes by the letters and then the number. One box in the series has a name in place of a number, *President's Evening Reading*, and is listed by it.
+
+1630. **Two wordings of one file are two lines** (*Nuclear Testing, General, Vol. I* and *Nuclear Testing—General, Vol. 1*). Nothing in the notes says they're one.
+
+1631. **The list is of the documents *FRUS* published.** A box that a footnote cites stays with its citation.
+
+1632. **One rule for every entry** (the orchestrator's yes of 13:37 UTC, told to the owner). A lot cited through the Department of State and an agency's own files list their boxes as a library's collection does, each under the words its notes print before it, and say of how many documents the notes print none. A lot inside a National Archives series keeps decision 1609's one line.
+
+1633. **Suitland's line** (the orchestrator's yes of 08:57 UTC). An entry says that *FRUS* cites it at the Washington National Records Center where a document's own citation opens with the center's name, whichever archive the index gives it. A later mention of a copy there doesn't count. The entry stays under College Park, whose staff can say where the records are now, and the email asks. An entry that is not all there says how many are.
+
+1634. **The owner's: an Archives Visit is as it was shown, with every new sentence** (answer 964, "Yes, as shown", at 20:25:22 UTC on 2026-12-28), on a page with pictures of 1.1.1 beside the new version. Decisions 1605 to 1633 are the owner's with it. The orchestrator had three words mended after it: "so neither shows" of two entries, the H-Files' line without its parentheses, and the count in decision 1643.
+
+1635. **The owner's: a document whose note gives a shipment's number goes to the entry with that number** (answer 965, "By number", at 20:51:42 UTC on 2026-12-28), though the note prints no archive or record group: into the entry that has it, where the visit has one, and into one of its own where it doesn't. Two record groups with one number stay apart. Chosen over leaving such entries by their files' name. Decisions 1636 to 1640 are what the row chose within it.
+
+1636. **Which notes it reaches:** the 112 whose own citation opens with the records center's name. 135 more documents, in 25 entries (*ECA Telegram Files*, *MSA–FOA Director's Files*), print a number and name no place. They stay as they were, by their files' name, with the number over their boxes. So do the ten that the parse reads nothing in, under *Confirm before you travel*.
+
+1637. **A misprinted number is left alone.** *FRC 330–4–083* (`frus1969-76v24` d157) keeps its files' name, since a guess at the number would send a reader to another shipment.
+
+1638. **The embassy's rule holds here too** (decision 1605): *Bangkok Embassy Files*, FRC 68 A 5612, keeps the embassy's name.
+
+1639. **What the entry is called.** Where a National Archives note cites the shipment, the entry keeps the archive and the record group, and all of its notes count for the name. Where none does, it's called by its files and its number, *OSD Files, FRC 330–780002*, with no archive or record group, since no note gives one. A comma that a volume prints inside the number isn't kept (*FRC 330–73A, 1975* is *FRC 330–73A–1975*), since a comma parts the names in a label.
+
+1640. **A choice saved on the files' name** follows its documents to their shipment, and is under *Stored targets* where they are from several, by decision 1615's rule. Its exclusion doesn't take the National Archives' documents out with it, by decision 1613's. Where a document of the visit still goes by the files' name, the choice stays there. A choice made on a shipment stays with it when a note with the record group joins the visit, and the entry's key changes.
+
+1641. **The owner's: the draft email to an archive names the reader's tiers first, and then the files with the most documents** (answer 966, "My tiers first", at 20:56:08 UTC on 2026-12-28). The tiers go in the reader's order, and of two files with as many documents, the one that more footnotes cite is first. Chosen over the most documents whatever their tier, and over the alphabet. Decisions 1642 and 1643 go with it.
+
+1642. **The rest of the draft keeps that order:** the files it asks for help to locate, and its questions. The packet's own list stays by tier and then by the alphabet, since it leaves nothing out.
+
+1643. **"6 targets."** A visit whose records are at no repository gives their number and no more, since the headings under it say where they are. The owner was told, and didn't object.
+
 ---
 
 ## 1. The rows, in landing order
@@ -394,6 +478,83 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - **Start from** `TripPacketBuilder.targetKey` (`FRUSCoreKit/TripPacket/TripPacketBuilder.swift:609–614`), whose key is the repository and the series' name. `ArchiveVisitTargetKeys` already lets a stored tier, note or exclusion follow a target's notes to a new key (`textKeys(of:)`), and the box's new key uses that.
 - **Asks the owner before it starts** (idea 2): whether a visit groups by series and not by box. Today 91 series are split over 1,792 documents, and Central Files 1970–73 has 71 targets for 122 documents. Both changes move the same keys, so a reader's choices should move once.
 - **Shows:** the two Defense boxes apart; and a visit made in 1.1.1, with a tier and a note on *Box 70*, keeping both where one box answers for them, and listing them under Stored targets where two do.
+
+**L182's record, 2026-12-28.** Built on `claude/l182-visits-by-series` from `v2` at `c43039b7`, in its own session and in the worktree `l182-visits-by-series-6bbe06`. Shared code: `SourceNoteKit/ArchivalPlace.swift`, which is new, `SourceNoteParser.swift` beside it, `FRUSCoreKit/TripPacket/`, and a few lines of `CollectionGeneratedBlocks.swift` and `NARACatalogClient.swift`. No index version, no stored property, no iCloud schema change and no bundled file.
+
+- **An Archives Visit lists the National Archives' records by series, and a series lists its boxes** (issue 2347; the owner's answer 930). In a visit of *Iran, 1951–1954*, *Tehran Embassy Files* was eleven entries and is one, and the volume's 28 entries for the National Archives are nine.
+    - **Why it went by box.** The index stores a series and its box as one name, and a visit keyed on that name (`TripPacketBuilder.targetKey`). So each box from 10 up was an entry, boxes 1 to 9 were the series', and the notes with no series stored shared one entry, or one for each box number. That's how "Box 70" came to hold a paper from FRC 330–76–0197 (`frus1969-76v24` d30) and one from FRC 330–79–0049 (`frus1969-76v27` d158).
+    - **The note itself is read when a visit is built** (`SourceNoteParser.place(of:parsed:)`): its series, or the records center's accession number that it prints, or its record group alone; its box; and the words before the box. Everything else that reads a note gets what it got, so no volume is indexed again.
+    - **Boxes share a line only where they're surely numbered together** (decision 1609): within one accession, one lot or one entry number of NARA's finding aids, or under the same printed words. *Tehran Embassy Files* has a box 10 of 1950–1952 and another of 1953–1955, on two lines.
+    - **The 10,173 notes of the National Archives, at index version 81.** The index has a series alone for 8,584, a series and a box for 803, a box alone for 185, and nothing for 601. The kit reads a series in 8,579, an accession in 1,589 (208 different numbers, in 129 volumes), and a record group alone in five. 2,073 print a box.
+    - **Each volume as a visit of its own,** by `v2`'s kit and by this one: 1,581 entries become 1,257. 82 volumes get shorter, 74 stay as long, and 21 get longer, since notes that shared one entry come apart (`frus1964-68v10`, *National Security Policy*, from 8 to 21). The brief's figures, 91 series split and 71 targets for *Central Files 1970–73*, were index version 80's. At 81 the old kit split a series 116 times in those visits, into 449 entries, and *Central Files 1970–73* had five.
+- **A library's collection, a lot and an agency's own files list their boxes too** (answer 949, and the orchestrator's yes for the last two, which the owner was told of). Each box stands under the words that its notes print before it. At a library those are all that tells one box from another: in *China, 1977–1980* the Carter Library's *National Security Affairs* has three boxes 38, in three files. The plan opens on six lines, with **Show all boxes**, and the packet prints them all.
+    - 16,889 of the libraries' 30,314 notes print a box. (The question to the owner said 16,147, which missed "Box CL 344", "Box TS 71" and "Box H –116".) 727 of their 1,981 entries list boxes, in 2,253 lines. Nine in ten of those need six lines or fewer, and the most is 54.
+    - 1,543 documents that cite a lot through the Department of State print one, in 111 volumes, and 450 from agencies' own files, in 59.
+- **The CIA's records have a group of their own, with an entry for each job number** (answer 950). They were one entry, listed at College Park, and the email to the National Archives asked for them. The group says that *FRUS*'s editors found them at the CIA, to look first in its CREST database, with a link, and how to ask for a record that isn't there.
+    - 2,562 documents, in 138 volumes. 2,320 of their notes print a job number, 290 jobs in all, and 242 print none. In a visit of each volume they're 690 entries, where they were 138: 651 for jobs, and 39 for notes with no number.
+    - The parse stops a job number at its first space, so the index has 25 documents under a job "80" and 13 under a job "79". The kit reads the whole number.
+- **A shipment of an agency's files is one entry, however its notes cite it** (answer 965). 112 notes name the Washington National Records Center and no record group, so the index gives them no archive. They were 55 entries, in 38 volumes, each by its files' name whichever shipments it held: *OSD/ISA Files*, in *Vietnam, 1958–1960*, was seven documents from three, and said neither.
+    - They're 44 now. 42 go by their shipment's number, with 74 documents, and two keep their files' name (decisions 1637 and 1638). The other 36 documents joined 22 of the National Archives' entries, which had the same numbers. Nothing else moved.
+- **A visit says which records *FRUS* cites in Suitland** (the orchestrator's yes, which the owner was told of). 1,824 notes put their document at the Washington National Records Center, and 1,814 of those documents stood under College Park, with nothing said. The entry says so now, and to ask staff where the records are. The email asks it too.
+- **The draft email names the reader's tiers first, and then the files with the most documents** (answer 966). It names twelve at most, and took them by the alphabet. In the 463 drafts that leave files out, the twelve held 16% of the documents, and hold 68%.
+- **A visit with nothing at a repository says "6 targets."** It said that none of them was placed at one, over a group that tells the reader where they are.
+- **What a reader has saved follows its documents, and no saved key is rewritten.**
+    - A tier or a note saved on a box shows on its series, and the note opens with its box there: "Box 29: Ask for this one first". Where two boxes had their own, the series shows one, and the other is under *Stored targets*.
+    - A choice whose documents are now in several entries, as "Box 70"'s are, shows on none of them. It's under *Stored targets*, which names them.
+    - An excluded box doesn't take its series out of the packet, unless every box of it that the visit reaches was excluded.
+    - A change made to an entry that shows an older choice goes to a row of its own. So a device still on 1.1.1 finds the older one, and a document that joins the visit later can't take the new one away.
+    - **On a device still on 1.1.1,** a choice made here on a series shows on the series' entry there, where the visit has a document from boxes 1 to 9 or with no box. Otherwise it's under *Stored targets*, by a name that can be read (*FRC 330–76–0197, National Archives*). That's worked out from the code, and nobody has seen it.
+- **The access line warns only where it asks something of the reader** (issue 2389): where a series is restricted, or where NARA records no status for one. "Access: Unrestricted." is gray. Over the whole series 1,863 of the 3,493 access lines say so, and each was drawn as a warning.
+- **Two mends of the same screen,** found in its pictures. On the Mac, what a group says under its heading was cut to one line, the Department of State's in 1.1.1 too, and it wraps now. And at the accessibility text sizes an entry's name stands over **Set tier**, and not beside it, where it broke inside its words ("Em-bassy").
+
+- **Shown first** (decision 183). The counts are `v2`'s own kit's, over every volume, before anything changed. *Iran*'s entries, the access line and the cut sentence were seen in 1.1.1's own app too.
+
+| What | 1.1.1 | This row |
+|---|---|---|
+| *Tehran Embassy Files*, in a visit of *Iran, 1951–1954* | eleven entries | one, with its boxes in five lines |
+| Two papers, one from FRC 330–76–0197 and one from FRC 330–79–0049, in one visit | one entry, *Box 70* | two, *OSD Files* and the number of each, and each with its own box 70 |
+| *Iran*'s 199 documents from the CIA | one entry, at College Park and in the email to the National Archives | 22, in the CIA's own group, and none in the email |
+| *OSD/ISA Files* in *Vietnam, 1958–1960* | one entry for three shipments, which names none | each document in its own shipment's entry, which the visit had already by its number |
+| The email's twelve files for *Iran* | ten are central-file classes that only footnotes cite | *Central Files 1950–1954* (93 documents), *Tehran Embassy Files* (24), and so on down |
+| Records that *FRUS* cites in Suitland | listed at College Park, and nothing says so | the entry says so, and the email asks |
+| "Access: Unrestricted." | orange, as a warning | gray |
+| What *Still at the Department of State* says, on the Mac | cut to one line, just where it says what to do | whole |
+
+- **Checked:**
+    - **Every volume as a visit, twice.** A program compiled against the kit builds a visit of each of the 553 volumes, with `v2`'s kit and with this one, and compares them entry by entry. Every document is in exactly one entry of its kind, as before, and nothing moved but what is said above.
+    - **Each document's own box is in a line of its own entry:** 2,072 documents of the National Archives', 16,871 of the libraries', 1,543 in lots and 450 in agencies' files. For 18 more of the libraries' and five of an agency's, the box is in the entry's name (*Box 1039, Nixon Presidential Materials*).
+    - **The CIA's 2,562 notes were read a second time,** by rules written apart, in Python. None differs.
+    - **The kit,** at `9c132f428`: 522 tests in 51 suites, the packet's proof among them, and SourceNoteKit's 518 in 52.
+    - **iPhone 17, iOS 27.0,** at `44db0f661`: 1,410 tests in 135 suites. They're the ones that open a file this row changed by its name, the ones that search the sources, and this row's own. Three failed, each for a fault of this row's (below). After the mends, those suites and the row's own pass: 437 in 20.
+    - **`ArchivesVisitPlanTests`,** on clean installs: 8 of 8 on the iPhone 17, and 8 of 8 on an iPad Pro 13-inch (27.2).
+    - **By eye, over the real volumes,** with a visit whose tiers and notes are saved as 1.1.1 saves them: 1.1.1's app and this one side by side, on an iPhone 17 and in a hidden Mac copy; and this one on an iPhone SE (27.0) and the iPad. The iPhones and the iPad at the standard text size and at the largest.
+    - **On the Mac, Show all boxes was clicked** in the hidden copy: the entry's 17 lines came up, and it stayed closed. To VoiceOver an entry is one item, with **Set tier** and **Show all boxes** among its actions, by the window's own labels.
+- **The landing set,** at `873e9ec48` (tree `074aa2478`), which is L186's tested head with this row merged, on 2026-12-29 from 00:43 to 01:15 UTC. All of it passed.
+    - `swift test`: 6,819 tests in 797 suites, 92 more than L186's. No proof was rewritten.
+    - The whole unit target on the iPhone 17 under iOS 27.0: 10,764 tests, 10,747 passed and 17 skipped. That's 57 more than L186's. The same 17 skip.
+    - The test build and the Mac build, with only the two known warnings. Hygiene: 7 of 7. Both apps say 1.1.1 (1867).
+- **What my own checks found on the way:**
+    - **The page told the owner more than the packet did.** It said that each document's line ends with its box. For 25 documents, in five volumes, it didn't, since what their file is called takes the box's place (*FRC 56 A 632*, of a note that goes on "box 1"). The packet's own proof showed it, after the answer had come. They do now.
+    - **A new choice could have left its entry.** Made on an entry that shows an older one, it was written to the older row, and would have gone to *Stored targets* with it as soon as another shipment's document joined the visit. Found by reading, before anything was compiled.
+    - **Boxes out of order.** *FRUS* prints "SR 94", "SR–094" and "SR—070" in one volume, and the list sorted by the mark before the number. 12 lines of 3,707 were out of order, and two gave one box twice.
+    - **The three failures of the 1,410.** The rule that joins shipments asked its question of more keys than it was written for, though no visit can reach the difference. The new suite's head wasn't the one that the kit's suites share. And a scan couldn't see a button's style behind the Mac's own branch.
+    - **My first comparison with 1.1.1 wasn't a fair one.** The UI test of a tier's **Delete** failed six times of six with this app, while it was indexing a library, and passed six of six with 1.1.1's, which had nothing left to index. From the same start, each fails five of five (the first of those offered, below).
+- **Not run:** a physical device; a sync between this version and 1.1.1; and VoiceOver by ear.
+- **To know:**
+    - An exclusion that 1.1.1 saved on a series' own entry covered its boxes 1 to 9 alone. It covers the whole series now, since nothing in the row tells the one from the other.
+    - One number still stands on two entries in nine of the 553 visits. Four have it with two letters (*FRC 60 A 1025* and *60 B 1025*) and two under two record groups, which are kept apart on purpose. One has an embassy spelled two ways (*Habana*, *Havana*). And in three, one of those four among them, it's in a note that the parse reads nothing in, which stands by itself under *Confirm before you travel*.
+- **Offered, and not taken:**
+    - **While the app is indexing, *Priority Tiers* can't be edited on an iPhone.** In *Edit* the rows slide aside and back, and a row's **Delete** is gone before it can be tapped. In 1.1.1 too, and swiping a row's **Delete** out works. L200 has it.
+    - One series under two names is still two entries, 37 times in 24 volumes, though the two share a lot or an entry number: *Records of Deputy Secretary of State Charles W. Robinson* and *Records of the Deputy Secretary…*. An entry number alone can't be trusted to join them, since some notes give an office as the series, and an office has many entries.
+    - A lot cited through the National Archives in one note, and through the Department of State in a footnote, is two entries. It has been since issue 1692, by its design.
+    - 19 documents' notes at the Nixon materials print the box before the file's name, or run the two together, so their entry is called by the box: the 18 above, and one that has it on a line as well. Mending it changes the parse, and so it needs an index version.
+    - Footnotes print boxes too, and their boxes stay with their citations, as both manuals say. In 178 of the libraries' entries they name 723 boxes that none of the entry's own documents is in.
+    - The app ships `accession-series-index.json`, 619 KB, and no code of the app's reads it. It could name a series for 24 of the 208 accessions that *FRUS* cites by themselves, 151 of 1,589 documents, and none of them is Defense's.
+- **For the TestFlight notes:** *An Archives Visit now lists the National Archives' records by series and the CIA's by job number, and every entry lists its boxes, so a visit you've already made will look different. Your tiers and notes are kept. Where the app can't tell which new entry one belongs to, it's under Stored targets.*
+- **For the device pass:** open a visit you made in 1.1.1 that has National Archives records. Check that its tiers and notes are where you'd expect, and look under *Stored targets*. If it has records from the CIA, they're in a group of their own near the end, by job number, and the group's link opens cia.gov/readingroom.
+- **Pictures it makes stale:** none. I looked at the three that the brief names, `ipad/trip-packet`, `ipad/trip-packet-options` and `macos/trip-packet`. They show *The Long Telegram and Its Readers*, whose State Department lots and decimal files this change leaves as they were, and each access line in them says "Restricted". The App Store's frame and the website's `packet.jpg` are of the same visit.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-29):** #2445 (L186) merged in at its pushed head, `5859d084`, as `6c0de583`, since GitHub checks the finished rows side by side (the owner's answer 986). Nothing but documents came in, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places.
 
 **L183. People, by any spelling and with one fair description** (#2349, #2350, #2429). Medium; shared code.
 - **#2349** needs a rule before code. The two in the issue are a start: the description most volumes give, or the one from the volumes that name the person most.
@@ -742,6 +903,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **For this version's release day, with the owner's word:** the iPhone's Quick Start still calls Browse's filter "the arrow". `l186/tools/quickstart.py <worktree>` changes it to "three lines in a circle", makes the website's page and the paste kit from it, as L133 and L169 did, and runs the hygiene check. It changes what the website's page says, so it waits until the app that it describes is out.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-29):** GitHub checked this row beside the ones before it (the owner's answer 986). So L183's pushed head, `f05c813a` (#2444), came in first, as `b79409cc`, and `v2` once L183 was in it. Nothing but documents came in, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places.
+- **Merged** as #2445, `7ee18034`, a squash onto `641689d8` (#2444) at 17:35:49 UTC on 2026-12-29, by the orchestrator, from its head `a6c1b79f`, whose tree, `60a8ebdfe`, it keeps; auto-merge was off, and it closed #2355, #2356, #2367, #2368, #2378 and #2421. A passed on that head. GitHub had no machine for B on its first push, `5859d084`, and dropped it after 25 minutes, so it merged on the Mac's landing set at `7211696d` (answer 648). Only this plan changed between its two pushes (answer 986). Recorded by L182, at its head.
 
 ### Wave 2: archives, analytics and maps
 
