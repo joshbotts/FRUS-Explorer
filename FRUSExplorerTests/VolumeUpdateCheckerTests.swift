@@ -110,7 +110,8 @@ struct VolumeUpdateCheckerTests {
                 volumesDirectory: dir,
                 concurrencyLimit: 4,
                 downloadTask: unusedDownloadTask(),
-                onStateChanged: { _ in }
+                onStateChanged: { _ in },
+                preferences: makeTestUserDefaults()
             )
 
             let unchangedSha = DownloadManager.gitBlobSHA1(for: Data(unchangedContent.utf8))

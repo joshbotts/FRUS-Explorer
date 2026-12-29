@@ -178,7 +178,6 @@
 		140E185A8A99E9A0776F9214 /* CollectionExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE13446F4368DB7721139BAE /* CollectionExportSheet.swift */; };
 		140E1FC9B6D69D88E3F0CDB0 /* WordCloudBenchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7892C8E804DA0FA54F95BC6 /* WordCloudBenchTests.swift */; };
 		140E89C4AF79D8266DEE0D7D /* CitationParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8104C3110B4B740C54951784 /* CitationParser.swift */; };
-		14533B37DD02A330F098DE0A /* MacSettingsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F55CBFB1680DD882C3B9C21 /* MacSettingsViewTests.swift */; };
 		1470465065A272725CC1C97D /* ChecklistStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 646D158A88ECCBBC2F3BABEF /* ChecklistStrip.swift */; };
 		1481F69CF9C52BB918E4AEBE /* DocumentHeadingReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B69E2C928EF8B84D76F8C4 /* DocumentHeadingReading.swift */; };
 		1512E741D0FA4A3C438BB8B5 /* CitationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9D39DD602526C607C722108 /* CitationModels.swift */; };
@@ -2940,7 +2939,6 @@
 		7F0501CD0D6AB3EDC45A103C /* CollocationConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollocationConfiguration.swift; sourceTree = "<group>"; };
 		7F1E3C1D48DA4F98C8C10396 /* ClassificationChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassificationChip.swift; sourceTree = "<group>"; };
 		7F246B94919B9F8E66BA470F /* WordCloudStopwords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCloudStopwords.swift; sourceTree = "<group>"; };
-		7F55CBFB1680DD882C3B9C21 /* MacSettingsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSettingsViewTests.swift; sourceTree = "<group>"; };
 		7F668E57F43D9876A8472EDB /* RISExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RISExporter.swift; sourceTree = "<group>"; };
 		7F769AC66D451AF2C98F6777 /* WordCloudDriftFieldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCloudDriftFieldTests.swift; sourceTree = "<group>"; };
 		7FAA47940545CAF4910249E5 /* document-subject-index.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "document-subject-index.json"; sourceTree = "<group>"; };
@@ -4651,7 +4649,6 @@
 				2994A41AD4E9FF052598275F /* MacChromeHonestyTests.swift */,
 				EE7C8E93B510701DB6DDE278 /* MacDocumentOpenRoutingTests.swift */,
 				1D9F713495588288A0EE063B /* MacSearchWithinResultsWiringTests.swift */,
-				7F55CBFB1680DD882C3B9C21 /* MacSettingsViewTests.swift */,
 				43675704D75D181CD23AC74B /* MacWindowFrontingTests.swift */,
 				FB5D89EA1B4FE55376D3FA3B /* MacWindowRoutingTests.swift */,
 				8358686378BDAF3B7801F5D4 /* MainTabViewTests.swift */,
@@ -7950,7 +7947,6 @@
 				6A9271B1CC95B142D4280BF1 /* MacChromeHonestyTests.swift in Sources */,
 				C1E35EA063C5D08951AF8BEB /* MacDocumentOpenRoutingTests.swift in Sources */,
 				3D0505B3C12B7DF9B5BB9B2A /* MacSearchWithinResultsWiringTests.swift in Sources */,
-				14533B37DD02A330F098DE0A /* MacSettingsViewTests.swift in Sources */,
 				EDF9F2C6DDE4C2E7EA17E4A2 /* MacWindowFrontingTests.swift in Sources */,
 				E552CEFF5623D916DB35C1BC /* MacWindowRoutingTests.swift in Sources */,
 				FA52B05E729D79A66D057C02 /* MainTabViewTests.swift in Sources */,

@@ -52,6 +52,8 @@ private func catalogueEntry(_ volumeId: String, provenance: VolumeOrigin = .publ
 /// as many attempts as `failures` says, and counting every attempt.
 private actor ScriptedTransfer {
     private(set) var attempts = 0
+    /// When the first attempt failed, or `nil` while none has. The manager starts a retry's wait after this.
+    private(set) var firstFailure: ContinuousClock.Instant?
     private let failures: Int
     private let content: String
     private let delay: Duration
@@ -67,11 +69,18 @@ private actor ScriptedTransfer {
         return attempts
     }
 
+    private func noteFailure() {
+        if firstFailure == nil { firstFailure = .now }
+    }
+
     nonisolated var task: DownloadManager.DownloadTask {
         { request in
             let attempt = await self.nextAttempt()
             try await Task.sleep(for: self.delay)
-            if attempt <= self.failures { throw URLError(.timedOut) }
+            if attempt <= self.failures {
+                await self.noteFailure()
+                throw URLError(.timedOut)
+            }
             let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".xml")
             try self.content.write(to: file, atomically: true, encoding: .utf8)
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
@@ -673,6 +682,7 @@ struct KeepingCurrentListingTests {
 ///
 /// Version history:
 ///   1.0 — L20 (#1920, HCD-2): initial implementation
+///   1.1 — 2026-12-28 (row L181): the waiting retry's test tries again with a longer wait when its cancel came too late
 @Suite("Cancel All: every download stops, each is reported once, and the saved queue empties (#1920)")
 @MainActor
 struct DownloadCancelAllUnitTests {
@@ -717,42 +727,73 @@ struct DownloadCancelAllUnitTests {
     /// Before L20 a cancel during a failed attempt's backoff did not hold: the scheduled retry put the
     /// volume back in the queue, and the cancel reported nothing, since the volume was neither running
     /// nor waiting in the queue.
+    ///
+    /// The cancel has to come while the retry waits, and a busy Mac can keep the test itself waiting for longer
+    /// than that: with 723 tests at once it got no turn for 400 ms, and it failed with nothing wrong in the app
+    /// (L170). So a try whose cancel came too late says so, by the clock, and the next one has ten times as long.
+    /// What a cancel that came in time must do is the same at each.
     @Test("A volume waiting for its retry is cancelled too, and the retry does not bring it back",
           arguments: [true, false])
     func aRetryWaitingIsCancelled(all: Bool) async throws {
+        for backoff in [Duration.milliseconds(400), .seconds(4), .seconds(40)] {
+            if try await cancelsWhileTheRetryWaits(all: all, backoff: backoff) { return }
+        }
+        Issue.record("The test got no turn while a retry waited 40 s, so no cancel came in time to be judged")
+    }
+
+    /// One try of ``aRetryWaitingIsCancelled(all:)``: a first attempt fails, the volume is cancelled while its retry
+    /// waits out `backoff`, and the cancel must hold.
+    ///
+    /// - Parameters:
+    ///   - all: Whether Cancel All cancels it, or the volume's own Cancel.
+    ///   - backoff: How long the retry waits.
+    /// - Returns: Whether the cancel came in time. When it did not, nothing was required of it.
+    private func cancelsWhileTheRetryWaits(all: Bool, backoff: Duration) async throws -> Bool {
+        var cameInTime = false
         try await withScratchVolumes { dir in
             let reports = TransferReports()
             let transfer = ScriptedTransfer(failures: .max, delay: .milliseconds(1))
             let dm = DownloadManager(volumesDirectory: dir, downloadTask: transfer.task,
                                      onStateChanged: { _ in }, preferences: scratchDefaults(),
                                      onTransferFinished: { @MainActor id, outcome in reports.record(id, outcome) },
-                                     retryBackoff: .milliseconds(400))
+                                     retryBackoff: backoff)
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(catalogueEntry("frus1900"))
             // The first attempt has failed, and its retry is waiting out the backoff: the attempt is
             // counted as it starts, and the volume leaves the queue once it has failed.
-            let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-            while ContinuousClock.now < deadline {
-                if await transfer.attempts >= 1, await dm.currentState.allQueuedVolumeIds.isEmpty { break }
+            let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+            var waiting = false
+            while !waiting, await transfer.attempts < 2, ContinuousClock.now < deadline {
                 try await Task.sleep(for: .milliseconds(5))
+                let hasFailed = await dm.currentState.allQueuedVolumeIds.isEmpty
+                waiting = await transfer.attempts == 1 && hasFailed
             }
-            #expect(await transfer.attempts == 1)
-            #expect(await dm.currentState.allQueuedVolumeIds.isEmpty, "the volume was not waiting for its retry")
+            guard waiting else {
+                #expect(await transfer.attempts > 1, "the volume was not waiting for its retry")
+                return
+            }
 
+            var cancelled = 1
             if all {
-                #expect(await dm.cancelAll() == 1)
+                cancelled = await dm.cancelAll()
             } else {
                 await dm.cancelDownload(volumeId: "frus1900")
             }
+            // The retry cannot begin before this moment, so a cancel that is over by then came while it waited.
+            let retry = try #require(await transfer.firstFailure).advanced(by: backoff)
+            guard ContinuousClock.now < retry else { return }
+            cameInTime = true
 
+            #expect(cancelled == 1)
             #expect(await eventually { reports.reports.count == 1 })
             #expect(reports.reports.first?.outcome == .cancelled)
-            // Past the backoff: no retry ran, and nothing was queued again.
-            try await Task.sleep(for: .milliseconds(900))
+            // Past the backoff, by as long again: no retry ran, and nothing was queued again.
+            try await Task.sleep(until: retry.advanced(by: backoff + .milliseconds(100)))
             #expect(await transfer.attempts == 1, "the retry ran after the cancel")
             #expect(await dm.currentState.allQueuedVolumeIds.isEmpty, "the retry put the volume back in the queue")
             #expect(reports.reports.count == 1)
         }
+        return cameInTime
     }
 
     @Test("Cancel All with nothing queued reports nothing, and an update's old copy stays on disk")
