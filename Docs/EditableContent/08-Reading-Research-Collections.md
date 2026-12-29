@@ -6660,14 +6660,14 @@ The app can’t download this document’s volume, because its catalog doesn’t
 
 #### Empty state — Not in Your Copy (L133)
 <!-- L133, new: the reader's title for a document the copy of its volume on this device doesn't hold, where that copy isn't the catalogue's file. Most often the Office published the document after the volume was downloaded, and Series Maps, a shared link, a cross-reference or Continue reading from another device still reaches it. Until L133 the reader said “Failed to Load” and “Document 'd460' was not found in the volume.” -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.olderTitle | lines: 312–312 | key: document.notInCopy.title | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.olderTitle | lines: 349–349 | key: document.notInCopy.title | shared: iOS+macOS -->
 
 Not in Your Copy
 
 <!-- END SOURCE: document.notInCopy.title -->
 
 #### Empty state — The Office of the Historian published this document after you downloaded… (L133)
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.olderDetail(volume:) | lines: 320–321 | key: document.notInCopy.detail | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.olderDetail(volume:) | lines: 357–358 | key: document.notInCopy.detail | shared: iOS+macOS -->
 
 *`\(volume)` is the volume's short citation, such as “FRUS, 1981–1988, vol. XVI”. The button under it reads the next block.*
 
@@ -6677,13 +6677,13 @@ The Office of the Historian published this document after you downloaded \(volum
 
 #### Button — Update Volume, and the line while it runs (L133)
 <!-- The button downloads the volume's newest file, as Update in Settings does; while it runs the reader shows the second line, and when it ends it opens the document from the new copy. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.update | lines: 326–326 | key: document.notInCopy.update | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.update | lines: 363–363 | key: document.notInCopy.update | shared: iOS+macOS -->
 
 Update Volume
 
 <!-- END SOURCE: document.notInCopy.update -->
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.updating | lines: 331–331 | key: document.notInCopy.updating | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.updating | lines: 368–368 | key: document.notInCopy.updating | shared: iOS+macOS -->
 
 Updating the volume…
 
@@ -6691,7 +6691,7 @@ Updating the volume…
 
 #### Empty state — Document Not Found (L133)
 <!-- L133, new: the title where the copy on this device is the catalogue's file, or the catalogue doesn't list the volume, and the copy has no such document: a link to a number the volume doesn't have, for one. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundTitle | lines: 336–336 | key: document.notFound.title | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundTitle | lines: 373–373 | key: document.notFound.title | shared: iOS+macOS -->
 
 Document Not Found
 
@@ -6699,19 +6699,19 @@ Document Not Found
 
 #### Empty state — The copy of … on this device has no document… (L133)
 <!-- The reader joins one of these two sentences to the third, with a space. `\(number)` is the document's number, “460” for d460; a document with no number takes the second sentence. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 349–350 | key: document.notFound.detail.number | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 386–387 | key: document.notFound.detail.number | shared: iOS+macOS -->
 
 The copy of \(volume) on this device has no document \(number).
 
 <!-- END SOURCE: document.notFound.detail.number -->
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 352–353 | key: document.notFound.detail | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 389–390 | key: document.notFound.detail | shared: iOS+macOS -->
 
 The copy of \(volume) on this device doesn’t have this document.
 
 <!-- END SOURCE: document.notFound.detail -->
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 355–356 | key: document.notFound.corrections | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 392–393 | key: document.notFound.corrections | shared: iOS+macOS -->
 
 You can look for a newer copy of the volume with Check for Corrections, in Settings → Volumes & Storage.
 
@@ -6719,7 +6719,7 @@ You can look for a newer copy of the volume with Check for Corrections, in Setti
 
 #### The error's own sentence — This document isn’t in the copy of its volume on this device. (L133)
 <!-- L133: the description the reader's load error carries, where a screen shows the error itself rather than the two states above. Until L133 it was “Document 'd460' was not found in the volume.”, not localized. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentLoadError.errorDescription | lines: 980–981 | key: document.error.notFound | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentLoadError.errorDescription | lines: 985–986 | key: document.error.notFound | shared: iOS+macOS -->
 
 This document isn’t in the copy of its volume on this device.
 

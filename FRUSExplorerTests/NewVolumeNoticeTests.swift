@@ -78,8 +78,9 @@ struct NewVolumeNoticeTests {
     func whichVolume() throws {
         let volumes = try ["frus1977-80v27", "frus1981-88v16", "frus1989-92v31"].map(Self.entry)
         let days = ["frus1977-80v27": "2025-08-22", "frus1981-88v16": "2026-09-18", "frus1989-92v31": "2025-09-30"]
-        func next(_ done: Set<String> = [], days: [String: String] = days) -> String? {
-            NewVolumeNotice.next(among: volumes, day: { days[$0].flatMap { PublicationDay($0) } }, done: done)?.volumeId
+        func next(_ done: Set<String> = [], of volumes: [VolumeManifestEntry] = volumes, days: [String: String] = days) -> String? {
+            SeriesNews.next(volumes: volumes, chapters: [:], day: { days[$0].flatMap { PublicationDay($0) } }, entry: { _ in nil },
+                            missing: { _ in [] }, done: done)?.volume.volumeId
         }
         #expect(next() == "frus1981-88v16")
         #expect(next(["published-frus1981-88v16"]) == "frus1989-92v31")
@@ -89,7 +90,7 @@ struct NewVolumeNoticeTests {
         // Two on one day go in the catalogue's order, and one with no day comes last.
         #expect(next(days: ["frus1981-88v16": "2026-09-18", "frus1989-92v31": "2026-09-18"]) == "frus1981-88v16")
         #expect(next(["published-frus1981-88v16"], days: ["frus1989-92v31": "2025-09-30"]) == "frus1989-92v31")
-        #expect(NewVolumeNotice.next(among: [], day: { _ in nil }, done: []) == nil)
+        #expect(next(of: []) == nil)
     }
 
     @Test("A later version's note of the same volume isn't shown to a reader who has been told of it, and its note of new chapters is")
@@ -114,7 +115,8 @@ struct NewVolumeNoticeTests {
         let onboarding = try Self.source("FRUSExplorer/Onboarding/OnboardingView.swift")
         let completion = try #require(onboarding.range(of: "private func completeOnboarding()"))
         #expect(onboarding[completion.upperBound...].prefix(2_200).contains(
-            "WhatsNewLedger.markDone(appState.manifestStore.newVolumes.map { NewVolumeNotice.id(for: $0.volumeId) })"))
+            "WhatsNewLedger.markDone(SeriesNews.ids(volumes: appState.manifestStore.newVolumes, chapters: appState.manifestStore.newChapters))"))
+        #expect(SeriesNews.ids(volumes: [try Self.entry("frus1981-88v16")], chapters: [:]) == [NewVolumeNotice.id(for: "frus1981-88v16")])
     }
 
     // MARK: - Where they stand
@@ -122,7 +124,7 @@ struct NewVolumeNoticeTests {
     @Test("The row shows a new volume before what a version brings, and offers its page")
     func beforeAVersionsNotes() throws {
         let row = try Self.source("FRUSExplorer/Browser/WhatsNewRow.swift")
-        let volume = try #require(row.range(of: "NewVolumeNotice.next(among: catalogue.newVolumes")), version = try #require(row.range(of: "WhatsNewRules.current("))
+        let volume = try #require(row.range(of: "if let news = appState.seriesNews(done: done) {")), version = try #require(row.range(of: "WhatsNewRules.current("))
         #expect(volume.lowerBound < version.lowerBound)
         #expect(row[volume.upperBound..<version.lowerBound].contains("offer: .showVolume"))
         #expect(row.range(of: "guard !Self.isHidden, appState.isBootComplete").map { $0.lowerBound < volume.lowerBound } == true,
@@ -134,7 +136,7 @@ struct NewVolumeNoticeTests {
     func onBothPages() throws {
         for page in ["FRUSExplorer/Browser/VolumeView.swift", "FRUSExplorer/App/MacCorpusBrowserWindow.swift"] {
             let text = try Self.source(page)
-            #expect(text.contains("if NewVolumeLine.isShown(for: volume.volumeId, in: appState.manifestStore) {"), "\(page)")
+            #expect(text.contains("if NewVolumeLine.isShown(for: volume.volumeId, in: appState) {"), "\(page)")
             #expect(text.contains("NewVolumeLine(volumeId: volume.volumeId)"), "\(page)")
         }
         let store = ManifestStore(bundledEntries: try testManifestEntries().filter { $0.volumeId != "frus1981-88v16" })
@@ -146,7 +148,9 @@ struct NewVolumeNoticeTests {
         catalog.save(to: folder.appendingPathComponent("new-volumes.json"))
         store.now = { NewVolumeFixture.moment("2026-09-18T16:00:00Z") }
         store.openNewVolumes(keptIn: folder.appendingPathComponent("new-volumes.json"), volumesDirectory: folder)
-        #expect(NewVolumeLine.isShown(for: "frus1981-88v16", in: store))
-        #expect(!NewVolumeLine.isShown(for: "frus1981-88v41", in: store))
+        let appState = AppState()
+        appState.manifestStore = store
+        #expect(NewVolumeLine.isShown(for: "frus1981-88v16", in: appState))
+        #expect(!NewVolumeLine.isShown(for: "frus1981-88v41", in: appState))
     }
 }

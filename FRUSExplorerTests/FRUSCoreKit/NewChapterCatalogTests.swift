@@ -33,6 +33,23 @@ enum NewChapterFixture {
         ("ch8", "Spain", nil), ("ch9", "United Kingdom", nil),
     ])
 
+    /// The bundled list with Volume XVI as it stood before the Office added any chapter to it, so that a suite that adds one stands
+    /// when a release has taken it in. `VolumeChapterParserTests` alone pins what the list that ships says.
+    static func bundled() throws -> [VolumeManifestEntry] {
+        try testManifestEntries().map { entry in
+            guard entry.volumeId == volumeXVI.volumeId else { return entry }
+            return made(from: entry, sizeBytes: volumeXVI.sizeBytes, chapters: volumeXVI.chapters)
+        }
+    }
+
+    /// `entry` with other chapters, in a file of another size.
+    static func made(from entry: VolumeManifestEntry, sizeBytes: Int, chapters: [VolumeChapter]?) -> VolumeManifestEntry {
+        VolumeManifestEntry(
+            volumeId: entry.volumeId, filename: entry.filename, subseries: entry.subseries, title: entry.title, dateRange: entry.dateRange,
+            publicationDate: entry.publicationDate, status: .partiallyPublished, editors: entry.editors, generalEditor: entry.generalEditor,
+            sizeBytes: sizeBytes, tags: entry.tags, chapters: chapters)
+    }
+
     /// A volume that comes out in parts, or one that is out whole where `chapters` is `nil`.
     static func volume(_ volumeId: String, sizeBytes: Int,
                        chapters: [(id: String, title: String?, published: String?)]?) -> VolumeManifestEntry {
@@ -277,11 +294,9 @@ struct NewChapterCatalogTests {
 
     /// Volume XVI in the manifest of a version that has taken Argentina in.
     private static func withArgentina(sizeBytes: Int) -> VolumeManifestEntry {
-        var volume = NewChapterFixture.volume("frus1981-88v16", sizeBytes: sizeBytes, chapters: [])
-        volume.chapters = NewChapterFixture.volumeXVI.chapters?.map {
+        NewChapterFixture.made(from: NewChapterFixture.volumeXVI, sizeBytes: sizeBytes, chapters: NewChapterFixture.volumeXVI.chapters?.map {
             $0.id == "ch2" ? VolumeChapter(id: "ch2", title: "Argentina", published: "2027-03-03") : $0
-        }
-        return volume
+        })
     }
 
     @Test("A chapter the app's data covers now is no news, and a copy that has it is indexed once more, once only")

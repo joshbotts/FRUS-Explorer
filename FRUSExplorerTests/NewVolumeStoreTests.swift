@@ -201,9 +201,11 @@ private struct CopyOnTheDevice: DownloadedVolumeFiles {
 /// - **What can't be read:** nothing is listed, and only what could come right by itself is asked for again.
 /// - **What follows from the list:** an export's claim to the whole series, Citation Lookup, and the corrections check.
 /// - **When the app looks again** while it stays open.
+/// - **A chapter added to a volume the app was built with** (row L211), told from its own day, by an app built with the whole manifest.
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L205): initial implementation
+///   1.1 — 2026-12-29 (row L211): new chapters
 @Suite("New volumes: the app's catalogue around a volume's day (L205)", .serialized)
 @MainActor
 struct NewVolumeStoreTests {
@@ -409,9 +411,10 @@ struct NewVolumeStoreTests {
 
         // The launch's pass takes the mark away, and no later launch makes another.
         IndexingPipeline.clearReplacedFileMark(Self.xvi, in: device.volumes)
+        OfficeRepository.replace(Self.copy("the app's own", size: try #require(whole.first { $0.volumeId == Self.xvi }).sizeBytes))
         _ = await device.launchOnline(whole)
         #expect(device.marked.isEmpty)
-        #expect(OfficeRepository.asked[Self.file] == 1, "a volume the app was made with needs no reading")
+        #expect(OfficeRepository.asked[Self.file] == 1, "a file the app was made with needs no reading")
     }
 
     @Test("So is one that the reader added from a file while no version listed it, and one that isn't here is only let go of")
@@ -453,6 +456,105 @@ struct NewVolumeStoreTests {
         #expect(try library.pipeline.volumesAwaitingIndex(excluding: []).isEmpty)
         #expect(try await library.pipeline.newDocuments().isEmpty)
         #expect(try await library.pipeline.unreviewedDocumentRevisions().isEmpty)
+    }
+
+    // MARK: New chapters (row L211)
+
+    /// Volume XVI's file once the Office has published `chapters` of those still to come, each on a day.
+    private static func copy(publishing chapters: [String: String], sha: String = "with-new-chapters",
+                             size: Int = 2_300_000) -> OfficeRepository.File {
+        copy(sha, size: size, header: NewChapterFixture.header(NewChapterFixture.volumeXVI, NewChapterFixture.linesOfXVI(publishing: chapters)))
+    }
+
+    /// The manifest of a version that has taken Argentina in, from the file of `size` bytes.
+    private static func manifestWithArgentina(_ whole: [VolumeManifestEntry], size: Int) -> [VolumeManifestEntry] {
+        whole.map { entry in
+            guard entry.volumeId == xvi else { return entry }
+            return NewChapterFixture.made(from: entry, sizeBytes: size, chapters: entry.chapters?.map {
+                $0.id == "ch2" ? VolumeChapter(id: "ch2", title: $0.title, published: "2027-03-03") : $0
+            })
+        }
+    }
+
+    @Test("Argentina is news from midnight in Washington on its day, by our own list's title, and no list of volumes changes for it")
+    func aNewChapter() async throws {
+        let whole = try NewChapterFixture.bundled()
+        Self.openRepository(of: whole, xvi: Self.copy(publishing: ["ch2": "2027-03-03"]))
+        let device = try ReadersDevice(at: "2027-03-02T17:00:00Z")
+        let store = await device.launchOnline(whole)
+        let before = ["Ecuador", "Paraguay", "Uruguay", "Venezuela"]
+        for moment in ["2027-03-02T17:00:00Z", "2027-03-03T04:59:59Z"] {
+            device.now = NewVolumeFixture.moment(moment)
+            store.listNewVolumesDue()
+            #expect(store.newChapters.isEmpty, "\(moment)")
+            #expect(store.publishedChapters(of: Self.xvi).map(\.title) == before, "\(moment)")
+        }
+        device.now = NewVolumeFixture.moment("2027-03-03T05:00:00Z")
+        store.listNewVolumesDue()
+        #expect(store.newChapters == [Self.xvi: [VolumeChapter(id: "ch2", title: "Argentina", published: "2027-03-03")]])
+        #expect(store.publishedChapters(of: Self.xvi).map(\.title) == ["Argentina"] + before)
+        #expect(store.newVolumes.isEmpty)
+        for list in [store.catalogueEntries, store.browsableEntries, store.citableEntries] { #expect(ids(list) == ids(whole)) }
+        #expect(store.publishedVolumeIds == Set(ids(whole)), "an export's claim to the whole series is of volumes, and no file is new")
+        #expect(OfficeRepository.asked == [OfficeRepository.listing: 1, Self.file: 1])
+    }
+
+    @Test("Of the files that have changed only one of a volume that comes out in parts is read, once for each copy, and a correction is no news")
+    func whichChangedFilesAreRead() async throws {
+        let whole = try NewChapterFixture.bundled()
+        Self.openRepository(of: whole, xvi: Self.copy("the app's own", size: try #require(whole.first { $0.volumeId == Self.xvi }).sizeBytes))
+        OfficeRepository.replace(OfficeRepository.File(name: "frus1981-88v13.xml", sha: "corrected", size: 9_000_000))
+        let device = try ReadersDevice(at: "2026-12-29T17:00:00Z")
+        #expect(await device.launchOnline(whole).newChapters.isEmpty)
+        #expect(OfficeRepository.asked == [OfficeRepository.listing: 1], "nothing that could hold a chapter has changed")
+
+        OfficeRepository.replace(Self.copy(publishing: [:], sha: "a-correction", size: 1_295_600))
+        for _ in 1...2 { #expect(await device.launchOnline(whole).newChapters.isEmpty) }
+        #expect(OfficeRepository.asked == [OfficeRepository.listing: 3, Self.file: 1])
+
+        OfficeRepository.replace(Self.copy(publishing: ["ch2": "2026-12-29"]))
+        #expect(await device.launchOnline(whole).newChapters[Self.xvi]?.map(\.id) == ["ch2"])
+        #expect(OfficeRepository.asked == [OfficeRepository.listing: 4, Self.file: 2])
+    }
+
+    @Test("A launch with no network has the news all the same; where the file can't be fetched nothing is kept, and the next read asks again",
+          arguments: [.status(503), .offline] as [OfficeRepository.Failure])
+    private func aNewChapterWithNoNetwork(failure: OfficeRepository.Failure) async throws {
+        let whole = try NewChapterFixture.bundled()
+        Self.openRepository(of: whole, xvi: Self.copy(publishing: ["ch2": "2027-03-03"]))
+        OfficeRepository.fail(Self.file, failure)
+        let device = try ReadersDevice(at: "2027-03-03T17:00:00Z")
+        let store = await device.launchOnline(whole)
+        #expect(store.liveFetchError == nil && store.newChapters.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: device.kept.path))
+
+        OfficeRepository.fail(Self.file, nil)
+        await store.fetchLiveManifest(session: OfficeRepository.session())
+        #expect(store.newChapters[Self.xvi]?.map(\.title) == ["Argentina"])
+        #expect(OfficeRepository.asked[Self.file] == 2)
+        #expect(device.launch(whole).newChapters[Self.xvi]?.map(\.title) == ["Argentina"], "a launch that reads no list")
+    }
+
+    @Test("After an update that has the chapter it's news no more, and a copy that holds it is indexed once more, once only")
+    func aCoveredChapter() async throws {
+        let whole = try NewChapterFixture.bundled()
+        let file = Self.copy(publishing: ["ch2": "2027-03-03"])
+        Self.openRepository(of: whole, xvi: file)
+        let later = Self.manifestWithArgentina(whole, size: file.size)
+        for (copy, isMarked) in [(file.contents, true), (NewChapterFixture.header(NewChapterFixture.volumeXVI, NewChapterFixture.linesOfXVI()), false)] {
+            let device = try ReadersDevice(at: "2027-03-20T17:00:00Z")
+            try device.put(copy, as: Self.xvi)
+            #expect(await device.launchOnline(whole).newChapters[Self.xvi]?.count == 1)
+            #expect(device.marked.isEmpty)
+            let updated = device.launch(later)
+            #expect(updated.newChapters.isEmpty)
+            #expect(updated.publishedChapters(of: Self.xvi).count == 5, "it's out all the same, for a copy that lacks it")
+            #expect(device.marked == (isMarked ? [Self.xvi] : []))
+            IndexingPipeline.clearReplacedFileMark(Self.xvi, in: device.volumes)
+            let asked = OfficeRepository.asked[Self.file]
+            _ = await device.launchOnline(later)
+            #expect(device.marked.isEmpty && OfficeRepository.asked[Self.file] == asked, "the file is the one this version was made with")
+        }
     }
 
     // MARK: What follows from the list

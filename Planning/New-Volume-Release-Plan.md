@@ -69,6 +69,11 @@ and announce it"): from the version after 1.1.1 on, the app lists a new volume b
 Office's own day, and says so in Browse. So D-1 no longer stands (§11), §1 is written again, Phase A
 begins with a step 0 on the day the file lands, and A12 says who is told of a new volume twice (nobody).
 
+**And by row L211 the same day** (the owner's answer 994, "Yes, in this version"): the app tells its
+readers of a chapter added to a volume that comes out in parts, from the chapter's own day, and offers
+the update. So §1 says how, path A begins with a step of its own on the day the file lands (A0), the
+manifest gives those volumes' chapters (A4), and §8 names the test that says so.
+
 **What this document is for.** When OH publishes a volume, the work is not "add a row to the
 manifest". It is a **release**: 45 bundled data resources, 56.7 MB of them (56,674,649 bytes,
 counted 2026-12-13; 36 when this was written — `accession-series-index.json`,
@@ -141,11 +146,31 @@ does. *Check for Corrections* compares the file on the device with the listing's
 (`VolumeUpdateChecker.hasUpdate(local:live:)`), and *Update* downloads the new file and indexes it.
 The new documents can then be read, searched by word, cited and collected. Until the app's update
 they have no vector, no subjects and no place on the semantic map or the two series maps beside it,
-and no bundled file counts them. That is path A (§10b). Nothing in the app says that they are there
-until the update does: L205 announces a volume, not a chapter.
+and no bundled file counts them. That is path A (§10b).
 
-**What this asks of us.** Readers can open a new volume before anyone here has. So we read it first,
-on the day its file lands (§10, step 0).
+**A chapter of a volume that comes out in parts is told of on its own day,** in the version after 1.1.1
+and later (row L211, the owner's answer 994). Three volumes come out so: `frus1981-88v16`,
+`frus1977-80v27` and `frus1969-76ve10`, with 14 chapters still to come (`e971439bc`, 2026-12-29).
+- **How the app learns of one.** `manifest.json` gives the chapters of those three, each with its title
+  and, where it is out, its day. When the listing's file of one isn't the size the manifest gives, the
+  app reads the file's beginning, once for each copy of it, as it reads a new volume's. A chapter whose
+  `<change>` in `revisionDesc` calls it published, and that the manifest doesn't, is new
+  (`NewVolumeCatalog.newChapters(in:by:)`), from midnight in Washington on its `@when`.
+- **A correction is no news.** It changes the file and none of those lines: of the 15 to the two volumes
+  begun since August 2025, none did, and `NewChapterCatalogTests` holds every form the lines have had.
+- **What a reader sees.** Browse names the chapter, with *Update* where their copy lacks it and *View
+  Volume* otherwise. The volume's page says the same, with *Update Volume*, and once the copy has the
+  chapter it says what waits for our update. A document of the chapter opened in an older copy says *Not
+  in Your Copy* in place of the Office's notice. The rows that count the volume's documents leave the
+  count out, since ours is of the chapters the app was made with.
+- **Documents added any other way,** to a volume that is out whole or to a chapter that is, are still told
+  of by nothing but *Check for Corrections*, until the version that takes them in.
+- **No number moves.** The Office's files hold the numbers of the chapters to come: `frus1981-88v16`'s
+  first document is `d368`, with 397 numbers held, and `frus1977-80v27` holds 299. The watch says so if a
+  number does move, since a reader's notes go by it.
+
+**What this asks of us.** Readers can open a new volume, or a new chapter, before anyone here has. So we
+read it first, on the day its file lands (§10, step 0, and §10b, A0).
 
 ---
 
@@ -159,8 +184,8 @@ CORRECTED volume"). The same report comes from this Mac's clone, in a second:
 `python3 tools/corpus-watch/corpus_watch.py classify <corpusCommit> origin/master`.
 **It reports two days,** the one the file landed and the Office's own, in the file's header. They can
 be more than a week apart: nine days for `frus1981-88v16`. Work starts on the first, with §10's step 0
-for a new volume, since the apps that readers have list it by themselves on the second. The app is
-released no earlier than the second.
+for a new volume and §10b's A0 for a new chapter, since the apps that readers have tell of it by
+themselves on the second. The app is released no earlier than the second.
 
 **Expect the file to change between the two, and after.** Of the eight volumes published since August
 2024, five changed again within two weeks of landing (counted 2026-12-13 in the corpus's history).
@@ -694,6 +719,7 @@ proof.
 
 | Suite | What it pins | A chapter | New volume |
 |---|---|---|---|
+| `VolumeChapterParserTests.theShippedManifest` (`ManifestGeneratorTests`) | the chapters `manifest.json` gives of the three volumes that come out in parts, 14 of them still to come | the chapter: from the ones to come to the ones that are out, with its day | the volume, if it comes out in parts |
 | `SemanticVectorsArtifactTests.corpusFactsAreThePinnedOnes`, `SemanticSubstrateTests` | 553 volumes, 314,616 documents | the documents | both |
 | `SemanticVectorsArtifactTests`, "Volumes are in manifest order and cover the manifest exactly" | the store and the manifest hold the same volumes | — | fails from the manifest's change until Phase D packs: **the gate that says Phase D is unfinished** |
 | `BundledKeynessBaselineTests.generatedOverTheWholeCorpus` | the cloud's volume count is the manifest's | — | fails from the manifest's change until `CloudVectorsGenerator` runs |
@@ -767,7 +793,7 @@ one-time rebuild on every device, not just for the new volume:
 | `broken-refs-index.json` `generated` changes | `IndexingPipeline.applyBrokenRefsIndexIfNeeded` resets every `is_broken` flag and re-marks in one transaction. |
 | `currentPersonRollupVersion` bumped | Full person-rollup re-consolidation; any surface holding a rollup id re-resolves it (`AppState.personRollupGeneration`). |
 | Semantic provenance digest **unchanged** | Downloaded shards survive. **This is the outcome to protect** — see §4.2. |
-| The bundled `manifest.json` covers a volume that the device already holds from its own day (§1) | That volume is indexed once more, in the launch's own pass, and once only (`NewVolumeCatalog.cover(with:addedFromFiles:isHere:)`). The same goes for one the reader had added from a file. |
+| The bundled `manifest.json` covers a volume that the device already holds from its own day (§1) | That volume is indexed once more, in the launch's own pass, and once only (`NewVolumeCatalog.cover(with:addedFromFiles:isHere:)`). The same goes for one the reader had added from a file, and for a volume whose copy on the device has a chapter the manifest covers now (`coverChapters(with:chaptersInCopy:)`). |
 | CloudKit | **Nothing.** No `@Model` and no stored property changes, so the #488 Production-deploy gate is not engaged. Confirm by running `CloudKitSchemaInventoryTests` — it fails the moment the mirrored set changes. |
 
 Users who already have volumes downloaded get the new volume offered as a normal download; the
@@ -1203,7 +1229,8 @@ the Argentina chapter of `frus1981-88v16`, whose 78 numbers the file already res
 
 **What differs from a new volume (§10):**
 - **Readers have the documents at once,** with nothing derived from them. *Check for Corrections*
-  offers the volume's new file, and *Update* indexes it (§1). From the version after 1.1.1, *After an
+  offers the volume's new file, and *Update* indexes it (§1). From the version after 1.1.1, the app tells
+  them of a chapter of a volume that comes out in parts, from the Office's day (row L211), and *After an
   Update* then names the documents that came, under the chapter's heading (row L186, #2356). In 1.1.1
   and before, nothing does: the section says *No changes waiting*.
   An update that finishes downloading while the app is closed is indexed at the next launch, from the
@@ -1224,6 +1251,15 @@ the Argentina chapter of `frus1981-88v16`, whose 78 numbers the file already res
 `<scratch>` is a folder outside the repository, `<volume>` the volume that changed, `<corpusCommit>`
 the commit `volume-annotations-index.json` names, and `<newCommit>` the Office's newest. The four
 scripts are in §10d. Nothing is copied into `FRUSExplorer/Resources/` before A7.
+
+**A0. On the day the file lands, read the chapter as readers' apps will** (row L211), as step 0 of §10 does
+a volume: readers are told of it on the Office's own day, whatever state our build is in. Build the tag
+readers have for debugging, put the volume's file from before the chapter in the simulator (the Office's
+repository, at the commit before the one that added it), and open the app with
+`FRUS_UI_TEST_NOW=<the day>T16:00:00Z` in its environment. It reads the Office's real file. Then look at
+the note, *Update*, the volume's page before and after, and a document of each kind the chapter has. A
+build whose manifest has the chapter already meets it as a new one with
+`FRUS_UI_TEST_CHAPTERS_TO_COME=frus1981-88v16/ch2` beside that. What the app misreads is ours to mend.
 
 **A1. Read what changed.** The watch (§2) reports the volume, the chapter, the new documents' numbers
 and dates, whether any older document moved, and the Office's own date:
@@ -1286,7 +1322,10 @@ Then run `CorpusStructureSweepGenerator` over `<scratch>/new/volumes`, with `COR
 
 **A4. The manifest, offline.** With `VOLUMES_DIR` set, the generator reads the local files and
 nothing else, so it can't read a later commit than the other runs. It takes each entry's dates,
-status, tags and size from the file, and keeps its title and editors. Compare the two files'
+status, tags, size and, for a volume that comes out in parts, its chapters from the file, and keeps its
+title and editors. **The new chapter has to come out with its day** (`"published" : "2027-03-03"`): the
+readers' apps told of it until then by what the old manifest lacked, and stop by what this one says. The
+run prints a chapter that the header and the text disagree on. Compare the two files'
 `titleStmt` first: if a title or an editor moved, use step 2's online run and its checks.
 
 **A5. The tags.** Every tag of the new manifest is in the taxonomy (this prints `set()`), or step 3
@@ -1354,7 +1393,9 @@ a reader who skips a version still hears what it brought.
 
 - **A new volume's note** (path B) has the kind `volumeAdded`, its `volumeId`, and no chapters. A reader
   whose app told them of the volume on the Office's day, and who closed that note or took it, doesn't
-  see this one (`WhatsNewRules.isDone`, row L205). Everyone else does, so it is still written.
+  see this one (`WhatsNewRules.isDone`, row L205). Everyone else does, so it is still written. The same
+  goes for a note of chapters, where the reader was told of every one it names (row L211): so `chapters`
+  has to give each title as `manifest.json` does.
 - **`id`** names the version and what it brings. Never give one a note had before: each device keeps
   the identifiers of the notes it is done with, and a reused one would never show.
 - **`version`** is the version being released, `MARKETING_VERSION` after step 18.

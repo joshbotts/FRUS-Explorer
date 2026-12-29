@@ -20,13 +20,22 @@ import XCTest
 ///   says what waits for an app update; and the note is gone from then on, at the next launch too.
 /// - The day before, Browse says nothing of it, and the root's search doesn't find it.
 ///
-/// `NewVolumeStoreTests` holds which lists have the volume and from when, and `NewVolumeNoticeTests` the words.
+/// Two tests are of a chapter added to a volume that comes out in parts (row L211, the owner's answer 994). There the app is one made
+/// before a chapter was out: `FRUS_UI_TEST_CHAPTERS_TO_COME` takes the chapter from what the bundled list calls published.
+/// - Of a volume that isn't on the device, the note names the chapters and opens the volume's page, which says what waits and no
+///   longer counts the volume's documents.
+/// - Of a volume whose copy here is older, the note offers *Update*, and the page *Update Volume*. Neither is taken: that would
+///   fetch the volume from the Office's repository.
 ///
-/// Devices: an iPhone 17 and an iPad Pro 13-inch (M5) (`Planning/UI-Test-Destinations-Runbook.md`, `NewVolumeNoteTests`). No test
-/// skips.
+/// `NewVolumeStoreTests` holds which lists have the volume and from when, and `NewVolumeNoticeTests` and `NewChapterNoticeTests` the
+/// words.
+///
+/// Devices: an iPhone 17 and an iPad Pro 13-inch (M5) (`Planning/UI-Test-Destinations-Runbook.md`, `NewVolumeNoteTests`), without
+/// `frus1981-88v16`. No test skips.
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L205): initial implementation
+///   1.1 — 2026-12-29 (row L211): the two tests of a new chapter
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -54,14 +63,16 @@ final class NewVolumeNoteTests: XCTestCase {
 
     /// Launches on Browse, listing every volume, with the app's clock at noon in Washington on `today`.
     ///
-    /// - Parameter forgetting: Whether the launch shows a note that an earlier run closed.
-    private func launch(today: String, forgetting: Bool) {
+    /// - Parameters:
+    ///   - forgetting: Whether the launch shows a note that an earlier run closed.
+    ///   - before: What the app was made before, as its launch keys say it: the volume being out, unless a test says otherwise.
+    private func launch(today: String, forgetting: Bool, before: [String: String] = ["FRUS_UI_TEST_UNLISTED_VOLUMES": volumeId]) {
         app = XCUIApplication()
         app.launchEnvironment = [
-            "FRUS_UI_TEST_MODE": "1", "FRUS_UI_TEST_SHOW_WHATS_NEW": "1", "FRUS_UI_TEST_UNLISTED_VOLUMES": Self.volumeId,
+            "FRUS_UI_TEST_MODE": "1", "FRUS_UI_TEST_SHOW_WHATS_NEW": "1",
             "FRUS_UI_TEST_NEW_VOLUME_DAY": Self.day, "FRUS_UI_TEST_NOW": "\(today)T16:00:00Z",
             "FRUS_UI_TEST_FORGET_WHATS_NEW": forgetting ? "1" : "0",
-        ]
+        ].merging(before) { _, given in given }
         app.launchArguments = UITestLaunch.arguments() + ["-frus.filterDownloadedOnly", "NO"]
         app.launch()
         _ = navigator.select(.browse).tapped
@@ -111,18 +122,79 @@ final class NewVolumeNoteTests: XCTestCase {
         launch(today: "2026-09-17", forgetting: true)
         XCTAssertFalse(note.waitForExistence(timeout: 5), "Browse tells of the volume before the Office publishes it.")
         search(for: "South America")
-        XCTAssertFalse(result.waitForExistence(timeout: 5), "Browse's search finds the volume before the Office publishes it.")
+        XCTAssertFalse(result().waitForExistence(timeout: 5), "Browse's search finds the volume before the Office publishes it.")
         app.terminate()
 
         // The control: on the day the same search finds it.
         launch(today: Self.day, forgetting: true)
         search(for: "South America")
-        XCTAssertTrue(result.waitForExistence(timeout: 15), "Browse's search doesn't find the volume on its day.")
+        XCTAssertTrue(result().waitForExistence(timeout: 15), "Browse's search doesn't find the volume on its day.")
     }
 
-    /// The volume's row among what the root's search finds.
-    private var result: XCUIElement {
-        app.descendants(matching: .any)["browse.root.searchResult.\(Self.volumeId)"].firstMatch
+    // MARK: - A new chapter (row L211)
+
+    func testTheNoteNamesTheNewChaptersAndOpensTheVolume() throws {
+        let before = ["FRUS_UI_TEST_CHAPTERS_TO_COME": "\(Self.volumeId)/ch7,\(Self.volumeId)/ch11"]
+        launch(today: Self.day, forgetting: true, before: before)
+        XCTAssertTrue(note.waitForExistence(timeout: 20), "On the chapters' own day Browse has no note of them.")
+        let sentence = app.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH %@", "The Office of the Historian published the Ecuador and Venezuela chapters of “\(Self.volumeTitle)” on ")).firstMatch
+        XCTAssertTrue(sentence.exists, "The note doesn't name the chapters and their volume.")
+        XCTAssertTrue(sentence.label.hasSuffix("Download the volume to read the chapters."),
+                      "The note doesn't say what to do, or the volume is on this device: \(sentence.label)")
+        keepScreenshot(named: "The note of two chapters")
+
+        let offer = app.buttons["browse.whatsNew.offer"].firstMatch
+        XCTAssertEqual(offer.label, "View Volume")
+        offer.tap()
+        let line = app.descendants(matching: .any)["volume.newVolume.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 20), "*View Volume* didn't open the volume's page, or the page has no line.")
+        XCTAssertTrue(line.label.hasPrefix("The Ecuador and Venezuela chapters came out on ") && line.label.contains("after your version of the app"),
+                      "The line reads: \(line.label)")
+        XCTAssertFalse(app.buttons["volume.newChapter.update"].exists, "The page offers to update a volume that isn't on this device.")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' documents'")).firstMatch.exists,
+                       "The page counts the documents of the chapters the app was made with.")
+        keepScreenshot(named: "The page of a volume with new chapters")
+
+        goBack()
+        XCTAssertTrue(app.buttons["browse.root.subseriesTile"].firstMatch.waitForExistence(timeout: 15), "Back didn't return to Browse's root.")
+        XCTAssertFalse(note.exists, "The note is still there after it was taken.")
+        app.terminate()
+
+        launch(today: Self.day, forgetting: false, before: before)
+        XCTAssertFalse(note.waitForExistence(timeout: 5), "The note came back at the next launch.")
+    }
+
+    func testAnOlderCopyIsOfferedTheUpdate() throws {
+        // Another volume than the rest of the suite's, since a seeded copy stays on the simulator.
+        let volumeId = "frus1977-80v27"
+        launch(today: Self.day, forgetting: true, before: [
+            "FRUS_UI_TEST_CHAPTERS_TO_COME": "\(volumeId)/ch6", "FRUS_UI_TEST_NEW_VOLUME_DAY": "2025-08-22", "FRUS_UI_TEST_SEED_VOLUME": volumeId,
+        ])
+        XCTAssertTrue(note.waitForExistence(timeout: 20), "Browse has no note of the chapter.")
+        let sentence = app.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH %@", "The Office of the Historian published the Nordic Countries chapter of “")).firstMatch
+        XCTAssertTrue(sentence.exists, "The note doesn't name the chapter.")
+        XCTAssertTrue(sentence.label.hasSuffix("Update the volume to read the chapter."), "The note doesn't say what to do: \(sentence.label)")
+        XCTAssertEqual(app.buttons["browse.whatsNew.offer"].firstMatch.label, "Update")
+        keepScreenshot(named: "The note over an older copy")
+
+        search(for: "Western Europe")
+        XCTAssertTrue(result(volumeId).waitForExistence(timeout: 15), "Browse's search doesn't find the volume.")
+        result(volumeId).tap()
+        let line = app.descendants(matching: .any)["volume.newVolume.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 20), "The volume's page has no line.")
+        XCTAssertTrue(line.label.hasPrefix("The Nordic Countries chapter came out on ") && line.label.hasSuffix("Update the volume to read the chapter."),
+                      "The line reads: \(line.label)")
+        let update = app.buttons["volume.newChapter.update"].firstMatch
+        XCTAssertTrue(update.exists && update.isHittable, "The page has no *Update Volume*.")
+        XCTAssertEqual(update.label, "Update Volume")
+        keepScreenshot(named: "The page of an older copy")
+    }
+
+    /// A volume's row among what the root's search finds.
+    private func result(_ volumeId: String = volumeId) -> XCUIElement {
+        app.descendants(matching: .any)["browse.root.searchResult.\(volumeId)"].firstMatch
     }
 
     /// Types `words` into the search field of Browse's root, once the field holds the keyboard (`VolumeAnnotationsSectionTests`' note
