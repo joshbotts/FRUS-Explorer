@@ -149,6 +149,28 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1557. **`AuxWindowCloseTests`' check of the app in front goes by XCTest's own wait.** Not by a Browse tab that reads as hittable, though the failed run's log showed one: with the Home Screen in front one reads so too, and the check would have passed #1368's defect.
 
+### L184's, 2026-12-28
+
+*1558 to 1561 are the owner's (answers 938 to 940). The others are this row's own choices, and the owner can change any of them.*
+
+1558. **The Mac's three texts are as this row's page had them** (answer 938, "Yes to all", at 01:37 UTC on 2026-12-28).
+
+1559. **The same words searched and then asked keep a row each, on iPhone, iPad and Mac** (938). Chosen over one row that holds whichever ran last.
+
+1560. **For a very common word the documents' own text sets the order** (answer 939, "The documents' own text", at 01:38 UTC). Chosen over scaling the notes down to the best document, which left one of them first in most of these searches, and over leaving the order as it was.
+
+1561. **A question's count in the log says "closest matches"** (answer 940, "Yes", at 01:55 UTC), as Search's header does, and in rows already there. Chosen over leaving "results".
+
+1562. **A search is kept as it was sent, and what describes the results reads that.** The other way was to write the row's filters down apart from the search, which would have mended the log and left *No Results* and Facets describing filters that hadn't run.
+
+1563. **Whether a search is kept is asked of how its run ended,** by one rule both view models call. A check for the missing model alone would have been a line, and the next way for a search not to run would have needed another.
+
+1564. **The switch over a held list is front matter's alone.** The rest of *Search Scope* says what words are looked for in, and a question reads none of it.
+
+1565. **A search weighs its notes whenever one holds the words, and otherwise runs the statement it ran.** The orchestrator asked for an ordinary search's statement to stay as it was, if it could. It could, by asking first whether a note beats the documents, but that cost an ordinary phrase up to a quarter more time. So the statement stays where no note holds the words, and elsewhere the list stays, row for row.
+
+1566. **A user's store attached to the web edition's server keeps the order it had.** Its notes are scored over every user's rows, none of them empty, so a note there can beat every document for an ordinary word too, and the rule would reach much further than it does in the app.
+
 ---
 
 ## 1. The rows, in landing order
@@ -298,6 +320,108 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - iPhone and iPad share one view model and the Mac has its own, so #2348 is mended and checked in both.
 - **Asks the owner:** the Mac's two lines (#2385); and idea 5, the order of results for a very common word. There a reader's own notes and summaries come first today (`FRUSCoreKit/Search/IndexingPipeline.swift:5847`): measured on a full library with notes and summaries, *president* has eight of them in its first twenty results. If the owner takes it, the ranking is a commit of its own with its own measures.
 - **Shows:** the log and the method appendix after a question on a device with no search model, and after a filter changed in the middle of a run.
+
+**L184's record, 2026-12-28.** Built on `claude/l184-search-log` from `v2` at `c43039b7` (#2434), in its own session and in the worktree `l184-search-log-e9f781`. All four issues are mended, and three things the owner chose are built with them. No index version, no stored property on a `@Model`, no iCloud schema change and no bundled file changes. Shared code changes in four files of `FRUSCoreKit`.
+
+- **A question that never ran leaves no row (issue 2348), and the worse case was real.** *Berlin* searched in Keywords put a row in the log that said 292 results. One click on **Meaning**, on a Mac with no search model, and that same row said 0, under a method that said the words had been ranked by meaning. Now the row stays as it was. How a run ended is one rule for both view models, `SearchHistoryWriter.Ending`: it ran, it failed, or it never ran, and only the first is kept.
+- **The log keeps both searches** (answer 938). The same words searched and then asked are two searches, with a row each. A changed filter goes on updating the row it changes, and turning back to Keywords updates the first row.
+- **On iPhone and iPad a row names the filters its search ran under (issue 2351).** The view model keeps the search as it was sent: words, filters and working corpus. Until then the row read the Filters sheet as the row was written. Everything that describes the results on screen reads the kept search now:
+    - the log and its method appendix;
+    - *No Results*, which goes on describing the search that found nothing until another has run;
+    - **Facets**, which broke down words typed since and not yet searched, under the count of the ones that had been. I took this one, and the row's working corpus, as extras. Each has its test.
+- **On iPhone and iPad front matter can be left out of a list that a question ranks (issue 2371).** Filters has one switch there, *Include front matter*, under *Search Scope*. A question asked of the whole series still has none, since it never finds front matter.
+- **On the Mac the sentence beside + Filter says what the search covers, and Advanced…'s help names what its panel has (issue 2385),** in the owner's words (938). No filter's sentence is now one of three: a search for words has the one it had, a question says *no filters — documents and editorial notes*, and inside a held list it's *no filters*.
+- **A question's count in the log says "closest matches"** (answer 940), in Research ▸ History and Complete History, Project Home's Recent Searches, and a session. A question that ranked a held list keeps "results". The three lists had a line each; they share one now, `RecordedSearch.countLine`, in the header's own words and by its keys. Rows already in the log change too, since the row's own signature decides.
+- **For a very common word, the documents' own text sets the order** (answer 939, idea 5). In a commit of its own.
+    - **What it was.** A document was placed by the better of two scores: its own text's, and its summary's or note's. A word counts for next to nothing once about half the documents hold it. Among a reader's summaries it's rare, so there it still counted. In the owner's library, with 6,609 summaries, *government* opened on twenty documents that had one, whatever their own text said.
+    - **What it is.** When the best summary or note would beat every document, all of them are put behind the documents. A document that both find is placed by its own text. One that only a summary or a note finds is still listed, after the rest. Counts don't change.
+    - **Every other search lists what it did, row for row.** The app first asks whether a summary or a note holds the words at all. If none does, as for every reader who has none, the search runs the very statement it ran before. If one does, the statement weighs the two, and where a document has the best score its list comes out the same.
+    - **Over the 71 searches I measured for the owner's page, run again on the finished code:** 21 lists change, and 50 are the same row for row, over 602,848 rows. In the 21, a summary or a note had placed 281 of the first 420 rows, and places none of them now. Each list is in the order the rule gives when it's worked out by hand from the two halves' own scores. Both tables are at the end of this record.
+    - **Its cost, in a release build, for a full list of 15,000:** at most 0.055 s, for *secretary*, which 73% of the documents hold, on a search that takes 0.79 s. It's 0 to 0.011 s in an ordinary search, 0.02 s for *"department of state"*, and nothing where no note holds the words. **I had told the owner up to 0.03 s, so the commonest words cost more than I said,** though under 8% of the search anywhere. I counted instructions, since the Mac was too busy for a clock to be trusted.
+    - **I built it once another way, and changed it.** That one asked whether the best note beat the documents, so that an ordinary search kept its old statement even where a note held the words. Counting showed that it made *"under secretary of state"* a quarter slower for nothing, because FTS5 counts every row that holds a phrase before it scores the first. The lists are the same either way.
+
+- **Shown first** (decision 183):
+
+| What | Before | After |
+|---|---|---|
+| *Berlin* in Keywords, then one click on **Meaning**, no model (the Mac's look copy) | 292 results becomes 0 | 292 results stays, and no second row |
+| The same on an iPhone 17, one build driving both apps, read in Research ▸ History | 6 results becomes 0 | 6 results stays |
+| The same with a stand-in for the model | one row, *3 results* | two, *3 closest matches* and *6 results* |
+| A question alone with no model, through the iPhone's and iPad's view model | a row, 0 results | no row; one when the model is there |
+| A filter changed while words are searched, the same way | the row has the new filter and corpus | the row has those it was sent with |
+| Facets opened after typing other words, the same way | breaks down the typed words | breaks down the search on screen |
+| *No Results* after a change of filter | stops saying which word is in no document | goes on describing the search that found nothing |
+| A list with a preface in it, held and ranked by a question (a new UI test, one build driving both apps, on an iPhone 17 and an iPad Pro) | *Filters offers no "Include front matter"* on either | 9 results becomes 8 with it off, on both |
+| *President*, and *"secretary of state"*, in the Mac app itself, over the whole index with 6,609 made-up summaries | each opens on eight others, placed by their summaries | each opens on the eight that the index lists with no notes at all, in their order |
+| *Government* over the owner's index, by the kit's own search | its first twenty are placed by a summary, all of them | the documents' own text places them all |
+
+    - All eight tests of the new suite `SearchLogKeepsWhatRanTests` fail on 1.1.1's code (21 issues), and its three neighbors pass. That was seen twice, the second time with the tests as they are now.
+
+- **Checked,** with my own scripts and by `Scripts/heavy.sh`:
+    - **The kit:** all of its suites on the Mac, 4,347 tests in 522 suites, passed. Nothing in the app or the kit draws a new warning in a clean build for the simulator, or in a type-check of every changed file for iPhone, iPad and Mac that reads data races too.
+    - **The app's unit suites,** on the iPhone 17 under iOS 27.0: the 325 suites that my change can reach, 2,583 tests. At the first run 2,573 passed. The other ten were four faults of a helper of mine, four of a fixture, a ceiling to lower and the statement pin, and each has passed since. Then, on the final code, 92 suites with 1,039 tests, every suite I changed and the 58 that search the whole source among them: all passed. And 315 tests in 27 suites on the Mac.
+    - **The finished Mac app, walked in the look copy:** with no model, *berlin* stays at 292. With a stand-in for one, Complete History has *96 closest matches*, *292 results*, and *292 results* for a question that ranked the held list. The sentence beside **+ Filter** is right in Keywords, in Meaning and inside the held list. `L184-look-log-mac.png`, in the orchestrator's side-session notes with this row's other pictures, shows the log.
+    - **The Mac's own view model,** which no unit test runs: a throwaway test drives it through four cases, on the Mac, and passes. No model, the same words both ways, words before the index opens, and a question inside a held list.
+    - **UI, iPad Pro 13-inch (M5), iOS 27.2:** `SearchWithinResultsTests` (7), `FilterSheetDoneTests` (3), `FilterVolumeListTests` (1), `FilterDateRangeHandOffTests` (2), `SearchWithinTheWholeMatchTests` (1) and `MeaningResultsSeamTests` (5): all 19 passed, in two runs.
+    - **UI, iPhone 17, iOS 27.0, on the build that lands:** `SearchWithinResultsTests`, all 7 passed in one run (194 s). `FilterSheetDoneTests`, all 3 passed in a run of their own (109 s). In that suite's first run on this build one test had failed, as below.
+    - **Before that,** each of the same 19 had passed on the iPhone too, over three runs of the app as it stood before the last change to the search's statement (decision 1565). The iPad's 19 are of that app as well. The kit's and the unit suites came after the change.
+    - **What failed on the way, none of it the app's.** The new test failed once, when its volume had no front matter that a search lists. And the first test of `FilterSheetDoneTests` failed in three runs on the iPhone, each time as it went to type in a search field that something covered. The third run's recording shows what: the guide that opens while a library is first indexed. My runner had removed the app each time, so the suite's first launch was the first to index a volume, and that brings the guide up. The test passed in both runs where another launch had indexed one before it. The last of them is the one on the build that lands: its warm-up indexes the volume, and the guide failed the warm-up instead, which isn't counted.
+    - **Looked at:** the new switch at five text sizes on the iPhone SE and the iPhone 17, and at three on the iPad, and nothing of it is cut. `L184-look-filters-iphone.png`, `L184-look-filters-se-ipad.png` and `L184-look-log-iphone.png` show it, and the log on an iPhone.
+    - **The search's statements:** the record in `SearchStatementTextTests` has 48 questions more, and its 48 lists are weighed, since a note in that fixture holds the words of each. With the questions taken out and the old clause put back, its SHA-256 is the old one, so no other statement moved.
+- **The landing set,** at `cf05650f5` (tree `75f39ce2f`), which is L181's tested head with this row merged, on 2026-12-28 from 08:24 to 08:54 UTC. All of it passed.
+    - `swift test`: 6,677 tests in 786 suites, 8 more than L181's.
+    - The whole unit target on the iPhone 17 under iOS 27.0: 10,635 tests, 10,618 passed and 17 skipped. That's 26 more than L181's passed, all of them this row's, and the same 17 skipped.
+    - The Mac app built from empty, and the test build, with only the two known warnings. Hygiene: 7 of 7. Both apps say 1.1.1 (1867).
+- **Not run:** a device, and iOS 26. `SearchLayerBaseRowFitTests` and `MeaningStripFitTests` weren't run, since nothing they measure changed. The iPad's log wasn't walked: my walk couldn't leave Search there, whose field hides the tab bar while it's active. The view model and the History screen are the iPhone's.
+- **What I changed for each reader of the search last sent** (`submittedSearchParameters`, iPhone and iPad): the log's row and appendix (filters and corpus as sent); *No Results*' last line and its breakdown of terms (both stay with the search that ran); the concordance and Collocates (they read the words alone, so a phrase or a prefix restored with a saved search no longer drops out after **Clear Filters**); Facets. Unchanged: Save as Working Corpus and the offer to search by meaning (the words alone), and Checklist's and a selection's fallback. Live by design: the Query Inspector and **Save this search**, which describe the search about to run.
+- **For the TestFlight notes:** "The list of your searches keeps a word and a question apart, and leaves out a question that never ran. When a question ranks a list on iPhone or iPad, Filters can leave out its front matter."
+- **For the device pass:** search a word, turn to **Meaning** with the same word, and open Research ▸ History: two rows, one with *results* and one with *closest matches*. Then search *preface*, **Sort** ▸ **Closest to a Question…**, ask anything, and turn off *Include front matter* in Filters: the count goes down.
+- **Pictures it makes stale, marked in `Docs/screenshots/README.md`:** two.
+    - `macos/search-meaning`, the kit's frame 12, which the App Store's Mac set uses. Beside **+ Filter** it has the old sentence over a question.
+    - `ipad/research-history`, whose first row is a question and says *100 results*.
+- **At the head (2026-12-29):** L181's pushed head, `d2e9f00b` (#2441), merged in as `78de3630`, with no conflict. It brings documents alone, so the app, the kit and the tests are the landing set's.
+    - **This row's pull request was opened while L181's was still being checked,** so that GitHub could check the two side by side. A row goes in without a second full check there when only its records have changed since the first (the owner's answer 986).
+    - **Once #2441 has merged, `v2` goes in too,** from that same head, the last commit that both sides hold. A squash hides it from git, and a plain merge can then conflict in files that agree, as L125 found. #2441's Merged line is written then.
+    - **Two rows of `.claude/rules/ui-tests.md` change with this record,** which isn't under `Planning/` or `Docs/`: `SearchWithinResultsTests` has seven tests, and `FilterSheetDoneTests` says to leave the app installed. Their entries in the runbook say why.
+    - Hygiene passes on the result. The 209 text and source scans passed at 15:06 UTC over a rehearsal of it, which had earlier versions of these documents. The one scan that reads any of them, for the live plan, was made again by hand.
+
+**Found in passing, and offered.** Each was seen in the look copy, or read in the code where it says so. None is taken here, and none is an issue on GitHub. The orchestrator gave each to the row that has its files.
+
+1. **A question's row in the log runs its words, not the question.** Tap a row in History that says *100 closest matches* and Search looks for its words in Keywords. A hand-off that names something to find has always gone to Keywords. It matters more now that a row says it was a question. *Read in `applyHandoff(_:savedSearch:)`, on both.* The owner wants it to ask the question again (answer 951), and **L194** builds that.
+2. **On the Mac, the window says *No results* over the offer to download the model,** though the question never ran. *Seen.* **L198.**
+3. **On the Mac, + Filter offers *Front matter* for a question asked of the whole series,** where it does nothing. *Seen.* **L196.**
+4. **On iPhone and iPad, front matter left out has no chip in *Narrowed by*,** so once Filters is closed only the Filters glyph says that something is set. *Read.* **L200.**
+5. **On the Mac, words sent in a launch's first moment, before the index opens, may never run,** even on a second Return. I couldn't make it happen. *Read only.* **L199,** beside issue 2410, a search right after indexing.
+6. **On an iPhone SE at the two largest text sizes, *Preview length* in Filters cuts its value in the middle:** *Same…Settings*. *Seen, and the same in 1.1.1.* **L202.**
+7. **L181's finding about the guide reaches three more UI suites** (`L181-findings.md`, part 2). Where the app has just been installed, the guide that opens while a library is first indexed can fail a suite's first test. L181 counts the suites that ask for the test volume by name. Three ask for the spoken-row volume instead, and have no step that closes the guide either: `FilterSheetDoneTests` and `FilterDateRangeHandOffTests`, which have both failed so, and `SearchResultVoiceOverTests`, by its code. L181's one change to the app's test-only code would cover all three. `L184-guide-over-search.png` has such a launch, two frames a second. *Seen.* **L200,** with L181's.
+
+**The 71 searches (answer 939).** The owner's index, as a copy: 321,749 rows, 6,609 summaries and 135 notes. Counts only. Each search was run by 1.1.1's kit and by the finished one, at a list's full 15,000 rows.
+
+| Search | Results | In what share of documents | Of the first 20, placed by a summary or a note: before | after | New in the first 20 |
+|---|---:|---:|---:|---:|---:|
+| secretary | 234,589 | 73% | 20 | 0 | 18 |
+| government | 196,511 | 61% | 20 | 0 | 20 |
+| “secretary of state” | 193,746 | 60% | 20 | 0 | 20 |
+| department | 186,444 | 58% | 20 | 0 | 20 |
+| state department | 183,610 | 57% | 20 | 0 | 20 |
+| washington | 182,295 | 57% | 20 | 0 | 20 |
+| telegram | 176,173 | 55% | 20 | 0 | 20 |
+| “united states” | 149,234 | 46% | 20 | 0 | 20 |
+| foreign | 142,964 | 44% | 20 | 0 | 20 |
+| general | 136,831 | 42% | 20 | 0 | 20 |
+| nationalism | 128,924 | 40% | 20 | 0 | 20 |
+| united states government | 121,140 | 38% | 20 | 0 | 20 |
+| minister | 120,441 | 37% | 3 | 0 | 3 |
+| president | 115,561 | 36% | 8 | 0 | 8 |
+| ambassador | 113,538 | 35% | 1 | 0 | 1 |
+| meeting | 101,968 | 32% | 2 | 0 | 2 |
+| agreement | 89,977 | 28% | 1 | 0 | 1 |
+| secretary president | 83,258 | 26% | 20 | 0 | 20 |
+| foreign minister | 76,310 | 24% | 4 | 0 | 4 |
+| telegram embassy | 56,089 | 17% | 1 | 0 | 1 |
+| president meeting | 53,863 | 17% | 1 | 0 | 1 |
+
+**The same list, row for row, for the other 50** (all their results, or the first 15,000, which is what a list holds): “department of state” (99,021); military (84,042); security (82,888); policy (80,895); embassy (78,926); political (77,819); war (74,893); international (71,254); national security (61,400); soviet (58,709); military government (57,857); economic (55,256); foreign policy (50,569); defense (50,063); peace (49,742); treaty (48,686); china (45,951); war department (44,576); president policy (42,078); policy meeting (41,509); containment (39,780); france (38,436); trade (34,427); communist (34,070); congress (32,070); foreign ministers meeting (31,736); economic policy (30,977); “soviet union” (27,551); japan (27,294); prime minister (24,660); general assembly (17,312); berlin (16,274); oil (14,571); kissinger (13,421); vietnam (13,050); dulles (12,332); cuba (11,341); vice president (10,641); israel (10,076); iran (9,872); president kennedy (7,487); nuclear weapons (6,372); détente (5,304); “human rights” (3,752); “cold war” (1,771); famine (1,084); suez crisis (728); “covert action” (658); “missile crisis” (316); skybolt (72).
 
 **L185. The concordance and Collocates find what the search found** (#2352, #2353, #2372, #2399). Medium to large; shared code.
 - **One matcher for all four.** `KWICBuilder` and `CollocationWindow` match word stems alone. They need to match an exact word, a wildcard and a run of words, as `keywordAnchors(from:)` reads them (`FRUSCoreKit/Search/SearchService.swift:1222`).
