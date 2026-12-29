@@ -7,7 +7,11 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import SwiftUI
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 
 @testable import FRUSExplorer
 
@@ -17,8 +21,54 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — #1255: initial implementation
+///   1.1 — 2026-12-29 (row L188): the pages of one class, which Archival Analytics' Flows opens for a central file
 @Suite("Archives — central-file classes by filing era")
 struct ArchivesClassAxisTests {
+
+    // MARK: One class's pages (row L188)
+
+    @Test("A class has a page in each era whose volumes cite it, the one its row in that era's list opens")
+    func pagesOfOneClass() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        func pages(_ key: String) -> [ArchivesClassAxis.ClassPage] {
+            ArchivesClassAxis.pages(forKey: key, usage: usage, coverage: coverage)
+        }
+        #expect(pages("793.94").map(\.era.title) == ["Decimal file · 1910–1949"])
+        // Used before and after the Department changed what its numbers mean, so its two pages have two meanings.
+        let china = pages("893.00")
+        #expect(china.map(\.era.title) == ["Decimal file · 1910–1949", "Decimal file · 1950–1959"])
+        #expect(china.map(\.row.gloss) == ["China — Political affairs", "China"])
+        #expect(pages("POL 27 VIET S").map(\.era.system) == [.subjectNumeric, .subjectNumeric])
+        // Cited only in volumes of 1958 to 1960, which cross two eras, so no list has it and it has no page to open.
+        #expect(pages("770B.2614").isEmpty && pages("no such class").isEmpty)
+        // The same row the era's own list has, for each of the classes above.
+        var compared = 0
+        for era in ArchivesClassAxis.eras() {
+            let rows = Dictionary(uniqueKeysWithValues: ArchivesClassAxis.rows(inEra: era, usage: usage, coverage: coverage).map { ($0.key, $0) })
+            for key in ["793.94", "893.00", "POL 27 VIET S", "751G.00"] {
+                #expect(pages(key).first { $0.era == era }?.row == rows[key], "\(key), \(era.title)")
+                compared += rows[key] == nil ? 0 : 1
+            }
+        }
+        #expect(compared == 8, "compared \(compared) rows")
+    }
+
+    /// A page handed to Browse is taken once, by the window it's addressed to, and it is the page of that file and era.
+    @MainActor
+    @Test("Flows hands a file's page to Browse in the window it was asked from")
+    func aFilesPageIsHandedToBrowse() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        let page = try #require(ArchivesClassAxis.pages(forKey: "793.94", usage: usage, coverage: coverage).first)
+        let spec = ArchivesClassAxis.spec(for: page.row, era: page.era, usage: usage)
+        #expect(spec.axisKey == "class:decimal:1910-1949:793.94" && spec.title == "793.94 — China and Japan")
+        let state = AppState(), window = SceneID("one"), other = SceneID("two")
+        state.openBrowseArchives(spec, from: window)
+        #expect(state.consumeHandoff(\.pendingBrowseArchives, for: other, orAnyWindow: true) == nil)
+        #expect(state.consumeHandoff(\.pendingBrowseArchives, for: window, orAnyWindow: true) == spec)
+        #expect(state.pendingBrowseArchives == nil, "taken once")
+    }
 
     @Test("The eras are the shipped schedules' own spans, earliest first")
     func erasComeFromTheSchedules() throws {
@@ -369,3 +419,50 @@ struct ArchivesClassAxisTests {
         #expect(seen >= 3, "only \(seen) eras carried any rows")
     }
 }
+
+#if canImport(UIKit)
+// MARK: - NarrowControlsTests
+
+/// A control whose names don't fit its row is a menu, and segments wherever they do (row L188, #2382). An iPhone cut all five
+/// names over a document's cross-reference graph, both of Person Analytics' values, and *Provenance Types* on a screen
+/// narrower than an iPhone 17's.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@Suite("L188 — names that don't fit side by side are in a menu (#2382)")
+@MainActor
+struct NarrowControlsTests {
+
+    /// What a row 32 points narrower than the screen leaves on an iPhone SE, an iPhone 17e and an iPhone 17.
+    private static let rows: [(name: String, width: CGFloat)] = [("SE", 343), ("17e", 358), ("17", 370)]
+
+    @Test("The rule's width lies between the rows that cut a name and the one that didn't")
+    func theRulesWidth() {
+        let lenses = SegmentedNames.width(ArchivesIndexView.Lens.allCases.map(\.label))
+        #expect(lenses > 358 && lenses <= 370, "\(lenses): Provenance Types was whole on an iPhone 17 alone")
+        #expect(SegmentedNames.width(["1 hop", "2 hops", "3 hops"]) > 100, "three names, and not one")
+        #expect(SegmentedNames.width(["Raw count", "% of documents"]) == SegmentedNames.width(["% of documents", "Raw count"]))
+    }
+
+    @Test("Archives shows segments with every name whole on an iPhone 17, and a menu on a narrower one")
+    func archivesControl() async throws {
+        for (name, row) in Self.rows {
+            let host = try HostedView(
+                ArchivesIndexView(entries: [], onSelectCategory: { _ in }, onSelectCollection: { _ in })
+                    .frame(width: row + 32).environment(AppState()), in: WarningColorContrastTests.Setting.all[0])
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(600))
+            host.window.layoutIfNeeded()
+            let controls = Self.all(UISegmentedControl.self, in: host.window)
+            #expect(controls.isEmpty == (name != "17"), "\(name): \(controls.count) segmented controls")
+            for label in controls.flatMap({ Self.all(UILabel.self, in: $0) }) where !(label.text ?? "").isEmpty {
+                #expect(label.intrinsicContentSize.width <= label.bounds.width + 0.5, "\(name) cuts \(label.text ?? "")")
+            }
+        }
+    }
+
+    private static func all<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {
+        ((view as? View).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
+    }
+}
+#endif
