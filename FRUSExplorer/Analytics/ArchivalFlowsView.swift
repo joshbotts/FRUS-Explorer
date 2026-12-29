@@ -191,9 +191,13 @@ struct ArchivalFlowsView: View {
     @ViewBuilder
     private func content(_ data: ArchivalFlowsData) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            intro(data)
+            intro
             filterRow
-            if !data.isFocused {
+            // The files' names are made when the reader first asks for that layer, which can take a moment. Until then `data` is
+            // still the layer they came from.
+            if data.layer != layer {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 160)
+            } else if !data.isFocused {
                 corpusWideCard(data)
             } else if data.endpoints.isEmpty {
                 noFlowsState(data)
@@ -206,7 +210,7 @@ struct ArchivalFlowsView: View {
                !selected.isRemainder {
                 flowCard(selected, data: data)
             }
-            caveats(data)
+            if data.layer == layer { caveats(data) }
         }
     }
 
@@ -240,8 +244,8 @@ struct ArchivalFlowsView: View {
     /// misreading it prevents happens *before* a reader has any reason to open a popover. Pinned
     /// by `ArchivalCopyRulesTests.flowsKeepsItsRatifiedTwoSentenceIntro` so a later "make every
     /// mode conform" pass has to change the decision rather than the code.
-    private func intro(_ data: ArchivalFlowsData) -> some View {
-        Text(Self.introText(data.layer))
+    private var intro: some View {
+        Text(Self.introText(layer))
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
