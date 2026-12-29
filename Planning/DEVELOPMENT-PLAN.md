@@ -10430,3 +10430,55 @@ On Linux, in `swift:6.4-noble`, the two tests fail on `v2`'s code as the issue s
 **Owed by the owner:** the Mac check in the pull request, then the merge. The web edition's next pin move goes past it, takes out the copies and runs both tests.
 
 **Not done:** the UI suites, iOS 26.x, a device and a signed run.
+
+## Session 2026-12-26 — R17, the submission of 1.1.1 (1867): submitted on both platforms on December 26, and tagged (the owner's answers 905, 912 to 919, 923, 924, 927, 928 and 995)
+
+Row R17 of the plan of record from 2026-12-12, on `claude/r17-submission-records`, from `v2` at `1f224be9` (#2346), with `v2` at `c43039b7` (#2434) merged in on December 27, in R14's own session and worktree. Documents alone. The owner did every step in App Store Connect, and the orchestrator made the card they worked from.
+
+**Why.** 1867 was with testers and its pictures were approved, so what was left to do was the owner's. What was left to write was what they entered and what a reader then sees. 1.0's sheet had recorded what was meant and not what was typed, and nobody knew until R13 read the public page. So this was drafted on the night of the submission, with blanks for what only the release could tell. On December 29 the owner asked for iPhone and iPad's to go out ahead of the Mac's, and for the next version's rows to start landing (928). So the blanks came out, and the release has a record of its own.
+
+**What happened:**
+- **The owner tried 1867 on their own devices,** all eleven checks of the archive's card, and reported nothing wrong (912, 913).
+- ***What's New* was arranged another way before it was entered** (914): the longer lists as the upgrade, and the rest as improvements, performance and bug fixes.
+- **Submitted on both platforms** by 01:37:29 UTC on December 26 (915), for a release by hand, to everyone at once, with the rating kept (905).
+- **Tagged** `1.1.1-release` at 01:39 UTC, on `4313ab3a`, 1867's commit (916).
+- **What 1.1.1 leaves was filed as 82 issues,** #2347 to #2428, by 04:43 UTC, on the owner's "File all 82" (919; decision 1548, which stands in the plan beside this row's three). The orchestrating session filed them, and has an entry of its own. The plan's §6 has the number of each finding it held.
+- **Apple's review:** iPhone and iPad's was approved on the evening of December 26, the owner's time, with nothing asked that they've mentioned. The Mac's hadn't begun by 22:33 UTC on December 27 (923).
+- **The two platforms go out apart** (928). Until December 29 the owner was holding iPhone and iPad's, so that both would go out on one day (924). They released it that day (995).
+- **1.1.1 goes out with an old fault in it** (927). In Person Analytics, a chart or a network of someone the reader has chosen can turn into someone else's when the library or its people change while it's open. The next version's L206 found it, 1.0 and 1.1 have it too, and the owner chose 1867 as it is over a build 1868 with the mend. Decision 1545 has it whole.
+
+**What went wrong on the way:**
+- **The repository's *What's New* was a version behind when the owner submitted.** T4 had put in the text approved the day before, and #2346 merged with it at 01:08 UTC. The new one was approved at 01:19, and both submissions were in by 01:37. The card came with its own two files and said not to use `paste/`.
+- **These records said for three days that both approved texts were entered.** They took that from the card. Once 1.1.1 was out on iPhone and iPad, Apple's page showed two other texts there: the owner's own shorter edit of *What's New*, which speaks of the iPhone and iPad alone, and 1.1's description, unchanged. So decision 1530's two changes to it wait for the next version.
+- **The entry sheet didn't know two of Apple's questions.** Apple announced them on November 2, to be asked of every update from November 16, so 1.1 had gone in under them too. The orchestrator came on them at 00:16 UTC on the night of the submission, on Apple's own page. App Store Connect then asked neither of 1.1.1 (917), since both already said no there when the owner looked (918). Nothing here had said that they were answered, or when.
+
+**How it was checked.** The repository's seven checks, both paste kits' and the pages' own, and the app's text scans, 209 tests in 29 suites, run by themselves. The kit's *What's New* and description are the approved files, byte for byte. The website's nine figures were counted again from 1867's bundle. A script looked up the owner's words, the decisions' numbers and every commit named, and was seen to fail on five records broken on purpose. What decision 1545 says of Person Analytics was read against the code at all three release tags. The script that reads Apple's public page was tried on the night of the submission, when the page was still 1.1's: every text was 1.1's kit's, on all three devices, and the two that 1.1.1 changes weren't 1.1.1's. The website was read then too, and each of its nine blocks was 1.1's file, whole. No app was built or run.
+
+**Found.** **A store's questions change between two versions, and a sheet of answers can't know it.** The app had changed nothing that bears on its age rating, and the rating still had two questions more. The sheet now says to read Apple's news since the last version before the next one. And **what's entered on a store's pages leaves no trace here unless someone writes it down.** These two had been answered already, and only a look in App Store Connect could tell. **A record with blanks holds up what's behind it.** What had happened could have landed on the night of the submission, with the release as a record of its own.
+
+**Not here yet.** The last two things that the next paragraph names, the Privacy Policy's date and the website's guide and notes, come with the release's own record. And the *What's New* it names is the approved text, which is iPhone and iPad's but for five places.
+
+**Records.** The plan: this row's record, decisions 1545 to 1547, #2346's Merged line, and 1867's release to testers with the owner's pass. `Planning/Store-Listing-Draft.md` and `paste/whats-new.txt`: *What's New* as it was entered. The entry sheet: a section of its own for 1.1.1, and the two questions in step 1.5. The Privacy Policy's date, with the page and the paste made from it. The website's guide and notes: what the site holds now.
+
+## Session 2026-12-26 — What 1.1.1 leaves, filed as 82 issues, and the plan for the version after 1.1.1 (the owner's answers 919 to 921, and 928)
+
+The orchestrating session of 1.1.1, on the night of the submission. Documents alone, on `claude/plan-of-record-2026-12-26`.
+
+**Why.** The owner tracks the next version's fixes as issues, so every finding kept for after a release is filed once it's submitted (answers 538 to 540). The plan followed for the reason the last one did: the issues say what is wrong, and somebody has to say in what order it's mended.
+
+**What happened:**
+- **The findings were gathered and read again.** One agent read the plan, the rows' records and the owed list, and gave 157 items, each checked against `v2` and the closed issues. 56 were mended, filed or settled already. The session read the code behind the rest, wrote 82 texts, and left out nine that are choices about how the app should work.
+- **Filed as #2347 to #2428,** from 04:38:34 to 04:42:48 UTC, on the owner's "File all 82" (answer 919), after they had read all 82 titles. Each was read back against its text. A comment on #2246 went up with them: the app had a part in what was closed as the system's fault.
+- **The plan was drafted while Apple reviews 1.1.1** (answer 920), and the owner approved it as its page shows it (answer 921). It has 24 rows, L181 to L204, in seven waves: the worst faults first, six features the owner approved on December 22 after the faults in the same files, and one re-index last, if they take it then.
+- **Eight issues came after that,** #2429 to #2431 and #2435 to #2439, from the web edition's sessions at the owner's request. On December 27 each joined the row that has its files, and no row was added.
+- **It lands on December 29, before the Mac's 1.1.1 is approved,** since the owner wanted the rows unblocked (928). It was to wait for 1.1.1's release. Nothing rests on that wait: a new build of 1.1.1 would come from the tag `1.1.1-release` and not from `v2`.
+
+**What went wrong on the way:**
+- **Five of the plan's own claims were wrong in its draft,** and none reached the owner. It said that the Office's next documents waited for a mend of the map's packer; a new layout writes what the packer lacks. It said that a search can't carry a list of documents; it can, and only the list's name is missing. The three others were a count, a citation and a time with no basis. Each was found by reading the code or the source it named.
+- **"Only two are new in 1.1.1"** was told to the owner before the texts were read to the end. Two others are new in part, and the owner was told so with the list.
+
+**How it was checked.** A script holds the rows as data and writes the plan and the owner's page from them, so the two can't disagree. Another reads the plan back: each open issue has one place, each cited file and line exists at `c43039b7`, the named code is on its line, and each answer and decision cited exists. No build, test or app was run.
+
+**Found.** **A script can say that a plan cites real lines, and not that it reads them rightly.** Each of the five mistakes named a real file or a real number, so the script would have passed them all. Reading found them.
+
+**Records.** New: `Plan-Of-Record-2026-12-26.md`. Moved: `Completed/Plan-Of-Record-2026-12-12.md`, its head marked. Pointers: `Completed/README.md`, `Completed/Plan-Of-Record-2026-12-05.md`, `App-Copy-Strategy-2026-12-04.md`, the cross-platform review's `STATUS.md` and the November review's status line.

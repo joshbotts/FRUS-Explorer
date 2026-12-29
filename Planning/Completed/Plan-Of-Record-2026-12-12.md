@@ -2,7 +2,7 @@
 
 **Base:** `v2` @ `906b6915` (2026-12-12, #2209's merge: R12). The tree reads version 1.1, build 1865, which the owner submitted on both platforms on 2026-12-12 and tagged `1.1-release` at `a07411b7`. Readers have 1.0 (1861) until Apple approves 1.1 and the owner releases it. Index **v78**, 553 volumes, 314,616 documents. `v2`'s CI passed at `906b6915`: A, B and C, run 49019579264. No pull request was open when this was drafted, and 61 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04). Its last new volume came on 2026-09-09.
 
-**Status: LIVE — the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes. Since 2026-12-25 that release waits for nothing (decision 1522).
+**Status: SUPERSEDED 2026-12-26 by `../Plan-Of-Record-2026-12-26.md`.** Kept as the record of 1.1.1, from 1.1's release to its own submission: decisions 845 to 1548; rows L124 to L180; the watch on the Office's corpus (L127); index versions 79, 80 and 81; R14, T4 and R17; and two uploads, 1.1.1 (1866) and 1.1.1 (1867), the second of which the owner submitted on both platforms on 2026-12-26 and tagged `1.1.1-release`. Do not read its queue, its counts or its open lists as current. The findings it kept for after 1.1.1 are issues #2347 to #2428, and the live plan's §5 places each. Its R15 and R16, the Office's next documents, are the live plan's §3. This head stays one paragraph so that every line below it keeps its number. **While live: the plan of record from 2026-12-12.** The owner asked for it that day, once the findings kept for after 1.1 were filed (decision 845). It covers the next version, probably 1.1.1: the open issues, a watch on the Office's corpus, the web edition's place in it, and a release timed for just after the Office next publishes. Since 2026-12-25 that release waits for nothing (decision 1522).
 
 The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked superseded in its head. It is the record of decisions 499 to 844, of 1.1's rows from R10c to R13, and of build 1865. R13, the submission, is its last row. Its record from Apple's review on is in §9.
 
@@ -16,7 +16,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-05.md`, marked supersede
   - the Person filter (#2210);
   - then the Mac's second look-up (#2211), an export's time (#2212), a zoomed figure's caption (#2213), and the windows that forget their places (#2214).
 - **A watch reads the Office's corpus every day,** on GitHub (§2, decision 853). It says what each change means for a reader and for the app, and tells the owner when the Office publishes.
-- **1.1.1 goes when it's ready** (answer 898, decision 1522). It doesn't wait for the Office's next documents. The version after it takes those in, repeats the checks that read data, and goes to Apple (§3). That should take about three to five days from the day the Office's file lands, and that version waits for the Office's own date.
+- **1.1.1 was submitted on 2026-12-26** (R17, §3). The record of its release follows in the next plan. It didn't wait for the Office's next documents (answer 898, decision 1522). The version after it takes those in, repeats the checks that read data, and goes to Apple (§3). That should take about three to five days from the day the Office's file lands, and that version waits for the Office's own date.
 - **Nothing changes for the web edition** (§4, decision 852). Its own sessions write what it needs, as pull requests for the owner to merge.
 - **The calendar is arithmetic, not a promise.**
   - The last sprint merged 35 pull requests in eight days, 18 of them in the first two.
@@ -147,7 +147,7 @@ They are the planning session's, and the owner can change any of them.
 - **A correction is read within a day and taken in at the release** (§2). Nothing made from it reaches a reader before then, and each taking-in re-measures the same tests. A correction the app would show wrongly is the exception.
 - **R13's debts to the repository land as a pull request of R13's own,** the first after 1.1 is released: the paste kit, the entry sheet, the listing draft and Home's new question. R13's session made those texts and is open until then, so a second session would only re-read them.
 - **If the Office publishes early, its documents don't wait for the fixes** (§3).
-- **1.1.1 is released no earlier than the Office's own date** for what it brings (§2, R17).
+- **1.1.1 is released no earlier than the Office's own date** for what it brings (§2). Since decision 1522 it brings nothing of the Office's, so the rule is the next version's (§3, R16).
 
 ### Rules that still bind
 
@@ -2769,8 +2769,10 @@ They are the planning session's, and the owner can change any of them.
 *1529 to 1531 are the owner's: answers 902 to 904. 1532 and 1533 are R14's.*
 
 1529. **The App Store's *What's New* for 1.1.1 is approved as drafted** (answer 902, "Yes, as shown", at 13:45:16 UTC on 2026-12-25, the recommended choice): seven parts, 3,217 characters, the note for people who used 1.0 or 1.1 among them. The text goes into `Planning/Store-Listing-Draft.md` and `Planning/app-store-connect/paste/whats-new.txt` with the submission's records, and the owner pastes it.
+    - **Another text took its place before it was entered** (decision 1546).
 
 1530. **Three small changes to the listing** (answer 903, "all three. make the 166 years change inside the app, if needed, as well.", at 13:48:56 UTC on 2026-12-25, the owner's own words): the description's sentence on the maps, its heading *ANALYZE*, and 166 years in the promotional text from January 1, 2027. They go in with the same records. Nothing in the app needed the change: no count of 165 years stands in its source, its bundled files or the texts in `Docs/EditableContent/`.
+    - **iPhone and iPad's 1.1.1 went out with 1.1's description,** without the two changes to it (R17's record, §3).
 
 1531. **The counts at the ends of the bars in *Most-Referenced Documents* come back in 1.1.1** (answer 904, "Get the numbers back in 1.1.1", at 17:38:57 UTC on 2026-12-25, the owner's own words, for the recommended choice). 1867 is archived with them.
 
@@ -2803,6 +2805,25 @@ They are the planning session's, and the owner can change any of them.
 1543. **The website's new pictures and the tour's sentences are used as shown** (the owner's answer 911, "Yes, as shown", at 00:09:42 UTC on 2026-12-26, the recommended choice): 28 pictures, 19 of them the tour's and nine the quick starts', and fifteen of the tour's sentences. The pictures go live with the merge (decision 1536), and the sentences when the owner pastes the tour on release day.
 
 1544. **`build-60` stands on `4313ab3a`,** pushed (answer 909, "Yes, push it", at 22:50:25 UTC on 2026-12-25, the recommended choice, over waiting until testers have the build, and over hearing more first). It's annotated "TestFlight 1.1.1 (1867), both platforms.", as `build-59` is for 1866.
+
+### R17's, 2026-12-26
+
+*All four are the owner's: answers 905, 914, 916 and 919, with 924, 927 and 928 under the first. Answers 912, 913, 915, 917, 918, 923 and 995 say what they had done or seen, and are in R14's and R17's records.*
+
+1545. **1.1.1 is released the way 1.1 was** (answer 905, "Same as 1.1", at 20:16:56 UTC on 2026-12-25, the recommended choice, over a phased release, whose automatic updates go out over seven days and can be paused). On both platforms the owner releases it by hand, everyone can have it at once, and the overview rating is kept. 1.1's were decisions 837, 838 and 840.
+    - **It goes out with an old fault in Person Analytics** (answer 927, "Yes, release it", at 14:17:58 UTC on 2026-12-29, the recommended choice, over a build 1868 with the mend, which Apple would have reviewed again on every platform). The app knows each person by a number, and numbers them afresh when its people change, as they can when a volume is downloaded, removed or updated, and when two are merged or separated. With Person Analytics open and someone chosen, it then reads by the old number, and can leave another person's documents drawn under the chosen name, in the chart and in the table and picture saved from it, until the person is chosen again. *Network* can do the same with the person picked for its center, which the question to the owner didn't say. 1.0 and 1.1 have both, and updating from 1.1 to 1.1.1 moves nobody's number by itself: what the grouping reads is the same in full indexes of both. The next version's L206 found both on 2026-12-29, and mends them (`28e6d11f1`).
+    - **iPhone and iPad's goes out ahead of the Mac's** (answer 928, at 14:25:37 UTC on 2026-12-29, the owner's own word, unasked): "can we proceed with the 1.1.1 release on iOS and make the website updates assuming that mac version will be approved promptly? i'd like to unblock the rows that will go into the next version." It takes the place of "i will hold 1.1.1 on iOS until it is approved for Mac too" (answer 924, at 22:37:03 UTC on 2026-12-27). The Mac's is still released by hand, once Apple approves it.
+
+1546. **What's New calls the longer lists the upgrade, and everything else an improvement, a performance gain or a bug fix.** The owner asked for it at about 01:00 UTC on 2026-12-26, before any text was entered: "please revise the what's new text. keep the increased ceiling for search results and working corpora as an upgrade. characterize the other updates as improvements to existing features, performance upgrades, and bug fixes. if any updates don't fit into one of those categories, tell me and i'll decide how they should be included."
+    - **Four pieces of advice fitted none of those, and are left out** (answer 914, "Leave the four out", at 01:19:27 UTC, over keeping them where the page had them, which was the recommendation): that a search you saved can find fewer documents; to save again any figure, table or word cloud you cite; to enter your NARA key again if NARA searches fail; and that the first launch re-indexes.
+    - ***Dates* and *Meanwhile* stand among the improvements,** though neither was in 1.1. The owner was told that both could be called new.
+    - It's 2,887 of 4,000 characters, for all three devices, in place of decision 1529's text. On iPhone and iPad the owner entered a shorter edit of it (R17's record, §3).
+
+1547. **`1.1.1-release` is on the submitted commit, `4313ab3a`, before Apple's approval** (answer 916, "Yes, push it", at 01:39:09 UTC on 2026-12-26, the recommended choice, over waiting for the approval and over hearing more first), as 1.1's was (decision 841). If Apple needs a new build, the tag moves on the owner's word.
+
+1548. **What 1.1.1 leaves is filed as 82 issues, #2347 to #2428** (answer 919, "File all 82", at 04:38:00 UTC on 2026-12-26, the recommended choice, over leaving some out and over hearing more first). The owner had a page with every text, and had asked for the list and read all 82 titles. The orchestrator filed them by 04:43 UTC and read each one back. This carries out decision 1155's last line. §6 says which of its findings became which.
+    - **By kind, as on the page:** 32 faults a reader can meet (#2347 to #2378); 30 small flaws in looks or wording (#2379 to #2408); three about speed (#2409 to #2411); five about tests, records and unused code (#2412 to #2416); and twelve improvements that decision 1155 kept for after 1.1.1 (#2417 to #2428).
+    - **A comment on #2246,** by the same answer, says that the app had a part in that fault, where decision 1022 had called it the system's.
 
 ---
 
@@ -5790,8 +5811,9 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 **Owed after the merge:** Browse's UI suites; both of an archive's checks at `v2`'s head, and 1867's archive card made again; this worktree held at the merge until the owner has uploaded both builds; the tag `build-60`, on the owner's word; and the memory hub's record. T4 retakes `crossref-analytics` on the iPad and the Mac.
 
 - **Merged** as #2345, `4313ab3a`, a squash onto `e2c1ebf8` (#2344) at 20:07:14 UTC on 2026-12-25, by the orchestrator, from its head `4a6e7947`, whose tree, `0abe21983`, it keeps; auto-merge was off, and it closed no issue. A passed. B got no runner in 15 minutes, so it merged on the Mac's landing set at `be6c3f9f` (answer 648).
-- **Archived and uploaded by the owner on 2026-12-25** (answer 908, "both uploaded, but i haven't released to test flight. please confirm that i archived at the correct commit", at 22:45:41 UTC), from the main checkout at `4313ab3a`: the Mac's archive at 22:33:39 UTC and the iPhone and iPad's at 22:41:27, both uploaded by 22:45. The commit was confirmed from the archives themselves: no line of code in their debug symbols falls outside that commit's files, where 21 and 22 do in the commit before. The tag `build-60` stands on it (decision 1544). The release to testers is still to be recorded.
-- **`v2`'s run at `4313ab3a`** (51841080675): A and B passed, as above. C, the last of its jobs, was still running at 00:11 UTC on 2026-12-26, four hours in.
+- **Archived and uploaded by the owner on 2026-12-25** (answer 908, "both uploaded, but i haven't released to test flight. please confirm that i archived at the correct commit", at 22:45:41 UTC), from the main checkout at `4313ab3a`: the Mac's archive at 22:33:39 UTC and the iPhone and iPad's at 22:41:27, both uploaded by 22:45. The commit was confirmed from the archives themselves: no line of code in their debug symbols falls outside that commit's files, where 21 and 22 do in the commit before. The tag `build-60` stands on it (decision 1544).
+- **Released to testers by the owner,** on both platforms, by 00:37:02 UTC on 2026-12-26 (answer 912). **Their pass of the card's eleven checks,** on their own devices, was whole by 00:40:30 UTC, with nothing reported wrong. The last was **Download** in a working corpus's row, which wanted a volume removed first (answer 913, "Yes, it worked").
+- **`v2`'s run at `4313ab3a`** (51841080675): A and B passed, as above. C was cancelled at 00:12:22 UTC on 2026-12-26, after four hours, which is the job's limit, so it gives no result.
 
 **T4's record, 2026-12-25: the pictures of 1.1.1.** On `claude/t4-captures-be0c20`, from `v2` at `4313ab3a` (#2345), in its own session and worktree. Pictures, the words beside them, and records. No code, no index version, no stored property and no iCloud change.
 
@@ -5806,12 +5828,33 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 - **The landing set,** at `c38f1bf9` (tree `9ac84d52`), on `v2` at `4313ab3a`, from 23:31 to 23:55 UTC on 2026-12-25, in one `Scripts/heavy.sh` call and from an empty build folder: build-for-testing, with no warning but the two known ones; the whole unit target on an iPhone 17 under iOS 27.0, 10,607 tests in 1,348 suites, none failed and 17 skipped; the Mac build, with the same two warnings; and the repository's seven checks. `swift test` wasn't owed, since no package suite reads a file that changes, and no UI suite was, since no code does. This line came after it.
 - **Until release day** the site shows 1.1.1's pictures beside 1.1's words, as the owner chose (decision 1536).
 - **Owed on release day:** six paste files, `privacy.txt`, `support.txt`, the two quick starts' and the tour's two blocks, pasted; Home's, that day or on January 1, 2027, whichever is later; and the memory hub's record. **With the submission's records,** the policy's date is set and its paste built again. **Before it,** the owner uploads the App Store's pictures from `~/Desktop/store/upload/`.
+- **Merged** as #2346, `1f224be9`, a squash onto `4313ab3a` (#2345) at 01:08:07 UTC on 2026-12-26, by the orchestrator, from its head `af213e72`, whose tree, `17137a36c`, it keeps; auto-merge was off, and it closed no issue. A and B passed, B on a runner in 53 minutes.
+- **`v2`'s run at `1f224be9`** (51875336229): A passed at 01:08:34 UTC on 2026-12-26, and B at 02:10:31, in 57 minutes. C was cancelled at 05:18:19 UTC, past the job's four-hour limit, so it gives no result, as at `4313ab3a`.
 
 **R17. 1.1.1's submission.** The owner's, as R13 was. It follows the device pass of the final build and the pictures (T4, decision 1498), and waits for nothing else (decision 1522).
-- *What's New*. The other texts stand unless a row changed what they say.
-- The release settings are asked again. For 1.1 they were a manual release, to everyone at once, with the rating kept (decisions 837, 838 and 840).
-- 1.1 was released by hand on both platforms, and 1.1.1 should be too.
-- The tag `1.1.1-release`, then the website's figures (`Planning/website-drafts/build_site.py` recounts them) and the shards repository's own record.
+- *What's New,* written twice (decisions 1529 and 1546), and the description, with two small changes (decision 1530). No row changed what the other texts say.
+- The release settings, asked again: 1.1's, on both platforms (decision 1545).
+- The tag `1.1.1-release` (decision 1547), and the website's figures, which `Planning/website-drafts/build_site.py` recounts. The shards repository owes no record of its own, since 1.1.1 pushed no vectors.
+
+**R17's record, 2026-12-26: 1.1.1 (1867) submitted on both platforms.** On `claude/r17-submission-records`, from `v2` at `1f224be9` (#2346), with `v2` at `c43039b7` merged in on 2026-12-27, in R14's own session and worktree. Documents alone: no code, no build, no index version, no stored property and no iCloud change. The owner did every step in App Store Connect, from a card the orchestrator made of the approved texts and pictures (`Submission-card-1.1.1.md`, in its notes).
+
+- **Submitted by the owner on both platforms,** by 01:37:29 UTC on 2026-12-26 (answer 915, "Both submitted"), after their own pass of 1867 (R14's fourth part's record, above).
+- **What the card gave them to enter,** on each platform's version page: build 1867; the new pictures, the iPhone's in both of its slots (decision 1542); *What's New* (decision 1546); the description (decision 1530); and 1.1's release settings (decision 1545). The other texts stay as they were. The orchestrator read both notes to App Review against 1867, and they hold.
+- **On iPhone and iPad, two texts aren't the card's,** by Apple's public page at 14:41 UTC on 2026-12-29. *What's New* is the owner's own edit of the approved text, 2,630 characters for 2,887, which speaks of the iPhone and iPad alone. The description is 1.1's, so decision 1530's two changes to it aren't there, and a description changes only with a new version. Nothing in it is untrue of 1.1.1. `Planning/Store-Listing-Draft.md` has the differences (§2 and §3). What was entered for the Mac can be read once that's released.
+- **What this update needed that 1.1 didn't** is in the entry sheet's own section for 1.1.1.
+- **Apple's two new questions about the age rating are answered:** *Shared Location* and *Dating and Relationships*, each a yes or a no, which Apple added on 2026-11-16 and wants of every app by January 12, 2027. Both already say no in App Store Connect, where the owner looked (answer 918, at 02:04:26 UTC on 2026-12-26), so 1.1.1's submission had no need to ask (answer 917, "It didn't ask"). When they were answered isn't known. The answers hold: nothing in 1867 asks a device where it is, or puts one reader in touch with another.
+- **The tag `1.1.1-release`** was pushed at 01:39 UTC on 2026-12-26, by the orchestrator (decision 1547), annotated "App Store 1.1.1 (1867), both platforms."
+- **No push of vectors waits.** `semantic-shards-manifest.json` is the same file at `1.0-release`, `1.1-release` and `1.1.1-release` (blob `53c0bf896e22`), so 1.1.1 reads the match files 1.1 did.
+- **The website's figures hold:** the nine that `build_site.py` counts matched again on 2026-12-26.
+- **Apple's review:** iPhone and iPad's was approved on the evening of December 26, the owner's time, with nothing asked that they've mentioned (answer 923, at 22:33:24 UTC on 2026-12-27). The owner released it on 2026-12-29 (answer 995, at 14:38:56 UTC), while the Mac's still waited for Apple's review.
+- **The two platforms go out apart** (answer 928, decision 1545), so the release has a record of its own, which follows in the next plan: when each went out, what Apple's page then says, the Privacy Policy's date, which is the release's (decision 1541), and the website's pages.
+- **The website's pages are ready to paste,** in the words the owner approved (decisions 1541 and 1543): Support `5566695a`, the quick starts `7dac3012` and `542dff20`, the tour's two large blocks, `ee4c9e07` and `46a30e95`, and Home `8e109010`, whose *166 years* is true from January 1, 2027. Privacy's paste is made again with its date.
+- **While Apple had 1.1.1, `v2` took one of the web edition's own requests** (decision 852): #2434, `c43039b7`, which the owner merged at 20:53:16 UTC on 2026-12-26. It makes six of the kit's members public and lets two of its tests pass on Linux. Nothing in the app changes, and 1867 doesn't have it. `v2`'s run at it (52007142121): A and B passed, and C was cancelled at 00:57:11 UTC on 2026-12-27, past the job's four-hour limit again, so it gives no result.
+- **The web edition's pin:** its own sessions move it. By #2434's entry in the session log, the next move goes past that request, and so past `1.1.1-release`. Nothing was posted from here.
+- **What 1.1.1 leaves is filed:** 82 issues, #2347 to #2428, by the orchestrator on 2026-12-26 (decision 1548). §6 has the number of each finding it held, read against the issue's own text.
+- **The decisions** are 1545 to 1548. 1549 and 1550 are the next plan's, so the next is 1551.
+- **Checks:** the repository's seven; both paste kits' and the pages' own; and the app's text scans, 209 tests in 29 suites, the one that reads this plan among them, run by themselves on this Mac. `paste/whats-new.txt` is the approved text, byte for byte. A script read the owner's words, the decisions' numbers and every commit named here against their sources. No app was built or run.
+- **Left after this:** the release's record, the promotional text's *166 years*, and the note to the Office (§8).
 
 ### When the Office publishes
 
@@ -5980,7 +6023,7 @@ FRUS Explorer Light compiles this repository's shared kits at a pinned commit. I
 
 ## 5. Where every open issue goes
 
-All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854). The rows' own work found five more faults, filed on 2026-12-13 on the owner's word (answer 583, "File all five"): #2264 to #2268. That made 64 open. Seven more were filed from 2026-12-14 to 2026-12-16, five by the web edition's sessions at the owner's request and two by the owner: #2271 to #2277. The owner placed all twelve on 2026-12-16 (decisions 885 to 887). They are last in the table but for ten more, filed on 2026-12-21 on the owner's word (answers 725 and 727): #2312 to #2321. **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
+All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854). The rows' own work found five more faults, filed on 2026-12-13 on the owner's word (answer 583, "File all five"): #2264 to #2268. That made 64 open. Seven more were filed from 2026-12-14 to 2026-12-16, five by the web edition's sessions at the owner's request and two by the owner: #2271 to #2277. The owner placed all twelve on 2026-12-16 (decisions 885 to 887). They are last in the table but for ten more, filed on 2026-12-21 on the owner's word (answers 725 and 727): #2312 to #2321. The 82 filed on 2026-12-26 for what 1.1.1 leaves, #2347 to #2428, aren't in it: the next plan places each (§6, decision 1548). **Wrong**: the app states something that isn't so. **Broken**: something doesn't work, or can't be reached. **Looks**: it reads or looks wrong, and nothing is lost. **Ours**: no reader meets it. **New**: a feature, or speed.
 
 | Issue | What a reader meets | Kind | Goes to |
 |---|---|---|---|
@@ -6109,43 +6152,47 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 
 **Studies:** the accessibility sweep (the 2026-11-25 plan's §5, P2); and Copy-7, which waits on the owner's choice D4 (decision 503). The days two presidents share are done (L160, decisions 617 and 1112), and the rest of the copy strategy is in 1.1.1 but for Copy-7 (decision 1141). L169 did the list of strings by line that was kept here (decisions 1197 on).
 
-**To be filed as issues once 1.1.1 is submitted,** each text shown to the owner first (decision 1155). L161 read the 2026-11-25 plan's unfiled findings against the code, and these are what's left.
+**Filed as issues on 2026-12-26, once 1.1.1 was submitted: 82, #2347 to #2428** (decisions 1155 and 1548). 25 of them are below, each with its number, and each of the other 57 names the row that found it. L161 read the 2026-11-25 plan's unfiled findings against the code, and the first two groups are what was left of those.
+
+**Nine ideas weren't filed,** since each is a choice about how the app works. The owner's page lists them, and the next plan asks about each (`After-1.1.1-findings-gathered.md`, 93 to 101, in the orchestrator's notes).
 
 - **Ten small improvements.** Nothing in them is wrong or lost today.
-  1. iPad: turn to the next document while the Research rail is open, without a keyboard.
-  2. iPad keyboard: ⌥⌘F puts the cursor in Search's field too.
-  3. iPhone: the Lock Screen says "volume 3 of 20" while a queue is indexed, as the Dynamic Island does.
-  4. iPhone and iPad: a project, its Archives Visit and the visit's packet open as three sheets, each over the last.
-  5. Browse: the button that hides volumes not downloaded looks like a Download button. On iPhone and iPad it also stays on after the app is quit.
-  6. Summaries: say which part of a long document is being summarized, and offer *Stop*.
-  7. The Mac's menu bar: Back and Forward, and the User Manual under Help.
-  8. The Mac's Settings: open on the page used last.
-  9. The Mac: close the person and term sheets with Escape. A run will show whether they already do.
-  10. The reader: a selection that ends on the † after a dead link offers no *Highlight*. The series has 300 such links.
+  1. iPad: turn to the next document while the Research rail is open, without a keyboard (#2417).
+  2. iPad keyboard: ⌥⌘F puts the cursor in Search's field too (#2418).
+  3. iPhone: the Lock Screen says "volume 3 of 20" while a queue is indexed, as the Dynamic Island does (#2419).
+  4. iPhone and iPad: a project, its Archives Visit and the visit's packet open as three sheets, each over the last (#2420).
+  5. Browse: the button that hides volumes not downloaded looks like a Download button. On iPhone and iPad it also stays on after the app is quit (#2421).
+  6. Summaries: say which part of a long document is being summarized, and offer *Stop* (#2422).
+  7. The Mac's menu bar: Back and Forward, and the User Manual under Help (#2423).
+  8. The Mac's Settings: open on the page used last (#2424).
+  9. The Mac: close the person and term sheets with Escape. A run will show whether they already do (#2425).
+  10. The reader: a selection that ends on the † after a dead link offers no *Highlight*. The series has 300 such links (#2370).
 - **Six larger items, or questions of their own.**
-  1. *Show Parts* could mark a collection's headings and notes, as it marks its documents.
-  2. The cross-reference graph at three hops can't be read on an iPad when a document is cited often. It needs a new design.
-  3. Accessibility: L161's list, for the study above. Its largest item is that the reader's text doesn't follow the system's text size.
-  4. Summaries on an iPhone 15 Pro or 16, or on iOS 26, have never been tried. That takes one of those devices.
-  5. A list of persons, a list of sources or a packet that's open while its volume updates shows its old contents until it's opened again.
-  6. Two unused pieces of code to remove.
-- **For the next row that changes how a footnote's file is read** (found by L159):
+  1. *Show Parts* could mark a collection's headings and notes, as it marks its documents (#2426).
+  2. The cross-reference graph at three hops can't be read on an iPad when a document is cited often. It needs a new design (#2427).
+  3. Accessibility: L161's list, for the study above. Its largest item is that the reader's text doesn't follow the system's text size (#2428).
+  4. Summaries on an iPhone 15 Pro or 16, or on iOS 26, have never been tried. That takes one of those devices (#2416).
+  5. A list of persons, a list of sources or a packet that's open while its volume updates shows its old contents until it's opened again (#2368).
+  6. Two unused pieces of code to remove (#2413, with six more).
+- **For the next row that changes how a footnote's file is read** (found by L159; both are in #2361):
   - A note on a document's heading isn't read for the files it cites, by design. Eleven of the editorial notes among them cite some: `frus1949v06` d25, note 1, cites `890.0145/2–2149` and `891.6363/2–2349`. The code counts 533 such notes.
   - `frus1948v03` d66, note 1, names a Policy Planning Staff paper before its file. The paper's number is refused, so `840.20/4–648` isn't read.
 - **Found by R14's checks of 1866:**
-  - **Typing in the Mac's long collections still costs about 0.2 s a letter** at 307 documents. In one sample the time goes on three walks over the whole collection: the pane sorts its entries each time the toolbar takes the new name, the preview takes a fingerprint of them, and the popover's two steps count them.
-  - **A first search still waits for the rest of the people's grouping,** 3 to 7 s on the iPad's simulator, most of it reading the years of each mention. L178's cure stands: a connection of its own.
-  - **In a Word export, an empty paragraph stands above the heading** where the volume prints the file number there (`DocxCollectionExporter`). 1.1 has it, by its code.
-  - **Nobody has timed the word analyzer's first answer on a real device.** On a simulator just erased it doesn't come for the first minutes, and a cloud waits up to 90 s for it (#1539's budget).
+  - **Typing in the Mac's long collections still costs about 0.2 s a letter** at 307 documents (#2409). In one sample the time goes on three walks over the whole collection: the pane sorts its entries each time the toolbar takes the new name, the preview takes a fingerprint of them, and the popover's two steps count them.
+  - **A first search still waits for the rest of the people's grouping,** 3 to 7 s on the iPad's simulator, most of it reading the years of each mention (#2410). L178's cure stands: a connection of its own.
+  - **In a Word export, an empty paragraph stands above the heading** where the volume prints the file number there (#2396; `DocxCollectionExporter`). 1.1 has it, by its code.
+  - **Nobody has timed the word analyzer's first answer on a real device** (#2411). On a simulator just erased it doesn't come for the first minutes, and a cloud waits up to 90 s for it (#1539's budget).
 - **Found by R14's third part:**
-  - **Forty more lines and symbols on iPhone and iPad use `Color.secondary`,** about 15 of them lines of text, among them what a word cloud, a working corpus or an excerpt covers. On a bar, in a sheet or in a popover they stay at 3.36 to 1 with Increase Contrast on, where a caption goes to 5.74. `CaptionStyle` is the mend.
-  - **What the introduction's mend leaves** (decision 1524; the owner saw this list with the page):
+  - **Forty more lines and symbols on iPhone and iPad use `Color.secondary`,** about 15 of them lines of text, among them what a word cloud, a working corpus or an excerpt covers (#2379). On a bar, in a sheet or in a popover they stay at 3.36 to 1 with Increase Contrast on, where a caption goes to 5.74. `CaptionStyle` is the mend.
+  - **What the introduction's mend leaves** (decision 1524; the owner saw this list with the page; #2380):
     1. The line under each map loses its end from the third accessibility size up. It did from the first.
     2. The regions' names run into each other on a smaller map.
     3. The scope control says *Whole…* for *Whole corpus* at the two largest sizes (L179's find too).
     4. *Cross-References*' key covers much of its graph at the largest.
     5. On an iPhone SE the two sizes below the largest ordinary one leave the map 26 points or none until the introduction is closed. Its ✕ works there.
     6. An iPhone held sideways has almost no room for a map at these sizes, and at the largest *Cross-References*' line is above the screen.
+- **Found by T4:** an empty band, 64 points tall, over Search's field on an iPad that opens the app full screen with its sidebar already hidden (#2387). T4's record (§3) has what brings it and what doesn't.
+- **Found by the orchestrator on 2026-12-22,** in the code and in a full index, and not seen in the app: where a note cites an accession and a box and no series, an Archives Visit names the target by its box alone. So one *Box 70* can hold papers from two unrelated boxes (#2347).
 
 ---
 
@@ -6156,7 +6203,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, where a session first changes "165 years" to "166 years" in the listing (answers 512 and 903); and Home's paste, if 1.1.1 came out before that day. The repository's Home has said 166 since T4 (decision 1541). The app doesn't say it.
 - **Whether a finished 1.1.1 waits for the Office** is answered: it doesn't (answer 898, decision 1522).
-- **For 1.1.1:** the version number (1.1.1, decision 1485); TestFlight's archives, uploads and tags; the device pass; App Store Connect; and the Privacy Policy pasted again, once L174 lands (decision 1164).
+- **For 1.1.1:** done, up to its submission on 2026-12-26: the version number (1.1.1, decision 1485), TestFlight's archives, uploads and tags, the device pass, and App Store Connect. iPhone and iPad's was released on 2026-12-29. What's left: releasing the Mac's, once Apple approves it (decision 1545); and the website's pages, the Privacy Policy among them (decision 1164). Both belong to the release's own record (R17, §3).
 - **For the version that takes in the Office's documents:** the map's region names, and the shard push (§3).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
 - **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.
