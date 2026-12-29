@@ -212,7 +212,7 @@ public enum DecimalClassLabelRunner {
             // quotation that establishes it, so it is the better evidence and wins.
             var corrected = 0
             var overrode = 0
-            for (code, entry) in Self.corrections[source.id] ?? [:] {
+            for (code, entry) in Self.corrections(for: source.id) {
                 if let sitting = byCode[code] {
                     guard sitting != entry.name else { continue }
                     overrode += 1
@@ -237,7 +237,8 @@ public enum DecimalClassLabelRunner {
                 // `India (also: India, Karikal, …)` — the vended name among its own alternates
                 // and `Mahe`, the name curation replaced, missing — while the artifact beside it
                 // was right.
-                let shipped = Self.alternates(claimants: claimants, vended: byCode)
+                let shipped = Self.alternates(claimants: claimants, vended: byCode,
+                                              alreadySaid: Self.namesAlreadySaid(for: source.id))
                 for key in shipped.keys.sorted() {
                     print("[DecimalClassLabels]   \(key) = \(byCode[key]!) "
                         + "(also: \(shipped[key]!.joined(separator: ", ")))")
@@ -303,7 +304,8 @@ public enum DecimalClassLabelRunner {
                 countries: byCode,
                 // The claimants the tie-break did not take. Already computed to be logged; now
                 // shipped, so a surface can say a code names more than one place.
-                countryAlternates: Self.alternates(claimants: claimants, vended: byCode),
+                countryAlternates: Self.alternates(claimants: claimants, vended: byCode,
+                                                   alreadySaid: Self.namesAlreadySaid(for: source.id)),
                 subjects: shippableSubjects,
                 sources: .init(schedule: source.title, countries: countryTitle)))
         }
@@ -837,6 +839,213 @@ public enum DecimalClassLabelRunner {
         let evidence: String
     }
 
+    /// The OTHER places a code files, for every code that files more than one.
+    ///
+    /// Two rules, and each was a shipped defect before it was a rule. The name the schedule vends
+    /// is REMOVED here rather than at the tie-break, because a curated correction overrides the
+    /// tie-break's winner afterwards — subtracting `displaced` instead would have `11f` listing
+    /// *Panama Canal Zone* among the other things `11f` might mean. And a code with nothing left
+    /// after the subtraction is ABSENT, not present-and-empty, so a consumer's `isEmpty` test and
+    /// its `nil` test agree about whether there is anything to disclose.
+    ///
+    /// - Parameters:
+    ///   - claimants: every name the table files under each code, the vended one included.
+    ///   - vended: the name the schedule ships for each code, after curation.
+    ///   - alreadySaid: names of a code that the vended one says already, which aren't other places
+    ///     (``MainName/alreadySaid``).
+    /// - Returns: the remaining names per code, sorted, omitting codes with none.
+    static func alternates(claimants: [String: Set<String>],
+                           vended: [String: String],
+                           alreadySaid: [String: Set<String>] = [:]) -> [String: [String]] {
+        claimants.reduce(into: [String: [String]]()) { out, entry in
+            guard let name = vended[entry.key] else { return }
+            let said = alreadySaid[entry.key] ?? []
+            let others = entry.value.filter { $0 != name && !said.contains($0) }.sorted()
+            if !others.isEmpty { out[entry.key] = others }
+        }
+    }
+
+    /// A place whose main name the shortest-name rule doesn't choose, with its number under each schedule.
+    struct MainName {
+        /// The name to show.
+        let name: String
+        /// The place's number under each schedule that has one for it, by the schedule's id.
+        let numbers: [String: String]
+        /// The line of each schedule's own filing manual that gives the number this name, with its page.
+        let evidence: String
+        /// Names the combined table prints under the number that the shown one says already, so they aren't listed as other
+        /// places: a part it names, another spelling of it, or the half of it before a page break.
+        var alreadySaid: Set<String> = []
+    }
+
+    /// The places for which a filing manual gives another name than the shortest (row L187, the owner's answer 953).
+    ///
+    /// Each of the three manuals prints a list of its country numbers, in the order of the numbers, with a number's main name
+    /// first and its parts, or the names it had before, after that or in brackets: `65c Libya (Libia). Tripoli, Barca, …`.
+    /// Pages here are the manuals' own: 73 to 81 of the 1910–49 one, 1 to 6 of the 1950–59 one's list (PDF pages 68 to 73),
+    /// and 63 to 68 of the 1960–63 one (PDF pages 54 to 59). The combined table this generator parses has the same names in
+    /// one alphabet, and doesn't say which comes first. So the shortest was taken: *Barca* for Libya, and *Israel* for
+    /// Palestine's files of 1910 to 1949, over 1,252 documents.
+    ///
+    /// **The name is the manual's, though it's an old one to a reader today** (*Trans-Jordan*, *Tanganyika Territory*): the
+    /// file is the Department's, and its name is evidence.
+    ///
+    /// Every number a document or a footnote cites was compared with the manual of its own years. A number is here where the
+    /// name shown was a part of what that manual says, or one it doesn't have, with the same place's numbers in the other
+    /// periods. It isn't here where both names are the place's own (*Korea* for `95 Chosen (Korea)`), nor where the corpus
+    /// cites none of its numbers. West Germany's, 62a, is in ``corrections``.
+    static let mainNames: [MainName] = [
+        MainName(name: "Palestine", numbers: ["1910-1949": "67n"],
+                 evidence: "`67n Palestine.` (p. 80). The combined table adds `Israel 67n 84a 84a Beginning in 1948.`"),
+        MainName(name: "Netherlands Indies", numbers: ["1910-1949": "56d"],
+                 evidence: "`56d Netherlands Indies. (Formerly Dutch East Indies, Netherlands East Indies, Netherlands "
+                    + "India.)` (p. 78). The combined table adds `Indonesia 56d 56d Beginning 1948.`"),
+        MainName(name: "Ireland", numbers: ["1910-1949": "41d", "1950-1959": "40a", "1960-1963": "40a"],
+                 evidence: "`41d Ireland (Irish Free State, Eire.)` (p. 74); `40a Ireland (Eire) (Irish Free State)` (p. 1; p. "
+                    + "63)."),
+        MainName(name: "Balkan States", numbers: ["1910-1949": "70"],
+                 evidence: "`70 Balkan States.` (p. 80)."),
+        MainName(name: "Union of South Africa", numbers: ["1910-1949": "48a", "1950-1959": "45a", "1960-1963": "45a"],
+                 evidence: "`48a Union of South Africa (British South Africa).` (p. 75); `45a Union of South Africa (Cape of "
+                    + "Good Hope, Transvaal, Orange Free State, Natal)` (p. 2; p. 64).",
+                 alreadySaid: ["South Africa, Union of"]),
+        MainName(name: "Netherlands (Dutch) West Indies", numbers: ["1910-1949": "56b"],
+                 evidence: "`56b Netherlands (Dutch) West Indies. Curacao, Bonaire, Aruba, St. Martin, St. Eustatius, Saba.` "
+                    + "(p. 78).",
+                 alreadySaid: ["Dutch West Indies", "Netherlands West Indies"]),
+        MainName(name: "Netherlands West Indies", numbers: ["1950-1959": "56b"],
+                 evidence: "`56b Netherlands West Indies (formerly Curacao)` (p. 4)."),
+        MainName(name: "Netherlands Antilles", numbers: ["1960-1963": "56b"],
+                 evidence: "`56b Netherlands Antilles (formerly Netherlands West Indies)` (p. 66)."),
+        MainName(name: "French Guiana", numbers: ["1910-1949": "51d", "1950-1959": "51d", "1960-1963": "51d"],
+                 evidence: "`51d French Guiana (Cayenne).`, then `Inini`, in all three (p. 76; p. 3; p. 65)."),
+        MainName(name: "St. Pierre and Miquelon", numbers: ["1910-1949": "51a", "1950-1959": "51a", "1960-1963": "51a"],
+                 evidence: "`51a St. Pierre and Miquelon`, in all three (p. 76; p. 3; p. 65). The combined table has a row for "
+                    + "each.",
+                 alreadySaid: ["St. Pierre", "Miquelon"]),
+        MainName(name: "French West Africa and the Sahara", numbers: ["1910-1949": "51t", "1950-1959": "51t", "1960-1963": "51t"],
+                 evidence: "`51t French West Africa and the Sahara`, with Senegal, French Guinea, Ivory Coast, Dahomey and the "
+                    + "rest as its parts, in all three (p. 77; p. 4; p. 65).",
+                 alreadySaid: ["French West Africa and Sahara"]),
+        MainName(name: "Italian East Africa", numbers: ["1910-1949": "65d"],
+                 evidence: "`65d Italian East Africa. Amhara, Eritrea, Galla and Sidamo, Harrar, Somaliland.` (p. 80). The "
+                    + "combined table's row for it, `Italian East Africa/ Italian Colonies in East Africa 65d 77`, runs over "
+                    + "four lines and isn't parsed."),
+        MainName(name: "Italian Colonies in East Africa", numbers: ["1950-1959": "77"],
+                 evidence: "`77 Italian Colonies in East Africa (Amhara, Eritrea, Galla and Sidamo, Harrar, Somaliland)` (p. "
+                    + "5)."),
+        MainName(name: "German East Africa", numbers: ["1910-1949": "62s"],
+                 evidence: "`62s German East Africa. Tanganyika Territory. Ruanda-Urundi.` (p. 79)."),
+        MainName(name: "Tanganyika Territory", numbers: ["1950-1959": "78", "1960-1963": "78"],
+                 evidence: "`78 Tanganyika Territory (Ruanda-Urundi) formerly German East Africa` (p. 5; p. 67).",
+                 alreadySaid: ["Tanganyika"]),
+        MainName(name: "French Equatorial Africa", numbers: ["1910-1949": "51u", "1950-1959": "51u", "1960-1963": "51u"],
+                 evidence: "`51u French Equatorial Africa (French Congo).`, with Gabon, Middle Congo, Ubangi-Shari and Chad as "
+                    + "its parts, in all three (p. 77; p. 4; p. 65). The combined table breaks the page after *French "
+                    + "Equatorial*.",
+                 alreadySaid: ["French Equatorial"]),
+        MainName(name: "Libya", numbers: ["1910-1949": "65c"],
+                 evidence: "`65c Libya (Libia). Tripoli, Barca, Msurata, Bengasi, Derna.` (p. 80).",
+                 alreadySaid: ["Libia"]),
+        MainName(name: "Tripoli (Libya or Libia)", numbers: ["1950-1959": "73", "1960-1963": "73"],
+                 evidence: "`73 Tripoli (Libya or Libia) Barca, Misurata, …` (p. 5; p. 67). Its brackets stay: *Tripoli* alone "
+                    + "is a city to a reader today.",
+                 alreadySaid: ["Tripoli", "Libya", "Libia"]),
+        MainName(name: "New Caledonia and dependencies", numbers: ["1910-1949": "51l", "1950-1959": "51m", "1960-1963": "51m"],
+                 evidence: "`51L New Calendonia and dependencies.` (p. 76, so spelled); `51m New Caledonia and dependencies.` "
+                    + "(p. 3; p. 65)."),
+        MainName(name: "French Somali Coast and dependencies",
+                 numbers: ["1910-1949": "51v", "1950-1959": "51v", "1960-1963": "51v"],
+                 evidence: "`51v French Somali Coast and dependencies (Somali Coast.)`, then `Djibouti, Issa (Somalis), …`, in "
+                    + "all three (p. 77; p. 4; p. 65).",
+                 alreadySaid: ["French Somali Coast", "Somali Coast"]),
+        MainName(name: "Togoland", numbers: ["1910-1949": "62p"],
+                 evidence: "`62p Togoland (Togo), with Little Popo and Porto Seguro.` (p. 79).",
+                 alreadySaid: ["Togo/Togoland (British)"]),
+        MainName(name: "Trans-Jordan", numbers: ["1910-1949": "90i"],
+                 evidence: "`90i Trans-Jordan.` (p. 81)."),
+        MainName(name: "Portuguese Guinea", numbers: ["1910-1949": "53i", "1950-1959": "53h", "1960-1963": "53h"],
+                 evidence: "`53i Portuguese Guinea (Guinea Coast). Bijagoz Islands and Bolama Island.` (p. 77); `53h "
+                    + "Portuguese Guinea (Guinea Coast)` (p. 4; p. 66).",
+                 alreadySaid: ["Guinea Coast (Portuguese)"]),
+        MainName(name: "Danish West Indies", numbers: ["1910-1949": "59d"],
+                 evidence: "`59d Danish West Indies. St. Croix, St. Thomas, St. John. Discontinued, March 31, 1917.` (p. 78)."),
+        MainName(name: "Trinidad and Tobago", numbers: ["1910-1949": "44g", "1950-1959": "41m"],
+                 evidence: "`44g Trinidad and Tobago.` (p. 74); `41m Trinidad and Tobago` (p. 2). The combined table has a row "
+                    + "for each.",
+                 alreadySaid: ["Trinidad Island", "Tobago Island"]),
+        MainName(name: "Straits Settlements", numbers: ["1910-1949": "46d"],
+                 evidence: "`46d Straits Settlements. Singapore, Christmas Island (Indian Ocean).` (p. 75)."),
+        MainName(name: "Arabia (Arab League)", numbers: ["1950-1959": "86", "1960-1963": "86"],
+                 evidence: "`86 Arabia (Arab League)` (p. 5); `86 Arabia (Arab League) (United Arab states, includes 86b and "
+                    + "86h)` (p. 67). Its brackets stay: the files are the Arab states', 379 of the 1950s' 469 documents in "
+                    + "684A.86, on Israel and them.",
+                 alreadySaid: ["Arabia", "Arab League/Arab States"]),
+        MainName(name: "Saudi Arabia", numbers: ["1950-1959": "86a", "1960-1963": "86a"],
+                 evidence: "`86a Saudi Arabia (Kingdom of Hejas & Nejd)` (p. 5; p. 67), as 90f is in the schedule before."),
+        MainName(name: "Thailand", numbers: ["1950-1959": "92", "1960-1963": "92"],
+                 evidence: "`92 Thailand (Siam)` (p. 6; p. 68). The 1910–49 manual has `92 Siam.`, and that schedule keeps "
+                    + "it."),
+        MainName(name: "Ryukyu Islands", numbers: ["1950-1959": "94c", "1960-1963": "94c"],
+                 evidence: "`94c Ryukyu Islands (Okinawa), Nampo Islands (Bonin, Volcano and Marcus)` (p. 68). The number is "
+                    + "later than the 1950–59 manual, and the combined table misprints it `Ryuku Islands`.",
+                 alreadySaid: ["Ryuku Islands"]),
+        MainName(name: "Czechoslovakia", numbers: ["1950-1959": "49", "1960-1963": "49"],
+                 evidence: "`49 Czechoslovakia` (p. 3; p. 65), as 60f is in the schedule before."),
+        MainName(name: "Netherlands Miscellaneous Islands", numbers: ["1950-1959": "56c", "1960-1963": "56c"],
+                 evidence: "`56c Miscellaneous Islands (Riau-Lingga Archipelago, Bangka-Banca; … Bali and Lombok, Netherlands "
+                    + "New Guinea or Western New Guinea)` (p. 4; p. 66). The combined table's name for it says whose islands "
+                    + "they are."),
+        MainName(name: "Puerto Rico", numbers: ["1910-1949": "11c", "1950-1959": "11c", "1960-1963": "11c"],
+                 evidence: "`11c Puerto Rico (Porto Rico).` (p. 73); `11c Puerto Rico` (p. 1; p. 63).",
+                 alreadySaid: ["Porto Rico"]),
+        MainName(name: "Malaya", numbers: ["1950-1959": "97", "1960-1963": "97"],
+                 evidence: "`97 Malaya (Federation of Malaya comprised of the states Pahang, … Kedah, …)` (p. 6; p. 68).",
+                 alreadySaid: ["Federation of Malaya"]),
+        MainName(name: "Pacific Islands (Mandated)", numbers: ["1950-1959": "99", "1960-1963": "99"],
+                 evidence: "`99 Pacific Islands (Mandated) New Guinea, … Samoa (Samoan Islands, Western Samoa), …` (p. 6; p. "
+                    + "68).",
+                 alreadySaid: ["Pacific Islands (mandated)"]),
+        MainName(name: "Portuguese India", numbers: ["1910-1949": "53d", "1950-1959": "53d", "1960-1963": "53d"],
+                 evidence: "`53d Portuguese India`, with Goa, Damao and Diu, in all three (p. 77; p. 4; p. 66)."),
+        MainName(name: "Somaliland (protectorate)", numbers: ["1910-1949": "48x", "1950-1959": "45u", "1960-1963": "45u"],
+                 evidence: "`48x Somaliland (protectorate).` (p. 76); `45u Somaliland (protectorate)` (p. 2; p. 64). The "
+                    + "combined table breaks a line inside a word, *(Brit ish)*.",
+                 alreadySaid: ["Somaliland (protectorate)(Brit ish)"]),
+        MainName(name: "Aden (colony and protectorate)", numbers: ["1910-1949": "46a", "1950-1959": "46c", "1960-1963": "46c"],
+                 evidence: "`46a Aden, Colony and Protectorate. Hadramaut, Kamaran, Perim, …` (p. 75); `46c Aden. Colony and "
+                    + "Protectorate` (p. 2; p. 64). The words are the manuals', in the combined table's form."),
+        MainName(name: "Republic of Indonesia", numbers: ["1960-1963": "98"],
+                 evidence: "`98 Republic of Indonesia (Java, Sumatra, Borneo, Celebes)` (p. 68).",
+                 alreadySaid: ["Indonesia"]),
+        MainName(name: "Mali, Republic of or Federation of", numbers: ["1960-1963": "70e"],
+                 evidence: "The number is later than the 1960–63 manual. The combined table has `Mali, Republic of or "
+                    + "Federation of 70e Established June 1960.` and Dakar under it."),
+    ]
+
+    /// One schedule's curated names: ``corrections``, with the ``mainNames`` that have a number in it.
+    ///
+    /// - Parameter schedule: The schedule's id.
+    /// - Returns: The corrections, by lower-cased number.
+    static func corrections(for schedule: String) -> [String: Correction] {
+        mainNames.reduce(into: corrections[schedule] ?? [:]) { out, place in
+            guard let number = place.numbers[schedule] else { return }
+            precondition(out[number] == nil, "\(schedule) \(number) is curated twice")
+            out[number] = Correction(name: place.name, evidence: place.evidence)
+        }
+    }
+
+    /// The names of one schedule's numbers that the shown name says already (``MainName/alreadySaid``).
+    ///
+    /// - Parameter schedule: The schedule's id.
+    /// - Returns: The names, by lower-cased number.
+    static func namesAlreadySaid(for schedule: String) -> [String: Set<String>] {
+        mainNames.reduce(into: [:]) { out, place in
+            guard let number = place.numbers[schedule], !place.alreadySaid.isEmpty else { return }
+            out[number] = place.alreadySaid
+        }
+    }
+
     /// Codes the scan mangles beyond recovery, supplied by curation (#828 is curation-led).
     ///
     /// ## Why a hand list exists at all
@@ -856,28 +1065,6 @@ public enum DecimalClassLabelRunner {
     ///
     /// This list is deliberately short. It is not a place to make the coverage number look
     /// better; 124 further codes remain unresolved and are reported as such.
-    /// The OTHER places a code files, for every code that files more than one.
-    ///
-    /// Two rules, and each was a shipped defect before it was a rule. The name the schedule vends
-    /// is REMOVED here rather than at the tie-break, because a curated correction overrides the
-    /// tie-break's winner afterwards — subtracting `displaced` instead would have `11f` listing
-    /// *Panama Canal Zone* among the other things `11f` might mean. And a code with nothing left
-    /// after the subtraction is ABSENT, not present-and-empty, so a consumer's `isEmpty` test and
-    /// its `nil` test agree about whether there is anything to disclose.
-    ///
-    /// - Parameters:
-    ///   - claimants: every name the table files under each code, the vended one included.
-    ///   - vended: the name the schedule ships for each code, after curation.
-    /// - Returns: the remaining names per code, sorted, omitting codes with none.
-    static func alternates(claimants: [String: Set<String>],
-                           vended: [String: String]) -> [String: [String]] {
-        claimants.reduce(into: [String: [String]]()) { out, entry in
-            guard let name = vended[entry.key] else { return }
-            let others = entry.value.filter { $0 != name }.sorted()
-            if !others.isEmpty { out[entry.key] = others }
-        }
-    }
-
     static let corrections: [String: [String: Correction]] = [
         "1910-1949": [
             "62": Correction(
@@ -964,6 +1151,14 @@ public enum DecimalClassLabelRunner {
                     + "central region of Saudi Arabia."),
         ],
         "1950-1959": [
+            "62a": Correction(
+                name: "Federal Republic of Germany",
+                evidence: "This schedule's own filing manual prints `62a Federal Republic of Germany (West Germany)` "
+                    + "(p. 5) in its list of country numbers, the main name first. The combined table "
+                    + "has a row for each name, and `Saar Basin 62u 62a 62a Discontinued November 1935. See 62. "
+                    + "Established January 1957.`: the shortest-name tie-break took the Saar, which has the number from "
+                    + "January 1957 alone. FRUS files 492 documents of the two later eras on the code, 762A.00 most of "
+                    + "them (row L187)."),
             "11e": Correction(
                 name: "American Samoa",
                 evidence: "A PART STANDING FOR THE WHOLE. The table files several places under one number and "
@@ -998,6 +1193,14 @@ public enum DecimalClassLabelRunner {
                     + "each of the later eras."),
         ],
         "1960-1963": [
+            "62a": Correction(
+                name: "Federal Republic of Germany",
+                evidence: "This schedule's own filing manual prints `62a Federal Republic of Germany (West Germany) (Saar)` "
+                    + "(p. 67) in its list of country numbers, the main name first. The combined table "
+                    + "has a row for each name, and `Saar Basin 62u 62a 62a Discontinued November 1935. See 62. "
+                    + "Established January 1957.`: the shortest-name tie-break took the Saar, which has the number from "
+                    + "January 1957 alone. FRUS files 492 documents of the two later eras on the code, 762A.00 most of "
+                    + "them (row L187)."),
             "11e": Correction(
                 name: "American Samoa",
                 evidence: "A PART STANDING FOR THE WHOLE. The table files several places under one number and "
