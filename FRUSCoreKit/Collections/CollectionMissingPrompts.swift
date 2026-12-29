@@ -34,11 +34,13 @@ public enum CollectionSummaryPromptOrigin: Hashable, Sendable {
 /// device without Apple Intelligence it gave that as the reason, since it asked about it first. Now it says which setting
 /// names the prompt, and the export sheet says so before Export too.
 ///
-/// A prompt "can't be found", and isn't said to have been deleted: a collection file from someone else can name one that
-/// was never on this device.
+/// A prompt "can't be found", and isn't said to have been deleted: a research import can name one that was never on this
+/// device, as a collection file from someone else could until L191.
 ///
 /// Version history:
 ///   1.0 — L174: initial implementation
+///   1.1 — L191 (#2373): `isNoneChosen`, a document that prints a summary under no prompt at all, which stops an export as a
+///          prompt that's gone does; the export sheet, which says these sentences before **Export**, now says that one too
 public struct CollectionMissingPrompts: Equatable, Sendable {
 
     /// A document whose own settings name a prompt that's gone.
@@ -52,6 +54,8 @@ public struct CollectionMissingPrompts: Equatable, Sendable {
         public var name: String?
     }
 
+    /// Whether a document prints a summary with no prompt chosen for it, for its section or for the collection (#2373).
+    public private(set) var isNoneChosen = false
     /// Whether the collection's own setting names one.
     public private(set) var isTheCollections = false
     /// The titles of the sections whose Section Defaults name one, in the collection's order. One may be empty.
@@ -66,14 +70,17 @@ public struct CollectionMissingPrompts: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - documents: The documents an export has to write a summary for: printed as a summary, with none stored.
-    ///   - collectionPromptId: The collection's own prompt, or `nil` where none is chosen, which isn't a missing prompt
-    ///     (`CollectionResolveError.summaryPromptMissing` says that).
+    ///   - collectionPromptId: The collection's own prompt, or `nil` where none is chosen: a document that follows it then
+    ///     has none (``isNoneChosen``).
     ///   - holds: Whether the researcher's store holds the prompt with an id.
     public init(needing documents: [CollectionExportDocument], collectionPromptId: UUID?, holds: (UUID) -> Bool) {
         var gone: [UUID: Bool] = [:]
         var seenSections = Set<Int>(), seenDocuments = Set<String>()
         for document in documents {
-            guard let id = document.summaryPromptIdOverride ?? collectionPromptId else { continue }
+            guard let id = document.summaryPromptIdOverride ?? collectionPromptId else {
+                isNoneChosen = true
+                continue
+            }
             let isGone = gone[id] ?? !holds(id)
             gone[id] = isGone
             guard isGone else { continue }
@@ -93,14 +100,20 @@ public struct CollectionMissingPrompts: Equatable, Sendable {
         }
     }
 
-    /// Whether every prompt was found.
-    public var isEmpty: Bool { !isTheCollections && sections.isEmpty && documents.isEmpty }
+    /// Whether every document has a prompt, and every prompt was found.
+    public var isEmpty: Bool { !isNoneChosen && namesNoneGone }
 
-    /// What the export sheet and the stopped export say: each setting that names a prompt that's gone, and where to choose
-    /// another, a paragraph each; `nil` where every prompt was found.
+    /// Whether no setting names a prompt that's gone, whatever is said of one that was never chosen.
+    var namesNoneGone: Bool { !isTheCollections && sections.isEmpty && documents.isEmpty }
+
+    /// What the export sheet and the stopped export say: that no prompt is chosen, then each setting that names a prompt
+    /// that's gone, and where to choose one, a paragraph each; `nil` where every document has its prompt.
+    ///
+    /// None chosen and the collection's own gone are never both said: a document follows the collection's prompt or has none.
     public var sentences: String? {
         guard !isEmpty else { return nil }
         var said: [String] = []
+        if isNoneChosen, let chooseOne = CollectionResolveError.summaryPromptMissing.errorDescription { said.append(chooseOne) }
         if isTheCollections {
             said.append(String(localized: "export.promptNotFound.collection",
                                defaultValue: "The app can’t find this collection’s summary prompt, which may have been deleted. Choose another in the collection’s settings, under Documents, to export summaries."))
