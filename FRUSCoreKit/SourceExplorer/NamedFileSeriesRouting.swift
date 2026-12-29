@@ -108,6 +108,8 @@ import SourceNoteKit
 ///          both Source Explorer views read while they draw, for a host that draws what they draw
 ///   1.4 — 2026-12-23 (row L175, the owner's answer 807): the Leahy Papers' documents are sent to Record
 ///          Group 218 and not to the Library of Congress, and each quotation names the volumes it is from
+///   1.5 — 2026-12-28 (#2390, row L187): `offersStateRecordsLink(seriesName:curated:)` offers the Department's page only
+///          where neither this table nor the curated one says where the series is
 public enum NamedFileSeriesRouting {
 
     // MARK: - Destination
@@ -348,8 +350,9 @@ public enum NamedFileSeriesRouting {
     }
 
     /// Whether the named-series panel offers NARA's Department of State records page
-    /// (`NARACatalogClient.stateDepartmentRecordsURL`) — only when the series' name states no
-    /// holder (#1514, review round 1).
+    /// (`NARACatalogClient.stateDepartmentRecordsURL`) — only where nothing more exact is known of the
+    /// series: its name states no holder (#1514, review round 1), and neither this table nor the
+    /// curated one says where it is (#2390).
     ///
     /// That page covers the central files, the post files and the lot files at the National
     /// Archives together, which is a real next step for a series cited by name alone. It is the
@@ -357,8 +360,18 @@ public enum NamedFileSeriesRouting {
     /// Department's own series with the Department — frus1964-68v07's Sources describes the INR/IL
     /// Historical Files as "still under Department of State custody" — and does not say whether
     /// any was accessioned since; another agency's series (#353) are not State records at all. The
-    /// explainer above names the holder instead. In one place, so the two views cannot disagree.
-    public static func offersStateRecordsLink(seriesName: String) -> Bool {
-        SourceNoteParser.namedSeriesHolder(ofSeriesName: seriesName) == nil
+    /// explainer above names the holder instead.
+    ///
+    /// Nor is it a step for a series that is placed. The views asked for the holder alone, so the Leahy
+    /// Papers had the Department's page right above the card for the Joint Chiefs' own Record Group 218,
+    /// and so did the other series this table places, 1,788 documents' in index version 81. In one place,
+    /// so the two views cannot disagree.
+    ///
+    /// - Parameters:
+    ///   - seriesName: The series as the note gives it.
+    ///   - curated: What the curated table has for the series (`CuratedLotResolutions.record(forSeriesName:)`).
+    public static func offersStateRecordsLink(seriesName: String, curated: CuratedLotRecord?) -> Bool {
+        curated == nil && routing(forSeriesName: seriesName) == nil
+            && SourceNoteParser.namedSeriesHolder(ofSeriesName: seriesName) == nil
     }
 }

@@ -117,6 +117,10 @@ import AppKit
 ///           FRUSCoreKit's `SourceExplorerCopy`, which the iOS twin reads too. A record group and a CIA job number read as
 ///           they do there, a post's lot says so, the CIA's box has its button to CREST, and a neighbors list that couldn't
 ///           be looked for says so. Mirrors SourceExplorerView 1.25.
+///   1.25 — 2026-12-28 (row L187): the catalog's box says that nothing was found only once the catalog has answered (#2391); a search of
+///           the reader's own lists up to five records (the owner's answer 934); and the Department's records page isn't offered for a
+///           series that has been placed (#2390). A country's rolls are `CountryRollLink`s, which say which days a roll covers where its
+///           title misprints a year. Mirrors SourceExplorerView 1.26.
 struct MacSourceExplorerView: View {
 
     // MARK: - Input
@@ -168,11 +172,11 @@ struct MacSourceExplorerView: View {
     /// with the iOS Source Explorer (which already shows a candidate list).
     private var catalogResults: [NARACatalogResult] { catalog.results }
     private var isLoading: Bool { catalog.isSearching }
-    private var loadError: String? { catalog.error }
     /// The NARA Catalog's answer, the newest request's alone: this window stays open while the document in it changes, and an answer
     /// that came late stood under the next one (`CatalogSearchState`, row L175).
     @State private var catalog = CatalogSearchState()
-    @State private var hasAPIKey: Bool = false
+    /// Whether a NARA Catalog API key is saved, or `nil` until the Keychain has answered.
+    @State private var hasAPIKey: Bool?
     @State private var manualQuery: String = ""
     /// Same-collection document discovery results.
     private var relatedDocs: [IndexingPipeline.RelatedDocument] { resolution?.relatedDocuments.documents ?? [] }
@@ -964,12 +968,11 @@ struct MacSourceExplorerView: View {
                                                    defaultValue: "File"),
                                       value: fileId)
                     }
-                    // Mirrors the iOS panel's orientation link, on the same conditions (nothing
-                    // curated for this series, and a name that states no holder — #1514, review
-                    // round 1) and reading the same shared URL and label, so the two
+                    // Mirrors the iOS panel's orientation link, on the same rule (nothing more exact
+                    // found — #1514, #2390) and reading the same shared URL and label, so the two
                     // hand-maintained twins cannot offer different destinations.
-                    if CuratedLotResolutionsStore.shared?.record(forSeriesName: series) == nil,
-                       NamedFileSeriesRouting.offersStateRecordsLink(seriesName: series) {
+                    if NamedFileSeriesRouting.offersStateRecordsLink(
+                        seriesName: series, curated: CuratedLotResolutionsStore.shared?.record(forSeriesName: series)) {
                         Button {
                             openURL(NARACatalogClient.stateDepartmentRecordsURL)
                         } label: {
@@ -1279,20 +1282,24 @@ struct MacSourceExplorerView: View {
             // Lot file and Presidential Library require an API key
             GroupBox(header) {
                 VStack(alignment: .leading, spacing: 12) {
-                    if !hasAPIKey {
+                    let content = catalog.content(hasKey: hasAPIKey)
+                    switch content {
+                    case .needsKey:
                         noAPIKeyView
-                    } else if isLoading {
+                    case .waiting, .searching:
                         HStack(spacing: 8) {
                             ProgressView()
-                            Text(String(localized: "source.explorer.nara.loading",
-                                        defaultValue: "Searching NARA Catalog…"))
-                                .foregroundStyle(.secondary)
+                            if content == .searching {
+                                Text(String(localized: "source.explorer.nara.loading",
+                                            defaultValue: "Searching NARA Catalog…"))
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                    } else if let error = loadError {
+                    case .failed(let error):
                         Label(error, systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.red)
                             .font(.callout)
-                    } else if !catalogResults.isEmpty {
+                    case .records:
                         // #680: a free-text manual result is a different kind of claim from an
                         // automatic one — no record-group filter, no acceptance test — and it
                         // lands in the same array behind the same "View in NARA Catalog" row.
@@ -1311,7 +1318,7 @@ struct MacSourceExplorerView: View {
                                 Divider()
                             }
                         }
-                    } else {
+                    case .nothingFound:
                         Text(String(localized: "source.explorer.nara.noResult",
                                     defaultValue: "No matching record found in the NARA Catalog."))
                             .foregroundStyle(.secondary)
@@ -1995,7 +2002,7 @@ struct MacSourceExplorerView: View {
         case .lotFile(let rg, let lotNumber, _):
             // Pre-fill manual query with the lot number (without decorative prefix).
             manualQuery = lotNumber
-            guard hasAPIKey else { return }
+            guard hasAPIKey == true else { return }
             // Use variantControlNumber_is with three normalised forms; falls back to
             // phrase query if all variants return zero results. Pass the actual RG so
             // F-designator lot files (RG 84 post records) are queried correctly.
@@ -2007,7 +2014,7 @@ struct MacSourceExplorerView: View {
         case .naraCollection(let rg, let series, let lot, _):
             let keywords = [series, lot].compactMap { $0 }.joined(separator: " ")
             manualQuery = "RG \(rg) \(keywords)"
-            guard hasAPIKey else { return }
+            guard hasAPIKey == true else { return }
             // #681: a record-group citation naming a lot belongs on the guarded route — 853
             // documents that until now ran the unfiltered record-group query. Mirrors iOS.
             if let lot {
@@ -2023,7 +2030,7 @@ struct MacSourceExplorerView: View {
 
         case .presidentialLibrary(let library, let collection, _):
             manualQuery = "\(library) \(collection)"
-            guard hasAPIKey else { return }
+            guard hasAPIKey == true else { return }
             // #681: only query for repositories NARA administers. Mirrors iOS.
             guard NARACustody.mayQueryCatalog(forRepository: library) else { return }
             // #681: and where the bundled catalogue already resolved the citation, the live

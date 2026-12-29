@@ -356,6 +356,13 @@ struct SourceExplorerReloadWiringAuditTests {
             #expect(source.components(separatedBy: "catalog.finish(request, with: outcome)").count - 1 == 1
                         && source.components(separatedBy: "catalog.beginRequest(").count - 1 == 1,
                     "\(path) asks NARA in more than one place, or keeps an answer without its request's number")
+            // Row L187 (#2391): the key is read ahead of the sequence, which reads the index, and what the page says of it and of the
+            // catalog is the kit's rule (`CatalogSearchState.content(hasKey:)`, whose suite plays the states).
+            let key = try #require(load.range(of: "hasAPIKey = await client.hasAPIKey()"), "\(path) load() never reads the key")
+            let sequence = try #require(load.range(of: "await start.resolved("), "\(path) load() never runs the sequence")
+            #expect(key.lowerBound < sequence.lowerBound, "\(path) load() reads the key after the index")
+            #expect(source.contains("@State private var hasAPIKey: Bool?") && source.contains("catalog.content(hasKey:"),
+                    "\(path) takes a key that isn't known yet for one that isn't saved")
             if path.contains("Mac") {
                 #expect(beforeAwait.contains("manualQuery = \"\""), "load() does not clear the search field for the new document")
             }
