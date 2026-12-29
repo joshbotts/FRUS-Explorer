@@ -8,8 +8,35 @@
 
 import Foundation
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
-// MARK: - CrossReferenceGraphViewModel
+// MARK: - GraphTextMeasure
+
+/// The size a line of a graph's label is drawn at, for a layout that keeps its circles clear of the center's name (row L190),
+/// before there is a canvas to measure it on: the system font's, which a canvas's `.system(size:weight:)` text is drawn in.
+/// `ArchivalNetworkBuilder.measuredCaptionSize(_:)` measures the archival network's captions the same way.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation
+enum GraphTextMeasure {
+
+    /// The size of `lines` one under another, each in the system font at its own size and weight.
+    static func size(of lines: [(text: String, pointSize: CGFloat, isSemibold: Bool)]) -> CGSize {
+        lines.reduce(into: CGSize.zero) { size, line in
+            #if canImport(UIKit)
+            let font = UIFont.systemFont(ofSize: line.pointSize, weight: line.isSemibold ? .semibold : .regular)
+            #else
+            let font = NSFont.systemFont(ofSize: line.pointSize, weight: line.isSemibold ? .semibold : .regular)
+            #endif
+            let measured = (line.text as NSString).size(withAttributes: [.font: font])
+            size = CGSize(width: max(size.width, ceil(measured.width)), height: size.height + ceil(measured.height))
+        }
+    }
+}
 
 // MARK: - NavigationHistoryEntry
 

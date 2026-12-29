@@ -395,6 +395,25 @@ public struct GraphPoint: Equatable, Sendable {
 ///          through `CountCopy.phrase`
 public enum CrossReferenceGraphDisplay {
 
+    // MARK: - A volume's name (#2384, #2439)
+
+    /// A volume as both graphs name one: as the reader does, "FRUS, 1961–1963, vol. V" (`ReaderCopy.volumeName(_:entry:)`), and
+    /// where the catalog doesn't list it, in the same form read out of its id, "FRUS, 1981–1988, vol. XII" (the owner's answer
+    /// 1006). An id with no such form stands for itself.
+    ///
+    /// The editors cite volumes before they're published, so a graph names some the catalog doesn't list: 57 with every volume
+    /// indexed. The reader's own sentences go on giving those by their ids, since there the id is the file to look for (answer
+    /// 413).
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume's id.
+    ///   - entry: The catalog's entry for it, or `nil` where it has none.
+    /// - Returns: The name.
+    public static func volumeName(_ volumeId: String, entry: VolumeManifestEntry?) -> String {
+        guard entry == nil else { return ReaderCopy.volumeName(volumeId, entry: entry) }
+        return FRUSShortCitation.name(readFrom: volumeId) ?? volumeId
+    }
+
     // MARK: - Timeline eligibility
 
     /// Whether a graph can be laid out chronologically: the central document and at least two other

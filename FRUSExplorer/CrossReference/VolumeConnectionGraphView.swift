@@ -15,7 +15,8 @@ import SwiftUI
 /// Loads inbound and outbound cross-volume reference counts for `centralVolumeId`
 /// from `CrossReferenceStore.volumeEgoGraph(forVolumeId:)`, then runs a pinned
 /// spring-repulsion layout — the central volume node is fixed at the canvas centre
-/// while partner volume nodes settle around it.
+/// while partner volume nodes settle around it. Its last step parts any two circles
+/// that still lie on each other (`settled(_:)`, #2436).
 ///
 /// ## Navigation
 /// Tapping a partner node opens an info panel with a reference count breakdown and
@@ -25,10 +26,12 @@ import SwiftUI
 /// in its stage and titles the stage through `centreTitle(in:)` (#1500).
 ///
 /// ## Node colour coding
+/// The colors of a document's graph, which each kind of color blindness tells apart (#2438), and a key under the graph says what
+/// they mean (`VolumeConnectionKey`):
 /// - Central volume: accent colour
-/// - Inbound-only: blue (other volume references this one)
-/// - Outbound-only: green (this volume references the other)
-/// - Bidirectional: indigo (mutual references in both directions)
+/// - Blue: the volume cites the one at the center
+/// - Orange: the one at the center cites it
+/// - Half of each: both
 ///
 /// ## Hover and selection (#1383)
 /// A click or tap pins a partner (`selectedPartnerId`, written only by `toggleSelection(_:)`
@@ -51,6 +54,10 @@ import SwiftUI
 ///   2.4 — #1434: `isLayoutSettling`, set while an animated layout runs and cleared by its last pass
 ///   2.5 — 2026-12-23 (row L176, the owner's answer 838): a volume goes by its name, "FRUS, 1943, vol. I", in the panel
 ///          and to VoiceOver, and by "1943, vol. I" on the canvas, where each was its id (`name(of:)`, `labelLines(for:)`)
+///   2.6 — 2026-12-29 (row L190, #2436, #2439; the owner's answers 1005 to 1007): the layout's last step moves apart any two
+///          circles that lie on each other, and draws them smaller where they couldn't all keep apart; a circle takes a touch
+///          up to its neighbors and never over one; a volume the catalog doesn't list has a name; and VoiceOver says how often
+///          each volume cites the one at the center and is cited by it. `volumeAt(point:)`, which nothing called, is gone
 @Observable
 @MainActor
 final class VolumeConnectionGraphViewModel {
@@ -197,14 +204,15 @@ final class VolumeConnectionGraphViewModel {
     var canNavigateBack: Bool { !history.isEmpty }
 
     /// The title a host names the graph by (#1500): the shown title of the volume at the centre
-    /// now, which Explore connections and Back move, or its volume id when `entries` holds no entry
+    /// now, which Explore connections and Back move, or its name when `entries` holds no entry
     /// for it. The Mac Cross-Reference Graph window titles its Volume Connections stage with this;
     /// it used to name the volume the stage opened on, so after an Explore the title named one
     /// volume over another's graph.
     /// - Parameter entries: The manifest entries to find the centre volume's title in.
-    /// - Returns: The centre volume's title, or its id.
+    /// - Returns: The centre volume's title, or its name.
     func centreTitle(in entries: [VolumeManifestEntry]) -> String {
-        entries.first(where: { $0.volumeId == centralVolumeId })?.displayTitle ?? centralVolumeId
+        entries.first(where: { $0.volumeId == centralVolumeId })?.displayTitle
+            ?? CrossReferenceGraphDisplay.volumeName(centralVolumeId, entry: nil)
     }
 
     // MARK: - Names (row L176)
@@ -216,44 +224,78 @@ final class VolumeConnectionGraphViewModel {
     /// label at each of its passes, and a name is read out of the volume's title.
     /// - Parameter entry: The catalogue's entry for a volume id, or `nil` where it lists none.
     func nameVolumes(from entry: (String) -> VolumeManifestEntry?) {
-        names = Dictionary(allVolumeIds.map { ($0, ReaderCopy.volumeName($0, entry: entry($0))) },
+        names = Dictionary(allVolumeIds.map { ($0, CrossReferenceGraphDisplay.volumeName($0, entry: entry($0))) },
                            uniquingKeysWith: { first, _ in first })
     }
 
-    /// A volume as the reader names one, "FRUS, 1943, vol. I" (the owner's answer 838), or its id where the catalogue
-    /// doesn't list it.
+    /// A volume as the reader names one, "FRUS, 1943, vol. I" (the owner's answer 838), one the catalogue doesn't list
+    /// included (answer 1006).
     /// - Parameter volumeId: The volume.
     /// - Returns: The name, which the panel shows and VoiceOver says.
     func name(of volumeId: String) -> String { names[volumeId] ?? volumeId }
 
+    /// What VoiceOver says of a volume: its name, and how often it cites the one at the center and is cited by it, which its
+    /// color and its lines show (the owner's answer 1007).
+    /// - Parameters:
+    ///   - volumeId: The volume.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: "FRUS, 1961–1963, vol. V. 70 references to this volume, 13 from it."
+    func spokenLabel(for volumeId: String, locale: Locale = .autoupdatingCurrent) -> String {
+        let name = name(of: volumeId), citing = inboundCount(for: volumeId), cited = outboundCount(for: volumeId)
+        if citing > 0, cited > 0 {
+            return CountCopy.phrase(
+                citing,
+                one: String(localized: "volumeGraph.a11y.both.one", defaultValue: "%2$@. %1$@ reference to this volume, %3$@ from it."),
+                many: String(localized: "volumeGraph.a11y.both.many", defaultValue: "%2$@. %1$@ references to this volume, %3$@ from it."),
+                then: [name, cited.formatted(.number.locale(locale))], locale: locale)
+        }
+        return citing > 0
+            ? CountCopy.phrase(
+                citing,
+                one: String(localized: "volumeGraph.a11y.to.one", defaultValue: "%2$@. %1$@ reference to this volume."),
+                many: String(localized: "volumeGraph.a11y.to.many", defaultValue: "%2$@. %1$@ references to this volume."),
+                then: [name], locale: locale)
+            : CountCopy.phrase(
+                cited,
+                one: String(localized: "volumeGraph.a11y.from.one", defaultValue: "%2$@. %1$@ reference from this volume."),
+                many: String(localized: "volumeGraph.a11y.from.many", defaultValue: "%2$@. %1$@ references from this volume."),
+                then: [name], locale: locale)
+    }
+
     // MARK: - Labels (#1384)
 
-    /// The most characters a line of a node's label may have, the "…" of a cut included.
-    ///
-    /// Thirty-four, which draws the name of each of the 553 bundled volumes whole: 520 of them on one line, of 30
-    /// characters at most ("1969–1976, vol. XXXVIII, pt. 1"), and 33 on two (`labelLines(for:)`). What a cut would take is
-    /// what tells volumes apart: each of the thirteen of the Paris Peace Conference would read "The Paris Peace…". A
-    /// longer name, a side-loaded volume's, is cut and marked.
+    /// The most characters a line of a node's label may have (`GraphNodeLabels.volumeNameLimit`), which draws every bundled
+    /// volume's name whole, on two lines at most.
     ///
     /// Until row L176 the label was the volume's id, at most 22 characters. Names are wider, which costs labels, since
     /// `GraphNodeLabels.place(_:avoiding:settling:within:)` drops a label crowded in both its places: over
     /// `VolumeConnectionLabelTests`' two laid-out graphs of 49 volumes, sized by that suite's estimate rather than a font,
-    /// names keep 24 labels on a 700 × 520 canvas and 17 on a 360 × 420 one, pinned there, where ids kept 31 and 19. In
-    /// the system font, measured on the Mac, names keep 27 and 18.
-    static let labelLimit = 34
+    /// names kept 24 labels on a 700 × 520 canvas and 17 on a 360 × 420 one, where ids kept 31 and 19.
+    static let labelLimit = GraphNodeLabels.volumeNameLimit
 
     /// The radius of the central volume's disc.
     static let centralRadius: CGFloat = 28
 
+    /// The radii a partner's disc can have, the widest first: as small as the canvas needs for every one to stand clear of the
+    /// others (#2436).
+    static let partnerRadii = stride(from: CGFloat(18), through: 9, by: -1)
+
+    /// The radius the last layout gave the partners: 18 points, or less where the canvas couldn't hold them all at that.
+    private(set) var partnerRadius: CGFloat = 18
+
     /// The radius a node's disc is drawn at, which the canvas and the label placement both read: the
-    /// central volume's `centralRadius`, or a partner's 18 pt, 22 pt while it is the displayed
+    /// central volume's `centralRadius`, or a partner's `partnerRadius`, 4 pt more while it is the displayed
     /// partner (#1383).
     /// - Parameter volumeId: The node.
     /// - Returns: The disc's radius in points.
     func nodeRadius(for volumeId: String) -> CGFloat {
         if volumeId == centralVolumeId { return Self.centralRadius }
-        return displayedPartnerId == volumeId ? 22 : 18
+        return displayedPartnerId == volumeId ? partnerRadius + 4 : partnerRadius
     }
+
+    /// How far from its center each partner takes a click, a tap or the pointer, as the last layout left it: 24 points, or up to the
+    /// next disc (`GraphDiscs.touchRadii(_:radii:reach:)`).
+    private(set) var touchRadii: [String: CGFloat] = [:]
 
     /// The order the labels are placed in (#1384): the central volume, then the partner the panel
     /// shows (`displayedPartnerId`), then the other partners by references in both directions,
@@ -274,27 +316,10 @@ final class VolumeConnectionGraphViewModel {
     }
 
     /// The label a node draws, line by line: the volume's name without its "FRUS", "1943, vol. I" (the owner's answer
-    /// 838).
-    ///
-    /// A name longer than `labelLimit` breaks in two, after a comma where both lines then fit: "The Paris Peace
-    /// Conference, / 1919, vol. IV". Of the places it could break, it takes the one that leaves the longer line shortest.
+    /// 838), on two lines where it's longer than `labelLimit` (`GraphNodeLabels.volumeNameLines(_:yearsApart:)`).
     /// - Parameter volumeId: The node.
     /// - Returns: One line, or two.
-    func labelLines(for volumeId: String) -> [String] {
-        let name = name(of: volumeId)
-        let series = "FRUS, "
-        let label = name.hasPrefix(series) ? String(name.dropFirst(series.count)) : name
-        guard label.count > Self.labelLimit else { return [label] }
-        let breaks = label.indices.filter { label[$0] == " " }.map {
-            (first: String(label[..<$0]), second: String(label[label.index(after: $0)...]))
-        }
-        func longer(_ lines: (first: String, second: String)) -> Int { max(lines.first.count, lines.second.count) }
-        let afterCommas = breaks.filter { $0.first.hasSuffix(",") && longer($0) <= Self.labelLimit }
-        guard let lines = (afterCommas.isEmpty ? breaks : afterCommas).min(by: { longer($0) < longer($1) }) else {
-            return [GraphNodeLabels.shortLabel(label, limit: Self.labelLimit)]
-        }
-        return [lines.first, lines.second].map { GraphNodeLabels.shortLabel($0, limit: Self.labelLimit) }
-    }
+    func labelLines(for volumeId: String) -> [String] { GraphNodeLabels.volumeNameLines(name(of: volumeId)) }
 
     /// One placement request per laid-out node, in `labelPriority` order, for
     /// `GraphNodeLabels.place(_:avoiding:settling:within:)`. A node with no position or no measured size
@@ -423,6 +448,7 @@ final class VolumeConnectionGraphViewModel {
         let size     = canvasSize
         guard ids.count > 1 else {
             nodePositions = [central: CGPoint(x: size.width / 2, y: size.height / 2)]
+            touchRadii = [:]
             return
         }
 
@@ -439,9 +465,9 @@ final class VolumeConnectionGraphViewModel {
         let allEdges = inbound + outbound
 
         if reduceMotion || ids.count <= 3 {
-            nodePositions = Self.runPhysics(
+            settle(Self.runPhysics(
                 ids: ids, centralId: central, edges: allEdges,
-                positions: initial, size: size, iterations: 300)
+                positions: initial, size: size, iterations: 300))
             return
         }
 
@@ -457,18 +483,59 @@ final class VolumeConnectionGraphViewModel {
                 guard !Task.isCancelled else { break }
                 await MainActor.run { [weak self] in
                     guard let self, !Task.isCancelled else { return }
-                    self.nodePositions = current
+                    guard step == Self.layoutSteps - 1 else {
+                        self.nodePositions = current
+                        return
+                    }
                     // The last pass is the settled layout, published with the flag in one change,
                     // so the frame that draws it places every label (#1434). A cancelled layout
                     // never gets here: the one that cancelled it owns the flag.
-                    if step == Self.layoutSteps - 1 { self.isLayoutSettling = false }
+                    self.settle(current)
+                    self.isLayoutSettling = false
                 }
                 try? await Task.sleep(for: .milliseconds(16))
             }
         }
     }
 
+    /// Draws a settled layout, once any two of its circles closer than 2 points have moved apart, and all of them clear of the
+    /// central volume's name (#2436).
+    ///
+    /// The physics pushes two volumes apart as strongly however many there are and however small the canvas, and holds them
+    /// inside it, so in a large graph the outer ones ended at one point in a corner: *FRUS*, 1907, pt. II, has 97 volumes around
+    /// it, and 89 couldn't be seen on an iPhone's sheet as it opens. Where even this can't part them, they're drawn smaller until
+    /// it can. With every volume indexed, that's so in 23 of the 601 graphs on that sheet, and on the Mac in none (measured
+    /// 2026-12-29).
+    /// - Parameter positions: The layout, as the physics left it.
+    private func settle(_ positions: [String: CGPoint]) {
+        let ids = allVolumeIds.filter { positions[$0] != nil }, centers = ids.map { positions[$0] ?? .zero }
+        let bounds = CGRect(origin: .zero, size: canvasSize).insetBy(dx: Self.edgeMargin, dy: Self.edgeMargin)
+        guard let central = ids.firstIndex(of: centralVolumeId), !bounds.isNull else {
+            nodePositions = positions
+            return
+        }
+        let label = GraphLabelRequest(
+            id: centralVolumeId, center: centers[central], radius: Self.centralRadius,
+            size: GraphTextMeasure.size(of: labelLines(for: centralVolumeId).map { ($0, Self.centralLabelPointSize, true) }))
+        let plate = GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: label))
+        var parted = centers, radii: [CGFloat] = []
+        for radius in Self.partnerRadii {
+            radii = ids.indices.map { $0 == central ? Self.centralRadius : radius }
+            parted = GraphDiscs.parted(centers, radii: radii, pinned: central, within: bounds, clearOf: plate)
+            partnerRadius = radius
+            if GraphDiscs.areClear(parted, radii: radii, pinned: central, plate: plate) { break }
+        }
+        nodePositions = Dictionary(zip(ids, parted), uniquingKeysWith: { first, _ in first })
+        touchRadii = Dictionary(zip(ids, GraphDiscs.touchRadii(parted, radii: radii, reach: 24)), uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The size of the central volume's label.
+    static let centralLabelPointSize: CGFloat = 9
+
     // MARK: - Physics (static for testability)
+
+    /// The space the layout keeps between a volume's center and the canvas's edge.
+    static let edgeMargin: CGFloat = 48
 
     /// Spring-repulsion layout with the central node pinned at the canvas centre.
     static func runPhysics(
@@ -483,7 +550,7 @@ final class VolumeConnectionGraphViewModel {
         let L0:      CGFloat = 150
         let k_r:     CGFloat = 6_000
         let damping: CGFloat = 0.82
-        let pad:     CGFloat = 48
+        let pad      = edgeMargin
         let center   = CGPoint(x: size.width / 2, y: size.height / 2)
 
         var pos = positions
@@ -533,17 +600,6 @@ final class VolumeConnectionGraphViewModel {
         }
         return pos
     }
-
-    // MARK: - Hit testing
-
-    func volumeAt(point: CGPoint) -> String? {
-        for id in allVolumeIds {
-            guard let pos = nodePositions[id] else { continue }
-            let r: CGFloat = (id == centralVolumeId) ? 28 : 20
-            if hypot(pos.x - point.x, pos.y - point.y) <= r { return id }
-        }
-        return nil
-    }
 }
 
 // MARK: - VolumeConnectionGraphView
@@ -551,9 +607,9 @@ final class VolumeConnectionGraphViewModel {
 /// Canvas-based ego graph showing one volume's incoming and outgoing cross-references.
 ///
 /// The central volume node is pinned at the canvas centre. Partner nodes orbit it in
-/// a force-directed spring-repulsion layout. Inbound partners (volumes that reference
-/// this one) are blue; outbound partners (volumes this one references) are green;
-/// bidirectional partners are indigo.
+/// a force-directed spring-repulsion layout. Volumes that cite this one are blue, volumes
+/// that this one cites are orange, and those that do both are half of each, with a line for
+/// each direction; the key under the graph says so (`VolumeConnectionKey`).
 ///
 /// Tapping a partner node opens an info panel with reference counts and an "Explore
 /// connections" button that recenters the graph on that partner volume. A back button
@@ -587,6 +643,9 @@ final class VolumeConnectionGraphViewModel {
 ///   2.5 — 2026-12-23 (row L176, the owner's answer 838): volumes by name; its five sentences have keys, and counts are
 ///          grouped; an empty graph says whose citations it looked for, and with no index the graph says so, where it said
 ///          that the volume had no cross-references
+///   2.6 — 2026-12-29 (row L190, #2436 to #2439; the owner's answers 1005 to 1007): blue and orange, and half of each for both,
+///          in place of blue, green and indigo; a line for each direction, side by side, where two volumes that cite each other
+///          had both lines on one path; a key under the graph; and VoiceOver says each volume's references both ways
 struct VolumeConnectionGraphView: View {
 
     /// The graph's view model: this view's own (`init(volumeId:)`) or the host's (`init(vm:)`,
@@ -664,6 +723,13 @@ struct VolumeConnectionGraphView: View {
     // MARK: - Graph Content
 
     private var graphContent: some View {
+        VStack(spacing: 0) {
+            graphArea
+            VolumeConnectionKey()
+        }
+    }
+
+    private var graphArea: some View {
         ZStack(alignment: .topLeading) {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
@@ -728,43 +794,39 @@ struct VolumeConnectionGraphView: View {
             let maxCount  = CGFloat(vm.maxCount)
             let centralId = vm.centralVolumeId
 
-            // Inbound edges — blue, pointing toward central
+            // One line for each direction: blue from a volume that cites the central one, orange to a volume it cites. Two
+            // volumes that cite each other have both, side by side (#2437).
+            let bidir = vm.bidirectionalVolumeIds
             for edge in vm.inboundEdges {
                 guard let from = vm.nodePositions[edge.sourceVolumeId],
                       let to   = vm.nodePositions[centralId] else { continue }
-                drawEdge(&context, from: from, to: to,
-                         color: .blue, weight: CGFloat(edge.count) / maxCount)
+                drawEdge(&context, from: from, to: to, color: .blue, weight: CGFloat(edge.count) / maxCount,
+                         isOneOfTwo: bidir.contains(edge.sourceVolumeId))
             }
-
-            // Outbound edges — green, pointing away from central
             for edge in vm.outboundEdges {
                 guard let from = vm.nodePositions[centralId],
                       let to   = vm.nodePositions[edge.targetVolumeId] else { continue }
-                drawEdge(&context, from: from, to: to,
-                         color: .green, weight: CGFloat(edge.count) / maxCount)
+                drawEdge(&context, from: from, to: to, color: .orange, weight: CGFloat(edge.count) / maxCount,
+                         isOneOfTwo: bidir.contains(edge.targetVolumeId))
             }
 
             // Partner nodes (draw before central so central renders on top)
-            let bidir = vm.bidirectionalVolumeIds
+            let citing = Set(vm.inboundEdges.map(\.sourceVolumeId))
             for id in vm.partnerVolumeIds {
                 guard let pos = vm.nodePositions[id] else { continue }
                 // The panel's volume — hovered or pinned (#1383) — is the one emphasised.
                 let isEmphasized = vm.displayedPartnerId == id
-                // 18 pt, 22 pt when emphasised: the radius the label placement keeps clear of (#1384).
+                // 4 pt wider when emphasised: the radius the label placement keeps clear of (#1384).
                 let r = vm.nodeRadius(for: id)
                 let rect = CGRect(x: pos.x - r, y: pos.y - r, width: r * 2, height: r * 2)
-
-                let nodeColor: Color
+                let disc = Path(ellipseIn: rect), strength = isEmphasized ? 1 : 0.6
                 if bidir.contains(id) {
-                    nodeColor = .indigo
-                } else if vm.inboundEdges.contains(where: { $0.sourceVolumeId == id }) {
-                    nodeColor = .blue
+                    let (left, right) = rect.divided(atDistance: r, from: .minXEdge)
+                    context.fill(disc.intersection(Path(left)), with: .color(.blue.opacity(strength)))
+                    context.fill(disc.intersection(Path(right)), with: .color(.orange.opacity(strength)))
                 } else {
-                    nodeColor = .green
+                    context.fill(disc, with: .color((citing.contains(id) ? Color.blue : .orange).opacity(strength)))
                 }
-
-                context.fill(Path(ellipseIn: rect),
-                             with: .color(isEmphasized ? nodeColor : nodeColor.opacity(0.6)))
                 if isEmphasized {
                     context.stroke(Path(ellipseIn: rect.insetBy(dx: -2, dy: -2)),
                                    with: .color(.white), lineWidth: 1.5)
@@ -826,21 +888,31 @@ struct VolumeConnectionGraphView: View {
     private func labelText(_ line: String, isCentral: Bool) -> Text {
         let text = Text(verbatim: line)
         return isCentral
-            ? text.font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.primary)
+            ? text.font(.system(size: VolumeConnectionGraphViewModel.centralLabelPointSize, weight: .semibold)).foregroundStyle(Color.primary)
             : text.font(.system(size: 8)).foregroundStyle(Color.secondary)
     }
 
+    /// Draws the references one way between two volumes: the more there are, the thicker and stronger the line.
+    /// - Parameters:
+    ///   - weight: How many there are, as a share of the most any line of the graph stands for.
+    ///   - isOneOfTwo: Whether there's a line the other way too. Each then runs to its own left of the middle, and as the two run
+    ///     opposite ways, they part.
     private func drawEdge(
         _ context: inout GraphicsContext,
         from: CGPoint, to: CGPoint,
-        color: Color, weight: CGFloat
+        color: Color, weight: CGFloat, isOneOfTwo: Bool
     ) {
+        let width = 1 + weight * 3
+        var aside = CGVector.zero
+        let length = hypot(to.x - from.x, to.y - from.y)
+        if isOneOfTwo, length > 0 {
+            let distance = width / 2 + 0.75
+            aside = CGVector(dx: (to.y - from.y) / length * distance, dy: -(to.x - from.x) / length * distance)
+        }
         var path = Path()
-        path.move(to: from)
-        path.addLine(to: to)
-        context.stroke(path,
-                       with: .color(color.opacity(0.2 + weight * 0.5)),
-                       lineWidth: 0.5 + weight * 3.5)
+        path.move(to: CGPoint(x: from.x + aside.dx, y: from.y + aside.dy))
+        path.addLine(to: CGPoint(x: to.x + aside.dx, y: to.y + aside.dy))
+        context.stroke(path, with: .color(color.opacity(0.35 + weight * 0.4)), lineWidth: width)
     }
 
     // MARK: - Hit Areas
@@ -849,10 +921,11 @@ struct VolumeConnectionGraphView: View {
     private var nodeHitAreas: some View {
         ForEach(vm.partnerVolumeIds, id: \.self) { id in
             if let pos = vm.nodePositions[id] {
+                let reach = 2 * (vm.touchRadii[id] ?? 24)
                 Button {
                     vm.toggleSelection(id)
                 } label: {
-                    Circle().fill(Color.clear).frame(width: 48, height: 48).contentShape(Circle())
+                    Circle().fill(Color.clear).frame(width: reach, height: reach).contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 #if os(macOS)
@@ -869,7 +942,7 @@ struct VolumeConnectionGraphView: View {
                 // canvas, so a hover or help written after it answers the pointer anywhere on the
                 // canvas, and the topmost hit area — the last-sorted partner — took every hover.
                 .position(pos)
-                .accessibilityLabel(vm.name(of: id))
+                .accessibilityLabel(vm.spokenLabel(for: id))
                 .accessibilityHint(String(localized: "volumeGraph.node.hint",
                                           defaultValue: "Shows this volume’s connections"))
             }
@@ -935,7 +1008,7 @@ struct VolumeConnectionGraphView: View {
         let store = appState.crossReferenceStore
         return VolumeConnectionPanel(
             name: vm.name(of: partnerId),
-            title: catalogueEntry(partnerId)?.displayTitle ?? partnerId,
+            title: catalogueEntry(partnerId)?.displayTitle,
             referencesTo: citesCentral > 0 ? Self.referencesTo(central, count: citesCentral) : nil,
             referencesFrom: citedByCentral > 0 ? Self.referencesFrom(central, count: citedByCentral) : nil,
             onExplore: store.map { store in
@@ -1002,11 +1075,13 @@ struct VolumeConnectionGraphView: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L176): out of `VolumeConnectionGraphView`, so that a test can measure it
+///   1.1 — 2026-12-29 (row L190, #2438, #2439): the counts are in the text's own color, beside arrows in the graph's: green words
+///          were too pale to read; and a volume the catalog doesn't list says so in place of a title
 struct VolumeConnectionPanel: View {
     /// The volume's name, "FRUS, 1943, vol. I".
     let name: String
-    /// Its title, as a screen shows one.
-    let title: String
+    /// Its title, as a screen shows one, or `nil` for a volume the catalog doesn't list.
+    let title: String?
     /// How often it cites the volume at the centre, in words, or `nil` where it doesn't.
     let referencesTo: String?
     /// How often the volume at the centre cites it, in words, or `nil` where it doesn't.
@@ -1024,22 +1099,20 @@ struct VolumeConnectionPanel: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Color.accentColor)
 
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(3)
+                if let title {
+                    Text(title)
+                        .font(.headline)
+                        .lineLimit(3)
+                } else {
+                    Text(Self.notListed)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
 
                 Divider()
 
-                if let referencesTo {
-                    Label(referencesTo, systemImage: "arrow.left")
-                        .font(.caption)
-                        .foregroundStyle(.blue)
-                }
-                if let referencesFrom {
-                    Label(referencesFrom, systemImage: "arrow.right")
-                        .font(.caption)
-                        .foregroundStyle(.green)
-                }
+                if let referencesTo { count(referencesTo, arrow: "arrow.left", color: .blue) }
+                if let referencesFrom { count(referencesFrom, arrow: "arrow.right", color: .orange) }
 
                 if let onExplore {
                     Button(String(localized: "volumeGraph.exploreConnections",
@@ -1056,5 +1129,98 @@ struct VolumeConnectionPanel: View {
         // The height at this width, and not the height of single lines: the order matters.
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: Self.width)
+    }
+
+    /// What the panel says of a volume the catalog doesn't list, in place of a title (the owner's answer 1006).
+    static var notListed: String {
+        String(localized: "volumeGraph.panel.notListed",
+               defaultValue: "The app’s catalog doesn’t list this volume, so you can’t download it here.")
+    }
+
+    /// One way's references, beside an arrow in the color of their line.
+    private func count(_ references: String, arrow: String, color: Color) -> some View {
+        Label {
+            Text(references)
+        } icon: {
+            Image(systemName: arrow).foregroundStyle(color)
+        }
+        .font(.caption)
+    }
+}
+
+// MARK: - VolumeConnectionKey
+
+/// What the colors of a volume's graph mean, on a strip under it (#2438, the owner's answer 1005): "Cites this volume", "Cited by this
+/// volume", "Both", and "Thicker line = more references" where there's room, as on the Mac and an iPad. At the largest text sizes
+/// the words are shorter, on two lines.
+///
+/// VoiceOver passes it by, since each volume says what its color shows.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation
+struct VolumeConnectionKey: View {
+
+    /// The width of a swatch, at the reader's text size.
+    @ScaledMetric(relativeTo: .caption2) private var swatch: CGFloat = 8
+
+    /// What a color says of a volume.
+    private enum Meaning { case cites, citedBy, both }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                items(short: false)
+                Text(String(localized: "volumeGraph.key.thicker", defaultValue: "Thicker line = more references"))
+            }
+            HStack(spacing: 14) { items(short: false) }
+            HStack(spacing: 14) { items(short: true) }
+            VStack(spacing: 2) {
+                HStack(spacing: 14) {
+                    item(.cites, short: true)
+                    item(.citedBy, short: true)
+                }
+                item(.both, short: true)
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func items(short: Bool) -> some View {
+        item(.cites, short: short)
+        item(.citedBy, short: short)
+        item(.both, short: short)
+    }
+
+    private func item(_ meaning: Meaning, short: Bool) -> some View {
+        HStack(spacing: swatch / 2) {
+            HStack(spacing: 0) {
+                Rectangle().fill(meaning == .citedBy ? Color.orange : .blue)
+                Rectangle().fill(meaning == .cites ? Color.blue : .orange)
+            }
+            .opacity(0.6)
+            .frame(width: swatch, height: swatch)
+            .clipShape(Circle())
+            Text(words(for: meaning, short: short))
+        }
+    }
+
+    private func words(for meaning: Meaning, short: Bool) -> String {
+        switch meaning {
+        case .cites:
+            short ? String(localized: "volumeGraph.key.cites.short", defaultValue: "Cites")
+                : String(localized: "volumeGraph.key.cites", defaultValue: "Cites this volume")
+        case .citedBy:
+            short ? String(localized: "volumeGraph.key.citedBy.short", defaultValue: "Cited by")
+                : String(localized: "volumeGraph.key.citedBy", defaultValue: "Cited by this volume")
+        case .both:
+            String(localized: "volumeGraph.key.both", defaultValue: "Both")
+        }
     }
 }

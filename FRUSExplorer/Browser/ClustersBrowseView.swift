@@ -732,10 +732,10 @@ struct ClusterDocumentsView: View {
             }
             .buttonStyle(.plain)
         case .needsIndex, .needsDownload:
-            // The degraded row: gray ids, and the affordance — never a dead end.
+            // The degraded row: its volume's name and its number, in gray (#2384), and the affordance — never a dead end.
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(ref.volumeId) · \(ref.documentId)")
+                    Text(CrossReferenceTargetLabel.place(volumeId: ref.volumeId, documentId: ref.documentId, facts: nil, entry: entry))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Text(String(localized: "browser.clusters.row.notIndexed",

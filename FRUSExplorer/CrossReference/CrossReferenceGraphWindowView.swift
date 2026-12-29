@@ -92,6 +92,7 @@ import SwiftUI
 ///          after the reader had indexed one
 ///   1.9 — 2026-12-23 (row L176, the owner's answer 838): Volume Connections says whose citations it draws, in its
 ///          footer, to VoiceOver and at the pointer; with no index a volume's graph says so in the words every page has
+///   1.10 — 2026-12-29 (row L190, #2384): the list of volumes gives each one's name under its title, where it gave its file's
 struct CrossReferenceGraphWindowView: View {
 
     /// Which window this is: a document's own, or the one that belongs to none (UI review M-2, #2211).
@@ -327,7 +328,7 @@ struct CrossReferenceGraphWindowView: View {
                                     .font(.body)
                                     .foregroundStyle(.primary)
                                     .lineLimit(2)
-                                Text(vol.volumeId)
+                                Text(ReaderCopy.volumeName(vol.volumeId, entry: vol))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
