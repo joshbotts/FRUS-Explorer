@@ -102,6 +102,8 @@ public struct SemanticMapLabel: Identifiable, Equatable {
 ///          `SemanticMapModel`
 ///   1.2 — 2026-12-13: row L126 — ``listedClusters(_:scope:)``, the regions the table and VoiceOver's list name,
 ///          and ``coverage(of:documentCount:)``; a region re-counted for a scope takes its eras from the scope too
+///   1.3 — 2026-12-28: row L189 (#2380) — a host that measures a name (`measure`) has each keep clear of the others by its
+///          own size, and whole inside the view
 public enum SemanticMapLabelLayout {
 
     /// How many names the map will show at once.
@@ -109,6 +111,9 @@ public enum SemanticMapLabelLayout {
 
     /// Minimum distance between two names, in points.
     public static let defaultSpacing: CGFloat = 72
+
+    /// The least space between two measured names, and between one and the view's edge, in points.
+    public static let measuredPadding: CGFloat = 4
 
     /// How many of a cluster's terms to show. The artifact carries four, ranked; two reads as a name
     /// and four reads as a word cloud.
@@ -240,6 +245,11 @@ public enum SemanticMapLabelLayout {
     ///   - limit: How many names to show.
     ///   - spacing: Minimum distance between two names, in points.
     ///   - termCount: How many of each cluster's terms to show.
+    ///   - measure: How large a name is drawn, in points, at the reader's text size (row L189, #2380). Names' centers 72
+    ///     points apart are clear of one another at the standard size, where a name is about that wide. At the first
+    ///     accessibility size one is 130, and they ran together. With it, a name that would touch one already placed is left
+    ///     out, as one too near it is, and each is drawn whole inside the view. `nil`, the default, keeps the rule of the
+    ///     centers alone.
     /// - Returns: The names to draw, largest region first.
     public static func labels(
         for clusters: [SemanticMapArtifacts.Cluster],
@@ -247,7 +257,8 @@ public enum SemanticMapLabelLayout {
         size: CGSize,
         limit: Int = defaultLimit,
         spacing: CGFloat = defaultSpacing,
-        termCount: Int = defaultTermCount
+        termCount: Int = defaultTermCount,
+        measure: ((String) -> CGSize)? = nil
     ) -> [SemanticMapLabel] {
         guard size.width > 0, size.height > 0, limit > 0 else { return [] }
 
@@ -270,6 +281,8 @@ public enum SemanticMapLabelLayout {
 
         var kept: [SemanticMapLabel] = []
         kept.reserveCapacity(limit)
+        // The boxes of the names kept, where they are measured.
+        var boxes: [CGRect] = []
 
         // Sort by size, then by id so two equal-sized regions cannot swap places between runs.
         let ranked = clusters.sorted {
@@ -283,19 +296,41 @@ public enum SemanticMapLabelLayout {
             let point = project(SIMD2<Float>(Float(cluster.centreX), Float(cluster.centreY)),
                                 camera: camera, size: size)
             guard point.x.isFinite, point.y.isFinite, visible.contains(point) else { continue }
+            let text = terms.joined(separator: " ")
+            let drawn = measure?(text)
+            // A measured name is held inside by its own half, and one wider than the view stands in its middle.
+            let within = drawn.map { name in
+                let half = CGSize(width: min(name.width / 2 + measuredPadding, size.width / 2),
+                                  height: min(name.height / 2 + measuredPadding, size.height / 2))
+                return CGRect(x: half.width, y: half.height, width: size.width - half.width * 2,
+                              height: size.height - half.height * 2)
+            } ?? placeable
             let placed = CGPoint(
-                x: min(max(point.x, placeable.minX), placeable.maxX),
-                y: min(max(point.y, placeable.minY), placeable.maxY))
+                x: min(max(point.x, within.minX), within.maxX),
+                y: min(max(point.y, within.minY), within.maxY))
             let clearsNeighbours = kept.allSatisfy { existing in
                 hypot(existing.position.x - placed.x, existing.position.y - placed.y) >= spacing
             }
             guard clearsNeighbours else { continue }
+            if let drawn {
+                let box = CGRect(x: placed.x - drawn.width / 2, y: placed.y - drawn.height / 2,
+                                 width: drawn.width, height: drawn.height)
+                guard !boxes.contains(where: { touches($0, box) }) else { continue }
+                boxes.append(box)
+            }
             kept.append(SemanticMapLabel(
                 id: cluster.id,
-                text: terms.joined(separator: " "),
+                text: text,
                 position: placed,
                 documentCount: cluster.documentCount))
         }
         return kept
+    }
+
+    /// Whether two names' boxes come nearer than ``measuredPadding``. Written over their edges, which every Foundation's
+    /// geometry has.
+    private static func touches(_ one: CGRect, _ other: CGRect) -> Bool {
+        one.minX - measuredPadding < other.maxX && other.minX < one.maxX + measuredPadding
+            && one.minY - measuredPadding < other.maxY && other.minY < one.maxY + measuredPadding
     }
 }

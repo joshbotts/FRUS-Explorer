@@ -77,6 +77,10 @@ import CryptoKit
 //          scale a slice was laid out at, `scopeExportSentence` reads a range of dates' line after a set's and a term's
 //          (`dateRangeScopeSentence`, new here), and the series maps' `update` takes the range's first day, which
 //          only scrolls Timeline. ExportProofTests' copy passes the scale and prints a range for each map
+//   1.13 — 2026-12-29 (row L189, #2380 and #2392): two digests re-taken. `exportMapFigure` measures each region's name, and
+//          passes a slice's scale on for the years down its side, and `exportGraphFigure` measures its labels at the
+//          standard text size. ExportProofTests' copy measures the regions' names too, and three of its figures name one
+//          region fewer: a president's term and a scope of volumes 11, and a range of dates 5
 
 #if canImport(Darwin)
 
@@ -361,7 +365,7 @@ enum ExportProofAppStrings {
                            lines: 14, digest: "e65130865358eccc19246cee6bdcdb0c51f6b4356d3add844cb282aad5f329ae"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 52, digest: "346386fcf40fa3f2f84e985d3dc8f3e2a14ca4a9a82be7c596768b9a00ce793d"),
+                           lines: 53, digest: "8c411f70e44d061a6701d44d0da2c6b55ee31b2c6d4d0034125c4d177a86fd8e"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,",
                            lines: 7, digest: "8228ea80f0cf51272f4e09f6a215465bde466880735a014f0aa02d071e7783b0"),
@@ -379,7 +383,7 @@ enum ExportProofAppStrings {
                            lines: 9, digest: "0e1deaf7bbc403d7a26049774715dbe3eed48529a45ba7a29320d521c343e660"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 34, digest: "8dfcc88d237e1bfbf78a8c981ffd627ab7fb5d649662810fbfbdcc98845f809a"),
+                           lines: 35, digest: "65f278d94690fe2f01cf899e462c93bd10211e78543a9f3bc2fe8fff03428fcd"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Series/SeriesViewsModel.swift",
                            opening: "    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?, rangeFirstDay: Int32? = nil) {",
                            lines: 11, digest: "3be5b89f599ef34e84917f11a53137ff41eb1921de561a7447997413a77a5675"),

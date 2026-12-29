@@ -607,6 +607,17 @@ reading) with every sentence it replaced.
 - **On the iPhone** the controls also stand along the left edge, where they stood in the middle.
 - **Nothing in a map's drawing moves,** and no figure in either manual's alt text changes. No capture shows a slice.
 
+### Stale since L189, and in no list above (2026-12-28)
+
+Row L189 names a document on the series' graph as historians do, moves in on a scope's documents by a button on *Meaning*, and folds what
+stands over and under a map to a line each where a map would have less than a third of the page. It looked at every capture of the three maps.
+
+- `series-cross-references`, in `ipad/` and `macos/`: the ten labels, some of which are names now, such as *Atlantic Charter, 1941*. Both
+  manuals' alt text says that the documents are "labeled by their volume and the documents that cite them", so it changes with the frame.
+- **Nothing else changes.** `semantic-map` and `series-chronology` show the whole corpus on *Meaning*, and a scope on *Timeline*, at sizes and
+  shapes where nothing folds, and the button is only on *Meaning* with a scope. No capture shows a slice, a map at a large text size, or an
+  iPhone held sideways.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

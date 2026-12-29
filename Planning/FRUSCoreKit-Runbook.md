@@ -493,6 +493,18 @@ Row L191 of the plan of record from 2026-12-26 (#2373, #2395 to #2397 and #2426,
 
 **A Word file** (#2396; `DocxCollectionExporter`). A block of the text that prints nothing makes no paragraph (`paragraphsDocx(…, printsEmpty: false, …)`). The case was a source note that a volume prints above its document's heading and that the export prints once, in the *Source:* line: its call printed nothing, in a paragraph of its own. A table's cell and a list's item still make theirs, which Word asks for.
 
+### L189: the names historians use, and where most of a scope lies
+
+Row L189 of the plan of record from 2026-12-26 (the owner's answers 760, 955, 958, 959 and 968). **`SeriesDocumentNames`** (`Semantic/SeriesDocumentNames.swift`) names 564 documents as historians do, *Atlantic Charter, 1941*, *NSC 68, 1950*: 254 by the name of a text and 310 papers by their number. The owner chose each one, so **a name is added, reworded or struck only on their word**. The table is one line a document in the source, `volume document | name | year | start of its heading`, read once by `parse(_:)`; the heading is there so that a test can hold each line to the document it means. `SeriesDocumentNamesTests` checks the table by itself, and `SeriesDocumentNamesCorpusTests`, which only Xcode compiles, opens each document in the corpus where `FRUS_TEI_MIRROR` is set. Nine are printed with no heading: the table has `-` for each, the first suite lists them, and the second holds each to the *[Untitled]* that the Office's file has in the heading's place. A corpus update that renumbers a named document fails it (`Planning/New-Volume-Release-Plan.md`, step 12a). `tools/series-maps/maps_names.py` reads the same lines for the website's picture.
+
+The graph's labels, cards and VoiceOver are the app's. The kit's own use is the exported table's *Known as* column (`SeriesMapsExport.mostCitedTable`), and the sentence that says how the labels name a document (`graphProvenance`), in eight forms.
+
+**A label may have two sizes:** `SeriesGraph.LabelLayout.Candidate.narrower` is tried only where the first has no place, so a phone draws a name whole where there is room and cuts it where there isn't. A candidate without one is placed as before.
+
+**A region's name may be measured:** `SemanticMapLabelLayout.labels(…measure:)` keeps each clear of the others by its own size, and whole inside the view. With no measure the rule is the one of 72 points between centers, to the point.
+
+**`SemanticMapFraming.gathering(positions:scopeFlags:wholeExtent:)`** finds the smallest square that holds two thirds of a scope's documents, framed as a set is, and gives nothing where that frame would be wider than a quarter of the layout. A set of the reader's own is framed whole (`camera(positions:scopeFlags:wholeExtent:)`), and a range of dates can't be: the 304 documents of October 16 to 28, 1962, reach over 82% of the map's height, and 204 of them lie within 3% of its width. The app offers the move by a button on every scope that leaves the camera where it is: a range, a president's term, and any set of whole volumes. On the map of 2026-10-15, 514 of the 553 volumes have a gathering, 62 of the 107 subseries, and every term from Lincoln's to Taft's.
+
 ### L206: a person's share, of the documents that could name them
 
 Row L206 of the plan of record from 2026-12-26 (the owner's answers 954, 960 and 961). A person can be counted only where a volume's editors tagged them, so a share is of the dated documents in those volumes, where it was of every dated document. No index version, and no count of documents moves: a chart of counts draws what it drew. For a host:

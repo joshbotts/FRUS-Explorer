@@ -920,8 +920,8 @@ struct WholeSeriesDayTests {
 /// literals (`ExportProofAppStringsTests`).
 ///
 /// What a test cannot read from a bundled file it takes as given, and its proof's head says so: the counts the
-/// device's own index answers, the ranks the graph's figure names, which the app picks by measuring its font, and the
-/// reader's choices on screen.
+/// device's own index answers, the ranks the graph's figure names, which the app picks by measuring its font, the width
+/// of a region's name on the map's figure, for the same reason, and the reader's choices on screen.
 ///
 /// Version history:
 ///   1.0 — 2026-12-05 (row Copy-1): initial implementation
@@ -952,6 +952,8 @@ struct WholeSeriesDayTests {
 ///         graph
 ///   1.11 — 2026-12-28 (row L182, the owner's answer 930): a third situation of the trip packet, the National Archives' records by
 ///         series, with their boxes
+///   1.12 — 2026-12-29 (row L189, #2380): the map's figure measures its regions' names, as the app's does, so a president's
+///         term, a scope of volumes and a range of dates each name one region fewer
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1047,16 +1049,21 @@ struct ExportProofTests {
             intro: [
                 "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, a slice's figure in a fifth, figures of part of the map in a sixth, a scope of volumes in a seventh, and a range of dates in an eighth.",
                 shared.filesRead,
-                "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
+                "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera, each taken as 5.6 points a letter where the app measures its font; and the device has indexed the working corpus's three volumes.",
             ],
             strings: ExportProofStrings.kit(in: Self.semanticMapFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
+        // L189 (#2380): the app's figure measures each region's name, and leaves out one that would touch a larger
+        // region's. A proof reads the same from the package and from Xcode, so here a name is 5.6 points a letter, and
+        // 14 high, with the app's 8 beside it. In each of these situations that places the names the app's own font
+        // does, on an iPhone, an iPad and a Mac, and so does any width from 5.4 to 5.8.
+        func size(ofName name: String) -> CGSize { CGSize(width: CGFloat(name.count) * 5.6 + 8, height: 14) }
         // A situation's figure through `camera` and its regions table, as the app makes both, and what the figure shows.
         func exports(_ situation: ExportProofSituations.Situation, through camera: SemanticMapCamera)
             -> (figure: AnalyticsProvenance, table: AnalyticsProvenance, inView: SemanticMapFraming.InView) {
             let labels = SemanticMapLabelLayout.labels(
                 for: SemanticMapLabelLayout.labelledClusters(index.clusters, scope: situation.mask),
-                camera: camera, size: Self.figureSize)
+                camera: camera, size: Self.figureSize, measure: size(ofName:))
             let frame = SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize,
                                                       labelledRegionCount: labels.count, positions: positions,
                                                       scopeFlags: situation.mask?.flags)
