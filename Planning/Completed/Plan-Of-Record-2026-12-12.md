@@ -2772,6 +2772,7 @@ They are the planning session's, and the owner can change any of them.
     - **Another text took its place before it was entered** (decision 1546).
 
 1530. **Three small changes to the listing** (answer 903, "all three. make the 166 years change inside the app, if needed, as well.", at 13:48:56 UTC on 2026-12-25, the owner's own words): the description's sentence on the maps, its heading *ANALYZE*, and 166 years in the promotional text from January 1, 2027. They go in with the same records. Nothing in the app needed the change: no count of 165 years stands in its source, its bundled files or the texts in `Docs/EditableContent/`.
+    - **iPhone and iPad's 1.1.1 went out with 1.1's description,** without the two changes to it (R17's record, §3).
 
 1531. **The counts at the ends of the bars in *Most-Referenced Documents* come back in 1.1.1** (answer 904, "Get the numbers back in 1.1.1", at 17:38:57 UTC on 2026-12-25, the owner's own words, for the recommended choice). 1867 is archived with them.
 
@@ -2807,7 +2808,7 @@ They are the planning session's, and the owner can change any of them.
 
 ### R17's, 2026-12-26
 
-*All four are the owner's: answers 905, 914, 916 and 919, with 924, 927 and 928 under the first. Answers 912, 913, 915, 917, 918 and 923 say what they had done or seen, and are in R14's and R17's records.*
+*All four are the owner's: answers 905, 914, 916 and 919, with 924, 927 and 928 under the first. Answers 912, 913, 915, 917, 918, 923 and 995 say what they had done or seen, and are in R14's and R17's records.*
 
 1545. **1.1.1 is released the way 1.1 was** (answer 905, "Same as 1.1", at 20:16:56 UTC on 2026-12-25, the recommended choice, over a phased release, whose automatic updates go out over seven days and can be paused). On both platforms the owner releases it by hand, everyone can have it at once, and the overview rating is kept. 1.1's were decisions 837, 838 and 840.
     - **It goes out with an old fault in Person Analytics** (answer 927, "Yes, release it", at 14:17:58 UTC on 2026-12-29, the recommended choice, over a build 1868 with the mend, which Apple would have reviewed again on every platform). The app knows each person by a number, and numbers them afresh when its people change, as they can when a volume is downloaded, removed or updated, and when two are merged or separated. With Person Analytics open and someone chosen, it then reads by the old number, and can leave another person's documents drawn under the chosen name, in the chart and in the table and picture saved from it, until the person is chosen again. *Network* can do the same with the person picked for its center, which the question to the owner didn't say. 1.0 and 1.1 have both, and updating from 1.1 to 1.1.1 moves nobody's number by itself: what the grouping reads is the same in full indexes of both. The next version's L206 found both on 2026-12-29, and mends them (`28e6d11f1`).
@@ -2816,7 +2817,7 @@ They are the planning session's, and the owner can change any of them.
 1546. **What's New calls the longer lists the upgrade, and everything else an improvement, a performance gain or a bug fix.** The owner asked for it at about 01:00 UTC on 2026-12-26, before any text was entered: "please revise the what's new text. keep the increased ceiling for search results and working corpora as an upgrade. characterize the other updates as improvements to existing features, performance upgrades, and bug fixes. if any updates don't fit into one of those categories, tell me and i'll decide how they should be included."
     - **Four pieces of advice fitted none of those, and are left out** (answer 914, "Leave the four out", at 01:19:27 UTC, over keeping them where the page had them, which was the recommendation): that a search you saved can find fewer documents; to save again any figure, table or word cloud you cite; to enter your NARA key again if NARA searches fail; and that the first launch re-indexes.
     - ***Dates* and *Meanwhile* stand among the improvements,** though neither was in 1.1. The owner was told that both could be called new.
-    - It's 2,887 of 4,000 characters, for all three devices, in place of decision 1529's text.
+    - It's 2,887 of 4,000 characters, for all three devices, in place of decision 1529's text. On iPhone and iPad the owner entered a shorter edit of it (R17's record, §3).
 
 1547. **`1.1.1-release` is on the submitted commit, `4313ab3a`, before Apple's approval** (answer 916, "Yes, push it", at 01:39:09 UTC on 2026-12-26, the recommended choice, over waiting for the approval and over hearing more first), as 1.1's was (decision 841). If Apple needs a new build, the tag moves on the owner's word.
 
@@ -5839,12 +5840,13 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 
 - **Submitted by the owner on both platforms,** by 01:37:29 UTC on 2026-12-26 (answer 915, "Both submitted"), after their own pass of 1867 (R14's fourth part's record, above).
 - **What the card gave them to enter,** on each platform's version page: build 1867; the new pictures, the iPhone's in both of its slots (decision 1542); *What's New* (decision 1546); the description (decision 1530); and 1.1's release settings (decision 1545). The other texts stay as they were. The orchestrator read both notes to App Review against 1867, and they hold.
+- **On iPhone and iPad, two texts aren't the card's,** by Apple's public page at 14:41 UTC on 2026-12-29. *What's New* is the owner's own edit of the approved text, 2,630 characters for 2,887, which speaks of the iPhone and iPad alone. The description is 1.1's, so decision 1530's two changes to it aren't there, and a description changes only with a new version. Nothing in it is untrue of 1.1.1. `Planning/Store-Listing-Draft.md` has the differences (§2 and §3). What was entered for the Mac can be read once that's released.
 - **What this update needed that 1.1 didn't** is in the entry sheet's own section for 1.1.1.
 - **Apple's two new questions about the age rating are answered:** *Shared Location* and *Dating and Relationships*, each a yes or a no, which Apple added on 2026-11-16 and wants of every app by January 12, 2027. Both already say no in App Store Connect, where the owner looked (answer 918, at 02:04:26 UTC on 2026-12-26), so 1.1.1's submission had no need to ask (answer 917, "It didn't ask"). When they were answered isn't known. The answers hold: nothing in 1867 asks a device where it is, or puts one reader in touch with another.
 - **The tag `1.1.1-release`** was pushed at 01:39 UTC on 2026-12-26, by the orchestrator (decision 1547), annotated "App Store 1.1.1 (1867), both platforms."
 - **No push of vectors waits.** `semantic-shards-manifest.json` is the same file at `1.0-release`, `1.1-release` and `1.1.1-release` (blob `53c0bf896e22`), so 1.1.1 reads the match files 1.1 did.
 - **The website's figures hold:** the nine that `build_site.py` counts matched again on 2026-12-26.
-- **Apple's review:** iPhone and iPad's was approved on the evening of December 26, the owner's time, with nothing asked that they've mentioned (answer 923, at 22:33:24 UTC on 2026-12-27). The Mac's review hadn't begun by then. Apple's public page still gave 1.1 for the iPhone, the iPad and the Mac at 14:34 UTC on 2026-12-29.
+- **Apple's review:** iPhone and iPad's was approved on the evening of December 26, the owner's time, with nothing asked that they've mentioned (answer 923, at 22:33:24 UTC on 2026-12-27). The owner released it on 2026-12-29 (answer 995, at 14:38:56 UTC), while the Mac's still waited for Apple's review.
 - **The two platforms go out apart** (answer 928, decision 1545), so the release has a record of its own, which follows in the next plan: when each went out, what Apple's page then says, the Privacy Policy's date, which is the release's (decision 1541), and the website's pages.
 - **The website's pages are ready to paste,** in the words the owner approved (decisions 1541 and 1543): Support `5566695a`, the quick starts `7dac3012` and `542dff20`, the tour's two large blocks, `ee4c9e07` and `46a30e95`, and Home `8e109010`, whose *166 years* is true from January 1, 2027. Privacy's paste is made again with its date.
 - **While Apple had 1.1.1, `v2` took one of the web edition's own requests** (decision 852): #2434, `c43039b7`, which the owner merged at 20:53:16 UTC on 2026-12-26. It makes six of the kit's members public and lets two of its tests pass on Linux. Nothing in the app changes, and 1867 doesn't have it. `v2`'s run at it (52007142121): A and B passed, and C was cancelled at 00:57:11 UTC on 2026-12-27, past the job's four-hour limit again, so it gives no result.
@@ -5852,7 +5854,7 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 - **What 1.1.1 leaves is filed:** 82 issues, #2347 to #2428, by the orchestrator on 2026-12-26 (decision 1548). §6 has the number of each finding it held, read against the issue's own text.
 - **The decisions** are 1545 to 1548. 1549 and 1550 are the next plan's, so the next is 1551.
 - **Checks:** the repository's seven; both paste kits' and the pages' own; and the app's text scans, 209 tests in 29 suites, the one that reads this plan among them, run by themselves on this Mac. `paste/whats-new.txt` is the approved text, byte for byte. A script read the owner's words, the decisions' numbers and every commit named here against their sources. No app was built or run.
-- **Left after this:** the release, the promotional text's *166 years*, and the note to the Office (§8).
+- **Left after this:** the release's record, the promotional text's *166 years*, and the note to the Office (§8).
 
 ### When the Office publishes
 
@@ -6201,7 +6203,7 @@ All 61 open at 22:37 UTC on 2026-12-12. Two have been closed since (decision 854
 - **As rows reach them:** the sentences and choices in §1's fourth column, one at a time, each read with real values.
 - **On or after January 1, 2027, whichever version is out:** the promotional text on both version pages, where a session first changes "165 years" to "166 years" in the listing (answers 512 and 903); and Home's paste, if 1.1.1 came out before that day. The repository's Home has said 166 since T4 (decision 1541). The app doesn't say it.
 - **Whether a finished 1.1.1 waits for the Office** is answered: it doesn't (answer 898, decision 1522).
-- **For 1.1.1:** done, up to its submission on 2026-12-26: the version number (1.1.1, decision 1485), TestFlight's archives, uploads and tags, the device pass, and App Store Connect. What's left: releasing it, iPhone and iPad's first and then the Mac's (decision 1545); and the website's pages, the Privacy Policy among them (decision 1164). Both belong to the release's own record (R17, §3).
+- **For 1.1.1:** done, up to its submission on 2026-12-26: the version number (1.1.1, decision 1485), TestFlight's archives, uploads and tags, the device pass, and App Store Connect. iPhone and iPad's was released on 2026-12-29. What's left: releasing the Mac's, once Apple approves it (decision 1545); and the website's pages, the Privacy Policy among them (decision 1164). Both belong to the release's own record (R17, §3).
 - **For the version that takes in the Office's documents:** the map's region names, and the shard push (§3).
 - **For after 1.1.1:** the iCloud schema deploy that a collection's own numbers need (decision 1156, answer 764).
 - **After 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian, `OH-Note-2026-12-22.md` (L177). Its Part B has the five things to decide, and the command that says what still stands that day.
