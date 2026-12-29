@@ -12,8 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import Testing
 import Foundation
+import SQLite3
+import SwiftData
+import SwiftUI
+import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import FRUSExplorer
 
 /// A person filter must survive a rollup rebuild (#747), and a search must find the person it was filtered to (#2210).
@@ -35,6 +41,7 @@ import Foundation
 ///   1.0 — Session 2026-08-08: #747
 ///   1.1 — 2026-12-12: L124 (#2210) — the rule takes what the index finds (`PersonMentionStore.person(rollupId:name:anchor:)`),
 ///          and a search finds its person again as it runs
+///   1.2 — 2026-12-29: row L206 — Person Analytics is asked whose documents it draws (`PersonAnalyticsRenumberingTests`)
 @Suite("Person rollup identity")
 struct PersonRollupIdentityTests {
 
@@ -504,6 +511,381 @@ struct PersonRollupIdentityTests {
     }
 }
 
+// MARK: - PersonAnalyticsRenumberingTests
+
+/// Whose documents Person Analytics draws, once the index has given its people other numbers (row L206).
+///
+/// #747 had the screen read again each time that happens, and the test beside it asked only that it did. It read again by the
+/// numbers it had. In the whole library, a chart of Stalin became one of Grigory Sokolnikov's three documents, under Stalin's
+/// name. So these ask the chart, its saved table and the network whose they are: over a real index, first by themselves and
+/// then on the screen itself, after what gives everyone another number in the app.
+@MainActor
+@Suite("Person Analytics when the index numbers its people afresh")
+struct PersonAnalyticsRenumberingTests {
+
+    // MARK: - The index
+
+    /// Six people in two volumes. The first volume has one of them, whose number is 1, so once it goes each of the others has
+    /// the number of the one before.
+    private static let volumes: [PersonIndexFixture.Volume] = [
+        ("volA", [("p_HC1", "Hull, Cordell</persName>, Secretary of State, 1933–1944")], ["p_HC1"]),
+        ("volB", [("p_LM1", "Litvinov, Maxim</persName>, Soviet Foreign Minister, 1930–1939"),
+                  ("p_SJ1", "Stalin, Joseph</persName>, Soviet Premier, 1941–1953"),
+                  ("p_SO1", "Sokolnikov, Grigory</persName>, Soviet Ambassador, 1929–1932"),
+                  ("p_TH1", "Truman, Harry</persName>, President of the United States, 1945–1953"),
+                  ("p_VA1", "Vyshinsky, Andrei</persName>, Soviet Foreign Minister, 1949–1953")],
+         ["p_SJ1", "p_SJ1", "p_SO1", "p_VA1"]),
+    ]
+
+    /// What the index gives each of the two compared: the dated documents that name them, by year.
+    private static let theirs = ["Stalin, Joseph": [1945: 1, 1946: 1], "Truman, Harry": [1946: 1]]
+
+    /// The volumes above, indexed, with a date for each document and the second person that three of them name: Truman with
+    /// Stalin, and Litvinov with Sokolnikov and with Vyshinsky.
+    private static func index() async throws -> PersonIndexFixture {
+        let fixture = try await PersonIndexFixture(volumes)
+        var handle: OpaquePointer?
+        defer { sqlite3_close_v2(handle) }
+        try #require(sqlite3_open_v2(database(of: fixture).path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil)
+                     == SQLITE_OK)
+        for statement in ["""
+            INSERT OR REPLACE INTO document_dates (volume_id, document_id, date_iso)
+            VALUES ('volA', 'd1', '1938-05-01'), ('volB', 'd1', '1945-02-04'), ('volB', 'd2', '1946-03-09'),
+                   ('volB', 'd3', '1932-10-03'), ('volB', 'd4', '1947-11-12')
+            """, """
+            INSERT INTO person_mentions (volume_id, document_id, person_ref)
+            VALUES ('volB', 'd2', 'p_TH1'), ('volB', 'd3', 'p_LM1'), ('volB', 'd4', 'p_LM1')
+            """] {
+            let code = sqlite3_exec(handle, statement, nil, nil, nil)
+            try #require(code == SQLITE_OK, "\(String(cString: sqlite3_errmsg(handle))): \(statement)")
+        }
+        try await fixture.pipeline.consolidatePersonRollup()
+        return fixture
+    }
+
+    private static func database(of fixture: PersonIndexFixture) -> URL {
+        fixture.directory.appendingPathComponent("test.sqlite")
+    }
+
+    /// Someone as a click on their bar in the ranking gives them.
+    private static func bar(_ name: String, in people: PersonMentionStore) async throws -> ChosenPerson {
+        let ranking = try await people.topPeopleByMentions(inYearRange: 1861...1992, limit: 15)
+        return ChosenPerson(try #require(ranking.first { $0.canonicalName == name }))
+    }
+
+    /// Who holds each of these numbers in the index as it stands.
+    private static func holders(of numbers: [Int], in people: PersonMentionStore) async throws -> [String?] {
+        var names: [String?] = []
+        for number in numbers { names.append(try await people.person(rollupId: number, name: nil, anchor: nil)?.person.entry.name) }
+        return names
+    }
+
+    // MARK: - What is drawn
+
+    /// What the trajectories' chart draws: each person's years, and how many documents name them in each.
+    private static func drawn(_ comparison: PersonComparison) -> [String: [Int: Int]] {
+        comparison.points(range: 1861...1992, byDecade: false, isShare: false).reduce(into: [:]) { drawn, point in
+            drawn[point.name, default: [:]][point.year] = Int(point.value)
+        }
+    }
+
+    /// The same, of its saved table.
+    private static func saved(_ comparison: PersonComparison) -> [String: [Int: Int]] {
+        comparison.series(range: 1861...1992, byDecade: false, isShare: false).reduce(into: [:]) { saved, person in
+            saved[person.name] = Dictionary(uniqueKeysWithValues: person.points.map { ($0.period, $0.documents) })
+        }
+    }
+
+    /// Who the network draws around its center.
+    private static func partners(_ focus: PersonNetworkFocus) -> [String]? { focus.graph?.partners.map(\.name) }
+
+    // MARK: - The comparison
+
+    @Test("A chart, its saved table and the documents two people share stay theirs when a volume goes")
+    func aComparisonStaysItsPeoples() async throws {
+        let fixture = try await Self.index()
+        defer { fixture.remove() }
+        let before = try fixture.people()
+        let comparison = PersonComparison()
+        for name in Self.theirs.keys.sorted() { comparison.add(try await Self.bar(name, in: before)) }
+        await comparison.readDocuments(from: before, volumeIds: nil)
+        await comparison.readSharedDocuments(from: before, volumeIds: nil)
+        try #require(Self.drawn(comparison) == Self.theirs && comparison.sharedDocuments == [1946: 1])
+
+        let numbers = comparison.people.map(\.rollupId)
+        try await fixture.pipeline.removeVolume("volA")
+        try await fixture.pipeline.consolidatePersonRollup()
+        let after = try fixture.people()
+        try #require(try await Self.holders(of: numbers, in: after) == ["Sokolnikov, Grigory", "Vyshinsky, Andrei"],
+                     "precondition: their numbers are two other people's now")
+        await comparison.readDocuments(from: after, volumeIds: nil)
+        await comparison.readSharedDocuments(from: after, volumeIds: nil)
+        #expect(Self.drawn(comparison) == Self.theirs)
+        #expect(Self.saved(comparison) == Self.theirs)
+        #expect(comparison.sharedDocuments == [1946: 1])
+        #expect(try await Self.holders(of: comparison.people.map(\.rollupId), in: after) == ["Stalin, Joseph", "Truman, Harry"],
+                "the number a saved table prints is the person's own")
+    }
+
+    /// Between the new numbers and the next reading, the chart goes on drawing what it had read, and it's theirs.
+    @Test("What was read for someone goes with them to their new number")
+    func documentsGoWithTheirPerson() async throws {
+        let fixture = try await Self.index()
+        defer { fixture.remove() }
+        let comparison = PersonComparison()
+        for name in Self.theirs.keys.sorted() { comparison.add(try await Self.bar(name, in: try fixture.people())) }
+        await comparison.readDocuments(from: try fixture.people(), volumeIds: nil)
+        let numbers = comparison.people.map(\.rollupId)
+        try await fixture.pipeline.removeVolume("volA")
+        try await fixture.pipeline.consolidatePersonRollup()
+        await comparison.findPeopleAgain(using: try fixture.people())
+        #expect(comparison.people.map(\.rollupId) == numbers.map { $0 - 1 })
+        #expect(Self.drawn(comparison) == Self.theirs)
+        // And an index that cannot say who they are leaves the chart as it is.
+        await comparison.findPeopleAgain(using: nil)
+        #expect(Self.drawn(comparison) == Self.theirs)
+    }
+
+    @Test("Someone no volume names any more leaves the chart, and the network goes back to the ranking's first")
+    func someoneWhoIsGoneLeaves() async throws {
+        let fixture = try await Self.index()
+        defer { fixture.remove() }
+        let before = try fixture.people()
+        let comparison = PersonComparison(), focus = PersonNetworkFocus()
+        for name in ["Hull, Cordell", "Stalin, Joseph"] { comparison.add(try await Self.bar(name, in: before)) }
+        await comparison.readDocuments(from: before, volumeIds: nil)
+        focus.pick(try await Self.bar("Hull, Cordell", in: before), storesGeneration: 0)
+        try #require(comparison.people.count == 2 && focus.focusName == "Hull, Cordell")
+
+        try await fixture.pipeline.removeVolume("volA")
+        try await fixture.pipeline.consolidatePersonRollup()
+        let after = try fixture.people()
+        await comparison.readDocuments(from: after, volumeIds: nil)
+        #expect(Self.drawn(comparison) == Self.theirs.filter { $0.key == "Stalin, Joseph" })
+        #expect(comparison.people.map(\.canonicalName) == ["Stalin, Joseph"])
+        // His number is Litvinov's now, and nothing is read by it.
+        await focus.graph?.load(from: after)
+        #expect(Self.partners(focus) == [])
+        await focus.findPeopleAgain(using: after)
+        #expect(focus.picked == nil)
+        let top = try #require(try await after.topPeopleByMentions(inYearRange: 1861...1992, limit: 1).first)
+        focus.follow(topRanked: top, storesGeneration: 0)
+        #expect(focus.focusName == top.canonicalName)
+    }
+
+    @Test("Two people who are merged are one in the chart, and once separated it stays with the one it names")
+    func mergedAndSeparated() async throws {
+        let fixture = try await Self.index()
+        defer { fixture.remove() }
+        let comparison = PersonComparison()
+        let each = ["Hull, Cordell": [1938: 1], "Stalin, Joseph": [1945: 1, 1946: 1]]
+        for name in each.keys.sorted() { comparison.add(try await Self.bar(name, in: try fixture.people())) }
+        await comparison.readDocuments(from: try fixture.people(), volumeIds: nil)
+        try #require(Self.drawn(comparison) == each)
+
+        try await fixture.pipeline.consolidatePersonRollup(overrides: [
+            PersonClusterOverrideData(kind: .merge, volumeIdA: "volA", refA: "p_HC1", volumeIdB: "volB", refB: "p_SJ1")])
+        await comparison.readDocuments(from: try fixture.people(), volumeIds: nil)
+        await comparison.readSharedDocuments(from: try fixture.people(), volumeIds: nil)
+        let one = try #require(comparison.people.first)
+        #expect(comparison.people.count == 1)
+        #expect(Self.drawn(comparison) == [one.canonicalName: [1938: 1, 1945: 1, 1946: 1]])
+        #expect(comparison.sharedDocuments.isEmpty, "one person shares nothing with themself")
+
+        try await fixture.pipeline.consolidatePersonRollup()
+        await comparison.readDocuments(from: try fixture.people(), volumeIds: nil)
+        #expect(comparison.people.map(\.canonicalName) == [one.canonicalName])
+        #expect(Self.drawn(comparison) == each.filter { $0.key == one.canonicalName })
+    }
+
+    // MARK: - The network
+
+    @Test("The network's center, and who Back returns to, stay theirs when a volume goes, and it stays where the reader took it",
+          arguments: [true, false])
+    func theNetworkStaysItsPeoples(isPicked: Bool) async throws {
+        let fixture = try await Self.index()
+        defer { fixture.remove() }
+        let before = try fixture.people()
+        let focus = PersonNetworkFocus()
+        /// Stalin, as the ranking of the years that name him has him first.
+        func first(_ people: PersonMentionStore) async throws -> PersonMentionRanking {
+            try #require(try await people.topPeopleByMentions(inYearRange: 1945...1946, limit: 1).first)
+        }
+        let top = try await first(before)
+        try #require(top.canonicalName == "Stalin, Joseph")
+        if isPicked { focus.pick(ChosenPerson(top), storesGeneration: 0) } else { focus.follow(topRanked: top, storesGeneration: 0) }
+        let graph = try #require(focus.graph)
+        await graph.load(from: before)
+        try #require(Self.partners(focus) == ["Truman, Harry"])
+        graph.recenterOn(rollupId: try #require(graph.partners.first?.rollupId))
+        await graph.load(from: before)
+        try #require(focus.focusName == "Truman, Harry" && Self.partners(focus) == ["Stalin, Joseph"])
+
+        try await fixture.pipeline.removeVolume("volA")
+        try await fixture.pipeline.consolidatePersonRollup()
+        let after = try fixture.people()
+        await focus.findPeopleAgain(using: after)
+        focus.follow(topRanked: try await first(after), storesGeneration: 0)
+        #expect(focus.graph === graph, "a new number alone took the reader back to where the network opened")
+        await graph.load(from: after)
+        #expect(focus.focusName == "Truman, Harry")
+        #expect(Self.partners(focus) == ["Stalin, Joseph"])
+        graph.navigateBack()
+        await graph.load(from: after)
+        #expect(focus.focusName == "Stalin, Joseph")
+        #expect(Self.partners(focus) == ["Truman, Harry"])
+        #expect(!graph.canNavigateBack)
+    }
+
+    /// The graph was loaded again under a menu that was open. The number it holds is someone else's in the new graph.
+    @Test("Explore Connections goes to the person the menu was opened on")
+    func anOpenMenuKeepsItsPerson() async throws {
+        let fixture = try await Self.index()
+        defer { fixture.remove() }
+        let focus = PersonNetworkFocus()
+        focus.pick(try await Self.bar("Litvinov, Maxim", in: try fixture.people()), storesGeneration: 0)
+        let graph = try #require(focus.graph)
+        await graph.load(from: try fixture.people())
+        let node = try #require(graph.partners.first { $0.name == "Sokolnikov, Grigory" })
+        try await fixture.pipeline.removeVolume("volA")
+        try await fixture.pipeline.consolidatePersonRollup()
+        await graph.load(from: try fixture.people())
+        graph.recenterOn(rollupId: node.rollupId, name: node.name)
+        await graph.load(from: try fixture.people())
+        #expect(focus.focusName == "Sokolnikov, Grigory")
+        #expect(Self.partners(focus) == ["Litvinov, Maxim"])
+    }
+
+    #if canImport(UIKit)
+    // MARK: - The screen
+
+    /// What gives everyone in the index another number, as the app does it.
+    enum Change: CaseIterable, CustomTestStringConvertible {
+        /// A volume is removed. The app opens its stores again, and then groups its people.
+        case aVolumeGoes
+        /// Two others are merged in People. The stores stay as they are, and only the numbers say that anything happened.
+        case twoOthersAreMerged
+
+        var testDescription: String { self == .aVolumeGoes ? "a volume goes" : "two others are merged" }
+    }
+
+    /// Person Analytics on screen, over a real index, with the two holders its charts and its network draw from.
+    @MainActor
+    private final class Screen {
+        let state: AppState
+        let comparison: PersonComparison
+        let focus: PersonNetworkFocus
+        private let fixture: PersonIndexFixture
+        private let container: ModelContainer
+        private let window: UIWindow
+
+        init(_ fixture: PersonIndexFixture, mode: PersonAnalyticsMode) throws {
+            let state = AppState(), comparison = PersonComparison(), focus = PersonNetworkFocus()
+            let container = try ModelContainer.makeTestContainer()
+            state.indexingPipeline = fixture.pipeline
+            state.databaseURL = PersonAnalyticsRenumberingTests.database(of: fixture)
+            state.personMentionStore = try fixture.people()
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                     "the test host has no window scene to host the screen in")
+            let window = UIWindow(windowScene: scene)
+            window.rootViewController = UIHostingController(
+                rootView: PersonAnalyticsView(initialMode: mode, comparison: comparison, networkFocus: focus)
+                    .environment(state).modelContainer(container))
+            window.isHidden = false
+            window.layoutIfNeeded()
+            (self.state, self.comparison, self.focus) = (state, comparison, focus)
+            (self.fixture, self.container, self.window) = (fixture, container, window)
+        }
+
+        /// Makes the change, and waits for the numbers to move and for the screen to have read all it reads.
+        func make(_ change: Change) async throws {
+            let generation = state.personRollupGeneration
+            switch change {
+            case .aVolumeGoes:
+                try await fixture.pipeline.removeVolume("volA")
+                state.refreshAfterCorpusChange(context: container.mainContext)
+            case .twoOthersAreMerged:
+                PersonClusterOverrideStore.merge(("volA", "p_HC1"), ("volB", "p_LM1"), context: container.mainContext)
+                await PersonRollupRefresh.afterCorrection(context: container.mainContext, pipeline: fixture.pipeline, appState: state)
+            }
+            for _ in 0..<500 where state.personRollupGeneration == generation { try await Task.sleep(for: .milliseconds(20)) }
+            try #require(state.personRollupGeneration == generation + 1, "the people were not grouped")
+            try await rest()
+        }
+
+        /// Waits until nothing has been read, and no graph replaced, for half a second.
+        func rest() async throws {
+            var last = (-1, -1), quiet = 0
+            for _ in 0..<500 where quiet < 25 {
+                try await Task.sleep(for: .milliseconds(20))
+                let now = (comparison.readsStarted, focus.graphSerial)
+                let isBusy = comparison.isReadingDocuments || comparison.isReadingShared || focus.graph?.isLoading == true
+                quiet = isBusy || now != last ? 0 : quiet + 1
+                last = now
+            }
+            try #require(quiet == 25, "the screen was still reading after ten seconds")
+        }
+
+        /// Takes the screen down.
+        func close() {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+    }
+
+    @Test("On the screen, a chart stays its own people's", arguments: Change.allCases)
+    func theScreensChart(change: Change) async throws {
+        let fixture = try await Self.index()
+        defer { fixture.remove() }
+        let screen = try Screen(fixture, mode: .trends)
+        defer { screen.close() }
+        let store = try #require(screen.state.personMentionStore)
+        for name in Self.theirs.keys.sorted() { screen.comparison.add(try await Self.bar(name, in: store)) }
+        await screen.comparison.readDocuments(from: store, volumeIds: nil)
+        await screen.comparison.readSharedDocuments(from: store, volumeIds: nil)
+        try await screen.rest()
+        try #require(Self.drawn(screen.comparison) == Self.theirs)
+        let numbers = screen.comparison.people.map(\.rollupId), reads = screen.comparison.readsStarted
+
+        try await screen.make(change)
+        try #require(try await Self.holders(of: numbers, in: try fixture.people()) == ["Sokolnikov, Grigory", "Vyshinsky, Andrei"],
+                     "precondition: their numbers are two other people's now")
+        #expect(screen.comparison.readsStarted > reads, "the screen did not read again")
+        #expect(Self.drawn(screen.comparison) == Self.theirs)
+        #expect(Self.saved(screen.comparison) == Self.theirs)
+        #expect(screen.comparison.sharedDocuments == [1946: 1])
+    }
+
+    /// A volume that goes puts the network back to whoever it opened on, as before (#1433). A merge leaves it where the reader
+    /// took it, with its Back.
+    @Test("On the screen, the network stays its own people's", arguments: Change.allCases)
+    func theScreensNetwork(change: Change) async throws {
+        let fixture = try await Self.index()
+        defer { fixture.remove() }
+        let screen = try Screen(fixture, mode: .network)
+        defer { screen.close() }
+        let store = try #require(screen.state.personMentionStore)
+        screen.focus.pick(try await Self.bar("Stalin, Joseph", in: store), storesGeneration: screen.state.readOnlyStoresGeneration)
+        try await screen.rest()
+        try #require(Self.partners(screen.focus) == ["Truman, Harry"])
+        let graph = try #require(screen.focus.graph)
+        graph.recenterOn(rollupId: try #require(graph.partners.first?.rollupId))
+        try await screen.rest()
+        try #require(Self.partners(screen.focus) == ["Stalin, Joseph"])
+
+        try await screen.make(change)
+        if change == .twoOthersAreMerged {
+            #expect(screen.focus.focusName == "Truman, Harry")
+            #expect(Self.partners(screen.focus) == ["Stalin, Joseph"])
+            screen.focus.graph?.navigateBack()
+            try await screen.rest()
+        }
+        #expect(screen.focus.focusName == "Stalin, Joseph")
+        #expect(Self.partners(screen.focus) == ["Truman, Harry"])
+    }
+    #endif
+}
+
 // MARK: - Wiring
 
 /// The rebind rule has to be *reached*, on both platforms (#747).
@@ -638,14 +1020,24 @@ struct PersonRollupWiringTests {
         }
     }
 
-    @Test("Person Analytics reloads on a rollup rebuild, not only on a store reopen")
-    func analyticsObservesTheGeneration() throws {
+    @Test("Person Analytics reads by a person's number in one place, which finds them again first")
+    func analyticsFindsItsPeopleFirst() throws {
         // M-27: a correction rebuilds the rollup *without* reopening the read-only stores, so
         // `readOnlyStoresGeneration` never moves and every charted series stayed attributed to a
-        // rollup id that had since become someone else.
+        // rollup id that had since become someone else. Until row L206 this asked only that the view
+        // observed `personRollupGeneration`, and it did, and read again by the same ids. Whose documents
+        // it draws is `PersonAnalyticsRenumberingTests`'. This holds the view to the one place.
         let text = try source("FRUSExplorer/Analytics/PersonAnalyticsView.swift")
-        #expect(text.contains("appState.personRollupGeneration"),
-                "PersonAnalyticsView must observe personRollupGeneration (#747 / M-27)")
+        #expect(text.contains(".onChange(of: appState.personRollupGeneration) { _, _ in\n            reloadForScopeChange()"),
+                "PersonAnalyticsView must read again when the people are numbered afresh (#747 / M-27)")
+        let start = try #require(text.range(of: "final class PersonComparison {"))
+        let view = text[..<start.lowerBound], comparison = text[start.upperBound...]
+        for read in ["store.mentioningDocumentTrajectories(", "store.coMentionTimeline("] {
+            #expect(!view.contains(read), "\(read) by a number the view holds")
+            let asked = try #require(comparison.range(of: read))
+            let found = try #require(comparison[..<asked.lowerBound].range(of: "await findPeopleAgain(using: store)", options: .backwards))
+            #expect(!comparison[found.upperBound..<asked.lowerBound].contains("func "), "\(read) in a function that finds no one first")
+        }
     }
 
     /// Until #2350 the lists of people looked at the name in each row alone, accents and all, so “Chou En-lai” found no one,

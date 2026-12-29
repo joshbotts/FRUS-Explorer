@@ -604,7 +604,7 @@ struct PersonCoMentionHoverSelectionTests {
     func loadDropsTheHover() async throws {
         let (dir, _, store) = try Self.makeCoMentionStore(partners: 2)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let vm = PersonCoMentionGraphViewModel(focusRollupId: 1, focusName: "Focus")
+        let vm = PersonCoMentionGraphViewModel(focusRollupId: 1, focusName: "Person 01")
         vm.hoverChanged(a, hovering: true)
         await vm.load(from: store)
         #expect(vm.error == nil)
@@ -618,7 +618,7 @@ struct PersonCoMentionHoverSelectionTests {
         // Thirty partners: more than the probe can see, so the footer can give no total.
         let (dir, _, store) = try Self.makeCoMentionStore(partners: 30)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let vm = PersonCoMentionGraphViewModel(focusRollupId: 1, focusName: "Focus")
+        let vm = PersonCoMentionGraphViewModel(focusRollupId: 1, focusName: "Person 01")
         await vm.load(from: store)
         #expect(vm.error == nil)
         #expect(vm.partners.count == PersonCoMentionGraphViewModel.partnerLimit)
@@ -788,7 +788,7 @@ struct PersonNetworkFocusTests {
         let (focus, graph, _, dir) = try await loadedFocus()
         defer { try? FileManager.default.removeItem(at: dir) }
         graph.recenterOn(rollupId: 2)
-        focus.pick(top, storesGeneration: 0)
+        focus.pick(ChosenPerson(top), storesGeneration: 0)
         let fresh = try #require(focus.graph, "the pick left no graph")
         #expect(fresh !== graph, "the pick kept the explored graph, which stays on \(graph.focusName)")
         #expect(fresh.focusName == "Person 01", "the graph is on \(fresh.focusName) after picking Person 01")
@@ -808,7 +808,7 @@ struct PersonNetworkFocusTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let focus = PersonNetworkFocus()
         focus.follow(topRanked: top, storesGeneration: 0)
-        focus.pick(other, storesGeneration: 0)
+        focus.pick(ChosenPerson(other), storesGeneration: 0)
         let graph = try #require(focus.graph, "the pick left no graph")
         // What the host's `.onChange` runs right after the pick: the seed changed because `picked`
         // did, and the pick has already applied it, so the same-seed guard keeps this graph.
@@ -866,7 +866,7 @@ struct PersonNetworkFocusTests {
     @Test("A person picked in the focus search outlasts a new top person")
     func aPickOutlastsANewTopPerson() throws {
         let focus = PersonNetworkFocus()
-        focus.pick(other, storesGeneration: 0)
+        focus.pick(ChosenPerson(other), storesGeneration: 0)
         let picked = try #require(focus.graph)
         focus.follow(topRanked: top, storesGeneration: 0)
         #expect(focus.graph === picked)
@@ -2226,9 +2226,9 @@ struct PersonTaggingTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"), encoding: .utf8)
         let view = source.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        #expect(view.contains("store.datedDocumentsInTaggedVolumesByYear(volumeIds: scopeVolumeIds)"))
+        #expect(view.contains("store.datedDocumentsInTaggedVolumesByYear(volumeIds: volumeIds)"))
         #expect(view.contains("datedTotals: datedTotals, range: yearRange, byDecade: byDecade, isShare: isNormalized) .map {"), "the line")
-        #expect(view.contains("points: PersonAnalyticsMath.periods(documents: mentioningDocs[person.rollupId] ?? [:], datedTotals: datedTotals, range: yearRange, byDecade: byDecade, isShare: isNormalized)"), "the table")
+        #expect(view.contains("points: PersonAnalyticsMath.periods(documents: line.documents, datedTotals: datedTotals, range: range, byDecade: byDecade, isShare: isShare)"), "the table")
         #expect(view.components(separatedBy: "figure: trajectoryFigure)").count - 1 == 2, "the table and the picture")
         #expect(view.contains("if isNormalized { shareNote } else { sparseTaggingNote }"))
         #expect(view.contains("} else if trajectoryPoints.isEmpty, leavesOutShares {"))
