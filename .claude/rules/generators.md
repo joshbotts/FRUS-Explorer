@@ -60,7 +60,7 @@ measured failure).
 | `SemanticVectorsGenerator` | `semantic-vectors-*`, the shards and their manifest, `semantic-map*` | the chunk-vector store, `tools/semantic-map/build_layout.py`'s layout |
 | `CloudVectorsGenerator` | `cloud-vectors-core.json`, `cloud-vectors-volumes.json`, `keyness-baseline.json`, `keyness-baseline-printed.json` | the lexicon and stopword payloads |
 | `EarlyEraNERControl`, `tools/semantic-harvest/*.py` | the #234 detector stores and scores | the R-0 text layer |
-| `tools/series-maps/build_series_maps.py` | `Planning/series-maps/`: the series maps' six images and `figures.json`, for the website and slides; and `WORK_DIR/data/`, each document's days, the links and the graph's layout in the semantic map's row order, which `SeriesMapsGenerator` packs | `CORPUS_COMMIT` (required); `semantic-map.bin` and `resolved-edge-index.json`, which it refuses unless they were made from the corpus it reads |
+| `tools/series-maps/build_series_maps.py` | `Planning/series-maps/`: the series maps' six images and `figures.json`, for the website and slides; and `WORK_DIR/data/`, each document's days, the links and the graph's layout in the semantic map's row order, which `SeriesMapsGenerator` packs | `CORPUS_COMMIT` (required); `semantic-map.bin` and `resolved-edge-index.json`, which it refuses unless they were made from the corpus it reads; the names in `SeriesDocumentNames.swift` |
 | `SeriesMapsGenerator` | `series-dates.bin`, `series-links.bin`, `series-layout.bin` and `series-maps-index.json`, which the chronology and the graph beside the semantic map draw (#2119) | the tool's data (`SERIES_MAPS_DATA`), and the bundled vectors' index and map index, whose rows and identity it refuses data without |
 
 Rules that span entries:

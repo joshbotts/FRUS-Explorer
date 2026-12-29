@@ -90,6 +90,8 @@ import simd
 ///         as a screen, so that where many gather they near white rather than clipping to it
 ///   1.7 — 2026-12-17 (row L137, #2265): `markerDiameter(inFrameOfHeight:)`, a marker's size in the frame a
 ///         host labels, which a figure's plate draws larger than the screen when the view is shorter than it
+///   1.8 — 2026-12-28 (row L189): the points grow as the camera comes closer than the whole layout
+///         (`growth(whole:halfExtent:)`), on the screen and in an export alike
 @MainActor
 final class SemanticMapRenderer: NSObject, MTKViewDelegate {
 
@@ -390,8 +392,29 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
     /// or it cannot be tested at all.
     private(set) var uploadCount = 0
 
-    /// Sprite size in pixels.
+    /// Sprite size in pixels, with the whole layout in view.
     var pointSize: Float = 2.0 { didSet { setNeedsRedraw() } }
+
+    /// The half-extent of the layout as it was last framed whole (``frameAll(extent:)``), or `nil` before it was.
+    private var wholeExtent: Float?
+
+    /// The size a point is drawn at from where the camera is, in pixels.
+    private var drawnPointSize: Float { pointSize * Self.growth(whole: wholeExtent, halfExtent: camera.halfExtent) }
+
+    /// How many times larger than ``pointSize`` a point is drawn as the camera comes closer than the whole layout: the square
+    /// root of how many times closer it is, and eight at most (row L189).
+    ///
+    /// At one size a map drawn close is nearly black: the 204 documents that *Zoom In* brings a reader to in October 1962,
+    /// 27 times closer, were each two pixels wide, under a point on an iPhone. By the square root the points cover less of the
+    /// view the closer it comes, so no view is more crowded than the whole.
+    /// - Parameters:
+    ///   - whole: The layout's half-extent, or `nil` where it was never framed whole.
+    ///   - halfExtent: The camera's.
+    /// - Returns: The factor, 1 with the whole layout in view.
+    static func growth(whole: Float?, halfExtent: Float) -> Float {
+        guard let whole, whole > halfExtent, halfExtent > 0 else { return 1 }
+        return min(8, (whole / halfExtent).squareRoot())
+    }
 
     /// Where the camera is looking. The label layer projects through the same value, which is the
     /// point of the type: one definition of where a grid coordinate lands.
@@ -863,6 +886,7 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
     ///
     /// - Parameter extent: The grid half-extent to fit.
     func frameAll(extent: Float) {
+        wholeExtent = extent
         camera = SemanticMapCamera(centre: SIMD2<Float>(0, 0), halfExtent: extent)
     }
 
@@ -965,7 +989,7 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         else { return }
 
         var uniforms = Uniforms(
-            centre: centre, scale: scale, pointSize: pointSize, alpha: layerAlpha,
+            centre: centre, scale: scale, pointSize: drawnPointSize, alpha: layerAlpha,
             scopeActive: isScoped ? 1 : 0)
 
         encode(into: descriptor, buffer: buffer, uniforms: &uniforms,
@@ -1113,7 +1137,7 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         var uniforms = Uniforms(
             centre: centre,
             scale: camera.scale(aspect: Float(width) / Float(height)),
-            pointSize: pointSize * Float(height) / Float(max(1, drawablePixelSize.height)),
+            pointSize: drawnPointSize * Float(height) / Float(max(1, drawablePixelSize.height)),
             // **1.0 EXPLICITLY, never `layerAlpha`.** A figure exported while the on-screen lens
             // dip is mid-fade would be a faded plate — a published figure whose points are
             // washed out for a reason no reader could recover. The export reads the stored view

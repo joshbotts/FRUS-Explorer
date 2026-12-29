@@ -42,6 +42,7 @@ import SwiftUI
 ///   1.3 — 2026-12-18 (row L147): the strips scroll to the chosen day's decade
 ///   1.4 — 2026-12-25 (row L179): and to the first decade of a range of dates the maps are scoped to
 ///   1.5 — 2026-12-25 (R14): the line under the strips answers Increase Contrast (`StatusLineStyle`)
+///   1.6 — 2026-12-28 (row L189, #2380): the line can be the page's to show (`showsLine`)
 struct SeriesChronologyView: View {
 
     /// The views' model, which holds the strips.
@@ -51,6 +52,9 @@ struct SeriesChronologyView: View {
     /// Whether the view draws the day's card at its scroll's foot: at a regular width. At a compact width the map's
     /// window draws it under the view, in the controls' place, so it covers none of the strips (row L100).
     var showsCard = true
+    /// Whether the line that says how many documents the strips hold stands under them. Where the page folds what stands
+    /// under a map, it is in the sheet that the folded line opens (row L189, #2380).
+    var showsLine = true
 
     /// The strips' width on screen, which places the busiest day's marker.
     @State private var stripWidth: CGFloat = 0
@@ -131,7 +135,7 @@ struct SeriesChronologyView: View {
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
-            if let chronology = model.chronology {
+            if showsLine, let chronology = model.chronology {
                 Text(verbatim: SeriesMapsExport.chronologySummary(chronology, isScoped: model.scopeFlags != nil))
                     .font(.caption2)
                     .foregroundStyle(StatusLineStyle(isWarning: chronology.placed == 0))

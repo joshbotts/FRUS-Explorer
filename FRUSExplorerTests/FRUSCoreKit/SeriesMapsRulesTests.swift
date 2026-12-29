@@ -426,7 +426,7 @@ struct SeriesMapsRulesTests {
         let locale = Locale(identifier: "en_US")
         // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
         #expect(SeriesMapsExport.labelsSentence(ranks: Array(1...10), isScoped: true, locale: locale)
-            == "Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.")
+            == "Labels name the 10 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.")
         #expect(SeriesMapsExport.labelsSentence(ranks: [1], isScoped: true, locale: locale)
             .hasPrefix("A label names the document in the scope most cited from anywhere in the series"))
         #expect(SeriesMapsExport.labelsSentence(ranks: [5, 1, 2], isScoped: true, locale: locale)
@@ -435,9 +435,9 @@ struct SeriesMapsRulesTests {
             .hasPrefix("A label names one of the scope’s documents: the one ranked 4 among them "))
         // Of the whole series there is no scope to name (row L176, the owner's answer 831).
         #expect(SeriesMapsExport.labelsSentence(ranks: Array(1...10), isScoped: false, locale: locale)
-            == "Labels name the 10 documents most cited in the series, using their short form volume and id.")
+            == "Labels name the 10 documents most cited in the series, each by the name historians use or by its short form volume and id.")
         #expect(SeriesMapsExport.labelsSentence(ranks: [1], isScoped: false, locale: locale)
-            == "A label names the document most cited in the series, using its short form volume and id.")
+            == "A label names the document most cited in the series, by the name historians use or by its short form volume and id.")
         #expect(SeriesMapsExport.labelsSentence(ranks: [3], isScoped: false, locale: locale)
             .hasPrefix("A label names one of the 10 documents most cited in the series: the one ranked 3. The others are left out"))
         // The sitting's figure: three labels, ranks 1, 2 and 5, which it called "the 3 most cited".
@@ -755,6 +755,19 @@ struct SeriesMapsRulesTests {
             if printed > inside[document, default: 0] { fromOutside += 1 }
         }
         #expect(fromOutside > 0, "no row of the table is cited from outside the scope, so this term shows nothing")
+    }
+
+    /// The name a label gives leaves out the volume and the id, so the table has both (row L189, the owner's answer 760).
+    @Test("The most-cited table gives a document's volume, its id and the name historians use, or no name")
+    func theTableGivesTheNameHistoriansUse() throws {
+        let table = SeriesMapsExport.mostCitedTable(
+            rows: [0, 1], citedBy: [161, 4],
+            document: { $0 == 0 ? (volumeID: "frus1941v01", documentID: "d372") : (volumeID: "frus1961-63v02", documentID: "d309") },
+            volumeTitle: { _ in nil })
+        #expect(table.columns == ["Rank", "Volume", "Document", "Name", "Known as", "Cited by"])
+        #expect(table.rows.map(\.cells) == [
+            ["1", "frus1941v01", "d372", "frus1941v01 · d372", "Atlantic Charter, 1941", "161"],
+            ["2", "frus1961-63v02", "d309", "frus1961-63v02 · d309", "", "4"]])
     }
 
     // MARK: The headers (row L93)

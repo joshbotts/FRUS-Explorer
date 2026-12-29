@@ -365,6 +365,30 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1654. **A row takes a request for the keyboard once, within a second of the click.** A list builds a row as it comes into view, so the request has to stand for a moment, and must be gone before the reader scrolls back to it.
 
+### L189's, 2026-12-28
+
+*1655, 1657 to 1659 and 1661 to 1664 rest on the owner's answers (760, 955, 958, 959, 967 and 968) and on the pages they read. 1656 and 1660 are this row's own choices. The owner can change any of them.*
+
+1655. **A map keeps at least a third of the page with no card open,** on every device and at every text size (answer 967, "One line", at 23:36:15 UTC on 2026-12-28). The introduction folds first, then what stands under the map. A Mac folds nothing: its text has one size. Chosen over controls that stay in a third of the page and scroll there.
+
+1656. **What stands under a map is told from its text's line height, not measured,** since it can't be measured while it's folded. The figures are the walk's, for the map that needs the most, so the three maps fold alike.
+
+1657. **The folded line says what's shown,** *Whole corpus · Color by Regions*, and not "Controls" (967). The sheet opens at half height, so the map stays in view behind it, and holds the graph's key and the map's own line as well.
+
+1658. **A name is one that historians use,** in books, finding aids or the volumes' own notes, for that document, with its year (answer 760, "Yes, use names", at 02:02:51 UTC on 2026-12-22). A paper with a number goes by the number. Where two of a graph's ten have one name, as the Yalta communiqué's two printings do in the 1940s, each label adds its volume. The owner took all 564, over the hundred that show for the whole series, a president or a decade, and reworded 29 of them: two in their own words (answer 955), fifteen (958, "Make all 15") and twelve (959, "Yes, all 12"), from 16:19 to 16:29 UTC on 2026-12-28. So a name is added, reworded or struck only on their word.
+
+1659. **A label with a name leaves out the document's volume and id,** which are on the card, in the table and in VoiceOver's words. That gives a phone's graph room for six of the ten, where an iPhone SE had one.
+
+1660. **A name may take three quarters of the graph's width where there's room,** and otherwise what a volume's topic may: two fifths, 260 points at most. On an iPad, a Mac and a saved picture none is cut.
+
+1661. **Region names give way to the larger region's.** The largest keeps its name, and one that would touch it is left out. The table and VoiceOver's list have every region, as before.
+
+1662. **A slice's way back is under it on an iPhone,** upright or sideways, and in an iPad's narrow window. On an iPad and a Mac the card has room beside the slice, and stays.
+
+1663. **A range, a term and a scope of volumes never move the camera by themselves.** The button offers it, where it brings the map four times closer at least (answer 968, "Yes, everywhere", at 23:37:39 UTC on 2026-12-28). Chosen over the button on a range and a term alone, the growing points alone, and leaving the map as it was. It works on every set of whole volumes, a subject's and a reader's own list among them: "everywhere" covers both (the orchestrator, 23:56 UTC), and the page can't tell a subseries from the same volumes chosen by hand. One control, one rule. A set of the reader's own is framed whole when it's chosen, as before, and has no button.
+
+1664. **A point grows by the square root of the zoom,** eight times at most, so no view is more crowded than the whole map (968). A marker keeps its size, as before.
+
 ---
 
 ## 1. The rows, in landing order
@@ -953,6 +977,75 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Asks the owner:** the design; the full list of names; and idea 4, whether the map moves in on a range of dates or on a term. A range of 304 documents mostly falls in a patch 8 points wide on an iPhone.
 - **Its pictures may owe the website and the store new ones** (T5).
 
+**L189's record, 2026-12-28.** Built on `claude/l189-series-maps` from `v2` at `c43039b7`, in its own session and in the worktree `l189-series-maps-fb53ef`. Issues 2380, 2392 and 2393, the owner's answers 760, 955, 958, 959, 967 and 968, and this plan's idea 4. Shared code, in `FRUSCoreKit/Semantic/`: `SeriesDocumentNames.swift` (new), `SeriesGraph.swift`, `SeriesMapsExport.swift`, `SemanticMapLabels.swift` and `SemanticMapFraming.swift`. No index version, no stored property, no iCloud change and no bundled file.
+
+**Shown first** (decision 183). Each map's share of the page under the bar on an iPhone 17, read from the app's own frames, in 1.1.1 / now:
+
+| Text size | *Meaning* | *Timeline* | *Cross-References* |
+|---|---|---|---|
+| Standard | 39% / 39% | 54% / 54% | 53% / 53% |
+| XL | 26% / 54% | 44% / 44% | 40% / 40% |
+| XXL | 14% / 50% | 37% / 37% | 36% / 48% |
+| AX1, the first accessibility size | 38% / 80% | 28% / 78% | 32% / 78% |
+| AX3 | 24% / 76% | 19% / 72% | 20% / 73% |
+| AX5, the largest | 26% / 75% | 22% / 72% | 23% / 73% |
+| Standard, held sideways | 0% / 80% | 15% / 78% | 21% / 78% |
+
+- **Issue 2380 was wider than it says.** Held sideways, *Meaning* had no map at all at the standard size. And it began at ordinary text sizes: on an iPhone SE *Meaning* had 17% of the page at the standard one, 5% at XL and 2% at XXL, and has 51%, 43% and 84%. With a range of dates chosen it had 8% there at the standard size, and a slice 7%, all of it behind its card.
+- **Issue 2392 holds.** The screen drew a slice's years, and a saved picture gave the first and the last alone, in words.
+- **Issue 2393 holds.** The *Axis* card covered the slice's lower third, the names of its two volumes, and what its strip holds.
+- **Idea 4: a range of dates lies close together on the map more often than not,** with a few documents far away. October 16 to 28, 1962: 304 documents reach over 82% of the map's height, and 204 of them lie within 3% of its width, six points on an iPhone 17. Moving in on them showed almost nothing, since each document was two pixels wide at every zoom. 831 of the 1,560 months from 1861 to 1990 gather so, and 514 of the 553 volumes. So do Lincoln's term to Taft's, Reagan's and George H. W. Bush's. Wilson's to Carter's don't.
+- **Region names ran into one another on *Meaning*'s map** from AX1 up. They were kept apart by the distance between their centers, 72 points, whatever their size.
+
+**What it does now:**
+
+- **Each map keeps a third of the page** (`SeriesMapsRoom`; answer 967). The introduction gives way first, to a line, and then what stands under the map, to a line that says what the map covers and what colors it. Each opens in a sheet. Both ask one question: does the map keep a third with the two of them as they'd be drawn? A scope's own line, a slice's way back and the menu of a reader's own sets each count, since each takes a row.
+- **The graph names 564 documents as historians do** (answers 760, 955, 958 and 959): 254 texts, and 310 papers by their number. The graph's labels, its cards, VoiceOver, the exported table (a column, *Known as*) and the pictures that `tools/series-maps` draws for the website and slides (`maps_names.py`) read the one table. A label gives the name, its year and how many documents cite it. The volume and the id are on the card, in the table and in what VoiceOver says. Those pictures stand: their ten names were the table's already.
+- **A name is whole where there's room for it,** up to three quarters of the graph's width, and cut only where there isn't (`SeriesGraph.LabelLayout.Candidate.narrower`). An iPhone SE names six of the ten, where it named one.
+- **Region names are measured** at the reader's text size, so none touches another and none runs off the map (`SemanticMapLabelLayout.labels(…measure:)`).
+- **A slice on an iPhone has nothing over it.** *Back to the map* stands under it. Where its strip has no room for its label, the line under the map says what it holds, as it has since L179.
+- **A saved slice has its years** (`SemanticMapSliceYears`), by the screen's rule at the picture's own scale.
+- **A button moves in on a scope's documents** (`SemanticMapFraming.gathering`, `SemanticMapZoomButton`; answer 968): *Zoom In on 204 of 304*, over the map's corner, where two thirds of them lie within a quarter of the map. It comes with a range, a term, a volume and a subseries. The page holds those last two as the same kind of scope as a subject's volumes and a reader's own list, so those have it by the same rule: 514 of the 553 volumes, 62 of the 107 subseries and 128 of the 438 subjects.
+- **The points grow as the map comes closer,** by the square root of the zoom and eight times at most, on *Meaning* and *Cross-References*, on the screen and in a saved picture (968).
+- **The bar's picker** on an iPhone, and in an iPad's narrow window, is a menu with a label of its own, so *Meaning* stays on one line. A line limit on the picker does nothing, as L170 had measured.
+
+**Checked:**
+
+- **Before and after, in one build that switches between them:** an iPhone SE at seven text sizes, an iPhone 17 at seven upright and five sideways, and an iPad Pro 13-inch at five, in its narrowest window and full. 717 pictures, each looked at: 549 for the choice of a design, 106 of the final one, and 62 after its last two mends. The Mac's window was walked hidden, before and after.
+- **Each name against its document** in the corpus at `e971439bc`: the volume holds the document, and its heading begins as the table says, its printed number aside. By script on December 28, and by `SeriesDocumentNamesCorpusTests` on an iPhone 17 on December 29. That suite was seen to refuse first: with two names moved to the documents before theirs (`frus1941v01` d371 and `frus1911` d312), it failed on those two and on no other. Nine documents are printed with no heading, and each is held to the *[Untitled]* that the Office's file has there. Each of the 254 texts was read for the name or for what it is.
+  - **What that suite can't see:** a name that comes to stand on a document headed alike. If every document of a volume moved by one place, it would refuse 545 of the 564 names one way and 535 the other, in 253 and 250 of the 258 volumes (by script). In all, 38 names stand beside a document with the same heading, such as two despatches from Mr. Maynard to Mr. Evarts, or two papers with no heading.
+- **The UI tests,** on the app as it lands: `SeriesMapsViewsTests` on an iPhone 17 and an iPhone SE under iOS 27.0, six of its seven cases on each, and on an iPad Pro 13-inch under 27.2, five. The rest are another device's, and skip. With them, `UIObstructionTests`' case that the iPad isn't given the phone's page. `ResearchRailMapsTests` and `SemanticMapReaderSetScopeTests` passed on the iPhone 17 and the iPad at `c09e463f5`. The app changed once after that (`2d2b2aa88`), in where a folded line sets its words for VoiceOver, which neither suite reads.
+- **The landing set,** at `2f24efd24` (tree `78f394e32`) over `d6ba31851`, 11:49 to 12:17 UTC on December 29, all passing: `swift test`, 6,845 tests in 799 suites; the unit target on the shared iPhone 17 (iOS 27.0), 10,819 tests in 1,369 suites, 17 of them skipped; the Mac build; the kit's build; and hygiene, 8 of 8. None of the 17 is this row's: they need the search model, the volumes' vectors or a folder to draw in. The Mac build had nothing to compile, since the set that was stopped at 10:42 (below) had built the same app code. No proof was rewritten.
+- **Not run:** a device, and VoiceOver by ear.
+
+**What the pictures and the tests found in this row's own work,** all mended before it landed. The session's entry has how.
+
+- The rule for the page asked about each part alone, and left *Timeline* 28% and *Cross-References* 32% at AX1. It didn't count a chosen scope's line, a slice's way back or a reader's own sets, either. With a set, an iPhone 17 folds at XXXL and an iPhone SE at XL, and each map keeps 38% of the page or more.
+- "Declaration by United…, 1942" was cut on an iPhone 17 with room beside it, and at AX5 an iPad cut "Five-Power Tre…, 1922". A name's widest was in points at the standard size, and it's a share of the graph now.
+- The sheet cut names in the key: "Between regio…" on an iPhone held sideways at XXXL, and *Central Foreign Policy File* from AX4 up. All twelve that *Provenance* colors by are whole now, at AX1 and AX5, upright and sideways.
+- The map's proof counted a figure's region names by the old rule (`c09e463f5`). The app leaves out a name that would touch a larger region's: a figure has 11 for a president's term and for a scope of volumes, where it was 12, and 5 for the range of dates, where it was 6.
+- *Meaning*'s folded introduction reached up behind the bar for VoiceOver (`2d2b2aa88`). 1.1.1 has that at its largest text sizes.
+- **The test of the names against the volumes had never run** (`ca27e1bd8`; L206 found it). The project didn't name its file, so Xcode never compiled it, and my draft had named it as run. The first landing set was stopped for it, at 10:42 UTC.
+
+**Taken beside the row,** on the orchestrator's word:
+
+- **`Scripts/check_repo_hygiene.py` has an eighth check** (`2f24efd24`): each Swift file that Xcode should compile is in the project. It reads the source folders from `project.yml`, fails at the commit where the names' test file was missing (`d7b27ccb2`), and finds no other.
+- **The editing surface's counts match its files again** (`dff7cc3e2`). L186's eight new blocks weren't counted, nor L191's six, and four files' own heads were behind. No test reads any of it. `l189/docs/ec_log.py` counts every file each time it's run.
+- **A DEBUG build's readouts no longer draw the maps' page again at each step of a move** (`04bf5ba15`). Six seconds after a touch on *Zoom In*, an iPhone 17's simulator had come a third of the way. They're a view of their own now (`StatsOverlay`). A release build has none of them.
+
+**Found, and left.** Both are so in 1.1.1 too.
+
+- **On an iPhone at the largest text size, the graph draws none of its ten names.** Held upright it can't at any zoom: the line under a name, "Cited by 161 documents", is never cut, and at that size it takes 421 points where an iPhone 17 has 394. Held sideways, a name's two lines take more than half of the map's 170 points, and the ten documents lie close together in its middle. At AX3 an iPhone 17 names three upright and three sideways, and at AX1 three and six, where 1.1.1 named none at any of these. VoiceOver and the exported table have all ten. A label of the name alone would fit there. L202 has it.
+- **On an iPad and a Mac the *Axis* card covers the near volume's name at a slice's foot.** The card gives both names itself, and issue 2393 is about an iPhone.
+
+**For what comes next:**
+
+- **For testers:** "Series Maps has room at large text sizes and on an iPhone held sideways, *Cross-References* gives well-known documents their names, such as *Atlantic Charter, 1941*, and *Meaning* can move in on the dates or the volume you choose."
+- **For the owner's device pass:** an iPhone held sideways on each of the three maps, at your own text size: touch each line, and pan the map. Then *Dates*, October 16 to 28, 1962, on *Meaning*: touch *Zoom In on 204 of 304*, touch one of the documents, and touch *Fit the Map*.
+- **Pictures it makes stale:** `series-cross-references`, in `ipad/` and `macos/`, whose ten labels are all names now. Both manuals' alt text says that they're "labeled by their volume", so it changes with the frame. Marked in `Docs/screenshots/README.md`. No store frame, tour crop or other capture shows the series' graph, a slice, a scope on *Meaning*, or a map at a large text size, and the website's tour has no screen of the graph.
+- **Owed:** the two captures, with T5's; and the web edition's note, after the merge.
+- **At the head (2026-12-29):** L191's pushed head, `ced09cfa` (#2447), merged in as `aefa406c`, with no conflict. It brings documents alone, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places. Hygiene passes on the result, 8 of 8.
+
 **L190. The two cross-reference graphs** (#2384, #2427, #2436, #2437, #2438, #2439). Medium, then large.
 - **The names first** (#2384 and #2439): `volumeName(of:)` gives most of them already. For the 57 volumes that the catalog doesn't list, both graphs take the short form that the kit reads out of a file's name.
 - **Then Volume Connections** (#2436 to #2438), which is one file, `FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift`. The web edition tried its mends in the app's own code: over 601 graphs, circles that no longer hide one another; and on a few, the two lines side by side and the colors of a document's graph. A key goes with the colors.
@@ -1044,6 +1137,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Pictures it makes stale:** none. `ipad/collections-editor` has a preview about 915 points wide, and `macos/collections` shows the title page and the contents list, which don't change. *Show Parts* is off in both, and no other picture shows a collection's preview.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-29):** L182's pushed head, `138e8c34` (#2446), merged in as `489d6c63`, from L182's tested head, the last commit that both sides hold. Nothing but documents came in, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places.
+- **Merged** as #2447, `fd285817`, a squash onto `3f522bdd` (#2446) at 17:47:50 UTC on 2026-12-29, by the orchestrator, from its head `714734b2`, whose tree, `359e74c24`, it keeps; auto-merge was off, and it closed #2373, #2374, #2395, #2396, #2397 and #2426. A passed on that head. GitHub had no machine for B on its first push, `ced09cfa`, and dropped it after 19 minutes, so it merged on the Mac's landing set at `d6ba3185` (answer 648). Only this plan changed between its two pushes (answer 986). Recorded by L189, at its head.
 
 **L192. A collection's editor** (#2366, #2398, #2409; answer 771). Medium.
 - **#2409:** sort, fingerprint and count when an entry changes, and not when a letter does. No mend has been tried, so it's timed first on R14's collection of 307 documents.

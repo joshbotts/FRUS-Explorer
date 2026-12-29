@@ -30,8 +30,9 @@ import UIKit
 /// one Metal pass by the map's own renderer, the links under the points and added together, so that
 /// the editors' footnotes brighten where they gather (`SemanticMapRenderer.setLinks`).
 ///
-/// The labels name the most-cited documents in scope, as the map's selection card names a document,
-/// by their volume's title and their id (decision 370).
+/// The labels name the most-cited documents in scope by the name historians use (row L189, the owner's answer 760;
+/// `SeriesDocumentNames`), and one that has none as the map's selection card names a document, by its volume's title and its
+/// id (decision 370).
 ///
 /// **A tap selects the document nearest it** (row L79), as a tap on the map does, and its card lists
 /// the documents it cites and that cite it (`SeriesDocumentCard`).
@@ -47,6 +48,9 @@ import UIKit
 ///          lines joining a label set beside its documents, and each document's topic cut once beside its tag
 ///   1.5 — 2026-12-04 (row L100): at a compact width the map's window draws the document's card under the view, in
 ///          the controls' place, where it covered most of a phone's graph (`showsCard`)
+///   1.6 — 2026-12-28 (row L189, the owner's answer 760): the names historians use; and its line and its key can be the
+///          page's to show, where at the largest text sizes the key covered most of a phone's graph (`showsLineAndKey`,
+///          #2380)
 struct SeriesGraphView: View {
 
     /// The views' model, which holds the graph's renderer.
@@ -59,7 +63,12 @@ struct SeriesGraphView: View {
     /// Whether the view draws the document's card over its foot: at a regular width. At a compact width the map's
     /// window draws it under the view, in the controls' place, so it covers none of the graph (row L100).
     var showsCard = true
+    /// Whether the line under the graph and the key over its corner are drawn. Where the page folds what stands under a map,
+    /// both are in the sheet that the folded line opens (row L189, #2380).
+    var showsLineAndKey = true
 
+    /// The reader's text size, at which the labels are measured.
+    @Environment(\.dynamicTypeSize) private var textSize
     /// The surface's size, which places the labels.
     @State private var surfaceSize = CGSize.zero
     /// The drag's translation so far.
@@ -110,9 +119,11 @@ struct SeriesGraphView: View {
                                 zoom = value.magnification
                             }
                             .onEnded { _ in zoom = 1 })
-                SeriesGraphKey()
-                    .padding(SeriesGraphKey.margin)
-                    .allowsHitTesting(false)
+                if showsLineAndKey {
+                    SeriesGraphKey()
+                        .padding(SeriesGraphKey.margin)
+                        .allowsHitTesting(false)
+                }
                 #if DEBUG
                 // L80: where the graph's camera looks, which a UI test cannot read from the Metal surface: a set's
                 // frame on the graph is checked by it (`SemanticMapReaderSetScopeTests`), as the map's by its own.
@@ -138,7 +149,7 @@ struct SeriesGraphView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 }
             }
-            if let maps = model.maps {
+            if showsLineAndKey, let maps = model.maps {
                 Text(verbatim: SeriesMapsExport.graphSummary(
                     links: maps.links, linkedDocuments: model.groups?.linkedDocuments ?? 0, mask: model.linkMask))
                     .font(.caption2)
@@ -171,8 +182,8 @@ struct SeriesGraphView: View {
     /// The most-cited documents' names, where the graph draws them, as the figure draws them.
     private var labelOverlay: some View {
         GeometryReader { proxy in
-            SeriesGraphLabelLayer(labels: SeriesGraphLabels.labels(model: model, size: proxy.size,
-                                                                    volumeLabel: volumeLabel))
+            SeriesGraphLabelLayer(labels: SeriesGraphLabels.labels(model: model, size: proxy.size, drawsKey: showsLineAndKey,
+                                                                    textSize: textSize, volumeLabel: volumeLabel))
         }
         .allowsHitTesting(false)
     }
@@ -219,7 +230,11 @@ struct SeriesGraphView: View {
 ///          card's lists mark each link with
 ///   1.2 — 2026-12-05 (row L100): its box in the graph, measured as a label is (``box``), which the labels keep clear
 ///          of, and the numbers it is drawn by named, so the box and the drawing are one measure
+///   1.3 — 2026-12-28 (row L189, #2380): off the graph's dark ground too, in the sheet of a folded page (``isOnGround``)
 struct SeriesGraphKey: View {
+    /// Whether it is drawn on the graph's dark ground, or on a page's.
+    var isOnGround = true
+
     /// A footnote's link.
     static let footnoteColour = Color(red: 0.55, green: 0.62, blue: 0.78)
     /// A link in an editorial note or the text.
@@ -247,8 +262,12 @@ struct SeriesGraphKey: View {
     /// measured in the caption font as a label's are, with the room SwiftUI draws a caption wider than the platform
     /// measures it (`SeriesGraphLabels.widthSlack`). Drawn over the graph's corner, the key had lain on the names
     /// placed there, on an iPhone SE (3rd generation) two of them at the whole series.
-    static var box: CGRect {
-        let lines = [footnoteText, textText].map { SeriesGraphLabels.textSize($0, weight: .regular) }
+    static var box: CGRect { box(at: nil) }
+
+    /// That box at a text size, or at the reader's when `nil`: a figure is drawn at the standard one whatever the reader's
+    /// (row L189).
+    static func box(at textSize: DynamicTypeSize?) -> CGRect {
+        let lines = [footnoteText, textText].map { SeriesGraphLabels.textSize($0, weight: .regular, at: textSize) }
         let words = (lines.map(\.width).max() ?? 0) + SeriesGraphLabels.widthSlack
         return CGRect(x: margin, y: margin, width: inset + swatchWidth + swatchSpacing + words + inset,
                       height: inset + lines.map(\.height).reduce(0, +) + lineSpacing + inset)
@@ -259,8 +278,8 @@ struct SeriesGraphKey: View {
             entry(colour: Self.footnoteColour, text: Self.footnoteText)
             entry(colour: Self.textColour, text: Self.textText)
         }
-        .padding(Self.inset)
-        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+        .padding(isOnGround ? Self.inset : 0)
+        .background(Color.black.opacity(isOnGround ? 0.45 : 0), in: RoundedRectangle(cornerRadius: 8))
     }
 
     /// One line of the key.
@@ -269,7 +288,7 @@ struct SeriesGraphKey: View {
             Rectangle().fill(colour).frame(width: Self.swatchWidth, height: 2)
             Text(verbatim: text)
                 .font(.caption2)
-                .foregroundStyle(Color(white: 0.85))
+                .foregroundStyle(isOnGround ? Color(white: 0.85) : Color.secondary)
         }
     }
 }
@@ -281,6 +300,7 @@ struct SeriesGraphKey: View {
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-03 (row L93): a placed box naming one document or several drawn on top of one another, each by its
 ///          volume's topic, uncut, and tag, and the lines that join it to them where it is set beside them
+///   1.2 — 2026-12-28 (row L189, the owner's answer 760): a document by the name historians use, and its year
 struct SeriesGraphLabel: Identifiable, Equatable {
 
     /// One document a label names.
@@ -289,12 +309,18 @@ struct SeriesGraphLabel: Identifiable, Equatable {
         let row: Int
         /// Its rank among the scope's most cited, from 1.
         let rank: Int
-        /// Its volume's topic, uncut, or `""` for a volume with none or one the manifest does not know.
+        /// The name historians use (row L189), or its volume's topic, uncut, or `""` for a volume with none or one the
+        /// manifest does not know.
         let topic: String
-        /// Its volume's tag, or its volume's id where the manifest does not know it: never cut.
+        /// That name's year, or its volume's tag, or its volume's id where the manifest does not know it: never cut.
         let tag: String
-        /// Its id and how many documents cite it.
+        /// What stands between the two.
+        let separator: String
+        /// How many documents cite it, after its id where it goes by its volume.
         let detail: String
+
+        /// The name's line, whole.
+        var line: String { topic.isEmpty ? tag : topic + separator + tag }
     }
 
     /// The documents it names, the most cited first.
@@ -334,7 +360,7 @@ struct SeriesGraphLabelText: View {
         VStack(alignment: label.alignment, spacing: SeriesGraph.LabelLayout.entrySpacing) {
             ForEach(label.entries, id: \.row) { entry in
                 VStack(alignment: label.alignment, spacing: 0) {
-                    SeriesDocumentNameLine(topic: entry.topic, tail: entry.tag)
+                    SeriesDocumentNameLine(topic: entry.topic, tail: entry.tag, separator: entry.separator)
                         .font(.caption2.weight(.medium))
                     Text(verbatim: entry.detail)
                         .font(.caption2)
@@ -359,11 +385,14 @@ struct SeriesGraphLabelText: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-03 (row L93): initial implementation
+///   1.1 — 2026-12-28 (row L189): a name and its year, joined by a comma
 struct SeriesDocumentNameLine: View {
-    /// The volume's topic, uncut, or `""`.
+    /// The volume's topic, uncut, or `""`; or the name historians use for the document.
     let topic: String
-    /// What follows it, whole: the volume's tag, and on a card the document's id.
+    /// What follows it, whole: the volume's tag, and on a card the document's id; or the name's year.
     let tail: String
+    /// What stands between them.
+    var separator = " · "
 
     var body: some View {
         HStack(spacing: 0) {
@@ -372,14 +401,14 @@ struct SeriesDocumentNameLine: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
-            Text(verbatim: topic.isEmpty ? tail : " · " + tail)
+            Text(verbatim: topic.isEmpty ? tail : separator + tail)
                 .lineLimit(1)
                 .fixedSize()
                 .layoutPriority(1)
         }
         // One element, the name whole: VoiceOver reads a cut topic whole, and the two texts as one name.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(topic.isEmpty ? tail : topic + " · " + tail)
+        .accessibilityLabel(topic.isEmpty ? tail : topic + separator + tail)
     }
 }
 
@@ -436,6 +465,8 @@ struct SeriesGraphLabelLayer: View {
 ///          the graph's top leading corner, where it had lain on the names placed there
 ///   1.4 — 2026-12-17 (row L137, #2265): no label on the marker around a small scope's documents, at the size the
 ///          frame draws it, where a figure made at a phone's graph had set each label inside its document's marker
+///   1.5 — 2026-12-28 (row L189, the owner's answer 760): a document by the name historians use, where it has one, over its
+///          count alone, so that a phone's graph has room for more of the ten; VoiceOver has its volume and its id as well
 @MainActor
 enum SeriesGraphLabels {
 
@@ -447,6 +478,13 @@ enum SeriesGraphLabels {
     /// would, and the most cited among them, which 260 leaves out (`SeriesViewsPhoneTests`, at 402 by 377.7 points on
     /// an iPhone 17 and 375 by 245.5 on an iPhone SE (3rd generation), the frames the UI suite measured; decision 487).
     nonisolated static let maximumShareOfWidth: CGFloat = 0.4
+
+    /// The share of a frame's width that a label by the name historians use takes where there is room for it, three quarters,
+    /// before it is cut as any other label is (``maximumWidth(for:)``) (row L189). At the standard text size that leaves every
+    /// name whole on an iPad, on the Mac and in a figure: the longest, *Geneva Convention on the Wounded and Sick, 1929*, takes
+    /// about 286 points. Over the whole series, each president's term and each decade, an iPhone 17's graph draws as many labels
+    /// as it would with every name cut to two fifths of it, and cuts 32 of the 104 names in place of 47.
+    nonisolated static let maximumShareForAName: CGFloat = 0.75
 
     /// A label's widest in a frame: ``maximumWidth``, or two fifths of the frame where that is less, as on a phone. A
     /// frame 650 points wide or more, an iPad's, the Mac's and the figure's (1,144), keeps the 260.
@@ -462,7 +500,7 @@ enum SeriesGraphLabels {
         let row: Int
         /// Its rank among the scope's most cited, from 1.
         let rank: Int
-        /// "Volume topic · tag · d45", whole, for VoiceOver.
+        /// "Volume topic · tag · d45", whole, for VoiceOver, after the name historians use where it has one.
         let name: String
         /// Its volume's topic, uncut, or `""`.
         let topic: String
@@ -472,6 +510,23 @@ enum SeriesGraphLabels {
         let documentID: String
         /// "Cited by 312 documents".
         let citedBy: String
+        /// The name historians use, or `nil`.
+        let known: SeriesDocumentName?
+        /// Whether another of the scope's most cited goes by the same name, as the Yalta communiqué's two printings do: its
+        /// label then gives its volume's tag after the name.
+        let sharesItsName: Bool
+
+        /// Its label's parts: the name and its year, or its volume's topic and tag.
+        /// - Returns: The entry.
+        func entry() -> SeriesGraphLabel.Entry {
+            guard let known else {
+                return SeriesGraphLabel.Entry(row: row, rank: rank, topic: topic, tag: tag, separator: " · ",
+                                              detail: documentID + " · " + citedBy)
+            }
+            return SeriesGraphLabel.Entry(row: row, rank: rank, topic: known.name,
+                                          tag: String(known.year) + (sharesItsName ? " · " + tag : ""), separator: ", ",
+                                          detail: citedBy)
+        }
     }
 
     /// A volume's label for the graph's names, apart: its topic uncut and its tag, as the window passes them
@@ -491,19 +546,26 @@ enum SeriesGraphLabels {
     /// - Returns: The named documents.
     static func named(model: SeriesViewsModel, volumeLabel: (String) -> VolumeLabelParts?) -> [Named] {
         guard let index = BundledSemanticVectors.index else { return [] }
+        let documents = model.mostCited.map { index.document(at: $0) }
+        let known = documents.map { document in
+            document.flatMap { SeriesDocumentNames.name(volumeID: $0.volumeID, documentID: $0.documentID) }
+        }
+        let titles = known.compactMap { $0?.title }
         return model.mostCited.enumerated().compactMap { offset, row -> Named? in
-            guard let document = index.document(at: row), row < model.citedBy.count else { return nil }
+            guard let document = documents[offset], row < model.citedBy.count else { return nil }
             let parts = volumeLabel(document.volumeID)
             let topic = parts?.topic ?? ""
             let tag = parts?.tag ?? document.volumeID
+            let place = SeriesMapsExport.documentName(volumeTitle: topic.isEmpty ? tag : topic + " · " + tag,
+                                                      volumeID: document.volumeID, documentID: document.documentID)
+            let title = known[offset]?.title
             return Named(
-                row: row, rank: offset + 1,
-                name: SeriesMapsExport.documentName(volumeTitle: topic.isEmpty ? tag : topic + " · " + tag,
-                                                    volumeID: document.volumeID, documentID: document.documentID),
+                row: row, rank: offset + 1, name: [title, place].compactMap { $0 }.joined(separator: ". "),
                 topic: topic, tag: tag, documentID: document.documentID,
                 citedBy: String(format: String(localized: "seriesMaps.graph.citedBy %@",
                                                defaultValue: "Cited by %@"),
-                                CountCopy.documents(Int(model.citedBy[row]))))
+                                CountCopy.documents(Int(model.citedBy[row]))),
+                known: known[offset], sharesItsName: titles.filter { $0 == title }.count > 1)
         }
     }
 
@@ -518,10 +580,13 @@ enum SeriesGraphLabels {
     ///   - camera: The camera, or the model's when `nil`.
     ///   - maximumLabelWidth: A label's widest, or the frame's (``maximumWidth(for:)``) when `nil`. A test passes
     ///     ``maximumWidth`` to count what a phone's graph would name without the share (row L100).
+    ///   - drawsKey: Whether the frame has the key in its corner, which a folded page has in its sheet (row L189).
+    ///   - textSize: The text size the labels are drawn at, or the reader's when `nil`. A figure is drawn at the standard one,
+    ///     and measured at a reader's largest its labels took the room of others (row L189).
     ///   - volumeLabel: A volume's topic and tag, when known.
     /// - Returns: The labels to draw.
     static func labels(model: SeriesViewsModel, size: CGSize, camera: SemanticMapCamera? = nil,
-                       maximumLabelWidth: CGFloat? = nil,
+                       maximumLabelWidth: CGFloat? = nil, drawsKey: Bool = true, textSize: DynamicTypeSize? = nil,
                        volumeLabel: (String) -> VolumeLabelParts?) -> [SeriesGraphLabel] {
         guard size.width > 0, size.height > 0 else { return [] }
         let named = named(model: model, volumeLabel: volumeLabel).filter { $0.row < model.graphPositions.count }
@@ -531,11 +596,16 @@ enum SeriesGraphLabels {
             let grid = model.graphPositions[document.row]
             let anchor = SemanticMapLabelLayout.project(SIMD2<Float>(Float(grid.x), Float(grid.y)),
                                                         camera: camera ?? model.graphCamera, size: size)
-            let entry = SeriesGraphLabel.Entry(row: document.row, rank: document.rank, topic: document.topic,
-                                               tag: document.tag, detail: document.documentID + " · " + document.citedBy)
+            let entry = document.entry()
             entries[document.rank] = entry
-            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor,
-                                                     size: measure(entry, maximumWidth: widest))
+            let cut = measure(entry, maximumWidth: widest, at: textSize)
+            guard document.known != nil else {
+                return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: cut)
+            }
+            let whole = measure(entry, maximumWidth: max(widest, (size.width * maximumShareForAName).rounded(.down)),
+                                at: textSize)
+            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: whole,
+                                                     narrower: cut.width < whole.width ? cut : nil)
         }
         // #2265 (row L137): the marker around each of a small scope's documents, at this frame's scale. The screen
         // draws it 12 points across, where the layout moves nothing; a figure's plate draws it the share of its height
@@ -545,7 +615,7 @@ enum SeriesGraphLabels {
         let markerDiameter = model.markedDocumentCount > 0
             ? model.graphRenderer?.markerDiameter(inFrameOfHeight: size.height) ?? 0
             : 0
-        return SeriesGraph.LabelLayout.place(candidates, in: size, avoiding: [SeriesGraphKey.box],
+        return SeriesGraph.LabelLayout.place(candidates, in: size, avoiding: drawsKey ? [SeriesGraphKey.box(at: textSize)] : [],
                                              markerDiameter: markerDiameter).map { placement in
             SeriesGraphLabel(entries: placement.ranks.compactMap { entries[$0] }, frame: placement.frame,
                              anchors: placement.anchors, leaderEnd: placement.leaderEnd)
@@ -572,19 +642,44 @@ enum SeriesGraphLabels {
     /// - Parameters:
     ///   - entry: The document.
     ///   - widest: The frame's widest label (``maximumWidth(for:)``).
+    ///   - size: The text size, or the reader's when `nil`.
     /// - Returns: The label's size, in points.
-    private static func measure(_ entry: SeriesGraphLabel.Entry, maximumWidth widest: CGFloat) -> CGSize {
-        let name = entry.topic.isEmpty ? entry.tag : entry.topic + " · " + entry.tag
-        let nameLine = textSize(name, weight: .medium)
-        let detailLine = textSize(entry.detail, weight: .regular)
+    private static func measure(_ entry: SeriesGraphLabel.Entry, maximumWidth widest: CGFloat,
+                                at size: DynamicTypeSize?) -> CGSize {
+        let nameLine = textSize(entry.line, weight: .medium, at: size)
+        let detailLine = textSize(entry.detail, weight: .regular, at: size)
         let widest = max(widest, detailLine.width + widthSlack)
         return CGSize(width: min(widest, max(nameLine.width, detailLine.width) + widthSlack),
                       height: nameLine.height + detailLine.height)
     }
 
-    /// A line's size in the caption font the labels and the key draw in.
-    fileprivate static func textSize(_ text: String, weight: PlatformFont.Weight) -> CGSize {
+    /// A region's name's size on *Meaning*'s map, which draws it in the font of a label's first line, with the room SwiftUI
+    /// draws it wider (``widthSlack``) (row L189, #2380).
+    /// - Parameters:
+    ///   - name: The name.
+    ///   - textSize: The text size it is drawn at.
+    /// - Returns: The size, in points.
+    static func nameSize(_ name: String, at textSize: DynamicTypeSize) -> CGSize {
+        if let known = nameSizes[textSize]?[name] { return known }
+        let line = Self.textSize(name, weight: .medium, at: textSize)
+        let size = CGSize(width: line.width + widthSlack, height: line.height)
+        nameSizes[textSize, default: [:]][name] = size
+        return size
+    }
+
+    /// The names measured so far, by text size. *Meaning*'s map asks for up to 172 regions' at each step of a pan.
+    private static var nameSizes: [DynamicTypeSize: [String: CGSize]] = [:]
+
+    /// A line's size in the caption font the labels and the key draw in, at a text size, or at the reader's when `nil`. A
+    /// Mac's text has one size.
+    fileprivate static func textSize(_ text: String, weight: PlatformFont.Weight, at size: DynamicTypeSize?) -> CGSize {
+        #if os(macOS)
         let base = PlatformFont.preferredFont(forTextStyle: .caption2)
+        #else
+        let base = PlatformFont.preferredFont(
+            forTextStyle: .caption2,
+            compatibleWith: size.map { UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory($0)) })
+        #endif
         let font = PlatformFont.systemFont(ofSize: base.pointSize, weight: weight)
         let size = (text as NSString).size(withAttributes: [.font: font])
         return CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
