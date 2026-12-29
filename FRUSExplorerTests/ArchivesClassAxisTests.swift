@@ -7,7 +7,11 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import SwiftUI
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 
 @testable import FRUSExplorer
 
@@ -17,8 +21,54 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — #1255: initial implementation
+///   1.1 — 2026-12-29 (row L188): the pages of one class, which Archival Analytics' Flows opens for a central file
 @Suite("Archives — central-file classes by filing era")
 struct ArchivesClassAxisTests {
+
+    // MARK: One class's pages (row L188)
+
+    @Test("A class has a page in each era whose volumes cite it, the one its row in that era's list opens")
+    func pagesOfOneClass() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        func pages(_ key: String) -> [ArchivesClassAxis.ClassPage] {
+            ArchivesClassAxis.pages(forKey: key, usage: usage, coverage: coverage)
+        }
+        #expect(pages("793.94").map(\.era.title) == ["Decimal file · 1910–1949"])
+        // Used before and after the Department changed what its numbers mean, so its two pages have two meanings.
+        let china = pages("893.00")
+        #expect(china.map(\.era.title) == ["Decimal file · 1910–1949", "Decimal file · 1950–1959"])
+        #expect(china.map(\.row.gloss) == ["China — Political affairs", "China"])
+        #expect(pages("POL 27 VIET S").map(\.era.system) == [.subjectNumeric, .subjectNumeric])
+        // Cited only in volumes of 1958 to 1960, which cross two eras, so no list has it and it has no page to open.
+        #expect(pages("770B.2614").isEmpty && pages("no such class").isEmpty)
+        // The same row the era's own list has, for each of the classes above.
+        var compared = 0
+        for era in ArchivesClassAxis.eras() {
+            let rows = Dictionary(uniqueKeysWithValues: ArchivesClassAxis.rows(inEra: era, usage: usage, coverage: coverage).map { ($0.key, $0) })
+            for key in ["793.94", "893.00", "POL 27 VIET S", "751G.00"] {
+                #expect(pages(key).first { $0.era == era }?.row == rows[key], "\(key), \(era.title)")
+                compared += rows[key] == nil ? 0 : 1
+            }
+        }
+        #expect(compared == 8, "compared \(compared) rows")
+    }
+
+    /// A page handed to Browse is taken once, by the window it's addressed to, and it is the page of that file and era.
+    @MainActor
+    @Test("Flows hands a file's page to Browse in the window it was asked from")
+    func aFilesPageIsHandedToBrowse() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        let page = try #require(ArchivesClassAxis.pages(forKey: "793.94", usage: usage, coverage: coverage).first)
+        let spec = ArchivesClassAxis.spec(for: page.row, era: page.era, usage: usage)
+        #expect(spec.axisKey == "class:decimal:1910-1949:793.94" && spec.title == "793.94 — China and Japan")
+        let state = AppState(), window = SceneID("one"), other = SceneID("two")
+        state.openBrowseArchives(spec, from: window)
+        #expect(state.consumeHandoff(\.pendingBrowseArchives, for: other, orAnyWindow: true) == nil)
+        #expect(state.consumeHandoff(\.pendingBrowseArchives, for: window, orAnyWindow: true) == spec)
+        #expect(state.pendingBrowseArchives == nil, "taken once")
+    }
 
     @Test("The eras are the shipped schedules' own spans, earliest first")
     func erasComeFromTheSchedules() throws {
@@ -370,8 +420,305 @@ struct ArchivesClassAxisTests {
             let spec = ArchivesClassAxis.spec(for: rows[0], era: era, usage: usage)
             #expect(spec.volumeIds == rows[0].volumeIds)
             #expect(spec.caption?.isEmpty == false, "every counting axis owes a caption")
+            #expect(spec.namesItselfInPage, "the caption says this class, and not which")
             #expect(spec.axisKey.hasPrefix("class:\(era.id):"))
         }
         #expect(seen >= 3, "only \(seen) eras carried any rows")
     }
 }
+
+// MARK: - AnalyticsMenusTests
+
+/// The analytics' menus as the Mac draws them, read from the source: on an iPhone and an iPad, where these tests run, neither fault
+/// shows.
+///
+/// On the Mac a menu's button has an arrow of its own, so a label that drew one too had two, and a picker in a menu is a menu one
+/// level down, so a menu of choices opened to a single item. 1.1.1 had the first in 11 of these menus, and the second in five: *Era*,
+/// *Show* and *Count by* in Archival Analytics' ranking, and *Link strength* and *Central Files* in its network.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@Suite("L188 — a menu in the analytics has one arrow on the Mac, and one level")
+struct AnalyticsMenusTests {
+
+    @Test("A menu whose label draws an arrow hides the Mac's, and one that is a picker alone lists its choices")
+    func oneArrowAndOneLevel() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let files = AppSourceTree.swiftFiles(in: root, directories: ["FRUSExplorer/Analytics", "FRUSExplorer/SeriesAnalytics"])
+        let read = try files.map { (name: $0.lastPathComponent, menus: Self.menus(in: try String(contentsOf: $0, encoding: .utf8))) }
+        var arrows = 0
+        var choices = 0
+        for (name, menus) in read {
+            for menu in menus {
+                if menu.drawsAnArrow {
+                    arrows += 1
+                    #expect(menu.modifiers.contains(".menuIndicator(.hidden)"), "\(name):\(menu.line) has two arrows on the Mac")
+                }
+                // *Chart colors* is left out: its one item, "Colors per chart", says what the numbers below it are.
+                if menu.isOnePicker, !menu.label.contains("analytics.colors.menu") {
+                    choices += 1
+                    #expect(menu.content.contains(".pickerStyle(.inline)"), "\(name):\(menu.line) opens to one item on the Mac")
+                }
+            }
+        }
+        #expect(arrows == 13 && choices == 7, "read \(arrows) menus whose label draws an arrow, and \(choices) that are one picker")
+    }
+
+    /// One `Menu` in a source.
+    struct MenuCall {
+        /// The line it begins on.
+        let line: Int
+        /// What it holds, in its braces.
+        let content: Substring
+        /// Its label's closure, or nothing.
+        let label: Substring
+        /// The modifiers after it.
+        let modifiers: Substring
+
+        /// Whether the label has an arrow in it: its own, or the one that both of Archival Analytics' chips draw.
+        var drawsAnArrow: Bool { ["\"chevron.", "chip(", "chipLabel("].contains { label.contains($0) } }
+
+        /// Whether a picker is all it holds.
+        var isOnePicker: Bool {
+            let held = String(content.dropFirst().dropLast())
+            let start = AnalyticsMenusTests.afterComments(in: held, from: held.startIndex)
+            guard held[start...].hasPrefix("Picker("),
+                  let arguments = WindowTargetingTests.balancedBlock(in: held, from: start, open: "(", close: ")") else { return false }
+            var end = arguments.endIndex
+            while let next = held[end...].firstIndex(where: { !$0.isWhitespace }),
+                  held[next] == "{" || held[next...].hasPrefix("label:"),
+                  let closure = WindowTargetingTests.balancedBlock(in: held, from: next) { end = closure.endIndex }
+            let after = AnalyticsMenusTests.modifiers(in: held, from: end).endIndex
+            return AnalyticsMenusTests.afterComments(in: held, from: after) == held.endIndex
+        }
+    }
+
+    /// Every `Menu { … } label: { … }` in a source, in its order.
+    static func menus(in source: String) -> [MenuCall] {
+        source.ranges(of: "Menu {").compactMap { found in
+            let before = found.lowerBound == source.startIndex ? " " : source[source.index(before: found.lowerBound)]
+            let line = source[..<found.lowerBound].split(separator: "\n", omittingEmptySubsequences: false)
+            guard !(before.isLetter || before.isNumber || "._".contains(before)), line.last?.contains("//") != true,
+                  let content = WindowTargetingTests.balancedBlock(in: source, from: found.lowerBound) else { return nil }
+            var end = content.endIndex
+            var label = source[end..<end]
+            let next = afterComments(in: source, from: end)
+            if source[next...].hasPrefix("label:"), let closure = WindowTargetingTests.balancedBlock(in: source, from: next) {
+                label = closure
+                end = closure.endIndex
+            }
+            return MenuCall(line: line.count, content: content, label: label, modifiers: modifiers(in: source, from: end))
+        }
+    }
+
+    /// The run of modifiers at `start`, each with its arguments and its closure, with the comments and the compiler's conditions
+    /// between them.
+    static func modifiers(in source: String, from start: String.Index) -> Substring {
+        var end = start
+        while true {
+            let dot = afterComments(in: source, from: end)
+            guard dot < source.endIndex, source[dot] == "." else { return source[start..<end] }
+            let name = source[source.index(after: dot)...].prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+            end = name.endIndex
+            if end < source.endIndex, source[end] == "(",
+               let arguments = WindowTargetingTests.balancedBlock(in: source, from: end, open: "(", close: ")") { end = arguments.endIndex }
+            if source[end...].hasPrefix(" {"), let closure = WindowTargetingTests.balancedBlock(in: source, from: end) { end = closure.endIndex }
+        }
+    }
+
+    /// The first place at or after `start` that isn't space, a comment to the end of its line, or a compiler's condition.
+    static func afterComments(in source: String, from start: String.Index) -> String.Index {
+        var place = start
+        while let next = source[place...].firstIndex(where: { !$0.isWhitespace }) {
+            guard source[next] == "#" || source[next...].hasPrefix("//") else { return next }
+            place = source[next...].firstIndex(of: "\n") ?? source.endIndex
+        }
+        return source.endIndex
+    }
+}
+
+#if canImport(UIKit)
+// MARK: - NarrowControlsTests
+
+/// A control whose names don't fit its row is a menu, and segments wherever they do (row L188, #2382). An iPhone cut all five
+/// names over a document's cross-reference graph, both of Person Analytics' values, and *Provenance Types* on a screen
+/// narrower than an iPhone 17's.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@Suite("L188 — names that don't fit side by side are in a menu (#2382)")
+@MainActor
+struct NarrowControlsTests {
+
+    /// What a row 32 points narrower than the screen leaves on an iPhone SE, an iPhone 17e and an iPhone 17.
+    private static let rows: [(name: String, width: CGFloat)] = [("SE", 343), ("17e", 358), ("17", 370)]
+
+    @Test("The rule's width lies between the rows that cut a name and the one that didn't")
+    func theRulesWidth() {
+        let lenses = SegmentedNames.width(ArchivesIndexView.Lens.allCases.map(\.label))
+        #expect(lenses > 358 && lenses <= 370, "\(lenses): Provenance Types was whole on an iPhone 17 alone")
+        #expect(SegmentedNames.width(["1 hop", "2 hops", "3 hops"]) > 100, "three names, and not one")
+        #expect(SegmentedNames.width(["Raw count", "% of documents"]) == SegmentedNames.width(["% of documents", "Raw count"]))
+    }
+
+    @Test("At the rule's width every name is whole, whichever is chosen, and a little less cuts one")
+    func theRulesWidthIsEnough() async throws {
+        let sets = [ArchivesIndexView.Lens.allCases.map(\.label), ["Timeline", "Network"], ["1 hop", "2 hops", "3 hops"], ["Raw count", "% of documents"]]
+        func cut(_ names: [String], chosen: Int, width: CGFloat) async throws -> [String] {
+            let host = try HostedView(Picker("", selection: .constant(chosen)) {
+                ForEach(names.indices, id: \.self) { Text(verbatim: names[$0]).tag($0) }
+            }.pickerStyle(.segmented).frame(width: width), in: WarningColorContrastTests.Setting.all[0])
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(80))
+            host.window.layoutIfNeeded()
+            let drawn = Self.names(in: Self.all(UISegmentedControl.self, in: host.window))
+            #expect(Set(drawn.compactMap(\.text)) == Set(names), "the control drew \(drawn.map(\.text))")
+            return drawn.filter(Self.isCut).compactMap(\.text)
+        }
+        for names in sets {
+            for chosen in names.indices {
+                #expect(try await cut(names, chosen: chosen, width: SegmentedNames.width(names)).isEmpty, "\(names), with \(names[chosen]) chosen")
+            }
+        }
+        // A control: this test can see a cut.
+        #expect(try await cut(sets[0], chosen: 0, width: SegmentedNames.width(sets[0]) - 4.5) == ["Provenance Types"])
+    }
+
+    @Test("Archives shows segments with every name whole on an iPhone 17, and a menu on a narrower one")
+    func archivesControl() async throws {
+        for (name, row) in Self.rows {
+            let host = try HostedView(
+                ArchivesIndexView(entries: [], onSelectCategory: { _ in }, onSelectCollection: { _ in })
+                    .frame(width: row + 32).environment(AppState()), in: WarningColorContrastTests.Setting.all[0])
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(600))
+            host.window.layoutIfNeeded()
+            let controls = Self.all(UISegmentedControl.self, in: host.window)
+            #expect(controls.isEmpty == (name != "17"), "\(name): \(controls.count) segmented controls")
+            for label in Self.names(in: controls) { #expect(!Self.isCut(label), "\(name) cuts \(label.text ?? "")") }
+        }
+    }
+
+    @Test("At the largest text size the menu wraps, where one that kept its width made the page wider than an iPhone")
+    func theMenuKeepsToItsRow() {
+        func width(_ view: some View) -> CGFloat { Self.size(of: view.dynamicTypeSize(.accessibility5), 343).width }
+        let menu = ChoiceMenu(label: "Browse By", choices: [(name: "Provenance Types", tag: 0)], chosen: .constant(0))
+        #expect(width(menu) <= 343, "\(width(menu)) of the 343 an iPhone SE has")
+        #expect(width(menu.fixedSize()) > 343, "a control: the name has no room on one line, so there is something to wrap")
+    }
+
+    @Test("The cross-reference graph's bar is one line from an iPhone SE up, two on a narrower page, and never wider than its page")
+    func graphsBar() {
+        let widths = stride(from: CGFloat(320), through: 1_000, by: 5)
+        for size in [UserInterfaceSizeClass.compact, .regular] {
+            let oneLine = Self.size(of: Self.graphsBar(size), 1_000).height
+            let wrapped = widths.filter { $0 >= 375 && Self.size(of: Self.graphsBar(size), $0).height > oneLine + 1 }
+            #expect(wrapped.isEmpty, "\(size): a name takes a second line at \(wrapped)")
+            // Display Zoom makes an iPhone 320 points wide. The depth goes under the layout there, a line of its own and 8 points.
+            let tallest = widths.filter { $0 < 375 }.map { Self.size(of: Self.graphsBar(size), $0).height }.max() ?? 0
+            #expect(tallest <= oneLine + 32, "\(size): \(tallest) for two lines, where one is \(oneLine)")
+            for type in [DynamicTypeSize.large, .xxxLarge, .accessibility1, .accessibility5] {
+                let wider = widths.filter { Self.size(of: Self.graphsBar(size).dynamicTypeSize(type), $0).width > $0 + 0.5 }
+                #expect(wider.isEmpty, "\(size), \(type): the bar is wider than its page at \(wider)")
+            }
+        }
+    }
+
+    @Test("A menu that shares its row out equally wraps on an iPhone SE, though the row has room: what the bar is held to")
+    func aSharedRowWraps() {
+        func row(keepingWidths: Bool) -> some View {
+            let timeline = ChoiceMenu(label: "Graph layout", choices: [(name: "Timeline", tag: 0)], chosen: .constant(0))
+            let depth = HStack(spacing: 8) {
+                Text("Depth:").font(.subheadline).fixedSize()
+                ChoiceMenu(label: "Reference depth", choices: [(name: "1 hop", tag: 0)], chosen: .constant(0))
+            }
+            return HStack(spacing: 12) {
+                if keepingWidths { timeline.fixedSize(); depth.fixedSize() } else { timeline; depth }
+                Spacer(minLength: 0)
+                Color.clear.frame(width: 88, height: 10)
+            }
+        }
+        #expect(Self.size(of: row(keepingWidths: false), 343).height > Self.size(of: row(keepingWidths: true), 343).height + 10)
+        #expect(Self.size(of: row(keepingWidths: true), 343).width <= 343.5, "the row has room for each at its own width")
+    }
+
+    @Test("Where the graph's bar is segments, in an iPad's narrow window and its wide one, each name is whole")
+    func graphsSegments() async throws {
+        var segmented: [CGFloat] = []
+        for width in stride(from: CGFloat(400), through: 760, by: 20) {
+            let host = try HostedView(Self.graphsBar(.compact).frame(width: width), in: WarningColorContrastTests.Setting.all[0])
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(150))
+            host.window.layoutIfNeeded()
+            let names = Self.names(in: Self.all(UISegmentedControl.self, in: host.window))
+            if !names.isEmpty { segmented.append(width) }
+            for name in names { #expect(!Self.isCut(name), "\(width) cuts \(name.text ?? "")") }
+        }
+        #expect(segmented.first.map { $0 > 402 && $0 < 560 } == true, "segments from \(segmented.first ?? 0): menus on an iPhone, and not on an iPad")
+        #expect(segmented.last == 760)
+    }
+
+    @Test("Person Analytics' values are a menu on an iPhone, and segments with both names whole where there's room")
+    func valuesControl() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("L188-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("index.sqlite")
+        // The page draws its charts' controls once it has the people to chart, and an index with none will do.
+        let pipeline = try IndexingPipeline(fts5Store: FTS5Store(databaseURL: url), databaseURL: url, volumesDirectory: folder, concurrencyLimit: 1)
+        let state = AppState()
+        state.personMentionStore = try PersonMentionStore(databaseURL: url)
+        let names = Set(PersonTrajectoryNormalization.allCases.map(\.pickerLabel))
+        var segmented: [CGFloat] = []
+        for width in [CGFloat(375), 390, 402] + stride(from: CGFloat(420), through: 760, by: 20) {
+            let host = try HostedView(PersonAnalyticsView().environment(\.horizontalSizeClass, .compact).environment(state).frame(width: width),
+                                      in: WarningColorContrastTests.Setting.all[0])
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(250))
+            host.window.layoutIfNeeded()
+            let drawn = Self.all(UISegmentedControl.self, in: host.window).flatMap { Self.all(UILabel.self, in: $0) }.filter { names.contains($0.text ?? "") }
+            if !drawn.isEmpty { segmented.append(width) }
+            for name in drawn { #expect(!Self.isCut(name), "\(width) cuts \(name.text ?? "")") }
+        }
+        withExtendedLifetime(pipeline) {}
+        #expect(segmented.first.map { $0 > 402 && $0 < 560 } == true, "segments from \(segmented.first ?? 0): menus on an iPhone, and not on an iPad")
+        #expect(segmented.last == 760)
+    }
+
+    /// The bar over the graph, on a page of one width class.
+    private static func graphsBar(_ size: UserInterfaceSizeClass) -> some View {
+        GraphControlBar(vm: CrossReferenceGraphViewModel(centralDocumentId: "d1", centralVolumeId: "vol1"), content: .constant(.list))
+            .environment(\.horizontalSizeClass, size)
+    }
+
+    /// The size `view` takes on a page `width` points wide.
+    private static func size(of view: some View, _ width: CGFloat) -> CGSize {
+        UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 2_000))
+    }
+
+    /// The labels that draw the names of `controls`.
+    private static func names(in controls: [UISegmentedControl]) -> [UILabel] {
+        controls.flatMap { all(UILabel.self, in: $0) }.filter { !($0.text ?? "").isEmpty }
+    }
+
+    /// Whether a label draws its text short: it's drawn once more, alone, as wide as it is and again with room to spare, and the
+    /// two are compared. Widths can't say it. One name was cut that was a third of a point too wide, and another a seventh too
+    /// wide wasn't.
+    private static func isCut(_ label: UILabel) -> Bool {
+        func ink(_ width: CGFloat) -> Data? {
+            let copy = UILabel(frame: CGRect(x: 0, y: 0, width: width, height: label.bounds.height))
+            copy.attributedText = label.attributedText
+            copy.lineBreakMode = label.lineBreakMode
+            copy.textAlignment = .left
+            copy.allowsDefaultTighteningForTruncation = label.allowsDefaultTighteningForTruncation
+            let page = CGRect(x: 0, y: 0, width: label.bounds.width + 60, height: label.bounds.height)
+            return UIGraphicsImageRenderer(bounds: page).image { copy.layer.render(in: $0.cgContext) }.pngData()
+        }
+        return ink(label.bounds.width) != ink(label.bounds.width + 40)
+    }
+
+    private static func all<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {
+        ((view as? View).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
+    }
+}
+#endif

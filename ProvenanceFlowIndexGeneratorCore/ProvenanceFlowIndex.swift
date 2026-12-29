@@ -33,8 +33,8 @@ import Foundation
 /// quarter of the collections'. A reference by page counts for the document the app places the page on now (the owner's
 /// answer 739), and the classes have as much between them as the collections.
 ///
-/// The class axis stays a **measurement, not a feature**: Flows draws collections alone, and its captions and its export state
-/// what the classes carry. Whether to draw them was left for after 1.1.1.
+/// Flows draws both axes, each by itself, since row L188 (the owner's answer 947): the classes are its *Between central
+/// files*. Until then this axis was a measurement, whose size Flows' caption and export stated.
 ///
 /// ## Encoding
 /// Int-indexed vocabularies and one row per ordered (source, target) pair, including same-unit

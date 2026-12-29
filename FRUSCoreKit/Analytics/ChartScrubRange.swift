@@ -19,6 +19,8 @@ import Foundation
 /// Version history:
 ///   1.0 — Session 2026-08-10: #306 (F-9)
 ///   1.1 — 2026-11-11 (FRUS Explorer Light, S24a): moved into FRUSCoreKit, public
+///   1.2 — 2026-12-29 (row L188, #2354): by decade a drag takes the decades whose bars it touches, where it took nine
+///         years more than it covered
 public enum ChartScrubRange {
 
     /// The corpus's first year — FRUS begins with the 1861 volume, and it is the lower bound the
@@ -34,11 +36,12 @@ public enum ChartScrubRange {
     ///   - corpusMaxYear: The newest year the corpus covers; the upper clamp.
     /// - Returns: The range to apply, or `nil` when it would not change anything.
     ///
-    /// Three rules, each of which is a way to get this quietly wrong:
+    /// Two rules, each of which is a way to get this quietly wrong:
     ///
-    /// 1. **A decade selection covers ten years.** On the By Decade axis a drag from 1950 to 1960
-    ///    means 1950–1969. Committing the raw upper bound drops the last nine years of the span
-    ///    the user actually drew, and the chart would redraw slightly narrower than the gesture.
+    /// 1. **By decade, a drag takes the decades whose bars it touches,** each of them whole. A bar stands four years to
+    ///    either side of its decade's first year (`WholeDecades.bar(_:)`), so a drag over the 1950s' bar runs from 1946 to
+    ///    1954. Until #2354 the rule added nine years to where the drag stopped, which made that 1946–1963: the 1940s and
+    ///    the 1960s with it. A drag that stays between two bars touches none, and changes nothing.
     /// 2. **The bounds are clamped to the corpus.** A drag can end past the plotted data at either
     ///    edge; an out-of-corpus bound yields an empty chart whose only escape is Reset.
     /// A right-to-left drag needs no handling and gets none: `chartXSelection(range:)` hands back
@@ -54,10 +57,15 @@ public enum ChartScrubRange {
         decadeStride: Bool,
         corpusMaxYear: Int
     ) -> ClosedRange<Int>? {
-        let expandedEnd = decadeStride ? selection.upperBound + 9 : selection.upperBound
         guard corpusMaxYear >= corpusFirstYear else { return nil }
-        let start = max(corpusFirstYear, min(selection.lowerBound, corpusMaxYear))
-        let end = min(corpusMaxYear, max(expandedEnd, start))
-        return start...end
+        guard decadeStride else {
+            let start = max(corpusFirstYear, min(selection.lowerBound, corpusMaxYear))
+            return start...min(corpusMaxYear, max(selection.upperBound, start))
+        }
+        // The corpus's own decades, which are the ones a chart can have a bar for.
+        let touched = WholeDecades.firstYears(in: corpusFirstYear...corpusMaxYear)
+            .filter { WholeDecades.bar($0).overlaps(selection) }
+        guard let first = touched.first, let last = touched.last else { return nil }
+        return max(corpusFirstYear, first)...min(corpusMaxYear, last + 9)
     }
 }

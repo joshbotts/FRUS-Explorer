@@ -38,6 +38,8 @@ import Foundation
 ///   1.4 — 2026-12-23 (row L175, the owner's answer 820): `unlisted(usage:coverage:)` counts what no section lists, for the
 ///          caption, which said that a volume spanning two schedules is in neither; and a class's page says what its
 ///          percentages are
+///   1.5 — 2026-12-29 (row L188, the owner's answer 947): `pages(forKey:usage:coverage:)`, the pages of one class, which
+///          Archival Analytics' Flows opens for a central file
 enum ArchivesClassAxis {
 
     // MARK: Types
@@ -90,6 +92,16 @@ enum ArchivesClassAxis {
         let volumeIds: [String]
 
         var id: String { key }
+    }
+
+    /// The page a class has in one era: what its row in that era's section opens.
+    struct ClassPage: Identifiable, Sendable, Equatable {
+        /// The era the row is listed under.
+        let era: FilingEra
+        /// The row.
+        let row: ClassRow
+
+        var id: String { era.id }
     }
 
     /// The documents that cite a class and that no era lists.
@@ -219,23 +231,46 @@ enum ArchivesClassAxis {
         guard !members.isEmpty else { return [] }
         var out: [ClassRow] = []
         for key in usage.classKeys {
-            guard CollectionKeying.isSubjectNumericClass(key)
-                == (era.system == .subjectNumeric) else { continue }
-            let byVolume = usage.documentsByVolume(forClassKey: key)
-                .filter { members.contains($0.key) }
-            guard !byVolume.isEmpty else { continue }
-            let documents = byVolume.values.reduce(0, +)
-            guard documents > 0 else { continue }
-            let ordered = byVolume.sorted {
-                $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value
-            }
-            out.append(ClassRow(key: key, gloss: gloss(for: key, era: era),
-                                glossAlternates: alternates(for: key, era: era),
-                                documents: documents, volumeIds: ordered.map(\.key)))
+            if let listed = row(forKey: key, era: era, members: members, usage: usage) { out.append(listed) }
         }
         // Heaviest first, then by key: a total order, so the list is the same on every launch.
         out.sort { $0.documents == $1.documents ? $0.key < $1.key : $0.documents > $1.documents }
         return out
+    }
+
+    /// One class's row in an era, or `nil` where the class is the other filing system's or no volume of the era cites it.
+    ///
+    /// - Parameters:
+    ///   - key: The class key.
+    ///   - era: The era.
+    ///   - members: The era's volumes.
+    ///   - usage: The bundled usage index.
+    /// - Returns: The row.
+    private static func row(forKey key: String, era: FilingEra, members: Set<String>,
+                            usage: CollectionUsageIndex) -> ClassRow? {
+        guard CollectionKeying.isSubjectNumericClass(key) == (era.system == .subjectNumeric) else { return nil }
+        let byVolume = usage.documentsByVolume(forClassKey: key).filter { members.contains($0.key) }
+        let documents = byVolume.values.reduce(0, +)
+        guard documents > 0 else { return nil }
+        let ordered = byVolume.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+        return ClassRow(key: key, gloss: gloss(for: key, era: era), glossAlternates: alternates(for: key, era: era),
+                        documents: documents, volumeIds: ordered.map(\.key))
+    }
+
+    /// The pages a class has on this axis, one for each era with a volume that cites it, earliest first: `893.00` has one
+    /// under 1910–1949 and one under 1950–1959, and a class cited only in volumes whose years cross two eras has none.
+    ///
+    /// - Parameters:
+    ///   - key: The class key.
+    ///   - usage: The bundled usage index.
+    ///   - coverage: Volume coverage spans.
+    /// - Returns: The pages.
+    static func pages(forKey key: String, usage: CollectionUsageIndex,
+                      coverage: [String: ArchivalVolumeCoverage]) -> [ClassPage] {
+        eras().compactMap { era in
+            row(forKey: key, era: era, members: volumes(inEra: era, coverage: coverage), usage: usage)
+                .map { ClassPage(era: era, row: $0) }
+        }
     }
 
     /// What no era lists: the documents that cite a class of a filing system none of whose schedules governs their volume.
@@ -343,6 +378,8 @@ enum ArchivesClassAxis {
                                       many: String(localized: "browser.archives.class.caption.many",
                                                    defaultValue: "Under %2$@, %1$@ volumes cite this class in their source notes. The volume with the most documents comes first. Each percentage is the share of a volume’s source notes that cite the class."),
                                       then: [era.title]),
-            accessories: accessories)
+            accessories: accessories,
+            // Its caption says "this class", and on an iPad nothing else on the page would say which.
+            namesItselfInPage: true)
     }
 }

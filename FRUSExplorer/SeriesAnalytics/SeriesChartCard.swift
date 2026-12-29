@@ -37,6 +37,8 @@ import Accessibility
 ///   1.4 — 2026-12-23 (row L176, the owner's answer 865): optional lines under the chart (`notes`); and a chart's height
 ///          grows with the reader's text (`seriesChartHeight(_:)`), so that its legend no longer covers what follows it; and
 ///          the marks of the charts by decade (``SeriesDecadeChart``), a bar where there's one decade (answer 866)
+///   1.5 — 2026-12-29 (row L188, #2401): what VoiceOver reads along a chart of shares, a decade at a time
+///          (``SeriesDecadeChart/stops(_:in:)``)
 struct SeriesChartCard<Controls: View, Content: View>: View {
 
     /// The chart's title, shown in the header and exposed as a VoiceOver heading.
@@ -182,6 +184,27 @@ enum SeriesDecadeChart {
         } else {
             BarMark(x: .value(x, decade), y: .value(y, count))
         }
+    }
+
+    /// What VoiceOver reads along a chart of shares: a stop for each decade, with its parts from the largest, "Central Decimal
+    /// File 61%, Lot Files 12%". A part too small to be a percent is in the chart's table, and not here.
+    ///
+    /// - Parameters:
+    ///   - parts: Each decade's parts, by name and as a share from 0 to 1, in any order.
+    ///   - decades: The decades the chart draws.
+    static func stops(_ parts: [(decade: Int, name: String, share: Double)], in decades: SeriesDecades) -> [ChartStop] {
+        ChartStop.stops(over: years(decades), byDecade: true) { years in
+            let shown = parts.filter { years.contains($0.decade) && $0.share >= 0.005 }.sorted { $0.share > $1.share }
+            return shown.isEmpty ? nil : shown.map {
+                "\($0.name) \($0.share.formatted(FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))"
+            }.joined(separator: ", ")
+        }
+    }
+
+    /// The years of the decades drawn, the first to the last, each of them whole.
+    static func years(_ decades: SeriesDecades) -> ClosedRange<Int> {
+        guard let first = decades.drawn.first, let last = decades.drawn.last else { return decades.years }
+        return first...(last + 9)
     }
 
     /// The x-axis's lines and labels: where Swift Charts puts them, or at the one decade's first year, under its bar.

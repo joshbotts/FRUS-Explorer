@@ -2361,6 +2361,44 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
 ```
 
+**`ArchivalFlowsFilesTests` and `ChartStopsTests` (row L188, both in `AnalyticsCompareFromTableTests.swift`) need no
+volume, and never skip.** They read data that ships with the app. Run both on the iPhone 17 and on the iPad Pro 13-inch
+(M5), the iPad under 27.2 (#2253).
+
+`ArchivalFlowsFilesTests` is *Flows* between the State Department's central files (the owner's answer 947), in three
+tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
+and that file's page in Browse. It is the only test of the hand-off, since Browse opens the page from a value the
+analytics page leaves for it. On the iPad that page must begin with its name, since the tabs stand where the bar would
+draw its title, and *Back* is a button of its own over the page. The analytics window is in the iPad's tree too, with a
+navigation bar of its own, so a test that presses the first bar's first button presses that one. One finds a file by
+another name of its country. The third is at the largest text size, where the diagram is a list: it holds the card, its
+button and the row to the screen's two edges. With one button in the card kept at its own width, the whole page was
+wider than an iPhone, and its words ran off both sides.
+
+`ChartStopsTests` reads what VoiceOver is given on *About the Series*' three pages of charts over years (#2401), which it
+reaches by Archival Analytics' **?** button and the guide's **Back**. A page's stops are the elements with a name and a value
+under the finger's reach, read from one snapshot at each of seven scrolls, since the pages beside it are in the tree too. It
+fails on any name with a comma in a year, and where a decade doesn't say what its chart shows. No unit test can: the tree
+exists only while an app runs with accessibility on. With Swift Charts' own stops the same pages gave "1,940 to 1,960,
+varies between 0.89 and 0, 9 Provenances". It holds two charts' stops to the plot as well: each begins where the one before
+it ends, and the last ends short of the numbers at the chart's right.
+
+**What it can't see is a stop that only a late reader finds out of place,** since accessibility is on here from the launch.
+While this suite passed on both devices, every stop stood in its chart's corner on a Mac, a point wide, with the right words
+(L188, 2026-12-29). `ChartsOverYearsTests`, in the unit target, holds the source to the mend, and only a walk of the Mac app
+that prints each element's frame shows it.
+
+Measured on 2026-12-29: **iPhone 17, iOS 27.0, 4 tests, 4 passed; iPad Pro 13-inch (M5), iOS 27.2, 4 tests, 4 passed.**
+```bash
+# one build, then the iPhone under 27.0 and the iPad under 27.2
+xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/ArchivalFlowsFilesTests \
+  -only-testing FRUSExplorerUITests/ChartStopsTests \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
+```
+The iPad's run is the same, with `name=iPad Pro 13-inch (M5),OS=27.2`.
+
 **`SearchResultAddToCollectionTests` (#1576 lane 2) runs on an iPhone and an iPad, and only the
 iPad guards the picker row's tap.** Each of its two tests seeds the six-document volume
 (`FRUS_UI_TEST_SEED_VOLUME`) and `UITestProjectSeeder`'s collection, "UI Test Unattached
