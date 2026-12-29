@@ -499,7 +499,7 @@ struct StillGatheringPeople: View {
 // MARK: - PeopleTaggingCaption
 
 /// The line the People browser and Person analytics carry (the design's §6, lane D): how many volumes
-/// tag their people, that only those volumes' people appear, and a way to the volumes. A reader
+/// tag their people, that a volume's people appear only where its editors did, and a way to the volumes. A reader
 /// studying an 1890s figure otherwise finds nothing there and is not told why.
 ///
 /// The count is the bundled file's, so it is the same before and after downloads. The link is drawn
@@ -508,6 +508,7 @@ struct StillGatheringPeople: View {
 /// Version history:
 ///   1.0 — 2026-11-06: the editors' annotations design, lane D
 ///   1.1 — 2026-11-08: `text(index:locale:)` is `nonisolated`
+///   1.2 — 2026-12-29 (row L205): the sentence gives the rule and names no volumes, since a newer one is in neither count
 struct PeopleTaggingCaption: View {
     /// Opens People tagged's page on the Editors’ Annotations axis, or `nil` where the host cannot.
     var onOpen: (@MainActor () -> Void)? = nil
