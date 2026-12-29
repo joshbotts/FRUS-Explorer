@@ -207,6 +207,10 @@ import UIKit
 ///          newer one and lose letters
 ///   2026-12-24 — R14 (the owner's answer 885): each entry's row is one view, so a long collection's list builds the rows
 ///          on the screen, where it built every row each time the editor drew
+///   2026-12-28 — L191 (#2426): with *Show Parts* on, a tap on a section's heading or a note in the iPad's preview opens
+///          its row in Contents for editing (`point(atRow:part:)`, `CollectionRowPointing`), and a tap on a list the app
+///          makes, the project's lines, the query log or the colophon opens the ⚙ sheet on Apparatus, at the switch that
+///          prints it (`point(atApparatus:)`)
 struct CollectionEditorView: View {
 
     #if DEBUG
@@ -328,6 +332,9 @@ struct CollectionEditorView: View {
     /// The part of the collection's own a tap in the iPad's preview last pointed at, whose field the ⚙ sheet brings into
     /// view as it opens (L84); `nil` when the sheet is opened from its button.
     @State private var settingsReveal: CollectionSettingsReveal?
+    /// The heading's or the note's row that a tap in the iPad's preview last pointed at (L191), which Contents brings into
+    /// view and opens for editing; let go of a second later.
+    @State private var rowPointing = CollectionRowPointing()
     #if os(iOS)
     /// The documents opened from this collection, read INSIDE the stack hosting the editor (2026-09-11):
     /// the Collections tab when pushed, the sheet's own stack otherwise. See `InPlaceDocumentReader`.
@@ -935,6 +942,7 @@ struct CollectionEditorView: View {
             }
             .formStyle(.grouped)
             .modifier(CollectionDateSortReveal(sort: dateSort))
+            .modifier(CollectionRowRevealScroll(reveal: rowPointing.reveal))
             .frame(width: column == nil ? nil : CollectionSettingsColumnMetrics.outlineWidth(containerWidth: editorWidth))
             .frame(maxWidth: CollectionSettingsColumnMetrics.outlineWidest)
 
@@ -948,7 +956,9 @@ struct CollectionEditorView: View {
                                   pointing: isPad ? CollectionPreviewPointing(
                                                         showsParts: $showParts,
                                                         onPoint: { point(at: $0, part: $1) },
-                                                        onPointAtFrontMatter: { point(atFrontMatter: $0) })
+                                                        onPointAtFrontMatter: { point(atFrontMatter: $0) },
+                                                        onPointAtRow: { point(atRow: $0, part: $1) },
+                                                        onPointAtApparatus: { point(atApparatus: $0) })
                                                   : nil)
                 .frame(maxWidth: .infinity)
 
@@ -1029,6 +1039,8 @@ struct CollectionEditorView: View {
                 // L84: the field of the part a tap in the preview pointed at, brought into view as the sheet opens.
                 .modifier(CollectionSettingsRevealScroll(reveal: $settingsReveal, proxy: proxy))
             }
+            // L191: what Apparatus prints was pointed at: the sheet opens on step 2's screen, at the switch that prints it.
+            .modifier(CollectionApparatusRevealScreen(reveal: $settingsReveal, collection: collection, host: settingsHost))
             .navigationTitle(String(localized: "collection.editor.settings.title",
                                     defaultValue: "Collection settings"))
             .keyboardDismissBar()
@@ -1717,12 +1729,14 @@ struct CollectionEditorView: View {
                 onOutdent: { outdentSection(at: row.index) },
                 onDeleteSection: { deleteSection(at: row.index) },
                 onMoveUp: moveUp,
-                onMoveDown: moveDown
+                onMoveDown: moveDown,
+                focusRequest: rowPointing.reveal?.focusRequest(for: row.id)
             )
         case .prose:
             CollectionProseRow(entry: $sortedEntries[row.index],
                                onMoveUp: moveUp,
-                               onMoveDown: moveDown)
+                               onMoveDown: moveDown,
+                               focusRequest: rowPointing.reveal?.focusRequest(for: row.id))
         case .excerpt:
             // Movable/deletable like prose; iOS deletion stays on swipe (no inline trash).
             CollectionExcerptRow(entry: entry,
@@ -2224,6 +2238,31 @@ struct CollectionEditorView: View {
         showCollectionSettings = true
         AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(
             part: part, section: CollectionFrontMatterSection.section(for: part, inMacPopover: false))).post()
+    }
+
+    /// Answers a tap on a section's heading or a note in the iPad's preview, with *Show Parts* on (L191; #2426): brings its
+    /// row into view in Contents, opening the sections it is collapsed in, and gives its words keyboard focus, the caret
+    /// after them, so that the keyboard comes up over a line that is ready to be typed in. VoiceOver is told what is open. A
+    /// document's settings open beside the page stay there.
+    private func point(atRow entryId: UUID, part: CollectionRowPart) {
+        guard let index = sortedEntries.firstIndex(where: { $0.id == entryId }) else { return }
+        collapsedHeadingIds.subtract(
+            CollectionOutline.enclosingHeadingIds(of: index, in: CollectionOutline.linearize(sortedEntries)))
+        let reveal = rowPointing.point(at: entryId)
+        Task {
+            try? await Task.sleep(for: CollectionRowReveal.lifetime)
+            rowPointing.letGo(of: reveal)
+        }
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.editingAnnouncement(part: part)).post()
+    }
+
+    /// Answers a tap on something that Apparatus prints, with *Show Parts* on (L191; #2426): a list the app makes, the
+    /// project's lines, the query log or the colophon. Opens Collection settings, the ⚙ sheet, on step 2's screen with the
+    /// switch that prints it in view, and tells VoiceOver so.
+    private func point(atApparatus part: CollectionApparatusPart) {
+        settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
+        showCollectionSettings = true
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(part: part)).post()
     }
 
     /// The name VoiceOver gives a document's settings opened by pointing: the author's title, else the document's heading

@@ -165,6 +165,8 @@ import SwiftData
 ///          which of those an export needs are gone
 ///   1.25 — L168: the data source's `presidentialHandovers`, the bundled list the Chronology places the documents of the
 ///          days two presidents share by
+///   1.26 — L191 (#2426): ``resolveWithEntries(collection:entries:allNotes:purpose:)``, each item with the entry it was made
+///          from, which the preview marks its headings and notes by
 @MainActor
 class CollectionContentResolver {
 
@@ -274,6 +276,26 @@ class CollectionContentResolver {
         return try await assembly(for: collection, allNotes: allNotes, volumesReady: volumesReady)
             .resolve(entries: Self.entries(entries, of: collection), introduction: Self.introduction(of: collection),
                      purpose: purpose, printsFigureImages: printsFigureImages)
+    }
+
+    /// Resolves the collection as `resolve(collection:entries:allNotes:purpose:printsFigureImages:)` does, each item with the
+    /// entry it was made from (L191): FRUSCoreKit's
+    /// `CollectionContentAssembly.resolveWithEntries(entries:introduction:purpose:printsFigureImages:)`. The preview's, whose
+    /// *Show Parts* leads from a heading or a note on the page to its row in Contents.
+    ///
+    /// - Parameters: See `resolve(collection:entries:allNotes:purpose:printsFigureImages:)`.
+    /// - Returns: The items, in the page's order, each with its entry's id where an entry has made it.
+    /// - Throws: As `resolve(collection:entries:allNotes:purpose:printsFigureImages:)`.
+    func resolveWithEntries(
+        collection: Collection,
+        entries: [CollectionEntry],
+        allNotes: [ResearchNote],
+        purpose: ResolvePurpose
+    ) async throws -> [CollectionResolvedItem] {
+        let volumesReady = await readyVolumes(of: collection, entries: entries, purpose: purpose)
+        return try await assembly(for: collection, allNotes: allNotes, volumesReady: volumesReady)
+            .resolveWithEntries(entries: Self.entries(entries, of: collection),
+                                introduction: Self.introduction(of: collection), purpose: purpose)
     }
 
     /// Resolves a pre-fetched (and possibly capped) smart-reference list into export items,

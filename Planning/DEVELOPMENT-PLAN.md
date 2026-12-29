@@ -10675,3 +10675,33 @@ The landing set passed at `873e9ec48`, with L186's head merged: `swift test`, 6,
 **Records.** The plan: L182's record, and decisions 1604 to 1643. Both manuals (§14.8), the kit's runbook, the UI suites' index and runbook, and EditableContent (12 blocks added, three retired, and 48 ranges), with the packet's proof. #2445's Merged line. The web edition's note comes after the merge.
 
 **Not done:** a device, and a sync between this version and 1.1.1. Six findings are in the record, offered and not taken. The one that a reader would meet first: while the app is indexing, *Priority Tiers* can't be edited on an iPhone.
+
+## Session 2026-12-28 — L191: what a collection prints, and the rest of its page marked (#2373, #2374, #2395, #2396, #2397, #2426; the owner's answers 935 and 952)
+
+Row L191 of the plan of record from 2026-12-26, for issues 2373, 2374, 2395, 2396, 2397 and 2426, on `claude/l191-what-a-collection-prints`, from `v2` at `c43039b7`, in its own session and worktree. Shared code. No index version, no stored property, no iCloud change.
+
+**Why.** Four small faults in what a collection prints had been found by other rows and left. A reader learned that no summary prompt was chosen only when the export stopped. *Cancel* in the Mac's save panel threw a finished export away. A document's text had 13 characters a line in a narrow preview. And two exports left something over a heading, or under it: an empty line in Word, and a heading alone at a page's foot in Safari. *Show Parts* marked half the page. They're one row because the exports are pinned byte for byte, and each pin should be taken again once.
+
+**What it did:**
+- **The export sheet asks for a prompt before the export,** in the words the export stops with.
+- **Cancel keeps the export.**
+- **A document's margins close up in a narrow page,** in the preview and in the exported web page.
+- **A Word file has no empty paragraph over a heading.**
+- **No printed page ends on a heading, in Safari or Chrome, and none is blank.**
+- ***Show Parts* marks everything on the page that a reader can change,** and a click opens what changes it.
+- **A colleague's collection follows your prompt** where they chose one of their own.
+
+**What went wrong on the way:**
+- **Three of my own tests asked the wrong place,** and failed on the finished code: one read the paragraph over a document's first heading and not its last, one counted one of the two ways Word writes an empty paragraph, and one looked past the end of its section. The first was still wrong after that: its document carried its note for the *Source:* line with *Source Note* off, as no document of the app's does. The code was right each time.
+- **A hidden copy of the Mac app showed a fault that isn't there.** After one popover had closed, a click on a line of the title page opened the next with no caret in it. SwiftUI gave the field the keyboard and took it back 5 milliseconds later. The copy is never the active app, so none of its windows is the active one. Told that it is (`follow`, a step of the walk's kit in `l191/mac/kit/l191.m`), the caret stands in every field, and the pointer's own click works too. So a walk that asks where the keyboard is has to begin with that step.
+- **The same copy hid a fault that was there.** Its rows are drawn grey when they're selected, as an inactive app's are. Told that it's active, it drew the note that had been pointed at in black on blue. Pointing at a note no longer selects its row.
+- **On the iPad, the first tap on the colophon opened the wrong screen.** *Collection settings* came up on its own first screen, and not on *Apparatus*; every tap after that would have been right. SwiftUI builds a sheet's content before it draws the view behind it again, and my code asked there whether anything had been pointed at, so the first time it read the answer from before the tap. The Mac's popover reads it through a binding, which is why every walk on the Mac had passed. The sheet now does the same (`CollectionApparatusRevealScreen`), and a unit suite opens a real sheet twice, which fails on its first tap with the fault put back. The iPad's own test found it, on its first run.
+- **The other iPad test tapped the wrong words.** With the keyboard up over the page, the last of the two elements that say "The first weeks" was the contents list's line, not the heading. The tests now tap the one that stands lowest on the page, once the page has been drawn again with what was typed.
+
+**How it was checked.** The two collections that R12 exported were printed from both engines, before and after, on two papers and at four margins, 40 prints in all, and every page's end was compared by the text itself. Then a heading of each kind was set at every tenth pixel of a page. The suites are in the plan's record: each mend's tests were seen to fail with that mend undone.
+
+**Found.** **An engine's own word isn't evidence.** WebKit says that it supports `break-after: avoid`, and a test that asks it passes; only a printed page shows that it doesn't keep it. And **a count is as wide as what it looks for:** L134 counted section headings in the same prints, and the page's other headings stood at the foot of other pages, one of them in capitals.
+
+**Records.** The plan: L191's record, and decisions 1644 to 1654. Both manuals, the kit's runbook, the UI suites' index and runbook, and EditableContent (six blocks added, and 91 ranges). #2446's Merged line. The web edition's note comes after the merge.
+
+**Not done:** a device, VoiceOver by ear, and Word itself. Six findings are in the record, with the rows that have them.

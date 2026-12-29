@@ -91,6 +91,8 @@ import Foundation
 ///          entry, which prints them until the recipient chooses highlights (the owner's answer 8). The depth itself is a
 ///          new value of `bodyDepthOverride` and `defaultBodyDepth`, strings 1.0 reads, so no key changes type: 1.0 drops
 ///          `passages` and prints the document whole, as it reads any depth it does not know
+///   2.10 — L191 (still formatVersion 2, floor stays 1; the owner's answer 935): an import leaves out an entry's
+///          `summaryPromptIdOverride` that names no prompt of the host's; the file is written as it was
 public struct FRUSCollectionFile: Codable, Sendable, Equatable {
 
     /// Format discriminator; always `NativeCollectionSerializer.formatIdentifier`. Checked on
@@ -407,9 +409,12 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
         public var includeFootnotesOverride: Bool?
         /// Per-entry summary-prompt override (Phase 5 overrides; v2 optional key).
         /// Like `headnoteSummaryId`, prompt ids are meaningful across the author's own
-        /// CloudKit-synced devices. On another user's device the id finds no prompt: the
-        /// collection's isn't used in its place, its settings read *Prompt not found*, and
-        /// an export with a summary to write under it says so (`CollectionMissingPrompts`).
+        /// CloudKit-synced devices. Another user's device has no prompt with the id, the
+        /// standard prompts included, since each device makes its own ids, so an import leaves
+        /// the id out there, and the document or the section follows the collection's prompt
+        /// (`NativeCollectionSerializer.importedValues(from:makeId:holdsPrompt:)`; the owner's
+        /// answer 935, L191). Until then it was kept: the settings read *Prompt not found*,
+        /// and an export with a summary to write under it stopped.
         public var summaryPromptIdOverride: UUID?
         /// Per-entry related-documents opt-in (A10; v2 optional key). `nil` = inherit
         /// (ultimately off). NOTE: `selectedHighlightIds` has **no** key here by design
@@ -581,6 +586,8 @@ public enum NativeCollectionError: Error, LocalizedError {
 ///   1.15 — L46: `makeFile` writes the passages a document prints from where its depth is selected passages
 ///          (`resolvePassages`, by the depth's cascade), and `importedValues` keeps them on the entry's `text`. Still
 ///          format version 2 with floor 1
+///   1.16 — L191 (the owner's answer 935): `importedValues` leaves out a document's or a section's summary prompt that
+///          the host doesn't hold (`holdsPrompt`), which its caller says. No schema or format change
 public enum NativeCollectionSerializer {
 
     /// The `FRUSCollectionFile.format` discriminator.
@@ -953,6 +960,12 @@ public enum NativeCollectionSerializer {
     /// ``CollectionHeadnoteWriter/unnamed``, so the recipient's own author line never names it (decision 194). A file
     /// before L58 carries an id instead, which is kept, as before, for the host to copy where it resolves.
     ///
+    /// **A summary prompt that a document or a section chose is kept only where the host holds it** (L191; the owner's
+    /// answer 935). Each device makes its prompts' ids, the standard prompts' too, so the recipient of someone else's file
+    /// holds none of them. The id is left out there, and the document or the section follows the collection's own prompt, as
+    /// one that chose none does. Until L191 it was kept, and an export with a summary to write under it stopped and said
+    /// that the prompt can't be found. The maker's own file, opened again on a device that has the prompt, loses nothing.
+    ///
     /// Skip-with-warning, never misdecode: an entry kind this build doesn't know (a file from a newer
     /// app version) is omitted rather than imported as a junk document entry (Authoring Phase 1
     /// guard), and `sortOrder` keeps the file's position, so relative order of the imported entries
@@ -961,8 +974,11 @@ public enum NativeCollectionSerializer {
     /// - Parameters:
     ///   - file: The decoded file (`decode(_:)`).
     ///   - makeId: Makes each new id; a random one by default.
+    ///   - holdsPrompt: Whether the host's store holds the summary prompt with an id. A host that says nothing keeps every
+    ///     id a file names, as every host did before L191.
     public static func importedValues(from file: FRUSCollectionFile,
-                                      makeId: () -> UUID = { UUID() }) -> NativeCollectionImport {
+                                      makeId: () -> UUID = { UUID() },
+                                      holdsPrompt: (UUID) -> Bool = { _ in true }) -> NativeCollectionImport {
         let collectionId = makeId()
         var entries: [CollectionEntryExport] = []
         var notes: [ResearchNoteExport] = []
@@ -1033,7 +1049,8 @@ public enum NativeCollectionSerializer {
                 includeNotesOverride: takesOverrides ? dto.includeNotesOverride : nil,
                 includeSourceNoteOverride: takesOverrides ? dto.includeSourceNoteOverride : nil,
                 includeFootnotesOverride: takesOverrides ? dto.includeFootnotesOverride : nil,
-                summaryPromptIdOverride: takesOverrides ? dto.summaryPromptIdOverride : nil,
+                // L191 (the owner's answer 935): a prompt of the sender's that the host doesn't hold is left out.
+                summaryPromptIdOverride: takesOverrides ? dto.summaryPromptIdOverride.flatMap { holdsPrompt($0) ? $0 : nil } : nil,
                 selectedHighlightIds: [],
                 includeRelatedDocuments: takesOverrides ? dto.includeRelatedDocuments : nil,
                 // Phase 5 headnote keys (absent in older files → nil = Default, which resolves to

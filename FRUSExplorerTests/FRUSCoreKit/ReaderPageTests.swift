@@ -309,8 +309,9 @@ struct ReaderPageTests {
     }
 
     /// The rules of `css` in order, each its selector list, its declarations (property to value) and
-    /// the at-rule it sits in, if any (`@media print`, `@keyframes …`). Comments are dropped, and a
-    /// rule inside an at-rule is read with its own selector.
+    /// the at-rule it sits in, if any (`@media print`, `@keyframes …`), or each it sits in, the outermost
+    /// first, a line apiece (L191: the collection's print layer holds an `@supports` of WebKit's).
+    /// Comments are dropped, and a rule inside an at-rule is read with its own selector.
     static func rules(in css: String) -> [(selectors: [String], declarations: [String: String], atRule: String?)] {
         var text = css
         while let open = text.range(of: "/*"),
@@ -328,7 +329,10 @@ struct ReaderPageTests {
             case "{":
                 let head = prelude.trimmingCharacters(in: .whitespacesAndNewlines)
                 prelude = ""
-                if head.hasPrefix("@") { enclosing.append(head); continue }
+                if head.hasPrefix("@") {
+                    enclosing.append(head.split(whereSeparator: \.isWhitespace).joined(separator: " "))
+                    continue
+                }
                 // A style rule: its declarations run to the next `}`.
                 let close = text[index...].firstIndex(of: "}") ?? text.endIndex
                 var declarations: [String: String] = [:]
@@ -339,7 +343,7 @@ struct ReaderPageTests {
                         parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
                 }
                 found.append((head.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) },
-                              declarations, enclosing.last))
+                              declarations, enclosing.isEmpty ? nil : enclosing.joined(separator: "\n")))
                 index = close < text.endIndex ? text.index(after: close) : close
             case "}":
                 if !enclosing.isEmpty { enclosing.removeLast() }
@@ -351,10 +355,9 @@ struct ReaderPageTests {
         return found
     }
 
-    /// Whether `atRule` is `@media print`: a block whose rules apply on paper and not on screen.
+    /// Whether `atRule` is `@media print`, or stands inside it: a block whose rules apply on paper and not on screen.
     static func isPrintOnly(_ atRule: String?) -> Bool {
-        guard let atRule else { return false }
-        return atRule.split(whereSeparator: \.isWhitespace).joined(separator: " ") == "@media print"
+        (atRule ?? "").components(separatedBy: "\n").contains("@media print")
     }
 
     /// The declarations of every rule in `css` whose selector list names `selector` exactly, a later

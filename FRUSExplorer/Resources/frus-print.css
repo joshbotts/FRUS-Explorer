@@ -12,6 +12,8 @@
  *   1.2 — L112: the new page falls after each document's section, its notes with it, not after its text, and the
  *         list of notes may break across pages, its heading kept with its first note
  *   1.3 — L134 (#2219): a section's heading and a block of the reader's own text are kept with what follows them
+ *   1.4 — L191 (#2397): every heading is kept with what follows it in Safari too, and no document leaves a blank page
+ *         after it
  */
 
 @media print {
@@ -37,12 +39,31 @@
   section { break-inside: avoid; }
 
   /* The list of notes may break across pages, so it begins under its document's text: kept whole,
-     a list longer than what is left of that page would move whole to the next (L112). Its heading
-     stays with its first note where the browser honours it (Chromium; WebKit does not). */
+     a list longer than what is left of that page would move whole to the next (L112). */
   section.footnotes-section { break-inside: auto; }
-  .fn-section-heading { page-break-after: avoid; break-after: avoid; }
 
-  /* A section's heading and a block of the reader's own text stay with what follows them, so neither stands alone at
-     the foot of a page or on a page of its own, where the browser honours it (Chromium; WebKit does not) (L134). */
-  .section-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
+  /* A heading stays with what follows it, and a block of the reader's own text with what it leads
+     into (L134). Chrome keeps this rule. Safari reads it and doesn't keep it: its own is below. */
+  .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
+
+  /* A document closes on a margin, which a page's end drops, and not on padding, which Safari keeps:
+     a document that ended near its page's foot left a blank page after it. The margin is the padding
+     and the section's margin together, and the page's last element has none. */
+  section[id^="doc-"] > .frus-document:last-child, section[id^="doc-"] > .footnotes-section:last-child { padding-bottom: 0; margin-bottom: 6rem; }
+  body > :last-child, body > :last-child > :last-child { margin-bottom: 0; }
+
+  /* For Safari alone, whose own font this asks for. Safari keeps `break-inside: avoid`, so each heading
+     asks for room under itself, a clear box whose negative margin gives its height back, and goes to
+     the next page when its words and its box don't fit. A section's heading asks for more, since a
+     document's title, citation, address and heading follow it, and more again over other headings. A
+     document under a section's heading or a text block may break across pages, so that it doesn't go
+     to the next page whole and leave the heading behind. */
+  @supports (font: -apple-system-body) {
+    .section-heading { --heading-room: 16rem; }
+    .section-heading:has(+ .section-heading) { --heading-room: 20rem; }
+    .section-heading:has(+ .section-heading + .section-heading) { --heading-room: 24rem; }
+    .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading { break-inside: avoid; }
+    .section-heading::after, .doc-lead::after, .doc-heading::after, .attachment-heading::after, .fn-section-heading::after, .generated-title::after, .list-heading::after { content: ""; display: block; height: var(--heading-room, 5rem); margin-bottom: calc(-1 * var(--heading-room, 5rem)); }
+    .section-heading + section, .prose-block + section { break-inside: auto; }
+  }
 }

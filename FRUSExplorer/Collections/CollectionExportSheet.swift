@@ -65,6 +65,9 @@ import UIKit
 ///   1.14 — 2026-12-22 (row L173): the quotation check asks one function, with an index open or none
 ///          (`excerptReport(for:asking:)`), where its branch for none stopped the app over the same passage quoted twice;
 ///          and on the Mac a **Save To…** that fails keeps its window open and says why (the owner's answer 776)
+///   1.15 — L191: before Export the sheet says that no summary prompt is chosen, where the collection prints summaries and
+///          has none (#2373; FRUSCoreKit's `CollectionMissingPrompts`); and on the Mac *Cancel* in the save panel keeps the
+///          finished export (#2374)
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -1192,7 +1195,8 @@ struct ExportSheetView: View {
 /// - **Reveal in Finder** — opens the file's containing folder with the file selected.
 /// - **Save To…** — presents an `NSSavePanel` so the user can copy the exported file
 ///   to a permanent location of their choice. When the Mac can't save it there, the window stays open and says why under
-///   the file's name (the owner's answer 776), so the reader can choose another place.
+///   the file's name (the owner's answer 776), so the reader can choose another place. *Cancel* in the panel leaves the
+///   window open too (#2374): until L191 it closed the finished export, which had to be made again.
 ///
 /// The file lives in `FileManager.temporaryDirectory` and will be cleaned up by
 /// the OS; using the Save panel is the recommended path for keeping the output.
@@ -1265,15 +1269,13 @@ struct MacExportCompleteView: View {
     }
 
     /// Copies the export where the reader says, shows it in Finder and closes the window. When the Mac can't, the window
-    /// stays, with the reason: the export is still in the temporary folder.
+    /// stays, with the reason, and it stays when the reader cancels the panel (#2374): the export is still in the temporary
+    /// folder.
     private func saveCopy() {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = url.lastPathComponent
         panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let destination = panel.url else {
-            dismiss()
-            return
-        }
+        guard panel.runModal() == .OK, let destination = panel.url else { return }
         do {
             try ExportDestinationWriter.save(url, to: destination)
             NSWorkspace.shared.activateFileViewerSelecting([destination])
@@ -1397,13 +1399,13 @@ extension CollectionExportSentence {
 
     /// What this device lacks for the export, said before Export (J11, #2018): the summaries the export must write,
     /// where Apple Intelligence cannot write one here, in the words the export stops with
-    /// (`CollectionSummaryExportError`); or, before that, a prompt it would write them under and can't find (L174). `nil`
-    /// when it lacks nothing: every summary the export prints is stored, or Apple Intelligence can write the rest, or the
-    /// format prints none.
+    /// (`CollectionSummaryExportError`); or, before that, a prompt to write them under, where none is chosen (L191, #2373)
+    /// or the one chosen can't be found (L174). `nil` when it lacks nothing: every summary the export prints is stored, or
+    /// Apple Intelligence can write the rest, or the format prints none.
     static func deviceLacks(_ tally: CollectionExportTally, format: ExportFormat,
                             availability: AppleIntelligenceAvailability) -> String? {
         guard format.printsSummaries else { return nil }
-        if let promptsNotFound = tally.missingPrompts.sentences { return promptsNotFound }
+        if let missingPrompts = tally.missingPrompts.sentences { return missingPrompts }
         guard tally.summariesToWrite > 0, !availability.isAvailable else { return nil }
         return CollectionSummaryExportError.summariesNeedAppleIntelligence(
             missing: tally.summariesToWrite, availability: availability).errorDescription

@@ -942,8 +942,9 @@ struct CollectionRegionNameTests {
 /// `marksParts` each line is marked with its role and its name where it stands, the text's elements in one element of
 /// their own, and nothing is made a control (the third review's J33). An export, and the preview on iPhone, set no mark,
 /// and `CollectionRenderingPinTests` holds the export's pages to the byte. The iPad's preview marks them too since L59,
-/// and since L84 the collection's own parts are marked beside them (`CollectionFrontMatterPartTests`).
-@Suite("L45: each line of a document's plan is a part the preview marks, and a section's heading is not")
+/// and since L84 the collection's own parts are marked beside them (`CollectionFrontMatterPartTests`), and since L191 what
+/// stands between and around the documents (`CollectionOutlinePartTests`).
+@Suite("L45: each line of a document's plan is a part the preview marks, once and in its order")
 struct CollectionPartMarkTests {
 
     private typealias F = PlanFixtures
@@ -1088,9 +1089,9 @@ struct CollectionPartMarkTests {
             let html = Self.page(docs.map { .document($0) }, options: options, marks: false, preview: preview)
             #expect(!html.contains("data-part"), preview ? "the iPhone's preview marks a part" : "an export marks a part")
         }
-        // A block, a heading, prose and an excerpt are no document's lines.
+        // A heading is no document's line, and is marked only where its row in Contents is known (L191).
         let html = Self.page([.heading("Part One", level: 1), .document(docs[1])], options: options, marks: true)
-        #expect(!html.contains("section-heading\" data-part"), "a section's heading is marked")
+        #expect(html.contains("<h2 class=\"section-heading\" id=\"section-1\">Part One</h2>"), "a section's heading is marked")
     }
 }
 
@@ -1220,16 +1221,13 @@ struct CollectionFrontMatterPartTests {
                 == ["Collection name", "Subtitle", "Author line", "Collection note", "Introduction"])
     }
 
-    @Test("The project's lines are no part, nor is a note block that leads where the collection has no introduction")
+    @Test("A note block that leads where the collection has no introduction is not marked as one")
     func whatStaysUnmarked() async throws {
         var renderer = CollectionItemHTMLRenderer()
         renderer.marksParts = true
         let stamped = CollectionExportMetadata(name: "Stamped", note: nil, projectName: "Kennan",
                                                projectResearchQuestion: "What did the telegram change?")
         let html = renderer.pageHTML(metadata: stamped, items: [.prose(Gap.prose("A note block that opens the page."))])
-        #expect(try Gap.openingTag("<p class=\"collection-project\"", in: html) == "<p class=\"collection-project\">")
-        #expect(try Gap.openingTag("<p class=\"collection-project-question\"", in: html)
-                == "<p class=\"collection-project-question\">")
         #expect(try Gap.openingTag("<div class=\"prose-block\"", in: html) == "<div class=\"prose-block\">",
                 "a note block is marked as the introduction where the renderer was not told the items lead with one")
         // Told so, where the first item is no prose, nothing is marked as the introduction.
@@ -1253,6 +1251,141 @@ struct CollectionFrontMatterPartTests {
             #expect(renderer.headerHTML(metadata: Gap.metadata)
                     == CollectionItemHTMLRenderer().headerHTML(metadata: Gap.metadata))
         }
+    }
+}
+
+// MARK: - CollectionOutlinePartTests (L191)
+
+/// What stands between and around a collection's documents is a part of its preview's page too (L191; #2426): a section's
+/// heading and a note, each by its row in Contents, and what Apparatus adds, the app's own lists, the project's lines, the
+/// query log and the colophon. Until L191 the page marked none of them, so with *Show Parts* on they had no outline and a
+/// click on one opened nothing. The everything collection of `CollectionRenderingFixtures` prints one of each but for the
+/// lists, of which it has two.
+///
+/// Version history:
+///   1.0 — L191 (#2426): initial implementation
+@MainActor
+@Suite("L191: a section's heading, a note, the app's lists, the project's lines, the query log and the colophon are parts")
+struct CollectionOutlinePartTests {
+
+    private typealias F = CollectionRenderingFixtures
+    private typealias Gap = CollectionFrontMatterPartGapTests
+
+    /// The everything collection's page as the pointed preview draws it, each item with an entry's id but for the
+    /// introduction, which leads the items, and the ids.
+    static func page() async throws -> (html: String, items: [CollectionExportItem], ids: [UUID?]) {
+        let (metadata, items, options) = try await F.everything()
+        let ids: [UUID?] = items.indices.map { $0 == 0 ? nil : UUID() }
+        var renderer = CollectionItemHTMLRenderer(options: options)
+        renderer.marksParts = true
+        renderer.leadsWithIntroduction = true
+        renderer.entryIds = ids
+        return (renderer.pageHTML(metadata: metadata, items: items), items, ids)
+    }
+
+    @Test("Each heading and note carries its part's name and its entry's id, in the items' order")
+    func headingsAndNotesCarryTheirRows() async throws {
+        let (html, items, ids) = try await Self.page()
+        let headings = zip(items, ids).compactMap { item, id -> UUID? in
+            if case .heading = item { return id } else { return nil }
+        }
+        #expect(headings.count == 3)
+        #expect(CollectionDocumentCopyAnchorTests.values(of: "data-row", in: html) == headings.map(\.uuidString))
+        let first = try Gap.openingTag("<h2 class=\"section-heading\"", in: html)
+        #expect(first == "<h2 class=\"section-heading\" id=\"section-1\" data-part=\"sectionHeading\" "
+                + "data-part-name=\"Section heading\" data-row=\"\(headings[0].uuidString)\">")
+        // The introduction keeps its own mark, and a note after it is a note.
+        let note = UUID()
+        var renderer = CollectionItemHTMLRenderer()
+        renderer.marksParts = true
+        renderer.leadsWithIntroduction = true
+        renderer.entryIds = [nil, note]
+        let two = renderer.pageHTML(metadata: CollectionExportMetadata(name: "Notes", note: nil),
+                                    items: [.prose(Gap.introduction), .prose(Gap.prose("A note between documents."))])
+        #expect(try Gap.openingTag("<div class=\"prose-block\"", in: two).contains("data-part=\"collectionIntroduction\""))
+        #expect(try Gap.openingTag("<div class=\"prose-block\"", occurrence: 2, in: two)
+                == "<div class=\"prose-block\" data-part=\"noteBlock\" data-part-name=\"Note block\" data-row=\"\(note.uuidString)\">")
+    }
+
+    @Test("The app's lists, the project's two lines, the query log and the colophon carry the part Apparatus sets")
+    func whatApparatusAddsIsMarked() async throws {
+        let (html, _, _) = try await Self.page()
+        for (start, part) in [
+            ("<p class=\"collection-project\"", CollectionApparatusPart.project),
+            ("<p class=\"collection-project-question\"", .project),
+            ("<section class=\"generated-block generated-archivalSources\"", .block(.archivalSources)),
+            ("<section class=\"generated-block generated-bibliography\"", .block(.bibliography)),
+            ("<section class=\"method-appendix\"", .queryLog),
+            ("<footer class=\"colophon\"", .colophon),
+        ] {
+            let tag = try Gap.openingTag(start, in: html)
+            let name = part.partName.replacingOccurrences(of: "&", with: "&amp;")
+            #expect(tag == start + " data-part=\"\(part.rawValue)\" data-part-name=\"\(name)\">", "\(tag)")
+        }
+    }
+
+    @Test("A passage and the contents list are no part, and no part here stands inside a document's section")
+    func whatIsLeftOut() async throws {
+        let (html, items, _) = try await Self.page()
+        #expect(items.contains { if case .excerpt = $0 { return true } else { return false } })
+        #expect(try Gap.openingTag("<figure class=\"excerpt-block", in: html).contains("data-part") == false)
+        let nav = try CollectionDocumentCopyAnchorTests.contents(html)
+        #expect(!nav.contains("data-part"), "the contents list is marked, so its links would lead nowhere")
+        let own = Set(CollectionRowPart.allCases.map(\.rawValue) + CollectionApparatusPart.allCases.map(\.rawValue))
+        for document in items.documents {
+            let anchor = CollectionItemHTMLRenderer.anchorId(volumeId: document.volumeId, documentId: document.documentId)
+            let parts = CollectionPartMarkTests.parts(in: try Self.ownSection(html, anchor: anchor))
+            #expect(own.isDisjoint(with: parts), "\(anchor) holds \(parts)")
+        }
+    }
+
+    /// The section of the page's document whose anchor is `anchor`, to the tag that closes it: it can hold others, its
+    /// notes' among them. (`PlanFixtures.section` runs on to the next document, through what stands between the two.)
+    private static func ownSection(_ html: String, anchor: String) throws -> String {
+        let start = try #require(html.range(of: "<section id=\"\(anchor)\"")).lowerBound
+        var depth = 0
+        var from = start
+        while let tag = html.range(of: "</?section\\b", options: .regularExpression, range: from..<html.endIndex) {
+            depth += html[tag].hasPrefix("</") ? -1 : 1
+            if depth == 0 { return String(html[start..<tag.upperBound]) }
+            from = tag.upperBound
+        }
+        return try #require(nil as String?, "the section \(anchor) is never closed")
+    }
+
+    /// J33: the marks make nothing a control, so a heading stays a heading and the lists' links stay links to the keyboard
+    /// and to VoiceOver.
+    @Test("Every mark is unlike the others and every name too, and a marked part is no control")
+    func marksAndNames() async throws {
+        let marks = CollectionRowPart.allCases.map(\.rawValue) + CollectionApparatusPart.allCases.map(\.rawValue)
+            + CollectionFrontMatterPart.allCases.map(\.rawValue) + CollectionFrontMatterPartTests.everyRole.map(\.rawValue)
+        #expect(Set(marks).count == marks.count, "\(marks)")
+        let names = CollectionRowPart.allCases.map(\.partName) + CollectionApparatusPart.allCases.map(\.partName)
+            + CollectionFrontMatterPart.allCases.map(\.partName) + CollectionFrontMatterPartTests.everyRole.map(\.partName)
+        #expect(Set(names).count == names.count && !names.contains(""), "two parts share a name: \(names)")
+        for part in CollectionApparatusPart.allCases { #expect(CollectionApparatusPart(rawValue: part.rawValue) == part) }
+        #expect(CollectionApparatusPart(rawValue: "block.atlas") == nil && CollectionApparatusPart(rawValue: "sourceNote") == nil)
+        #expect(CollectionApparatusPart.allCases.count == CollectionGeneratedBlockType.allCases.count + 3)
+        for tag in CollectionPartMarkTests.markedTags(in: try await Self.page().html) {
+            #expect(!tag.hasPrefix("a ") && !tag.hasPrefix("button") && !tag.contains("tabindex") && !tag.contains("role=\"button\""),
+                    "a part is a control: <\(tag)>")
+        }
+    }
+
+    @Test("An export, and the iPhone's preview, mark none of them, and an item with no entry is left as it was")
+    func nothingElseIsMarked() async throws {
+        let (metadata, items, options) = try await F.everything()
+        let unmarked = CollectionItemHTMLRenderer(options: options).pageHTML(metadata: metadata, items: items)
+        #expect(!unmarked.contains("data-part") && !unmarked.contains("data-row"))
+        // The ids alone mark nothing: an export never reads them.
+        var renderer = CollectionItemHTMLRenderer(options: options)
+        renderer.entryIds = items.map { _ in UUID() }
+        #expect(renderer.pageHTML(metadata: metadata, items: items) == unmarked)
+        // A heading and a note whose entry isn't known: nothing could be opened from them.
+        renderer.marksParts = true
+        renderer.entryIds = []
+        let unknown = renderer.pageHTML(metadata: metadata, items: items)
+        #expect(!unknown.contains("sectionHeading") && !unknown.contains("noteBlock") && unknown.contains("data-part=\"colophon\""))
     }
 }
 

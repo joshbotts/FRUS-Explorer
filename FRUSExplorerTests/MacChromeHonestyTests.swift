@@ -1108,6 +1108,7 @@ struct MacFocusFollowingScanTests {
 ///
 /// Version history:
 ///   1.0 — L92: initial implementation
+///   1.1 — L191: step 2's switches are stops by what each prints, and a click in the preview opens step 2 at one
 @Suite("On the Mac, the Collection popover's labels, its Tab stops in view, the caret a click places, a row's two opens (L92)")
 struct MacCollectionPopoverScanTests {
 
@@ -1217,10 +1218,11 @@ struct MacCollectionPopoverScanTests {
             ".collectionSettingsStop(\"collection.apparatus.none\")",
             ".collectionSettingsStop(\"composition.tocStyle.picker\")",
             ".collectionSettingsStop(\"composition.includeWordCloud.toggle\")",
-            ".collectionSettingsStop(\"collection.apparatus.block.\\(type.rawValue)\")",
-            ".collectionSettingsStop(\"collection.editor.colophon.toggle\")",
-            ".collectionSettingsStop(\"collection.editor.projectProvenance.toggle\")",
-            ".collectionSettingsStop(\"collection.editor.methodAppendix.toggle\")",
+            // Step 2's switches, each a stop under the id of what it prints (L191; `CollectionApparatusStep.controlID(for:)`).
+            ".collectionApparatusControl(.block(type))",
+            ".collectionApparatusControl(.colophon)",
+            ".collectionApparatusControl(.project)",
+            ".collectionApparatusControl(.queryLog)",
             ".collectionSettingsStop(\"composition.citationStyle.picker\")",
             ".collectionSettingsStop(\"composition.wording.group\")",
             ".collectionSettingsStop(\"composition.wording.field.\\(label.rawValue)\")",
@@ -1238,6 +1240,9 @@ struct MacCollectionPopoverScanTests {
             #expect(smart.components(separatedBy: stop).count - 1 == 1,
                     "Smart Collection's \(stop) is not marked once as a stop (the sitting saw Link to Saved Search… out of sight)")
         }
+        #expect(rows.contains("letid=CollectionApparatusStep.controlID(for:part)returnaccessibilityIdentifier(id)"
+                              + ".modifier(CollectionSettingsStop(id:id,keepsID:true))"),
+                "a switch of step 2 is no stop, or its identifier is not its id")
         // A Mac Form draws the second of two rows with one id as the first (L73): every literal id is its own.
         let literal = try Regex(#"\.collectionSettingsStop\("([^"\\]+)""#)
         let ids = (rows + smart).matches(of: literal).compactMap { $0.output[1].substring.map(String.init) }
@@ -1290,6 +1295,36 @@ struct MacCollectionPopoverScanTests {
             in: preview))
         #expect(lookup.contains("contains(CGPoint(x:frame.midX,y:frame.midY))?editor:nil"),
                 "the caret may land in another field than the one the reveal named")
+    }
+
+    /// L191 (#2426): a click on what Apparatus prints opens the popover on step 2, at its switch, and leaves no field out of
+    /// view to be typed in; and a click on a heading or a note opens its row in Contents. Both walked in a check copy.
+    @Test("L191: a click on a list, the colophon, the project or the query log opens Apparatus at its switch, and one on a heading or a note its row")
+    func whatStandsAroundTheDocumentsIsPointedAt() throws {
+        let rows = try Self.rowsCode()
+        let steps = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "struct CollectionSettingsSteps: View", in: rows))
+        #expect(steps.contains(".onChange(of:reveal.wrappedValue,initial:true){_,revealinifpresentation==.inPlace,reveal?.apparatus!=nil{openStep=.apparatus}}"),
+                "step 2 does not open in place when a click reveals something it prints")
+        let scroll = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "struct CollectionApparatusRevealScroll: ViewModifier", in: rows))
+        #expect(scroll.contains("follower.proxy.scrollTo(id,anchor:.center)"), "the switch is not brought into view")
+        #expect(scroll.contains("awaitCollectionSettingsCaret.endEditing(inWindowOf:anchor)"), """
+            The popover's first field, the name, keeps keyboard focus under a switch that was scrolled to, so that the \
+            next key pressed changes the name unseen (L84's walk, decision 413)
+            """)
+        #expect(try Self.popoverForm().contains("CollectionSettingsSteps(collection:collection,host:settingsHost,presentation:.inPlace,reveal:$settingsReveal)"),
+                "the popover's steps are told of no click")
+
+        let pane = MacFocusFollowingScanTests.squeezed(try Self.managerCode())
+        #expect(pane.contains("onPointAtRow:{point(atRow:$0,part:$1)},onPointAtApparatus:{point(atApparatus:$0)}"),
+                "the Mac's preview hands on no click on a heading, a note or what Apparatus prints")
+        #expect(pane.contains(".modifier(CollectionRowRevealScroll(reveal:rowPointing.reveal))"),
+                "Contents does not bring the row pointed at into view")
+        #expect(pane.components(separatedBy: "focusRequest:rowPointing.reveal?.focusRequest(for:row.id)").count - 1 == 2,
+                "a heading's row and a note's do not both take the request for focus")
+        // A note's words stay black on a chosen row, which is drawn in the accent color.
+        #expect(pane.contains("ifpart.choosesItsRow{selectedEntryId=entryId}"), "pointing at a note chooses its row")
     }
 
     /// D3: the row's two opens are a book and a globe, named for what they open.

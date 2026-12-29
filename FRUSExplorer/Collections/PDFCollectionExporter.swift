@@ -205,6 +205,9 @@ import ImageIO
 ///          the text, where each was a note at the document's end or the *Source:* line
 ///   1.37 — L172 (the owner's answer 739): a highlight's color is drawn behind its own words, where it was drawn a margin
 ///          to their left and a margin and 20 points below them, over other words
+///   1.38 — L191 (#2396): a block of the text that draws nothing takes no line (`closed(_:breaks:breakSize:)`), as in Word.
+///          The call of a source note that the volume prints above its document's heading, and that prints once in the
+///          *Source:* line, left an empty line over the heading
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -1577,7 +1580,7 @@ final class PDFCollectionExporter: CollectionExporter {
         case .heading(let c):
             // The document's first heading carries the plan's label (L34: *As published:* under a title of
             // the author's), drawn outside the highlight walk, as no part of the volume's text.
-            result.append(element(.heading(textHeadingLevels.heading)) {
+            result.append(closed(element(.heading(textHeadingLevels.heading)) {
                 let heading = NSMutableAttributedString()
                 if let label = pendingHeadingLabel, !label.isEmpty {
                     heading.append(unpainted { NSAttributedString(string: label + " ", attributes: makeAttrs(fontSize: 13, bold: false)) })
@@ -1585,19 +1588,17 @@ final class PDFCollectionExporter: CollectionExporter {
                 pendingHeadingLabel = nil
                 heading.append(inlineAttributedString(c, fontSize: 13, bold: true))
                 return heading
-            })
-            result.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
+            }, breaks: "\n", breakSize: 4))
         case .dateline(let c):
-            result.append(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize, bold: false, italic: true) })
-            result.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
+            result.append(closed(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize, bold: false, italic: true) },
+                                 breaks: "\n", breakSize: 4))
         case .salutation(let c):
-            result.append(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize, bold: false, italic: true) })
-            result.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
+            result.append(closed(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize, bold: false, italic: true) },
+                                 breaks: "\n", breakSize: 4))
         case .paragraph(let c):
-            result.append(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize) })
             // Double newline after each paragraph provides natural visual separation
-            result.append(NSAttributedString(string: "\n\n",
-                                             attributes: makeAttrs(fontSize: fontSize, bold: false)))
+            result.append(closed(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize) },
+                                 breaks: "\n\n", breakSize: fontSize))
         case .letterOpener(let c), .letterCloser(let c):
             for child in c { result.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
         case .editorialNoteBlock(let c):
@@ -1616,8 +1617,8 @@ final class PDFCollectionExporter: CollectionExporter {
                 return inner
             })
         case .attachmentHeading(let c):
-            result.append(element(.heading(textHeadingLevels.attachment)) { inlineAttributedString(c, fontSize: 11, bold: true) })
-            result.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
+            result.append(closed(element(.heading(textHeadingLevels.attachment)) { inlineAttributedString(c, fontSize: 11, bold: true) },
+                                 breaks: "\n", breakSize: 4))
         case .titlePageBlock(let c):
             for child in c { result.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
         case .listBlock(_, let heading, let items, let trailing):
@@ -1703,9 +1704,8 @@ final class PDFCollectionExporter: CollectionExporter {
             result.append(unpainted { figureAttributedString(figure, fontSize: fontSize) })
         case .printedMark(let c):
             // L173: words of the book's own, a paragraph of the text's. None of them is flat text either.
-            result.append(element(.paragraph) { unpainted { inlineAttributedString(c, fontSize: fontSize) } })
-            result.append(NSAttributedString(string: "\n\n",
-                                             attributes: makeAttrs(fontSize: fontSize, bold: false)))
+            result.append(closed(element(.paragraph) { unpainted { inlineAttributedString(c, fontSize: fontSize) } },
+                                 breaks: "\n\n", breakSize: fontSize))
         case .footnoteBody, .pageBreak, .elementSpace:
             // `.elementSpace` separates two inline elements; between blocks it separates nothing.
             break // handled separately
@@ -1713,10 +1713,20 @@ final class PDFCollectionExporter: CollectionExporter {
             for child in c { result.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
         default:
             // Inline node at block level — treat as a paragraph
-            result.append(element(.paragraph) { inlineAttributedString([node], fontSize: fontSize) })
-            result.append(NSAttributedString(string: "\n",
-                                             attributes: makeAttrs(fontSize: fontSize, bold: false)))
+            result.append(closed(element(.paragraph) { inlineAttributedString([node], fontSize: fontSize) },
+                                 breaks: "\n", breakSize: fontSize))
         }
+        return result
+    }
+
+    /// A block of the text as `drawn`, then the `breaks` that part it from the next, at `breakSize`; nothing at all where
+    /// it draws nothing (L191, #2396, as in Word: `DocxCollectionExporter.paragraphsDocx`). The call of a source note that
+    /// the volume prints above its document's heading is a block of its own, and draws nothing where the note prints once,
+    /// in the *Source:* line, so its break left an empty line over the heading.
+    private func closed(_ drawn: NSAttributedString, breaks: String, breakSize: CGFloat) -> NSAttributedString {
+        guard drawn.length > 0 else { return drawn }
+        let result = NSMutableAttributedString(attributedString: drawn)
+        result.append(NSAttributedString(string: breaks, attributes: makeAttrs(fontSize: breakSize, bold: false)))
         return result
     }
 

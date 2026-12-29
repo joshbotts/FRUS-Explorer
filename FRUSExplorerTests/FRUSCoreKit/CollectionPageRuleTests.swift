@@ -33,6 +33,10 @@ import Testing
 ///   1.2 — L112: the printed page's rules read the print layer's break, now before whatever follows a document's section,
 ///          which run on undoes and a new page keeps
 ///   1.3 — L134 (#2219): printed, a section's heading and a block of the reader's own text stay with what follows them
+///   1.4 — L191: a block of a document's text that prints nothing makes no paragraph in Word (#2396); printed, every
+///          heading stays with what follows it in WebKit as in Chromium, and a document closes on a margin (#2397); and in a
+///          narrow window a document's text has the page's side margins alone (#2395). `CollectionWebPageRenderTests` prints
+///          and measures the page in WebKit
 @Suite("The page: Letter or A4, a new page for each document or run on, page numbers in Word (L48)")
 struct CollectionPageRuleTests {
 
@@ -240,6 +244,76 @@ struct CollectionPageRuleTests {
         #expect(!gap.contains("<w:br w:type=\"page\"/>") && !gap.contains("<w:pageBreakBefore/>"), "\(gap)")
     }
 
+    /// #2396 (L191): in Word an empty line stood between a document's address and its heading. The volumes before 1955 print
+    /// a document's file number above its heading, where the app reads it as the source note. With *Source Note* on it
+    /// prints once, in the *Source:* line (#1991), and its call prints nothing, but Word wrote that call's paragraph all the
+    /// same, empty. Of the series' 314,616 documents about 188,000 print their source note there, and in the reader's own
+    /// file 26 documents had the line. A block of the text that prints nothing makes no paragraph now, an empty `<p/>`
+    /// included; a table's empty cell keeps the one Word asks of every cell; and where the note prints among the footnotes,
+    /// its mark keeps its line above the heading, as in the web page and the PDF.
+    @Test("A source note above a document's heading leaves no empty line there in Word, and an empty cell keeps its paragraph (#2396)")
+    func wordNoEmptyLineOverAHeading() async throws {
+        let model = try await ListShapeFixtures.renderModel("""
+            <div type="document" n="12" xml:id="d12"><note rend="inline" type="source">851A.00/50a: Telegram</note><head>The Consul at Saigon to the Secretary of State</head><p/><p>The harvest was good.</p><table><row><cell>Rice</cell><cell/></row></table></div>
+            """)
+        /// The Word file's paragraphs, the contents list's before the document's: each one's XML, and whether a table's cell
+        /// holds it. As the app resolves a document, it carries its note for the *Source:* line only with *Source Note* on.
+        func paragraphs(sourceLine: Bool) throws -> [(xml: Substring, isACells: Bool)] {
+            let document = CollectionExportDocument(
+                documentId: "d12", volumeId: "frus1946v08", sortOrder: 0, title: "d12", bodyText: buildFlatText(from: model),
+                citation: "The citation.", historyStateGovURL: "https://history.state.gov/historicaldocuments/frus1946v08/d12",
+                renderModel: model, sourceNoteText: sourceLine ? "851A.00/50a: Telegram" : nil)
+            let fixture = (metadata: CollectionExportMetadata(name: "", note: nil, exportDate: F.exportDate),
+                           items: [CollectionExportItem.document(document)], options: CollectionExportOptions())
+            let package = Self.package(fixture, figures: false) { $0.includeSourceNote = sourceLine }
+            let text = String(try Self.part(package, from: "<w:body>", through: "</w:body>"))
+            var found: [(xml: Substring, isACells: Bool)] = []
+            var rest = text[...]
+            while let open = rest.range(of: "<w:p>"), let close = rest[open.upperBound...].range(of: "</w:p>") {
+                let before = text[..<open.lowerBound]
+                let cells = before.components(separatedBy: "<w:tc>").count - before.components(separatedBy: "</w:tc>").count
+                found.append((rest[open.lowerBound..<close.upperBound], cells > 0))
+                rest = rest[close.upperBound...]
+            }
+            return found
+        }
+        func isEmpty(_ xml: Substring) -> Bool { !xml.contains("<w:r>") }
+        /// The paragraph over the document's heading.
+        func overTheHeading(_ paragraphs: [(xml: Substring, isACells: Bool)]) throws -> Substring {
+            let at = try #require(paragraphs.lastIndex { $0.xml.contains("The Consul at Saigon to the Secretary of State") },
+                                  "the heading prints nowhere")
+            try #require(at > 0, "nothing stands over the heading")
+            return paragraphs[at - 1].xml
+        }
+
+        // The note prints once, in the Source line: what stands over the heading is the document's address.
+        let sourced = try paragraphs(sourceLine: true)
+        let line = try overTheHeading(sourced)
+        #expect(line.contains("historicaldocuments/frus1946v08/d12"), "over the heading stands \(line)")
+        #expect(sourced.filter { !$0.isACells && isEmpty($0.xml) }.isEmpty, "the document's text has an empty paragraph")
+        #expect(sourced.filter { $0.isACells && isEmpty($0.xml) }.count == 1, "the table's empty cell lost its paragraph")
+        #expect(sourced.contains { $0.xml.contains("851A.00/50a: Telegram") }, "the note prints nowhere")
+        // It prints among the footnotes: its mark is a line of its own above the heading.
+        let noted = try paragraphs(sourceLine: false)
+        let mark = try overTheHeading(noted)
+        #expect(mark.contains("<w:footnoteReference"), "the note's mark is gone: \(mark)")
+        #expect(noted.filter { !$0.isACells && isEmpty($0.xml) }.isEmpty, "the document's text has an empty paragraph")
+    }
+
+    /// Word joins two tables with nothing between them, and an empty `<p/>` between two kept them apart with the empty
+    /// paragraph it made until L191, which writes it no more: the paragraph that stands between any two tables
+    /// (`tableSeparator`, L112) keeps them two.
+    @Test("Two tables with an empty paragraph of the volume's between them stay two tables in Word")
+    func wordTablesAroundAnEmptyParagraph() async throws {
+        let package = try await CollectionExportPolishTests.wordPackage("""
+            <div type="document" n="19" xml:id="d19"><head>19. Memorandum</head><table><row><cell>The first table.</cell></row></table><p/><table><row><cell>The second table.</cell></row></table></div>
+            """)
+        let tables = try Self.part(package, from: "The first table.", through: "The second table.")
+        let gap = try Self.part(String(tables), from: "</w:tbl>", through: "<w:tbl>")
+        let paragraphs = ["<w:p>", "<w:p/>"].reduce(0) { $0 + gap.components(separatedBy: $1).count - 1 }
+        #expect(paragraphs == 1, "the two tables have \(gap) between them")
+    }
+
     // MARK: The printed web page
 
     /// The print layer's own break between documents falls before whatever follows a document's section since L112, its
@@ -309,27 +383,112 @@ struct CollectionPageRuleTests {
         #expect(html.contains("<section class=\"footnotes-section\">") && html.contains("<button class=\"fn-marker"))
     }
 
-    /// A section's heading and a block of the reader's own text stay with what follows them on paper (#2219, L134), by the
-    /// rule the list of notes' heading has. The break after a document falls before whatever follows it, and a heading or
-    /// a text block that leads into the next document was left alone on its page when that document, kept whole, moved
-    /// to the next: Chrome printed R12's *Tables* alone on a page, and five text blocks of a larger collection. Chromium
-    /// honours the rule and WebKit does not (`CollectionItemHTMLRenderer.printCSS`'s comment has the counts). The page's
-    /// own elements are read for the two classes, as attributes, so a renamed class fails here.
-    @Test("Printed, a section's heading and a block of your own text stay with what follows them (#2219)")
+    /// The classes of every heading that the page writes: a section's, a document's own two, an attachment's, the notes', a
+    /// block's and a list's.
+    static let headings = [".section-heading", ".doc-lead", ".doc-heading", ".attachment-heading", ".fn-section-heading",
+                           ".generated-title", ".list-heading"]
+
+    /// A heading and a block of the reader's own text stay with what follows them on paper (#2219, L134; #2397, L191). The
+    /// break after a document falls before whatever follows it, and a heading or a text block that leads into the next
+    /// document was left alone on its page when that document, kept whole, moved to the next: Chrome printed R12's *Tables*
+    /// alone on a page, and five text blocks of a larger collection. L134's rule was for a section's heading and a text
+    /// block; since L191 it is every heading's, after Chrome left a list's, "The White House", at a page's foot.
+    @Test("Printed, every heading and a block of your own text stay with what follows them (#2219, #2397)")
     func webPageKeepsHeadingsAndBlocksWithWhatFollows() async throws {
         let fixture = try await F.everything()
         let html = CollectionItemHTMLRenderer(options: fixture.options).pageHTML(metadata: fixture.metadata,
                                                                                  items: fixture.items)
         let css = String(try Self.part(html, from: "<style>", through: "</style>"))
-        for selector in [".section-heading", ".prose-block"] {
+        for selector in Self.headings + [".prose-block"] {
             let paper = ReaderPageTests.declarations(of: selector, in: css, onPaper: true)
             let screen = ReaderPageTests.declarations(of: selector, in: css)
             #expect(paper["break-after"] == "avoid" && paper["page-break-after"] == "avoid",
                     "\(selector) is not kept with what follows it on paper: \(paper)")
-            #expect(screen["break-after"] == nil, "\(selector) has a break rule on screen: \(screen)")
+            #expect(screen["break-after"] == nil && screen["break-inside"] == nil, "\(selector) has a break rule on screen: \(screen)")
         }
         #expect(html.contains("<h2 class=\"section-heading\""), "the page's section headings carry the class")
         #expect(html.contains("<div class=\"prose-block\""), "the page's text blocks carry the class")
+        for heading in [".doc-lead", ".doc-heading", ".fn-section-heading", ".generated-title"] {
+            #expect(html.contains("class=\"\(heading.dropFirst())\""), "the page writes no \(heading), so its rule keeps nothing")
+        }
+    }
+
+    /// #2397 (L191): WebKit reads `break-after: avoid`, answers `@supports` that it knows it, and doesn't keep it. It keeps
+    /// `break-inside: avoid`, so there each heading holds a clear box after its words, whose height its negative margin
+    /// gives back: a heading whose words and box don't fit the page goes to the next, and nothing else moves. The rules are
+    /// in an `@supports` of WebKit's own font, since the same boxes in Chromium pulled a section's notes onto the word
+    /// cloud's last page (L134, decision 920). What they do is `CollectionWebPageRenderTests`', which prints the page.
+    @Test("In WebKit alone, each heading asks for room under itself on paper, and gives its height back (#2397)")
+    func webKitsHeadingsAskForRoom() throws {
+        let rules = ReaderPageTests.rules(in: CollectionItemHTMLRenderer.printCSS)
+        let webKits = rules.filter { $0.atRule == "@media print\n@supports (font: -apple-system-body)" }
+        #expect(webKits.count == 6, "WebKit's rules: \(webKits.map(\.selectors))")
+        func rule(_ selectors: [String]) throws -> [String: String] {
+            try #require(webKits.first { $0.selectors == selectors }, "no rule of WebKit's for \(selectors)").declarations
+        }
+        #expect(try rule(Self.headings) == ["break-inside": "avoid"])
+        #expect(try rule(Self.headings.map { $0 + "::after" })
+                == ["content": "\"\"", "display": "block", "height": "var(--heading-room, 5rem)",
+                    "margin-bottom": "calc(-1 * var(--heading-room, 5rem))"],
+                "the box has a height that its margin doesn't give back, or a heading has none")
+        // More room under a section's heading, and more again over one or two headings straight under it.
+        let room = try [".section-heading", ".section-heading:has(+ .section-heading)",
+                        ".section-heading:has(+ .section-heading + .section-heading)"].map { selector in
+            try #require(rule([selector])["--heading-room"].flatMap { Double($0.replacingOccurrences(of: "rem", with: "")) })
+        }
+        #expect(room == room.sorted() && Set(room).count == 3 && room[0] > 5, "\(room)")
+        #expect(try rule([".section-heading + section", ".prose-block + section"]) == ["break-inside": "auto"])
+        // No other engine reads one of them, and none is on the screen.
+        #expect(rules.filter { $0.declarations.keys.contains("--heading-room") }.count == 3)
+        #expect(rules.allSatisfy { ReaderPageTests.isPrintOnly($0.atRule) })
+    }
+
+    /// #2397 (L191): where a page ends WebKit drops a margin and keeps a padding, so a document that ended near its page's
+    /// foot left a blank page after it, 20 in 16 prints of two collections. The two spaces that closed a document are one
+    /// margin now, as tall as the two were, so documents that run on stand as far apart as they did.
+    @Test("Printed, a document closes on a margin as tall as the padding and the margin it had, and the page's end on none (#2397)")
+    func aDocumentClosesOnAMargin() async throws {
+        let paper = ReaderPageTests.rules(in: CollectionItemHTMLRenderer.printCSS)
+        let last = ["section[id^=\"doc-\"] > .frus-document:last-child", "section[id^=\"doc-\"] > .footnotes-section:last-child"]
+        let rule = try #require(paper.first { $0.selectors == last })
+        #expect(rule.declarations == ["padding-bottom": "0", "margin-bottom": "6rem"])
+        // The reader's page's 48 px and the section's 3rem, 16 px to the rem.
+        for (selector, padding) in [(".frus-document", "24px 48px 48px"), (".footnotes-section", "0 48px 48px")] {
+            #expect(ReaderPageTests.declarations(of: selector, in: ReaderPage.documentCSS)["padding"] == padding, "\(selector)")
+        }
+        #expect(ReaderPageTests.declarations(of: "section", in: CollectionItemHTMLRenderer.ownLayersCSS)["margin-bottom"] == "3rem")
+        let end = try #require(paper.first { $0.selectors == ["body > :last-child", "body > :last-child > :last-child"] })
+        #expect(end.declarations == ["margin-bottom": "0"])
+    }
+
+    // MARK: The page in a narrow window
+
+    /// #2395 (L191): the page has side margins of its own and the reader's document has 48 px inside them, so the Mac's
+    /// preview at its narrowest, 263 points, gave a document's text 13 characters a line. The reader's close up from 600 px
+    /// down, where they are the same 48 px, so nothing jumps as a window narrows, and are gone at 504. The rule is the
+    /// screen's: paper prints as it did. The reader's own page has the one pair of margins and keeps it.
+    @Test("In a window under 600 px a document's side margins close up, from the reader's 48 px to none at 504 (#2395)")
+    func narrowWindowClosesTheTextsMargins() async throws {
+        let fixture = try await F.plain()
+        let html = CollectionItemHTMLRenderer(options: fixture.options).pageHTML(metadata: fixture.metadata,
+                                                                                 items: fixture.items)
+        let rules = ReaderPageTests.rules(in: String(try Self.part(html, from: "<style>", through: "</style>")))
+        let narrow = rules.filter { $0.atRule == "@media screen and (max-width: 600px)" }
+        #expect(narrow.map(\.selectors) == [[".frus-document", ".footnotes-section"]])
+        let margin = "max(0px, (100vw - 504px) / 2)"
+        #expect(narrow.first?.declarations == ["padding-left": margin, "padding-right": margin])
+        // At 600 px that is the reader's own 48, which its page keeps at every width.
+        #expect((600 - 504) / 2 == 48)
+        for selector in [".frus-document", ".footnotes-section"] {
+            let padding = ReaderPageTests.declarations(of: selector, in: ReaderPage.documentCSS)["padding"]
+            #expect(padding?.contains(" 48px ") == true, "\(selector): \(padding ?? "none")")
+        }
+        #expect(!ReaderPage.documentCSS.contains("100vw"))
+        // The rule comes after the reader's, whose element and class it shares, or it would lose to it.
+        let position = { (selector: String, atRule: String?) in rules.firstIndex { $0.selectors.contains(selector) && $0.atRule == atRule } }
+        let reader = try #require(position(".frus-document", nil))
+        let ours = try #require(position(".frus-document", "@media screen and (max-width: 600px)"))
+        #expect(reader < ours)
     }
 
     /// The app bundles the page's print rules as `frus-print.css`, written alike in Session 146 and read by nothing since;

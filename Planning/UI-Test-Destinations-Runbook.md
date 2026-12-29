@@ -1680,8 +1680,8 @@ xcodebuild test \
 
 The same on `iPad Pro 13-inch (M5),OS=27.2`, booted first.
 
-**`CollectionSettingsColumnTests` (L59 and L84, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone
-skips it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
+**`CollectionSettingsColumnTests` (L59, L84 and L191, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an
+iPhone skips it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
 the editor is 1,162 points wide or more (`CollectionSettingsColumnMetrics`), a document's Configure opens its settings in
 a column beside the outline and the preview, no sheet over the page (no Done in any navigation bar, which only the sheet
 has), the preview at least 480 points wide, and the column's Done closes it. With *Show Parts* on at the preview's foot, a
@@ -1721,6 +1721,25 @@ before L84** (the tests alone over `911658f9`, `27e7f161`; 01:03 to 01:13 UTC on
 930 s: beside the page (196 s), pointing in landscape (146 s), pointing in portrait (98 s), the title (106 s), and the
 sheet at AX3 (175 s), at AX5 (148 s) and in portrait (60 s). It taps the title alone, whose field heads the sheet: the
 note's and the introduction's reveals, which scroll, were walked on the Mac (the plan's L84 record).
+**L191's eighth and ninth tests** (#2426) open the parts collection (`FRUS_UI_TEST_SEED_PROJECT=parts`), the seeded
+document under a heading and a note, over a Chronology and a colophon, in landscape with *Show Parts* on.
+`testATapOnANoteOrAHeadingOpensItsRowForTyping` collapses the note's section in Contents and taps the note in the
+preview: the section opens, the note's block has the keyboard, and what is typed goes after its words. With the keyboard
+still up it taps the heading, whose title takes the keyboard the same way, and the note again, which takes it back; no
+sheet opens. `testATapOnTheColophonOrAListOpensApparatusAtItsSwitch` taps the colophon: the ⚙ sheet opens on *Apparatus*
+with *Include colophon* in view and still on, Back leads to *Collection settings*, and the page still prints its
+colophon. Then it taps the Chronology, whose switch is in view and still on. **A test taps the words that stand lowest
+on the page, by their frame** (`tapLowest(_:on:)`), once the page has been drawn again with what was typed: the contents
+list prints a heading's words and a list's title too, above them, and the elements' order is not the page's. *Apparatus*
+has no Done, so `tearDown` goes Back before it closes the sheet; without that it waited 30 s and left *Show Parts* on.
+The code before L191 marked none of the four, so there each tap was the page's own, which was read from the code and not
+run. **On L191's first build** (`7c4ca4a0`, not on the branch; 00:38 to 00:43 UTC on 2026-12-29) 7 of 9 passed: the
+heading's had tapped the contents list's line, and the colophon's found a fault, the sheet open on its own first screen
+the first time. **On L191's code** (`e8c7bd00`, over the rows before it; 03:10 to 03:13 UTC), 9 passed in 187 s: beside
+the page (20 s), the note and the heading (36 s), pointing in landscape (25 s) and in portrait (15 s), the title (18 s),
+the colophon and the Chronology (23 s), and the sheet at AX3 (19 s), at AX5 (19 s) and in portrait (13 s). The two run
+on an iPad Air 11-inch (M4) under `OS=26.5` too, whose landscape window, 1,180 points wide, has the room: 2 passed (29
+and 23 s; 03:46 to 03:50 UTC).
 
 **`CollectionOpeningCardTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
 skips.** The opening drawn in a document's settings (the design's §8.1, item 13; the second review's A11Y-8). At the
