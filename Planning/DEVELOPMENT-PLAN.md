@@ -10705,3 +10705,38 @@ Row L191 of the plan of record from 2026-12-26, for issues 2373, 2374, 2395, 239
 **Records.** The plan: L191's record, and decisions 1644 to 1654. Both manuals, the kit's runbook, the UI suites' index and runbook, and EditableContent (six blocks added, and 91 ranges). #2446's Merged line. The web edition's note comes after the merge.
 
 **Not done:** a device, VoiceOver by ear, and Word itself. Six findings are in the record, with the rows that have them.
+
+## Session 2026-12-28 — L189: room for Series Maps at every text size, and documents by the names historians use (#2380, #2392, #2393; the owner's answers 760, 955, 958, 959, 967 and 968)
+
+Row L189 of the plan of record from 2026-12-26, for issues 2380, 2392 and 2393 and the plan's idea 4, on `claude/l189-series-maps`, from `v2` at `c43039b7`, in its own session and worktree. Shared code. No index version, no stored property, no iCloud change.
+
+**Why.** What stands over and under a map grows with the reader's text, and the map had what was left: 22% of the page on an iPhone 17 at the largest size, and none at all for *Meaning* on one held sideways at the standard size. The graph named a document by its volume, so the Atlantic Charter was "General, The Soviet Union · 1941 v1 · d372". And once a reader could choose a range of dates (L179), the map showed where its documents lay and gave no way to get there.
+
+**What it did:**
+- **Each map keeps at least a third of the page.** What's over it and under it folds to a line each where it has to, and a touch opens the rest in a sheet.
+- **The graph names 564 documents as historians do,** by the name of a text or by a paper's number. The owner approved every one. The exported table has them in a column of their own, *Known as*.
+- ***Zoom In on 204 of 304* moves *Meaning* in on a scope's documents** where most of them lie together, on a range, a term and any set of volumes, and *Fit the Map* goes back.
+- **The points grow as a map comes closer,** on the screen and in a saved picture.
+- **A slice on an iPhone has nothing over it,** and its saved picture has its years.
+- **Region names keep clear of one another** at any text size.
+
+**What went wrong on the way:**
+- **The rule asked about each part alone,** and left *Timeline* 28% of the page and *Cross-References* 32% at the first accessibility size. What's over a map and what's under it are asked about together now.
+- **Three rows of the page weren't in the rule at first:** a chosen scope's line, a slice's way back, and the menu of a reader's own sets. The last was in no picture, since no walk had a tag in it. It was found by reading the manual's own list of the controls.
+- **Zooming in showed a nearly black map.** Each document was two pixels wide at every zoom, which no one had seen while the map moved only by hand.
+- **The zoom button read the camera in the page's body,** so every step of a pan drew the page again. It's a view of its own. A debug build's readouts had the same fault from before the row, and every UI test of the maps had been waiting for them (`04bf5ba15`).
+- **A proof went on printing the old rule's numbers.** The map's figure says how many regions it names, and the proof of that sentence chose the names by its own copy of the rule. The whole unit run failed on the hash of the function it copies, and that test says to read the change before pasting the new hash. The hash alone would have made it pass, with three wrong counts in the owner's proof.
+- **A test that never ran was called made.** The project file didn't name the names' test file, so Xcode never compiled the suite that holds the 564 to the volumes. The package's runs passed all the while, since they compile the folder. L206 found it. As written, the suite would have failed on the nine documents that the volumes print with no heading. The names were right.
+- **A VoiceOver label set outside a background takes the background's frame.** *Meaning*'s folded introduction was a button from the top of the screen down, over the bar's own buttons, where its twin on *Timeline*, with no label of its own, kept to its line. The UI tests found it on an iPhone SE.
+- **Text that shrinks to fit breaks anywhere.** The folded line's scope and colors were one text of two lines at most, and at the largest size it broke inside a volume's name. SwiftUI stops shrinking as soon as everything fits, wherever the lines then break, and a no-break space doesn't hold it. A line each does.
+- **My UI tests misread a right app four times.** Where the timeline's line is folded away, its strips are the view's one child and take its name, so a query for the scroll view inside it found nothing, and the test said that a map with 73% of the page had none. *Administration*'s menu can open downward from the sheet on an iPhone held sideways, where the test swiped the wrong way. The graph's words for VoiceOver open with the sentence that the test waited to see go (`8d8be89d4`). And the menu's list has a frame that runs far past an iPad's screen, so the test took its way from the wrong thing (`e87bd534d`).
+- **A walk left the maps' window 375 points wide on the iPad,** and iPadOS opens a window as it last was, even after the app is removed. Four of the suite's five iPad cases failed in it. The iPad is erased before each case, and the suites' index says so now.
+- **Two of the walk's own pictures proved nothing.** Its drags began 8 points from the edge of an iPhone held sideways, in the safe area beside the sheet, so nothing moved. And the Mac's picture of the map moved in was taken while it was still moving. Both were taken again: the sheet scrolls to its last line, and the Mac's picture shows the map once it had arrived.
+
+**How it was checked.** Both designs and 1.1.1's own screens were built into one app that switches between them, and walked on an iPhone SE, an iPhone 17 and an iPad Pro 13-inch, upright and sideways, at up to seven text sizes: 717 pictures, each looked at. The map's share of the page was read from the app's own frames, not from the pictures. The kit's rule for where most of a scope lies was held to counts made apart from it, in Python over the same file. Each name was held to its document's heading in the corpus, by a suite that was first seen to refuse two names moved to other documents. The Mac was walked in a hidden copy, before and after. `SeriesMapsViewsTests` passed on an iPhone 17, an iPhone SE and an iPad Pro 13-inch, in every case that applies to each. The landing set passed at `2f24efd24`: 6,845 package tests, 10,819 unit tests, and the Mac build.
+
+**Found.** **A page's room is only as safe as the fullest page that was looked at.** Every fault in the rule was a row that some readers have and the walk's reader didn't. And **a table of names is only as good as its hold on the documents:** a corpus update that renumbers one would put a name on another document without a word, so the table keeps the start of each heading, and a test compares them. It can't tell two documents that are headed alike, and 38 of the names stand beside one.
+
+**Records.** The plan: L189's record, and decisions 1655 to 1664. Both manuals, the kit's runbook, the UI suites' index and runbook, the generators' index and runbook, and `Planning/New-Volume-Release-Plan.md` (step 12a). EditableContent: three blocks added, eight sentences changed, 135 ranges, two proofs, and every file's count put right. The screenshots' README: two captures. #2447's Merged line. The web edition's note comes after the merge.
+
+**Not done:** a device, and VoiceOver by ear. Two findings are in the record, and L202 has one of them.

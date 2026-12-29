@@ -612,7 +612,7 @@ reading) with every sentence it replaced.
 Row L189 names a document on the series' graph as historians do, moves in on a scope's documents by a button on *Meaning*, and folds what
 stands over and under a map to a line each where a map would have less than a third of the page. It looked at every capture of the three maps.
 
-- `series-cross-references`, in `ipad/` and `macos/`: the ten labels, some of which are names now, such as *Atlantic Charter, 1941*. Both
+- `series-cross-references`, in `ipad/` and `macos/`: the ten labels, which are all names now, such as *Atlantic Charter, 1941*. Both
   manuals' alt text says that the documents are "labeled by their volume and the documents that cite them", so it changes with the frame.
 - **Nothing else changes.** `semantic-map` and `series-chronology` show the whole corpus on *Meaning*, and a scope on *Timeline*, at sizes and
   shapes where nothing folds, and the button is only on *Meaning* with a scope. No capture shows a slice, a map at a large text size, or an
