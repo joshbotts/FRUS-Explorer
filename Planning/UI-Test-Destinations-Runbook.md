@@ -3197,6 +3197,11 @@ xcrun xcresulttool export attachments --path <a scratch folder>/iphone.xcresult 
 
 Each test launches the app, so the first index of the volume is part of each one's time.
 
+- **Remove the app first** (`xcrun simctl uninstall <device> bottsywattsy.FRUS-Explorer`), unless its library is only the fixture. While the app indexes a library, the *Priority Tiers* list doesn't settle in Edit: its rows slide aside and back, and the **Delete** behind a row's round minus is gone before it can be tapped, so the tier's test fails. On an iPhone 17 under iOS 27.0, with all 553 volumes and no index stamp (`frusExplorer.dateIndexVersion`), it failed five times of five with 1.1.1's own app and five of five with row L182's. On clean installs it passed eight times of eight, on both devices. The fault is the app's, and it stands (L182, 2026-12-28).
+- **A fresh install's first launch indexes the fixture and opens the app's guide over the screen.** The guide took the first test's first tap on both devices, so each launch waits it out, as the download suites do (`DownloadSeamWalk.settleAfterLaunch(in:)`).
+
+**Measured on 2026-12-28** (L182), on clean installs: 8 tests, 8 passed, on each device, in 340 s on an iPhone 17 under iOS 27.0 and in 352 s on an iPad Pro 13-inch (M5) under iOS 27.2.
+
 **Measured on 2026-12-23.** On an iPhone 17 under iOS 27.0, 7 tests, 7 passed, in 227 s. On an iPad Pro 13-inch (M5) under iOS 27.2, 7 of 7 as well, in about 270 s over two runs: the first passed six, and the seventh failed on the suite's own step (below), after which the three tests that use the step passed on both devices. With the four questions put back on the page, as they were before L175, their four tests fail on the iPhone, each at where the arrow points: the question about a plan stood 95 points under its row, the one about a stored target 84 points over its own, and the plan's **Delete** 212 points under its menu.
 
 On the iPad the plan is in a sheet, and its last target stands at the sheet's foot. What that target holds opens under the edge, where a list has no row until it's scrolled there, so the step that opens a target scrolls to its first heading.
