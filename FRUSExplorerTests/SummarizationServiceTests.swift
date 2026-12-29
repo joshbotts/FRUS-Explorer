@@ -1351,6 +1351,31 @@ struct SummaryRunTests {
         #expect(again.summarizationError == nil)
     }
 
+    /// On the Mac a page's model is made as the page is created, and again as it loads.
+    @Test("A page's model made during a summary has it to follow, though an earlier model of the page did already")
+    @MainActor
+    func eachModelHasTheSummaryToFollow() async throws {
+        let page = try Page(), created = page.opened()
+        #expect(created.summaryToFollow == nil)
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: created, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let loaded = page.opened()
+        let first = try #require(created.summaryToFollow), second = try #require(loaded.summaryToFollow)
+        #expect(first != second, "a reader sees no change from one model to the other, and the second follows nothing")
+        // It stays what it is from part to part, so that a reader isn't told of each.
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { loaded.summaryRun?.step == part }
+        #expect(isThere && loaded.summaryToFollow == second)
+
+        loaded.followSummary(context: page.context)
+        await provider.letGo()
+        await work.value
+        let hasIt = await waits { loaded.activeSummary?.responseText == "Answer 4." }
+        #expect(hasIt, "the model on the screen never has the summary")
+        #expect(loaded.summaryToFollow == nil)
+    }
+
     /// What a page shows at the moment it's told that its summary is done.
     @MainActor
     private final class Seen {
@@ -1376,7 +1401,8 @@ struct SummaryRunTests {
         }
         await provider.letGo()
         await work.value
-        #expect(await told.value == .finished)
+        let end = await told.value
+        #expect(end == .finished)
         #expect(seen.line, "the line went first")
         #expect(seen.summary == "Answer 4.")
         #expect(!reader.isSummarizing)
@@ -1490,16 +1516,11 @@ struct SummaryRunTests {
         }
     }
 
-    /// By the run, and not by whether there is one. A reader is reused for the next document, and with a summary being made
-    /// of each of two, turning back to the first would change nothing: its page would never have its summary.
     @Test("Both readers follow a summary of their document, whichever page started it")
     func bothPagesFollow() throws {
-        for (path, call) in [("DocumentView/DocumentView.swift", ".onChange(of: vm?.summaryRun?.id, initial: true)"),
-                             ("App/MacDocumentView.swift", ".onChange(of: vm.summaryRun?.id, initial: true)")] {
-            let source = try code(path)
-            let start = try #require(source.range(of: call), "\(path) doesn't look for a summary that's being made as it opens")
-            let end = source.range(of: "\n        }\n", range: start.upperBound..<source.endIndex)?.upperBound ?? source.endIndex
-            #expect(source[start.upperBound..<end].contains("vm.follow(run, context: modelContext)"), "\(path)")
+        for (path, model) in [("DocumentView/DocumentView.swift", "vm?"), ("App/MacDocumentView.swift", "vm")] {
+            let call = ".onChange(of: \(model).summaryToFollow, initial: true) { \(model).followSummary(context: modelContext) }"
+            #expect(try code(path).contains(call), "\(path) doesn't look for a summary that's being made, as it opens or later")
         }
     }
 }

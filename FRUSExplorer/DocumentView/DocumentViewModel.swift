@@ -213,6 +213,25 @@ public final class DocumentViewModel {
     /// `true` while a summary of this document is being made (``summaryRun``).
     public var isSummarizing: Bool { summaryRun != nil }
 
+    /// A summary for a page to follow, as a reader watches it: the run, and the model that takes what it comes to.
+    ///
+    /// Either can change while the other stands. The Mac's reader makes a page's model as the page is created, and another
+    /// as it loads. An iPad's goes on to the next document in place, and a summary of that one may be being made too. A
+    /// reader that looked only for whether there is a summary would see no change in either, and the page on the screen would
+    /// never have it.
+    struct SummaryToFollow: Equatable {
+        /// The page's model.
+        let page: ObjectIdentifier
+        /// The run.
+        let run: ObjectIdentifier
+    }
+
+    /// The summary this page has to follow, or `nil` when none of its document is being made. Each reader watches it, from
+    /// the moment it opens, and calls ``followSummary(context:)``.
+    var summaryToFollow: SummaryToFollow? {
+        summaryRun.map { SummaryToFollow(page: ObjectIdentifier(self), run: $0.id) }
+    }
+
     /// The run this page followed last, so that it takes each once (``follow(_:context:)``).
     @ObservationIgnored private weak var followedRun: SummaryRun?
 
@@ -913,6 +932,15 @@ public final class DocumentViewModel {
             service: service,
             activeProjectId: activeProjectId)
         await follow(run, context: context)
+    }
+
+    /// Follows the summary of this document that's being made, if there is one: ``follow(_:context:)``, for a reader that
+    /// opened during it (``summaryToFollow``).
+    ///
+    /// - Parameter context: The context to read the summaries from.
+    func followSummary(context: ModelContext) {
+        guard let run = summaryRun else { return }
+        Task { await follow(run, context: context) }
     }
 
     /// Waits for a summary of this document that's being made, and takes what it comes to: the new summary, which is then
