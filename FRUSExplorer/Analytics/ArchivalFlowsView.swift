@@ -286,6 +286,9 @@ struct ArchivalFlowsView: View {
                     Text(option.title).tag(option)
                 }
             }
+            // Or the Mac puts the choices a level down, in a submenu that is the menu's one item.
+            .pickerStyle(.inline)
+            .labelsHidden()
         } label: {
             chipLabel(systemImage: "arrow.triangle.branch",
                       caption: String(localized: "archival.flows.layer", defaultValue: "References"),
