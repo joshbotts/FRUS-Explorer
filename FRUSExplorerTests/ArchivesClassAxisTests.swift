@@ -463,13 +463,96 @@ struct NarrowControlsTests {
 
     @Test("At the largest text size the menu wraps, where one that kept its width made the page wider than an iPhone")
     func theMenuKeepsToItsRow() {
-        func width(_ view: some View) -> CGFloat {
-            UIHostingController(rootView: view.dynamicTypeSize(.accessibility5))
-                .sizeThatFits(in: CGSize(width: 343, height: 2_000)).width
-        }
+        func width(_ view: some View) -> CGFloat { Self.size(of: view.dynamicTypeSize(.accessibility5), 343).width }
         let menu = ChoiceMenu(label: "Browse By", choices: [(name: "Provenance Types", tag: 0)], chosen: .constant(0))
         #expect(width(menu) <= 343, "\(width(menu)) of the 343 an iPhone SE has")
         #expect(width(menu.fixedSize()) > 343, "a control: the name has no room on one line, so there is something to wrap")
+    }
+
+    @Test("The cross-reference graph's bar is one line at every width, and never wider than its page")
+    func graphsBar() {
+        let widths = stride(from: CGFloat(320), through: 1_000, by: 5)
+        for size in [UserInterfaceSizeClass.compact, .regular] {
+            let oneLine = Self.size(of: Self.graphsBar(size), 1_000).height
+            let wrapped = widths.filter { Self.size(of: Self.graphsBar(size), $0).height > oneLine + 1 }
+            #expect(wrapped.isEmpty, "\(size): a name takes a second line at \(wrapped)")
+            for type in [DynamicTypeSize.large, .xxxLarge, .accessibility1, .accessibility5] {
+                let wider = widths.filter { Self.size(of: Self.graphsBar(size).dynamicTypeSize(type), $0).width > $0 + 0.5 }
+                #expect(wider.isEmpty, "\(size), \(type): the bar is wider than its page at \(wider)")
+            }
+        }
+    }
+
+    @Test("A menu that shares its row out equally wraps on an iPhone SE, though the row has room: what the bar is held to")
+    func aSharedRowWraps() {
+        func row(keepingWidths: Bool) -> some View {
+            let timeline = ChoiceMenu(label: "Graph layout", choices: [(name: "Timeline", tag: 0)], chosen: .constant(0))
+            let depth = HStack(spacing: 8) {
+                Text("Depth:").font(.subheadline).fixedSize()
+                ChoiceMenu(label: "Reference depth", choices: [(name: "1 hop", tag: 0)], chosen: .constant(0))
+            }
+            return HStack(spacing: 12) {
+                if keepingWidths { timeline.fixedSize(); depth.fixedSize() } else { timeline; depth }
+                Spacer(minLength: 0)
+                Color.clear.frame(width: 88, height: 10)
+            }
+        }
+        #expect(Self.size(of: row(keepingWidths: false), 343).height > Self.size(of: row(keepingWidths: true), 343).height + 10)
+        #expect(Self.size(of: row(keepingWidths: true), 343).width <= 343.5, "the row has room for each at its own width")
+    }
+
+    @Test("Where the graph's bar is segments, in an iPad's narrow window and its wide one, each name is whole")
+    func graphsSegments() async throws {
+        var segmented: [CGFloat] = []
+        for width in stride(from: CGFloat(400), through: 760, by: 20) {
+            let host = try HostedView(Self.graphsBar(.compact).frame(width: width), in: WarningColorContrastTests.Setting.all[0])
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(150))
+            host.window.layoutIfNeeded()
+            let names = Self.all(UISegmentedControl.self, in: host.window).flatMap { Self.all(UILabel.self, in: $0) }.filter { !($0.text ?? "").isEmpty }
+            if !names.isEmpty { segmented.append(width) }
+            for name in names { #expect(name.intrinsicContentSize.width <= name.bounds.width + 0.5, "\(width) cuts \(name.text ?? "")") }
+        }
+        #expect(segmented.first.map { $0 > 402 && $0 < 560 } == true, "segments from \(segmented.first ?? 0): menus on an iPhone, and not on an iPad")
+        #expect(segmented.last == 760)
+    }
+
+    @Test("Person Analytics' values are a menu on an iPhone, and segments with both names whole where there's room")
+    func valuesControl() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("L188-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("index.sqlite")
+        // The page draws its charts' controls once it has the people to chart, and an index with none will do.
+        let pipeline = try IndexingPipeline(fts5Store: FTS5Store(databaseURL: url), databaseURL: url, volumesDirectory: folder, concurrencyLimit: 1)
+        let state = AppState()
+        state.personMentionStore = try PersonMentionStore(databaseURL: url)
+        let names = Set(PersonTrajectoryNormalization.allCases.map(\.pickerLabel))
+        var segmented: [CGFloat] = []
+        for width in [CGFloat(375), 390, 402] + stride(from: CGFloat(420), through: 760, by: 20) {
+            let host = try HostedView(PersonAnalyticsView().environment(\.horizontalSizeClass, .compact).environment(state).frame(width: width),
+                                      in: WarningColorContrastTests.Setting.all[0])
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(250))
+            host.window.layoutIfNeeded()
+            let drawn = Self.all(UISegmentedControl.self, in: host.window).flatMap { Self.all(UILabel.self, in: $0) }.filter { names.contains($0.text ?? "") }
+            if !drawn.isEmpty { segmented.append(width) }
+            for name in drawn { #expect(name.intrinsicContentSize.width <= name.bounds.width + 0.5, "\(width) cuts \(name.text ?? "")") }
+        }
+        withExtendedLifetime(pipeline) {}
+        #expect(segmented.first.map { $0 > 402 && $0 < 560 } == true, "segments from \(segmented.first ?? 0): menus on an iPhone, and not on an iPad")
+        #expect(segmented.last == 760)
+    }
+
+    /// The bar over the graph, on a page of one width class.
+    private static func graphsBar(_ size: UserInterfaceSizeClass) -> some View {
+        GraphControlBar(vm: CrossReferenceGraphViewModel(centralDocumentId: "d1", centralVolumeId: "vol1"), content: .constant(.list))
+            .environment(\.horizontalSizeClass, size)
+    }
+
+    /// The size `view` takes on a page `width` points wide.
+    private static func size(of view: some View, _ width: CGFloat) -> CGSize {
+        UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 2_000))
     }
 
     private static func all<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {
