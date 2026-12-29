@@ -65,8 +65,10 @@ says what was meant to be entered, and the page says what was.
 text took the place of answer 902's), and the description takes two small changes (§2, answer 903).
 The name, the subtitle, the keywords and the App Review notes were read against 1.1.1 and stand.
 
-**Entered on 2026-12-26** (R17), when the owner submitted 1.1.1 (1867) on both platforms: What's New
-and the description, on each. The rest was left as 1.1 had it.
+**Entered on 2026-12-26** (R17), when the owner submitted 1.1.1 (1867) on both platforms. **On iPhone
+and iPad two fields are not this file's,** by the app's public page on 2026-12-29: What's New is the
+owner's own shorter edit (§3), and the description is still 1.1's (§2). The Mac's can be read once it
+is released. The rest was left as 1.1 had it.
 
 **Every field below is counted, not estimated.** The plan's headline correction for this step is a
 length failure — a candidate subtitle 83 characters over a 30-character field — so the counts are
@@ -170,6 +172,11 @@ COLLECT, answer 499, and the Editors' Annotations sentence, answer 514; 3,423 by
 over the block on 2026-10-27; 3,038 on 2026-10-17, after the BUILT ON THE EDITORS' WORK section and
 the READ line's credit to the editors; 2,525 on 2026-10-15 after the owner's three sentences, 2,324
 before them). It has 10 characters left, so a sentence added to it now takes one out.
+
+**iPhone and iPad's 1.1.1 went out with 1.1's text,** 3,981 characters, by the app's public page on
+2026-12-29. So the heading there is ANALYSE, and the sentence on the maps ends "each able to show where
+a tag, collection or corpus of your own falls", with nothing on a range of dates. A description changes
+only with a new version, so the next one can take the block below.
 
 The disclaimer is in **this** field, immediately after the "official documentary record" sentence,
 which is the placement §4.1 requires — the two must not be separated.
@@ -348,8 +355,16 @@ ON THE EDITORS' WORK with it, and the field was 3,872 / 4,000 that day.
 **4,000-character field, required for every version after the first.** Apple's reference (read
 2026-11-10, and again on 2026-12-03 for an update): "This property isn't available for the first
 version of the app but required for all subsequent versions." Each platform's version page has its
-own, so the same text goes into the iOS page and the Mac page. **2,887 / 4,000 characters as
-pasted**, every one ASCII, so 2,887 bytes too.
+own. **The approved text, below, is 2,887 / 4,000 characters**, every one ASCII, so 2,887 bytes too.
+
+**On iPhone and iPad the owner entered their own edit of it, 2,630 characters,** by the app's public
+page on 2026-12-29. It is the text below but for five places, so that it speaks of those two alone:
+
+- a list used to stop "at 1,000 on iPhone and iPad", with no 7,500;
+- "Facets opens over a Meaning search's results too", without "On iPhone and iPad";
+- no line on the Mac's Corpus Browser;
+- "Documents only" in quotation marks, without "which the Mac called Primary documents";
+- "On iPad a window comes back on what you opened it for", without the Mac's windows.
 
 Written against 1.1 (1865), the version a customer updates from, by the orchestrator of 1.1.1. The
 owner had approved another text on 2026-12-25, in seven parts by subject (answer 902). Before it was

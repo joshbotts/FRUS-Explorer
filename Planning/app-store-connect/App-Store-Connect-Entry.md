@@ -20,17 +20,17 @@
 
 **Submitted on 2026-12-26 (R17):** 1.1.1 (1867) for both platforms, built from `4313ab3a`, which
 `1.1.1-release` tags. The owner had both in by 01:37 UTC. This section has what their card gave them
-to enter, and what this update needed that 1.1 did not. **Start here for the next version,** then
-read 1.1's section, below, for what every update asks for. Under that is 1.0 (1861)'s sheet, page by
-page. Paste each text field from its file in [paste/](paste/); the table under *The text fields*
-counts them.
+to enter, where the public page shows something else, and what this update needed that 1.1 did not.
+**Start here for the next version,** then read 1.1's section, below, for what every update asks for.
+Under that is 1.0 (1861)'s sheet, page by page. Paste each text field from its file in
+[paste/](paste/); the table under *The text fields* counts them.
 
 | | 1.1.1 (1867), as submitted | 1.1 (1865) |
 |---|---|---|
 | Version (step 4.2) | `1.1.1` | `1.1` |
 | Build (steps 4.3 and 5) | 1.1.1 (1867), on both platforms | 1.1 (1865) |
-| What's New in This Version (step 4.2) | **Required.** [paste/whats-new.txt](paste/whats-new.txt): 2,887 of 4,000 characters (decision 1546) | 2,860 |
-| Description | [paste/description.txt](paste/description.txt): 3,990 of 4,000 characters, 1.1's with two small changes (decision 1530) | 3,981 |
+| What's New in This Version (step 4.2) | **Required.** The approved text is [paste/whats-new.txt](paste/whats-new.txt): 2,887 of 4,000 characters (decision 1546). **iPhone and iPad's is the owner's shorter edit of it,** 2,630 | 2,860 |
+| Description | The approved text is [paste/description.txt](paste/description.txt): 3,990 of 4,000 characters, 1.1's with two small changes (decision 1530). **iPhone and iPad's is still 1.1's** | 3,981 |
 | Screenshots | 25 pictures, 18 of them new (decision 1542), the iPhone's five at both of its sizes | 25 pictures, all new |
 | Version release (step 4.5) | Manual, to everyone at once, the rating kept, on both platforms (decision 1545) | The same |
 
@@ -61,12 +61,20 @@ announced on 2026-11-02, before 1.1 went in, and this sheet did not have them un
 **On or after 2027-01-01,** the promotional text says *166 years* for *165* on both platforms (answer
 903). It needs no new version and no review.
 
+**What the public page shows on iPhone and iPad that the card did not have** (read at 14:41 UTC on
+2026-12-29):
+
+- **What's New** is the owner's own edit of the approved text. It differs in five places, so that it
+  speaks of the iPhone and iPad alone. The listing draft has them in its §3.
+- **The description** is 1.1's, word for word. Its two changes can go in with the next version: a
+  description cannot change without one.
+
 **Apple's review.** iPhone and iPad's was approved on the evening of 2026-12-26, the owner's time, with
-nothing asked that they have mentioned (answer 923). The Mac's had not begun by 22:33 UTC on
-2026-12-27. The owner releases iPhone and iPad's without waiting for it (answer 928, decision 1545).
+nothing asked that they have mentioned (answer 923). The owner released it on 2026-12-29, while the
+Mac's still waited for Apple's review (answers 928 and 995, decision 1545).
 
 **The release** has a record of its own, which follows: when each platform went out, and what the
-public page then says.
+public page says of the Mac's.
 
 # Entering 1.1 into App Store Connect
 
