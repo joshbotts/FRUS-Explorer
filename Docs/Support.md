@@ -39,6 +39,14 @@ The [privacy policy](https://frusexplorer.app/privacy) says what happens to an e
 
 **Where do the documents come from?** From the Office of the Historian's public TEI editions of the series. TEI is a standard way to mark up a text. The app reads those marks to tell a heading from a footnote, or a person's name from the words around it. The app downloads the volumes you choose from the Office's collection on GitHub. Then it builds a search index on your device. After that, reading and searching work offline.
 
+**The Office of the Historian has published a new volume. How do I get it?** The app lists the volumes that had been published when your version was made, and a new one comes with an update of the app. Until then, you can add the volume yourself:
+
+1. On GitHub, open [the Office's volumes](https://github.com/HistoryAtState/frus/tree/master/volumes). Each file is named for its volume: `frus1981-88v16.xml` is Volume XVI of 1981–1988.
+2. Open the new volume's file and choose **Download raw file**, the down arrow over the text. On an iPhone, choose **•••** there, and then **Download**.
+3. In the app, open **Settings → Library → Volumes & Storage**, choose **Sideload XML File…**, and pick the file.
+
+You can then read the volume, search it by keyword, and add notes to it. Meaning searches, Series Maps and Subjects do not include it yet. Its citations have no link to history.state.gov, because the app cannot confirm that a file you add has been published. An update of the app makes it a volume like the others, and your notes stay with it.
+
 **Do I need an account?** No. If your device is signed in to iCloud, your notes, collections and other research sync through your own iCloud account. Two services are optional. Each needs a free key of your own, which you add in **Settings → System → Connections**:
 
 - the National Archives Catalog, which lets Source Explorer look up the records a document's source note names (the card links to where you get a key);
