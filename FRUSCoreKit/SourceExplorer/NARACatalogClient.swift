@@ -205,6 +205,11 @@ extension NARACatalogKeyProvider {
 ///          `decimalFilePeriodURL`, so that the sentence under the link fits the page it opens; and the errors say what
 ///          happened and what to do, with no status code. `manualSearchURL(query:recordGroup:groups:)`: the manual search looks
 ///          in the note's own record group (the owner's answer 842)
+///   1.11 — 2026-12-28 (row L187, the owner's answer 934): `searchCatalog(query:maxResults:)` asks version 2 for up to five records, where
+///          it asked version 1 for one, so no search asks version 1 any more; every search sends version 2's own names,
+///          `recordGroupNumber` and `limit`, by its documentation (not seen live); and which documents are in the
+///          Numerical File is SourceNoteKit's rule, `NumericalFileCitation.isNumericalFile(year:fileIdentifier:)`, which the export
+///          asks too (#2430)
 public actor NARACatalogClient {
 
     // MARK: - Dependencies
@@ -341,23 +346,10 @@ public actor NARACatalogClient {
         }
     }
 
-    /// Whether a document's file is the Numerical File, which the Department of State kept from August 1906 to August 1910, when
-    /// the decimal file replaced it.
-    ///
-    /// The form of the number tells in 1910, as it tells the decimal file from the subject-numeric one in 1963, and by the rule
-    /// that reads a case for its rolls (`NumericalFileCitation.caseNumber(fromFileNumber:)`). All 332 documents of 1910 that
-    /// cite a case were given the decimal file's period, page and manual (row L175, the owner's answer 821). A document dated
-    /// before 1906 that cites a case was filed later: *FRUS*, 1907, Part 1 has two.
-    ///
-    /// Both Source Explorer views ask it alone before they offer the file's digitized rolls. They asked the year as well until the
-    /// owner's answer 853, so 326 documents of 1910 that cite the decimal file were told to look their number up in the Numerical
-    /// File's card index.
+    /// Whether a document's file is the Numerical File of 1906–1910: SourceNoteKit's rule, which the Source Explorer export asks too
+    /// (`NumericalFileCitation.isNumericalFile(year:fileIdentifier:)`).
     public nonisolated func isNumericalFile(year: Int, fileIdentifier: String?) -> Bool {
-        switch year {
-        case 1906...1909: return true
-        case ...1910: return fileIdentifier.flatMap(NumericalFileCitation.caseNumber(fromFileNumber:)) != nil
-        default: return false
-        }
+        NumericalFileCitation.isNumericalFile(year: year, fileIdentifier: fileIdentifier)
     }
 
     /// Human-readable label for the central-file period covering `year` (and, at the mid-year

@@ -25,7 +25,7 @@ import Foundation
 /// | Narrative | 1950s–present | `Source: REPO, RG N, …` | Fully structured |
 ///
 /// ## NARA queryability
-/// - `.naraCollection` — queryable by `description.recordGroupNumber` + lot/series
+/// - `.naraCollection` — queryable by `recordGroupNumber` + lot/series
 /// - `.lotFile` — queryable by free-text lot number search (RG 59 or RG 84)
 /// - `.presidentialLibrary` — queryable by library name + collection keywords
 /// - `.centralFiles` — use static URL path (no API key needed)
