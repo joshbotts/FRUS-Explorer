@@ -58,14 +58,14 @@ import SemanticVectorsKit
 ///          figure's availability lens say "this server"
 ///   1.9 — 2026-12-21 (row L169, the owner's answer 728): under a scope, the plate of a figure that shows no label says
 ///          that the figure only colors the scope's documents, where it said "colors and labels"
-///   1.10 — 2026-12-28 (row L189, the owner's answer 760): the labels sentences say that a document goes by the name
-///          historians use, or by its volume and id; and the most-cited table gives that name beside its own
 ///   1.10 — 2026-12-23 (row L176, the owner's answer 831): the lines under the two maps are whole sentences, with one for
 ///          each mix of none, one and many; the graph's header and its method say that only a citation that is a link in
 ///          the published volume is drawn; a figure of the whole series names no scope in its labels' line; the graph's
 ///          plate says who made its colors, as the chronology's does; and the headers need no index
 ///   1.11 — 2026-12-25 (row L179, the owner's answer 757): under a range of dates the chronology's plate says what it draws
 ///          of the range as it says it of a term, naming no first decade where the range starts in it or later
+///   1.12 — 2026-12-28 (row L189, the owner's answer 760): the labels sentences say that a document goes by the name
+///          historians use, or by its volume and id; and the most-cited table gives that name beside its own
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
