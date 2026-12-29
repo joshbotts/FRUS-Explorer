@@ -102,7 +102,7 @@ import XCTest
 ///          sideways (`testAnIPhoneHeldSidewaysKeepsRoomForEachMap`), and a slice's way back is under it on an iPhone
 ///          (`testASliceKeepsItsWayBackUnderItOnAnIPhone`)
 ///   1.14 — 2026-12-29 (row L189): the timeline's strips found where its line is folded away (`timelineStrips`), and
-///          *Administration*'s menu swiped up where it opens downward
+///          *Administration*'s menu swiped up where it opens downward; a sheet's line is told from the same words on the page
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -532,14 +532,19 @@ final class SeriesMapsViewsTests: XCTestCase {
                 continue
             }
             touch(folded)
-            XCTAssertTrue(app.buttons[Self.administration].firstMatch.waitForExistence(timeout: 10),
+            let menu = app.buttons[Self.administration].firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 10),
                           "A touch on the line under \(name) opened nothing. Buttons: \(buttonLabels())")
             for control in ["Analysis scope", Self.administration, Self.dates] {
                 XCTAssertTrue(comesIntoReach(app.buttons[control].firstMatch), "\(name): \(control) is out of reach in the sheet. Buttons: \(buttonLabels())")
             }
-            XCTAssertTrue(caption.exists, "The sheet leaves out \(name)'s own line. Texts: \(texts())")
+            // The graph's words for VoiceOver open with its line's sentence, and stay in the tree behind the sheet, so they're left out.
+            let sentence = NSPredicate(format: "label BEGINSWITH %@", under)
+            let ofTheGraph = app.descendants(matching: .any).matching(identifier: Self.graph).staticTexts.matching(sentence)
+            XCTAssertGreaterThan(app.staticTexts.matching(sentence).count, ofTheGraph.count,
+                                 "The sheet leaves out \(name)'s own line. Texts: \(texts())")
             keepScreenshot(named: "What stands under \(name), at the largest text size")
-            closeTheSheet(over: caption, of: "the line under \(name)")
+            closeTheSheet(over: menu, of: "the line under \(name)")
         }
     }
 
