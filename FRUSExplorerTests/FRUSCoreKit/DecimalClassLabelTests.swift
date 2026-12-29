@@ -487,6 +487,14 @@ struct DecimalClassLabelTests {
             one the per-key span rescued.
             """)
         #expect(band1.contains { $0.id == "862.00" && $0.gloss == "Germany — Political affairs" })
+        // And 702 whose volumes' years reach two schedules read what the two agree on (row L188, the owner's answer 970). Six
+        // of them are among the chart's twelve, and were bare numbers.
+        let first = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents, hidingUmbrella: false).rows
+        #expect(first.count == ArchivalCollectionsData.rowCap)
+        #expect(first.contains { $0.id == "795.00" && $0.gloss == "Korea" } && first.contains { $0.id == "893.00" && $0.gloss == "China" },
+                "\(first.map { "\($0.id) \($0.gloss ?? "bare")" })")
+        #expect(band1.count > 2_700, "\(band1.count): 2,152 are named by one schedule, and 702 by what two agree on")
+        #expect(!band1.contains { $0.id == "868.00" }, "Greece's number until 1949, and Yugoslavia's after")
 
         // Bands 2–4 open in 1961. All three labelled nothing while the file carried one decimal
         // schedule; band 2 labelled 448 once the 1950s and 1960s decimal schedules were parsed;

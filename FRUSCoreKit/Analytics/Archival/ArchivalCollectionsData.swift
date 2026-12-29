@@ -269,6 +269,9 @@ public struct ArchivalRanking: Sendable, Equatable {
 ///   2.0 — 2026-12-23 (row L176, the owner's answer 834): the files inside a group carry their citations under the
 ///          pointer weight, the ones only footnotes cite among them; and ``reach(band:lens:)`` leaves the Central Files
 ///          out of the collections
+///   2.1 — 2026-12-29 (row L188, the owner's answer 970): a class whose volumes' years reach two of the Department's manuals reads
+///          what the two agree on, as Flows names a file (`DecimalClassLabelTable.agreedGloss(for:coveringYears:)`), where it was a
+///          bare number: 702 of the 1948–1960 era's, six of its first twelve among them
 public struct ArchivalCollectionsData: Sendable {
 
     /// The authority id of the `Central Files` umbrella — the record the design hides by
@@ -773,10 +776,11 @@ public struct ArchivalCollectionsData: Sendable {
     /// **nothing** to 67,213 documents, because the union of two bands' years is covered by no
     /// schedule at all.
     ///
-    /// ## The span is a union, and it can only take a label away
+    /// ## The span is a union, and more than one schedule can cover it
     /// A key cited by volumes running 1930–1940 and 1955–1960 yields 1930...1960, which no schedule
-    /// governs, so it stays bare. That is the same conservatism the band rule had, applied to the
-    /// population it is actually about.
+    /// governs. It reads what the schedules those years reach agree on, often the country alone, and stays bare where they
+    /// disagree (row L188). Until then it stayed bare either way, which left `795.00`, 1,445 documents of the 1948–1960 era,
+    /// without the word Korea.
     ///
     /// - Parameters:
     ///   - key: A folded class key.
@@ -804,7 +808,7 @@ public struct ArchivalCollectionsData: Sendable {
         if CollectionKeying.isSubjectNumericClass(key) {
             return subjectNumericLabels()?.gloss(for: key, coveringYears: low...high)
         }
-        return labels?.gloss(for: key, coveringYears: low...high)
+        return labels?.gloss(for: key, coveringYears: low...high) ?? labels?.agreedGloss(for: key, coveringYears: low...high)
     }
 
     /// The union of the coverage spans of the volumes citing one class key.
@@ -842,8 +846,9 @@ public struct ArchivalCollectionsData: Sendable {
         // is a digit", so a copy of the rule at this level can only ever agree — while giving a
         // reader a second place to maintain it and a mutation sweep a guard nothing can kill.
         // The table is the authority on which keys it can read.
-        guard let span = coverageSpan(forKey: key, bands: bands) else { return [] }
-        return labels?.alternates(for: key, coveringYears: span) ?? []
+        guard let labels, let span = coverageSpan(forKey: key, bands: bands) else { return [] }
+        let ofOne = labels.alternates(for: key, coveringYears: span)
+        return ofOne.isEmpty ? labels.agreedAlternates(for: key, coveringYears: span) : ofOne
     }
 
     /// One leaf's reading, for the subject-numeric system only.

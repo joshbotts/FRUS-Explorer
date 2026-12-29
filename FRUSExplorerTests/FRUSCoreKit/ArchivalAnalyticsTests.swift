@@ -1546,13 +1546,13 @@ struct ArchivalCollectionsDataTests {
             falls outside 1951–59 as surely as outside 1910–49.
             """)
 
-        // The other key is cited from both sides of the renumbering, so its union spans it and
-        // no schedule may speak. Silence is the designed outcome, not a gap.
+        // The other key is cited from both sides of the renumbering, so its union spans it, and it reads what the two
+        // schedules agree on (row L188, the owner's answer 970). Its subject changed in 1950 and its country didn't.
         let straddling = try #require(rows.first { $0.id == "893.00" })
-        #expect(straddling.gloss == nil, """
-            1948–1958 crosses the 1950 renumbering, where the same digits mean different things, \
-            so a label here would be a confident guess. Note the LAST volume citing this key \
-            covers 1948–1949 and would resolve on its own: the span has to widen across every \
+        #expect(straddling.gloss == "China", """
+            1948–1958 crosses the 1950 renumbering, where the same digits can mean different things, \
+            so the subject would be a confident guess. Note the LAST volume citing this key \
+            covers 1948–1949 and would give one on its own: the span has to widen across every \
             contributor rather than track the most recent.
             """)
     }
@@ -1587,8 +1587,8 @@ struct ArchivalCollectionsDataTests {
         // strength of evidence the rest of the row contradicts.
         let straddling = try #require(rows.first { $0.id == "893.00" })
         #expect(straddling.value == 12)
-        #expect(straddling.gloss == nil, """
-            1938–1958 crosses 1950. The band-0 half alone resolves cleanly, which is exactly why \
+        #expect(straddling.gloss == "China", """
+            1938–1958 crosses 1950. The band-0 half alone resolves to China's political affairs, which is exactly why \
             the span is unioned across every band being ranked rather than taken from the first.
             """)
     }
@@ -1645,10 +1645,10 @@ struct ArchivalCollectionsDataTests {
            "countryArrangedClasses":["8"],"countries":{"91":"Iran"},"subjects":{}},
           {"id":"1951-1959","startYear":1951,"endYear":1959,"source":"test",
            "classes":{"8":"Other Internal Affairs"},"relationsClasses":["6"],
-           "countryArrangedClasses":["8"],"countries":{"91":"Iran"},"subjects":{}}]}
+           "countryArrangedClasses":["8"],"countries":{"91":"India"},"subjects":{}}]}
         """
         let table = try JSONDecoder().decode(DecimalClassLabelTable.self, from: Data(json.utf8))
-        // Both volumes have a coverage MIDPOINT in 1948–1960, so both land in band 1 and one
+        // 91 was Iran's and is India's, so the two agree on nothing. Both volumes have a coverage MIDPOINT in 1948–1960, so both land in band 1 and one
         // band's own span has to cross the renumbering — the case a per-band union could not
         // otherwise reach.
         let index = try Self.usage(
