@@ -93,6 +93,7 @@ final class HighlightCoordinator {
 ///         asserted "custom"; seven literals keyed; the four silent failure paths closed
 ///   1.2 — L20 (#1920, HCD-5): the sentence for no summary says why Apple Intelligence cannot make one
 ///         (`AppleIntelligenceAvailability`)
+///   1.3 — L197 (#2422): a summary being made says which part it's on, with *Stop* (`SummaryRunRow`)
 struct SummaryBlockView: View {
     @Bindable var vm: DocumentViewModel
     @Environment(AppState.self) private var appState
@@ -255,12 +256,8 @@ struct SummaryBlockView: View {
             }
 
             // Body
-            if vm.isSummarizing {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(String(localized: "panel.summary.generating", defaultValue: "Summarizing…"))
-                        .font(.body).foregroundStyle(.secondary)
-                }
+            if let run = vm.summaryRun {
+                SummaryRunRow(run: run)
             } else if let summary = vm.activeSummary {
                 Text(summary.readerText)
                     .font(.body)

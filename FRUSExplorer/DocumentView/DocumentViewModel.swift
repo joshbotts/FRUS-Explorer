@@ -85,6 +85,7 @@ import SwiftData
 ///          taken the correction back; `load`, which they called, does nothing for a document already drawn
 ///   1.19 — L173: `sourceNote` is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, so words of the book's own,
 ///          such as "[Translation.]", are no document's source
+///   1.20 — L197 (#2422): a summary being made is a `SummaryRun`, which says its part and can be stopped
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -203,11 +204,17 @@ public final class DocumentViewModel {
     /// Plain text of the document body, set during `load()`. Used as input to `SummarizationService`.
     public var documentPlainText: String = ""
 
-    /// `true` while a summarization request is in flight.
-    public var isSummarizing: Bool = false
+    /// The summary being made for this document, whichever page or sheet started it, or `nil` when none is (L197,
+    /// #2422). It says which part it's on, and `SummaryRun.stop()` stops it.
+    var summaryRun: SummaryRun? {
+        SummaryRuns.shared.run(volumeId: entry.volumeId, documentId: entry.documentId)
+    }
+
+    /// `true` while a summary of this document is being made (``summaryRun``).
+    public var isSummarizing: Bool { summaryRun != nil }
 
     /// Human-readable description of the most recent summarization failure, or
-    /// `nil` when the last attempt succeeded (or none has run). Set by
+    /// `nil` when the last attempt succeeded or was stopped (or none has run). Set by
     /// `generateSummary`; cleared at the start of each new attempt. Displayed as
     /// an alert on iOS and inline in the macOS summary block.
     public var summarizationError: String? = nil
@@ -880,6 +887,9 @@ public final class DocumentViewModel {
     /// Creates a `SummarizationPromptSnapshot` on the main actor before crossing into
     /// the `SummarizationService` actor, satisfying Swift 6 Sendable requirements.
     /// Reloads `summaries` and resets `activeSummaryIndex` to 0 on completion.
+    ///
+    /// The work is a ``SummaryRun``, which the reader can stop (L197, #2422). A run that was stopped changes nothing here:
+    /// no error is shown, and the summary on the screen stays.
     func generateSummary(
         prompt: SummarizationPrompt,
         provider: any SummarizationProvider,
@@ -888,38 +898,35 @@ public final class DocumentViewModel {
         context: ModelContext
     ) async {
         guard !documentPlainText.isEmpty, !isSummarizing else { return }
-        isSummarizing = true
         summarizationError = nil
 
-        // Build snapshot on main actor before crossing actor boundary
-        let snapshot = SummarizationPromptSnapshot(from: prompt)
+        let run = SummaryRuns.shared.start(
+            volumeId: entry.volumeId,
+            documentId: entry.documentId,
+            documentText: documentPlainText,
+            // Build snapshot on main actor before crossing actor boundary
+            prompt: SummarizationPromptSnapshot(from: prompt),
+            provider: provider,
+            service: service,
+            activeProjectId: activeProjectId)
 
-        do {
-            try await service.summarizeDiscarding(
-                documentId: entry.documentId,
-                volumeId: entry.volumeId,
-                documentText: documentPlainText,
-                prompt: snapshot,
-                provider: provider,
-                activeProjectId: activeProjectId
-            )
+        let end = await run.ended()
+        switch end {
+        case .finished:
             loadSummaries(context: context)
-            #if DEBUG
-            print("[SummarizationUI] Summary generated for \(entry.volumeId)/\(entry.documentId)")
-            #endif
-        } catch {
+        case .stopped:
+            break
+        case .failed(let reason):
             // Surface the failure to the UI — a guardrail rejection, model-busy
             // condition, or oversized document previously looked like "the spinner
             // stopped and nothing happened". A guardrail stop or refusal arrives as
             // `SummarizationError.contentRefused`, whose description is the plain
             // sentence (#1765).
-            summarizationError = error.localizedDescription
-            #if DEBUG
-            print("[SummarizationUI] Generation failed for \(entry.documentId): \(error)")
-            #endif
+            summarizationError = reason
         }
-
-        isSummarizing = false
+        #if DEBUG
+        print("[SummarizationUI] Summary of \(entry.volumeId)/\(entry.documentId): \(end)")
+        #endif
     }
 
     // MARK: - Person Mention Count

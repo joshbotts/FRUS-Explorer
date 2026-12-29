@@ -298,6 +298,10 @@ enum DocumentSheet: Identifiable {
 ///          to appear for good
 ///   3.34 — L173 (the owner's answer 794): *Remove Highlight* points at the highlight that was tapped, where it pointed
 ///          at the page
+///   3.35 — L197 (#2417): on an iPad with the rail beside the document, a bar under the text turns the page
+///          (`VolumePageBar`)
+///   3.36 — L197 (#2422): a summary being made says which part it's on, with *Stop* (`SummaryRunRow`), in the strip and,
+///          for a first one, where the strip will be
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -499,6 +503,13 @@ struct DocumentView: View {
     /// column's at regular width, as it was.
     private var railIsSheet: Bool { isPhone || horizontalSizeClass != .regular }
 
+    /// Whether a page is turned by the bar under the reader's column (``VolumePageBar``) and not by its edges: on an iPad
+    /// while the rail stands beside the document (L197, #2417).
+    ///
+    /// The bar doesn't follow *Edge-Tap Page Turn*, for the reason that the keyboard doesn't (``documentCommands``): the
+    /// setting is there because a touch near an edge can turn the page by accident, and a button can't be pressed so.
+    private var turnsPagesByBar: Bool { !railIsSheet && panelVisible }
+
     /// The width of the rail's column at regular width: the width Browse's two-pane gate budgets for it, which is
     /// the width SwiftUI's `.inspector` gave the rail before the column became the reader's own (R6a, F8).
     private static var railColumnWidth: CGFloat { BrowseTwoPaneMetrics.researchRailWidth }
@@ -577,6 +588,11 @@ struct DocumentView: View {
                   failure.documentId == entry.documentId else { return }
             vm?.summarizationError = failure.message
             appState.summarizeAgainFailure = nil
+        }
+        // L197 (#2422): a summary of this document has ended, on whichever page or sheet it was started. The page that
+        // started it reloads by itself; one opened again while it was being made holds a list from before it.
+        .onChange(of: vm?.isSummarizing) { was, now in
+            if was == true, now == false { vm?.reloadSummariesPreservingSelection(context: modelContext) }
         }
         // R-5 P3: a review write anywhere (this sheet, Research, the hub) re-reads the row.
         .onChange(of: appState.revisionReviewToken) { _, _ in
@@ -2054,6 +2070,13 @@ struct DocumentView: View {
                     .padding(.horizontal, FRUSTheme.documentHorizontalPadding)
                     .padding(.top, 12)
                 Divider()
+            } else if let run = vm.summaryRun, railIsSheet || !panelVisible {
+                // L197 (#2422): a first summary is said here too, where it will stand. On an iPhone the rail's sheet
+                // closes as the prompt is chosen, and until then nothing on the screen said that one was being made.
+                SummaryRunRow(run: run)
+                    .padding(.horizontal, FRUSTheme.documentHorizontalPadding)
+                    .padding(.vertical, 10)
+                Divider()
             }
             if vm.effectiveIsEditorialNote ?? entry.isEditorialNote {
                 EditorialNoteBadge()
@@ -2161,6 +2184,11 @@ struct DocumentView: View {
             documentEdgeNavigationOverlay(vm: vm)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if turnsPagesByBar, vm.previousEntry != nil || vm.nextEntry != nil {
+                VolumePageBar(previous: vm.previousEntry, shown: vm.entryAsRead, next: vm.nextEntry,
+                              turn: navigateToAdjacentDocument)
+            }
             // The inline Summary/Notes/Tags accordion is retired (Phase D) — the shared Research rail
             // (the iPad's column / the `.researchRail` sheet) is now the one research surface.
         }
@@ -2250,7 +2278,8 @@ struct DocumentView: View {
     ///    on an iPhone and on an iPad at compact width (``railIsSheet``, L19 IPA-6), where
     ///    no column takes the edge. Research mode hides the zones entirely so taps near
     ///    the edges while annotating, selecting text, or using the research panel are
-    ///    never misread as page-turns.
+    ///    never misread as page-turns; the bar under the text turns the page there
+    ///    (``turnsPagesByBar``, L197).
     ///  - **An adjacent document exists** in that direction (`vm.previousEntry`/
     ///    `vm.nextEntry`, populated by `DocumentViewModel.loadAdjacentEntries`).
     ///    No zone is shown at the first/last document of a volume.
@@ -2976,12 +3005,8 @@ struct SummaryStripView: View {
                     Button {
                         Task { await regenerate() }
                     } label: {
-                        // The label keeps its size while summarizing: swapping a word for a spinner
-                        // resized the row and slid every control right of it.
                         Text(String(localized: "summary.block.regenerate", defaultValue: "Regenerate"))
                             .font(.caption)
-                            .opacity(vm.isSummarizing ? 0 : 1)
-                            .overlay { if vm.isSummarizing { ProgressView().controlSize(.mini) } }
                     }
                     .buttonStyle(.borderless)
                     // Both mounts are alive at once on iPhone, so without this the second press is
@@ -2990,6 +3015,11 @@ struct SummaryStripView: View {
                     .accessibilityLabel(String(localized: "summary.block.regenerate.a11y",
                                                defaultValue: "Regenerate this summary"))
                 }
+            }
+            // L197 (#2422): which part the new summary is on, with its *Stop*. The word above only dims meanwhile, so
+            // that nothing beside it moves.
+            if let run = vm.summaryRun {
+                SummaryRunRow(run: run)
             }
             // The macOS twin prints this and iOS did not, so the same deleted prompt produced a
             // warning on one platform and a silent substitution on the other — which is exactly the
