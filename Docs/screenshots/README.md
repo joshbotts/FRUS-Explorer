@@ -571,6 +571,22 @@ menus and looking at each window's captures.
   that aren't uploaded do, 13 to 16: `series-production`, `analytics`, `person-analytics-network` and `archival-analytics`.
 - **Not in `ipad/` or `ios/`,** where a menu's button has the app's arrow alone.
 
+### Stale since L205, by one sentence (2026-12-29)
+
+Row L205 changed two sentences, each at the top of its page (the owner's answer 990), and nothing else in these pictures. The
+manuals' alt text stands.
+
+- **Over People and Person Analytics:** "People are tagged in 288 of 553 volumes, and only those volumes' people appear here. In the
+  others, search for the names." It reads "People are tagged in 288 of 553 volumes. You’ll find a volume’s people here only if its
+  editors tagged them. For the others, search for the names." In `people-list` and `person-analytics-network`, in `ipad/` and `macos/`,
+  and in `person-analytics-trends`, in `macos/`.
+- **Over Subjects:** "Counts describe all 553 cataloged volumes," which reads "Counts describe the 553 volumes this version of the app
+  was made with,". In `topic-index`, in `ipad/` and `macos/`; on the Mac it stands behind the sheet.
+- **None is on the website, or among the App Store's uploaded pictures.** The Mac's `person-analytics-network` is in a frame that isn't
+  uploaded.
+- **The note of a new volume is in no picture,** and won't be: a capture launches with `FRUSHideWhatsNew`, which hides it with a
+  version's own notes.
+
 ### Stale since L176, and in no list above (2026-12-23)
 
 **All retaken in T4, 2026-12-25** (the sittings' ledger). Frames of T3's and later. L176 found them, and the rows it marks above, by reading every
