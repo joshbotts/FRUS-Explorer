@@ -10740,3 +10740,24 @@ Row L189 of the plan of record from 2026-12-26, for issues 2380, 2392 and 2393 a
 **Records.** The plan: L189's record, and decisions 1655 to 1664. Both manuals, the kit's runbook, the UI suites' index and runbook, the generators' index and runbook, and `Planning/New-Volume-Release-Plan.md` (step 12a). EditableContent: three blocks added, eight sentences changed, 135 ranges, two proofs, and every file's count put right. The screenshots' README: two captures. #2447's Merged line. The web edition's note comes after the merge.
 
 **Not done:** a device, and VoiceOver by ear. Two findings are in the record, and L202 has one of them.
+
+## Session 2026-12-29 — L206: a person's share is of the documents that could have named them
+
+On `claude/l206-a-persons-share`, from L182's tested head at `873e9ec48`, for idea 3 of L183's brief and the owner's answers 954, 960 and 961. No issue. No index version, no stored property, no CloudKit change.
+
+**What was wrong.** *% of documents* in Person Analytics divided a person's documents by every dated document of the year, those of volumes whose editors tagged no one with them. In 1943 that was 175 of 8,202 for Stalin, where 622 documents could have named him. The chart drew how few volumes were tagged, and it looked like history.
+
+**What it did.**
+- **`PersonMentionStore.datedDocumentsInTaggedVolumesByYear(volumeIds:)`** takes the place of `datedDocumentTotalsByYear` and `datedYearsInTaggedVolumes`. Its keys are the years where a line of counts stands at zero.
+- **`PersonAnalyticsMath.periods(…)`** gives a person's years or decades with both counts and what's plotted, which is nothing where a share would be of fewer than 15 documents (`PersonTagging.leastForAShare`). The chart, its line, the saved table and the picture all read it.
+- **The words,** each the owner's: under the chart, on the control, and in the saved table and picture, with Corpus Analytics' help beside them.
+
+**How it was checked.** The kit's suites that it reaches, and again with the old behaviour put back; and everyone's counts from the base's kit and this one's, byte for byte. Then one long run on December 29, from 10:42 to 11:45 UTC: the source scans, the mend's tests red and then green, the pictures on an iPad Pro 13-inch, an iPhone 17 and an SE beside today's app, 303 unit suites, and Person Analytics' UI tests. It built a copy of `28e6d11f1` merged with L189's `d7b27ccb2`, which wasn't L189's last head. This branch merged that one, `2f24efd24`, which differs by one test file, the project file, a line of the kit's runbook and the hygiene script. The Mac's look came last, at 12:35 UTC, and the landing set passed at 13:14.
+
+**Found.** On the first launch of each simulator in job 2, today's app drew Stalin with Grigory Sokolnikov's three documents. The UI suites' launch takes the volume 1932, The Far East, Volume IV, out of the library, since its id is their fixture's, and the app then numbers its people again. Person Analytics read by the number it held, which was Sokolnikov's by then. A volume removed or downloaded does the same to a reader, and so does a merge in People. #747's test for this screen asked only that it read again, and that was the fault.
+
+**What came of it.** `PersonComparison` holds the people compared and what's read for them, out of the view's state. `ChosenPerson` carries a person's number, name and entry, and finds them again through `PersonRollupRefresh.rebind(_:using:)`. The network's view model finds its center and its history as it loads, and only the last load to start writes what it finds. `PersonAnalyticsRenumberingTests` asks whose documents are drawn, by themselves and on the screen itself in a window of the test host. With the old way put back all eight tests fail, in 30 expectations, and each names whose documents it found instead. As mended they pass, and so do the 72 of the six suites beside them.
+
+**Records.** The plan: L206's record, and decisions 1665 to 1668. Both manuals, the kit's runbook, EditableContent (8 blocks added, 4 with new words, 53 ranges), and the proof of Person Analytics' exports, with a third situation: a share left out. #2448's Merged line. The web edition's note comes after the merge.
+
+**Not done:** a device, and iOS 26. The chart that turned into someone else's wasn't looked for on the Mac, where the same code draws it. What else it found, and where each went, is in the plan's record.

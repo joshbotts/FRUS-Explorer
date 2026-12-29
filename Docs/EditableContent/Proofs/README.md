@@ -34,7 +34,7 @@ graph's figure names, and the reader's choices on screen.
 | [archival-analytics.md](archival-analytics.md) | Archival Analytics: the ranking's figure, and the library's, the network's, the flows' and a timeline's CSVs |
 | [corpus-analytics.md](corpus-analytics.md) | Corpus Analytics: a term by year, two terms by decade, a working corpus by volume |
 | [cross-reference-analytics.md](cross-reference-analytics.md) | Cross-Reference Analytics' four charts, as the screen opens and over a working corpus |
-| [person-analytics.md](person-analytics.md) | Person Analytics' three charts, by year and by decade as a share of documents |
+| [person-analytics.md](person-analytics.md) | Person Analytics' three charts, by year and by decade as a share of documents, and with a share left out (row L206) |
 | [word-cloud.md](word-cloud.md) | The Word Cloud's image caption and CSV: the whole corpus, and a working corpus by frequency and by keyness |
 | [trip-packet.md](trip-packet.md) | An Archives Visit plan's packet: the whole plan with every deliverable, one repository's slice (row Copy-5), and records listed with their boxes, the National Archives' by series, two libraries', a lot's, an agency's and the CIA's (row L182) |
 | [collection-blocks.md](collection-blocks.md) | A collection's generated blocks, each where it prints its sentences: the eight telegrams of 1946, vol. VI, and the Note on the Text (row Copy-5) |

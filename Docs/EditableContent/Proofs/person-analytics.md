@@ -126,10 +126,10 @@ Line 4 of its CSV · `analytics.export.field.groupedBy` · `analytics.axis.year`
 Line 7 of its CSV · `analytics.export.field.values` · `analytics.normalize.raw = personAnalytics.normalize.raw`
 
 ```text
-# Values: Raw count. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents.
+# Values: Raw count. A share is the period’s dated documents that name the person, divided by all of its dated documents in volumes whose editors tagged people. So a person does not seem to rise only because there are more documents.
 ```
 
-Line 12 of its CSV · `analytics.export.caveat.values %@`
+Line 12 of its CSV · `personAnalytics.export.caveat.values %@`
 
 Its CSV does not print: `# Figure: Most-Mentioned People`
 
@@ -171,13 +171,13 @@ The trajectories by decade, as a percentage of documents.
 
 ¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments = personAnalytics.normalize.percent` · `analytics.export.credit %@`
 
-> For each person in the legend, the figure counts the dated documents that name them in the 3 volumes this device has indexed. Each person has a line, colored and marked as the legend shows. A line’s height at each decade is the share of that decade’s dated documents that name the person.
+> For each person in the legend, the figure counts the dated documents that name them in the 3 volumes this device has indexed. Each person has a line, colored and marked as the legend shows. A line’s height at each decade is the share of that decade’s dated documents that name the person, counting only the volumes whose editors tagged people.
 
 ¶3 · caveat · `personAnalytics.plate.trajectories %@` · `analytics.plate.volumes.device %@` · `personAnalytics.plate.trajectories.lines` · `personAnalytics.plate.trajectories.decade.share`
 
-> FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’. FRUS editors tagged people in few volumes for the years before 1952, so people from those years are missing from these counts, or undercounted.
+> FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’. FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.
 
-¶4 · caveat · `personAnalytics.plate.identity` · `personAnalytics.plate.undated` · `personAnalytics.export.sparseTagging`
+¶4 · caveat · `personAnalytics.plate.identity` · `personAnalytics.plate.undated` · `personAnalytics.export.fewVolumes.decade`
 
 > Sources: Foreign Relations of the United States (public domain) and records of people, both from the Office of the Historian, U.S. Department of State.
 
@@ -203,10 +203,10 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 #
 # Method and caveats
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
-# Values: % of documents. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents.
+# Values: % of documents. A share is the period’s dated documents that name the person, divided by all of its dated documents in volumes whose editors tagged people. So a person does not seem to rise only because there are more documents.
 # Population: each count is of the dated documents that name the person. Corpus Analytics counts a document with no date in the first year its volume covers, and these charts leave it out. So counts from the two cannot be compared directly.
 # Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number.
-# FRUS editors tagged people in few volumes for the years before 1952, so people from those years are missing from these counts, or undercounted.
+# FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 # FRUS Explorer also matched the volumes to the Office of the Historian's working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
 #
@@ -224,10 +224,126 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
 | 11 | `analytics.export.caveat.corpus %@` |
-| 12 | `analytics.export.caveat.values %@` |
+| 12 | `personAnalytics.export.caveat.values %@` |
 | 13 | `personAnalytics.export.caveat.dated` |
 | 14 | `personAnalytics.export.caveat.identity` |
-| 15 | `personAnalytics.export.sparseTagging` |
+| 15 | `personAnalytics.export.fewVolumes.decade` |
 | 16 | `provenance.method.frusText.amongOthers` |
 | 17 | `provenance.method.joined %@` · `provenance.partner.ohPeople` |
 | 19 | `analytics.export.attribution` |
+
+## 3. As a share of documents, with one left out (row L206)
+
+Someone chosen is named in a year, or a decade, with fewer than 15 dated documents in volumes whose editors tagged people, as Robert Lansing is in 1920: 3 of 7.
+
+The second is a scope of one small volume. Its years all come after 1952, so the sentence on a year left out follows the one on what a share is of.
+
+### Mention Trajectories, by year
+
+Everything else is as above. What differs:
+
+> For each person in the legend, the figure counts the dated documents that name them in the 3 volumes this device has indexed. Each person has a line, colored and marked as the legend shows. A line’s height at each year is the share of that year’s dated documents that name the person, counting only the volumes whose editors tagged people.
+
+¶3 on its plate · `personAnalytics.plate.trajectories %@` · `analytics.plate.volumes.device %@` · `personAnalytics.plate.trajectories.lines` · `personAnalytics.plate.trajectories.year.share`
+
+> FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’. FRUS editors tagged people in few volumes for the years before 1952, so a year’s share can rest on one or two of them. A year with fewer than 15 dated documents in such volumes has no share.
+
+¶4 on its plate · `personAnalytics.plate.identity` · `personAnalytics.plate.undated` · `personAnalytics.export.fewVolumes.year` · `personAnalytics.export.noShare.year`
+
+Its plate does not print: “For each person in the legend, the figure counts the dated documents that name them in the 3 volumes this device has indexed. Each person has a line, colored and marked as the legend shows. A line’s height at each decade is the share of that decade’s dated documents that name the person, counting only the volumes whose editors tagged people.”
+
+Its plate does not print: “FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’. FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.”
+
+```text
+# Grouped by: Year
+```
+
+Line 4 of its CSV · `analytics.export.field.groupedBy` · `analytics.axis.year`
+
+```text
+# FRUS editors tagged people in few volumes for the years before 1952, so a year’s share can rest on one or two of them. A year with fewer than 15 dated documents in such volumes has no share.
+```
+
+Line 15 of its CSV · `personAnalytics.export.fewVolumes.year` · `personAnalytics.export.noShare.year`
+
+Its CSV does not print: `# Grouped by: Decade`
+
+Its CSV does not print: `# FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.`
+
+### Mention Trajectories, by year, in a scope of later years
+
+Everything else is as above. What differs:
+
+> Foreign Relations of the United States, 1981–1988, Volume XVI, South America · 1981–1988 · % of documents · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 on its plate · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments = personAnalytics.normalize.percent` · `analytics.export.credit %@`
+
+> For each person in the legend, the figure counts the dated documents that name them in the 3 volumes this device has indexed. Each person has a line, colored and marked as the legend shows. A line’s height at each year is the share of that year’s dated documents that name the person, counting only the volumes whose editors tagged people. A year with fewer than 15 dated documents in such volumes has no share.
+
+¶3 on its plate · `personAnalytics.plate.trajectories %@` · `analytics.plate.volumes.device %@` · `personAnalytics.plate.trajectories.lines` · `personAnalytics.plate.trajectories.year.share` · `personAnalytics.export.noShare.year`
+
+> FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’.
+
+¶4 on its plate · `personAnalytics.plate.identity` · `personAnalytics.plate.undated`
+
+> This figure only counts the documents in “Foreign Relations of the United States, 1981–1988, Volume XVI, South America.”
+
+¶5 on its plate · `personAnalytics.plate.scope %@`
+
+Its plate does not print: “All indexed volumes · 1861–1992 · % of documents · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “For each person in the legend, the figure counts the dated documents that name them in the 3 volumes this device has indexed. Each person has a line, colored and marked as the legend shows. A line’s height at each decade is the share of that decade’s dated documents that name the person, counting only the volumes whose editors tagged people.”
+
+Its plate does not print: “FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’. FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.”
+
+```text
+# Grouped by: Year
+```
+
+Line 4 of its CSV · `analytics.export.field.groupedBy` · `analytics.axis.year`
+
+```text
+# Scope: Foreign Relations of the United States, 1981–1988, Volume XVI, South America
+```
+
+Line 5 of its CSV · `analytics.export.field.scope`
+
+```text
+# Year range: 1981–1988
+```
+
+Line 6 of its CSV · `analytics.export.field.yearRange` · `analytics.export.range %lld %lld`
+
+```text
+# Values: % of documents. A share is the period’s dated documents that name the person, divided by all of its dated documents in volumes whose editors tagged people. So a person does not seem to rise only because there are more documents. A year with fewer than 15 dated documents in such volumes has no share.
+```
+
+Line 12 of its CSV · `personAnalytics.export.caveat.values %@` · `personAnalytics.export.noShare.year`
+
+Its CSV does not print: `# Grouped by: Decade`
+
+Its CSV does not print: `# Scope: All indexed volumes`
+
+Its CSV does not print: `# Year range: 1861–1992`
+
+Its CSV does not print: `# Values: % of documents. A share is the period’s dated documents that name the person, divided by all of its dated documents in volumes whose editors tagged people. So a person does not seem to rise only because there are more documents.`
+
+Its CSV does not print: `# FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.`
+
+### Mention Trajectories, by decade
+
+Everything else is as above. What differs:
+
+> FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’. FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them. A decade with fewer than 15 dated documents in such volumes has no share.
+
+¶4 on its plate · `personAnalytics.plate.identity` · `personAnalytics.plate.undated` · `personAnalytics.export.fewVolumes.decade` · `personAnalytics.export.noShare.decade`
+
+Its plate does not print: “FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. A document with no date is left out, so these counts differ from Corpus Analytics’. FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.”
+
+```text
+# FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them. A decade with fewer than 15 dated documents in such volumes has no share.
+```
+
+Line 15 of its CSV · `personAnalytics.export.fewVolumes.decade` · `personAnalytics.export.noShare.decade`
+
+Its CSV does not print: `# FRUS editors tagged people in few volumes for the years before 1952, so a decade’s share can rest on one or two of them.`

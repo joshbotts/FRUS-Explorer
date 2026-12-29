@@ -162,9 +162,10 @@ struct PersonCoMentionNetworkTests {
             ("d1", 1), ("d1", 2), ("d1", 3), ("d1", 4), ("d2", 1), ("d2", 3), ("d2", 4),
         ])
         defer { try? FileManager.default.removeItem(at: dir) }
-        let vm = PersonCoMentionGraphViewModel(focusRollupId: 1, focusName: "Focus")
+        // By the name the index has for the person, since a load finds its focus again first (row L206).
+        let vm = PersonCoMentionGraphViewModel(focusRollupId: 1, focusName: "Person 01")
         await vm.load(from: store)
-        let ego = try await PersonCoMentionNetwork.nodes(focusRollupId: 1, focusName: "Focus",
+        let ego = try await PersonCoMentionNetwork.nodes(focusRollupId: 1, focusName: "Person 01",
                                                          store: store, volumeIds: nil)
         let edges = try await PersonCoMentionNetwork.edges(among: ego.nodes, store: store, volumeIds: nil)
         #expect(vm.error == nil)

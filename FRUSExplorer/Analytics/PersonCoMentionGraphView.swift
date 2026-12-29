@@ -58,6 +58,10 @@ extension GraphNodeLabels {
 /// Person Analytics keeps this view model in `PersonNetworkFocus` and its Focus bar reads
 /// ``focusName``, so the two navigations move the bar too (#1433).
 ///
+/// The index gives everyone another number whenever its people change, so the focus and each step of
+/// the history are ``ChosenPerson``s, and ``load(from:volumeIds:)`` finds them again before it reads
+/// anything by a number (row L206).
+///
 /// Version history:
 ///   1.0 — CA-8 (analytics CA-track): initial implementation
 ///   1.1 — #307: `zoom(by:)` — the multiplicative scroll-wheel zoom path, mirroring
@@ -74,6 +78,9 @@ extension GraphNodeLabels {
 ///          `load(from:volumeIds:)` reads from the store, `partners`, `capApplied` and `capDisclosure` —
 ///          is FRUSCoreKit's `PersonCoMentionNetwork`, with `PersonCoMentionNode` and `PersonCoMentionEdge`;
 ///          these names forward there, and the layout, labels and viewport stay here
+///   1.7 — 2026-12-29 (row L206): a load finds the focus again first, and each step Back returns to. After a merge, or a
+///          volume that came or went, Explore connections and Back drew someone else's network under the name of the one
+///          chosen
 @Observable
 @MainActor
 final class PersonCoMentionGraphViewModel {
@@ -86,8 +93,12 @@ final class PersonCoMentionGraphViewModel {
 
     // MARK: - Data
 
-    private(set) var focusRollupId: Int
-    private(set) var focusName: String
+    /// The person at the centre.
+    private(set) var focus: ChosenPerson
+    /// Their number, as the index gave it when they became the focus or were last found.
+    var focusRollupId: Int { focus.rollupId }
+    /// Their name.
+    var focusName: String { focus.canonicalName }
     var nodes: [PersonCoMentionNode] = []
     var edges: [PersonCoMentionEdge] = []
     var isLoading = false
@@ -101,7 +112,12 @@ final class PersonCoMentionGraphViewModel {
 
     // MARK: - Navigation
 
-    private(set) var history: [(id: Int, name: String)] = []
+    /// The people Back returns to, the last one first to go.
+    private(set) var history: [ChosenPerson] = []
+
+    /// Moves with each step, forward or back, and not when a load finds the focus under another number: what the view's
+    /// load is keyed on, so that a step loads once.
+    private(set) var visit = 0
 
     // MARK: - Interaction
 
@@ -187,6 +203,8 @@ final class PersonCoMentionGraphViewModel {
 
     private var canvasSize: CGSize = .zero
     private var layoutTask: Task<Void, Never>? = nil
+    /// The number of the last load to start: only that one writes what it finds.
+    private var lastLoad = 0
 
     // MARK: - Init
 
@@ -194,9 +212,13 @@ final class PersonCoMentionGraphViewModel {
     /// - Parameters:
     ///   - focusRollupId: The starting focus person's rollup id.
     ///   - focusName: The focus person's canonical name (for the centre label).
-    init(focusRollupId: Int, focusName: String) {
-        self.focusRollupId = focusRollupId
-        self.focusName = focusName
+    convenience init(focusRollupId: Int, focusName: String) {
+        self.init(focus: ChosenPerson(rollupId: focusRollupId, canonicalName: focusName))
+    }
+
+    /// Creates the view model centred on `focus`.
+    init(focus: ChosenPerson) {
+        self.focus = focus
     }
 
     // MARK: - Derived
@@ -352,9 +374,12 @@ final class PersonCoMentionGraphViewModel {
     // MARK: - Load
 
     /// Loads the ego (focus + top-N partners + partner-partner edges) from the store, then
-    /// runs the layout. Degrades to an empty graph on any query failure.
+    /// runs the layout. Degrades to an empty graph on any query failure, and where no volume names the
+    /// focus any more and there is no one to go back to.
     /// - Parameter store: The person mention store.
     func load(from store: PersonMentionStore, volumeIds: [String]? = nil) async {
+        lastLoad += 1
+        let load = lastLoad
         isLoading = true
         error = nil
         nodes = []
@@ -366,43 +391,83 @@ final class PersonCoMentionGraphViewModel {
         hoveredPartnerId = nil
         totalPartnerCount = 0
         resetViewport(animated: false)
+        let isFound = await findPeopleAgain(using: store)
+        // A network read for the numbers of an earlier grouping, or for a person the reader has moved on from, is not this one.
+        guard load == lastLoad else { return }
+        guard isFound else {
+            isLoading = false
+            return
+        }
         do {
             // The kit's choice of nodes and edges (`PersonCoMentionNetwork`), in its two halves, so a
             // failed edge query leaves the nodes and the probe's count in place, as before.
             let ego = try await PersonCoMentionNetwork.nodes(
                 focusRollupId: focusRollupId, focusName: focusName, store: store, volumeIds: volumeIds)
+            guard load == lastLoad else { return }
             totalPartnerCount = ego.totalPartnerCount
             nodes = ego.nodes
-            edges = try await PersonCoMentionNetwork.edges(among: ego.nodes, store: store, volumeIds: volumeIds)
+            let found = try await PersonCoMentionNetwork.edges(among: ego.nodes, store: store, volumeIds: volumeIds)
+            guard load == lastLoad else { return }
+            edges = found
         } catch {
+            guard load == lastLoad else { return }
             self.error = error.localizedDescription
         }
         isLoading = false
         if canvasSize.width > 0 { rerunLayout(reduceMotion: false) }
     }
 
+    /// Finds the focus again, and everyone Back returns to, as the index numbers its people now (row L206).
+    ///
+    /// Someone no volume names any more is gone from the history, and where it is the focus, the graph goes back to the last
+    /// person who isn't. Two people who have been merged are one step. If the reader moves on while the index is read, those
+    /// they moved to are looked for in turn.
+    ///
+    /// - Returns: Whether there is someone to read for. `false` leaves the focus as it was, and nothing may be read by its
+    ///   number, which is someone else's.
+    private func findPeopleAgain(using store: PersonMentionStore) async -> Bool {
+        while true {
+            let asked = (focus: focus, history: history)
+            var steps: [ChosenPerson] = []
+            for person in asked.history + [asked.focus] {
+                guard let found = await person.foundAgain(using: store), found.rollupId != steps.last?.rollupId else { continue }
+                steps.append(found)
+            }
+            guard focus == asked.focus, history == asked.history else { continue }
+            guard let last = steps.popLast() else { return false }
+            focus = last
+            history = steps
+            return true
+        }
+    }
+
     // MARK: - Navigation
 
     /// Re-centres the graph on `rollupId`, pushing the current focus onto the history stack.
     ///
-    /// Mutating `focusRollupId` re-fires the view's `.task(id:)`, which is the sole loader —
+    /// Moving ``visit`` re-fires the view's `.task(id:)`, which is the sole loader —
     /// this method must NOT call `load` itself, or the ego would load twice per navigation.
-    func recenterOn(rollupId: Int) {
-        guard rollupId != focusRollupId else { return }
-        let newName = name(for: rollupId)
-        history.append((id: focusRollupId, name: focusName))
-        focusRollupId = rollupId
-        focusName = newName
+    ///
+    /// - Parameters:
+    ///   - rollupId: The person's number, as it is in the graph.
+    ///   - name: Their name. Left out, it is the graph's own for the number. A menu that was open while the graph was loaded
+    ///     again holds a number of the graph before it, so it passes the name it was opened on.
+    func recenterOn(rollupId: Int, name: String? = nil) {
+        let next = ChosenPerson(rollupId: rollupId, canonicalName: name ?? self.name(for: rollupId))
+        guard next.rollupId != focusRollupId || next.canonicalName != focusName else { return }
+        history.append(focus)
+        focus = next
+        visit += 1
     }
 
     /// Pops the history stack and re-centres on the previous focus person.
     ///
-    /// Mutating `focusRollupId` re-fires the view's `.task(id:)`, which is the sole loader —
+    /// Moving ``visit`` re-fires the view's `.task(id:)`, which is the sole loader —
     /// this method must NOT call `load` itself, or the ego would load twice per navigation.
     func navigateBack() {
         guard let prev = history.popLast() else { return }
-        focusRollupId = prev.id
-        focusName = prev.name
+        focus = prev
+        visit += 1
     }
 
     // MARK: - Canvas size / layout
@@ -595,8 +660,16 @@ final class PersonCoMentionGraphViewModel {
 /// back to them. ``graphSerial`` moves with every replacement and is the graph view's identity, so
 /// a new graph is a new view whose load runs.
 ///
+/// ## When the index numbers its people afresh
+/// A number is part of the seed, and every person's changes when two people are merged or separated,
+/// or a volume comes or goes (row L206). ``findPeopleAgain(using:)`` finds the person picked, or the
+/// one at the top of the ranking, under the number they have now, so that the same person under
+/// another number is not a new seed. The graph finds its own focus and its Back steps as it loads.
+///
 /// Version history:
 ///   1.0 — #1433: initial implementation
+///   1.1 — 2026-12-29 (row L206): ``findPeopleAgain(using:)``. The person picked stood for whoever took their number, and
+///          a merge in People sent a graph the reader had explored back to the top of the ranking
 @Observable
 @MainActor
 final class PersonNetworkFocus {
@@ -611,11 +684,18 @@ final class PersonNetworkFocus {
         let name: String
         /// `AppState.readOnlyStoresGeneration` when the graph was seeded.
         let storesGeneration: Int
+
+        /// Creates a seed.
+        init(_ person: ChosenPerson, storesGeneration: Int) {
+            rollupId = person.rollupId
+            name = person.canonicalName
+            self.storesGeneration = storesGeneration
+        }
     }
 
     /// The person the reader chose in the focus search, or `nil` while the graph follows the
     /// ranking's top person.
-    private(set) var picked: PersonMentionRanking?
+    private(set) var picked: ChosenPerson?
 
     /// The graph Network mode draws, or `nil` when there is no one to centre it on.
     private(set) var graph: PersonCoMentionGraphViewModel?
@@ -638,9 +718,12 @@ final class PersonNetworkFocus {
     ///   - storesGeneration: `AppState.readOnlyStoresGeneration`.
     /// - Returns: The seed, or `nil` when there is no one to centre on.
     func seed(topRanked: PersonMentionRanking?, storesGeneration: Int) -> Seed? {
-        (picked ?? topRanked).map {
-            Seed(rollupId: $0.rollupId, name: $0.canonicalName, storesGeneration: storesGeneration)
-        }
+        wanted(topRanked: topRanked).map { Seed($0, storesGeneration: storesGeneration) }
+    }
+
+    /// Whom the graph is to be centred on: the picked person, else `topRanked`.
+    private func wanted(topRanked: PersonMentionRanking?) -> ChosenPerson? {
+        picked ?? topRanked.map { ChosenPerson($0) }
     }
 
     /// The reader picked `person` in the focus search: the graph is replaced by one centred on them,
@@ -649,9 +732,26 @@ final class PersonNetworkFocus {
     /// - Parameters:
     ///   - person: The person picked.
     ///   - storesGeneration: `AppState.readOnlyStoresGeneration`.
-    func pick(_ person: PersonMentionRanking, storesGeneration: Int) {
+    func pick(_ person: ChosenPerson, storesGeneration: Int) {
         picked = person
-        reseed(Seed(rollupId: person.rollupId, name: person.canonicalName, storesGeneration: storesGeneration))
+        reseed(on: person, storesGeneration: storesGeneration)
+    }
+
+    /// Finds the person the graph was seeded with, whom the reader picked or who was at the top of the ranking, as the index
+    /// numbers its people now (row L206).
+    ///
+    /// Someone picked whom no volume names any more is let go, and the graph then follows the ranking. A person the reader
+    /// picks meanwhile is left as they are.
+    /// - Parameter store: The index's people.
+    func findPeopleAgain(using store: PersonMentionStore?) async {
+        guard let seed = seededFrom else { return }
+        let held = picked
+        let person = held ?? ChosenPerson(rollupId: seed.rollupId, canonicalName: seed.name)
+        let found = await person.foundAgain(using: store)
+        guard picked == held, seededFrom == seed else { return }
+        if held != nil { picked = found }
+        // Together with the pick, so that the two never differ by a number alone.
+        if let found { seededFrom = Seed(found, storesGeneration: seed.storesGeneration) }
     }
 
     /// Brings the graph up to date with the ranking and the stores, replacing it only when the
@@ -660,19 +760,19 @@ final class PersonNetworkFocus {
     ///   - topRanked: The ranking's top person, or `nil` when the ranking is empty.
     ///   - storesGeneration: `AppState.readOnlyStoresGeneration`.
     func follow(topRanked: PersonMentionRanking?, storesGeneration: Int) {
-        guard let wanted = seed(topRanked: topRanked, storesGeneration: storesGeneration) else {
+        guard let person = wanted(topRanked: topRanked) else {
             graph = nil
             seededFrom = nil
             return
         }
-        guard wanted != seededFrom else { return }
-        reseed(wanted)
+        guard Seed(person, storesGeneration: storesGeneration) != seededFrom else { return }
+        reseed(on: person, storesGeneration: storesGeneration)
     }
 
-    /// Replaces the graph with a new one centred on `seed`.
-    private func reseed(_ seed: Seed) {
-        graph = PersonCoMentionGraphViewModel(focusRollupId: seed.rollupId, focusName: seed.name)
-        seededFrom = seed
+    /// Replaces the graph with a new one centred on `person`.
+    private func reseed(on person: ChosenPerson, storesGeneration: Int) {
+        graph = PersonCoMentionGraphViewModel(focus: person)
+        seededFrom = Seed(person, storesGeneration: storesGeneration)
         graphSerial &+= 1
     }
 }
@@ -722,6 +822,8 @@ final class PersonNetworkFocus {
 ///          not "all"
 ///   1.8 — 2026-12-23 (row L176, the owner's answer 838): a network the app couldn't read says so in words, where it
 ///          printed the system's own message and its code (`PersonMentionError.errorDescription`)
+///   1.9 — 2026-12-29 (row L206): it loads again when the index gives its people other numbers, and a node's two actions
+///          pass its person's name with the number
 struct PersonCoMentionGraphView: View {
 
     /// The graph's view model. The host owns it (`PersonNetworkFocus`, #1433) and reads its focus
@@ -732,6 +834,9 @@ struct PersonCoMentionGraphView: View {
     let store: PersonMentionStore
     /// Active volume scope (`nil` = whole corpus). Changing it reloads the ego graph (#189-B).
     let volumeIds: [String]?
+    /// `AppState.personRollupGeneration`: the index has given its people other numbers when it moves, and the graph loads
+    /// again (row L206).
+    let peopleGeneration: Int
     /// Opens a person's mentions in Search (reuses the CA-5 person deep-link).
     let onOpenPerson: (_ rollupId: Int, _ name: String) -> Void
 
@@ -742,13 +847,15 @@ struct PersonCoMentionGraphView: View {
     ///   - vm: The view model, owned by the host.
     ///   - store: The person mention store.
     ///   - volumeIds: The active volume scope, or `nil` for the whole corpus.
+    ///   - peopleGeneration: `AppState.personRollupGeneration`.
     ///   - onOpenPerson: Opens a person's mentions in Search.
     init(vm: PersonCoMentionGraphViewModel, store: PersonMentionStore,
-         volumeIds: [String]? = nil,
+         volumeIds: [String]? = nil, peopleGeneration: Int,
          onOpenPerson: @escaping (_ rollupId: Int, _ name: String) -> Void) {
         self.vm = vm
         self.store = store
         self.volumeIds = volumeIds
+        self.peopleGeneration = peopleGeneration
         self.onOpenPerson = onOpenPerson
     }
 
@@ -783,7 +890,8 @@ struct PersonCoMentionGraphView: View {
                 legendBar
             }
         }
-        .task(id: "\(vm.focusRollupId)#\(volumeIds?.sorted().joined(separator: ",") ?? "*")") {
+        // On the step and not the focus's number, which a load can change as it finds them again (row L206).
+        .task(id: "\(vm.visit)#\(peopleGeneration)#\(volumeIds?.sorted().joined(separator: ",") ?? "*")") {
             await vm.load(from: store, volumeIds: volumeIds)
         }
     }
@@ -981,7 +1089,7 @@ struct PersonCoMentionGraphView: View {
                 // the partner.
                 .contextMenu {
                     Button {
-                        vm.recenterOn(rollupId: node.rollupId)
+                        vm.recenterOn(rollupId: node.rollupId, name: node.name)
                     } label: {
                         Label(String(localized: "personCoMention.contextMenu.recenter",
                                      defaultValue: "Explore Connections"),
@@ -1096,7 +1204,7 @@ struct PersonCoMentionGraphView: View {
             VStack(spacing: 6) {
                 Button(String(localized: "personCoMention.info.explore",
                               defaultValue: "Explore connections")) {
-                    vm.recenterOn(rollupId: partnerId)
+                    vm.recenterOn(rollupId: partnerId, name: name)
                 }
                 .buttonStyle(.bordered)
                 .frame(maxWidth: .infinity)
