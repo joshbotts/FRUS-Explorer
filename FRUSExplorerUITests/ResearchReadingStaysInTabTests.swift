@@ -2067,7 +2067,7 @@ final class AllNotesFollowsOtherDevicesTests: XCTestCase {
 ///   1.3 — L37 (F11): `testUnderReadAResizeAcrossBrowsesTwoPaneWidthKeepsTheRail`, and the Browse walk it opens its
 ///          document by
 ///   1.4 — L109 (#2043): `testUnderReadReturningToTheReadersTabKeepsTheRail`
-///   1.5 — L197 (#2417): `testTheBarTurnsThePageBesideTheOpenRail`
+///   1.5 — L197 (#2417): `testTheBarTurnsThePageBesideTheOpenRail`, and a tap that the FRUS Research Guide took is made again
 @MainActor
 final class RailAtCompactWidthTests: XCTestCase {
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
@@ -2291,6 +2291,7 @@ final class RailAtCompactWidthTests: XCTestCase {
         let edge = app.buttons["Next document"].firstMatch
 
         openTheSeededDocumentFromResearch()
+        closeTheGuideIfPresent()
         if !railTiles.waitForExistence(timeout: 5) { try toggleRail() }
         XCTAssertTrue(railTiles.waitForExistence(timeout: Self.patience), "The document has no rail beside it")
         XCTAssertTrue(next.waitForExistence(timeout: Self.patience), """
@@ -2512,12 +2513,25 @@ final class RailAtCompactWidthTests: XCTestCase {
         let category = app.cells.containing(
             NSPredicate(format: "label BEGINSWITH 'All Research Documents'")).firstMatch
         XCTAssertTrue(category.waitForExistence(timeout: Self.patience), "no All Research Documents row")
-        category.tap()
         let seeded = app.staticTexts["UI Test Research Note"].firstMatch
-        XCTAssertTrue(seeded.waitForExistence(timeout: Self.patience), "the seeded note is not listed")
-        seeded.tap()
-        XCTAssertTrue(app.navigationBars[Self.documentTitle].waitForExistence(timeout: Self.patience),
+        XCTAssertTrue(tap(category, toOpen: seeded), "the seeded note is not listed")
+        XCTAssertTrue(tap(seeded, toOpen: app.navigationBars[Self.documentTitle].firstMatch),
                       "the seeded row did not open the fixture's first document")
+    }
+
+    /// Taps `row` until `opened` is on the screen, three times at most, and says whether it is.
+    ///
+    /// On a fresh install the launch's indexing raises the FRUS Research Guide within the first few taps. In L197's first run it
+    /// came up over Research as the row was tapped, and the tap closed it and opened nothing. So the Guide is closed first
+    /// wherever it's up, and a tap that opened nothing is made again.
+    private func tap(_ row: XCUIElement, toOpen opened: XCUIElement) -> Bool {
+        for attempt in 1...3 {
+            closeTheGuideIfPresent()
+            if attempt > 1, opened.exists { return true }
+            row.tap()
+            if opened.waitForExistence(timeout: Self.patience / 2) { return true }
+        }
+        return opened.exists
     }
 
     /// Back to Research's root, where Project Home is.
