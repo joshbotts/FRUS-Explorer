@@ -249,7 +249,8 @@ public struct DisplayEdge: Identifiable, Sendable {
     public let contexts: [String]
     /// Number of individual references aggregated into this edge (≥ 1).
     public let referenceCount: Int
-    /// The degree of this edge: 1 for direct (inbound/outbound), 2+ for extended.
+    /// The hop this edge is, counted from the central node: 1 for direct (inbound/outbound), 2 for a reference to or from a direct
+    /// one, and so on.
     public let degree: Int
 
     /// First context passage, if any. Convenience for call sites that only need
@@ -1061,6 +1062,10 @@ public enum CrossReferenceGraphDisplay {
     /// Extended edges (degree ≥ 2) are added after degree-1 edges. Extended nodes
     /// not already present in the degree-1 set are given `.extended` kind.
     ///
+    /// **Each farther document's `degree` is how far it is**, by the shortest way, and an edge's is one more than the nearer of its
+    /// ends'. Until row L190 both were the depth the graph was loaded at, so at three hops VoiceOver said "3 hops" of a document two
+    /// away, and the canvas couldn't label the nearest first.
+    ///
     /// - Parameters:
     ///   - graph: The loaded graph.
     ///   - centralKey: The central document's node key.
@@ -1136,6 +1141,7 @@ public enum CrossReferenceGraphDisplay {
         // Aggregated by (source, target) pair just like degree-1 edges. A node that
         // was already present at degree 1 keeps its degree-1 kind; new nodes become
         // `.extended`.
+        let hops = hopCounts(from: centralKey, direct: seenNodeKeys.subtracting([centralKey]), over: graph.extendedEdges)
         let byPair = Dictionary(grouping: graph.extendedEdges) {
             "\($0.sourceVolumeId)/\($0.sourceDocumentId)->\($0.targetVolumeId)/\($0.targetDocumentId)"
         }
@@ -1144,12 +1150,40 @@ public enum CrossReferenceGraphDisplay {
             let srcKey = "\(first.sourceVolumeId)/\(first.sourceDocumentId)"
             let tgtKey = "\(first.targetVolumeId)/\(first.targetDocumentId)"
             for (key, vol) in [(srcKey, first.sourceVolumeId), (tgtKey, first.targetVolumeId)] {
-                appendNodeIfNeeded(key: key, kind: .extended, volumeId: vol, degree: graph.fetchedDegree)
+                appendNodeIfNeeded(key: key, kind: .extended, volumeId: vol, degree: hops[key] ?? graph.fetchedDegree)
             }
-            appendEdge(from: srcKey, to: tgtKey, group, degree: graph.fetchedDegree)
+            let nearer = [hops[srcKey], hops[tgtKey]].compactMap { $0 }.min()
+            appendEdge(from: srcKey, to: tgtKey, group, degree: nearer.map { max($0 + 1, 2) } ?? graph.fetchedDegree)
         }
 
         return (nodes, edges)
+    }
+
+    /// How many references each document is from the one at the center, by the shortest way and whichever way each reference
+    /// runs: 0 for the center, 1 for its `direct` references, and 2 or more for those `edges` lead to from there. A document
+    /// they don't lead to is left out.
+    private static func hopCounts(from centralKey: String, direct: Set<String>,
+                                  over edges: [CrossReferenceEdge]) -> [String: Int] {
+        var neighbors: [String: [String]] = [:]
+        for edge in edges {
+            let source = "\(edge.sourceVolumeId)/\(edge.sourceDocumentId)", target = "\(edge.targetVolumeId)/\(edge.targetDocumentId)"
+            neighbors[source, default: []].append(target)
+            neighbors[target, default: []].append(source)
+        }
+        var hops = [centralKey: 0], step = Array(direct), count = 1
+        for key in direct { hops[key] = 1 }
+        while !step.isEmpty {
+            count += 1
+            var next: [String] = []
+            for key in step {
+                for neighbor in neighbors[key] ?? [] where hops[neighbor] == nil {
+                    hops[neighbor] = count
+                    next.append(neighbor)
+                }
+            }
+            step = next
+        }
+        return hops
     }
 
     // MARK: - What the graph saves (#1990)

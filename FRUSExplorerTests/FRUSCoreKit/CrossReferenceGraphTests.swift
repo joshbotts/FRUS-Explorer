@@ -380,6 +380,34 @@ struct CrossReferenceGraphTests {
         }
     }
 
+    /// Until row L190 every farther document had the depth the graph was loaded at, so at three hops VoiceOver said "3 hops" of
+    /// all of them: of the 902 farther documents and pages of NSC 68's graph, 194 are two away.
+    @Test("ExtendedGraphNodeTest: at three hops each document says how far it is itself, by the shortest way")
+    func eachDocumentSaysHowFarItIs() {
+        func edge(_ source: String, _ target: String) -> CrossReferenceEdge {
+            CrossReferenceEdge(sourceDocumentId: source, sourceVolumeId: "v", targetDocumentId: target, targetVolumeId: "v", context: nil,
+                               referenceType: .footnote)
+        }
+        // dIn cites the center, which cites dOut. dNear and dBoth are a reference away from those, dFar is two, and dBoth is cited by
+        // dFar as well. Nothing leads to dLoose and dStray, which no graph of the store's holds.
+        let graph = CrossReferenceGraph(
+            centralDocumentId: "d0", centralVolumeId: "v", inboundEdges: [edge("dIn", "d0")], outboundEdges: [edge("d0", "dOut")],
+            hasUndownloadedSources: false, nodeMetadata: [:],
+            extendedEdges: [edge("dFar", "dNear"), edge("dFar", "dBoth"), edge("dNear", "dIn"), edge("dOut", "dBoth"), edge("dIn", "dOut"),
+                            edge("dNear", "dBoth"), edge("dLoose", "dStray")],
+            fetchedDegree: 3)
+        let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(graph: graph, centralKey: "v/d0", downloadedVolumeIds: [])
+        let far = Dictionary(uniqueKeysWithValues: nodes.map { ($0.metadata?.documentId ?? String($0.id.dropFirst(2)), $0.degree) })
+        #expect(far == ["d0": 0, "dIn": 1, "dOut": 1, "dNear": 2, "dBoth": 2, "dFar": 3, "dLoose": 3, "dStray": 3], "\(far)")
+        let said = nodes.map(\.accessibilityLabel)
+        #expect(said.contains("2 hops: v, dNear") && said.contains("2 hops: v, dBoth") && said.contains("3 hops: v, dFar"), "\(said)")
+        // A line is the hop it's crossed at: a reference between two direct ones is the second, and one between two that are two away
+        // is the third.
+        let hop = Dictionary(uniqueKeysWithValues: edges.map { ($0.id.replacingOccurrences(of: "v/", with: ""), $0.degree) })
+        #expect(hop == ["dIn->d0": 1, "d0->dOut": 1, "dIn->dOut": 2, "dNear->dIn": 2, "dOut->dBoth": 2, "dNear->dBoth": 3, "dFar->dNear": 3,
+                        "dFar->dBoth": 3, "dLoose->dStray": 3], "\(hop)")
+    }
+
     // MARK: - TimelineLayoutTest
 
     /// Builds a small graph whose nodes carry ISO dates for timeline-layout tests.
