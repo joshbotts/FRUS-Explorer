@@ -248,7 +248,7 @@ struct CustomScopeEditorView: View {
     /// The whole manifest (known entries, falling back to the bundled manifest before the
     /// first live fetch), grouped by subseries in chronological order.
     private var subseriesGroups: [(subseries: String, volumes: [VolumeManifestEntry])] {
-        let all = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let all = appState.manifestStore.catalogueEntries
         let filtered = filterText.isEmpty
             ? all
             : all.filter {
@@ -371,7 +371,7 @@ struct CustomScopeEditorView: View {
 
     /// All manifest entries (the facet pickers' universe — whole manifest, §8-Q1(a)).
     private var allManifestEntries: [VolumeManifestEntry] {
-        appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        appState.manifestStore.catalogueEntries
     }
 
     /// Handles a person facet pick: resolves the person's mention volumes via the #264

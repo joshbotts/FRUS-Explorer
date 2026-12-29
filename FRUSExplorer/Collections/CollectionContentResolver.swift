@@ -577,8 +577,7 @@ class CollectionContentResolver {
         let volumesReady: Bool
 
         var manifestEntries: [VolumeManifestEntry] {
-            resolver.appState.manifestStore.diffResult?.known
-                ?? resolver.appState.manifestStore.bundledEntries
+            resolver.appState.manifestStore.catalogueEntries
         }
 
         var indexingPipeline: IndexingPipeline? { resolver.appState.indexingPipeline }
@@ -892,8 +891,7 @@ class CollectionContentResolver {
         guard let dm = appState.downloadManager,
               let pipeline = appState.indexingPipeline else { return }
 
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
 
         // Classify each needed volume.
         var toDownload: [(volumeId: String, downloadUrl: String)] = []

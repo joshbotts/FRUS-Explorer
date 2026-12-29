@@ -500,7 +500,7 @@ struct RelatedDocumentsContent: View {
 
     /// How many known volumes share a subseries key.
     private func subseriesMemberCount(_ key: String) -> Int {
-        let entries = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let entries = appState.manifestStore.catalogueEntries
         return entries.filter { $0.subseries == key }.count
     }
 

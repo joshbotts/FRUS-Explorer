@@ -640,9 +640,9 @@ public final class BrowserViewModel {
 
     /// Every volume the app can show — the catalogue plus anything side-loaded (#777).
     ///
-    /// Was `diffResult?.known ?? bundledEntries`, which is the catalogue and only the catalogue;
+    /// Was the catalogue and only the catalogue (`ManifestStore.catalogueEntries`);
     /// a side-loaded volume produced no subseries group and no row, however thoroughly it was
-    /// indexed. `browsableEntries` is that expression with the local entries folded in.
+    /// indexed. `browsableEntries` is that list with the local entries folded in.
     /// Internal since #1051 B-1: the corpus root's search field and the All Volumes
     /// catalogue read the same universe this view model navigates.
     var allVolumes: [VolumeManifestEntry] {

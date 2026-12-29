@@ -2087,7 +2087,7 @@ struct WordCloudView: View {
         case let .volume(volumeId):
             return ([volumeId], title.isEmpty ? volumeId : title)
         case let .subseries(subseriesId):
-            let volumeIds = appState.manifestStore.bundledEntries
+            let volumeIds = appState.manifestStore.citableEntries
                 .filter { $0.subseries == subseriesId }
                 .map(\.volumeId)
             guard !volumeIds.isEmpty else { return (nil, nil) }
@@ -2409,7 +2409,7 @@ private struct WordCloudScopeBar: View {
 
     /// The known volume manifest entries (diffed if available, else bundled).
     private var entries: [VolumeManifestEntry] {
-        appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        appState.manifestStore.catalogueEntries
     }
 
     /// The distinct subseries names, in manifest order.

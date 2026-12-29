@@ -62,9 +62,21 @@ public struct LiveListingError: Error, Sendable, Equatable {
 /// file listing to detect newly published volumes and confirm download URLs/SHAs.
 /// The diff result populates `diffResult`, whose `known` bucket is the catalogue every browse,
 /// download and analytics surface reads and whose `liveInfoByVolumeId` drives correction
-/// detection. `newlyAvailable` is read only through `listedVolumeIds`, the published volumes an
-/// analytics export checks its volumes against, with `listingReadAt` (row L118); nothing offers
-/// a newly available volume, and `noLongerPublished` is computed and unconsumed (D-1).
+/// detection. `noLongerPublished` is computed and unconsumed.
+///
+/// ## Volumes published since the app was made (Layer 3, row L205, the owner's answer 933)
+/// The listing also names files the app was not built with. The store reads the beginning of each, once for each copy of it,
+/// and from the day the file gives lists the volume among the others (`NewVolumeCatalog`, ``newVolumes``). What it learned is
+/// kept on the device and read first at the next launch. Until L205 nothing offered such a volume before an update of the app
+/// (D-1 of `Planning/New-Volume-Release-Plan.md`).
+///
+/// ## Which list to read
+/// - ``catalogueEntries``: the volumes the app offers. A screen that lists volumes, counts them, or asks whether one can be
+///   downloaded reads this.
+/// - ``browsableEntries``: those, and the volumes the reader added from files of their own.
+/// - ``citableEntries``: those a citation can name, whether or not the listing still does.
+/// - ``bundledEntries``: the volumes the app was built with. Only what speaks of the data that ships with the app reads this,
+///   and `CatalogueListsTests` names each place that does, with its reason.
 ///
 /// Version history:
 ///   1.0 — Session 02: initial implementation
@@ -91,16 +103,35 @@ public struct LiveListingError: Error, Sendable, Equatable {
 ///   1.8 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): ``listingReadAt``, when the
 ///          listing behind ``diffResult`` was read, in memory only, so an export that says its counts cover
 ///          the whole series names the day FRUS Explorer checked it online
+///   1.9 — 2026-12-29 (row L205, the owner's answer 933): the volumes published since the app was made, listed from the
+///          Office's own day (``newVolumes``), and ``catalogueEntries``, which some 45 places had each written out for
+///          themselves as `diffResult?.known ?? bundledEntries`
 @Observable
 @MainActor
 public final class ManifestStore {
 
     // MARK: - Public State
 
-    /// All entries from the bundled manifest. Available immediately at launch.
+    /// All entries from the bundled manifest: the volumes the app was built with. Available immediately at launch.
+    ///
+    /// What the app offers is ``catalogueEntries``.
     public private(set) var bundledEntries: [VolumeManifestEntry] = []
 
-    /// The result of diffing bundled against live. `nil` until the live fetch completes.
+    /// The volumes the Office of the Historian has published since the app was made, from each one's own day, in the
+    /// catalogue's order (row L205).
+    public private(set) var newVolumes: [VolumeManifestEntry] = []
+
+    /// The bundled volumes with ``newVolumes`` in their places among them.
+    private var offeredEntries: [VolumeManifestEntry] = []
+
+    /// The volumes the app offers: the ones it was built with, but for any the Office has taken out of its repository since,
+    /// and the ones the Office has published since.
+    ///
+    /// Every list and count of volumes the reader can open, download or choose reads this. Until the listing is read, or with
+    /// no network, it is every volume the app knows of, a new one among them.
+    public var catalogueEntries: [VolumeManifestEntry] { diffResult?.known ?? offeredEntries }
+
+    /// The result of diffing the volumes the app offers against live. `nil` until the live fetch completes.
     public private(set) var diffResult: ManifestDiffResult? = nil
 
     /// When the live listing behind ``diffResult`` was read, or `nil` until a read succeeds (row L118, the owner's
@@ -138,14 +169,14 @@ public final class ManifestStore {
     /// side-load duplicate check is a disk test, so this is reachable — and the catalogue's entry
     /// carries a download URL and a real publication status where the local one would not.
     public var browsableEntries: [VolumeManifestEntry] {
-        let catalogue = diffResult?.known ?? bundledEntries
+        let catalogue = catalogueEntries
         guard !localEntries.isEmpty else { return catalogue }
         let known = Set(catalogue.map(\.volumeId))
         return catalogue + localEntries.filter { !known.contains($0.volumeId) }
     }
 
-    /// The volumes citation resolution answers for: the bundled catalogue, and never a volume
-    /// side-loaded from the reader's own file (#1523, owner decision D7).
+    /// The volumes citation resolution answers for: the bundled catalogue with the volumes published since (row L205), and never
+    /// a volume side-loaded from the reader's own file (#1523, owner decision D7).
     ///
     /// Citation Lookup and Add Documents' citations and links read this, through
     /// `CitationMatchingEngine`, because a citation is resolved by what the catalogue knows of a
@@ -154,7 +185,7 @@ public final class ManifestStore {
     /// listing, so a volume no longer published is still found for a citation of it. The import
     /// tells the reader a side-loaded volume is left out (`SideloadCatalogueNotice`), deciding
     /// which volumes are by this same list.
-    public var citableEntries: [VolumeManifestEntry] { bundledEntries }
+    public var citableEntries: [VolumeManifestEntry] { offeredEntries }
 
     /// Re-reads the side-loaded volumes' sidecars, parsing headers for any that have none.
     ///
@@ -163,8 +194,11 @@ public final class ManifestStore {
     /// launch and a volume side-loaded before #777 shipped gains its metadata on the next launch
     /// rather than needing to be re-imported. (Until 2026-10-01 no boot path called it, though
     /// this comment said one did.)
+    ///
+    /// Call ``openNewVolumes(keptIn:volumesDirectory:)`` before the first of these: a volume it lists is no file of the
+    /// reader's own, whoever put it here.
     public func refreshLocalEntries(volumesDirectory: URL) {
-        let known = Set((diffResult?.known ?? bundledEntries).map(\.volumeId))
+        let known = Set(catalogueEntries.map(\.volumeId))
         localEntries = LocalVolumeCatalog.reconcile(in: volumesDirectory, known: known)
         rebuildEntryIndex()
     }
@@ -182,7 +216,7 @@ public final class ManifestStore {
     ///
     /// Typical result for the full 553-volume corpus: `1861-01-01...1992-12-31`.
     public var corpusDateRange: ClosedRange<Date> {
-        let source = diffResult?.known ?? bundledEntries
+        let source = catalogueEntries
         let minYear = source.compactMap { Int($0.subseries.prefix(4)) }.min() ?? 1861
         let maxYear = source.compactMap { Self.subseriesEndYear($0.subseries) }.max() ?? 1992
         return Self.corpusYearStart(minYear)...Self.corpusYearEnd(maxYear)
@@ -229,8 +263,7 @@ public final class ManifestStore {
 
     /// Testing initializer — bypasses bundle I/O and uses provided entries directly.
     init(bundledEntries: [VolumeManifestEntry]) {
-        self.bundledEntries = bundledEntries
-        rebuildEntryIndex()
+        setBundledEntries(bundledEntries)
     }
 
     // MARK: - Initialization
@@ -283,23 +316,25 @@ public final class ManifestStore {
     /// FTS5 segments. Nobody wrote a slow lookup on purpose; it was written when the only
     /// caller was a detail view resolving one title.
     ///
-    /// Rebuilt on the two writes that can change the answer, which is why they funnel
-    /// through ``setBundledEntries(_:)`` and ``setDiffResult(_:)`` rather than assigning
+    /// Rebuilt on the writes that can change the answer, which is why they funnel
+    /// through ``setBundledEntries(_:)`` and ``relist()`` rather than assigning
     /// the stored properties directly.
     private var entryIndex: [String: VolumeManifestEntry] = [:]
 
     /// Replaces the bundled entries and rebuilds ``entryIndex``.
     private func setBundledEntries(_ entries: [VolumeManifestEntry]) {
         bundledEntries = entries
-        rebuildEntryIndex()
+        relist()
     }
 
-    /// Replaces the diff result and rebuilds ``entryIndex``.
+    /// Works out the lists again from what the app was built with, what it has read of the volumes published since, the clock,
+    /// and the listing as it was last read.
     ///
-    /// `known` takes over from `bundledEntries` as the lookup source the moment it exists,
-    /// exactly as the old expression's `??` did.
-    private func setDiffResult(_ result: ManifestDiffResult?) {
-        diffResult = result
+    /// `known` takes over from the offered volumes as the lookup source the moment there is a listing.
+    private func relist() {
+        newVolumes = newVolumeCatalog.published(by: now(), besides: Set(bundledEntries.map(\.volumeId)))
+        offeredEntries = bundledEntries.including(newVolumes)
+        if let listedFiles { diffResult = ManifestDiffResult.diff(bundled: offeredEntries, live: listedFiles) }
         rebuildEntryIndex()
     }
 
@@ -324,9 +359,115 @@ public final class ManifestStore {
         await fetchLiveManifest(session: session)
     }
 
+    // MARK: - Volumes published since the app was made (row L205)
+
+    /// What this device has read of the new volumes.
+    @ObservationIgnored private var newVolumeCatalog = NewVolumeCatalog()
+    /// Where it's kept, once the launch has said; nothing is written before.
+    @ObservationIgnored private var newVolumesFile: URL? = nil
+    /// The listing's files as they were last read, to set the lists against again when a volume's day comes.
+    @ObservationIgnored private var listedFiles: [GitHubLiveEntry]? = nil
+    /// The time, which decides whether a volume's day has come. A test sets its own.
+    @ObservationIgnored var now: () -> Date = ManifestStore.clock()
+
+    /// How long GitHub may say nothing before the read of a new volume's header is given up, in seconds. The next read of the
+    /// listing asks again.
+    static let headerTimeout: TimeInterval = 20
+
+    /// Reads what this device has kept of the volumes published since the app was made, and lists the ones whose day has come.
+    ///
+    /// A volume that the app's own data covers now is let go of. If it's on this device it's marked, for the launch to index it
+    /// once more (`IndexingPipeline.markFileReplaced(_:in:)`): it was indexed with a page map that had none of the pages it alone
+    /// cites (`NewVolumeCatalog.cover(with:addedFromFiles:isHere:)`).
+    ///
+    /// The launch calls this once, before it matches the files on disk (``refreshLocalEntries(volumesDirectory:)``) and before it
+    /// asks the index which volumes to finish.
+    ///
+    /// - Parameters:
+    ///   - file: Where it's kept.
+    ///   - volumesDirectory: The volumes' folder.
+    public func openNewVolumes(keptIn file: URL, volumesDirectory: URL) {
+        newVolumesFile = file
+        let kept = NewVolumeCatalog.load(from: file)
+        newVolumeCatalog = kept
+        let toIndexAgain = newVolumeCatalog.cover(
+            with: Set(bundledEntries.map(\.volumeId)),
+            addedFromFiles: LocalVolumeCatalog.load(from: volumesDirectory).map(\.volumeId),
+            isHere: { FileManager.default.fileExists(atPath: volumesDirectory.appendingPathComponent("\($0).xml").path) })
+        for volumeId in toIndexAgain { IndexingPipeline.markFileReplaced(volumeId, in: volumesDirectory) }
+        if newVolumeCatalog != kept { newVolumeCatalog.save(to: file) }
+        relist()
+    }
+
+    /// How long the app waits before it reads the Office's list again by itself, in seconds: a day.
+    static let askingInterval: TimeInterval = 86_400
+
+    /// When the listing was last asked for, whatever came of it, or `nil` where it hasn't been since the app opened.
+    @ObservationIgnored private var listingAskedAt: Date? = nil
+
+    /// Whether the app may read the Office's list again by itself: it hasn't since it opened, or last did a day ago or more
+    /// (``askingInterval``). GitHub allows 60 such reads an hour from one network address, and the reader's own can be shared.
+    var asksAgain: Bool {
+        listingAskedAt.map { now().timeIntervalSince($0) >= Self.askingInterval } ?? true
+    }
+
+    /// Lists a new volume whose day has come since the lists were last worked out: an app can be open, or wait in memory, across
+    /// midnight in Washington. It asks nothing of the network.
+    public func listNewVolumesDue() {
+        let due = newVolumeCatalog.published(by: now(), besides: Set(bundledEntries.map(\.volumeId)))
+        if due != newVolumes { relist() }
+    }
+
+    /// The day the Office of the Historian published one of ``newVolumes``, or `nil` for any other volume.
+    public func publicationDay(ofNewVolume volumeId: String) -> PublicationDay? {
+        newVolumes.contains { $0.volumeId == volumeId } ? newVolumeCatalog.day(of: volumeId) : nil
+    }
+
+    /// The published volumes the listing named, offered by this version or not, or `nil` until it is read: what an export that
+    /// claims the whole series is checked against (row L118).
+    ///
+    /// A file that waits for its day is not a published volume. One that gives no day, or couldn't be read, counts as one: a
+    /// wrong "not the entire FRUS series", never a wrong "whole series".
+    public var publishedVolumeIds: Set<String>? {
+        diffResult.map { $0.listedVolumeIds.subtracting(newVolumeCatalog.waiting(at: now())) }
+    }
+
+    /// Reads the beginning of each new volume's file that this device hasn't read, or that the Office has changed since.
+    ///
+    /// A file with no header in it is recorded, and asked for again only when it changes. Where the network or the host fails,
+    /// nothing is, so the next read of the listing asks again. With nothing to read, which is nearly every launch, nothing is
+    /// written and no list is worked out again.
+    private func readNewVolumes(session: URLSession) async {
+        guard let listedFiles else { return }
+        let kept = newVolumeCatalog
+        newVolumeCatalog.keepOnly(listedIn: Set(listedFiles.map(\.name)))
+        let newFiles = ManifestDiffResult.diff(bundled: bundledEntries, live: listedFiles).newlyAvailable
+        for volume in newVolumeCatalog.unread(among: newFiles) {
+            guard let url = URL(string: volume.downloadUrl) else { continue }
+            do {
+                let header = try await TEIHeaderFetcher.fetch(from: url, session: session, userAgent: Self.userAgent,
+                                                              timeout: Self.headerTimeout)
+                newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: header))
+            } catch TEIHeaderFetcherError.headerNotFound {
+                newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: Data()))
+            } catch {
+                #if DEBUG
+                print("[FRUSExplorer] ManifestStore: \(volume.filename)'s header was not read — \(error)")
+                #endif
+            }
+        }
+        guard newVolumeCatalog != kept else { return }
+        if let newVolumesFile { newVolumeCatalog.save(to: newVolumesFile) }
+        relist()
+    }
+
     // MARK: - Live Manifest Fetch
 
-    /// Fetches the live GitHub listing and computes the diff against the bundled manifest.
+    /// The name the app gives GitHub.
+    private static let userAgent = "FRUSExplorer/2.0"
+
+    /// Fetches the live GitHub listing, computes the diff against the volumes the app offers, and reads the beginning of any new
+    /// volume's file (row L205).
     ///
     /// Safe to call multiple times (e.g., when the user taps "Check for Corrections"). A call made
     /// while a fetch is under way waits for that fetch and starts none of its own (#1660): it
@@ -350,6 +491,7 @@ public final class ManifestStore {
     private func performLiveFetch(session: URLSession) async {
         isFetchingLive = true
         liveFetchError = nil
+        listingAskedAt = now()
 
         defer { isFetchingLive = false }
 
@@ -359,11 +501,13 @@ public final class ManifestStore {
 
         do {
             let liveEntries = try await fetchGitHubListing(session: session)
-            setDiffResult(ManifestDiffResult.diff(bundled: bundledEntries, live: liveEntries))
-            listingReadAt = Date()
+            listedFiles = liveEntries
+            relist()
+            listingReadAt = now()
+            await readNewVolumes(session: session)
             #if DEBUG
             let d = diffResult!
-            print("[FRUSExplorer] ManifestStore: diff complete — \(d.known.count) known, \(d.newlyAvailable.count) new, \(d.noLongerPublished.count) removed.")
+            print("[FRUSExplorer] ManifestStore: diff complete — \(d.known.count) known, \(newVolumes.count) of them published since this build; \(d.newlyAvailable.count) not out, or not read; \(d.noLongerPublished.count) removed.")
             #endif
         } catch {
             liveFetchError = error
@@ -386,7 +530,7 @@ public final class ManifestStore {
         do {
             let data = try Data(contentsOf: url)
             let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: data)
-            return entries
+            return withoutUnlistedVolumes(entries)
         } catch {
             #if DEBUG
             print("[FRUSExplorer] ManifestStore: failed to decode manifest.json — \(error)")
@@ -401,7 +545,7 @@ public final class ManifestStore {
             preconditionFailure("Invalid GitHub volumes endpoint URL")
         }
         var request = URLRequest(url: url)
-        request.setValue("FRUSExplorer/2.0", forHTTPHeaderField: "User-Agent")
+        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
 
@@ -412,9 +556,43 @@ public final class ManifestStore {
     }
 }
 
+// MARK: - Debug seams (row L205)
+
+extension ManifestStore {
+
+    /// The launch key, read in a debug build only, whose value names bundled volumes to leave out, between commas: a build that
+    /// knows `frus1981-88v16` then meets it in the Office's own repository as one made before it would.
+    static let unlistedVolumesKey = "FRUS_UI_TEST_UNLISTED_VOLUMES"
+
+    /// The launch key, read in a debug build only, whose value is the moment the store takes for now, such as
+    /// `2026-09-18T12:00:00Z`: the day before a volume's day, the day itself, or the day after. The clock stands still at it.
+    static let nowKey = "FRUS_UI_TEST_NOW"
+
+    /// `entries` without the volumes ``unlistedVolumesKey`` names; `entries` itself in a build that isn't for debugging.
+    private static func withoutUnlistedVolumes(_ entries: [VolumeManifestEntry]) -> [VolumeManifestEntry] {
+        #if DEBUG
+        if let named = ProcessInfo.processInfo.environment[unlistedVolumesKey] {
+            let unlisted = Set(named.split(separator: ",").map(String.init))
+            return entries.filter { !unlisted.contains($0.volumeId) }
+        }
+        #endif
+        return entries
+    }
+
+    /// The store's clock: the system's, or in a debug build the moment ``nowKey`` gives.
+    private static func clock() -> () -> Date {
+        #if DEBUG
+        if let given = ProcessInfo.processInfo.environment[nowKey], let moment = try? Date(given, strategy: .iso8601) {
+            return { moment }
+        }
+        #endif
+        return { Date() }
+    }
+}
+
 // MARK: - CitableVolumeCatalogue
 
 /// The app's catalogue for Citation Lookup and Add Documents' citations and links: `citableEntries`,
-/// the bundled entries (#1523). A lookup reads them on the main actor, as it did when the engine held
-/// the store by its own type.
+/// the bundled entries (#1523) and the volumes published since (row L205). A lookup reads them on
+/// the main actor, as it did when the engine held the store by its own type.
 extension ManifestStore: CitableVolumeCatalogue {}

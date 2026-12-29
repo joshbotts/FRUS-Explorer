@@ -881,8 +881,7 @@ struct DocumentView: View {
 
     private func bootstrapViewModel() {
         guard vm == nil else { return }
-        let allVolumes = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let allVolumes = appState.manifestStore.catalogueEntries
         let volumeEntry = allVolumes.first { $0.volumeId == entry.volumeId }
         vm = DocumentViewModel(
             entry: entry,
@@ -1325,7 +1324,7 @@ struct DocumentView: View {
 
     private var downloadedVolumeIds: Set<String> {
         guard let dm = appState.downloadManager else { return [] }
-        let known = appState.manifestStore.diffResult?.known ?? []
+        let known = appState.manifestStore.catalogueEntries
         return Set(known.compactMap { dm.isVolumeDownloaded($0.volumeId) ? $0.volumeId : nil })
     }
 

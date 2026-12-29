@@ -13,10 +13,12 @@ import Foundation
 /// One thing a version of the app brings, as the bundled `whats-new.json` names it (L133, decisions 848 and 849).
 ///
 /// ## Where the notes come from
-/// The notes come with the app's updates. Nothing is read from the network to know what to show (decision 849), so
-/// the days from the Office of the Historian's publication to the app's update stay silent: *Check for Corrections*
-/// offers a volume that gained documents in that time, as it did before. The release that takes in what the Office
-/// has published writes its notes into the file (the release runbook's step, `Planning/New-Volume-Release-Plan.md`).
+/// The notes come with the app's updates, and nothing is read from the network to know what to show (decision 849). The
+/// release that takes in what the Office has published writes its notes into the file (the release runbook's step,
+/// `Planning/New-Volume-Release-Plan.md`). Since row L205 a whole new volume is told of before that, from the Office's own day
+/// (`NewVolumeNotice`, the owner's answer 933), and a reader who is done with that isn't told again by the version's note. For
+/// chapters added to a volume the days until the app's update stay silent: *Check for Corrections* offers the volume, as it did
+/// before.
 ///
 /// A note names its volume by identifier and its chapters by the titles the volume prints, or a feature of the app by
 /// name (`WhatsNewFeature`, the owner's answer 613). The sentences are the app's (`WhatsNewCopy`), so they are edited
@@ -272,6 +274,19 @@ enum WhatsNewRules {
         }
     }
 
+    /// Whether this device is done with `note`: the reader closed it or took it, or it tells of a new volume that the app told
+    /// them of on the Office's own day (`NewVolumeNotice`, row L205).
+    ///
+    /// - Parameters:
+    ///   - note: The note.
+    ///   - done: The notes this device is done with (`WhatsNewLedger`).
+    /// - Returns: Whether it's done.
+    static func isDone(_ note: WhatsNewNote, done: Set<String>) -> Bool {
+        if done.contains(note.id) { return true }
+        guard note.kind == .volumeAdded, let volumeId = note.volumeId else { return false }
+        return done.contains(NewVolumeNotice.id(for: volumeId))
+    }
+
     /// The note to show now: the first in showing order that this device isn't done with and that it can show.
     ///
     /// - Parameters:
@@ -281,7 +296,7 @@ enum WhatsNewRules {
     /// - Returns: The note, or `nil` for none.
     static func current(in notes: [WhatsNewNote], done: Set<String>,
                         isShowable: (WhatsNewNote) -> Bool) -> WhatsNewNote? {
-        showingOrder(notes).first { !done.contains($0.id) && isShowable($0) }
+        showingOrder(notes).first { !isDone($0, done: done) && isShowable($0) }
     }
 }
 

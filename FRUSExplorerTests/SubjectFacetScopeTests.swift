@@ -1423,7 +1423,7 @@ struct SubjectDataCaptionTests {
         ("DocumentView/ResearchRailView.swift", "leading", "panel.subjects.caveat"),
         ("Search/SearchFilterView.swift", "leading", "search.subject.facet.footer"),
         ("Search/SearchFilterView.swift", "leading", "search.subject.facet.picker.footer"),
-        ("Browser/SubjectIndexView.swift", "trailing", "subjects.index.coverage.v2.one"),
+        ("Browser/SubjectIndexView.swift", "trailing", "subjects.index.coverage.v3.one"),
         ("Browser/SubjectIndexView.swift", "trailing", "subjects.detail.footer"),
         ("Browser/VolumeSubjectsView.swift", "trailing", "browser.volume.subjectVolumes.archival.footer.one"),
         // Gave no account before #1905; the owner asked for the caption here too.

@@ -762,7 +762,7 @@ struct FRUSExplorerApp: App {
             return false
         }
         let snapshot = SummarizationPromptSnapshot(from: prompt)
-        let manifest = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         var urls: [String: URL] = [:]
         for entry in manifest where downloadManager.isVolumeDownloaded(entry.volumeId) {
             urls[entry.volumeId] = downloadManager.volumeURL(for: entry.volumeId)
@@ -1118,7 +1118,7 @@ struct FRUSExplorerApp: App {
                    let store = appState.crossReferenceStore {
                     let downloaded: Set<String> = {
                         guard let dm = appState.downloadManager else { return [] }
-                        let known = appState.manifestStore.diffResult?.known ?? []
+                        let known = appState.manifestStore.catalogueEntries
                         return Set(known.compactMap {
                             dm.isVolumeDownloaded($0.volumeId) ? $0.volumeId : nil
                         })
@@ -2164,6 +2164,8 @@ struct FRUSExplorerApp: App {
                 #endif
                 .onChange(of: appState.isOnline) { _, isOnline in
                     guard let dm = appState.downloadManager else { return }
+                    // Row L205: an app that opened offline hasn't asked for the Office's list.
+                    if isOnline { appState.lookForNewVolumes() }
                     Task {
                         if isOnline {
                             await dm.resumeQueuedDownloads()
@@ -2850,6 +2852,10 @@ struct FRUSExplorerApp: App {
         // Retained so any in-session index rebuild can reopen the read-only stores against them (#275).
         appState.databaseURL = dbURL
         appState.volumesDirectory = volumesDir
+        // Row L205: what the device has read of the volumes published since this version was made, before the files on disk are
+        // matched against the catalogue, or one the reader downloaded would be taken for a file of their own.
+        appState.manifestStore.openNewVolumes(keptIn: dbURL.deletingLastPathComponent().appendingPathComponent("new-volumes.json"),
+                                              volumesDirectory: volumesDir)
         // Side-loaded volumes take their titles from sidecars only `reconcileSideloadedVolumes()`
         // reads. Without this a relaunch with no indexing batch listed them by raw id until a hub
         // action or a batch's end reached it. After the storage-row seam above, so a UI test's rows
@@ -3018,7 +3024,7 @@ struct FRUSExplorerApp: App {
             // use O(1) Set lookup instead of per-volume SQLite queries in the render loop.
             appState.seedIndexedVolumeIds(pipeline: pipeline)
             appState.crossReferenceStore = try? CrossReferenceStore(databaseURL: dbURL,
-                                                                    volumes: appState.manifestStore.bundledEntries)
+                                                                    volumes: appState.manifestStore.citableEntries)
             appState.personMentionStore = try? PersonMentionStore(databaseURL: dbURL)
             appState.searchService = SearchService(
                 fts5Store: store,
@@ -3553,6 +3559,8 @@ struct FRUSExplorerApp: App {
         if appState.isOnline {
             Task { await appState.manifestStore.fetchLiveManifest() }
         }
+        // Row L205: and again as the app comes to the front and as a day begins, for a volume whose day comes while the app is open.
+        appState.newVolumeWatch = NewVolumeWatch { [weak appState = appState] in appState?.lookForNewVolumes() }
 
         if appState.isOnline {
             await dm.resumeQueuedDownloads()
@@ -3564,7 +3572,7 @@ struct FRUSExplorerApp: App {
         if let scope = appState.pendingDownloadScope {
             appState.pendingDownloadScope = nil
             let manifestStore = appState.manifestStore
-            let allEntries = manifestStore.diffResult?.known ?? manifestStore.bundledEntries
+            let allEntries = manifestStore.catalogueEntries
             let toEnqueue: [VolumeManifestEntry]
             switch scope {
             case .corpus:

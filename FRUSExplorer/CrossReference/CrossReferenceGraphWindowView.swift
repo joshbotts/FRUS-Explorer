@@ -145,7 +145,7 @@ struct CrossReferenceGraphWindowView: View {
     // MARK: - Helpers
 
     private var allEntries: [VolumeManifestEntry] {
-        appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        appState.manifestStore.catalogueEntries
     }
 
     /// The volumes the picker lists: those the index holds, the newest subseries first.
@@ -162,8 +162,7 @@ struct CrossReferenceGraphWindowView: View {
     }
 
     private var downloadedVolumeIds: Set<String> {
-        let entries = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let entries = appState.manifestStore.catalogueEntries
         return Set(entries.compactMap { entry -> String? in
             appState.downloadManager?.isVolumeDownloaded(entry.volumeId) == true
                 ? entry.volumeId : nil

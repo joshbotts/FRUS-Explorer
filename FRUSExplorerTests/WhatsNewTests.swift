@@ -279,7 +279,7 @@ struct WhatsNewTests {
         let row = try Self.source("FRUSExplorer/Browser/WhatsNewRow.swift")
         #expect(row.contains("@AppStorage(WhatsNewLedger.key) private var doneStored"),
                 "the row no longer keeps its record in the device's settings, so a dismissal may not outlast a launch")
-        #expect(row.contains("doneStored = WhatsNewLedger.adding([note.id], to: doneStored)"),
+        #expect(row.contains("doneStored = WhatsNewLedger.adding([shown.id], to: doneStored)"),
                 "the row records a dismissal some other way than this test does")
     }
 

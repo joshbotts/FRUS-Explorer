@@ -1739,6 +1739,7 @@ private extension View {
 ///   1.19 — L180 (the owner's answer 762): "Tags" above Top subjects (`BoundedTagsBlock`), folded until opened and
 ///          remembered as the other two are. With three blocks the column shares its height between the open ones and the
 ///          contents (`VolumeColumnRoom`), and has a least height of its own, so that nothing pushes the title up
+///   1.20 — 2026-12-29 (row L205): a volume published since the app was made says so under its title (`NewVolumeLine`)
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1836,6 +1837,13 @@ private struct CorpusVolumeDetailView: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 0) {
                     BoundedTitleHeader(title: volume.displayTitle)
+                    // Row L205: a volume the Office has published since the app was made says so, and what waits for an app
+                    // update. It's measured with the title, so the open blocks leave it its room.
+                    if NewVolumeLine.isShown(for: volume.volumeId, in: appState.manifestStore) {
+                        NewVolumeLine(volumeId: volume.volumeId)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 10)
+                    }
                     Divider()
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }

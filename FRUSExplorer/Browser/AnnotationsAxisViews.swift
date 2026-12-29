@@ -547,8 +547,10 @@ struct PeopleTaggingCaption: View {
                                  locale: Locale = .autoupdatingCurrent) -> String? {
         guard let index, !index.volumes.isEmpty else { return nil }
         let reach = AnnotationsAxis.reach(of: .people, in: index)
-        return String(format: String(localized: "people.tagging.caption",
-                                     defaultValue: "People are tagged in %@, and only those volumes' people appear here. In the others, search for the names."),
+        // The count is of the volumes the app was made with. A volume published since is in neither figure, and its people are listed
+        // all the same once it's indexed, so the sentence after it gives the rule and not the volumes (row L205).
+        return String(format: String(localized: "people.tagging.caption.v2",
+                                     defaultValue: "People are tagged in %@. You’ll find a volume’s people here only if its editors tagged them. For the others, search for the names."),
                       AnnotationsAxis.volumesLine(reach.carrying.count, of: reach.total, locale: locale))
     }
 }

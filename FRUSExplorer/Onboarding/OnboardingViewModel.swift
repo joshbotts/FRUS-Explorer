@@ -104,7 +104,7 @@ final class OnboardingViewModel {
 
     /// All known volumes with sizeBytes ≥ 20 000.
     var allVolumes: [VolumeManifestEntry] {
-        let source = manifestStore.diffResult?.known ?? manifestStore.bundledEntries
+        let source = manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }
     }
 

@@ -1,0 +1,163 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import SwiftUI
+
+// MARK: - NewVolumeNotice
+
+/// What the app says of a volume that the Office of the Historian has published since the app was made (row L205, the owner's
+/// answer 933): the note in Browse, which stands where a version's own notes do (`WhatsNewRow`), and the line on the volume's page
+/// (`NewVolumeLine`).
+///
+/// ## Who sees the note
+/// A reader whose app lists a new volume (`ManifestStore.newVolumes`), from the volume's own day: the volume with the newest day
+/// first, and any of them before what the version itself brings. It goes when they close it or take it, and never comes back on
+/// that device, since `WhatsNewLedger` keeps it as it keeps a version's notes. An app update that covers the volume can bring a note
+/// of its own (`WhatsNewNote.Kind.volumeAdded`), and a reader who is done with this one isn't told again (`WhatsNewRules`). A new
+/// reader's first run marks the volumes then listed as done.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L205): initial implementation
+enum NewVolumeNotice {
+
+    // MARK: Which volume
+
+    /// The identifier the device records once the reader is done with a volume's note.
+    ///
+    /// - Parameter volumeId: The volume.
+    /// - Returns: The identifier, which no version's note has.
+    static func id(for volumeId: String) -> String { "published-\(volumeId)" }
+
+    /// The volume to tell of now: of the ones this device isn't done with, the one with the newest day.
+    ///
+    /// - Parameters:
+    ///   - volumes: The new volumes the app lists.
+    ///   - day: The day of a volume.
+    ///   - done: The notes this device is done with (`WhatsNewLedger`).
+    /// - Returns: The volume, or `nil` for none.
+    static func next(among volumes: [VolumeManifestEntry], day: (String) -> PublicationDay?,
+                     done: Set<String>) -> VolumeManifestEntry? {
+        volumes.filter { !done.contains(id(for: $0.volumeId)) }
+            .max { (day($0.volumeId)?.moment ?? .distantPast, $1.volumeId) < (day($1.volumeId)?.moment ?? .distantPast, $0.volumeId) }
+    }
+
+    // MARK: The note in Browse
+
+    /// The note's title.
+    static var title: String {
+        String(localized: "browser.newVolume.title", defaultValue: "New in the series")
+    }
+
+    /// What the note says: that the Office has published the volume, or part of it, and when; then, where the volume isn't on the
+    /// device, what to do to read it.
+    ///
+    /// The volume goes by its title without the series' name, as its page's bar draws it (`VolumeBarTitle`), since a new volume's
+    /// subject is what a reader wants to know. The two sentences are joined by a space, and each stands alone.
+    ///
+    /// - Parameters:
+    ///   - volume: The volume.
+    ///   - day: The day the Office published it.
+    ///   - isHere: Whether its file is on this device: the reader can have added it themselves.
+    ///   - locale: The locale the day is written in.
+    /// - Returns: The sentences.
+    static func sentence(for volume: VolumeManifestEntry, day: PublicationDay?, isHere: Bool,
+                         locale: Locale = .autoupdatingCurrent) -> String {
+        let title = VolumeBarTitle.drawnTitle(for: volume.displayTitle)
+        let published = if let day = day?.dayText(locale: locale) {
+            volume.status == .partiallyPublished
+                ? String(format: String(localized: "browser.newVolume.published.part %@ %@",
+                                        defaultValue: "The Office of the Historian published part of “%1$@” on %2$@."), title, day)
+                : String(format: String(localized: "browser.newVolume.published %@ %@",
+                                        defaultValue: "The Office of the Historian published “%1$@” on %2$@."), title, day)
+        } else {
+            // An older volume, new to the Office's repository, whose file gives a year and no day.
+            String(format: String(localized: "browser.newVolume.published.noDay %@",
+                                  defaultValue: "The Office of the Historian has published “%@.”"), title)
+        }
+        return isHere ? published : published + " " + WhatsNewCopy.downloadToRead
+    }
+
+    // MARK: The line on the volume's page
+
+    /// What a new volume's page says of it, until an update of the app covers the volume: what the reader can do now, and what
+    /// waits.
+    ///
+    /// It names the three things a reader would look for first. Browse's Administrations, Archives, Annotations and Clusters, the
+    /// page's own Editors’ Annotations and Top subjects, and Archival Analytics wait for the update too.
+    ///
+    /// - Parameters:
+    ///   - day: The day the Office published it.
+    ///   - locale: The locale the day is written in.
+    /// - Returns: The sentences.
+    static func pageLine(day: PublicationDay?, locale: Locale = .autoupdatingCurrent) -> String {
+        guard let day = day?.dayText(locale: locale) else {
+            return String(localized: "browser.newVolume.line.noDay",
+                          defaultValue: "This volume is newer than your version of the app. You can read it, search it by keyword, and cite it now. Meaning searches, Series Maps, and Subjects will include it after an app update.")
+        }
+        return String(format: String(localized: "browser.newVolume.line %@",
+                                     defaultValue: "This volume came out on %@, after your version of the app. You can read it, search it by keyword, and cite it now. Meaning searches, Series Maps, and Subjects will include it after an app update."), day)
+    }
+}
+
+// MARK: - NewVolumeLine
+
+/// The line on a new volume's page (``NewVolumeNotice/pageLine(day:locale:)``), under the volume's details on iPhone and iPad and
+/// under its title in the Mac's Corpus Browser. It draws nothing for any other volume, so a page can always hold it.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L205): initial implementation
+struct NewVolumeLine: View {
+
+    /// The page's volume.
+    let volumeId: String
+
+    @Environment(AppState.self) private var appState
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// Whether `volumeId`'s page has the line.
+    ///
+    /// - Parameters:
+    ///   - volumeId: The page's volume.
+    ///   - manifestStore: The app's catalogue.
+    /// - Returns: `true` for a volume published since the app was made.
+    @MainActor
+    static func isShown(for volumeId: String, in manifestStore: ManifestStore) -> Bool {
+        manifestStore.newVolumes.contains { $0.volumeId == volumeId }
+    }
+
+    var body: some View {
+        if Self.isShown(for: volumeId, in: appState.manifestStore) {
+            let words = NewVolumeNotice.pageLine(day: appState.manifestStore.publicationDay(ofNewVolume: volumeId))
+            line(words)
+                .font(.callout)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(words)
+                .accessibilityIdentifier("volume.newVolume.line")
+        }
+    }
+
+    @ViewBuilder
+    private func line(_ words: String) -> some View {
+        #if os(macOS)
+        // No `fixedSize`: the page's column doesn't scroll, and a text that may not compress blanks it (L15).
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "info.circle")
+                .foregroundStyle(.tint)
+            Text(words)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        #else
+        if textSize.isAccessibilitySize {
+            // At these sizes a list sets a label's icon inside its first line, so the icon is part of the words here (L174).
+            Text("\(Image(systemName: "info.circle")) \(words)")
+        } else {
+            Label(words, systemImage: "info.circle")
+        }
+        #endif
+    }
+}

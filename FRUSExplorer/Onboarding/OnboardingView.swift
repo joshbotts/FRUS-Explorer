@@ -480,7 +480,7 @@ struct OnboardingView: View {
     /// The caption swaps with the selection (hand-off 4b, dock row 2).
     private var scopeCaption: String {
         switch scopeChoice {
-        case .corpus:    return Self.captionCorpus(volumeCount: appState.manifestStore.bundledEntries.count)
+        case .corpus:    return Self.captionCorpus(volumeCount: appState.manifestStore.catalogueEntries.count)
         case .subseries: return Self.captionSubseries
         case .volume:    return Self.captionVolume
         }
@@ -743,7 +743,7 @@ struct OnboardingView: View {
     static var scopeTitle: String { OnboardingCopy.scopeTitle }
     /// The whole-series caption (`OnboardingCopy.captionCorpus(volumeCount:)`).
     ///
-    /// - Parameter volumeCount: `ManifestStore.bundledEntries.count`.
+    /// - Parameter volumeCount: `ManifestStore.catalogueEntries.count`.
     static func captionCorpus(volumeCount: Int) -> String { OnboardingCopy.captionCorpus(volumeCount: volumeCount) }
     /// The subseries caption (`OnboardingCopy.captionSubseries`).
     static var captionSubseries: String { OnboardingCopy.captionSubseries }
@@ -831,7 +831,7 @@ struct OnboardingView: View {
     /// A refreshed manifest wins over the bundled one, so a user who came online during
     /// onboarding is offered what the network knows rather than what shipped.
     private var scopeResolver: OnboardingScopeResolver {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return OnboardingScopeResolver(manifestEntries: source)
     }
 
@@ -886,7 +886,9 @@ struct OnboardingView: View {
         // L133: a new reader's first run marks every bundled note of what a version brings as done, so the
         // notice beside Continue reading tells them nothing as news. A reader who finished the first run
         // before has none marked, and sees the notes of the versions they updated to.
+        // Row L205: nor a volume the Office has published since the app was made, which it already lists.
         WhatsNewLedger.markAllDone()
+        WhatsNewLedger.markDone(appState.manifestStore.newVolumes.map { NewVolumeNotice.id(for: $0.volumeId) })
         appState.hasCompletedOnboarding = true
     }
 

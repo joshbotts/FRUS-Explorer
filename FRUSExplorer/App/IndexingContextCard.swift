@@ -89,8 +89,7 @@ struct IndexingContextCard: View {
     }
 
     private var seriesSection: some View {
-        let allVolumes = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let allVolumes = appState.manifestStore.catalogueEntries
         let seriesVolumes = allVolumes.filter { $0.subseries == volume.subseries }
         let downloadedCount = seriesVolumes.filter {
             appState.downloadManager?.isVolumeDownloaded($0.volumeId) == true

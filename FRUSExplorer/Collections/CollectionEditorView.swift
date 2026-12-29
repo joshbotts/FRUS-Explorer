@@ -2339,8 +2339,7 @@ struct CollectionEditorView: View {
     /// *Undo* (L173). The canonical sort (Authoring Phase 1): per-document `date_iso` first, then the volume's earliest
     /// date, then the "9999" sentinel. Saved at once, as the Mac's is, so that a reader who leaves keeps the order.
     private func sortByDate(_ scope: CollectionDateSortScope) {
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         dateSort = CollectionDateSort.apply(scope, to: &sortedEntries, in: collection,
                                             documentDates: documentDates, manifest: manifest, after: dateSort)
         try? modelContext.save()
@@ -2356,8 +2355,7 @@ struct CollectionEditorView: View {
     /// The manifest display title for an entry's volume, falling back to the raw volume id
     /// (matches the macOS manager's helper).
     private func volumeTitle(for entry: CollectionEntry) -> String {
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         return manifest.first(where: { $0.volumeId == entry.volumeId })?.displayTitle ?? entry.volumeId
     }
 

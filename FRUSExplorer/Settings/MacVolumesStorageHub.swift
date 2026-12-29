@@ -797,7 +797,7 @@ struct MacVolumesStorageHub: View {
     /// Applies the same size floor the download browser does, so the hero's denominator can never
     /// disagree with the number of volumes the browser will actually offer.
     private var catalogCount: Int {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }.count
     }
 
@@ -1563,7 +1563,7 @@ private struct MacDownloadVolumesSheet: View {
     /// refresh; measured against the bundled manifest it currently excludes nothing (0 of 553
     /// entries fall under it).
     private var allVolumes: [VolumeManifestEntry] {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }
     }
 

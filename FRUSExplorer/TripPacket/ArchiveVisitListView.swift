@@ -246,8 +246,7 @@ struct ArchiveVisitListView: View {
     private func loadSummary(_ plan: ArchiveVisitPlan, cachingUnder key: SummaryKey) async {
         guard summaries[key] == nil, !(plan.documents ?? []).isEmpty,
               let pipeline = appState.indexingPipeline else { return }
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         let derived = await ArchiveVisitDerivation.derive(
             plan: plan,
             indexedVolumeIds: appState.indexedVolumeIds,

@@ -523,7 +523,7 @@ struct CrossReferenceGraphView: View {
     /// (`ArchiveVisitEditorView`'s). `nil` when the device has no index to read it from.
     private func visitPreview(of capture: CrossReferenceGraphCapture) async -> CrossReferenceGraphVisitPreview? {
         guard let pipeline = appState.indexingPipeline else { return nil }
-        let manifest = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         let dataSource = TripPacketDataSource(
             pipeline: pipeline,
             manifestMap: Dictionary(manifest.map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first }))
@@ -1486,8 +1486,7 @@ struct CrossReferenceGraphView: View {
 
     /// Manifest entry for `volumeId`, if the manifest knows it.
     private func manifestEntry(for volumeId: String) -> VolumeManifestEntry? {
-        let entries = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let entries = appState.manifestStore.catalogueEntries
         return entries.first { $0.volumeId == volumeId }
     }
 

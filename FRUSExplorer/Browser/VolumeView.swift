@@ -83,6 +83,7 @@ import SwiftUI
 ///          the title up to three lines (`VolumeBarTitle.titleLines(isPad:isRegularWidth:)`)
 ///   2.17 — L162 (#2315): the page follows its volume when another window downloads or removes it, and reads the
 ///          contents of a file that arrives without a download too (`VolumeFileWatch`)
+///   2.18 — 2026-12-29 (row L205): a volume published since the app was made says so under its details (`NewVolumeLine`)
 struct VolumeView: View {
 
     let vm: BrowserViewModel
@@ -144,6 +145,14 @@ struct VolumeView: View {
                 )
             }
             .volumeDescriptionSpacing()
+
+            // Row L205: a volume the Office has published since the app was made says so, and what waits for an app update.
+            if NewVolumeLine.isShown(for: volume.volumeId, in: appState.manifestStore) {
+                Section {
+                    NewVolumeLine(volumeId: volume.volumeId)
+                }
+                .volumeDescriptionSpacing()
+            }
 
             // Editors’ Annotations: what the volume's editors annotated, from the bundled
             // `volume-annotations-index.json`, so it renders before download too. A row opens its

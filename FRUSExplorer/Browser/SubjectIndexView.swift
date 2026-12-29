@@ -487,11 +487,12 @@ struct SubjectIndexView: View {
         // and would have been false on the day a 553rd volume was catalogued.
         // The header begins with the count (decision 135), and the caption stands last, where the
         // old account did (#1905).
+        // The bundled count: the subject data is the app's own, and a volume published since the app was made isn't in it (L205).
         SubjectDataCaption.trailing(CountCopy.phrase(appState.manifestStore.bundledEntries.count,
-                                                     one: String(localized: "subjects.index.coverage.v2.one",
-                                                                 defaultValue: "%2$@ across the whole series. Counts describe the %1$@ cataloged volume, not the volumes you have indexed — a search reaches only what is on this device."),
-                                                     many: String(localized: "subjects.index.coverage.v2.many",
-                                                                  defaultValue: "%2$@ across the whole series. Counts describe all %1$@ cataloged volumes, not the volumes you have indexed — a search reaches only what is on this device."),
+                                                     one: String(localized: "subjects.index.coverage.v3.one",
+                                                                 defaultValue: "%2$@ across the whole series. Counts describe the %1$@ volume this version of the app was made with, not the volumes you have indexed — a search reaches only what is on this device."),
+                                                     many: String(localized: "subjects.index.coverage.v3.many",
+                                                                  defaultValue: "%2$@ across the whole series. Counts describe the %1$@ volumes this version of the app was made with, not the volumes you have indexed — a search reaches only what is on this device."),
                                                      then: [CountCopy.phrase(rows.count,
                                                                              one: String(localized: "subjects.index.coverage.subjects.one",
                                                                                          defaultValue: "%@ subject"),

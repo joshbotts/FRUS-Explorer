@@ -23,8 +23,12 @@ import SwiftUI
 /// It goes when the reader dismisses it, with its close button or, in Browse on iPhone and iPad, a swipe, or takes
 /// what it offers, and never comes back on this device (`WhatsNewLedger`). Then the next note shows, if any.
 ///
+/// A volume that the Office has published since the app was made comes before any of them, from the Office's own day, in words of
+/// its own (`NewVolumeNotice`, row L205).
+///
 /// Version history:
 ///   1.0 — L133 (decisions 848 and 849): the notice, with *Update*, the volume's page or *Open Search*
+///   1.1 — 2026-12-29 (row L205, the owner's answer 933): a volume published since the app was made
 struct WhatsNewRow: View {
 
     /// Opens a volume's page: Browse's on iPhone and iPad, and the Corpus Browser's on the Mac.
@@ -45,11 +49,13 @@ struct WhatsNewRow: View {
     /// while the app runs, so it is read once.
     private static let isHidden = WhatsNewSwitch.isHidden()
 
-    /// The note on show, with what the row says of it and what it offers.
+    /// The note on show: what the row says of it and what it offers.
     private struct Shown {
-        /// The note.
-        let note: WhatsNewNote
-        /// What the row says (`WhatsNewCopy`).
+        /// What the device records once the reader is done with it.
+        let id: String
+        /// The row's title.
+        let title: String
+        /// What the row says (`WhatsNewCopy`, `NewVolumeNotice`).
         let sentence: String
         /// What the row offers: for the Office's notes, from the state of the volume's copy on this device.
         let offer: WhatsNewOffer
@@ -61,17 +67,25 @@ struct WhatsNewRow: View {
     private var shown: Shown? {
         guard !Self.isHidden, appState.isBootComplete, let downloads = appState.downloadManager else { return nil }
         let catalogue = appState.manifestStore
+        let done = WhatsNewLedger.ids(in: doneStored)
+        if let volume = NewVolumeNotice.next(among: catalogue.newVolumes, day: catalogue.publicationDay(ofNewVolume:), done: done) {
+            return Shown(id: NewVolumeNotice.id(for: volume.volumeId), title: NewVolumeNotice.title,
+                         sentence: NewVolumeNotice.sentence(for: volume, day: catalogue.publicationDay(ofNewVolume: volume.volumeId),
+                                                            isHere: appState.isVolumeDownloaded(volume.volumeId)),
+                         offer: .showVolume, entry: volume)
+        }
         guard let note = WhatsNewRules.current(
-            in: Self.notes, done: WhatsNewLedger.ids(in: doneStored),
+            in: Self.notes, done: done,
             isShowable: { WhatsNewRules.isShowable($0, isListed: { catalogue.entry(forVolumeId: $0) != nil }) })
         else { return nil }
+        let title = WhatsNewCopy.title(version: note.version)
         if note.kind == .feature, let feature = note.feature {
-            return Shown(note: note, sentence: WhatsNewCopy.sentence(for: feature), offer: .of(feature), entry: nil)
+            return Shown(id: note.id, title: title, sentence: WhatsNewCopy.sentence(for: feature), offer: .of(feature), entry: nil)
         }
         guard let volumeId = note.volumeId, let entry = catalogue.entry(forVolumeId: volumeId) else { return nil }
         let copy = VolumeCopyState.of(fileAt: downloads.volumeURL(for: entry.volumeId), catalogueSize: entry.sizeBytes)
         let volume = ReaderCopy.volumeName(entry.volumeId, entry: entry)
-        return Shown(note: note, sentence: WhatsNewCopy.sentence(for: note, volume: volume, copy: copy),
+        return Shown(id: note.id, title: title, sentence: WhatsNewCopy.sentence(for: note, volume: volume, copy: copy),
                      offer: .of(note.kind, copy: copy), entry: entry)
     }
 
@@ -83,7 +97,7 @@ struct WhatsNewRow: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(WhatsNewCopy.title(version: shown.note.version))
+                    Text(shown.title)
                         .font(.subheadline.weight(.medium))
                     Text(shown.sentence)
                         .font(.footnote)
@@ -99,7 +113,7 @@ struct WhatsNewRow: View {
                 }
                 Spacer(minLength: 0)
                 Button {
-                    markDone(shown.note)
+                    markDone(shown)
                 } label: {
                     Image(systemName: "xmark")
                         .font(.footnote.weight(.semibold))
@@ -115,7 +129,7 @@ struct WhatsNewRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
             .swipeActions(edge: .trailing) {
-                Button(WhatsNewCopy.dismiss, role: .destructive) { markDone(shown.note) }
+                Button(WhatsNewCopy.dismiss, role: .destructive) { markDone(shown) }
             }
         }
     }
@@ -137,14 +151,14 @@ struct WhatsNewRow: View {
         case .openSearch:
             onOpenSearch()
         }
-        markDone(shown.note)
+        markDone(shown)
     }
 
-    /// Records `note` as done, which takes the row away for good.
+    /// Records `shown` as done, which takes the row away for good.
     ///
-    /// - Parameter note: The note.
-    private func markDone(_ note: WhatsNewNote) {
-        doneStored = WhatsNewLedger.adding([note.id], to: doneStored)
+    /// - Parameter shown: The note on show.
+    private func markDone(_ shown: Shown) {
+        doneStored = WhatsNewLedger.adding([shown.id], to: doneStored)
     }
 }
 
@@ -184,6 +198,11 @@ enum WhatsNewCopy {
     /// The close button's name, and the swipe's.
     static var dismiss: String {
         String(localized: "browser.whatsNew.dismiss", defaultValue: "Dismiss")
+    }
+
+    /// What to do to read a new volume, after the sentence that says it's out.
+    static var downloadToRead: String {
+        String(localized: "browser.whatsNew.volume.download", defaultValue: "Download the volume to read it.")
     }
 
     /// The button for `offer`.
@@ -254,8 +273,7 @@ enum WhatsNewCopy {
             let published = String(localized: "browser.whatsNew.volume.published",
                                    defaultValue: "The Office of the Historian has published \(volume).")
             guard copy == .notOnDevice else { return published }
-            return published + " " + String(localized: "browser.whatsNew.volume.download",
-                                            defaultValue: "Download the volume to read it.")
+            return published + " " + downloadToRead
         case .feature:
             // A feature's note names no volume: the row says its own sentence, as `sentence(for:)` gives it.
             return note.feature.map { sentence(for: $0) } ?? ""
