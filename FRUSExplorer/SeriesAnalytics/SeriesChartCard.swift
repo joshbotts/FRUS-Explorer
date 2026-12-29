@@ -184,6 +184,27 @@ enum SeriesDecadeChart {
         }
     }
 
+    /// What VoiceOver reads along a chart of shares: a stop for each decade, with its parts from the largest, "Central Decimal
+    /// File 61%, Lot Files 12%". A part too small to be a percent is in the chart's table, and not here.
+    ///
+    /// - Parameters:
+    ///   - parts: Each decade's parts, by name and as a share from 0 to 1, in any order.
+    ///   - decades: The decades the chart draws.
+    static func stops(_ parts: [(decade: Int, name: String, share: Double)], in decades: SeriesDecades) -> [ChartStop] {
+        ChartStop.stops(over: years(decades), byDecade: true) { years in
+            let shown = parts.filter { years.contains($0.decade) && $0.share >= 0.005 }.sorted { $0.share > $1.share }
+            return shown.isEmpty ? nil : shown.map {
+                "\($0.name) \($0.share.formatted(FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))"
+            }.joined(separator: ", ")
+        }
+    }
+
+    /// The years of the decades drawn, the first to the last, each of them whole.
+    static func years(_ decades: SeriesDecades) -> ClosedRange<Int> {
+        guard let first = decades.drawn.first, let last = decades.drawn.last else { return decades.years }
+        return first...(last + 9)
+    }
+
     /// The x-axis's lines and labels: where Swift Charts puts them, or at the one decade's first year, under its bar.
     @AxisContentBuilder
     static func axis(_ decades: SeriesDecades) -> some AxisContent {

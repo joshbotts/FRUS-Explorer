@@ -499,6 +499,39 @@ struct ChoiceMenu<Choice: Hashable>: View {
     }
 }
 
+// MARK: - A chart's stops for VoiceOver
+
+extension View {
+
+    /// Gives a chart over years the app's own stops for VoiceOver (``ChartStop``), in place of the ones Swift Charts makes.
+    ///
+    /// They're laid out as the chart is, by decade from the left and with a row for each line, so a finger that explores the
+    /// chart finds the decade it's over. Nothing here is drawn.
+    ///
+    /// - Parameters:
+    ///   - rows: The stops of each line, or of the one row of bars.
+    ///   - years: The years the chart shows.
+    func chartStops(_ rows: [[ChartStop]], over years: ClosedRange<Int>) -> some View {
+        accessibilityChildren {
+            VStack(spacing: 0) {
+                ForEach(rows.indices, id: \.self) { row in
+                    HStack(spacing: 0) {
+                        ForEach(WholeDecades.firstYears(in: years), id: \.self) { decade in
+                            if let stop = rows[row].first(where: { (decade...(decade + 9)).contains($0.years.lowerBound) }) {
+                                Rectangle()
+                                    .accessibilityLabel(Text(verbatim: stop.name))
+                                    .accessibilityValue(Text(verbatim: stop.value))
+                            } else {
+                                Color.clear.accessibilityHidden(true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // MARK: - AnalyticsScopeBar
 
 /// A reusable analysis-scope selector for the analytics screens (#189-B).

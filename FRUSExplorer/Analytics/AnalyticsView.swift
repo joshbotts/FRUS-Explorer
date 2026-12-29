@@ -2039,6 +2039,25 @@ struct AnalyticsView: View {
             guard let range else { return }
             commitScrub(range, decadeStride: decadeStride)
         }
+        .chartStops([stops(segments.map { (period: $0.period, count: $0.count) }, totals: totals, byDecade: decadeStride)], over: chosenYears)
+    }
+
+    /// What VoiceOver reads along one term's bars or its line: for each decade the chart shows, its documents or occurrences
+    /// with the term, or their share of all that it counts there. A decade with none is no stop, as a year with none has no bar.
+    ///
+    /// - Parameters:
+    ///   - counts: Each period's count, or several to a period where its bar is stacked.
+    ///   - totals: What a share is of, by period.
+    ///   - byDecade: Whether the periods are decades.
+    ///   - term: The term, where the chart has several.
+    private func stops(_ counts: [(period: Int, count: Int)], totals: [Int: Int], byDecade: Bool, term: String? = nil) -> [ChartStop] {
+        ChartStop.stops(over: chosenYears, byDecade: byDecade, series: term) { years in
+            let count = counts.filter { years.contains($0.period) }.reduce(0) { $0 + $1.count }
+            // A decade's share is of all its documents, and not the mean of its years' shares.
+            let total = totals.filter { years.contains($0.key) }.values.reduce(0, +)
+            guard count > 0, !isNormalized || total > 0 else { return nil }
+            return sourceValueA11y(count: count, plotted: isNormalized ? Double(count) / Double(total) * 100 : Double(count))
+        }
     }
 
     /// One bar of a year, or of a decade, whose width is in years (`WholeDecades.bar(_:)`).
@@ -2182,6 +2201,9 @@ struct AnalyticsView: View {
         }
         .chartXAxisLabel(xLabel, alignment: .center)
         .chartYAxisLabel(valueAxisLabel)
+        .chartStops(lines.map { series in
+            stops(series.line.map { (period: $0.period, count: $0.value) }, totals: totals, byDecade: decadeStride, term: series.term)
+        }, over: chosenYears)
         .frame(height: 280)
         .padding(.horizontal)
     }

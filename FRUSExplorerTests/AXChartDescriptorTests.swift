@@ -1199,3 +1199,49 @@ struct CompareLinePatternTests {
                 "the pattern scale is not the committed terms in chip order: \(scaleBody)")
     }
 }
+
+// MARK: - ChartStopWordsTests
+
+/// What VoiceOver hears at each stop of *About the Series*' charts over years (row L188, #2401): the decade, and what the
+/// chart shows for it. The stops themselves are the kit's (`ChartStopTests`).
+///
+/// Version history:
+///   1.0 — 2026-12-29: row L188
+@Suite("What a chart over years says at each decade (L188, #2401)")
+@MainActor
+struct ChartStopWordsTests {
+
+    @Test("The lag chart says how many volumes and how far their lags reach, and its target when it changed")
+    func lagAndTarget() {
+        #expect(SeriesProductionCounts.lags([31, 3, 12]) == "3 volumes, lag 3 to 31 years")
+        #expect(SeriesProductionCounts.lags([24]) == "1 volume, lag 24 years")
+        #expect(SeriesProductionCounts.lags([1, 1]) == "2 volumes, lag 1 year")
+        #expect(SeriesProductionCounts.lags([]) == nil, "a decade with no volume is no stop")
+
+        let targets = SeriesProductionCounts.targets(PublicationLagTarget.stepPoints(in: 1861...2026), name: "Target")
+        #expect(targets.map(\.value) == ["From 1961, target 15 years", "From 1972, target 20 years", "From 1985, target 30 years"],
+                "the line's last point is where the chart ends, and no change")
+        #expect(Set(targets.map { $0.years.lowerBound / 10 }).count == targets.count, "one to a decade, which is all a row has room for")
+        #expect(SeriesProductionCounts.targets([], name: "Target").isEmpty)
+    }
+
+    @Test("The running total says how far it has come")
+    func runningTotal() {
+        #expect(SeriesProductionCounts.toDate(1_214) == "1,214 volumes to date")
+        #expect(SeriesProductionCounts.toDate(1) == "1 volume to date")
+    }
+
+    @Test("A chart of shares gives each decade once, with its parts from the largest")
+    func shares() {
+        let parts: [(decade: Int, name: String, share: Double)] = [
+            (1950, "Lot Files", 0.124), (1950, "Central Decimal File", 0.612), (1950, "Foreign Archives", 0.004), (1950, "Other Sources", 0),
+            (1970, "Presidential and Other Libraries", 1)]
+        let decades = SeriesDecades(parts.map(\.decade), for: 1953...1977)
+        let stops = SeriesDecadeChart.stops(parts, in: decades)
+        #expect(stops.map(\.name) == ["1950s", "1970s"], "the 1960s have no part, and so no stop")
+        #expect(stops.map(\.value) == ["Central Decimal File 61%, Lot Files 12%", "Presidential and Other Libraries 100%"],
+                "no part is read as 0%")
+        #expect(SeriesDecadeChart.years(decades) == 1950...1979, "each decade drawn is whole, whatever years were chosen")
+        #expect(SeriesDecadeChart.stops([], in: SeriesDecades([Int](), for: 1861...1993)).isEmpty)
+    }
+}

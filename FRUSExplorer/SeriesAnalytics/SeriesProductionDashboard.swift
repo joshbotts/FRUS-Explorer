@@ -255,10 +255,7 @@ struct SeriesProductionDashboard: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
                     .interpolationMethod(.stepEnd)
                     .accessibilityLabel(Text(targetLabel))
-                    .accessibilityValue(Text(String(
-                        localized: "series.chart.lag.target.a11y.v2",
-                        defaultValue: "From \(String(step.year)), target \(SeriesProductionCounts.years(step.targetYears))"
-                    )))
+                    .accessibilityValue(Text(SeriesProductionCounts.target(step)))
                 }
             }
             .chartForegroundStyleScale(domain: CoverageEra.ordered.map(\.label))
@@ -272,6 +269,12 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.lag.x", defaultValue: "Publication year"))
             .chartYAxisLabel(String(localized: "series.chart.lag.y", defaultValue: "Years to publication"))
+            .chartStops([
+                ChartStop.stops(over: domain, byDecade: false) { years in
+                    SeriesProductionCounts.lags(points.filter { years.contains($0.printYear) }.map(\.lagYears))
+                },
+                SeriesProductionCounts.targets(targetSteps, name: targetLabel)
+            ], over: domain)
             .seriesChartHeight(260)
         }
     }
@@ -328,6 +331,10 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.peryear.x", defaultValue: "Print year"))
             .chartYAxisLabel(String(localized: "series.chart.peryear.y", defaultValue: "Volumes"))
+            .chartStops([ChartStop.stops(over: domain, byDecade: false) { years in
+                let count = buckets.filter { years.contains($0.printYear) }.reduce(0) { $0 + $1.count }
+                return count == 0 ? nil : CountCopy.volumes(count)
+            }], over: domain)
             .seriesChartHeight(240)
         }
     }
@@ -392,6 +399,9 @@ struct SeriesProductionDashboard: View {
             }
             .chartXAxisLabel(String(localized: "series.chart.cumulative.x", defaultValue: "Print year"))
             .chartYAxisLabel(String(localized: "series.chart.cumulative.y", defaultValue: "Volumes to date"))
+            .chartStops([ChartStop.stops(over: domain, byDecade: false) { years in
+                points.last { years.contains($0.printYear) }.map { SeriesProductionCounts.toDate($0.cumulativeCount) }
+            }], over: domain)
             .seriesChartHeight(240)
         }
     }
@@ -493,5 +503,40 @@ enum SeriesProductionCounts {
         CountCopy.phrase(count,
                          one: String(localized: "series.chart.lag.years.one", defaultValue: "%@ year"),
                          many: String(localized: "series.chart.lag.years.many", defaultValue: "%@ years"))
+    }
+
+    /// "41 volumes, lag 3 to 31 years": what the lag chart shows for some of its years, for VoiceOver.
+    ///
+    /// - Parameter lags: Each volume's lag, in years.
+    /// - Returns: The phrase, or `nil` with no volume.
+    static func lags(_ lags: [Int]) -> String? {
+        guard let least = lags.min(), let most = lags.max() else { return nil }
+        let volumes = CountCopy.volumes(lags.count)
+        return least == most
+            ? String(format: String(localized: "series.chart.lag.stop.one %@ %@", defaultValue: "%1$@, lag %2$@"), volumes, years(least))
+            : String(format: String(localized: "series.chart.lag.stop %@ %@ %@", defaultValue: "%1$@, lag %2$@ to %3$@"),
+                     volumes, least.formatted(), years(most))
+    }
+
+    /// "214 volumes to date": what the running total comes to by the end of some of its years, for VoiceOver.
+    static func toDate(_ count: Int) -> String {
+        String(format: String(localized: "series.chart.cumulative.stop %@", defaultValue: "%@ to date"), CountCopy.volumes(count))
+    }
+
+    /// The target line's stops: each year that the target changed. The line's last point is where the chart ends, and no change.
+    ///
+    /// - Parameters:
+    ///   - steps: The line's points, in order.
+    ///   - name: What the line is called.
+    static func targets(_ steps: [PublicationLagTarget.StepPoint], name: String) -> [ChartStop] {
+        steps.enumerated().filter { $0.offset == 0 || steps[$0.offset - 1].targetYears != $0.element.targetYears }.map { _, step in
+            ChartStop(years: step.year...step.year, name: name, value: target(step))
+        }
+    }
+
+    /// "From 1972, target 20 years".
+    static func target(_ step: PublicationLagTarget.StepPoint) -> String {
+        String(localized: "series.chart.lag.target.a11y.v2",
+               defaultValue: "From \(String(step.year)), target \(years(step.targetYears))")
     }
 }

@@ -193,3 +193,52 @@ struct PeriodNumberTests {
         for text in ["", "1969", "1969-02", "1969-02-32", "1969-13-01"] { #expect(PeriodNumber.day(of: text) == nil, "\(text)") }
     }
 }
+
+// MARK: - ChartStopTests
+
+/// What VoiceOver reads along a chart over years (row L188, #2401): the app's own stops, a decade each, where Swift Charts
+/// wrote "1,940 to 1,960" and read every line of a chart as one.
+///
+/// Version history:
+///   1.0 — 2026-12-29: row L188
+@Suite("VoiceOver stops at each decade of a chart over years, and a year has no comma (L188, #2401)")
+struct ChartStopTests {
+
+    @Test("A whole decade, a part of one and one year each have a name, with no comma in a year")
+    func names() {
+        #expect(ChartStop.name(of: 1950...1959) == "1950s")
+        #expect(ChartStop.name(of: 1953...1959) == "1953 to 1959")
+        #expect(ChartStop.name(of: 1950...1958) == "1950 to 1958", "nine years aren't the decade")
+        #expect(ChartStop.name(of: 1955...1964) == "1955 to 1964", "nor are ten that begin in the middle of one")
+        #expect(ChartStop.name(of: 1953...1953) == "1953")
+    }
+
+    @Test("By year, the first and the last stop hold the years shown and no others")
+    func byYear() {
+        let counts = [1952: 100, 1953: 4, 1959: 6, 1960: 1, 1971: 3, 1972: 100]
+        let stops = ChartStop.stops(over: 1953...1971, byDecade: false) { years in
+            let count = counts.filter { years.contains($0.key) }.values.reduce(0, +)
+            return count == 0 ? nil : "\(count)"
+        }
+        #expect(stops.map(\.name) == ["1953 to 1959", "1960s", "1970 to 1971"])
+        #expect(stops.map(\.value) == ["10", "1", "3"], "1952 and 1972 aren't in the chart")
+    }
+
+    @Test("By decade, a stop is the whole decade, as its bar is")
+    func byDecade() {
+        let counts = [1950: 40, 1960: 7]
+        let stops = ChartStop.stops(over: 1953...1961, byDecade: true) { years in
+            counts.first { years.contains($0.key) }.map { "\($0.value)" }
+        }
+        #expect(stops.map(\.name) == ["1950s", "1960s"])
+        #expect(stops.map(\.value) == ["40", "7"])
+        #expect(stops.map(\.years) == [1950...1959, 1960...1969])
+    }
+
+    @Test("A decade with nothing in it is no stop, and each line's stops carry its name")
+    func linesAndGaps() {
+        let berlin = ChartStop.stops(over: 1950...1979, byDecade: false, series: "Berlin") { $0.contains(1965) ? nil : "9 documents" }
+        #expect(berlin.map(\.name) == ["Berlin, 1950s", "Berlin, 1970s"])
+        #expect(ChartStop.stops(over: 1950...1979, byDecade: false) { _ in nil }.isEmpty)
+    }
+}

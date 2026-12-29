@@ -489,6 +489,8 @@ struct SourceProvenanceDashboard: View {
         }
         .chartXAxisLabel(String(localized: "series.provenance.trend.x", defaultValue: "Coverage decade"))
         .chartYAxisLabel(String(localized: "series.provenance.trend.y", defaultValue: "Share of source notes"))
+        .chartStops([SeriesDecadeChart.stops(shares.map { (decade: $0.decade, name: $0.category.displayName, share: $0.share) }, in: decades)],
+                    over: SeriesDecadeChart.years(decades))
         .seriesChartHeight(300)
     }
 
@@ -588,6 +590,9 @@ struct SourceProvenanceDashboard: View {
             .chartXAxis { SeriesDecadeChart.axis(decades) }
             .chartXAxisLabel(String(localized: "series.provenance.density.x", defaultValue: "Coverage decade"))
             .chartYAxisLabel(String(localized: "series.provenance.density.y", defaultValue: "Source notes"))
+            .chartStops([ChartStop.stops(over: SeriesDecadeChart.years(decades), byDecade: true) { years in
+                density.first { years.contains($0.decade) }.map { ArchivalCounts.sourceNotes($0.totalNotes) }
+            }], over: SeriesDecadeChart.years(decades))
             .seriesChartHeight(240)
         }
     }
