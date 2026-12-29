@@ -226,25 +226,37 @@ struct SummaryRunRow: View {
     let run: SummaryRun
 
     var body: some View {
-        // The button goes under the line where the two don't fit side by side, as at the largest text sizes in the rail.
+        // The line is set smaller where it doesn't fit beside its button, as in an iPad's rail. Where that isn't enough, as
+        // at the largest text sizes, the button goes under it. The line wraps there and is never cut, because the strip over
+        // the page is given too little height at those sizes, and the part is at the end.
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                line(keepsRoom: true).fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 8)
-                stopButton
-            }
+            sideBySide(.callout)
+            sideBySide(.footnote)
             VStack(alignment: .leading, spacing: 8) {
-                line(keepsRoom: false)
+                line(.callout, keepsRoom: false).fixedSize(horizontal: false, vertical: true)
                 stopButton
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The line, with the button at its trailing side.
+    ///
+    /// - Parameter font: The line's font.
+    private func sideBySide(_ font: Font) -> some View {
+        HStack(spacing: 8) {
+            line(font, keepsRoom: true).fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 8)
+            stopButton
+        }
+    }
+
     /// The spinner and what the run is doing.
     ///
-    /// - Parameter keepsRoom: Whether the line is as wide as the longest one to come (``SummaryRunCopy/widestLine(from:)``).
-    private func line(keepsRoom: Bool) -> some View {
+    /// - Parameters:
+    ///   - font: The line's font.
+    ///   - keepsRoom: Whether the line is as wide as the longest one to come (``SummaryRunCopy/widestLine(from:)``).
+    private func line(_ font: Font, keepsRoom: Bool) -> some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
             ZStack(alignment: .leading) {
@@ -253,7 +265,7 @@ struct SummaryRunRow: View {
                 }
                 Text(SummaryRunCopy.line(for: run.step)).foregroundStyle(.secondary)
             }
-            .font(.callout.monospacedDigit())
+            .font(font.monospacedDigit())
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("summary.run.line")
