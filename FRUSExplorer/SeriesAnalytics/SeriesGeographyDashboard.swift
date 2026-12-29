@@ -276,7 +276,7 @@ struct SeriesGeographyDashboard: View {
         .chartXAxisLabel(String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"))
         .chartYAxisLabel(String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"))
         .chartStops([SeriesDecadeChart.stops(shares.map { (decade: $0.decade, name: $0.region.displayName, share: $0.share) }, in: decades)],
-                    over: SeriesDecadeChart.years(decades))
+                    byDecade: true)
         .seriesChartHeight(280)
     }
 

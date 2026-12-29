@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import SwiftUI
+import Charts
 import SwiftData
 
 // MARK: - AnalyticsYearRangeBar
@@ -440,17 +441,21 @@ enum SegmentedNames {
 
     /// The least width that shows each of `names` whole.
     ///
-    /// A segment draws its name at 13 points, in semibold while it's chosen, whatever the reader's text size. L170 measured
-    /// that a name is whole once its segment is as wide as the name; three points more on either side keep it off the edge.
-    /// *Provenance Types* is 116 points wide, and a third of the row is 123 on an iPhone 17 and 119 on an iPhone 17e.
+    /// The system asks for more, 396 points for Browse's three. An iPhone 17's row has 370 and shows them whole, and an iPhone
+    /// 17e's, with 358, cut *Provenance Types*. So a row that holds nothing else is measured by this, and one that has other
+    /// controls in it by the system's own width.
+    ///
+    /// A segment draws its name at 13 points, in medium while it's chosen, whatever the reader's text size, and leaves it the
+    /// segment's width less eight points, in whole ones. Measured on iOS 27.0, on an iPhone and an iPad, over ten names: each
+    /// is whole at this width, and with a point and a half less to a segment *Timeline* and *Provenance Types* were cut.
     static func width(_ names: [String]) -> CGFloat {
         #if os(iOS)
-        let font = UIFont.systemFont(ofSize: 13, weight: .semibold)
+        let font = UIFont.systemFont(ofSize: 13, weight: .medium)
         #else
-        let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+        let font = NSFont.systemFont(ofSize: 13, weight: .medium)
         #endif
         let widest = names.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        return CGFloat(names.count) * (widest.rounded(.up) + 6)
+        return CGFloat(names.count) * (widest.rounded(.up) + 9)
     }
 }
 
@@ -505,30 +510,81 @@ extension View {
 
     /// Gives a chart over years the app's own stops for VoiceOver (``ChartStop``), in place of the ones Swift Charts makes.
     ///
-    /// They're laid out as the chart is, by decade from the left and with a row for each line, so a finger that explores the
-    /// chart finds the decade it's over. Nothing here is drawn.
-    ///
     /// - Parameters:
     ///   - rows: The stops of each line, or of the one row of bars.
-    ///   - years: The years the chart shows.
-    func chartStops(_ rows: [[ChartStop]], over years: ClosedRange<Int>) -> some View {
-        accessibilityChildren {
-            VStack(spacing: 0) {
-                ForEach(rows.indices, id: \.self) { row in
-                    HStack(spacing: 0) {
-                        ForEach(WholeDecades.firstYears(in: years), id: \.self) { decade in
-                            if let stop = rows[row].first(where: { (decade...(decade + 9)).contains($0.years.lowerBound) }) {
-                                Rectangle()
-                                    .accessibilityLabel(Text(verbatim: stop.name))
-                                    .accessibilityValue(Text(verbatim: stop.value))
-                            } else {
-                                Color.clear.accessibilityHidden(true)
-                            }
+    ///   - byDecade: Whether a mark stands for a decade, and so stands at its first year.
+    func chartStops(_ rows: [[ChartStop]], byDecade: Bool) -> some View {
+        modifier(ChartStopsLayout(rows: rows, byDecade: byDecade))
+    }
+}
+
+/// Lays a chart's stops over the years they name, in a band for each line, so that VoiceOver's own frame, and a finger that
+/// explores the chart, find what is drawn there. Nothing here is drawn.
+///
+/// Only a chart's overlay is told where its plot is, so the places are read there and kept. Spread over the whole chart, its
+/// numbers and its legend with it, the last stops stood a decade and more to the right of their bars.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188)
+private struct ChartStopsLayout: ViewModifier {
+    let rows: [[ChartStop]]
+    let byDecade: Bool
+    @State private var places = Places()
+
+    /// Where the plot is in the chart, and where each stop begins and ends along it.
+    private struct Places: Equatable {
+        var plot = CGRect.zero
+        var along: [ClosedRange<Int>: ClosedRange<CGFloat>] = [:]
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .chartOverlay { proxy in
+                GeometryReader { chart in
+                    let found = found(proxy, chart)
+                    Color.clear.onChange(of: found, initial: true) { places = found }
+                }
+                .allowsHitTesting(false)
+            }
+            .accessibilityChildren {
+                ZStack(alignment: .topLeading) {
+                    ForEach(rows.indices, id: \.self) { row in
+                        ForEach(rows[row], id: \.years) { stop in
+                            let frame = frame(of: stop, row: row)
+                            Rectangle()
+                                .frame(width: frame.width, height: frame.height)
+                                .offset(x: frame.minX, y: frame.minY)
+                                .accessibilityLabel(Text(verbatim: stop.name))
+                                .accessibilityValue(Text(verbatim: stop.value))
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+    }
+
+    /// The plot, and the places of the stops along it: from the first year of each to the year after its last, or, where a mark
+    /// stands at its decade's first year, half a decade to each side of that. A year past either end of the axis is at that end.
+    private func found(_ proxy: ChartProxy, _ chart: GeometryProxy) -> Places {
+        guard let anchor = proxy.plotFrame else { return Places() }
+        let plot = chart[anchor]
+        func x(_ year: Int, orElse end: CGFloat) -> CGFloat { min(max(proxy.position(forX: year) ?? end, 0), plot.width) }
+        var along: [ClosedRange<Int>: ClosedRange<CGFloat>] = [:]
+        for stop in rows.joined() where along[stop.years] == nil {
+            let first = stop.years.lowerBound
+            let start = x(byDecade ? first - 5 : first, orElse: 0)
+            let end = x(byDecade ? first + 5 : stop.years.upperBound + 1, orElse: plot.width)
+            along[stop.years] = start < end ? start...end : 0...plot.width
         }
+        return Places(plot: plot, along: along)
+    }
+
+    /// A stop's frame in the chart. Until the chart has said where its plot is, the stops stand at its corner.
+    private func frame(of stop: ChartStop, row: Int) -> CGRect {
+        guard let along = places.along[stop.years] else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
+        let height = places.plot.height / CGFloat(rows.count)
+        return CGRect(x: places.plot.minX + along.lowerBound, y: places.plot.minY + CGFloat(row) * height,
+                      width: along.upperBound - along.lowerBound, height: height)
     }
 }
 

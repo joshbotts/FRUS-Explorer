@@ -1221,7 +1221,7 @@ struct ChartStopWordsTests {
         let targets = SeriesProductionCounts.targets(PublicationLagTarget.stepPoints(in: 1861...2026), name: "Target")
         #expect(targets.map(\.value) == ["From 1961, target 15 years", "From 1972, target 20 years", "From 1985, target 30 years"],
                 "the line's last point is where the chart ends, and no change")
-        #expect(Set(targets.map { $0.years.lowerBound / 10 }).count == targets.count, "one to a decade, which is all a row has room for")
+        #expect(targets.map(\.years) == [1961...1971, 1972...1984, 1985...2026], "each stands until the next")
         #expect(SeriesProductionCounts.targets([], name: "Target").isEmpty)
     }
 

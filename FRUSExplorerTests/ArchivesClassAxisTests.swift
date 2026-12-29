@@ -444,6 +444,29 @@ struct NarrowControlsTests {
         #expect(SegmentedNames.width(["Raw count", "% of documents"]) == SegmentedNames.width(["% of documents", "Raw count"]))
     }
 
+    @Test("At the rule's width every name is whole, whichever is chosen, and a little less cuts one")
+    func theRulesWidthIsEnough() async throws {
+        let sets = [ArchivesIndexView.Lens.allCases.map(\.label), ["Timeline", "Network"], ["1 hop", "2 hops", "3 hops"], ["Raw count", "% of documents"]]
+        func cut(_ names: [String], chosen: Int, width: CGFloat) async throws -> [String] {
+            let host = try HostedView(Picker("", selection: .constant(chosen)) {
+                ForEach(names.indices, id: \.self) { Text(verbatim: names[$0]).tag($0) }
+            }.pickerStyle(.segmented).frame(width: width), in: WarningColorContrastTests.Setting.all[0])
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(80))
+            host.window.layoutIfNeeded()
+            let drawn = Self.names(in: Self.all(UISegmentedControl.self, in: host.window))
+            #expect(Set(drawn.compactMap(\.text)) == Set(names), "the control drew \(drawn.map(\.text))")
+            return drawn.filter(Self.isCut).compactMap(\.text)
+        }
+        for names in sets {
+            for chosen in names.indices {
+                #expect(try await cut(names, chosen: chosen, width: SegmentedNames.width(names)).isEmpty, "\(names), with \(names[chosen]) chosen")
+            }
+        }
+        // A control: this test can see a cut.
+        #expect(try await cut(sets[0], chosen: 0, width: SegmentedNames.width(sets[0]) - 4.5) == ["Provenance Types"])
+    }
+
     @Test("Archives shows segments with every name whole on an iPhone 17, and a menu on a narrower one")
     func archivesControl() async throws {
         for (name, row) in Self.rows {

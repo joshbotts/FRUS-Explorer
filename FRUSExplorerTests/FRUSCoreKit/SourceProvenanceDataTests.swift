@@ -929,7 +929,7 @@ struct SourceProvenanceDataTests {
         #expect(!source.contains("AreaMark("))
         #expect(source.components(separatedBy: "static func provenanceMixChart(").count - 1 == 1)
         // The chart's stops are made from the rows it draws.
-        #expect(Self.calls(in: source, opening: "SeriesDecadeChart.stops(")
+        #expect(Self.calls(in: source, opening: "[SeriesDecadeChart.stops(")
                 == ["shares.map{(decade:$0.decade,name:$0.category.displayName,share:$0.share)},in:decades"])
     }
     #endif

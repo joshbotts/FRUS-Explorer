@@ -348,10 +348,14 @@ final class ChartStopsTests: XCTestCase {
         app = nil
     }
 
+    /// Where the stops of one chart stand, by what they all say, such as "source notes".
+    private var frames: [String: [CGRect]] = [:]
+
     /// Every stop on the page, by name, with all that is said there: the page has several charts, and each has a "1950s".
     private func stops(onPage title: String) throws -> [String: [String]] {
         XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 15), "\(title) never opened")
         var found: [String: [String]] = [:]
+        frames = [:]
         for _ in 0..<7 {
             // The pages before and after this one are in the tree too, beside the screen.
             let screen = app.frame
@@ -359,6 +363,7 @@ final class ChartStopsTests: XCTestCase {
                 if element.elementType == .other, !element.label.isEmpty, let value = element.value as? String, !value.isEmpty,
                    element.frame.minX >= screen.minX, element.frame.maxX <= screen.maxX, found[element.label]?.contains(value) != true {
                     found[element.label, default: []].append(value)
+                    for said in ["source notes", "volumes to date"] where value.hasSuffix(said) { frames[said, default: []].append(element.frame) }
                 }
                 element.children.forEach(read)
             }
@@ -379,6 +384,17 @@ final class ChartStopsTests: XCTestCase {
         }
     }
 
+    /// Holds a chart's stops to its plot: each begins where the one before it ends, and the last ends short of the numbers at
+    /// the chart's right. Laid over the whole chart, the last ones stood over other decades' bars.
+    private func expectStopsOverThePlot(_ said: String) throws {
+        let along = try XCTUnwrap(frames[said]).sorted { $0.minX < $1.minX }
+        XCTAssertGreaterThan(along.count, 8, "\(said): \(along)")
+        for (one, next) in zip(along, along.dropFirst()) {
+            XCTAssertEqual(one.maxX, next.minX, accuracy: 2, "\(said): a stop ends at \(one.maxX), and the next begins at \(next.minX)")
+        }
+        XCTAssertLessThan(try XCTUnwrap(along.last).maxX, app.frame.maxX - 40, "\(said): the last stop is over the chart's numbers")
+    }
+
     /// Goes back a page at a time until `title` is the one shown.
     private func turnBack(to title: String) {
         for _ in 0..<4 {
@@ -393,9 +409,11 @@ final class ChartStopsTests: XCTestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 20), "Archival Analytics has no button for the series' page")
         about.tap()
         try expect(["Central Decimal File", "source notes"], at: "1950s", onPage: "Archival Sourcing")
+        try expectStopsOverThePlot("source notes")
         turnBack(to: "Geographic Emphasis")
         try expect(["Europe"], at: "1950s", onPage: "Geographic Emphasis")
         turnBack(to: "Production & Timeliness")
         try expect(["volumes, lag", "volumes to date"], at: "1990s", onPage: "Production & Timeliness")
+        try expectStopsOverThePlot("volumes to date")
     }
 }

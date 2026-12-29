@@ -2031,7 +2031,7 @@ struct AnalyticsView: View {
             guard let range else { return }
             commitScrub(range, decadeStride: decadeStride)
         }
-        .chartStops([stops(segments.map { (period: $0.period, count: $0.count) }, totals: totals, byDecade: decadeStride)], over: chosenYears)
+        .chartStops([stops(segments.map { (period: $0.period, count: $0.count) }, totals: totals, byDecade: decadeStride)], byDecade: decadeStride)
     }
 
     /// What VoiceOver reads along one term's bars or its line: for each decade the chart shows, its documents or occurrences
@@ -2191,7 +2191,7 @@ struct AnalyticsView: View {
         .chartYAxisLabel(valueAxisLabel)
         .chartStops(lines.map { series in
             stops(series.line.map { (period: $0.period, count: $0.value) }, totals: totals, byDecade: decadeStride, term: series.term)
-        }, over: chosenYears)
+        }, byDecade: decadeStride)
         .frame(height: 280)
         .padding(.horizontal)
     }

@@ -266,7 +266,7 @@ struct SeriesProductionDashboard: View {
                     SeriesProductionCounts.lags(points.filter { years.contains($0.printYear) }.map(\.lagYears))
                 },
                 SeriesProductionCounts.targets(targetSteps, name: targetLabel)
-            ], over: domain)
+            ], byDecade: false)
             .seriesChartHeight(260)
         }
     }
@@ -324,7 +324,7 @@ struct SeriesProductionDashboard: View {
             .chartStops([ChartStop.stops(over: domain, byDecade: false) { years in
                 let count = buckets.filter { years.contains($0.printYear) }.reduce(0) { $0 + $1.count }
                 return count == 0 ? nil : CountCopy.volumes(count)
-            }], over: domain)
+            }], byDecade: false)
             .seriesChartHeight(240)
         }
     }
@@ -389,7 +389,7 @@ struct SeriesProductionDashboard: View {
             .chartYAxisLabel(String(localized: "series.chart.cumulative.y", defaultValue: "Volumes to date"))
             .chartStops([ChartStop.stops(over: domain, byDecade: false) { years in
                 points.last { years.contains($0.printYear) }.map { SeriesProductionCounts.toDate($0.cumulativeCount) }
-            }], over: domain)
+            }], byDecade: false)
             .seriesChartHeight(240)
         }
     }
@@ -511,14 +511,18 @@ enum SeriesProductionCounts {
         String(format: String(localized: "series.chart.cumulative.stop %@", defaultValue: "%@ to date"), CountCopy.volumes(count))
     }
 
-    /// The target line's stops: each year that the target changed. The line's last point is where the chart ends, and no change.
+    /// The target line's stops: one from each year that the target changed until the next. The line's last point is where the
+    /// chart ends, and no change.
     ///
     /// - Parameters:
     ///   - steps: The line's points, in order.
     ///   - name: What the line is called.
     static func targets(_ steps: [PublicationLagTarget.StepPoint], name: String) -> [ChartStop] {
-        steps.enumerated().filter { $0.offset == 0 || steps[$0.offset - 1].targetYears != $0.element.targetYears }.map { _, step in
-            ChartStop(years: step.year...step.year, name: name, value: target(step))
+        let changes = steps.indices.filter { $0 == 0 || steps[$0 - 1].targetYears != steps[$0].targetYears }.map { steps[$0] }
+        return changes.indices.map { index in
+            let step = changes[index]
+            let last = index + 1 < changes.count ? changes[index + 1].year - 1 : steps.last?.year ?? step.year
+            return ChartStop(years: step.year...max(step.year, last), name: name, value: target(step))
         }
     }
 
