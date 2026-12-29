@@ -1465,15 +1465,14 @@ struct ArchivalAnalyticsView: View {
                 }
             }
             .provenanceCategoryColorScale()
-            // "Through 1947" takes two lines, since a fifth of an iPhone's row has no room for it on one ("Through 1…",
-            // #2383); at a text size where the years don't fit side by side either, some are left out.
+            // At a text size where the years don't fit side by side even on two lines, some are left out (#2383).
             .chartXAxis {
                 AxisMarks { value in
                     AxisGridLine()
                     AxisTick()
                     AxisValueLabel(collisionResolution: .greedy) {
                         if let era = value.as(String.self) {
-                            Text(era.replacingOccurrences(of: " ", with: "\n")).multilineTextAlignment(.center)
+                            Text(eraOnAxis(era)).multilineTextAlignment(.center)
                         }
                     }
                 }
@@ -1602,6 +1601,17 @@ struct ArchivalAnalyticsView: View {
                  $0.record.repository ?? ArchivalRepositoryCategory.from($0.record).displayName,
                  "\($0.documentCount)"]
             })
+    }
+
+    /// An era's name under its bar. A narrow page gives each of the five a fifth of its row, which has no room for "Through 1947"
+    /// on one line, nor on an iPhone SE for "1948–1960" beside its neighbors, so there each takes two.
+    private func eraOnAxis(_ era: String) -> String {
+        #if os(iOS)
+        guard horizontalSizeClass == .compact else { return era }
+        return era.replacingOccurrences(of: " ", with: "\n").replacingOccurrences(of: "–", with: "–\n")
+        #else
+        return era
+        #endif
     }
 
     private var libraryEmptyState: some View {
