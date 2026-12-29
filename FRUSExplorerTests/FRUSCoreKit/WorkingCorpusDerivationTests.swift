@@ -269,6 +269,12 @@ struct WorkingCorpusInCommonTests {
         // A mark inside a name is the reader's own, and a name may hold another's.
         #expect(refusal(["The “Berlin”, 1961", "Berlin", "Cuba"])
                 == "“The “Berlin”, 1961,” “Berlin,” and “Cuba” have no document in common. Nothing was saved.")
+        // A name with an Arabic or a Hebrew letter in it, which `Foundation` puts between two invisible marks: the comma
+        // stood outside the quotation mark after it until row L198 (issue 2435).
+        #expect(refusal(["The Shah (شاه)", "Letter to Eden", "Note"])
+                == "\u{2068}“The Shah (شاه),”\u{2069} “Letter to Eden,” and “Note” have no document in common. Nothing was saved.")
+        #expect(refusal(["Berlin", "כנסת", "Cuba"])
+                == "“Berlin,” \u{2068}“כנסת,”\u{2069} and “Cuba” have no document in common. Nothing was saved.")
         // A locale that writes no comma before the last name, and one that writes another mark.
         #expect(refusal(["Berlin", "Cuba", "Laos"], Locale(identifier: "en_GB"))
                 == "“Berlin,” “Cuba” and “Laos” have no document in common. Nothing was saved.")
