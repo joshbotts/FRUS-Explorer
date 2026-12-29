@@ -9,6 +9,7 @@
 import Testing
 import Foundation
 import SwiftData
+import SwiftUI
 @testable import FRUSExplorer
 
 // MARK: - MockSummarizationProvider
@@ -1349,6 +1350,74 @@ struct SummaryRunTests {
         await again.follow(run, context: page.context)
         #expect(again.summarizationError == nil)
     }
+
+    // MARK: The row, drawn
+
+    #if canImport(UIKit)
+    /// The height a view takes at a text size, when it's offered a column.
+    @MainActor
+    private func height(of view: some View, at size: DynamicTypeSize, in column: CGSize) -> CGFloat {
+        UIHostingController(rootView: view.dynamicTypeSize(size)).sizeThatFits(in: column).height
+    }
+
+    /// Seen in the app's pictures: in an iPad's rail the button fell under the line, and over an iPhone's page at the
+    /// largest text size the line was cut to *Summarizing…*, since the strip there is given too little height.
+    @Test("The line stands beside its Stop in an iPad's rail, and is whole at the largest text size with little height")
+    @MainActor
+    func theRowFits() async throws {
+        let page = try Page(), reader = page.opened()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: reader, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { reader.summaryRun?.step == part }
+        #expect(isThere)
+        let run = try #require(reader.summaryRun), row = SummaryRunRow(run: run)
+
+        // The rail's column on an iPad is 280 points wide, 14 of them at each side of what it holds.
+        let rail = height(of: row, at: .large, in: CGSize(width: 252, height: 10_000))
+        #expect(rail < 40, "Stop falls under the line in an iPad's rail, where the row is \(rail) points tall")
+        let whole = height(of: row, at: .accessibility5, in: CGSize(width: 343, height: 10_000))
+        let pressed = height(of: row, at: .accessibility5, in: CGSize(width: 343, height: 100))
+        #expect(pressed == whole, "with little height the row is \(pressed) points tall and not \(whole), and loses its part")
+
+        run.stop()
+        await provider.letGo()
+        await work.value
+    }
+
+    /// Seen on an iPhone SE at the largest text size: the strip ran under the page's title and under the tab bar.
+    @Test("Over the page at the accessibility text sizes, the summary that's there steps aside for the line")
+    @MainActor
+    func theStripMakesRoom() async throws {
+        let page = try Page(), appState = AppState()
+        let earlier = GeneratedSummary(documentId: "d1", volumeId: page.volumeId, promptId: page.prompt.id,
+                                       responseText: String(repeating: "The President and the Chairman spoke of Laos. ", count: 12))
+        page.context.insert(earlier)
+        try page.context.save()
+        let reader = page.opened()
+        func strip(overThePage: Bool, _ size: DynamicTypeSize) -> CGFloat {
+            height(of: SummaryStripView(vm: reader, summary: earlier, totalCount: 1, isOverThePage: overThePage)
+                    .environment(appState).modelContainer(page.container),
+                   at: size, in: CGSize(width: 343, height: 10_000))
+        }
+        let largest = strip(overThePage: true, .accessibility5), usual = strip(overThePage: true, .large)
+
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: reader, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { reader.summaryRun?.step == part }
+        #expect(isThere)
+        #expect(strip(overThePage: true, .accessibility5) <= largest, "the strip outgrows the screen of an iPhone SE")
+        #expect(strip(overThePage: false, .accessibility5) > largest, "the rail scrolls, and shows both")
+        #expect(strip(overThePage: true, .large) > usual, "at the ordinary sizes both are shown")
+
+        reader.summaryRun?.stop()
+        await provider.letGo()
+        await work.value
+    }
+    #endif
 
     // MARK: The words
 

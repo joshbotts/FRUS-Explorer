@@ -301,7 +301,7 @@ enum DocumentSheet: Identifiable {
 ///   3.35 — L197 (#2417): on an iPad with the rail beside the document, a bar under the text turns the page
 ///          (`VolumePageBar`)
 ///   3.36 — L197 (#2422): a summary being made says which part it's on, with *Stop* (`SummaryRunRow`), in the strip and,
-///          for a first one, where the strip will be
+///          for a first one, where the strip will be. At the accessibility text sizes the summary there steps aside for it
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -2066,7 +2066,7 @@ struct DocumentView: View {
             // document below the fold. One surface owns the summary at a time: the rail while it is
             // open, this strip on iPhone (where the rail is a transient sheet) and in Read mode.
             if let summary = vm.activeSummary, railIsSheet || !panelVisible {
-                SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count)
+                SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count, isOverThePage: true)
                     .padding(.horizontal, FRUSTheme.documentHorizontalPadding)
                     .padding(.top, 12)
                 Divider()
@@ -2899,7 +2899,10 @@ struct SummaryStripView: View {
     @Bindable var vm: DocumentViewModel
     let summary: GeneratedSummary
     let totalCount: Int
+    /// Whether the strip is pinned over the page, where it has the screen's height and no more, or in the rail, which scrolls.
+    var isOverThePage = false
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Both mounts sit inside `DocumentView`'s environment, which supplies these — the rail's copy
     // reaches them through the iPhone rail sheet, which the review sheet's own `AppState` read from
     // the same presentation already proves propagates.
@@ -2908,6 +2911,13 @@ struct SummaryStripView: View {
 
     /// Number of lines shown before the summary is collapsed behind "Show more".
     private static let collapsedLineLimit = 4
+
+    /// Whether this summary steps aside while another is being made, for the line and its *Stop* (L197, #2422). Over the
+    /// page at the accessibility text sizes the two don't both fit: at the largest, on an iPhone SE, the strip ran under the
+    /// page's title at one end and under the tab bar at the other. The rail shows both.
+    private var stepsAside: Bool {
+        isOverThePage && vm.summaryRun != nil && dynamicTypeSize.isAccessibilitySize
+    }
 
     /// Which prompt a regeneration would run, and the name this strip may print.
     private var promptResolution: SummarizationPrompt.Resolution {
@@ -3043,44 +3053,46 @@ struct SummaryStripView: View {
                     .foregroundStyle(FRUSTheme.warningText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(summary.readerText)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineLimit(isExpanded ? nil : Self.collapsedLineLimit)
-                .fixedSize(horizontal: false, vertical: true)
-                .background {
-                    // Behind the (possibly clamped) text, try to fit the full text
-                    // into the same proposed height. If it doesn't fit, the visible
-                    // text is truncated and the "Show more" control should appear.
-                    ViewThatFits(in: .vertical) {
-                        Text(summary.readerText)
-                            .font(.callout)
-                            .hidden()
-                            .accessibilityHidden(true)
-                        Color.clear
-                            .onAppear { isTruncated = true }
-                            .accessibilityHidden(true)
+            if !stepsAside {
+                Text(summary.readerText)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(isExpanded ? nil : Self.collapsedLineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background {
+                        // Behind the (possibly clamped) text, try to fit the full text
+                        // into the same proposed height. If it doesn't fit, the visible
+                        // text is truncated and the "Show more" control should appear.
+                        ViewThatFits(in: .vertical) {
+                            Text(summary.readerText)
+                                .font(.callout)
+                                .hidden()
+                                .accessibilityHidden(true)
+                            Color.clear
+                                .onAppear { isTruncated = true }
+                                .accessibilityHidden(true)
+                        }
                     }
+                if isTruncated || isExpanded {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
+                    } label: {
+                        Text(isExpanded
+                             ? String(localized: "document.summary.showLess", defaultValue: "Show less")
+                             : String(localized: "document.summary.showMore", defaultValue: "Show more"))
+                            .font(.caption.weight(.medium))
+                    }
+                    .buttonStyle(.borderless)
                 }
-            if isTruncated || isExpanded {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
-                } label: {
-                    Text(isExpanded
-                         ? String(localized: "document.summary.showLess", defaultValue: "Show less")
-                         : String(localized: "document.summary.showMore", defaultValue: "Show more"))
-                        .font(.caption.weight(.medium))
+                if summary.wasChunked {
+                    Label(
+                        String(localized: "document.summary.chunked",
+                               defaultValue: "Summarized in sections"),
+                        systemImage: "info.circle"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
                 }
-                .buttonStyle(.borderless)
-            }
-            if summary.wasChunked {
-                Label(
-                    String(localized: "document.summary.chunked",
-                           defaultValue: "Summarized in sections"),
-                    systemImage: "info.circle"
-                )
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
             }
         }
         .padding(.vertical, 8)
