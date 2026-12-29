@@ -75,6 +75,24 @@ struct StorageRemovalPlanTests {
         #expect(plan.candidates.isEmpty)
     }
 
+    /// With an index that wouldn't open, no volume's rows come out of it, and the estimate promised 86% more than a removal gives
+    /// back (row L198, issue 2407). So it did for a volume that isn't indexed yet.
+    @Test("Only a volume that's in the index is promised its share of it, beside its file and its images")
+    func onlyWhatIsIndexedCounts() {
+        func plan(_ indexed: Set<String>?) -> [Int] {
+            StorageRemovalPlan.make(
+                entries: [VolumeStorageEntry(volumeId: "a", volumeFileBytes: 1_000_000, figureBytes: 50_000), entry("b")],
+                protectedVolumeIds: [], redownloadableVolumeIds: allRedownloadable, lastOpenedByVolumeId: [:],
+                indexedVolumeIds: indexed).candidates.map(\.estimatedBytes)
+        }
+        let share = Int(1_000_000 * StorageReport.indexOverheadFactor)
+        #expect(share > 0)
+        #expect(plan(["a", "b"]) == [1_050_000 + share, 1_000_000 + share])
+        #expect(plan(["b"]) == [1_050_000, 1_000_000 + share])
+        #expect(plan([]) == [1_050_000, 1_000_000], "an index that wouldn't open gives nothing back")
+        #expect(plan(nil) == plan(["a", "b"]), "a caller that doesn't say")
+    }
+
     /// A protected identifier that is not downloaded must not disturb anything.
     @Test("A protection entry for a volume that is not downloaded is harmless")
     func unknownProtectedIdIsIgnored() {
