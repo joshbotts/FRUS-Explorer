@@ -1924,6 +1924,11 @@ final class CollectionSettingsColumnTests: XCTestCase {
     private var baselineSidebarExpanded: Bool?
 
     override func tearDown() async throws {
+        // Apparatus, which a tap on what it prints opens (L191), has no Done; the settings under it have.
+        if let app, app.state == .runningForeground {
+            let back = app.navigationBars[CollectionSettingsDriver.apparatusTitle].buttons["BackButton"]
+            if back.exists { back.tap() }
+        }
         UITestPresentation.dismissAnyPresentation(in: app)
         // Show Parts is kept on the iPad, so a test that turned it on turns it off, or the next suite's preview inherits
         // it (L59's dev run found it left on by a failed run).
