@@ -1527,7 +1527,7 @@ struct ExportProofTests {
         document.export("The network's CSV")
         document.csv(ArchivalAnalyticsExport.network(graph, counted: authorityCount, locale: ExportProof.locale))
 
-        document.situation("6. The flows", ["The Flows mode across the series, both layers."])
+        document.situation("6. The flows", ["The Flows mode across the series, on its three layers, and one central file's."])
         let handOffs = ArchivalAnalyticsExport.flows(
             title: app("archival.flows.top.title"), axisLabel: app("archival.export.axis.flows.top"),
             data: ArchivalFlowsData.corpusWide(index: flows, authority: authority), locale: ExportProof.locale)
@@ -1538,6 +1538,20 @@ struct ExportProofTests {
             title: app("archival.flows.top.title.unprinted"), axisLabel: app("archival.export.axis.flows.top"),
             data: ArchivalFlowsData.corpusWideExternal(index: external, authority: authority, entriesById: entriesByID),
             locale: ExportProof.locale), of: handOffs, hasFigure: false)
+        // Between central files (row L188, the owner's answer 947): the whole series' pairs, and one file's destinations.
+        let names = CentralFileNames(usage: usage, coverage: ArchivalVolumeCoverage.map(from: entries), labels: labels,
+                                     subjectNumericLabels: subjectNumeric)
+        let betweenFiles = ArchivalAnalyticsExport.flows(
+            title: app("archival.flows.top.title.files"), axisLabel: ArchivalAnalyticsExport.centralFilePairAxis,
+            data: ArchivalFlowsData.corpusWideFiles(index: flows, names: names), locale: ExportProof.locale)
+        document.export(app("archival.flows.top.title.files"))
+        document.csv(betweenFiles)
+        let direction = ArchivalFlowDirection.outgoing
+        let oneFile = ArchivalFlowsData.focused(onFile: "793.94", direction: direction, index: flows, names: names)
+        let title = "\(try #require(oneFile.focusTitle)) — \(direction.title)"
+        document.variant(title, ArchivalAnalyticsExport.flows(
+            title: title, axisLabel: ArchivalAnalyticsExport.centralFileAxis, data: oneFile, locale: ExportProof.locale),
+            of: betweenFiles, hasFigure: false)
 
         document.situation("7. A collection's timeline", ["The \(whitman.name)'s page, its citations over time."])
         document.export("The timeline's CSV")
