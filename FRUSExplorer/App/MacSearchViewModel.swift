@@ -152,6 +152,8 @@ import SwiftData
 ///          first (`SearchHistoryWriter.Ending`, #2348), and a question whose words were just searched is a row of its own (the
 ///          owner's answer 938); and `coverageAtRest`, what the search covers with no filter set, for the sentence beside
 ///          **+ Filter** (#2385)
+///   1.26 — 2026-12-29 (row L198): `lookedForResults`, for the window's count, which said "No results" of a search that
+///          failed and of a question the Mac had no model to ask
 @Observable
 @MainActor
 final class MacSearchViewModel {
@@ -458,6 +460,13 @@ final class MacSearchViewModel {
     /// Set where a run writes its outcome, an error included, and where a held list's rows are put back; cleared where a
     /// submitted search has nothing to run, which empties the rows. A run a later one replaced writes nothing here either.
     private(set) var hasSearched = false
+
+    /// Whether the last search looked for anything, so that the window can say how many it found (row L198). One that
+    /// failed, and a question on a Mac with no search model, looked nowhere, and the page below says why. iPhone and iPad
+    /// have no count to leave out: theirs heads the rows.
+    var lookedForResults: Bool {
+        !semanticNeedsModel && (searchError == nil || !results.isEmpty)
+    }
 
     /// Which set the My Tags counts describe, frozen when a search COMPLETES (#1310).
     ///

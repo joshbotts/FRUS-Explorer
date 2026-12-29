@@ -757,7 +757,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         at every launch, since the index held its documents. No index version
 ///  5.18 — 2026-12-29 (plan of record row L198, #2357, #2403): `vacuumIndex()` says whether what was deleted has left the
 ///         file, and the log and `IndexingEvent.failed` hold an error's domain and code (`FailureCause.trace(of:)`), and not
-///         its text. No index version
+///         its text; and a read of documents' text that stops partway throws (`documentBodyTextsByKey(forKeys:)`). No index
+///         version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -13726,6 +13727,9 @@ public actor IndexingPipeline {
     ///
     /// Public since FRUS Explorer Light's S18a: the check of a collection's quotations before an export
     /// (`ExcerptVerifier.verify(_:bodyTexts:)`) reads the bodies in the shape this returns.
+    ///
+    /// - Throws: What stopped the read, at its first statement or partway. Until row L198 a read that stopped partway ended as
+    ///   one with no more to give, so the Concordance and Collocates measured what had come and said nothing of the rest.
     public func documentBodyTextsByKey(forKeys keys: [WordCloudDocumentKey]) throws -> [String: String] {
         guard !keys.isEmpty else { return [:] }
         var result: [String: String] = [:]
@@ -13748,7 +13752,7 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(stmt, bind, key.volumeId, -1, SQLITE_TRANSIENT_IP); bind += 1
                 sqlite3_bind_text(stmt, bind, key.documentId, -1, SQLITE_TRANSIENT_IP); bind += 1
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 guard let volumeId = auxColumnString(stmt, 0),
                       let documentId = auxColumnString(stmt, 1),
                       let text = auxColumnString(stmt, 2), !text.isEmpty else { continue }

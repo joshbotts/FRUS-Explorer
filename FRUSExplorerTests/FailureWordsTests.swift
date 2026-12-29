@@ -363,6 +363,29 @@ struct CollectionFailureTests {
         #expect(MacSearchViewModel.text(of: MacSearchError.emptyScope) == MacSearchError.emptyScope.errorDescription)
         #endif
     }
+
+    /// The Concordance reads its documents' text after the search has answered. It was blank, under "0 occurrences".
+    @Test("A Concordance that the index can't be read for says so, and one the app stopped changes nothing")
+    func concordance() async throws {
+        let smart = try await Smart()
+        defer { smart.remove() }
+        let service = try #require(smart.appState.searchService)
+        let search = SearchParameters(keywords: "containment")
+        let rows = try await service.search(parameters: search, limit: 50)
+        let before = await ConcordancePage.reading(rows, foundBy: search, in: service)
+        #expect(before?.failed == false && before?.result.lines.count == 2, "control: \(String(describing: before))")
+
+        // The first read after the table goes, which used to end as if the documents had no text.
+        try DamagedIndexFile.rows("DROP TABLE document_cache", in: smart.index)
+        #expect(await ConcordancePage.reading(rows, foundBy: search, in: service) == ConcordancePage(failed: true))
+        #expect(ConcordanceView.emptyDetail(searchHasWords: true, failed: true)
+                == "The app couldn’t search this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
+
+        let stopped = Task { await ConcordancePage.reading(rows, foundBy: search, in: service) }
+        stopped.cancel()
+        #expect(await stopped.value == nil, "turning the page says that the index failed")
+        #expect(await ConcordancePage.reading([], foundBy: search, in: service) == ConcordancePage(), "a page with no results fails nothing")
+    }
 }
 
 // MARK: - SummaryFailureTests
@@ -403,7 +426,7 @@ struct SummaryFailureTests {
             (LanguageModelSession.GenerationError.unsupportedLanguageOrLocale(context), Self.language),
             (LanguageModelSession.GenerationError.assetsUnavailable(context), AppleIntelligenceAvailability.modelNotReadySentence),
             (LanguageModelSession.GenerationError.exceededContextWindowSize(context),
-             "Apple Intelligence can’t hold this prompt and this document together. Choose a shorter prompt, then try again."),
+             "This prompt and this document together are too long for Apple Intelligence. Choose a shorter prompt, then try again."),
             (CocoaError(.fileReadUnknown), Self.later),
             (SummarizationError.contentRefused(structured: false), SummarizationError.contentRefused(structured: false).errorDescription ?? ""),
         ]
@@ -424,7 +447,7 @@ struct SummaryFailureTests {
     func anExportsSummaries() {
         let context = LanguageModelSession.GenerationError.Context(debugDescription: "test")
         func said(_ error: any Error) -> String { ExportSheetView.sentence(for: CollectionContentResolver.summaryStop(error)) }
-        let partway = "Apple Intelligence couldn’t write every summary this export prints. The app keeps the ones it finished, so export again to go on."
+        let partway = "Apple Intelligence couldn’t write every summary this export prints. The app kept the ones it finished. Export again to go on from there."
         #expect(said(LanguageModelSession.GenerationError.rateLimited(context)) == partway)
         #expect(said(SummarizationError.synthesisFailed(underlying: LanguageModelSession.GenerationError.rateLimited(context))) == partway)
         #expect(said(LanguageModelSession.GenerationError.unsupportedLanguageOrLocale(context)) == Self.language)

@@ -3991,7 +3991,7 @@ The app couldn’t run this collection’s saved search. Try again in a moment, 
 <!-- END SOURCE: collection.resolve.error.search -->
 
 #### The search index — a search
-**Search Error*, in Search on each platform and in a collection’s Add Documents.*
+**Search Error*, in Search on each platform and in a collection’s Add Documents; and under *No Lines*, where the Concordance can’t be read.*
 
 <!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.indexNotSearched | lines: 71–72 | key: failure.index.search | shared: iOS+macOS (single edit point) -->
 
@@ -4056,7 +4056,7 @@ The app couldn’t index this volume. Try again. If it keeps failing, choose Reb
 #### A volume’s file — it couldn’t be opened
 *The same places, and in the reader for a document that won’t open.*
 
-<!-- SOURCE: FRUSCoreKit/TEI/FRUSDocumentParser.swift | FRUSParserError.errorDescription | lines: 997–998 | key: volume.file.unreadable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TEI/FRUSDocumentParser.swift | FRUSParserError.errorDescription | lines: 1019–1020 | key: volume.file.unreadable | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t open this volume’s file. Try again. If that fails too, remove the volume in Settings → Volumes & Storage, then download it or add it again.
 
@@ -4065,7 +4065,7 @@ The app couldn’t open this volume’s file. Try again. If that fails too, remo
 #### A volume’s file — it’s damaged
 *The same places.*
 
-<!-- SOURCE: FRUSCoreKit/TEI/FRUSDocumentParser.swift | FRUSParserError.errorDescription | lines: 1000–1001 | key: volume.file.damaged | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/TEI/FRUSDocumentParser.swift | FRUSParserError.errorDescription | lines: 1022–1023 | key: volume.file.damaged | shared: iOS+macOS (single edit point) -->
 
 This volume’s file is damaged. Remove the volume in Settings → Volumes & Storage, then download it or add it again.
 
@@ -4207,7 +4207,7 @@ Apple Intelligence can’t summarize this document, because it doesn’t support
 #### A summary — the prompt is too long
 <!-- SOURCE: FRUSExplorer/Summarization/SummarizationModels.swift | SummarizationError.sentence(forModel:) | lines: 206–207 | key: summ.error.promptTooLong | shared: iOS+macOS (single edit point) -->
 
-Apple Intelligence can’t hold this prompt and this document together. Choose a shorter prompt, then try again.
+This prompt and this document together are too long for Apple Intelligence. Choose a shorter prompt, then try again.
 
 <!-- END SOURCE: summ.error.promptTooLong -->
 
@@ -4223,7 +4223,7 @@ The app couldn’t save the summary. Make sure this device has free space, then 
 
 <!-- SOURCE: FRUSExplorer/Collections/CollectionContentResolver.swift | CollectionSummaryExportError.errorDescription | lines: 1111–1112 | key: export.summaries.stoppedPartway | shared: iOS+macOS (single edit point) -->
 
-Apple Intelligence couldn’t write every summary this export prints. The app keeps the ones it finished, so export again to go on.
+Apple Intelligence couldn’t write every summary this export prints. The app kept the ones it finished. Export again to go on from there.
 
 <!-- END SOURCE: export.summaries.stoppedPartway -->
 

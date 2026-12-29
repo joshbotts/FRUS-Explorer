@@ -197,6 +197,8 @@ import SwiftUI
 ///   1.46 — 2026-12-28 (row L184, #2385): the sentence beside + Filter says what the search on screen covers, and Advanced…'s
 ///         help names what its panel has. The first said "front matter included, everything indexed" over a question too, and
 ///         the second named the document type, which that panel lost to the token row
+///   1.47 — 2026-12-29 (row L198): no "No results" over a search that failed or the search model's offer, since neither
+///         looked (`MacSearchViewModel.lookedForResults`); and a Concordance the index couldn't be read for says so
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -275,7 +277,7 @@ struct MacSearchWindowView: View {
     @State private var showTimeline = false
     /// Concordance mode (R-3b). Mutually exclusive with the timeline — both replace the results list.
     @State private var showConcordance = false
-    @State private var concordance = ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0)
+    @State private var concordance = ConcordancePage()
     @State private var concordanceSort: KWICSort = .leftContext
     /// Collocates mode (S-2). Mutually exclusive with the other two — all three replace the list.
     @State private var showCollocates = false
@@ -1840,7 +1842,7 @@ struct MacSearchWindowView: View {
                 // in the field, so a search with no words, such as a person's Find all mentions, showed none, and
                 // emptying the field took it from rows still on screen. A held list's rows are counted with the field
                 // empty, as it is when the list is held (#1577 lane 5).
-                resultCountLabel
+                if searchVM.lookedForResults { resultCountLabel }
             }
 
             Spacer()
@@ -1970,7 +1972,7 @@ struct MacSearchWindowView: View {
     /// gives the solver a boundary.
     @ViewBuilder
     private var concordancePanel: some View {
-        ConcordanceView(scope: resultSetScope, result: concordance, searchHasWords: searchVM.submittedSearchParameters.hasTextTerms, sort: $concordanceSort) { line in
+        ConcordanceView(scope: resultSetScope, page: concordance, searchHasWords: searchVM.submittedSearchParameters.hasTextTerms, sort: $concordanceSort) { line in
             // Same destination a results-list row reaches, so a concordance line and a row
             // behave identically.
             if let result = searchVM.pagedResults.first(where: {
@@ -2826,16 +2828,11 @@ struct MacSearchWindowView: View {
     /// body text for all of them would be tens of megabytes for a view showing twenty lines.
     private func rebuildConcordance() async {
         guard showConcordance, let service = appState.searchService else { return }
-        let page = searchVM.pagedResults
-        guard !page.isEmpty else {
-            concordance = ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0)
-            return
-        }
         isLoadingConcordance = true
         defer { isLoadingConcordance = false }
-        concordance = (try? await service.concordance(
-            for: page, parameters: searchVM.submittedSearchParameters))
-            ?? ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0)
+        guard let read = await ConcordancePage.reading(searchVM.pagedResults, foundBy: searchVM.submittedSearchParameters,
+                                                       in: service) else { return }
+        concordance = read
     }
 
     /// Recomputes the collocation over the whole retained result set.

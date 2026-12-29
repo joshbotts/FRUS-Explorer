@@ -204,7 +204,7 @@ enum SummarizationError: Error, ReadableError, Equatable {
         case .room:
             return String(
                 localized: "summ.error.promptTooLong",
-                defaultValue: "Apple Intelligence can’t hold this prompt and this document together. Choose a shorter prompt, then try again."
+                defaultValue: "This prompt and this document together are too long for Apple Intelligence. Choose a shorter prompt, then try again."
             )
         case nil:
             return String(

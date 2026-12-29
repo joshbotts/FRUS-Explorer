@@ -1109,7 +1109,7 @@ enum CollectionSummaryExportError: ReadableError, Equatable {
             return count + " " + availability.unavailableSentence(notEligible: Self.notEligibleSentence)
         case .stoppedPartway:
             return String(localized: "export.summaries.stoppedPartway",
-                          defaultValue: "Apple Intelligence couldn’t write every summary this export prints. The app keeps the ones it finished, so export again to go on.")
+                          defaultValue: "Apple Intelligence couldn’t write every summary this export prints. The app kept the ones it finished. Export again to go on from there.")
         }
     }
 
