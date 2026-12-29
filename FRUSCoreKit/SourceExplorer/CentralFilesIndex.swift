@@ -48,6 +48,7 @@ import SourceNoteKit
 ///          for a document dated by the index across several; the one-day forms forward to them unchanged
 ///   1.7 — 2026-11-26 (#1974, L31, decision 176): `caseNumber(fromFileNumber:)` and `isDecimalFileForm(_:)`
 ///          forward to SourceNoteKit's `NumericalFileCitation`, the one rule the generators' reading forwards to too
+///   1.8 — 2026-12-28 (row L187): `CountryRoll.titleMisprintsYear`, the mark on a roll whose title misprints a year
 public struct CentralFilesIndex: Codable, Sendable, Equatable {
 
     /// Index schema version. Phase 1 emits `1`.
@@ -363,6 +364,10 @@ public struct CountryRoll: Codable, Sendable, Equatable, Identifiable {
     public var catalogURL: String
     public var fileUnitNaId: String?
     public var fileUnitTitle: String?
+    /// `true` where the roll's title in the NARA Catalog misprints a year, and `nil` for every other roll (row L187). The dates
+    /// are the roll's own, so a page can give them under a title that contradicts them
+    /// (``SourceExplorerCopy/misprintedRollTitle(_:locale:)``). The generator marks it, since it reads the title.
+    public var titleMisprintsYear: Bool?
 
     public var id: String { naId }
 

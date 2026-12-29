@@ -164,6 +164,162 @@ struct CountrySeriesIndexBuilderTests {
         #expect(try Self.dates("189295035", among: despatches) == ["1890-12-02", "1891-06-30"])
     }
 
+    static let greece = (naId: "177380759", title: "Despatches from U.S. Ministers to Greece, 1868-1906")
+    static let turkey = (naId: "177380734", title: "Despatches from U.S. Ministers to Turkey, 1818-1906")
+    static let austria = (naId: "177380757", title: "Despatches from U.S. Ministers to Austria, 1832-1906")
+
+    @Test("A roll whose title prints the wrong year is in the one year that puts it between the rolls on either side")
+    func misprintedYearIsTheNeighboursYear() throws {
+        // The title says 1878, where the roll after next begins. It holds General Read's letters of August 3 and 12, 1876 (#2359).
+        let athens = [
+            Self.item("189246567", "June 18. 1874; Aug. 11, 187r.-Feb. 25. 1876", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+            Self.item("189247067", "Feb. 26-Aug. 19, 1878", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+            Self.item("189247578", "Aug. 23, 1876-Feb. 8, 1878", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+            Self.item("189248060", "Feb. 12, 1878-Dec. 18, 1884", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+        ]
+        #expect(try Self.dates("189247067", among: athens) == ["1876-02-26", "1876-08-19"])
+        #expect(try Self.dates("189247578", among: athens) == ["1876-08-23", "1878-02-08"], "its neighbors keep their own")
+        // Fifteen of Maynard's letters of February to September 1878.
+        let constantinople = [
+            Self.item("188891663", "May 24--Dec. 31, 1877", fileUnit: Self.turkey.naId, fileUnitTitle: Self.turkey.title),
+            Self.item("188892181", "Jan. 12-Oct. 10, 1876", fileUnit: Self.turkey.naId, fileUnitTitle: Self.turkey.title),
+            Self.item("188892638", "Oct. 14, 1878--Aug. 29, 1879", fileUnit: Self.turkey.naId, fileUnitTitle: Self.turkey.title),
+        ]
+        #expect(try Self.dates("188892181", among: constantinople) == ["1878-01-12", "1878-10-10"])
+        // Both years are wrong, by the same twenty: 1865 for 1885, and 1666, which reads as 1866, for 1886.
+        let vienna = [
+            Self.item("189219725", "July 5, 1884-Mar. 31, 1885", fileUnit: Self.austria.naId, fileUnitTitle: Self.austria.title),
+            Self.item("189220198", "Apr. 1, 1865-Sept. 30, 1666", fileUnit: Self.austria.naId, fileUnitTitle: Self.austria.title),
+            Self.item("189220780", "Oct. 1, 1686-Mar. 31, 1888", fileUnit: Self.austria.naId, fileUnitTitle: Self.austria.title),
+        ]
+        #expect(try Self.dates("189220198", among: vienna) == ["1885-04-01", "1886-09-30"])
+    }
+
+    /// A page shows a roll by its title, so a title that misprints a year is marked, for the page to give the roll's days (L187). The
+    /// rolls are the bundled index's own, with the dates it gives them.
+    @Test("A roll whose title misprints a year is marked, and one whose days a neighbour gave is not", arguments: [
+        ("Aug. 24-Nov. 20, 1661", "1861-08-24", "1861-11-20", true),
+        ("Feb. 26-Aug. 19, 1878", "1876-02-26", "1876-08-19", true),
+        ("Apr. 1, 1865-Sept. 30, 1666", "1885-04-01", "1886-09-30", true),
+        ("Nov. 1, 1860--0ct. 20, 1881", "1880-11-01", "1881-10-20", true),
+        ("Sept. 30, 18611-Apr. 28, 1870", "1868-09-30", "1870-04-28", true),
+        ("May 5, 1885-)an. 21, 1688", "1885-05-05", "1886-01-21", true),
+        // As printed, with a year that one end lends the other, and with one the OCR broke.
+        ("Aug. 17, 1861 - Sept. 2, 1863", "1861-08-17", "1863-09-02", false),
+        ("Nov 11-Jun 20, 1890", "1889-11-11", "1890-06-20", false),
+        ("Apr. 2, 189&-Aug. 11, 1906", "1896-04-02", "1906-08-11", false),
+        // Its end is the next roll's start, so what it covers isn't proved; and an end with no day.
+        ("Despatches: October 8, 1885 - December 3, 1868", "1885-10-08", "1889-01-18", false),
+        ("Dec. 6, 1695-Aug. 1897", "1895-12-06", "1897-08-31", false),
+        // Two dates that run backwards, which no neighbour put right.
+        ("June 18, 1882-Dec. 15, 1863", "1882-06-18", "1863-12-15", false),
+    ])
+    func misprintedTitlesAreMarked(_ title: String, _ start: String, _ end: String, _ misprints: Bool) {
+        let roll = CountryRoll(naId: "1", title: title, geoKeys: ["greece"], startISO: start, endISO: end, catalogURL: "u")
+        #expect(CountrySeriesIndexBuilder.titleMisprintsYear(roll) == misprints, "\(title)")
+    }
+
+    @Test("The build marks the roll and leaves its neighbours alone")
+    func buildMarksTheMisprint() throws {
+        let rolls = CountrySeriesIndexBuilder.build(category: .despatches, records: [
+            Self.item("189246567", "June 18. 1874; Aug. 11, 187r.-Feb. 25. 1876", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+            Self.item("189247067", "Feb. 26-Aug. 19, 1878", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+            Self.item("189247578", "Aug. 23, 1876-Feb. 8, 1878", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+        ]).index.rolls
+        #expect(Dictionary(uniqueKeysWithValues: rolls.map { ($0.naId, $0.titleMisprintsYear) })
+                == ["189246567": nil, "189247067": true, "189247578": nil])
+        // A title read by the rolls beside it is a misprint too, and one that nothing can read has no days to give.
+        let caracas = CountrySeriesIndexBuilder.build(category: .despatches, records: Self.caracasRolls).index.rolls
+        #expect(caracas.filter { $0.titleMisprintsYear == true }.map(\.naId) == ["188947939", "188948291"])
+        let alone = CountrySeriesIndexBuilder.build(category: .despatches, records: Array(Self.caracasRolls.dropFirst().prefix(2)))
+        #expect(alone.index.rolls.allSatisfy { $0.titleMisprintsYear == nil })
+    }
+
+    /// `1800` for 1890, `1880` for 1860, and the British notes of 1880 and 1881, whose two titles print 1860 one after the other. The
+    /// first of these was listed for every letter from Lima since 1861, and the last for every British note since 1861.
+    @Test("A title that misprints the year of one end has the year in which it follows on from the roll beside it (#2359)")
+    func oneEndsYearIsTheNeighboursYear() throws {
+        let peru = (naId: "177380755", title: "Despatches from U.S. Ministers to Peru, 1826-1906")
+        let lima = [
+            Self.item("189349257", "Feb. 4, 1889-Mar. 31, 1890", fileUnit: peru.naId, fileUnitTitle: peru.title),
+            Self.item("189349946", "Apr. 15, 1800-Mar. 31, 1891", fileUnit: peru.naId, fileUnitTitle: peru.title),
+            Self.item("189350451", "Apr. 1, 1891-Mar. 31, 1892", fileUnit: peru.naId, fileUnitTitle: peru.title),
+        ]
+        #expect(try Self.dates("189349946", among: lima) == ["1890-04-15", "1891-03-31"])
+        let states = (naId: "183303927", title: "Notes from the Legations of the German States and Germany in the United States to the Department of State, 1817-1906")
+        let german = [
+            Self.item("188179860", "Oct. 17. 1817-June 21, 1848", fileUnit: states.naId, fileUnitTitle: states.title),
+            Self.item("188180236", "Sept. 21, 1848-Dec. 19, 1880", fileUnit: states.naId, fileUnitTitle: states.title),
+            Self.item("188180993", "Jan. 2, 1861-Dec. 31, 1863", fileUnit: states.naId, fileUnitTitle: states.title),
+        ]
+        #expect(try Self.dates("188180236", among: german, category: .notesFrom) == ["1848-09-21", "1860-12-19"])
+        let britain = (naId: "183303919", title: "Notes from the British Legation in the United States to the Department of State, 1791-1906")
+        let british = [
+            Self.item("188076207", "May 1-Dec. 29, 1879", fileUnit: britain.naId, fileUnitTitle: britain.title),
+            Self.item("188076705", "Jan. 2-0ct. 30, 1860", fileUnit: britain.naId, fileUnitTitle: britain.title),
+            Self.item("188077239", "Nov. 1, 1860--0ct. 20, 1881", fileUnit: britain.naId, fileUnitTitle: britain.title),
+            Self.item("188077741", "Oct. 22, 1881-May 31, 1882", fileUnit: britain.naId, fileUnitTitle: britain.title),
+        ]
+        #expect(try Self.dates("188076705", among: british, category: .notesFrom) == ["1880-01-02", "1880-10-30"])
+        #expect(try Self.dates("188077239", among: british, category: .notesFrom) == ["1880-11-01", "1881-10-20"])
+    }
+
+    /// One other year puts each of these in order with the rolls beside it, and each has the dates its title prints.
+    @Test("A roll that would fit another year, and not meet the roll beside it there, keeps its own (#2359)")
+    func aYearThatOnlyFitsIsNoEvidence() throws {
+        // Volume 28 holds Corwin's letter of June 29, 1861 (frus1865p3/d520). In 1861 it would start seven months after volume 27 ends.
+        let mexico = (naId: "177380741", title: "Despatches from U.S. Ministers to Mexico, 1823-1906")
+        let volumes = [
+            Self.item("189112633", "Volume 27; December 23, 1860-May 1S, 1861", fileUnit: mexico.naId, fileUnitTitle: mexico.title),
+            Self.item("189113067", "Volume 28; December 21, 1859-February 15, 1862", fileUnit: mexico.naId, fileUnitTitle: mexico.title),
+            Self.item("189113414", "Volume 29; February 18, 1862-May 1, 1863", fileUnit: mexico.naId, fileUnitTitle: mexico.title),
+        ]
+        #expect(try Self.dates("189113067", among: volumes) == ["1859-12-21", "1862-02-15"])
+        // The next is an annex of one day, inside this one's.
+        let denmark = (naId: "177380729", title: "Despatches from U.S. Ministers to Denmark, 1811-1906")
+        let copenhagen = [
+            Self.item("188764171", "July 7, 1887-Dec. 28, 1888", fileUnit: denmark.naId, fileUnitTitle: denmark.title),
+            Self.item("188764623", "Jan. 5, 1889-May 24, 1890", fileUnit: denmark.naId, fileUnitTitle: denmark.title),
+            Self.item("188765116", "Sept. 17, 1889", fileUnit: denmark.naId, fileUnitTitle: denmark.title),
+        ]
+        #expect(try Self.dates("188764623", among: copenhagen) == ["1889-01-05", "1890-05-24"])
+        // A title with years alone says no day to meet: this would end on December 19, 1822, and the roll after the next starts in 1826.
+        let cuba = (naId: "196006797", title: "Despatches from United States Consuls in Havana, Cuba, 1783-1906")
+        let havana = [
+            Self.item("211319210", "Despatches: January 11, 1808 - September 12, 1812", fileUnit: cuba.naId, fileUnitTitle: cuba.title),
+            Self.item("211319636", "Despatches: July 17, 1813 - December 19, 1825", fileUnit: cuba.naId, fileUnitTitle: cuba.title),
+            Self.item("211319966", "Despatches: 1823 - 1824", fileUnit: cuba.naId, fileUnitTitle: cuba.title),
+        ]
+        #expect(try Self.dates("211319636", among: havana, category: .consularDespatches) == ["1813-07-17", "1825-12-19"])
+    }
+
+    @Test("A roll out of its place keeps its title's dates where in no year it would follow on from the roll before it")
+    func outOfPlaceWithNoOneYearStays() throws {
+        // The first volume from the German Confederation, filed among Prussia's and Germany's: seven days lie between those two.
+        let berlin = [
+            Self.item("188818036", "Volume 18- Prussia: Nov. 16, 1870-July 21, 1871", fileUnit: Self.germany.naId, fileUnitTitle: Self.germany.title),
+            Self.item("188818506", "Volume 1- Federal Government of Germany: July 26, 1848-July 31, 1850",
+                      fileUnit: Self.germany.naId, fileUnitTitle: Self.germany.title),
+            Self.item("188818816", "Volume 1-Germany: July 28, 1871-Feb. 20, 1872", fileUnit: Self.germany.naId, fileUnitTitle: Self.germany.title),
+        ]
+        #expect(try Self.dates("188818506", among: berlin) == ["1848-07-26", "1850-07-31"])
+        // Nine years of despatches from Monterrey, where the gap between its neighbors is seven.
+        let monterrey = (naId: "196006721", title: "Despatches from U.S. Consuls in Monterrey, Mexico, 1849-1906")
+        let consuls = [
+            Self.item("211105238", "Despatches: Volume 2: January 1, 1870 - September 18, 1873", fileUnit: monterrey.naId, fileUnitTitle: monterrey.title),
+            Self.item("211105775", "Despatches: June 6, 1854 - October 5, 1863", fileUnit: monterrey.naId, fileUnitTitle: monterrey.title),
+            Self.item("211106415", "Despatches: Volume 4: February 13, 1881 - June 30, 1889", fileUnit: monterrey.naId, fileUnitTitle: monterrey.title),
+        ]
+        #expect(try Self.dates("211105775", among: consuls, category: .consularDespatches) == ["1854-06-06", "1863-10-05"])
+        // Not a real unit: a year's roll with a gap of three years around it could be any of the three.
+        let threeYears = [
+            Self.item("189247001", "Jan. 1-Dec. 31, 1875", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+            Self.item("189247002", "Feb. 26-Aug. 19, 1898", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+            Self.item("189247003", "Jan. 1-Dec. 31, 1879", fileUnit: Self.greece.naId, fileUnitTitle: Self.greece.title),
+        ]
+        #expect(try Self.dates("189247002", among: threeYears) == ["1898-02-26", "1898-08-19"])
+    }
+
     @Test("A roll without a good neighbour on each side keeps the dates its title gives")
     func noNeighbourNoBound() throws {
         // The first roll of Guatemala City's despatches: nothing before it.

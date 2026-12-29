@@ -43,6 +43,10 @@ public struct CountrySeriesHarvestResult: Sendable, Equatable {
 ///   1.1 — 2026-12-05 (L105, #2070): a roll whose title gives one date, or two inverted, dated by its neighbours
 ///   1.2 — 2026-12-22 (L163, the owner's answer 732): a start whose year's last digit can't be read, dated by the roll
 ///         before
+///   1.3 — 2026-12-28 (L187, #2359): a title that prints a wrong year, dated by the roll it follows on from: 46 rolls,
+///         Greece's of 1876 and Great Britain's notes of 1880 among them
+///   1.4 — 2026-12-28 (L187): a roll whose title misprints a year is marked, for its page to say which days it covers; and titles
+///         that run backwards are read with a 6 for an 8, or an 8 for a 6, where the rolls beside them leave one way: 30 rolls
 public enum CountrySeriesIndexBuilder {
 
     public static func build(
@@ -92,7 +96,11 @@ public enum CountrySeriesIndexBuilder {
             category: category.rawValue,
             seriesNaId: category.seriesNaId,
             displayName: category.displayName,
-            rolls: bounded.rolls)
+            rolls: bounded.rolls.map { roll in
+                var roll = roll
+                roll.titleMisprintsYear = Self.titleMisprintsYear(roll) ? true : nil
+                return roll
+            })
 
         return CountrySeriesHarvestResult(
             index: index,
@@ -238,7 +246,146 @@ public enum CountrySeriesIndexBuilder {
                 }
             }
         }
-        return (result, count)
+        return (result, dated.count)
+    }
+
+    /// The dates of a run of rolls whose titles all run backwards, where just one way of reading their years puts the run in order
+    /// between the roll before it and the roll after it, and `nil` where none does, or more than one (L187).
+    ///
+    /// The catalogue's titles take a 6 for an 8, and an 8 for a 6. `June 18, 1882-Dec. 15, 1863` doesn't say which of its years is
+    /// wrong, and the next roll's title, `Jan. 4, 1884-July 13, 1868`, is no better. But the one before them ends on 18 April 1862
+    /// and the one after begins on 18 June 1866, so they are of 1862 to 1863 and of 1864 to 1866: Venezuela's despatches, which
+    /// every letter from Caracas of 1861 to 1894 was offered.
+    ///
+    /// 52 titles run backwards, and 30 of them have one reading (measured 2026-12-28). Nothing here asks that a roll meet the one
+    /// beside it, and 28 of the 30 do, within a month. 21 of them had a date that a neighbour lent, and 9 none that was in order.
+    /// Of the letters of *FRUS* that were given rolls, 421 were given one of the 30 for a day it doesn't hold, and three, of 1867
+    /// and 1868 from the legation of Chile, found another's roll in place of their own. No letter loses a roll that holds its day.
+    ///
+    /// - Parameters:
+    ///   - run: The rolls' dates, as their titles give them, in the order of the file unit.
+    ///   - previousEnd: The last day of the roll before the run.
+    ///   - nextStart: The first day of the roll after it.
+    private static func onlyReading(of run: [(start: String, end: String)], from previousEnd: String,
+                                    to nextStart: String) -> [(start: String, end: String)]? {
+        var found: [[(start: String, end: String)]] = []
+        func extend(_ read: [(start: String, end: String)], after earlier: String) {
+            guard found.count < 2 else { return }
+            guard read.count < run.count else {
+                if Self.isInPlace(nextStart, after: earlier) { found.append(read) }
+                return
+            }
+            for start in Self.readings(of: run[read.count].start) where Self.isInPlace(start, after: earlier) {
+                for end in Self.readings(of: run[read.count].end) where start <= end {
+                    extend(read + [(start: start, end: end)], after: end)
+                }
+            }
+        }
+        extend([], after: previousEnd)
+        return found.count == 1 ? found[0] : nil
+    }
+
+    /// An ISO date as it is, and with a 6 for an 8 or an 8 for a 6 in the last two figures of its year, one or both, in the years of
+    /// the series.
+    private static func readings(of date: String) -> [String] {
+        let year = Array(date.prefix(4))
+        func either(_ figure: Character) -> [Character] { figure == "6" || figure == "8" ? ["6", "8"] : [figure] }
+        var readings: [String] = []
+        for tens in either(year[2]) {
+            for units in either(year[3]) {
+                readings.append(String([year[0], year[1], tens, units]) + String(date.dropFirst(4)))
+            }
+        }
+        return readings.filter { plausibleDate($0) != nil }
+    }
+
+    /// A roll's dates with the year put right that its title misprints, or `nil` where the rolls beside it don't show one
+    /// (L187, #2359).
+    ///
+    /// The rolls of a file unit follow on from one another, most of them within days. So where a roll's date runs over the
+    /// roll beside it, and in another year it would meet that roll within a month, the title has the year wrong:
+    /// - **Its start:** `Apr. 15, 1800-Mar. 31, 1891`, after one that ends on 31 March 1890, starts in 1890.
+    /// - **Its end:** `Sept. 21, 1848-Dec. 19, 1880`, before one that starts on 2 January 1861, ends in 1860.
+    /// - **Both,** by the same number of years, where it lies wholly outside the rolls on either side: `Feb. 26-Aug. 19,
+    ///   1878`, after one that ends on 25 February 1876, is of 1876.
+    ///
+    /// Nothing in such a title shows the misprint: the years are clear ones, and years of the series.
+    ///
+    /// **A year that would only fit is no evidence.** Mexico's `December 21, 1859-February 15, 1862`, after one that ends in
+    /// May 1861, fits in 1861 alone, but holds Corwin's letter of June 1861 (frus1865p3/d520), and Denmark's `Jan. 5,
+    /// 1889-May 24, 1890` has an annex after it, of 17 September 1889. Neither would meet the roll beside it, and both stay.
+    ///
+    /// Read against their neighbours one by one, 46 rolls of the 6,654 have such a title: 26 at the start, 15 at the end and
+    /// 5 at both. Of the letters of *FRUS* that were given rolls, 1,376 were given one of these for a day it doesn't hold, 554
+    /// of them Great Britain's `Nov. 1, 1860--0ct. 20, 1881`, and 54 found none, or not theirs, for want of one.
+    ///
+    /// - Parameters:
+    ///   - own: The roll's dates, as its title gives them.
+    ///   - previous: The dates of the roll before it, where they are evidence.
+    ///   - next: The dates of the roll after it, likewise.
+    private static func followingOn(_ own: (start: String, end: String), from previous: (start: String, end: String)?,
+                                    to next: (start: String, end: String)?) -> (start: String, end: String)? {
+        guard let previous, let next, let first = Int(own.start.prefix(4)), let last = Int(own.end.prefix(4)) else { return nil }
+        let years = (1780...1911).lazy
+        if own.end < previous.start || own.start > next.end {
+            return years.map { (start: "\($0)\(own.start.dropFirst(4))", end: "\($0 + last - first)\(own.end.dropFirst(4))") }
+                .first { isWithinAMonth($0.start, after: previous.end) && $0.end <= next.end }
+        }
+        if own.start < previous.start, previous.end <= own.end, own.end <= next.start {
+            return years.map { (start: "\($0)\(own.start.dropFirst(4))", end: own.end) }
+                .first { isWithinAMonth($0.start, after: previous.end) && $0.start <= $0.end }
+        }
+        if own.end > next.end, previous.end <= own.start, own.start <= next.start {
+            return years.map { (start: own.start, end: "\($0)\(own.end.dropFirst(4))") }
+                .first { isWithinAMonth(next.start, after: $0.end) && $0.start <= $0.end }
+        }
+        return nil
+    }
+
+    /// Whether a roll's title misprints a year: it prints two days, they are the first and the last that the roll covers, and
+    /// one of them or both are in another year (L187).
+    ///
+    /// Three rules move a year and leave its day. A year before the series begins is the OCR's or the typist's (`Aug. 24-Nov.
+    /// 20, 1661` is of 1861, `HistoricalDateParser.correctYear(_:)`); a year in which the roll follows on from the one beside it
+    /// takes the place of one in which it doesn't (``followingOn(_:from:to:)``); and a title that runs backwards is read by the
+    /// rolls beside it (``onlyReading(of:from:to:)``). So the roll's days are proved where its title has them both, and a page
+    /// can give them. A title with a day that isn't the roll's is left out, since a neighbour gave the date: `Despatches: October
+    /// 8, 1885 - December 3, 1868` ends where the next roll starts. So is one whose dates still run backwards, one that names a
+    /// month alone (`Dec. 6, 1695-Aug. 1897`), and a year that the OCR broke, which is no misprint (`189&`, `l858`).
+    ///
+    /// 165 of the 6,654 rolls have such a title (measured 2026-12-28): 94 of the despatches, 53 of the consuls' and 18 of the
+    /// notes from foreign missions. 1,003 letters of *FRUS* are offered one, and 832 of them no other roll.
+    ///
+    /// - Parameter roll: A roll with the dates it will have in the index.
+    static func titleMisprintsYear(_ roll: CountryRoll) -> Bool {
+        guard let start = roll.startISO, let end = roll.endISO, start <= end else { return false }
+        let printed = HistoricalDateParser.printedDays(in: roll.title)
+        guard printed.count == 2, printed[0].monthDay == start.suffix(5), printed[1].monthDay == end.suffix(5) else {
+            return false
+        }
+        return zip(printed, [start, end]).contains { day, date in
+            day.year.map { $0 != Int(date.prefix(4)) } ?? false
+        }
+    }
+
+    /// Whether an ISO date is another's day or follows it by a month at most, counting every month as 31 days.
+    private static func isWithinAMonth(_ later: String, after earlier: String) -> Bool {
+        daysBetween(earlier, later).map { (0...31).contains($0) } ?? false
+    }
+
+    /// Whether a roll that begins on `start` can stand after one that ends on `end`: rolls side by side overlap by a month at most.
+    private static func isInPlace(_ start: String, after end: String) -> Bool {
+        daysBetween(end, start).map { $0 >= -31 } ?? false
+    }
+
+    /// The days from one ISO date to another, counting every month as 31 days.
+    private static func daysBetween(_ earlier: String, _ later: String) -> Int? {
+        func day(_ date: String) -> Int? {
+            let parts = date.split(separator: "-").compactMap { Int($0) }
+            return parts.count == 3 ? (parts[0] * 12 + parts[1]) * 31 + parts[2] : nil
+        }
+        guard let first = day(earlier), let last = day(later) else { return nil }
+        return last - first
     }
 
     /// An ISO date whose year falls in the plausible pre-1906 country-series window (1780–1911),

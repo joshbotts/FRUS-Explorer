@@ -75,8 +75,8 @@ public struct GoldenCheck: Sendable, Equatable {
 ///                 country-series roll's dates and places again from the titles the index
 ///                 stores, through today's grammar (`CountryRollReparse`), check the country
 ///                 golden checks, and rewrite the index, then exit. Only the rolls' dates and
-///                 places move (places since L138, #2258); the lot files and the Numerical File
-///                 are written as read.
+///                 places move (places since L138, #2258), with the mark on a roll whose title
+///                 misprints a year (L187); the lot files and the Numerical File are written as read.
 ///
 /// Exit code is non-zero if any golden check fails, so the harvest signals correctness.
 ///
@@ -687,7 +687,8 @@ public struct CentralFilesIndexGeneratorRunner {
         let rolls = index.countrySeries.reduce(0) { $0 + $1.rolls.count }
         print("[CentralFilesIndexGenerator] REPARSE_COUNTRY_ROLLS: \(outcome.changes.count) of \(rolls) rolls move "
               + "(dates \(outcome.datesMoved), places \(outcome.placesMoved)); "
-              + "\(outcome.boundedByNeighbours) dated by their neighbours")
+              + "\(outcome.boundedByNeighbours) dated by their neighbours; "
+              + "\(outcome.misprintedTitles) titles misprint a year")
         guard runCountryGoldenChecks(against: outcome.index) else {
             print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: a golden check failed — refusing to write")
             exit(1)

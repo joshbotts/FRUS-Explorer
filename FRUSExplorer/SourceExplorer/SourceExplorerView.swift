@@ -1200,11 +1200,7 @@ struct SourceExplorerView: View {
                     }
                     Text(c.rationale).font(.caption).foregroundStyle(.secondary)
                     ForEach(resolution.rolls) { roll in
-                        Button {
-                            if let url = URL(string: roll.catalogURL) { openURL(url) }
-                        } label: {
-                            Label(roll.title, systemImage: "film")
-                        }
+                        CountryRollLink(roll: roll)
                     }
                 }
                 .buttonsAnswerAlone()
