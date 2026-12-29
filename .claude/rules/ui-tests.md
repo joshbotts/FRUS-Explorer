@@ -117,7 +117,7 @@ is the index, not the entry.
 | `AnnotationsAxisBrowseTests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests: 1 skipped on the iPhone (the matrix), 0 on the iPad; run it with `VolumeAnnotationsSectionTests` |
 | `IndexSeeLinkTests` | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `ScreenTextCensusTests` | iPhone 17 and iPad Pro 13-inch (M5), booted first; once a release | 4 tests, 4 passed on each, all 18 stops reached; a record, not a guard; export its attachments into `Docs/EditableContent/Census/<release>/`; allow 600 s a test |
-| `ArchivesVisitPlanTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 7 tests; never skips; allow 600 s a test |
+| `ArchivesVisitPlanTests` | iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2` | 8 tests; never skips; allow 600 s a test; remove the app first, since a library it's indexing takes a test's taps |
 | `WordCloudLensTests`, `NaturalLanguageReadinessWarmUpTests` (unit target) | iPad Pro 13-inch (M5), `OS=27.0` | a guard only on iOS 27.0; a control elsewhere |
 
 Five rules hold for every UI run, and the runbook gives the measurement behind each:

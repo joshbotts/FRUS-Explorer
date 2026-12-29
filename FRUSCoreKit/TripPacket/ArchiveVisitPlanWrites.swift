@@ -54,6 +54,9 @@ import Foundation
 ///   1.1 — 2026-11-26 (#1989): a duplicate's stored targets keep their sources' creation dates, so a target
 ///          several rows answer for shows the row its original shows; the plan and its seeds are created `now`,
 ///          and every row is modified `now`
+///   1.2 — 2026-12-28 (row L182, the owner's answer 930): a write to a target that shows a row set on one box of its series, or on
+///          a key that no target has now, mints the target's own row, with the tier, the note and the place in the packet that the
+///          target shows
 public enum ArchiveVisitPlanWrites {
 
     // MARK: - Derived child ids (§2a)
@@ -470,7 +473,7 @@ public enum ArchiveVisitPlanWrites {
             return .stored(stored)
         }
         guard mint else { return nil }
-        return .minted(mintedRow(forKey: key, planId: planId, now: now))
+        return .minted(mintedRow(forKey: key, resolvedBy: overlay, among: targets, planId: planId, now: now))
     }
 
     /// Assigns a target a tier, or Unprioritized with `nil`. Assigning a tier is STATE, so it mints
@@ -531,11 +534,15 @@ public enum ArchiveVisitPlanWrites {
         return StoredRow(index: index, record: targets[index])
     }
 
-    /// A new row for `key`: no tier, included, no note, under its derived id.
-    private static func mintedRow(forKey key: String, planId: UUID, now: Date) -> ArchiveVisitTargetExport {
-        ArchiveVisitTargetExport(id: derivedChildId(planId: planId, key: key), targetKey: key,
-                                 tierId: nil, included: true, userNote: nil,
-                                 createdAt: now, lastModified: now)
+    /// A new row for `key`, under its derived id: no tier, included, no note; or, where the target shows a row that isn't its own to
+    /// write (``ArchiveVisitOverlay/inheritedKeys``), what it shows, so that the write changes one thing.
+    private static func mintedRow(forKey key: String, resolvedBy overlay: ArchiveVisitOverlay?,
+                                  among targets: [ArchiveVisitTargetExport], planId: UUID, now: Date) -> ArchiveVisitTargetExport {
+        let shown = overlay?.inheritedKeys[key].flatMap { stored in targets.first { $0.targetKey == stored } }
+        return ArchiveVisitTargetExport(id: derivedChildId(planId: planId, key: key), targetKey: key,
+                                        tierId: shown?.tierId, included: shown == nil || overlay?.excludedKeys.contains(key) != true,
+                                        userNote: shown == nil ? nil : overlay?.notes[key],
+                                        createdAt: now, lastModified: now)
     }
 
     /// The stored or minted row for `key` with `change` applied.
@@ -547,7 +554,7 @@ public enum ArchiveVisitPlanWrites {
             change(&record)
             return .stored(StoredRow(index: stored.index, record: record))
         }
-        var record = mintedRow(forKey: key, planId: planId, now: now)
+        var record = mintedRow(forKey: key, resolvedBy: overlay, among: targets, planId: planId, now: now)
         change(&record)
         return .minted(record)
     }

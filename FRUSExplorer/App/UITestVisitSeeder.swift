@@ -26,12 +26,17 @@ import SwiftData
 /// 72nd paper on, so the first, 763.72/1700, has a digitized copy, and the second, 763.72/40, has none. Their file number stands
 /// before the heading, where the volumes of that year print it: the index reads a source note there and not in an `<opener>`.
 ///
+/// Nine more, `d15` to `d23`, are from one collection of the Reagan Library's, whose section of a plan comes after College Park's.
+/// Eight are each from another of its files, in a box of its own, and the ninth's note prints no box: a target opens on its first
+/// six lines of boxes (row L182).
+///
 /// ## Contract
 /// The bulk volume's (`UITestBulkVolumeSeeder.swift`): `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_VISIT` is `1`. A launch
 /// that asks writes the file and indexes it before the pipeline is published, and any launch that doesn't ask removes both.
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L175): initial implementation
+///   1.1 — 2026-12-28 (row L182): nine documents from a library's collection, for its boxes
 extension UITestVolumeSeeder {
 
     /// The launch-environment key a UI test sets, to `1`, to request the volume and the plan over it.
@@ -45,6 +50,14 @@ extension UITestVolumeSeeder {
 
     /// The file numbers of the documents after those, one digitized and one not (`digitized-ranges-index.json`).
     static let visitFileNumbers = ["763.72/1700", "763.72/40"]
+
+    /// The files of the library's collection that the next documents are from, one box each: a target's first six lines of boxes and
+    /// two more. One document more prints no box.
+    static let visitLibraryFiles = ["Agency File", "Country File", "Head of State File", "Meeting File", "Secretariat File", "Subject File",
+                                    "Trip File", "VIP Visits"]
+
+    /// How many documents the volume has.
+    static var visitTotal: Int { visitDocumentCount + visitFileNumbers.count + visitLibraryFiles.count + 1 }
 
     /// Whether this launch asked for the visit.
     private static var visitIsRequested: Bool { ProcessInfo.processInfo.environment[visitEnvironmentKey] == "1" }
@@ -88,7 +101,19 @@ extension UITestVolumeSeeder {
                   </div>
             """
         }
-        let documents = (fromTheLot + fromTheDecimalFile).joined(separator: "\n")
+        let places = visitLibraryFiles.enumerated().map { "\($0.element), Box \($0.offset + 1), folder 1" } + ["Chronological File"]
+        let fromTheLibrary = places.enumerated().map { offset, place in
+            let number = visitDocumentCount + visitFileNumbers.count + 1 + offset
+            return """
+                  <div type="document" xml:id="d\(number)" n="\(number)">
+                    <head>UI Test Visit Document \(number)<note n="1" type="source" xml:id="d\(number)fn1">Source: \
+            Reagan Library, Executive Secretariat Records, \(place). Secret.</note></head>
+                    <opener><dateline>Washington, July \(number), 1983.</dateline></opener>
+                    <p>Archives Visit fixture, paragraph \(number).</p>
+                  </div>
+            """
+        }
+        let documents = (fromTheLot + fromTheDecimalFile + fromTheLibrary).joined(separator: "\n")
         return """
         <?xml version="1.0" encoding="UTF-8"?>
         <TEI xmlns="http://www.tei-c.org/ns/1.0">
@@ -122,7 +147,7 @@ extension UITestVolumeSeeder {
 
 /// Seeds one Archives Visit over the visit's volume (row L175).
 ///
-/// The plan holds the volume's fourteen documents, two priority tiers, and two stored rows: one gives the lot of the twelve the
+/// The plan holds the volume's twenty-three documents, two priority tiers, and two stored rows: one gives the lot of the twelve the
 /// first tier, and the other is for a lot that none of them leads to, with a tier and a note, so the plan lists it under
 /// *Stored targets*. A second plan, empty, gives the list of plans another row.
 ///
@@ -164,7 +189,7 @@ enum UITestVisitSeeder {
         context.insert(plan)
         let tiers = tierNames.enumerated().map { ArchiveVisitTier(label: $0.element, order: $0.offset) }
         plan.tiers = tiers
-        plan.documents = (1...UITestVolumeSeeder.visitDocumentCount + UITestVolumeSeeder.visitFileNumbers.count).map {
+        plan.documents = (1...UITestVolumeSeeder.visitTotal).map {
             ArchiveVisitDocument(planId: plan.id, documentKey: "\(UITestVolumeSeeder.visitVolumeId)/d\($0)")
         }
         let own = ArchiveVisitTarget(planId: plan.id, targetKey: "lot|63D351")

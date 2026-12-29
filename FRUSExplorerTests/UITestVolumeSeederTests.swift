@@ -351,11 +351,12 @@ struct UITestStorageRowsSeederTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L175): initial implementation
+///   1.1 — 2026-12-28 (row L182): a library's collection, with more lines of boxes than a target opens on
 @Suite("The seeded Archives Visit leads to the targets its UI suite reads (row L175)")
 @MainActor
 struct UITestVisitSeederTests {
 
-    @Test("It has the lot of twelve documents, the lot in twelve footnotes, and a file class with one digitized document of two")
+    @Test("It has the lot of twelve documents, the lot in twelve footnotes, a file class with one digitized document of two, and a library's boxes")
     func theSeededPlansTargets() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("frus-visit-\(UUID().uuidString)", isDirectory: true)
@@ -380,7 +381,13 @@ struct UITestVisitSeederTests {
                                                           dataSource: TripPacketDataSource(pipeline: pipeline))
 
         let targets = Dictionary(uniqueKeysWithValues: derived.model.targets.map { ($0.key, $0) })
-        #expect(Set(targets.keys) == ["lot|63D351", "lot|66D95", "class|763.72"])
+        let library = "coll|Reagan Library|Executive Secretariat Records"
+        #expect(Set(targets.keys) == ["lot|63D351", "lot|66D95", "class|763.72", library])
+        let boxes = UITestVolumeSeeder.visitLibraryFiles.enumerated().map { TripPacketModel.BoxLine(words: $0.element, boxes: ["\($0.offset + 1)"]) }
+        #expect(targets[library]?.boxes == boxes, "\(targets[library]?.boxes ?? [])")
+        #expect(targets[library]?.documentsWithoutBox == 1)
+        #expect(UITestVolumeSeeder.visitLibraryFiles.count > ArchiveVisitCopy.boxLineLimit, "or no button stands under them")
+        #expect(derived.model.targets.last?.key == library, "its section comes last, so the others stay where they were")
         #expect(targets["lot|63D351"]?.drawnFrom.map(\.documentId) == (1...UITestVolumeSeeder.visitDocumentCount).map { "d\($0)" },
                 "every one, in the volume's order")
         #expect(targets["lot|66D95"]?.pointedAt.count == UITestVolumeSeeder.visitDocumentCount)

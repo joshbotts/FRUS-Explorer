@@ -1354,6 +1354,7 @@ struct ArchiveVisitExporterOverlayTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L175
+///   1.1 — 2026-12-28: row L182 (the owner's answer 949) — a target's lines of boxes, which open on six
 @Suite("Archives Visit lists behind a target (L175)")
 struct ArchiveVisitSeedingListTests {
 
@@ -1379,6 +1380,19 @@ struct ArchiveVisitSeedingListTests {
         let shown = Lists().shown(of: Array(0..<count), .documents, target: "lot|54D423")
         #expect(shown.entries.count == count && !shown.hasMore)
         #expect(Lists().shown(of: Array(0..<9), .documents, target: "lot|54D423").hasMore, "the ninth is what a button offers")
+    }
+
+    /// The Johnson Library's *National Security File* has 54 lines in a visit of one volume, `frus1964-68v11`.
+    @Test("A target's lines of boxes open on six, apart from its documents")
+    func boxesOpenOnSix() {
+        var lists = Lists()
+        let lines = Array(1...54), target = "coll|Johnson Library|National Security File"
+        #expect(Array(lists.shown(of: lines, .boxes, target: target).entries) == Array(1...6))
+        #expect(lists.shown(of: lines, .boxes, target: target).hasMore)
+        #expect(!lists.shown(of: Array(1...6), .boxes, target: target).hasMore, "six are the whole list")
+        lists.showAll(.boxes, target: target)
+        #expect(Array(lists.shown(of: lines, .boxes, target: target).entries) == lines)
+        #expect(lists.shown(of: lines, .documents, target: target).entries.count == 8, "its documents still open on eight")
     }
 }
 

@@ -98,6 +98,15 @@ import SwiftData
 ///   1.19 — 2026-12-23 (row L175, the owner's answer 819): a target lists its first eight documents, and its first eight citations,
 ///         and a button lists them all, where a line said that the packet has the same short list; and footnotes are counted,
 ///         not the citations in them
+///   1.20 — 2026-12-28 (row L182, the owner's answer 930, "By series"; issues 2347 and 2389): a National Archives series lists its
+///         boxes, and each of its lots its own; an access line has the warning color only where it asks something of the
+///         reader, and an unrestricted series' has the other lines'; and a stored target whose documents are now in several
+///         targets says which
+///   1.21 — 2026-12-28 (row L182): a target that FRUS cites at the Washington National Records Center says so
+///   1.22 — 2026-12-28 (row L182, the owner's answer 949): a library's collection lists its boxes too, the first six lines of them
+///         and a button for the rest; and so do a lot cited through the Department of State and an agency's own files
+///   1.23 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records have a section of their own, which
+///         says where they are and how to ask for them, with a link to CREST, and a target for each job number
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -113,6 +122,8 @@ struct ArchiveVisitEditorView: View {
     /// re-run when a project is deleted or merged away, and Re-seed from Project would stay on the
     /// menu with nothing behind it (#1366 review).
     @Query private var projects: [Project]
+    /// The reader's text size: at an accessibility size a target's name has a line of its own, over its tier.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
     /// Compact width consolidates the toolbar into one labeled menu (the Collections
     /// editor's `collectionAuthoringToolbar` rule).
@@ -174,19 +185,23 @@ struct ArchiveVisitEditorView: View {
         static var referencesLabel: String { String(localized: "archiveVisit.document.refs", defaultValue: "Unprinted references") }
     }
 
-    /// A target's list of documents or of citations: the first eight until the reader asks for the rest (row L175, the owner's
-    /// answer 819).
+    /// A target's list of documents or of citations, the first eight until the reader asks for the rest (row L175, the owner's
+    /// answer 819), or its lines of boxes, the first six (row L182, answer 949).
     struct SeedingLists {
-        /// Which of a target's two lists.
-        enum Kind: String { case documents, citations }
+        /// Which of a target's lists.
+        enum Kind: String {
+            case documents, citations, boxes
+
+            /// How many entries it opens on.
+            var limit: Int { self == .boxes ? ArchiveVisitCopy.boxLineLimit : TripPacketExporter.seedingRowLimit }
+        }
 
         private var whole: Set<String> = []
 
         /// The entries a target's list draws, and whether a button offers the rest.
         func shown<Entry>(of all: [Entry], _ kind: Kind, target: String) -> (entries: ArraySlice<Entry>, hasMore: Bool) {
-            let limit = TripPacketExporter.seedingRowLimit
-            guard all.count > limit, !whole.contains(Self.key(kind, target)) else { return (all[...], false) }
-            return (all.prefix(limit), true)
+            guard all.count > kind.limit, !whole.contains(Self.key(kind, target)) else { return (all[...], false) }
+            return (all.prefix(kind.limit), true)
         }
 
         /// Lists every entry from now on.
@@ -984,6 +999,9 @@ struct ArchiveVisitEditorView: View {
         }
         ForEach(sections, id: \.self) { heading in
             Section {
+                #if os(macOS)
+                sectionNote(under: heading)
+                #endif
                 // Within a repository: tier groups in order, Unprioritized last (§5),
                 // label-sorted within a group — the exporter's own ordering.
                 let members = visible.filter { sectionKey(for: $0) == heading }
@@ -1008,13 +1026,9 @@ struct ArchiveVisitEditorView: View {
                                derived: ArchiveVisitDerivation.Derived) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(heading)
-            if heading == ArchiveVisitCounts.stateDepartmentSectionHeading {
-                // Why, and what to do, once for the group, as the packet says it (row L175).
-                Text(ArchiveVisitCounts.stateDepartmentSectionNote)
-                    .font(.caption)
-                    .textCase(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            #if os(iOS)
+            sectionNote(under: heading)
+            #endif
             let row = RepositoryFactTable.current.row(forHeading: heading)
             if let row {
                 ForEach(row.links.filter(\.isPrintable), id: \.url) { link in
@@ -1028,6 +1042,34 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
+    /// What a group that is no repository says under its heading: where its records are, and what to do, once for the group, as the
+    /// packet says it (rows L175 and L182). The Central Intelligence Agency's has Source Explorer's own button for a record of the
+    /// CIA's whose job it doesn't know.
+    ///
+    /// The Mac draws it as the group's first row, since a Mac list draws a heading on one line and cut both sentences short (row L182).
+    @ViewBuilder
+    private func sectionNote(under heading: String) -> some View {
+        if let note = ArchiveVisitCounts.sectionNote(under: heading) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(note)
+                    #if os(macOS)
+                    .foregroundStyle(.secondary) // a heading has it already
+                    #endif
+                    .fixedSize(horizontal: false, vertical: true)
+                if heading == ArchiveVisitCounts.intelligenceSectionHeading {
+                    Link(destination: NARACatalogClient.ciaReadingRoomURL) {
+                        Text(SourceExplorerCopy.crestLabel(jobNumber: nil)).multilineTextAlignment(.leading)
+                    }
+                }
+            }
+            .font(.caption)
+            .textCase(nil)
+            #if os(macOS)
+            .listRowSeparator(.hidden)
+            #endif
+        }
+    }
+
     // MARK: - Target rows
 
     @ViewBuilder
@@ -1038,12 +1080,17 @@ struct ArchiveVisitEditorView: View {
             seedingRows(target, derived: derived)
         } label: {
             VStack(alignment: .leading, spacing: 3) {
-                HStack {
+                // One above the other at an accessibility text size: side by side at the largest on an iPhone 17, the name broke inside
+                // its words, "Em-bassy" and "Archive-s" (row L182).
+                let stacked = dynamicTypeSize.isAccessibilitySize
+                let title = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+                title {
                     Text(target.label)
                         .font(.callout.weight(.medium))
                         .strikethrough(excluded)
                         .foregroundStyle(excluded ? Color.secondary : Color.primary)
-                    Spacer()
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !stacked { Spacer() }
                     tierMenu(for: target.key, derived: derived)
                 }
                 if let line = target.recordsLine {
@@ -1052,6 +1099,13 @@ struct ArchiveVisitEditorView: View {
                 Text(claimCountsLine(target))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                boxLines(target.boxes, of: target.key)
+                if target.lots.isEmpty { withoutBoxLine(target) }
+                // It asks something of the reader, as a restricted series' line does.
+                if let line = ArchiveVisitCopy.recordsCenter(target) {
+                    Text(line).font(.caption2).foregroundStyle(StatusLineStyle(isWarning: true))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if target.drawnFrom.contains(where: { hasSubstitute($0, derived: derived) }) {
                     let line = String(localized: "archiveVisit.target.substitute",
                                       defaultValue: "⇄ Some of these records are digitized or on microfilm. NARA requires you to read those copies instead of the originals.")
@@ -1065,10 +1119,7 @@ struct ArchiveVisitEditorView: View {
                 // must read identically here and in the exported packet (§3a's one-line
                 // rule); a localized mirror would be a second sentence to drift. The claim
                 // counts above localize because they are arithmetic labels, not quotations.
-                ForEach(TripPacketExporter.restrictionLines(target.restriction), id: \.self) {
-                    Text($0).font(.caption2).foregroundStyle(FRUSTheme.warningText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                accessLine(target.restriction)
                 // A collection whose documents cite several lots: each lot's own lines, which the
                 // target's would state for one lot over documents citing another (#1692). The
                 // access line is the packet's English sentence, as above.
@@ -1079,15 +1130,16 @@ struct ArchiveVisitEditorView: View {
                                     lot.lotAsPrinted, CountCopy.documents(lot.documentCount)))
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
+                        boxLines(lot.boxes, of: "\(target.key)|\(lot.lotAsPrinted)")
                         if let line = lot.recordsLine {
                             Text(line).font(.caption).foregroundStyle(.secondary)
                         }
-                        ForEach(TripPacketExporter.restrictionLines(lot.restriction), id: \.self) {
-                            Text($0).font(.caption2).foregroundStyle(FRUSTheme.warningText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        accessLine(lot.restriction)
                     }
+                    // A stack in a row's stack is offered an equal share of its height, and would cut a line short (row L175).
+                    .fixedSize(horizontal: false, vertical: true)
                 }
+                if !target.lots.isEmpty { withoutBoxLine(target) }
                 if let note = derived.overlay.notes[target.key] {
                     Text(note).font(.caption).italic().foregroundStyle(.secondary)
                 }
@@ -1100,6 +1152,37 @@ struct ArchiveVisitEditorView: View {
             }
         }
         .contextMenu { targetContextMenu(for: target.key, derived: derived, isOrphan: false) }
+    }
+
+    /// The boxes a target's notes print, or one of its lots', a line for those numbered together (row L182, the owner's answers 930
+    /// and 949).
+    @ViewBuilder
+    private func boxLines(_ lines: [TripPacketModel.BoxLine], of owner: String) -> some View {
+        let list = seedingLists.shown(of: lines, .boxes, target: owner)
+        ForEach(Array(list.entries.enumerated()), id: \.offset) { _, line in
+            Text(ArchiveVisitCopy.boxes(line)).font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if list.hasMore { showAllButton(ArchiveVisitCopy.showAllBoxes, .boxes, target: owner) }
+    }
+
+    /// How many of the target's documents have a note that prints no box, under the boxes the others print.
+    @ViewBuilder
+    private func withoutBoxLine(_ target: TripPacketModel.Target) -> some View {
+        if let line = ArchiveVisitCopy.withoutBox(target) {
+            Text(line).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// An access line, in the warning color where it asks something of the reader: a series is restricted, or NARA records no
+    /// status for one of them (`TargetRestriction.needsAsking`). An unrestricted series' line has the color of the lines around
+    /// it (issue 2389).
+    private func accessLine(_ restriction: TripPacketModel.TargetRestriction?) -> some View {
+        ForEach(TripPacketExporter.restrictionLines(restriction), id: \.self) {
+            Text($0).font(.caption2)
+                .foregroundStyle(StatusLineStyle(isWarning: restriction?.needsAsking == true))
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// The expanded row: the seedings, itemized under their claims with verbatim context —
@@ -1174,12 +1257,17 @@ struct ArchiveVisitEditorView: View {
         }
     }
 
-    /// The button under a target's first eight. Borderless, since a button in a list's row with no style of its own answers a touch
-    /// anywhere on the row, on an iPhone and an iPad (row L173).
+    /// The button under the first entries of a target's list. Borderless, since a button in a list's row with no style of its own
+    /// answers a touch anywhere on the row, on an iPhone and an iPad (row L173). The Mac draws a borderless button in the gray of the
+    /// lines over it, so there it's a link (row L182).
     private func showAllButton(_ label: String, _ kind: SeedingLists.Kind, target: String) -> some View {
         Button { seedingLists.showAll(kind, target: target) } label: { Text(label).multilineTextAlignment(.leading) }
             .font(.caption)
+            #if os(macOS)
+            .buttonStyle(.link)
+            #else
             .buttonStyle(.borderless)
+            #endif
             .accessibilityIdentifier("archiveVisit.seedings.showAll.\(kind.rawValue)")
     }
 
@@ -1310,8 +1398,13 @@ struct ArchiveVisitEditorView: View {
                            defaultValue: "Stored targets")) {
                 ForEach(derived.overlay.orphanKeys, id: \.self) { key in
                     storedTargetRow(key, derived: derived) {
-                        Text(String(localized: "archiveVisit.orphan.caption",
-                                    defaultValue: "None of this plan’s documents leads to this target on this device. A volume may not be indexed here, or you may have removed or switched off the document it came from. The app keeps your tier, note, or exclusion until you remove it."))
+                        if let entry = derived.overlay.divided[key] {
+                            Text(ArchiveVisitCopy.dividedCaption(into: entry.targetKeys.map(targetName(forKey:))))
+                            if entry.excluded { excludedAlone }
+                        } else {
+                            Text(String(localized: "archiveVisit.orphan.caption",
+                                        defaultValue: "None of this plan’s documents leads to this target on this device. A volume may not be indexed here, or you may have removed or switched off the document it came from. The app keeps your tier, note, or exclusion until you remove it."))
+                        }
                     }
                 }
                 ForEach(superseded, id: \.self) { key in
@@ -1321,15 +1414,18 @@ struct ArchiveVisitEditorView: View {
                                 format: String(localized: "archiveVisit.superseded.caption %@",
                                                defaultValue: "This target is now part of “%@”, which shows its own tier, note, or exclusion. The app keeps the ones you gave this target until you remove it."),
                                 targetName(forKey: entry.targetKey))))
-                            if entry.excluded {
-                                Text(String(localized: "archiveVisit.superseded.excluded",
-                                            defaultValue: "You excluded it from the packet when it was a target of its own."))
-                            }
+                            if entry.excluded { excludedAlone }
                         }
                     }
                 }
             }
         }
+    }
+
+    /// What a stored target that is now part of another, or of several, says of its exclusion, which applies to none of them.
+    private var excludedAlone: some View {
+        Text(String(localized: "archiveVisit.superseded.excluded",
+                    defaultValue: "You excluded it from the packet when it was a target of its own."))
     }
 
     /// One row under Stored targets: the stored key's label with its tier menu, `caption`, and the
