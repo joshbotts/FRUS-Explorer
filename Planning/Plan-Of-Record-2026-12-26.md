@@ -1137,6 +1137,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Pictures it makes stale:** none. `ipad/collections-editor` has a preview about 915 points wide, and `macos/collections` shows the title page and the contents list, which don't change. *Show Parts* is off in both, and no other picture shows a collection's preview.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-29):** L182's pushed head, `138e8c34` (#2446), merged in as `489d6c63`, from L182's tested head, the last commit that both sides hold. Nothing but documents came in, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places.
+- **Merged** as #2447, `fd285817`, a squash onto `3f522bdd` (#2446) at 17:47:50 UTC on 2026-12-29, by the orchestrator, from its head `714734b2`, whose tree, `359e74c24`, it keeps; auto-merge was off, and it closed #2373, #2374, #2395, #2396, #2397 and #2426. A passed on that head. GitHub had no machine for B on its first push, `ced09cfa`, and dropped it after 19 minutes, so it merged on the Mac's landing set at `d6ba3185` (answer 648). Only this plan changed between its two pushes (answer 986). Recorded by L189, at its head.
 
 **L192. A collection's editor** (#2366, #2398, #2409; answer 771). Medium.
 - **#2409:** sort, fingerprint and count when an entry changes, and not when a letter does. No mend has been tried, so it's timed first on R14's collection of 307 documents.
