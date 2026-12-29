@@ -64,6 +64,11 @@ publication:
 - **The app asks for its shards at one commit since this row** (the owner's answer 570), so a new
   file is pushed before the build, and release day has no order to keep (§4.4, step 13).
 
+**Changed 2026-12-29 by row L205** of the plan of record from 2026-12-26 (the owner's answer 933, "List
+and announce it"): from the version after 1.1.1 on, the app lists a new volume by itself on the
+Office's own day, and says so in Browse. So D-1 no longer stands (§11), §1 is written again, Phase A
+begins with a step 0 on the day the file lands, and A12 says who is told of a new volume twice (nobody).
+
 **What this document is for.** When OH publishes a volume, the work is not "add a row to the
 manifest". It is a **release**: 45 bundled data resources, 56.7 MB of them (56,674,649 bytes,
 counted 2026-12-13; 36 when this was written — `accession-series-index.json`,
@@ -78,53 +83,68 @@ traps found by reading the code rather than by assuming.
 
 ---
 
-## 1. The fact that shapes everything: this needs an app release
+## 1. The fact that shapes everything: what a new volume brings needs an app release
 
-**A newly published volume is invisible in the app until a new build ships.** Not degraded —
-invisible.
+**From the version after 1.1.1 on, the app lists a new volume by itself, from the Office's own day**
+(row L205, the owner's answer 933). In 1.0, 1.1 and 1.1.1 it is invisible until a new build ships.
+**In every version, what is derived from the volume needs that build.**
 
-`ManifestStore.fetchLiveManifest()` does fetch the live GitHub listing at launch, and
-`ManifestDiffResult.diff(bundled:live:)` (`FRUSCoreKit/Models/Manifest/ManifestLiveDiff.swift` since
-2026-11-08) sets it against the bundled manifest, producing three buckets: `known`,
-`newlyAvailable`, `noLongerPublished`.
+**How the app learns of one.** `ManifestStore.fetchLiveManifest()` reads GitHub's listing of the
+Office's `volumes/` at launch, and `ManifestDiffResult.diff(bundled:live:)`
+(`FRUSCoreKit/Models/Manifest/ManifestLiveDiff.swift`) sets it against the volumes the app knows. The
+files it doesn't know are `newlyAvailable`. The store reads the beginning of each, as far as the
+header's end and once for each copy of the file, and keeps what it said in `new-volumes.json` beside the
+index (`NewVolumeCatalog`, `FRUSCoreKit/Models/Manifest/NewVolumeCatalog.swift`). A launch reads that
+file before it matches the files on disk, so a launch with no network has the volume too.
 
-**No screen shows `newlyAvailable`.** Every screen that lists volumes reads
-`diffResult?.known ?? bundledEntries`, which is *bundled ∩ live* — the Browser
-(`BrowserViewModel`), both storage hubs (`VolumesStorageHubView`, `MacVolumesStorageHub`),
-onboarding, custom scopes, background summarisation, `DocumentView`. A volume that is live but not
-bundled is in none of those sets. (Until 2026-09-04 the bucket's own comment said it was shown with
-a badge, which it never was: #1191.)
+**What decides that it's listed, and when:**
+- **The day** is the `@when` of the `<change>` in `revisionDesc` that calls the volume published, read
+  as a day in Washington. Until its midnight nothing in the app speaks of the volume, though its file
+  may have landed days before: nine for `frus1981-88v16`.
+- **A file that gives no day is not listed.** One that gives a year or a month alone counts once that
+  is over. Of the 553 published files, 86 give a day, 466 a year and one nothing (`e971439bc`,
+  2026-12-29). The last three to land each gave their day from the first complete file.
+- **The file has to be the volume it is named for:** its `idno[@type="frus"]` is the file's name, and
+  it has a title. Otherwise it is not listed, and is read again only when it changes.
+- **A later copy of the file can move the day**, and takes nothing away when it can't be read.
 
-**Exports do read it, since 2026-12-06** (row L118, the owner's answer 263). An export counted from
-the device's index claims the whole series only when the index holds every published volume the
-listing names, meaning every file of 20,000 bytes or more (`ManifestDiffResult.listedVolumeIds`,
-`AnalyticsProvenance.SeriesCatalog.coverage(of:)`). So from the day a new volume's file lands, a
-reader who has indexed everything their version offers has exports that stop short of that claim,
-until the app's update. The claim would have been wrong. (1.0's exports never make it.) A chapter
-added to a published volume changes nothing here, since it adds no file.
+**What a reader of that version meets on the day,** before we ship anything:
 
-So on release day, before we ship anything:
-
-| Route | Works? | Notes |
+| | Works? | Notes |
 |---|---|---|
-| In-app download of the new volume | **No** | Not in `known`; no surface reads `newlyAvailable`. |
-| Side-load the XML by hand | **Yes** | `.fileImporter` in both hubs (`VolumesStorageHubView`, `MacVolumesStorageHub`); `LocalVolumeCatalog.entry(volumeId:url:sizeBytes:)` mints a full `.sideloaded` manifest entry from the volume's own `<teiHeader>` — title, dates, editors, tags, document count — and files it in the right subseries. It indexes, renders and searches. |
-| Everything derived | **No** | Semantic vectors, word clouds, subject profiles, archival analytics, cross-reference edges: all keyed to bundled artifacts that do not know the volume exists. |
+| The note in Browse | **Yes** | *New in the series*, with the volume's title and its day (`NewVolumeNotice`). It goes when closed or taken, on that device. |
+| The volume in the lists, its download, its index, keyword search, notes, citations and exports | **Yes** | It is in `ManifestStore.catalogueEntries` and `citableEntries` as any volume is. Corrections to it are found too. |
+| Everything derived | **No** | Semantic vectors, the maps, clusters, subjects, administrations, annotations, archives, and the person crosswalk. The volume's page says so (`NewVolumeLine`). A missing match file is not asked for, since the app asks only for the ones its manifest of shards names. |
+
+**In 1.0, 1.1 and 1.1.1** the volume is in no list, and one route works: *Sideload XML File…*, in both
+hubs. `LocalVolumeCatalog.entry(volumeId:url:sizeBytes:)` gives the file an entry from its own header,
+and it indexes, renders and searches, but its citations have no link. The Support page tells those
+readers how. When they update to a version that lists it, the catalogue's entry takes over, and their
+copy, notes and highlights stay.
+
+**When a build's own data covers the volume,** the bundled entry stands and the kept one goes. A device
+that has the volume indexes it once more, by the mark L186 made for a file that lands with the app
+closed (`IndexingPipeline.markFileReplaced(_:in:)`): it was indexed with a page map that had none of
+the pages it alone cites.
+
+**Exports read the listing,** since 2026-12-06 (row L118, the owner's answer 263). An export counted
+from the device's index claims the whole series only when the index holds every published volume the
+listing names, meaning every file of 20,000 bytes or more but for one that waits for its day
+(`ManifestStore.publishedVolumeIds`). So from the Office's day a reader who had indexed everything has
+exports that stop short of that claim, until they download the new volume. In 1.1 and 1.1.1 the claim
+stops on the day the file lands, and comes back with a side-load. (1.0's exports never make it.) A
+chapter added to a published volume changes nothing here, since it adds no file.
 
 **Documents added to a volume the app already offers do reach readers at once**, as a correction
 does. *Check for Corrections* compares the file on the device with the listing's by git blob SHA-1
 (`VolumeUpdateChecker.hasUpdate(local:live:)`), and *Update* downloads the new file and indexes it.
 The new documents can then be read, searched by word, cited and collected. Until the app's update
 they have no vector, no subjects and no place on the semantic map or the two series maps beside it,
-and no bundled file counts them. That is path A (§10b).
+and no bundled file counts them. That is path A (§10b). Nothing in the app says that they are there
+until the update does: L205 announces a volume, not a chapter.
 
-**Decision D-1, made (§11): the gap is left silent.** The choice was whether to show a new volume in
-the storage hubs before the app offered it. A row with no button is a support question, and one with
-a download button would hand the reader a volume with nothing derived from it. **From 1.1.1 on, each
-version says what the Office has published, once the reader has updated the app** (row L133,
-decisions 848 and 849 of the plan of record from 2026-12-12): a notice beside *Continue reading*
-names the new volume, or the chapter added to one. Before the update, nothing in the app speaks of
-a new volume.
+**What this asks of us.** Readers can open a new volume before anyone here has. So we read it first,
+on the day its file lands (§10, step 0).
 
 ---
 
@@ -137,7 +157,8 @@ published one are path A (§10b), and a change to the text alone is a correction
 CORRECTED volume"). The same report comes from this Mac's clone, in a second:
 `python3 tools/corpus-watch/corpus_watch.py classify <corpusCommit> origin/master`.
 **It reports two days,** the one the file landed and the Office's own, in the file's header. They can
-be more than a week apart: nine days for `frus1981-88v16`. Work starts on the first. The app is
+be more than a week apart: nine days for `frus1981-88v16`. Work starts on the first, with §10's step 0
+for a new volume, since the apps that readers have list it by themselves on the second. The app is
 released no earlier than the second.
 
 **Expect the file to change between the two, and after.** Of the eight volumes published since August
@@ -745,6 +766,7 @@ one-time rebuild on every device, not just for the new volume:
 | `broken-refs-index.json` `generated` changes | `IndexingPipeline.applyBrokenRefsIndexIfNeeded` resets every `is_broken` flag and re-marks in one transaction. |
 | `currentPersonRollupVersion` bumped | Full person-rollup re-consolidation; any surface holding a rollup id re-resolves it (`AppState.personRollupGeneration`). |
 | Semantic provenance digest **unchanged** | Downloaded shards survive. **This is the outcome to protect** — see §4.2. |
+| The bundled `manifest.json` covers a volume that the device already holds from its own day (§1) | That volume is indexed once more, in the launch's own pass, and once only (`NewVolumeCatalog.cover(with:addedFromFiles:isHere:)`). The same goes for one the reader had added from a file. |
 | CloudKit | **Nothing.** No `@Model` and no stored property changes, so the #488 Production-deploy gate is not engaged. Confirm by running `CloudKitSchemaInventoryTests` — it fails the moment the mirrored set changes. |
 
 Users who already have volumes downloaded get the new volume offered as a normal download; the
@@ -780,6 +802,21 @@ repository.
   GitHub.
 
 **Phase A — corpus and manifest**
+
+0. **On the day the file lands, read it as readers' apps will** (row L205). From the Office's own day
+   every app after 1.1.1 lists the volume by itself, whatever state our build is in, so the days in
+   between are ours to look. `frus1981-88v16` gave nine, and the two before it a day and two.
+   - **The day.** The watch reports the one in the file (§2). With none there, no app lists the volume
+     until our update: tell the owner, whose word it is whether to ask the Office.
+   - **The app that readers have.** Build its tag for debugging, and open it in a simulator with
+     `FRUS_UI_TEST_NOW=<the day>T16:00:00Z` in its environment (`ManifestStore.nowKey`). Its clock then
+     says that the day has come, and it reads the Office's real file. A build that knows the volume
+     already meets it as a new one with `FRUS_UI_TEST_UNLISTED_VOLUMES=<volume id>` beside that.
+   - **Read** the note in Browse, the volume's page, its contents and one document of each kind it has.
+     Download it, index it, search it, cite it and export it.
+   - **Then again when the file changes** (§2 says how often it does).
+   - **What it misreads** is ours to mend, in the release at hand or sooner. A fault in the file itself
+     is the owner's to tell the Office, and nothing is posted to their repository from here.
 1. `git pull` the corpus clone (`~/Development/frus`), when no other session is reading it, or else
    `git fetch` it and read the new files from `origin/master` into a copy (§10b, A2). Note both
    **new** volumes and **changed** ones (OH corrects published volumes; `VolumeUpdateChecker` exists
@@ -1314,6 +1351,9 @@ a reader who skips a version still hears what it brought.
 }
 ```
 
+- **A new volume's note** (path B) has the kind `volumeAdded`, its `volumeId`, and no chapters. A reader
+  whose app told them of the volume on the Office's day, and who closed that note or took it, doesn't
+  see this one (`WhatsNewRules.isDone`, row L205). Everyone else does, so it is still written.
 - **`id`** names the version and what it brings. Never give one a note had before: each device keeps
   the identifiers of the notes it is done with, and a reused one would never show.
 - **`version`** is the version being released, `MARKETING_VERSION` after step 18.
@@ -1606,7 +1646,7 @@ All five decided in one sitting, and they simplify the plan:
 
 | # | Decision | Consequence |
 |---|---|---|
-| **D-1** | **Leave the gap silent.** The runbook will be prioritised so the publication-to-release gap is minimal. | R-4 is struck: no screen shows `newlyAvailable` (exports have read it since L118: §1). **Since 1.1.1 a version says what it brings** once the reader has it (decisions 848 and 849 of the plan of record from 2026-12-12, row L133); the gap itself stays silent. Its doc comment stopped claiming a badge on 2026-09-04 (#1191; `ManifestDiffResult.newlyAvailable`, in `FRUSCoreKit/Models/Manifest/ManifestLiveDiff.swift` since 2026-11-08). **For 1.1, decision 148** of the plan of record from 2026-11-25 sets the second half aside: the first half stands, and the gap stays silent; but the volume waits for the Collections overhaul, so the gap is not kept short. From the day the Office publishes until 1.1 ships, the volume is not in the app, and a reader of 1.0 can side-load its file with nothing derived (§1). |
+| **D-1** | ~~**Leave the gap silent.** The runbook will be prioritised so the publication-to-release gap is minimal.~~ **Changed 2026-12-28 by the owner's answer 933, "List and announce it"** (row L205). | **From the version after 1.1.1 on, the app lists a new volume on the Office's own day and says so in Browse**, with nothing derived from it, and its page says what waits (§1). Our release still brings the rest, so the gap is still kept short. *Before that:* no screen showed `newlyAvailable`, whose comment stopped claiming a badge on 2026-09-04 (#1191); exports have read it since L118; from 1.1.1 a version says what it brings once the reader has it (decisions 848 and 849 of the plan of record from 2026-12-12, row L133), as it still does; and for 1.1, decision 148 of the plan of record from 2026-11-25 let the volume wait for the Collections overhaul. |
 | **D-2** | **Rebuild the map** every release. | §4.5's relayout is a fixed step of Phase D, and the cluster-label review is budgeted, not optional. |
 | **D-3** | **Harvest guard before** the release. | Done — PR #1177 (R-2), which shipped three guards. |
 | **D-4** | **Ship without the downstream enrichment data** when the upstream drops lag. | Phase E is deferrable per release; subject tags and the person crosswalk degrade per volume. |
@@ -1743,7 +1783,11 @@ dark for everyone).
   (`SemanticShardStore.purgeShardsFailingBundledDigest`), and §10's "Phase D for a CORRECTED
   volume" is the runbook for the publishing half.
 - **A volume that will not parse.** `LocalVolumeCatalog.entry` returns `nil` rather than inventing
-  a title, and the volume goes unlisted. Fine for side-load; unexamined for the catalogue path.
+  a title, and the volume goes unlisted. ~~Fine for side-load; unexamined for the catalogue path.~~
+  **Answered for a new volume 2026-12-29** (row L205): one whose header can't be read, has no title or
+  names another volume isn't listed, and is read again only when its file changes. One whose header
+  reads and whose text doesn't is listed, and its download then fails to index, as a correction's
+  would. Step 0 is there to find it first.
 - ~~**The `newlyAvailable` doc-comment defect** is recorded here (§1) but not filed.~~ **Fixed
   2026-09-04** (#1191): the comment says the bucket is computed and rendered nowhere, by D-1, and
   that surfacing it means growing a consumer. Struck on 2026-11-26 (L28), a refresh late.

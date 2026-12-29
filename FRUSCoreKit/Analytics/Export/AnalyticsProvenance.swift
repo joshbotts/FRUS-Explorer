@@ -329,9 +329,8 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// **Published means 20,000 bytes or more.** The listing also names placeholders for volumes not yet published,
     /// files of a few kilobytes. The download browser drops a file under 20,000 bytes, and so does the app's read of the
     /// listing (`GitHubLiveEntry.volumes(inListing:)`), so a host passes ``Listing/publishedVolumeIds`` without them
-    /// (`ManifestDiffResult.listedVolumeIds`), and without a file that waits for its day. A placeholder that grew past the
-    /// floor would make a complete device read as incomplete: a wrong "not the entire FRUS series", never a wrong "whole
-    /// series".
+    /// (`ManifestDiffResult.listedVolumeIds`), or a file that waits for its day. A placeholder that grew past the floor would
+    /// make a complete device read as incomplete: a wrong "not the entire FRUS series", never a wrong "whole series".
     public struct SeriesCatalog: Sendable, Equatable {
 
         /// The live listing as the host last read it.
