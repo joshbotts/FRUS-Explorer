@@ -588,14 +588,19 @@ public actor NARACatalogClient {
     /// Searches for a specific National Archives series using a record group number
     /// and optional keywords derived from the series name or lot file number.
     ///
-    /// This is the primary query path for `.naraCollection` source notes.
-    /// Results are ordered by relevance and filtered to `series` / `recordGroup` level.
+    /// This is the primary query path for `.naraCollection` source notes, and *Keywords in RG 59* and *RG 84* in Look Up in NARA.
+    /// Results are ordered by relevance, at every level of description.
+    ///
+    /// The record group was sent as `description.recordGroupNumber` until row L187, and how many records as `rows`. Version 2's
+    /// documentation has neither name, and it says nothing of a name that it doesn't know (measured by the harvests:
+    /// `CatalogSearchClient.pageURL` and `NARACatalogHarvestClient.resolveRecordGroup`). So by its documentation this looked in every
+    /// record group, and brought back twenty. Nobody has seen either live, since that takes a key.
     ///
     /// - Parameters:
     ///   - recordGroup: e.g. `"59"`, `"330"`, `"306"`.
     ///   - keywords: e.g. `"Central Files"`, `"Lot 64 D 199"`. Passed as free-text `q`.
     ///   - maxResults: Maximum results to return. Default 3 (series-level queries return few useful hits).
-    /// - Returns: Matching catalog descriptions at series level.
+    /// - Returns: Matching catalog descriptions.
     public func searchByRecordGroup(
         _ recordGroup: String,
         keywords: String,
@@ -605,10 +610,9 @@ public actor NARACatalogClient {
         // v2 supports structured filter by record group number alongside free-text query.
         var components = URLComponents(string: "\(Self.apiV2Base)/records/search")!
         components.queryItems = [
-            URLQueryItem(name: "q",                              value: keywords),
-            URLQueryItem(name: "description.recordGroupNumber",  value: recordGroup),
-            URLQueryItem(name: "resultType",                     value: "description"),
-            URLQueryItem(name: "rows",                           value: "\(maxResults)"),
+            URLQueryItem(name: "q",                  value: keywords),
+            URLQueryItem(name: "recordGroupNumber",  value: recordGroup),
+            URLQueryItem(name: "limit",              value: "\(maxResults)"),
         ]
         guard let url = components.url else { throw NARACatalogError.decodingError }
         return try await executeSearch(url: url, apiKey: apiKey)
@@ -703,9 +707,9 @@ public actor NARACatalogClient {
         print("[SourceExplorer] variantControlNumber_is found nothing for '\(lotNumber)' "
               + "(RG \(recordGroup)); falling back to phrase query")
         #endif
-        // #674: the fallback is a FREE-TEXT phrase query, and NARA's record-group filter does
-        // not constrain free-text results — the top hit for a lot string is often a large
-        // wrong-RG series (this is how `90 D 234` reached a Census Bureau record). It is kept
+        // #674: the fallback is a FREE-TEXT phrase query, whose top hit for a lot string was often a
+        // large wrong-RG series (this is how `90 D 234` reached a Census Bureau record). Until row L187 the
+        // record group was sent under a name that NARA's documentation doesn't have. It is kept
         // rather than deleted because it can still find a record the exact query missed: NARA
         // indexes some lots as `"Lot File 74D476"`, which `variantControlNumber_is` cannot
         // match but `foldControlNumber` can. It is only useful *with* the acceptance test —
@@ -763,10 +767,9 @@ public actor NARACatalogClient {
         let apiKey = try await fetchAPIKey()
         var components = URLComponents(string: "\(Self.apiV2Base)/records/search")!
         components.queryItems = [
-            URLQueryItem(name: "variantControlNumber_is",        value: lotNumber),
-            URLQueryItem(name: "description.recordGroupNumber",  value: recordGroup),
-            URLQueryItem(name: "resultType",                     value: "description"),
-            URLQueryItem(name: "rows",                           value: "\(Self.claimantScanRows)"),
+            URLQueryItem(name: "variantControlNumber_is",  value: lotNumber),
+            URLQueryItem(name: "recordGroupNumber",        value: recordGroup),
+            URLQueryItem(name: "limit",                    value: "\(Self.claimantScanRows)"),
         ]
         guard let url = components.url else { throw NARACatalogError.decodingError }
         return try await executeSearch(url: url, apiKey: apiKey)
@@ -790,9 +793,8 @@ public actor NARACatalogClient {
         let q = [library, collection].filter { !$0.isEmpty }.joined(separator: " ")
         var components = URLComponents(string: "\(Self.apiV2Base)/records/search")!
         components.queryItems = [
-            URLQueryItem(name: "q",          value: q),
-            URLQueryItem(name: "resultType", value: "description"),
-            URLQueryItem(name: "rows",       value: "\(maxResults)"),
+            URLQueryItem(name: "q",     value: q),
+            URLQueryItem(name: "limit", value: "\(maxResults)"),
         ]
         guard let url = components.url else { throw NARACatalogError.decodingError }
         return try await executeSearch(url: url, apiKey: apiKey)
