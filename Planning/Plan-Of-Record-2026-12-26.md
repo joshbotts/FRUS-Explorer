@@ -903,6 +903,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **For this version's release day, with the owner's word:** the iPhone's Quick Start still calls Browse's filter "the arrow". `l186/tools/quickstart.py <worktree>` changes it to "three lines in a circle", makes the website's page and the paste kit from it, as L133 and L169 did, and runs the hygiene check. It changes what the website's page says, so it waits until the app that it describes is out.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-29):** GitHub checked this row beside the ones before it (the owner's answer 986). So L183's pushed head, `f05c813a` (#2444), came in first, as `b79409cc`, and `v2` once L183 was in it. Nothing but documents came in, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places.
+- **Merged** as #2445, `7ee18034`, a squash onto `641689d8` (#2444) at 17:35:49 UTC on 2026-12-29, by the orchestrator, from its head `a6c1b79f`, whose tree, `60a8ebdfe`, it keeps; auto-merge was off, and it closed #2355, #2356, #2367, #2368, #2378 and #2421. A passed on that head. GitHub had no machine for B on its first push, `5859d084`, and dropped it after 25 minutes, so it merged on the Mac's landing set at `7211696d` (answer 648). Only this plan changed between its two pushes (answer 986). Recorded by L182, at its head.
 
 ### Wave 2: archives, analytics and maps
 
