@@ -850,7 +850,8 @@ struct StorageHeroTests {
         await model.measure { throw MeasurementFailed() }
         let content = hero(model)
         #expect(model.report == nil)
-        #expect(model.loadError == "The folder “Volumes” could not be read.")
+        #expect(model.loadError == "The app couldn’t read the folder that holds your volumes. It tries again each time you open this page.",
+                "the system's own sentence, which row L198 took off the page")
         #expect(content.value == "—")
         #expect(content.status == "Could not measure storage", """
             After a failed measurement the hero reads "\(content.status)". The Mac's used to stand \

@@ -177,7 +177,7 @@ public enum ParisPeaceRecords {
         String(localized: "source.explorer.parisPeace.provenance",
                defaultValue: """
                The American Commission to Negotiate Peace kept its own decimal file, separate \
-               from the State Department's. These records are Record Group 256, so the RG 59 \
+               from the State Department’s. These records are Record Group 256, so the RG 59 \
                central-file finding aids and filing manual do not describe them.
                """)
     }
