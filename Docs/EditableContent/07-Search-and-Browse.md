@@ -1890,7 +1890,7 @@ Every search the app recorded, in a Markdown table and a CSV. Each row lists the
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2987–2988 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2997–2998 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences, so the two can move in opposite directions.
 
@@ -4012,14 +4012,14 @@ The model could not be downloaded. You can try again from the button above, or f
 *Coverage captions and empty states on the Browse axes that §16 does not carry, and the Browse root's tile tooltips.*
 
 #### You can browse this volume’s contents now. Re-index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2161–2162 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2206–2207 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Re-index it to restore full search coverage and document text.
 
 <!-- END SOURCE: corpus.volume.indexInterrupted.detail -->
 
 #### You can browse this volume’s contents now. Index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2163–2164 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2208–2209 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Index it to search inside it and open its documents.
 
@@ -4062,19 +4062,19 @@ This volume lists its sources. Index the volume from its page to see them here.
 <!-- END SOURCE: corpus.section.needsIndex.sources -->
 
 #### Indexing will begin automatically when the download completes.
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1599–1599 | key: corpus.volume.downloading | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1644–1644 | key: corpus.volume.downloading | shared: macOS only -->
 
 Downloading…
 
 <!-- END SOURCE: corpus.volume.downloading -->
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1602–1603 | key: corpus.volume.downloading.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1647–1648 | key: corpus.volume.downloading.detail | shared: macOS only -->
 
 Indexing will begin automatically when the download completes.
 
 <!-- END SOURCE: corpus.volume.downloading.detail -->
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1929–1929 | key: corpus.volume.loadingContents | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1974–1974 | key: corpus.volume.loadingContents | shared: macOS only -->
 
 Loading contents…
 
@@ -4114,7 +4114,7 @@ The National Archives divides its records into record groups. Collections whose 
 <!-- END SOURCE: browser.archives.accessory.share %@ %@ -->
 
 #### Over the list of classes — its first paragraph
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 270–271 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 305–306 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
 
 These are the classes of the Department of State’s central files that FRUS’s source notes cite. The meanings shown are from the Department’s filing manuals. A class can mean different things in different filing periods, so each period has its own section.
 
@@ -4122,7 +4122,7 @@ These are the classes of the Department of State’s central files that FRUS’s
 
 #### Over the list of classes — its second paragraph
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 272–273 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 307–308 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
 
 The app puts a volume in the section for the years it covers. One that runs to 1963, when the Department changed systems, can be in two.
 
@@ -4132,21 +4132,21 @@ The app puts a volume in the section for the years it covers. One that runs to 1
 
 *`%1$@` is the documents and `%2$@` the volumes, each with its noun: “14,947 documents”, “44 volumes”. The app counts both, and leaves the sentence out when there is nothing to count.*
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 275–276 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 310–311 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Not listed: %1$@ in %2$@ whose years don’t fit inside one period.
 
 <!-- END SOURCE: browser.archives.classes.unlisted %@ %@ -->
 
 #### Over the list of collections in Browse
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 598–599 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.collectionsLens | lines: 609–610 | key: browser.archives.collections.ceiling %@ | shared: iOS+macOS (single edit point) -->
 
 About %@%% of FRUS’s source notes name a collection, and their documents are counted here. Most of the rest cite the Department of State’s central files by number. Look for those under Classes.
 
 <!-- END SOURCE: browser.archives.collections.ceiling %@ -->
 
 #### A class’s page — over its volumes
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 341–344 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 376–379 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Under %2$@, %1$@ volume cites this class in its source notes. The percentage is the share of the volume’s source notes that cite the class.
 
@@ -4156,7 +4156,7 @@ About %@%% of FRUS’s source notes name a collection, and their documents are c
 
 #### Archives Unavailable — its one line
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 583–584 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 594–595 | key: browser.archives.unavailable.detail | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read its data on FRUS’s source notes. Quit the app and open it again. If this page still doesn’t load, check for an update to the app.
 
@@ -4164,7 +4164,7 @@ The app couldn’t read its data on FRUS’s source notes. Quit the app and open
 
 #### Collection Unavailable — its one line
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 674–675 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | BrowseArchivalCollectionLevel.body | lines: 685–686 | key: browser.archives.collection.unavailable.detail | shared: iOS+macOS (single edit point) -->
 
 The app can’t find this collection. Its name may have changed in an update, so look for it under Collections.
 
@@ -4300,7 +4300,7 @@ Volumes filed by the type of source their documents cite, and the archival colle
 
 #### Tooltip — a type in the list of types
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 565–566 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesBrowseView.swift | ArchivesIndexView.typesList | lines: 576–577 | key: browser.archives.door.help | shared: iOS+macOS (single edit point) -->
 
 Show the volumes whose source notes cite this type of source
 
@@ -4952,7 +4952,7 @@ Top subjects
 
 #### The Corpus Browser’s sort button — help, while the newest are first
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 229–229 | key: corpus.sidebar.sort.oldest.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 234–234 | key: corpus.sidebar.sort.oldest.help | shared: macOS only -->
 
 Sort oldest first
 
@@ -4960,7 +4960,7 @@ Sort oldest first
 
 #### The Corpus Browser’s sort button — help, while the oldest are first
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 230–230 | key: corpus.sidebar.sort.newest.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 235–235 | key: corpus.sidebar.sort.newest.help | shared: macOS only -->
 
 Sort newest first
 
@@ -4968,7 +4968,7 @@ Sort newest first
 
 #### The Corpus Browser’s download filter — help, while it’s off
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 237–237 | key: corpus.sidebar.filter.downloaded.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 242–242 | key: corpus.sidebar.filter.downloaded.help | shared: macOS only -->
 
 Show downloaded only
 
@@ -4976,7 +4976,7 @@ Show downloaded only
 
 #### The Corpus Browser’s download filter — help, while it’s on
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 236–236 | key: corpus.sidebar.filter.all.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusBrowserWindowView.body | lines: 241–241 | key: corpus.sidebar.filter.all.help | shared: macOS only -->
 
 Show all subseries
 
