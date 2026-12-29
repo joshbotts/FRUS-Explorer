@@ -23,7 +23,8 @@ import WebKit
 /// Version history:
 ///   1.0 — L48: initial implementation
 ///   1.1 — L107: the query log's page reads from its top down (#2078)
-///   1.2 — L191: `CollectionWebPageRenderTests`, the web page printed and measured in WebKit
+///   1.2 — L191: `CollectionWebPageRenderTests`, the web page printed and measured in WebKit; no gap over a heading in the
+///          PDF (`noGapOverAHeading`)
 @MainActor
 @Suite("The page: the PDF's paper and breaks read back, and the device's paper (L48)")
 struct CollectionPagePDFTests {
@@ -80,6 +81,35 @@ struct CollectionPagePDFTests {
         #expect(PDFCollectionExporter.figureDisplaySize(pixelWidth: 4_000, pixelHeight: 100).width == 468)
         #expect(PDFCollectionExporter.figureDisplaySize(pixelWidth: 4_000, pixelHeight: 100,
                                                         maxWidth: a4.contentWidth).width == a4.contentWidth)
+    }
+
+    // MARK: Over a heading
+
+    /// A volume prints a document's source note above its heading where the file number stands there. The note prints once,
+    /// in the *Source:* line, and its call draws nothing, but the PDF drew that call's line break all the same, 12 points
+    /// of nothing over the heading: the same fault as Word's (`CollectionPageRuleTests.wordNoEmptyLineOverAHeading`).
+    @Test("A source note above a document's heading leaves no gap over it in the PDF (#2396)")
+    func noGapOverAHeading() async throws {
+        let heading = "The Consul at Saigon to the Secretary of State"
+        /// How far a document's heading stands under the line before it, its text opening with `opening`.
+        func gap(_ opening: String) async throws -> CGFloat {
+            let model = try await ListShapeFixtures.renderModel(
+                "<div type=\"document\" n=\"12\" xml:id=\"d12\">\(opening)<head>\(heading)</head><p>The harvest was good.</p></div>")
+            var options = CollectionExportOptions()
+            options.includeSourceNote = true
+            let pdf = try await Self.pdf(CollectionExportMetadata(name: "Rice", note: nil), [.document(CollectionExportDocument(
+                documentId: "d12", volumeId: "frus1946v08", sortOrder: 0, title: "d12", bodyText: buildFlatText(from: model),
+                citation: "The citation.", renderModel: model, sourceNoteText: "851A.00/50a: Telegram"))], options)
+            let page = try #require(pdf.page(at: pdf.pageCount - 1))
+            let lines = (page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine() ?? []).map {
+                (words: ($0.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines), box: $0.bounds(for: page))
+            }
+            let at = try #require(lines.lastIndex { $0.words == heading }, "the heading isn't on the page: \(lines.map(\.words))")
+            try #require(at > 0, "the heading is the page's first line")
+            return lines[at - 1].box.midY - lines[at].box.midY
+        }
+        let plain = try await gap(""), noted = try await gap("<note rend=\"inline\" type=\"source\">851A.00/50a: Telegram</note>")
+        #expect(abs(noted - plain) < 0.5, "the heading stands \(noted) points under the line before it, and \(plain) with no note above it")
     }
 
     // MARK: Between documents
