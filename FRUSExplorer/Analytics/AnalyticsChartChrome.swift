@@ -561,6 +561,9 @@ private struct ChartStopsLayout: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        // Read here, and not where it's used: those closures run only once VoiceOver asks, and a view is drawn again only for a
+        // state that something had read. On a Mac every stop stood in the chart's corner, a point wide.
+        let known = places
         content
             .chartOverlay { proxy in
                 GeometryReader { chart in
@@ -573,7 +576,7 @@ private struct ChartStopsLayout: ViewModifier {
                 ZStack(alignment: .topLeading) {
                     ForEach(rows.indices, id: \.self) { row in
                         ForEach(rows[row], id: \.years) { stop in
-                            let frame = frame(of: stop, row: row)
+                            let frame = frame(of: stop, row: row, in: known)
                             Rectangle()
                                 .frame(width: frame.width, height: frame.height)
                                 .offset(x: frame.minX, y: frame.minY)
@@ -598,7 +601,7 @@ private struct ChartStopsLayout: ViewModifier {
     }
 
     /// A stop's frame in the chart. Until the chart has said where its plot is, the stops stand at its corner.
-    private func frame(of stop: ChartStop, row: Int) -> CGRect {
+    private func frame(of stop: ChartStop, row: Int, in places: Places) -> CGRect {
         guard let along = places.along[stop.years] else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
         let height = places.plot.height / CGFloat(rows.count)
         return CGRect(x: places.plot.minX + along.lowerBound, y: places.plot.minY + CGFloat(row) * height,

@@ -349,7 +349,12 @@ struct ArchivalFlowsView: View {
             .pickerStyle(.segmented)
             // The two names say which way. On the Mac the picker's own name stood beside them, in the width they had.
             .labelsHidden()
+            #if os(macOS)
+            // There it's as wide as its names, and stood in the middle of a frame.
+            .fixedSize()
+            #else
             .frame(maxWidth: 200)
+            #endif
             .onChange(of: direction) { _, _ in
                 selectedEndpointId = nil
                 isRemainderExpanded = false

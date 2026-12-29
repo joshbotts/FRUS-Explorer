@@ -1339,6 +1339,25 @@ struct ChartsOverYearsTests {
         #expect(with.count == 11, "\(with)")
     }
 
+    /// On a Mac every stop stood in its chart's corner, a point wide, with the right words. Where a chart's plot is comes after the chart
+    /// is drawn, and was kept in a state that only the closures VoiceOver runs had read, so nothing drew them again when it was set.
+    ///
+    /// Only the source can say so here: a unit test's host makes nothing for VoiceOver, and in a UI test it's on from the start, so the
+    /// closures had always run.
+    @Test("Where the stops stand is read as the chart is drawn, and not only once VoiceOver asks")
+    func placesAreReadAsTheChartIsDrawn() throws {
+        let chrome = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Analytics/AnalyticsChartChrome.swift")
+        let source = try String(contentsOf: chrome, encoding: .utf8)
+        let layout = try #require(source.range(of: "private struct ChartStopsLayout"))
+        let start = try #require(source.range(of: "func body(content: Content)", range: layout.upperBound..<source.endIndex))
+        let body = try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound))
+        let read = try #require(body.range(of: "let known = places\n"), "the state isn't read in the body")
+        let drawn = try #require(body.range(of: "        content\n")), asked = try #require(body.range(of: ".accessibilityChildren {"))
+        #expect(read.upperBound <= drawn.lowerBound)
+        #expect(!body[asked.upperBound...].contains("places"), "and is read there alone")
+    }
+
     /// Every `Chart` in a source: the function or computed property it's in, and its modifiers.
     private static func charts(in source: String) -> [(declaration: String, modifiers: Substring)] {
         ["Chart {", "Chart("].flatMap { source.ranges(of: $0) }.compactMap { found in
