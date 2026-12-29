@@ -180,7 +180,7 @@ struct IndexHealthRowTests {
             }
             // With no index open there's nothing to check, and the button is dimmed.
             Button { } label: { Text("\(Image(systemName: "stethoscope")) Check Integrity").font(.callout) }
-                .buttonStyle(.bordered).disabled(true)
+                .buttonStyle(.bordered).rowIconDims().disabled(true)
             Button { } label: { Text("\(Image(systemName: "doc.on.clipboard")) Copy Research-State Record").font(.callout) }
                 .buttonStyle(.bordered)
         }

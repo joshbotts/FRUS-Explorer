@@ -1233,10 +1233,14 @@ extension View {
         #endif
     }
 
-    /// Dims the icon of a button in a list's or a form's row with its words, on iPhone and iPad (row L198, issue 2408).
+    /// Dims a button in a list's or a form's row when it's off, its icon as well as its words, on iPhone and iPad (row L198, issue
+    /// 2408).
     ///
-    /// For a button whose label is a `Label`, SwiftUI grays the words alone there when the button is off, and leaves the icon in
-    /// the accent color: with nothing to copy, the Sync Log's *Copy to Clipboard* was a bright blue picture beside gray words.
+    /// For a button whose label is a `Label`, SwiftUI turns the words there from the accent color to black when the button is off,
+    /// and leaves the icon as it is: with nothing to copy, the Sync Log's *Copy to Clipboard* was a bright blue picture beside
+    /// black words, and looked ready to be touched. Here both are in the label's color, which the system halves for a control
+    /// that's off, so they have the gray of the app's other dimmed rows. Measured on iOS 27.0.
+    ///
     /// Apply it to the button, before `.disabled`, whose answer it reads. A destructive button has ``destructiveRowColor()``.
     ///
     /// On the Mac such a button is a push button, whose icon and words dim together already, so nothing is done there. Nor does a
@@ -1285,7 +1289,7 @@ private struct RowIconDims: ViewModifier {
     init(on: some ShapeStyle) { self.on = AnyShapeStyle(on) }
 
     func body(content: Content) -> some View {
-        content.foregroundStyle(isEnabled ? on : AnyShapeStyle(.secondary))
+        content.foregroundStyle(isEnabled ? on : AnyShapeStyle(.primary))
     }
 }
 #endif

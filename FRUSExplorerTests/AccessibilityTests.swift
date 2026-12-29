@@ -1222,20 +1222,19 @@ struct DestructiveRowColorTests {
     }
 }
 
-/// A button in a list's row that's off draws its icon as gray as its words, on iPhone and iPad (row L198, issue 2408).
+/// A button in a list's row that's off is gray, its icon as well as its words, on iPhone and iPad (row L198, issue 2408).
 ///
 /// ## The defect it stops
-/// SwiftUI grays the words of such a button and leaves a `Label`'s icon in the accent color, so *Copy to Clipboard* in an empty
-/// Sync Log, *Find all mentions* for a person with none and a dozen others each had a bright blue picture beside gray words, and
-/// looked ready to be touched.
+/// SwiftUI turns the words of such a button black, at full strength, and leaves a `Label`'s icon in the accent color. So *Copy to
+/// Clipboard* in an empty Sync Log, *Find all mentions* for a person with none and a dozen others each had a bright blue picture
+/// beside black words, and looked ready to be touched.
 ///
 /// ## What it measures
-/// Such a button in a form, on and off, in both appearances and at both contrasts: the icon and the words are one color, and it's
-/// the color of the words of a button that nothing was done to, on and off alike. And that each of the app's buttons asks for it.
+/// Such a button in a form, on and off, in both appearances and at both contrasts. On, the icon and the words are the color of a
+/// button that nothing was done to. Off, they're one gray: the one that the system gives a label with a color of its own, and
+/// the app's other dimmed rows have. And that each of the app's buttons asks for it.
 ///
-/// A bordered button is grayed otherwise: its words are nearly black when it's off. So for one of those it asks that the icon and
-/// the words are one color, and another one when the button is on. A prominent button's icon had the button's own color, so there
-/// was an empty place before the words: it's as white as they are.
+/// A prominent button's icon had the button's own color, so there was an empty place before the words: it's as white as they are.
 ///
 /// ## Where it can fail
 /// A new button of this shape that doesn't ask is not found.
@@ -1262,7 +1261,7 @@ struct DimmedRowIconTests {
         }
     }
 
-    @Test("The icon and the words are one color, on and off, and it's the color the system gives such words", arguments: Setting.all)
+    @Test("The icon and the words are one color: the system's own when the button is on, and gray when it's off", arguments: Setting.all)
     func theIconFollowsTheWords(_ setting: Setting) async throws {
         let frames = SampleFrames()
         let picture = try await DrawnView(Form {
@@ -1273,18 +1272,25 @@ struct DimmedRowIconTests {
             Self.button("start", frames, color: AnyShapeStyle(.foreground)).rowIconDims()
             Self.button("start off", frames, color: AnyShapeStyle(.foreground)).rowIconDims().disabled(true)
         }, in: setting)
-        func color(_ name: String) throws -> String {
+        func color(_ name: String) throws -> UInt32 {
             let frame = try #require(frames.frames[name], "\(name) was not drawn")
-            return String(format: "%06X", try picture.color(at: CGPoint(x: frame.midX, y: frame.midY)))
+            return try picture.color(at: CGPoint(x: frame.midX, y: frame.midY))
         }
-        let on = try color("plain words"), off = try color("plain off words")
-        #expect(on != off, "the system draws a dimmed button's words as it does any other's: \(on)")
-        for name in ["row", "start"] {
-            let drawn = [try color("\(name) icon"), try color("\(name) words")]
-            let dimmed = [try color("\(name) off icon"), try color("\(name) off words")]
-            #expect(drawn == [on, on], "\(setting.testDescription), \(name), on: icon and words")
-            #expect(dimmed == [off, off], "\(setting.testDescription), \(name), off: icon and words")
+        /// Whether every sample named is `wanted`, but for the last two steps of a channel, which the drawing rounds.
+        func all(_ names: String..., are wanted: UInt32) throws -> Bool {
+            try names.allSatisfy { name in
+                let drawn = try color(name)
+                return [16, 8, 0].allSatisfy { abs(Int(drawn >> $0 & 0xFF) - Int(wanted >> $0 & 0xFF)) <= 2 }
+            }
         }
+        let on = try color("plain words"), text = try color("start words"), gray = try color("start off words")
+        let colors = "\(setting.testDescription): on \(String(on, radix: 16)), text \(String(text, radix: 16)), gray \(String(gray, radix: 16))"
+        // The defect, as the system draws such a button. Were this to fail, it would dim by itself, and `rowIconDims()` could go.
+        #expect(try all("plain off icon", are: on) && all("plain off words", are: text), "\(colors), a button left as it is")
+        #expect(try !all("start off words", are: text) && !all("start off words", are: on), "\(colors), and gray is neither")
+        #expect(try all("row icon", "row words", are: on), "\(colors), a button that's on")
+        #expect(try all("start icon", are: text), "\(colors), one with a color of its own")
+        #expect(try all("row off icon", "row off words", "start off icon", are: gray), "\(colors), buttons that are off")
     }
 
     /// Such a button with its icon as SwiftUI draws it, or as `prominentRowIcon()` does.
@@ -1375,14 +1381,18 @@ struct DimmedRowIconTests {
     func eachButtonAsksForIt(_ index: Int) throws {
         let (path, key) = Self.buttons[index]
         let source = try ArchiveVisitMacToolbarFitTests.source(path)
-        let text = try #require(source.range(of: "\"\(key)\""), "\(path) has no \(key)")
-        // The button's own chain: its label with this text in it, or the hint after it, whichever side the text is on.
+        let texts = source.ranges(of: "\"\(key)\"")
+        try #require(!texts.isEmpty, "\(path) has no \(key)")
+        // The button's own chain: its label with this text in it, or the hint after it, whichever side the text is on. A menu can
+        // say the same text elsewhere in the file.
         let asks = ".rowIconDims()"
-        let after = source.range(of: asks, range: text.upperBound..<source.endIndex).map { source[text.upperBound..<$0.lowerBound] }
-        let before = source.range(of: asks, options: .backwards, range: source.startIndex..<text.lowerBound)
-            .map { source[$0.upperBound..<text.lowerBound] }
-        let own = [after, before].compactMap { $0 }.filter { !$0.contains("Button") && !$0.contains("Section") }
-        #expect(!own.isEmpty, "\(key)'s button in \(path) keeps a blue icon when it's off")
+        let own = texts.contains { text in
+            let after = source.range(of: asks, range: text.upperBound..<source.endIndex).map { source[text.upperBound..<$0.lowerBound] }
+            let before = source.range(of: asks, options: .backwards, range: source.startIndex..<text.lowerBound)
+                .map { source[$0.upperBound..<text.lowerBound] }
+            return [after, before].compactMap { $0 }.contains { !$0.contains("Button") && !$0.contains("Section") }
+        }
+        #expect(own, "\(key)'s button in \(path) keeps a blue icon when it's off")
         // Read by the environment, so it has to stand inside the `.disabled` it reads.
         #expect(source.components(separatedBy: asks).dropFirst().allSatisfy {
             $0.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(".disabled(")
