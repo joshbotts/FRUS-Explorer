@@ -2235,3 +2235,30 @@ struct PersonTaggingTests {
     }
     #endif
 }
+
+// MARK: - PeopleTogetherTests
+
+/// What VoiceOver hears of a person over a decade of their chart (row L188, #2401).
+///
+/// Version history:
+///   1.0 — 2026-12-29: row L188
+@Suite("A person's years taken together, as VoiceOver hears them (L188, #2401)")
+struct PeopleTogetherTests {
+
+    private let documents = [1914: 100, 1916: 339, 1920: 3], dated = [1914: 900, 1915: 400, 1916: 1_309, 1920: 7]
+
+    @Test("A decade's documents are its years' added up, and its share is of all its documents")
+    func together() throws {
+        #expect(PersonAnalyticsMath.together(documents: documents, datedTotals: dated, years: 1910...1919, isShare: false) == 439)
+        let share = try #require(PersonAnalyticsMath.together(documents: documents, datedTotals: dated, years: 1910...1919, isShare: true))
+        #expect(abs(share - 439.0 / 2_609) < 1e-12, "1915 has documents, none of which name him, and they count too")
+        #expect(PersonAnalyticsMath.together(documents: documents, datedTotals: dated, years: 1915...1919, isShare: false) == 339)
+    }
+
+    @Test("Too few documents for a share give none, though they give a count, and no document gives neither")
+    func tooFew() {
+        #expect(PersonAnalyticsMath.together(documents: documents, datedTotals: dated, years: 1920...1929, isShare: false) == 3)
+        #expect(PersonAnalyticsMath.together(documents: documents, datedTotals: dated, years: 1920...1929, isShare: true) == nil)
+        #expect(PersonAnalyticsMath.together(documents: documents, datedTotals: dated, years: 1930...1939, isShare: false) == nil)
+    }
+}

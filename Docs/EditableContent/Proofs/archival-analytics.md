@@ -377,7 +377,7 @@ The Network mode focused on the Whitman File, linked by shared volumes above a q
 
 ## 6. The flows
 
-The Flows mode across the series, both layers.
+The Flows mode across the series, on its three layers, and one central file's.
 
 ### The pairs with the most references
 
@@ -396,7 +396,6 @@ The Flows mode across the series, both layers.
 # Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on December 22, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Read this first: of these references, 94.6% are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
 # Coverage: of the 553 volumes counted, 317 have a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.
-# Excluded: references from one central-file class to another. Across the 553 volumes counted, they number 28,092 over 15,079 pairs, under two per pair. This table covers collections only.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -414,9 +413,8 @@ The Flows mode across the series, both layers.
 | 10 | `archival.export.caveat.corpus.counted %@ %@` |
 | 11 | `archival.export.caveat.flows.footnotes %@` |
 | 12 | `archival.export.caveat.flows.coverage.v3.many` |
-| 13 | `archival.export.caveat.flows.classes.v3 %@ %@ %@` |
-| 14 | `provenance.method.frusText` |
-| 16 | `analytics.export.attribution` |
+| 13 | `provenance.method.frusText` |
+| 15 | `analytics.export.attribution` |
 
 ### The pairs with the most citations to unprinted material
 
@@ -452,7 +450,82 @@ Its CSV does not print: `# Read this first: of these references, 94.6% are footn
 
 Its CSV does not print: `# Coverage: of the 553 volumes counted, 317 have a reference from one collection to another. Most volumes that cover the years before 1945 have none, because their source notes name no collection. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.`
 
-Its CSV does not print: `# Excluded: references from one central-file class to another. Across the 553 volumes counted, they number 28,092 over 15,079 pairs, under two per pair. This table covers collections only.`
+### The pairs of central files with the most references
+
+#### The CSV's preamble
+
+```text
+# FRUS Explorer — analytics export
+#
+# Figure: The pairs of central files with the most references
+# Grouped by: Pair of central files
+# Scope: Whole corpus
+# Counting: References
+# Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
+#
+# Method and caveats
+# Corpus: these figures cover the whole published FRUS series, 553 volumes, as counted on December 22, 2026. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
+# Read this first: of all the references between printed documents, 94.6% are footnotes. A row describes how the editors annotated. While annotating a document from one central file, they pointed the reader to a document from another. It is not a relationship between the files themselves.
+# Coverage: of the 553 volumes counted, 370 have a reference from one of the State Department’s central files to another. A file is a number of the decimal file, such as 793.94, or a designation of the Subject-Numeric File that replaced it in 1963, such as POL 27 VIET S. The figures carry no document dates: the stored data is a pair of files and a count. You cannot narrow this view to a period.
+# Excluded: 39,832 references from one document to another in the same file. This table counts only references between files.
+# Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, and internal affairs. Most files with no name are on other subjects, such as conferences, embassies, claims, and the protection of citizens abroad. For some, the manuals disagree or do not list the file.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+#
+# Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
+```
+
+| Line | Keys |
+| --- | --- |
+| 1 | `analytics.export.preamble.header` |
+| 3 | `analytics.export.field.figure` · `archival.flows.top.title.files` |
+| 4 | `analytics.export.field.groupedBy` · `archival.export.axis.centralFilePair` |
+| 5 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 6 | `analytics.export.field.counting` · `archival.export.unit.references` |
+| 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
+| 9 | `analytics.export.preamble.method` |
+| 10 | `archival.export.caveat.corpus.counted %@ %@` |
+| 11 | `archival.export.caveat.flows.files.footnotes %@` |
+| 12 | `archival.export.caveat.flows.files.coverage.many` |
+| 13 | `archival.export.caveat.flows.files.inside.many` |
+| 14 | `archival.export.caveat.flows.files.names` |
+| 15 | `provenance.method.frusText` |
+| 17 | `analytics.export.attribution` |
+
+### 793.94, China and Japan — Outgoing
+
+Everything else is as above. What differs:
+
+```text
+# Figure: 793.94, China and Japan — Outgoing
+```
+
+Line 3 of its CSV · `analytics.export.field.figure` · `archival.classLabel.relations %@ %@`
+
+```text
+# Grouped by: Central file
+```
+
+Line 4 of its CSV · `analytics.export.field.groupedBy` · `archival.export.axis.centralFile`
+
+```text
+# Scope: 793.94, China and Japan
+```
+
+Line 5 of its CSV · `analytics.export.field.scope` · `archival.classLabel.relations %@ %@`
+
+```text
+# Excluded: 962 references from one document in this file to another. This table counts only references between files.
+```
+
+Line 13 of its CSV · `archival.export.caveat.flows.files.sameFile.many`
+
+Its CSV does not print: `# Figure: The pairs of central files with the most references`
+
+Its CSV does not print: `# Grouped by: Pair of central files`
+
+Its CSV does not print: `# Scope: Whole corpus`
+
+Its CSV does not print: `# Excluded: 39,832 references from one document to another in the same file. This table counts only references between files.`
 
 ## 7. A collection's timeline
 

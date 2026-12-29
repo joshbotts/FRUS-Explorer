@@ -152,6 +152,8 @@ struct FeatureInfoItem: Identifiable {
 ///         number, since from index version 76 its central-file counts hold both.
 ///   1.15 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
 ///         quotation mark
+///   1.16 — 2026-12-29 (row L188, the owner's answer 947): Flows draws the central files, so its rows say where the years
+///         before 1945 are, what the unprinted layer alone leaves out, and how a file gets its name
 struct FeatureInfoButton<Footer: View>: View {
     /// Popover heading and the button's accessibility label.
     let heading: String
@@ -371,8 +373,8 @@ extension FeatureInfoButton where Footer == EmptyView {
                     // `ArchivalFlowsData.volumesBetweenCollections` / `volumesScanned` — which is exactly
                     // the split #838 made: a `FeatureInfoItem` is a static string and cannot hold
                     // a live value, so the why stays here and the how-many stays on the chart.
-                    detail: String(localized: "archival.info.flows.detail.v3",
-                                   defaultValue: "About 95% of the references behind Flows are footnotes. A linking ribbon means the editors annotated material from one collection with a reference directed toward material from another. It does not mean the two archives cite each other. Coverage is uneven: most volumes that cover the years before 1945 have no reference from one collection to another, because their source notes name no collection. The chart states how many volumes have one.")),
+                    detail: String(localized: "archival.info.flows.detail.v4",
+                                   defaultValue: "About 95% of the references behind Flows are footnotes. A linking ribbon means the editors annotated material from one collection or file with a reference directed toward material from another. It does not mean the two archives cite each other. Coverage is uneven: most volumes that cover the years before 1945 have no reference from one collection to another, because their source notes name no collection. They give the number of a central file instead, so to see where their editors pointed, set **References** to **Between central files**. The chart states how many volumes have a reference of each kind.")),
                 // #838(1): the STATIC half of the Flows caveats, moved off the page. The
                 // sentences that carry live values — the citation counts, the era span, the Ibid.
                 // and footnote shares, the coverage counts — stay on the chart as conditional
@@ -380,10 +382,15 @@ extension FeatureInfoButton where Footer == EmptyView {
                 // them. That split is the Collections precedent from this same issue, not a new
                 // rule: the intro and footer moved, the computed lines stayed.
                 FeatureInfoItem(
-                    title: String(localized: "archival.info.flows.scope.title",
-                                  defaultValue: "What Flows reads, and what it does not"),
-                    detail: String(localized: "archival.info.flows.scope.detail",
-                                   defaultValue: "This layer reads three kinds of citation: central-file indexing classifications (such as 763.72/10417 or, from February 1963, POL 27 VIET S), State Department lot files, and collections in the presidential libraries. The latter two filing methods emerged after 1945. Flows draws the last two kinds. Citations to central-file numbers count only in the ranking, under **Unprinted pointers**.\n\nMost central-file citations point at the citing document’s immediate archival neighbors that share its own source file rather than somewhere else — about three in five, and closer to three in four before 1946. FRUS Explorer counts these self-references to the same file when ranking archival locations but not when tracing archival flows annotated by FRUS editors.")),
+                    title: String(localized: "archival.info.flows.files.title",
+                                  defaultValue: "A central file’s name comes from its number"),
+                    detail: String(localized: "archival.info.flows.files.detail",
+                                   defaultValue: "A number such as 893.51 gives a country and a subject: China, and its financial conditions. The app reads both from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. A file used both before and after shows what its manuals agree on, which is often the country alone. The app names the files on countries’ political relations, trade, and internal affairs. Most files that show a number and no name are on other subjects, such as conferences, embassies, claims, and the protection of citizens abroad. For some, the manuals disagree, or don’t list the file.")),
+                FeatureInfoItem(
+                    title: String(localized: "archival.info.flows.scope.title.v2",
+                                  defaultValue: "What Flows reads of unprinted material, and what it does not"),
+                    detail: String(localized: "archival.info.flows.scope.detail.v2",
+                                   defaultValue: "**To unprinted material** reads three kinds of citation: central-file indexing classifications (such as 763.72/10417 or, from February 1963, POL 27 VIET S), State Department lot files, and collections in the presidential libraries. The latter two filing methods emerged after 1945. It draws the last two kinds. Citations to central-file numbers count only in the ranking, under **Unprinted pointers**.\n\nMost central-file citations point at the citing document’s immediate archival neighbors that share its own source file rather than somewhere else — about three in five, and closer to three in four before 1946. FRUS Explorer counts these self-references to the same file when ranking archival locations but not when tracing archival flows annotated by FRUS editors.")),
                 FeatureInfoItem(
                     title: String(localized: "archival.info.flows.ibid.title",
                                   defaultValue: "An “Ibid.” is followed, which is a reading"),

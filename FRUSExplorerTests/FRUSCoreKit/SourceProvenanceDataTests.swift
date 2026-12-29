@@ -911,11 +911,10 @@ struct SourceProvenanceDataTests {
     }
 
     /// What the tests above cannot reach, read from the dashboard's source: the card draws the
-    /// chart they draw, over the rows it hands the table, and the zero rows are hidden from
-    /// VoiceOver, which would otherwise gain a "Subject-Numeric File, 1950s, 0%" for each. A
-    /// source scan, since the card's body cannot be run here; whether VoiceOver reads the chart
-    /// as it did is a check by ear.
-    @Test("The dashboard's card draws the tested chart over the table's rows and hides the zero rows from VoiceOver")
+    /// chart they draw, over the rows it hands the table, and VoiceOver's stops are made from them
+    /// too (row L188). `ChartStopWordsTests` holds that no part is read as 0%, and `ChartStopsTests`
+    /// reads the stops on the page. A source scan, since the card's body cannot be run here.
+    @Test("The dashboard's card draws the tested chart over the table's rows, and makes VoiceOver's stops from them")
     func dashboardDrawsTheTestedChart() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(
@@ -929,9 +928,9 @@ struct SourceProvenanceDataTests {
         #expect(source.components(separatedBy: "SeriesDecadeChart.share(").count - 1 == 1)
         #expect(!source.contains("AreaMark("))
         #expect(source.components(separatedBy: "static func provenanceMixChart(").count - 1 == 1)
-        // The rows a table lists are the rows VoiceOver is given.
-        #expect(Self.calls(in: source, opening: "let listed = Set(") == ["SourceProvenanceData.listed(shares).map(\\.id)"])
-        #expect(Self.calls(in: source, opening: ".accessibilityHidden(") == ["!listed.contains(point.id)"])
+        // The chart's stops are made from the rows it draws.
+        #expect(Self.calls(in: source, opening: "[SeriesDecadeChart.stops(")
+                == ["shares.map{(decade:$0.decade,name:$0.category.displayName,share:$0.share)},in:decades"])
     }
     #endif
 

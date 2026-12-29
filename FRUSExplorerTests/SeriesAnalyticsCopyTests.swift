@@ -71,7 +71,7 @@ struct SeriesAnalyticsCopyTests {
         let page = try Self.source("FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift")
         #expect(page.contains("Self.regionalEmphasisChart(shares, domain: domain)"))
         #expect(page.contains("ForEach(SeriesGeographyData.stacked(shares)) { point in"))
-        #expect(page.contains(".accessibilityHidden(point.share == 0)"))
+        #expect(page.contains("SeriesDecadeChart.stops(shares.map {"), "VoiceOver's stops are made from the rows without the zeros (L188)")
         #expect(page.contains("inspector: ChartInspectorAdapters.regionTrendTable(shares),"))
     }
 

@@ -401,6 +401,40 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1668. **A person whom Person Analytics goes on showing is found again before anything is read for them, by Search's rule** (the orchestrator's choice, at 07:40 UTC on 2026-12-29; the owner was told of it that morning). Chosen over a row of its own right after this one, which would cost another landing set, and over keeping it with the findings. Someone whom no volume names any more leaves without a sentence, where Search has an alert.
 
+### L188's, 2026-12-29
+
+1669. ***Flows* draws the central files as a layer of its own, from one menu of three** (the owner's answers 947 and 969, which took the page and every sentence of it as shown). Joining the two kinds is row L208's. "Between printed documents" is "Between collections", since it was true of both. *Rejected:* a second control beside the first, since the choices don't combine: a citation to an unprinted document in a central file is counted by volume, and not by the file that cites it.
+
+1670. **A file is drawn as it's cited, and never folded.** `POL 27 VIET S` is a file, where the ranking has `POL 27`. A chart of twelve bars has to fold. A diagram of what leads where doesn't, and folding would turn every reference from the war's file to Vietnam's elections into one from a group to itself.
+
+1671. **Where a file's years reach two of the Department's manuals, its name is what they agree on, in *Flows* and in the ranking of central files alike** (the owner's answer 970). It's the rule that the Subject-Numeric File's two handbooks have (decision 68). For 1948–1960 the ranking gains 702 names, over 18,947 documents, those of six of its chart's twelve files among them. They show in the full list and in the table saved from it, and VoiceOver reads them with the bars. The bars show numbers alone, as in 1.1.1, until row L209 puts each file's name under its number (the owner's answer 985).
+
+1672. **A file's card opens its Archival Neighbors, and its page in Browse.** A file cited in several filing periods has a page for each, since a number's meaning can change with the period, so the button asks which. The hand-off to Browse is in three files outside the analytics: `AppState.swift`, which holds the page asked for (`pendingBrowseArchives`), and `BrowserView.swift` and `MacCorpusBrowserWindow.swift`, which open it on an iPhone or iPad and on the Mac.
+
+1673. **The list of files is searched by number, by name and by another name of the country,** with spaces, case and accents left out. A document's whole number finds its file.
+
+1674. **A control is a menu where its names don't fit side by side, and buttons where they do** (the owner's answer 972). The system makes each segment as wide as the others and draws its name at 13 points whatever the text size, so the row is measured by its widest name. *Rejected:* a menu on every iPhone, since an iPhone 17 has room for Browse's three.
+
+1675. **On an axis with no room for every label, a range goes before a single number,** so the bar after 9 says it's 10–19; and "Through 1947" takes two lines.
+
+1676. **A drag that stays between two bars changes nothing.**
+
+1677. **Both clouds of a comparison are sized by one measure** (the owner's answers 956 and 973), and words hidden from either are left out of both. A word left out of one alone would look like a word that only the other uses.
+
+1678. **A library with nothing in it is read again too,** each time the page is shown and each time the index changes. It was read once, so a reader who indexed their first volume with the page open went on reading *No Source Notes Yet*.
+
+1679. **The saved table of collections says of how many in the screen's own words,** and in a server's words on one.
+
+1680. **VoiceOver stops at each decade of a chart over years, and each line of a chart has stops of its own** (#2401, L206's finding, and the owner's answer 975). They're the chart's accessibility children, which take the place of the system's. *Rejected, each after a probe on the running app:* labels and values on the marks, which nothing reads once a chart has more than a few; a format on the axis, a locale on the chart and a descriptor, which change nothing; and dates, which read "Jan 1940 to Jan 1960" and would reach the drag, the axes and the exports. A stop a year was too many over the whole series: 130 for one term. **On a chart by year that shows ten or fewer, each year is a stop,** since a decade to a stop would leave 1961–1963 as one. The system makes a stop to a year there too. *What this rule gives up:* detail on charts of roughly 11 to 30 years. Over 1948–1962 the system made eight stops, of two years each, and this rule makes three. The years one by one are in the audio graph. The limit stays at ten years, as the owner approved it (answer 975); they were told of this afterward, on 2026-12-29. *Rejected:* a limit of twenty. **Each stop stands over the years it names,** halfway to the mark on either side, by the places the chart itself gives, which are read as the chart is drawn and not only once VoiceOver asks.
+
+1681. **A stop says the decade's own figure, in the words the marks had.** A share is the decade's counts over its totals. The years one by one are the audio graph's, which is untouched.
+
+1682. **A row of controls gives each its own width, and the system says how wide segments are.** A width worked out here was wrong by two points and cut three names. *Kept:* the finer rule for Browse's three, which fit an iPhone 17 by a hair and did before.
+
+1683. **In *Focus File* a whole word comes before a part of one,** so "russia" opens with the Soviet Union's files and not Sakhalin's "Russian portion."
+
+1684. **A menu's button has one arrow on the Mac, its label's,** and a picker that's all a menu holds lists its choices there. The label's is the arrow that every device draws, and *Focus*, beside two of these menus, has the same one. *Rejected:* the Mac's own, since *Focus* opens a sheet and can't have it, so one row would have two kinds.
+
 ---
 
 ## 1. The rows, in landing order
@@ -983,6 +1017,54 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Asks the owner:** idea 1, whether *Flows* draws the central files' classes (`FRUSExplorer/Analytics/ArchivalFlowsView.swift:693`); what *Distinctive* does when a cloud of people is compared (#2369); and #2406's sentence, if it's words.
 - **Shows:** each control and axis on an iPhone SE, an iPhone 17 and a narrow iPad window.
 
+**L188's record, 2026-12-29.** Built on `claude/l188-analytics-and-word-clouds` from L191's tested head, `d6ba31851`, in its own session, with L206's tested head, `aed8b1e81`, merged at 13:16 UTC. Issues 2354, 2369, 2382, 2383, 2394, 2400, 2401, 2406 and 2431, and the owner's answers 947, 956, 969 to 975 and 985. Shared code. No index version, no stored property and no iCloud change, and no bundled file changes.
+
+**Shown first** (decision 183):
+
+| What | Before | After |
+|---|---|---|
+| *Flows* and the State Department's central files (947) | A sentence said that they were left out | A third entry of **References** draws them: the whole series' pairs, or one file's references, both ways |
+| A drag over the 1950s' bar, by decade (2354) | 1946–1963 | 1950–1959 |
+| *Compare with…*, from a cloud of people (2369) | Two clouds of every word | Two clouds of people, and the page says so |
+| The same, under *Distinctive* (956) | Two clouds by frequency | Two by *Distinctive*, or both by frequency with the reason |
+| Four controls on an iPhone (2382) | "Ti…", "Raw co…", "Provenance Typ…" | Whole, or a menu |
+| Three charts' axes on an iPhone (2383) | "1…", "…." and "Through 1…" | Whole, or left out |
+| *Network*'s last line (2394) | At the window's edge | At the page's margin |
+| *Flows*' choice on the Mac (2394) | In a gap of about 150 points | Beside *Focus*, and *Outgoing* and *Incoming* as wide as their names |
+| The analytics' menus on the Mac (found on the way) | Two arrows on 11 buttons, and five menus that opened to one item, with the choices a level below it | One arrow, and the choices at once |
+| A message in a chart's place on the Mac, such as *No Dated Mentions* (L206's find) | At the window's left | In the middle |
+| A central file's page in Browse, on an iPad (found on the way) | "52 volumes cite this class," and nothing says which: the tabs stand where the bar would draw the title | The page begins with its name, and so does a type of source's |
+| *Your Library*'s saved table of collections (2400) | Twelve rows and no total | "These are the 12 collections your source notes name most, of 1,721." |
+| A saved search's cloud under *Distinctive* (2406) | "the first 1,000", over a smaller count | "the 981 documents among the first 1,000" |
+| *Your Library* when it can't be read (2431) | *No Source Notes Yet*, and it never reads again | It says so, and reads again |
+| VoiceOver on a chart of years (2401): *Berlin*, by year | "1,940 to 1,960, varies between 6 and 1,323, 7 Volumes" | "1940s, 4,055 documents," then "1950s, 2,663 documents" |
+| The same, *Berlin* and *Cuba* compared | "1,940 to 1,960, varies between 18.5 and 0.7, 2 series" | "Berlin, 1950s, 5.6 percent of documents," on to the end of its line, and then Cuba's |
+| The timeline over a search's results, 1948 to 1962 | "1,948 to 1,950, 300 to 337, 2 values" | "1950s, 1,163 documents" |
+| *Berlin*, 1958 to 1962 | "1,958 to 1,958.5, varies between 10 and 235, 5 Volumes" | "1958, 235 documents" |
+| Person Analytics, Kissinger and Nixon | "1,960 to 1,980, varies between 1 and 2,004, 2 series" | "Kissinger, Henry A., 1970s, 11,172 documents" |
+| The two together | "1,960 to 1,980, starts at 18, varies between 1,580 and 6, ends at 6, 13 values" | "1970s, 6,291 documents" |
+
+- **What *Flows* draws, counted:** 28,092 references over 15,079 pairs of files, in 370 of 553 volumes, and 39,832 more that stay inside one file. There are 5,785 files to choose from, 519 of them with twenty references or more.
+- **How many have a name,** with L187's table: 4,473 of the 5,785, and 427 of the 519. The ranking's rule alone names 3,923 and 317. Of the 1,312 with none, about 1,180 are on subjects the app doesn't name: conferences, embassies and consulates, claims, extradition, and the protection of citizens. The rest are in no manual or only some, or were given to another country in 1950 (26). **Classes 2, 3 and 4 go by country until 1949, and the app's table doesn't say so:** 545 files with 9,206 documents have a country in their number and no name (part 3 of the page). A country that was renamed counts as one where either manual lists the other's name for it: that names three files, 792.00, 892.00 and 856D.00, which L187's better names would have left bare.
+- **Their pages in Browse:** 5,149 files have a page under one filing period, 453 under two and 30 under three. 153 have none, since every volume that cites them crosses two periods, and their card has no button.
+- **A finding for the owner** (`L188-findings.md`, 1): a file on two countries, with a subject after them, is called by the first alone. 675 files, 28,295 documents. It's row L209's, with the classes above (the owner's answer 971).
+- **Checked, while developing,** on 2026-12-29. `swift test` at `0e3a0cb0e`, and the kit hasn't changed since: 6,873 tests in 40 runs, all passed. At `613ba04c3`: 510 unit suites on an iPhone 17 under iOS 27.0, 4,628 tests, 4,617 passed, 11 skipped (search by meaning's), none failed; the build and the Mac app, with no warning but the two known ones; and this row's two UI suites, 4 of 4 on the iPhone and 4 of 4 on a 13-inch iPad under iPadOS 27.2. The parts of nine older UI suites that cross these screens, at `850c3b2fb`: 15 of 15 on the iPhone and 14 of 14 on the iPad, none skipped (`BrowseNestedSectionTests`, `TabShellBannerClearanceTests`, `UIObstructionTests`, `AnalyticsCompareFromTableTests`, `AnalyticsRotationTests`, `CrossReferenceRankingChartTests`, `WorkingCorpusCloudUITests`, `AuxWindowCloseTests` and `BrowseRootSelectionTests`). VoiceOver's stops were read in the running app on every page that has them, on the iPhone and on the Mac, and each stop's frame was drawn over its bars or compared with the axis under it.
+- **Not looked at:** the iPad's page that begins with its name. The UI test reads the name there, and the row is the one a scope's page has.
+- **The landing set,** 17:12 to 17:46 UTC on 2026-12-29, at `0ecaaebf8` (tree `49f6fc51f`) over `aed8b1e81`: `swift test` 6,873 in 802 suites; unit 10,883 in 1,379 suites, 10,866 passed and 17 skipped; the Mac build; hygiene, eight of eight.
+- **Not run:** a device, and VoiceOver by ear.
+- **For testers:** "Archival Analytics ▸ Flows: set **References** to **Between central files** to see where the editors' footnotes lead from one State Department file to another. And a comparison of two word clouds keeps the kind of word you're looking at."
+- **For the owner's device pass:** on an iPhone, Archival Analytics ▸ **Flows** ▸ **References** ▸ **Between central files**. Choose *793.94*, tap *893.00*, and then **Show Volumes in Browse**.
+- **The Mac's menus, and which of them 1.1.1 has.** The orchestrator saw two arrows on *References*: its label's, and the one that the Mac adds to a menu.
+  - **Two arrows in 1.1.1, on 11 menus:** *Administration*, *Era*, *Show* and *Count by*, over Archival Analytics' ranking; *Link strength* and *Central Files*, over its network; the scope that Archival Analytics, Corpus Analytics and Series Maps share (*Whole corpus*, *All indexed volumes*); Corpus Analytics' *By Year*; the *Scope* bar of Person Analytics and Cross-Reference Analytics; and About the Series' *Scope* and *Categories*.
+  - **One item and the choices a level below it, in 1.1.1, on five:** *Era*, *Show*, *Count by*, *Link strength* and *Central Files*.
+  - ***References* is this row's.** It was two segments in 1.1.1, so it had neither fault until it became a menu here.
+  - All are mended. Four menus elsewhere have one fault or the other, and they're row L196's (`L188-findings.md`, 9).
+- **Messages on the Mac.** L206 saw three in Person Analytics at the window's left: *No Dated Mentions*, *No Shared Documents* and its own *No Shares for These Years*. The Mac makes such a message only as wide as its words, and a page set from the left puts it there. Five more had it, on pages this row changes: *Flows*' *No References to Show*, *Your Library*'s two, Cross-Reference Analytics' *No Data*, and Corpus Analytics' message for a chart by month or by day with nothing in the years chosen. Two of the eight are new since 1.1.1, L206's and *Your Library Didn’t Load*.
+- **Two pages in Browse name themselves on an iPad.** *Flows*' card opens a central file's page, past the row that names it. Row L101 made the rule: a page whose caption doesn't name it begins with its name there (`VolumeListSpec.namesItselfInPage`). It gave that to a scope's page, and L103 to an annotation layer's. Archives' two, for a class and for a type of source, say "this class" and "this type of source," and had been missed, in 1.1.1 too. It's one argument for each, in two files this row changes anyway, and no new words. No picture in the manuals shows either page.
+- **Pictures it makes stale:** eleven of the Mac's, each by one small arrow on a menu's button, and no reason for a sitting by itself: `analytics`, `analytics-table`, `archival-analytics`, `crossref-analytics`, `crossref-analytics-ranking`, `person-analytics-network`, `person-analytics-trends`, `semantic-map`, `series-chronology`, `series-cross-references` and `series-production`. **None of the App Store's pictures shows it:** the Mac's third is made from `semantic-map` and is cut above the menus. Four frames that aren't uploaded do, 13 to 16. The ledger has all of this. No other picture: none shows *Flows*, a comparison of clouds, a control on a narrow screen or an axis that changed, and the ranking's axis on a full iPad is as the manual's picture has it.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-29):** `v2` at `47f60dcc`, with all nine rows before this one, merged in as `734de99f` from `aed8b1e8`, the last commit that both sides held. Nothing but documents came in, so the app is the one that the landing set tested.
+
 **L189. Series Maps, and the names historians use** (#2380, #2392, #2393; answer 760). Medium to large; shared code.
 - **Pictures first,** for #2380: what folds away at the largest sizes, and how much of the screen the map keeps.
 - **The names** (answer 760): the series' graph of cross-references names a document as historians do, where it has such a name. Ten are in `tools/series-maps/maps_graph.py` (`HUBS`, `:45`). One table in the kit serves the app and the website's pictures, and a test checks each name against its document's heading. The export gives the name and the volume both. Every other label stays as decision 370 has it.
@@ -1103,6 +1185,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Found while merging L189's head, and told at 10:41 UTC:** Xcode didn't compile L189's new test file, `SeriesDocumentNamesTests.swift`, so its check of the 564 names against the volumes had never run. The names were right, all 564 of them. L189's landing set was stopped, and its next head has the file in the project, holds the nine documents printed without a heading to the Office's own word for that, and gives the hygiene script a check that every Swift file is in the project.
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-29):** L189's pushed head, `7fceb50e` (#2448), merged in as `8dd2aec2`. Nothing but documents came in, so the app, the kit and the tests are the landing set's. GitHub checked the finished rows side by side (the owner's answer 986), so this pull request was opened over L189's, to go in after it.
+- **Merged** as #2449, `47f60dcc`, a squash onto `07faa582` (#2448) at 18:01:16 UTC on 2026-12-29, by the orchestrator, from its head `6f87c6c4`, whose tree, `ec596f5cc`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B on its first push, `e2ee47d1`, and dropped it at 17:03:34 UTC, so it merged on the Mac's landing set at `aed8b1e8` (answer 648). Only this plan changed between its two pushes (answer 986). Recorded by L188, at its head.
 
 **L208. *Flows* connects collections and central files** (answer 969). Medium; shared code.
 - L188 draws references between collections, and between central files, and none that cross. 9,053 do, over 3,100 pairs, by index version 81.

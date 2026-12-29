@@ -192,7 +192,9 @@ enum ArchivesAxis {
                                                   defaultValue: "Source notes in %@ volume cite this type of source. The percentage is the share of the volume’s source notes that cite this type."),
                                       many: String(localized: "browser.archives.drill.caption.many",
                                                    defaultValue: "Source notes in %@ volumes cite this type of source. The volume with the most documents comes first. Each percentage is the share of a volume’s source notes that cite this type.")),
-            accessories: accessories
+            accessories: accessories,
+            // As a class's page: its caption says "this type of source."
+            namesItselfInPage: true
         )
     }
 }
@@ -215,6 +217,7 @@ enum ArchivesAxis {
 ///   1.2 — 2026-10-12: #1643 — a class row's count is `CountCopy.docs`, singular at one
 ///   1.3 — 2026-12-23 (row L175, the owner's answer 820): the class list says how many documents no section lists, and
 ///         VoiceOver hears a type's documents as well as its volumes
+///   1.4 — 2026-12-29 (row L188, #2382): the three lenses are a menu on a screen narrower than an iPhone 17
 struct ArchivesIndexView: View {
 
     /// The volume universe, for the class lens's era buckets.
@@ -330,16 +333,9 @@ struct ArchivesIndexView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker(String(localized: "browser.archives.lens.picker", defaultValue: "Browse By"),
-                   selection: lensSelection) {
-                ForEach(Lens.allCases) { lens in
-                    Text(lens.label).tag(lens)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            lensControl
+                .padding(.horizontal)
+                .padding(.vertical, 8)
 
             // Pinned above the list rather than scrolled with it: the 1910–49 era alone is 6,118
             // rows, and a control a reader has to scroll back to find is a control they stop using.
@@ -366,6 +362,23 @@ struct ArchivesIndexView: View {
         .task(id: ClassesTaskKey(volumes: entries.count, sort: classSort.wrappedValue,
                                  showing: lens == .classes)) {
             arrangeClassSections()
+        }
+    }
+
+    /// The three lenses: segments where each name is whole, and a menu on a screen narrower than an iPhone 17, which cut
+    /// *Provenance Types* (#2382).
+    private var lensControl: some View {
+        let title = String(localized: "browser.archives.lens.picker", defaultValue: "Browse By")
+        return ViewThatFits(in: .horizontal) {
+            Picker(title, selection: lensSelection) {
+                ForEach(Lens.allCases) { lens in
+                    Text(lens.label).tag(lens)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(minWidth: 0, idealWidth: SegmentedNames.width(Lens.allCases.map(\.label)), maxWidth: .infinity)
+            ChoiceMenu(label: title, choices: Lens.allCases.map { (name: $0.label, tag: $0) }, chosen: lensSelection)
         }
     }
 

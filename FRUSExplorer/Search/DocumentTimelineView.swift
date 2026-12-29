@@ -32,6 +32,7 @@ import Charts
 ///
 /// Version history:
 ///   1.0 — Session 88
+///   1.1 — 2026-12-29 (row L188, #2401): VoiceOver stops at each year of the chart, or at each decade where it shows more than ten
 struct DocumentTimelineView: View {
 
     // MARK: - Item Model
@@ -194,12 +195,22 @@ struct DocumentTimelineView: View {
         // single distinct year, widen by one on each side so the lone bar isn't
         // rendered edge-to-edge across the whole plot area.
         .chartXScale(domain: chartXDomain)
+        .chartStops([stops], byDecade: false)
         // Fill all available width — replaces the previous fixed-width
         // ScrollView(.horizontal) sizing (`max(300, count * 22pt)`), which left
         // the chart looking cramped and scrollable even when the window had
         // plenty of room to show every bar at once.
         .frame(maxWidth: .infinity, minHeight: 220, idealHeight: 220, maxHeight: .infinity)
         .padding()
+    }
+
+    /// What VoiceOver reads along the bars: each year with a document, or each decade of a longer chart, and how many it has.
+    private var stops: [ChartStop] {
+        guard let yearRange else { return [] }
+        return ChartStop.stops(over: yearRange, byDecade: false) { years in
+            let count = yearSections.filter { years.contains($0.year) }.reduce(0) { $0 + $1.count }
+            return count == 0 ? nil : CountCopy.documents(count)
+        }
     }
 
     /// The domain passed to `chartXScale(domain:)` — `yearRange` widened by one
