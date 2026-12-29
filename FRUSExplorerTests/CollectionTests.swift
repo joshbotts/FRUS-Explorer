@@ -14291,7 +14291,7 @@ struct SmartCollectionRuleTests {
             let resolve = try #require(text.range(of: "let docs = try await TripPacketSeed.resolve(", range: range),
                                        "\(menu) does not resolve the collection through the seed")
             let shown = try #require(text.range(of: "} catch {\n", range: range), "\(menu) catches nothing")
-            let message = try #require(text.range(of: "addToVisitError = error.localizedDescription", range: range),
+            let message = try #require(text.range(of: "addToVisitError = CollectionSearchError.sentence(for: error)", range: range),
                                        "\(menu) drops the seed's error")
             #expect(resolve.upperBound < shown.lowerBound && shown.upperBound < message.lowerBound)
         }

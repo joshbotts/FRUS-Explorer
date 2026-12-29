@@ -2302,7 +2302,8 @@ struct MacSaveFailureTests {
         let writer = try String(contentsOf: Self.repoRoot.appending(path: "FRUSExplorer/Export/ResearchDataExportView.swift"),
                                 encoding: .utf8)
         #expect(writer.contains(#"alert.messageText = String(localized: "export.save.failed.title", defaultValue: "Couldn’t Save the File")"#))
-        #expect(writer.contains("alert.informativeText = error.localizedDescription"), "the alert doesn't give the Mac's reason")
+        #expect(writer.contains("alert.informativeText = failedLine(error, savingIn: destination.deletingLastPathComponent(), over: destination)"),
+                "the alert doesn't say why and what to do")
     }
 }
 

@@ -865,7 +865,7 @@ struct DownloadCancelAllUnitTests {
             .appendingPathComponent("FRUSExplorer")
         let reset = try String(contentsOf: app.appendingPathComponent("Settings/ResetService.swift"), encoding: .utf8)
         let signature = try #require(reset.range(of: "static func resetLocalData(appState: AppState,"))
-        let resetBody = try #require(Self.body(after: "async rethrows {", in: String(reset[signature.upperBound...])))
+        let resetBody = try #require(Self.body(after: "-> Set<ResetShortfall.Part> {", in: String(reset[signature.upperBound...])))
         let cancel = try #require(resetBody.range(of: "await appState.downloadManager?.cancelAll()"),
                                   "Reset no longer stops the downloads")
         let sweep = try #require(resetBody.range(of: "FileManager.default.removeItem(at: file)"))
