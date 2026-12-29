@@ -240,13 +240,14 @@ struct SummaryRunRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The line, with the button at its trailing side.
+    /// The line, with the button at its trailing side. In an iPad's rail, 252 points across, *Summarizing part 12 of 12…*
+    /// and *Stop* take 251 at the smaller font.
     ///
     /// - Parameter font: The line's font.
     private func sideBySide(_ font: Font) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             line(font, keepsRoom: true).fixedSize(horizontal: true, vertical: false)
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
             stopButton
         }
     }
