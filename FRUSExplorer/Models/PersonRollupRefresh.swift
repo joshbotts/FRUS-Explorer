@@ -28,9 +28,10 @@ import SwiftData
 ///
 /// ## What still has to be true at the call sites
 /// This publishes *that* the rollup changed. Finding a held person again is the holder's job: a filter on screen
-/// through ``rebind(_:using:)``, a search as it starts through ``filterToRun(_:listed:of:using:)``, and a saved search that
-/// runs without being opened through ``SearchParameters/findingPerson(using:)``. A generation bump that nobody
-/// observes is the same defect one layer up.
+/// through ``rebind(_:using:)``, a search as it starts through ``filterToRun(_:listed:of:using:)``, a saved search that
+/// runs without being opened through ``SearchParameters/findingPerson(using:)``, and whoever Person Analytics goes on
+/// showing through ``ChosenPerson/foundAgain(using:)``. A generation bump that nobody observes is the same defect one
+/// layer up. So is one that is answered by reading again under the old numbers, which is what Person Analytics did.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #747
@@ -41,6 +42,7 @@ import SwiftData
 ///          ``SearchParameters/findingPerson(using:)``). A search that holds one volume's id in place of a person takes
 ///          the person it stands for, or offers the people it could (``filterToRun(_:listed:of:using:)``), and a saved search
 ///          keeps the one the reader chooses (`SavedSearchFreshnessEvaluator.keepPerson(_:in:service:people:indexedVolumeCount:context:)`)
+///   1.2 — 2026-12-29 (row L206): ``ChosenPerson``, by which Person Analytics finds its people again, by the same rule
 @MainActor
 enum PersonRollupRefresh {
 
@@ -281,6 +283,52 @@ extension PersonRollupRefresh {
         let people = (try? await store?.people(withEntry: ref, in: binding.anchor?.volumeId, named: binding.label)) ?? []
         if people.count == 1 { return (PersonFilterBinding(people[0]), nil) }
         return (binding, people.isEmpty ? nil : PersonChoices(ref: ref, people: people, savedSearch: savedSearch))
+    }
+}
+
+// MARK: - ChosenPerson
+
+/// Someone Person Analytics goes on showing after its lists have been read again: a person the reader compares, the one the
+/// network is centered on, or a step its Back button returns to (row L206).
+///
+/// ``rollupId`` is the number the index gives them this time. It gives everyone another whenever its people change: a volume
+/// comes or goes, or two people are merged or separated. So this keeps what a search's filter keeps to find its person by
+/// (``PersonFilterBinding``), their name and one of their entries, and nothing is read by the number alone.
+struct ChosenPerson: Identifiable, Equatable, Sendable {
+    /// Their number, as the index gave it when they were chosen or last found.
+    var rollupId: Int
+    /// Their name, as the charts, the network and a saved file print it.
+    var canonicalName: String
+    /// One of their own entries. `nil` until they have been looked for once, where they were chosen from a list that gives none.
+    var entry: PersonRollupAnchor?
+
+    var id: Int { rollupId }
+
+    /// This person as the index numbers its people now, by Search's own rule (``PersonRollupRefresh/rebind(_:using:)``).
+    ///
+    /// Two people who have been merged are the one they were merged into. Of two who have been separated, this is the one who
+    /// has the name. An index that cannot say who they are leaves them as they were.
+    ///
+    /// - Returns: The person, or `nil` where no volume in the index names them any more.
+    @MainActor
+    func foundAgain(using store: PersonMentionStore?) async -> ChosenPerson? {
+        let held = PersonFilterBinding(rollupId: rollupId, label: canonicalName, anchor: entry)
+        let (found, isGone) = await PersonRollupRefresh.rebind(held, using: store)
+        guard !isGone, let number = found.rollupId else { return nil }
+        return ChosenPerson(rollupId: number, canonicalName: found.label ?? canonicalName, entry: found.anchor)
+    }
+}
+
+extension ChosenPerson {
+    /// Someone chosen from the ranking.
+    init(_ row: PersonMentionRanking) {
+        self.init(rollupId: row.rollupId, canonicalName: row.canonicalName)
+    }
+
+    /// Someone chosen from the people a typed name finds. The index numbers everyone it finds by name.
+    init(_ match: PersonNameMatch) {
+        self.init(rollupId: match.person.rollupId ?? PersonFilterBinding.personNotOnDevice,
+                  canonicalName: match.person.entry.name, entry: match.anchor)
     }
 }
 

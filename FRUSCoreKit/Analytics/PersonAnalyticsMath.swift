@@ -13,9 +13,10 @@ import Foundation
 /// How the multi-person trajectory chart expresses its y-values (CA-5).
 ///
 /// - `raw`: how many dated documents name each person.
-/// - `percentOfDocuments`: that count in a year or a decade as a share of **all dated
-///   documents** in it. Both numerator and denominator are drawn from the dated-only join
-///   (`PersonMentionStore.mentioningDocumentTrajectories` / `datedDocumentTotalsByYear`), so
+/// - `percentOfDocuments`: that count in a year or a decade as a share of its dated documents in the
+///   volumes whose editors tagged people, which are the ones that could name anyone (row L206, the
+///   owner's answer 954). Both sides count documents with a date of their own
+///   (`PersonMentionStore.mentioningDocumentTrajectories` / `datedDocumentsInTaggedVolumesByYear`), so
 ///   a share can never exceed 100%.
 ///
 /// Version history:
@@ -75,45 +76,84 @@ public struct PersonTrajectoryPoint: Identifiable, Equatable, Sendable {
 ///   1.2 — 2026-12-23 (L176, the owner's answer 838): one function makes the chart's points,
 ///          ``points(documents:datedTotals:names:range:byDecade:isShare:)``, and a decade's share is its own. A decade
 ///          counts whole (`WholeDecades`), as Corpus Analytics counts it, where it counted the years chosen; and
-///          ``line(through:taggedYears:range:byDecade:)`` brings a line to zero, or breaks it, between a person's years
+///          `line(through:taggedYears:range:byDecade:)` brings a line to zero, or breaks it, between a person's years
+///   1.3 — 2026-12-29 (row L206, the owner's answers 954 and 960): a share is of the dated documents in volumes whose
+///          editors tagged people, and a year or a decade with fewer than 15 of them has none
+///          (``PersonTagging/leastForAShare``). ``periods(documents:datedTotals:range:byDecade:isShare:)`` works out both
+///          sides once, for the chart and for the saved table, whose rows took `sourceYears(forPeriod:byDecade:)`.
+///          ``line(through:datedTotals:range:byDecade:isShare:)`` takes those documents by year in place of the years
+///          alone, so that a line breaks where a share is left out; and ``leavesOutShares(documents:datedTotals:range:byDecade:)``
 public enum PersonAnalyticsMath {
 
-    /// The points the trajectory chart draws: for each person, each period that names them, with the documents that do or
-    /// their share of the period's dated documents.
+    /// One person's periods, in order of time: each year or decade that names them, with both sides of its share and what
+    /// the chart draws. A row of the saved table, and a point of the chart where there is something to draw.
     ///
-    /// By decade, both sides of a share are the decade's: its documents that name the person over its dated documents. Until
-    /// row L176 (the owner's answer 838) it was the average of the yearly shares over the years that named the person, so
-    /// one named in a single year of a decade drew that year's share for the whole of it: Gorbachev stood at 23.8% of the
-    /// 1980s, where 762 of the decade's 6,212 dated documents name him, 12.3%.
+    /// By decade, both sides of a share are the decade's: its documents that name the person over its dated documents in
+    /// volumes that tag people. Until row L176 (the owner's answer 838) it was the average of the yearly shares over the
+    /// years that named the person, so one named in a single year of a decade drew that year's share for the whole of it:
+    /// Gorbachev stood at 23.8% of the 1980s, where 762 of the decade's 6,212 dated documents name him, 12.3%.
+    ///
+    /// **A period with too few documents for a share keeps its row and draws nothing** (``PersonTagging/hasShare(of:)``).
+    /// A share never passes 1, since every document that names someone is in a volume that tags people.
     ///
     /// Years outside `range` are dropped on both sides, so the chart matches the year-range bar without a re-query; by
-    /// decade, the range is every decade it touches (`WholeDecades`). A period with no dated document has no share, and no
-    /// point. Both sides come from the dated population, so a share never passes 1.
+    /// decade, the range is every decade it touches (`WholeDecades`). A document has one date, so it is in one year alone,
+    /// and a decade's years add up without counting one twice.
+    ///
+    /// - Parameters:
+    ///   - documents: The dated documents that name the person, by year.
+    ///   - datedTotals: The dated documents in volumes whose editors tagged people, by year
+    ///     (`PersonMentionStore.datedDocumentsInTaggedVolumesByYear`).
+    ///   - range: The chart's years.
+    ///   - byDecade: Whether a period is a decade, known by its first year.
+    ///   - isShare: Whether the chart draws shares.
+    /// - Returns: The periods. `datedTotal` is `nil` for one with no such document, and `plotted` for one with no share.
+    public static func periods(documents: [Int: Int], datedTotals: [Int: Int], range: ClosedRange<Int>, byDecade: Bool,
+                               isShare: Bool) -> [(period: Int, documents: Int, datedTotal: Int?, plotted: Double?)] {
+        let years = byDecade ? WholeDecades.covering(range) : range
+        let totals = summed(datedTotals, in: years, byDecade: byDecade)
+        return summed(documents, in: years, byDecade: byDecade).sorted { $0.key < $1.key }.map { period, count in
+            let total = totals[period]
+            let share = total.flatMap { PersonTagging.hasShare(of: $0) ? min(1, Double(count) / Double($0)) : nil }
+            return (period, count, total, isShare ? share : Double(count))
+        }
+    }
+
+    /// The points the trajectory chart draws: for each person, each period that names them, with the documents that do or
+    /// their share (``periods(documents:datedTotals:range:byDecade:isShare:)``). A period with no share has no point.
     ///
     /// - Parameters:
     ///   - documents: The dated documents that name each person, by rollup id and year
     ///     (`PersonMentionStore.mentioningDocumentTrajectories`).
-    ///   - datedTotals: All dated documents, by year (`PersonMentionStore.datedDocumentTotalsByYear`).
+    ///   - datedTotals: The dated documents in volumes whose editors tagged people, by year
+    ///     (`PersonMentionStore.datedDocumentsInTaggedVolumesByYear`).
     ///   - names: Each person's display name, by rollup id.
     ///   - range: The chart's years.
     ///   - byDecade: Whether a point stands for a decade, by its first year.
-    ///   - isShare: Whether a point is a share of the period's dated documents.
+    ///   - isShare: Whether a point is a share rather than a count.
     /// - Returns: The points, by person and then by period.
     public static func points(documents: [Int: [Int: Int]], datedTotals: [Int: Int], names: [Int: String],
                               range: ClosedRange<Int>, byDecade: Bool, isShare: Bool) -> [PersonTrajectoryPoint] {
-        let years = byDecade ? WholeDecades.covering(range) : range
-        let totals = isShare ? summed(datedTotals, in: years, byDecade: byDecade) : [:]
-        return documents.flatMap { rollupId, byYear in
-            summed(byYear, in: years, byDecade: byDecade).compactMap { period, count -> PersonTrajectoryPoint? in
-                var value = Double(count)
-                if isShare {
-                    guard let total = totals[period], total > 0 else { return nil }
-                    value = min(1, value / Double(total))
+        documents.sorted { $0.key < $1.key }.flatMap { rollupId, byYear in
+            periods(documents: byYear, datedTotals: datedTotals, range: range, byDecade: byDecade, isShare: isShare)
+                .compactMap { entry in
+                    entry.plotted.map {
+                        PersonTrajectoryPoint(rollupId: rollupId, name: names[rollupId] ?? "", year: entry.period, value: $0)
+                    }
                 }
-                return PersonTrajectoryPoint(rollupId: rollupId, name: names[rollupId] ?? "", year: period, value: value)
-            }
         }
-        .sorted { $0.rollupId != $1.rollupId ? $0.rollupId < $1.rollupId : $0.year < $1.year }
+    }
+
+    /// Whether anyone in the chart is named in a year, or a decade, with too few documents for a share. The chart then says
+    /// that it has none, and where no one has any share at all it says so in the chart's place.
+    ///
+    /// - Parameters: As ``points(documents:datedTotals:names:range:byDecade:isShare:)``' own.
+    public static func leavesOutShares(documents: [Int: [Int: Int]], datedTotals: [Int: Int], range: ClosedRange<Int>,
+                                       byDecade: Bool) -> Bool {
+        documents.values.contains {
+            periods(documents: $0, datedTotals: datedTotals, range: range, byDecade: byDecade, isShare: true)
+                .contains { $0.plotted == nil }
+        }
     }
 
     /// Yearly counts inside `range`, summed by the period a chart draws: the year itself, or its decade's first year.
@@ -124,38 +164,25 @@ public enum PersonAnalyticsMath {
         }
     }
 
-    /// The line through one person's points: at zero in a year when a volume that tags people has a dated document and
-    /// none names the person, and broken where no such volume has one (`ChartLine`).
+    /// The line through one person's points: at zero in a period when volumes that tag people have dated documents and none
+    /// names the person, and broken where they have none, or, in a chart of shares, too few for one (`ChartLine`).
     ///
     /// - Parameters:
     ///   - points: The person's points, from ``points(documents:datedTotals:names:range:byDecade:isShare:)``.
-    ///   - taggedYears: The years with a dated document in a volume that tags people
-    ///     (`PersonMentionStore.datedYearsInTaggedVolumes`).
+    ///   - datedTotals: The documents those points were worked out with, by year. The line's periods come from them too, so
+    ///     a line breaks wherever a share is left out.
     ///   - range: The chart's years.
     ///   - byDecade: Whether a point stands for a decade.
+    ///   - isShare: Whether a point is a share rather than a count.
     /// - Returns: The line, whose counted points are `points`.
-    public static func line(through points: [PersonTrajectoryPoint], taggedYears: Set<Int>, range: ClosedRange<Int>,
-                            byDecade: Bool) -> [ChartLinePoint<Double>] {
+    public static func line(through points: [PersonTrajectoryPoint], datedTotals: [Int: Int], range: ClosedRange<Int>,
+                            byDecade: Bool, isShare: Bool) -> [ChartLinePoint<Double>] {
         let years = byDecade ? WholeDecades.covering(range) : range
+        let held = summed(datedTotals, in: years, byDecade: byDecade)
+            .filter { isShare ? PersonTagging.hasShare(of: $0.value) : $0.value > 0 }
         return ChartLine.points(
             counted: Dictionary(points.map { ($0.year, $0.value) }, uniquingKeysWith: { first, _ in first }),
-            held: taggedYears.filter(years.contains).map { byDecade ? $0 / 10 * 10 : $0 },
-            step: byDecade ? 10 : 1)
-    }
-
-    /// The source years a plotted trajectory period aggregates: the year itself, or all ten of its decade.
-    ///
-    /// In **By Decade** mode ``points(documents:datedTotals:names:range:byDecade:isShare:)`` keys a point by the
-    /// decade's start, while the per-person dictionaries stay keyed by single year. An exporter that looks those up by the
-    /// decade start alone prints the first year's numbers beside a whole-decade plotted value — a
-    /// file whose own columns contradict each other.
-    ///
-    /// - Parameters:
-    ///   - period: The plotted point's period key (a year, or a decade's start year).
-    ///   - byDecade: Whether the chart is bucketing by decade.
-    /// - Returns: Every source year that period aggregates, ascending.
-    public static func sourceYears(forPeriod period: Int, byDecade: Bool) -> [Int] {
-        byDecade ? Array(period...(period + 9)) : [period]
+            held: held.keys, step: byDecade ? 10 : 1)
     }
 }
 
@@ -169,6 +196,7 @@ public enum PersonAnalyticsMath {
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (L176, the owner's answer 838): initial implementation
+///   1.1 — 2026-12-29 (row L206, the owner's answer 960): ``leastForAShare``
 public enum PersonTagging {
 
     /// The first year from which nearly every volume tags the people it names.
@@ -176,6 +204,19 @@ public enum PersonTagging {
 
     /// Whether `years` reach back to volumes few of which tag people, which every chart of people then says.
     public static func isSparse(in years: ClosedRange<Int>) -> Bool { years.lowerBound < commonFrom }
+
+    /// The fewest dated documents, in volumes whose editors tagged people, that a year's or a decade's share is worked out
+    /// from (row L206, the owner's answer 960). The app says this number in six sentences, each with the number written
+    /// in it, and `PersonTaggingTests` holds them to it.
+    ///
+    /// Eleven years before 1952 have only two to seven of them. Robert Lansing, whom more documents from before 1952 name
+    /// than anyone else, would have his highest share in 1920, at 42.9%: 3 of that year's 7 documents. Any number from 14 to
+    /// 42 leaves out the same years and decades of the whole series, measured on 2026-12-28: 50 of 51,154 shares by year,
+    /// and the 1920s, with 13 documents. A low one is kinder to a scope of one small volume.
+    public static let leastForAShare = 15
+
+    /// Whether a period with `documents` of them has a share.
+    public static func hasShare(of documents: Int) -> Bool { documents >= leastForAShare }
 }
 
 // MARK: - PersonRelationshipPoint

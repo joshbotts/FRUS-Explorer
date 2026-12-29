@@ -3702,7 +3702,7 @@ People appear here once the app finishes indexing your volumes.
 <!-- END SOURCE: search.personref.matches.notYet -->
 
 #### Person filter — One of \(…)
-<!-- SOURCE: FRUSExplorer/Models/PersonRollupRefresh.swift | PersonFilterBinding.shownName(amongPeople:) | lines: 155–156 | key: search.narrowing.person.oneOf -->
+<!-- SOURCE: FRUSExplorer/Models/PersonRollupRefresh.swift | PersonFilterBinding.shownName(amongPeople:) | lines: 157–158 | key: search.narrowing.person.oneOf -->
 
 One of \(CountCopy.people(people))
 
@@ -3729,7 +3729,7 @@ The app updated your saved search with the person you chose. If you meant someon
 <!-- END SOURCE: search.personref.chosen -->
 
 #### Person filter — One person
-<!-- SOURCE: FRUSExplorer/Models/PersonRollupRefresh.swift | PersonFilterBinding.shownName(amongPeople:) | lines: 158–159 | key: search.narrowing.person -->
+<!-- SOURCE: FRUSExplorer/Models/PersonRollupRefresh.swift | PersonFilterBinding.shownName(amongPeople:) | lines: 160–161 | key: search.narrowing.person -->
 
 One person
 

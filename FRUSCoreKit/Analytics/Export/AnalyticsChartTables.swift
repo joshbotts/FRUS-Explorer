@@ -64,6 +64,9 @@ public struct CorpusSeriesPoint: Sendable, Equatable {
 ///         the last cell empty for a word the reference doesn't hold, where it printed 0
 ///   1.8 — 2026-12-23 (row L176, the owner's answer 866): a share under 1% keeps its first two figures, in the tables and in
 ///         what VoiceOver plays, where one decimal wrote every share under 0.05% as 0; and ``axisShare(_:locale:)``
+///   1.9 — 2026-12-29 (row L206, the owner's answers 954 and 960): the mention-trajectory table's share is of the dated
+///         documents in volumes whose editors tagged people, and its column says so. A year with too few of them for a share
+///         keeps its row, with both counts and an empty Plotted cell
 public enum AnalyticsChartTables {
 
     /// The Corpus Analytics series table: one row per (term, period).
@@ -245,14 +248,18 @@ public enum AnalyticsChartTables {
 
     /// The mention-trajectory table — the one that genuinely lets a reader check the figure.
     ///
-    /// A share's two sides are both carried, the dated documents that name the person and all the
-    /// dated documents of the period, so the plotted share can be recomputed from the file rather
-    /// than trusted: by decade too, since row L176.
+    /// A share's two sides are both carried, the dated documents that name the person and the period's
+    /// dated documents in volumes whose editors tagged people, so the plotted share can be recomputed
+    /// from the file rather than trusted: by decade too, since row L176.
+    ///
+    /// **A period with too few documents for a share keeps its row** (``PersonTagging/leastForAShare``), with both counts and
+    /// an empty Plotted cell, as Corpus Analytics' table keeps a period with nothing to divide by. The graph has no point
+    /// there, since the chart draws none.
     ///
     /// - Parameters:
     ///   - title: The chart's title.
     ///   - periodColumn: `Year` or `Decade`, matching the by-decade toggle.
-    ///   - series: Each compared person with their per-period values.
+    ///   - series: Each compared person with their periods (``PersonAnalyticsMath/periods(documents:datedTotals:range:byDecade:isShare:)``).
     ///   - isNormalized: Whether the chart plots shares rather than counts of documents.
     ///   - locale: The locale that writes a share's decimal on screen; the user's own unless a test passes one.
     /// - Returns: The table backing the trajectory chart. It states the numbers the chart plots
@@ -261,7 +268,7 @@ public enum AnalyticsChartTables {
     public static func personTrajectoryTable(
         title: String,
         periodColumn: String,
-        series: [(rollupId: Int, name: String, points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])],
+        series: [(rollupId: Int, name: String, points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double?)])],
         isNormalized: Bool,
         locale: Locale = .autoupdatingCurrent
     ) -> ChartInspectorData {
@@ -270,16 +277,18 @@ public enum AnalyticsChartTables {
             String(localized: "analytics.export.column.rollupId", defaultValue: "Person id"),
             periodColumn,
             String(localized: "analytics.export.column.mentions", defaultValue: "Dated documents that name the person"),
-            String(localized: "analytics.export.column.datedTotal", defaultValue: "Dated documents in period"),
+            String(localized: "analytics.export.column.datedTotal", defaultValue: "Dated documents in volumes that tag people"),
             String(localized: "analytics.export.column.plotted", defaultValue: "Plotted value"),
         ]
         let graphSeries = series.map { person in
-            ChartAudioGraph.Series(name: person.name, points: person.points.map { point in
-                // The Plotted cell as a number: a share in percent, or a count of documents.
-                AXChartPoint(
-                    label: "\(point.period)",
-                    x: Double(point.period),
-                    y: isNormalized ? shareValue(point.plotted * 100) : Double(Int(point.plotted)))
+            ChartAudioGraph.Series(name: person.name, points: person.points.compactMap { point in
+                // The Plotted cell as a number: a share in percent, or a count of documents. No point where it's empty.
+                point.plotted.map {
+                    AXChartPoint(
+                        label: "\(point.period)",
+                        x: Double(point.period),
+                        y: isNormalized ? shareValue($0 * 100) : Double(Int($0)))
+                }
             })
         }
         return ChartInspectorData(
@@ -295,7 +304,7 @@ public enum AnalyticsChartTables {
                         "\(point.period)",
                         "\(point.documents)",
                         point.datedTotal.map(String.init) ?? "",
-                        isNormalized ? formatShare(point.plotted * 100, locale: locale) : "\(Int(point.plotted))",
+                        point.plotted.map { isNormalized ? formatShare($0 * 100, locale: locale) : "\(Int($0))" } ?? "",
                     ]
                 }
             }
