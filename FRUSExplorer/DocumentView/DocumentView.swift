@@ -301,7 +301,8 @@ enum DocumentSheet: Identifiable {
 ///   3.35 — L197 (#2417): on an iPad with the rail beside the document, a bar under the text turns the page
 ///          (`VolumePageBar`)
 ///   3.36 — L197 (#2422): a summary being made says which part it's on, with *Stop* (`SummaryRunRow`), in the strip and,
-///          for a first one, where the strip will be. At the accessibility text sizes the summary there steps aside for it
+///          for a first one, where the strip will be. At the accessibility text sizes the summary there steps aside for it.
+///          A finished summary of a long document says *Summarized in parts*, for *in sections* (the owner's answer 981)
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -3087,7 +3088,7 @@ struct SummaryStripView: View {
                 if summary.wasChunked {
                     Label(
                         String(localized: "document.summary.chunked",
-                               defaultValue: "Summarized in sections"),
+                               defaultValue: "Summarized in parts"),
                         systemImage: "info.circle"
                     )
                     .font(.caption2)
