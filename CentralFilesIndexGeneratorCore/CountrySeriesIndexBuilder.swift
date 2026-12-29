@@ -316,7 +316,7 @@ public enum CountrySeriesIndexBuilder {
     /// 1889-May 24, 1890` has an annex after it, of 17 September 1889. Neither would meet the roll beside it, and both stay.
     ///
     /// Read against their neighbours one by one, 46 rolls of the 6,654 have such a title: 26 at the start, 15 at the end and
-    /// 5 at both. Of the letters of *FRUS* that were given rolls, 1,376 were given one of these for a day it doesn't hold, 554
+    /// 5 at both. Of the letters of *FRUS* that were given rolls, 1,398 were given one of these for a day it doesn't hold, 554
     /// of them Great Britain's `Nov. 1, 1860--0ct. 20, 1881`, and 54 found none, or not theirs, for want of one.
     ///
     /// - Parameters:
