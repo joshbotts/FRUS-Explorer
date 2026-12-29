@@ -91,13 +91,17 @@ struct SummarizationPromptSnapshot: Sendable {
 ///   1.4 — 2026-11-01: `answerOverranWindow`, an answer that ran past the model's window, which
 ///          `SummarizationService` asks for once more
 ///   1.5 — L20 (#1920, HCD-5): `providerUnavailable` says why (`AppleIntelligenceAvailability`)
-enum SummarizationError: Error, LocalizedError, Equatable {
+///   1.6 — 2026-12-29 (row L198, issue 2403; the owner's answer 978): `sentence(for:)`, what a reader is told of any summary
+///          that fails, where the framework's own text reached them; and `notSaved`
+enum SummarizationError: Error, ReadableError, Equatable {
     /// The device does not have Apple Intelligence hardware or model assets available.
     case providerUnavailable
     /// The document contains no extractable text.
     case emptyDocumentText
     /// The synthesis pass after chunking failed.
     case synthesisFailed(underlying: Error)
+    /// The summary was written and couldn't be saved (row L198): the save's error.
+    case notSaved(underlying: Error)
     /// The on-device model would not summarize this content: its guardrails stopped the request, or it
     /// declined to answer (#1765). `structured` says the prompt asked for a structured answer; a
     /// structured answer that lacks one of its fields' headings, as a refusal written as the answer
@@ -117,6 +121,7 @@ enum SummarizationError: Error, LocalizedError, Equatable {
         case (.providerUnavailable, .providerUnavailable): return true
         case (.emptyDocumentText, .emptyDocumentText): return true
         case (.synthesisFailed, .synthesisFailed): return true
+        case (.notSaved, .notSaved): return true
         case (.answerOverranWindow, .answerOverranWindow): return true
         case let (.contentRefused(lhsStructured), .contentRefused(rhsStructured)):
             return lhsStructured == rhsStructured
@@ -139,18 +144,13 @@ enum SummarizationError: Error, LocalizedError, Equatable {
                 localized: "summ.error.empty",
                 defaultValue: "The document contains no text to summarize."
             )
-        case .synthesisFailed(let err):
-            // A refusal or an overlong answer reads the same whichever pass met it: which pass it was is
-            // no use to the reader.
-            if let inner = err as? SummarizationError {
-                switch inner {
-                case .contentRefused, .answerOverranWindow: return inner.errorDescription
-                default: break
-                }
-            }
+        case .synthesisFailed(let underlying):
+            // The same whichever pass met it: which pass it was is no use to the reader.
+            return (underlying as? any ReadableError)?.errorDescription ?? Self.sentence(forModel: underlying)
+        case .notSaved:
             return String(
-                localized: "summ.error.synthesis",
-                defaultValue: "Summary synthesis failed: \(err.localizedDescription)"
+                localized: "summ.error.notSaved",
+                defaultValue: "The app couldn’t save the summary. Make sure this device has free space, then try again."
             )
         case .contentRefused(let structured):
             if structured {
@@ -169,6 +169,47 @@ enum SummarizationError: Error, LocalizedError, Equatable {
             return String(
                 localized: "summ.error.answerOverran",
                 defaultValue: "Apple Intelligence wrote more than it can hold while summarizing this document, and did again when asked once more. Summarizing it again may succeed."
+            )
+        }
+    }
+
+    var errorBeneath: (any Error)? {
+        switch self {
+        case .synthesisFailed(let underlying), .notSaved(let underlying): return underlying
+        case .providerUnavailable, .emptyDocumentText, .contentRefused, .answerOverranWindow: return nil
+        }
+    }
+
+    // MARK: What a reader is told
+
+    /// What a reader is told of a summary that failed: under a document, in the review of a changed one, and beside a
+    /// collection's headnote.
+    ///
+    /// Until row L198 (issue 2403) an error of the framework's own reached them as it was: "Exceeded rate limit", or two
+    /// lines that ask them to observe a property of its session.
+    static func sentence(for error: any Error) -> String {
+        FailureWords.sentence(for: error, "Writing a summary") { _ in sentence(forModel: error) }
+    }
+
+    /// The sentence for an error of Apple Intelligence's own, by what a reader can do about it.
+    private static func sentence(forModel error: any Error) -> String {
+        switch AppleIntelligenceProvider.lack(in: error) {
+        case .model:
+            return AppleIntelligenceAvailability.modelNotReadySentence
+        case .language:
+            return String(
+                localized: "summ.error.language",
+                defaultValue: "Apple Intelligence can’t summarize this document, because it doesn’t support the document’s language or this device’s."
+            )
+        case .room:
+            return String(
+                localized: "summ.error.promptTooLong",
+                defaultValue: "Apple Intelligence can’t hold this prompt and this document together. Choose a shorter prompt, then try again."
+            )
+        case nil:
+            return String(
+                localized: "summ.error.unfinished",
+                defaultValue: "Apple Intelligence couldn’t finish this summary. Try again in a moment."
             )
         }
     }

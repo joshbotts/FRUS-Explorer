@@ -130,6 +130,9 @@ struct VolumesStorageHubView: View {
     }
     /// Set while VACUUM holds its exclusive write lock.
     @State private var isCompacting = false
+    /// Whether the last compaction failed, which its row says (`IndexCompaction.failedRow`). Until row L198 the error stood under
+    /// "Could not measure storage".
+    @State private var compactionFailed = false
     /// What the last compaction reclaimed, so the row can confirm it did something.
     @State private var compactedBytes: Int? = nil
 
@@ -906,6 +909,7 @@ struct VolumesStorageHubView: View {
             }
             .padding(.top, 4)
         }
+        if compactionFailed { IndexCompaction.failedRow }
         if let compactedBytes {
             Text(String(format: String(localized: "settings.storage.compact.done %@",
                                        defaultValue: "Reclaimed %@."),
@@ -952,11 +956,13 @@ struct VolumesStorageHubView: View {
         guard let pipeline = appState.indexingPipeline, !isCompacting else { return }
         let before = indexPages?.fileBytes
         isCompacting = true
+        compactionFailed = false
         defer { isCompacting = false }
         do {
             try await pipeline.vacuumIndex()
         } catch {
-            loadError = error.localizedDescription
+            FailureWords.note(error, "Compacting the index")
+            compactionFailed = true
             return
         }
         appState.refreshAfterCorpusChange(context: modelContext)
@@ -1027,7 +1033,8 @@ struct VolumesStorageHubView: View {
 
         switch result {
         case .failure(let error):
-            sideloadResult = SideloadResult(skipped: [error.localizedDescription])
+            sideloadResult = SideloadResult(skipped: [
+                FailureWords.sentence(for: error, "Choosing files to sideload") { _ in FailureWords.fileNotOpened }])
             sideloadNoticeShown = false
         case .success(let urls):
             let result = await SideloadImport.run(
@@ -1190,7 +1197,7 @@ struct VolumesStorageHubView: View {
             try await pipeline.rebuildSpotlightIndex()
             spotlightRebuildSucceeded = true
         } catch {
-            spotlightRebuildError = error.localizedDescription
+            spotlightRebuildError = FailureWords.spotlightNotRebuilt(error)
         }
         spotlightRebuildRunning = false
     }

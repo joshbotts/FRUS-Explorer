@@ -2811,8 +2811,12 @@ public typealias CollectionWordCloudDrawing = @MainActor (_ texts: [String], _ t
 
 /// Why a collection export failed: it could not be rendered, or its file could not be written.
 /// FRUSCoreKit's since FRUS Explorer Light's S18a, with the exporters that throw it.
-public enum ExportError: Error, LocalizedError {
+///
+/// Until row L198 (issue 2403) `writeFailure` gave the system's sentence after "Could not write export file:". It says what
+/// to do now, one thing on a full device and another for anything else (the owner's answer 977).
+public enum ExportError: Error, ReadableError {
     case renderingFailed
+    /// The file couldn't be written: what stopped it, for its cause and a log's code.
     case writeFailure(underlying: Error)
 
     public var errorDescription: String? {
@@ -2820,10 +2824,23 @@ public enum ExportError: Error, LocalizedError {
         case .renderingFailed:
             return String(localized: "export.error.rendering",
                           defaultValue: "The export could not be rendered.")
-        case .writeFailure(let e):
-            return String(localized: "export.error.write",
-                          defaultValue: "Could not write export file: \(e.localizedDescription)")
+        case .writeFailure(let error):
+            return Self.fileNotMade(FailureCause(error))
         }
+    }
+
+    public var errorBeneath: (any Error)? {
+        if case .writeFailure(let underlying) = self { return underlying }
+        return nil
+    }
+
+    /// Why a file the app makes to share, a chart's or a word cloud's on an iPhone or an iPad among them, couldn't be made.
+    public static func fileNotMade(_ cause: FailureCause) -> String {
+        cause == .noSpace
+            ? String(localized: "export.error.write.noSpace",
+                     defaultValue: "The app couldn’t make the file, because there isn’t enough space on this device. Free up some space, then export again.")
+            : String(localized: "export.error.write.other",
+                     defaultValue: "The app couldn’t make the file. Try exporting it again.")
     }
 }
 

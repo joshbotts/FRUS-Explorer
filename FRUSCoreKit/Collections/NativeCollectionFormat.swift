@@ -480,7 +480,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
 // MARK: - NativeCollectionError
 
 /// Errors surfaced when decoding or importing a `.fruscollection` file.
-public enum NativeCollectionError: Error, LocalizedError {
+public enum NativeCollectionError: Error, ReadableError {
     /// The file is valid JSON but not a FRUS collection file (wrong `format`).
     case notACollectionFile
     /// The file's `formatVersion` is newer than this app understands.

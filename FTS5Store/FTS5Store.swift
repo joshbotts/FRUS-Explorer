@@ -575,7 +575,8 @@ public actor FTS5Store {
             // consequence is that it may be included in iCloud Backup until the
             // next successful open.
             let logger = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "FTS5Store")
-            logger.warning("Could not set isExcludedFromBackupKey on \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            // Its domain and code, and no path or sentence: either can hold a name (row L198).
+            logger.warning("Could not exclude the database from backups: \(error._domain, privacy: .public) \(error._code, privacy: .public)")
         }
     }
 }

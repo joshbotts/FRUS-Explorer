@@ -1549,7 +1549,7 @@ struct CollectionEditorView: View {
                                 CollectionEditorNaming.listName(savedName: collection.name)),
                             suggestedName: collection.name.trimmingCharacters(in: .whitespacesAndNewlines))
                     } catch {
-                        addToVisitError = error.localizedDescription
+                        addToVisitError = CollectionSearchError.sentence(for: error)
                     }
                 }
             } label: {
@@ -1638,7 +1638,7 @@ struct CollectionEditorView: View {
                                 CollectionEditorNaming.listName(savedName: collection.name)),
                             suggestedName: collection.name.trimmingCharacters(in: .whitespacesAndNewlines))
                     } catch {
-                        addToVisitError = error.localizedDescription
+                        addToVisitError = CollectionSearchError.sentence(for: error)
                     }
                 }
             } label: {
@@ -2119,7 +2119,7 @@ struct CollectionEditorView: View {
             snapshotToOpen = try await SmartCollectionSnapshot.createFromLinkedSearch(of: collection, appState: appState,
                                                                                     in: modelContext)
         } catch {
-            snapshotError = error.localizedDescription
+            snapshotError = SmartCollectionSnapshot.sentence(for: error)
         }
     }
 

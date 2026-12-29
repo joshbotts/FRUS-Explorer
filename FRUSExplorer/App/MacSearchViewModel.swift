@@ -517,6 +517,15 @@ final class MacSearchViewModel {
         didSet { if searchError != nil { endSelecting() } }
     }
 
+    /// What *Search Error* says of ``searchError``, for VoiceOver.
+    var searchErrorText: String? { searchError.map(Self.text(of:)) }
+
+    /// What *Search Error* says of `error`: a refusal's own sentence, or that the index couldn't be searched, and what to do
+    /// (row L198, issue 2403; the owner's answer 978).
+    static func text(of error: any Error) -> String {
+        (error as? any ReadableError)?.errorDescription ?? FailureWords.indexNotSearched
+    }
+
     /// The searches this window has sent, numbered, so that a run a later one replaced writes
     /// nothing when it comes back (#1648). See ``SearchRunLedger``.
     @ObservationIgnored private var searchRuns = SearchRunLedger()
@@ -2220,9 +2229,10 @@ final class MacSearchViewModel {
             guard !(error is CancellationError) else { return false }
             // A run a later one replaced says nothing of its failure either.
             guard searchRuns.isLatest(run) else { return false }
-            // The same mapping as iOS: a query the parse refused becomes a readable message pointing at Search
-            // Tips, and every other failure is stored unchanged (#1299).
+            // The same mapping as iOS: a query the parse refused becomes a readable message, and every other failure is
+            // stored unchanged (#1299), for `searchErrorText` to word.
             searchError = SearchQueryRefusal.readable(error, for: frozenParams)
+            if !(searchError is any ReadableError) { FailureWords.note(error, "Searching the index") }
             firstPage = nil
             results = []
             executedRoute = .keywords
@@ -2566,7 +2576,7 @@ final class MacSearchViewModel {
 /// Version history:
 ///   1.0 — Session 120: added for the empty-scope guard in `performSearch`
 /// The Meaning mode's typed errors, for the window's `Error?`-shaped `searchError`.
-enum SemanticModeError: LocalizedError {
+enum SemanticModeError: ReadableError {
     case unavailable
     case tooLong
     case failed
@@ -2586,7 +2596,7 @@ enum SemanticModeError: LocalizedError {
     }
 }
 
-enum MacSearchError: LocalizedError {
+enum MacSearchError: ReadableError {
     /// All three "Search in" scope flags are disabled — there is nothing to search.
     case emptyScope
 

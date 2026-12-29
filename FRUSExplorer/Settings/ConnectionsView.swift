@@ -658,7 +658,9 @@ struct ZoteroConnectionView: View {
             } catch is KeychainError {
                 errorMessage = ConnectionKeychainCopy.notSaved
             } catch {
-                errorMessage = (error as? ZoteroAPIError)?.errorDescription ?? error.localizedDescription
+                errorMessage = FailureWords.sentence(for: error, "Connecting to Zotero") { _ in
+                    ZoteroAPIError.network("").errorDescription ?? ""
+                }
             }
             isConnecting = false
         }

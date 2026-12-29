@@ -786,7 +786,7 @@ struct MacSearchWindowView: View {
         // A11Y-2: every finished search is announced, what it found, where #1577 lane 5 announced a layer's
         // alone; a failed one says its error, which a refused query sets with no search run.
         .modifier(SearchFinishAnnouncer(version: searchVM.executedSearchVersion,
-                                        error: searchVM.searchError?.localizedDescription,
+                                        error: searchVM.searchErrorText,
                                         finished: { announceFinishedSearch() }))
         // Project History scope (#377 Phase 2a): the macOS Search window is a persistent
         // Window scene, so an active-project change must reset the scope and drop any stale
@@ -2295,8 +2295,8 @@ struct MacSearchWindowView: View {
 
     /// Shown in place of the results when a search failed (#1299), with the failure's own message — for a query the
     /// parser refuses, the sentence `SearchQueryRefusal` has for the reason; for all three scopes off,
-    /// `MacSearchError.emptyScope`'s; for a meaning search, `SemanticModeError`'s. The same title iOS gives its Search
-    /// Error screen.
+    /// `MacSearchError.emptyScope`'s; for a meaning search, `SemanticModeError`'s; and for an index that couldn't be
+    /// searched, that and what to do (row L198). The same title iOS gives its Search Error screen.
     ///
     /// - Parameter searchError: What `searchVM.searchError` holds.
     /// - Returns: The empty-state view.
@@ -2305,7 +2305,7 @@ struct MacSearchWindowView: View {
             Label(String(localized: "search.error.title", defaultValue: "Search Error"),
                   systemImage: "exclamationmark.triangle")
         } description: {
-            Text(searchError.localizedDescription)
+            Text(MacSearchViewModel.text(of: searchError))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

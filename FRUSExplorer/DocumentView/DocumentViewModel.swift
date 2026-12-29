@@ -559,6 +559,7 @@ public final class DocumentViewModel {
                   "bodyNodes=\(renderModel?.bodyNodes.count ?? 0)")
             #endif
         } catch {
+            FailureWords.note(error, "Opening a document")
             loadError = error
             #if DEBUG
             print("[DocumentView] Load failed for \(entry.documentId): \(error)")
@@ -913,7 +914,7 @@ public final class DocumentViewModel {
             // stopped and nothing happened". A guardrail stop or refusal arrives as
             // `SummarizationError.contentRefused`, whose description is the plain
             // sentence (#1765).
-            summarizationError = error.localizedDescription
+            summarizationError = SummarizationError.sentence(for: error)
             #if DEBUG
             print("[SummarizationUI] Generation failed for \(entry.documentId): \(error)")
             #endif
@@ -963,7 +964,7 @@ func extractSourceNote(from nodes: [FRUSASTNode]) -> String? {
 // MARK: - DocumentLoadError
 
 /// Why the reader couldn't load a document.
-public enum DocumentLoadError: LocalizedError {
+public enum DocumentLoadError: ReadableError {
     /// The copy of the volume on this device holds no document with this identifier. Both readers say so in
     /// their own words, and offer the update where the copy is older (`DocumentNotInCopyView`, L133).
     case documentNotFound(String)
@@ -980,5 +981,11 @@ public enum DocumentLoadError: LocalizedError {
             return String(localized: "document.error.notFound",
                           defaultValue: "This document isn’t in the copy of its volume on this device.")
         }
+    }
+
+    /// What a reader says of a document that didn't open: the error's own sentence, and that the volume's file couldn't be
+    /// opened for any other. The load reads nothing else that can fail (row L198, issue 2403; the owner's answer 977).
+    static func text(of error: any Error) -> String {
+        (error as? any ReadableError)?.errorDescription ?? FailureWords.volumeFileNotOpened
     }
 }

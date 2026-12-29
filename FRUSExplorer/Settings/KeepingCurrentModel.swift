@@ -94,8 +94,8 @@ final class KeepingCurrentModel {
     enum Failure: Equatable, Sendable {
         /// The download failed with its automatic retries spent.
         case download(DownloadFailure)
-        /// The volume downloaded, but the app couldn't index it, with the error's description.
-        case indexing(String)
+        /// The volume downloaded, but the app couldn't index it, and what stopped it.
+        case indexing(FailureCause)
         /// The download manager declined it for having no catalogue address. A listed volume is
         /// always a catalogue volume, so this is not expected; it is kept so a decline is never
         /// silent again.
@@ -123,8 +123,10 @@ final class KeepingCurrentModel {
         case rateLimited(until: Date?)
         /// GitHub answered with a status that is not a success.
         case server(status: Int)
-        /// Any other failure, with its description.
-        case other(String)
+        /// GitHub couldn't be reached, or the connection dropped (row L198).
+        case unreachable
+        /// Anything else: GitHub answered, and the app couldn't read what it sent (row L198).
+        case unreadable
     }
 
     // MARK: - State
@@ -315,8 +317,8 @@ final class KeepingCurrentModel {
     ///
     /// - Parameters:
     ///   - volumeId: The volume.
-    ///   - failure: The index error's description, or `nil` when it succeeded.
-    func indexingDidFinish(_ volumeId: String, failure: String?) {
+    ///   - failure: What stopped the index, or `nil` when it succeeded.
+    func indexingDidFinish(_ volumeId: String, failure: FailureCause?) {
         guard let index = index(of: volumeId), rows[index].status.isUnderWay else { return }
         rows[index].status = failure.map { .failed(.indexing($0)) } ?? .updated
         if failure == nil { endedUpdates += 1 }
@@ -345,11 +347,14 @@ final class KeepingCurrentModel {
             case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff:
                 return .offline
             default:
-                return .other(urlError.localizedDescription)
+                break
             }
         }
-        if let error { return .other(error.localizedDescription) }
-        return .other(KeepingCurrentCopy.listUnreadable)
+        guard let error else { return .unreadable }
+        switch FailureCause(error) {
+        case .connectionLost, .unreachable: return .unreachable
+        case .noSpace, .notAllowed, .other: return .unreadable
+        }
     }
 }
 
@@ -362,6 +367,8 @@ final class KeepingCurrentModel {
 ///   1.1 — L174: a failed download's lines, as the owner picked them on December 6, 2026; and a connection that dropped
 ///          partway, for a volume and for the published list, has the system's words, where it said that the device is
 ///          offline
+///   1.2 — 2026-12-29 (row L198, the owner's answer 977): every failure in the app's words, a dropped connection, GitHub out of
+///          reach and a full device among them, where the rest had the system's sentence
 enum KeepingCurrentCopy {
 
     /// A queued update's status.
@@ -392,8 +399,7 @@ enum KeepingCurrentCopy {
         switch failure {
         case .download(let download):
             switch download.urlErrorCode {
-            // A connection that dropped partway isn't one of these: the device may well be online still, and the system's
-            // own words are the true ones (L174).
+            // A connection that dropped partway isn't one of these: the device may well be online still (L174).
             case .notConnectedToInternet?, .dataNotAllowed?, .internationalRoamingOff?:
                 return String(localized: "settings.hub.corrections.failed.offline",
                               defaultValue: "The download failed because this device isn’t connected to the internet.")
@@ -404,12 +410,28 @@ enum KeepingCurrentCopy {
                 return String(localized: "settings.hub.corrections.failed.server",
                               defaultValue: "The download failed because GitHub didn’t send the volume.")
             default:
-                return String(localized: "settings.hub.corrections.failed.other",
-                              defaultValue: "The download failed: \(download.description)")
+                break
             }
-        case .indexing(let description):
-            return String(localized: "settings.hub.corrections.failed.indexing",
-                          defaultValue: "The volume downloaded, but the app couldn’t index it: \(description)")
+            switch download.cause {
+            case .connectionLost:
+                return String(localized: "settings.hub.corrections.failed.dropped",
+                              defaultValue: "The download failed because the connection dropped. Try again.")
+            case .unreachable:
+                return String(localized: "settings.hub.corrections.failed.unreachable",
+                              defaultValue: "The download failed because the app couldn’t reach GitHub. Check your connection and try again.")
+            case .noSpace:
+                return String(localized: "settings.hub.corrections.failed.noSpace",
+                              defaultValue: "The download failed because there isn’t enough space on this device. Free up some space, then try again.")
+            case .notAllowed, .other:
+                return String(localized: "settings.hub.corrections.failed.other.v2",
+                              defaultValue: "The download failed. Try again.")
+            }
+        case .indexing(.noSpace):
+            return String(localized: "settings.hub.corrections.failed.indexing.noSpace",
+                          defaultValue: "The volume downloaded, but there isn’t enough space on this device to index it. Free up some space, then choose Retry.")
+        case .indexing:
+            return String(localized: "settings.hub.corrections.failed.indexing.v2",
+                          defaultValue: "The volume downloaded, but the app couldn’t index it. Choose Retry to download and index it again.")
         case .noCatalogueURL:
             return String(localized: "settings.hub.corrections.failed.noURL",
                           defaultValue: "This volume has no published copy to download.")
@@ -436,12 +458,12 @@ enum KeepingCurrentCopy {
         case .server(let status):
             return String(localized: "settings.hub.corrections.listProblem.server",
                           defaultValue: "GitHub answered with error \(status). Try again later.")
-        case .other(let description):
-            return description
+        case .unreachable:
+            return String(localized: "settings.hub.corrections.listProblem.unreachable",
+                          defaultValue: "The app couldn’t reach GitHub, which has the list. Check your connection and try again.")
+        case .unreadable:
+            return String(localized: "settings.hub.corrections.listProblem.unreadable.v2",
+                          defaultValue: "The app couldn’t read what GitHub sent. Try again later.")
         }
     }
-
-    /// The description used when no error was recorded.
-    static let listUnreadable = String(localized: "settings.hub.corrections.listProblem.unreadable",
-                                       defaultValue: "The list on GitHub could not be read.")
 }

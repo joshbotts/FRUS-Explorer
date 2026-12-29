@@ -1753,7 +1753,9 @@ struct DocumentSharePopover: View {
             zoteroError = [stopped.errorDescription, record.documentStopSentence]
                 .compactMap { $0 }.joined(separator: " ")
         } catch {
-            zoteroError = (error as? ZoteroAPIError)?.errorDescription ?? error.localizedDescription
+            zoteroError = FailureWords.sentence(for: error, "Sending a document to Zotero") { _ in
+                ZoteroAPIError.network("").errorDescription ?? ""
+            }
         }
     }
 

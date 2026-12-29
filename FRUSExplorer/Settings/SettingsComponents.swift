@@ -749,6 +749,19 @@ enum IndexCompaction {
         }
     }
 
+    /// The row under the button once a compaction has failed (row L198, the owner's answer 977). SQLite writes the smaller copy
+    /// apart and only then replaces the index, so a failure loses nothing.
+    ///
+    /// Until then an iPhone and an iPad said "Could not measure storage" over the system's sentence, and the Mac kept the error
+    /// and drew nothing.
+    static var failedRow: SettingsStatusRow<EmptyView> {
+        SettingsStatusRow(
+            label: String(localized: "settings.storage.compact.failed", defaultValue: "Couldn’t compact the database"),
+            detail: String(localized: "settings.storage.compact.failed.detail",
+                           defaultValue: "Nothing was lost, and searches work as before. Make sure this device has free space, then try again."),
+            state: .error)
+    }
+
     /// Byte formatting matching the rest of the storage hub.
     private static func formatted(_ bytes: Int) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)

@@ -2266,6 +2266,8 @@ struct FRUSExplorerApp: App {
                 // the app is running local-only on a different store than the one holding the
                 // data. A pass-through on release builds. See `storeSchemaMismatchAlert(_:)`.
                 .storeSchemaMismatchAlert(appState)
+                // What a reset couldn't take from the device (row L198, issue 2357), over the welcome it leaves.
+                .resetShortfallAlert(appState)
         }
         #if os(macOS)
         .defaultSize(width: 1200, height: 800)
@@ -2493,9 +2495,14 @@ struct FRUSExplorerApp: App {
             }
 
             let file = try NativeCollectionSerializer.decode(data)
-            let imported = NativeCollectionSerializer.apply(file, into: context)
-            if let pid = appState.activeProjectId { imported.projectIds = [pid] }
-            try context.save()
+            // Row L198: all of it, or nothing.
+            let imported = try context.addingAllOrNothing {
+                let imported = NativeCollectionSerializer.apply(file, into: context)
+                if let pid = appState.activeProjectId { imported.projectIds = [pid] }
+                return imported
+            } save: {
+                try context.save()
+            }
             // The notes it brought are searchable at once, as an Import Collection… import's are. This is the path a
             // shared file most often arrives by, and it was the one left out (the 2026-09-28 audit, review round 1).
             if let pipeline = appState.indexingPipeline {
@@ -2510,7 +2517,7 @@ struct FRUSExplorerApp: App {
             #if DEBUG
             print("[FRUSExplorerApp] .fruscollection import failed: \(error)")
             #endif
-            collectionOpenError = error.localizedDescription
+            collectionOpenError = CollectionImportError.sentence(for: error)
         }
     }
 
@@ -3424,12 +3431,13 @@ struct FRUSExplorerApp: App {
                     guard let pipeline = await appState.indexingPipeline else { return }
                     // #1660: Keeping Current's row for an updated volume reads Updated, or why not,
                     // when this ends.
-                    let indexFailure: String?
+                    let indexFailure: FailureCause?
                     do {
                         try await pipeline.indexVolume(volumeId)
                         indexFailure = nil
                     } catch {
-                        indexFailure = error.localizedDescription
+                        FailureWords.note(error, "Indexing a downloaded volume")
+                        indexFailure = FailureCause(error)
                     }
                     await MainActor.run {
                         appState.keepingCurrent.indexingDidFinish(volumeId, failure: indexFailure)

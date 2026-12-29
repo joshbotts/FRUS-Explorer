@@ -356,7 +356,7 @@ struct ExportSheetView: View {
         } catch is CancellationError {
             return
         } catch {
-            tallyFailure = error.localizedDescription
+            tallyFailure = CollectionSearchError.sentence(for: error)
         }
     }
 
@@ -745,8 +745,14 @@ struct ExportSheetView: View {
             recordExport(format: selectedFormat.rawValue,
                          documentCount: items.documents.count)
         } catch {
-            exportError = error.localizedDescription
+            exportError = Self.sentence(for: error)
         }
+    }
+
+    /// What the sheet says of an export that failed: the app's own sentence for what stopped it, and else that the file
+    /// couldn't be made, and what to do (row L198, issue 2403; the owner's answers 977 and 978).
+    static func sentence(for error: any Error) -> String {
+        FailureWords.sentence(for: error, "Exporting a collection", otherwise: ExportError.fileNotMade)
     }
 
     /// Records a completed export in the research trail (Wave R-2a, contract D1).
@@ -946,7 +952,7 @@ struct ExportSheetView: View {
             recordExport(format: selectedFormat.rawValue,
                          documentCount: entries.filter { $0.entryKind == .document }.count)
         } catch {
-            exportError = error.localizedDescription
+            exportError = Self.sentence(for: error)
         }
     }
 
@@ -1023,7 +1029,7 @@ struct ExportSheetView: View {
         } catch is CancellationError {
             return
         } catch {
-            exportError = error.localizedDescription
+            exportError = Self.sentence(for: error)
         }
     }
 
@@ -1098,7 +1104,9 @@ struct ExportSheetView: View {
         } catch is CancellationError {
             return
         } catch {
-            exportError = (error as? ZoteroAPIError)?.errorDescription ?? error.localizedDescription
+            exportError = FailureWords.sentence(for: error, "Sending a collection to Zotero") { _ in
+                ZoteroAPIError.network("").errorDescription ?? ""
+            }
             // #358: the send failed, but the collection is resolved and the file route does not
             // depend on whatever broke the API call. Offer it rather than ending here.
             zoteroFileRecoveryOffered = true
@@ -1281,7 +1289,7 @@ struct MacExportCompleteView: View {
             NSWorkspace.shared.activateFileViewerSelecting([destination])
             dismiss()
         } catch {
-            let reason = ExportDestinationWriter.failedLine(error)
+            let reason = ExportDestinationWriter.failedLine(error, savingIn: destination.deletingLastPathComponent())
             saveFailure = reason
             AccessibilityNotification.Announcement(reason).post()
         }

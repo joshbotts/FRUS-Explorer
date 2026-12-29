@@ -45,6 +45,7 @@ import SwiftUI
 ///   1.1 — #1301 round 4: ``open(for:)`` and ``Ticket``. A write for another record is dropped
 ///          rather than adopted, and opening the value for the record already in it keeps what it
 ///          holds, so returning to a collection no longer blanks it while it reloads
+///   1.2 — 2026-12-29 (row L198, issue 2407): local counts that couldn't be read are kept as that, where they read as none
 struct CollectionDetailLoad {
 
     /// The record these values describe. `""` is the empty value a fresh view starts with — no
@@ -52,6 +53,8 @@ struct CollectionDetailLoad {
     private let recordId: String
 
     private var stats: IndexingPipeline.CollectionLocalStats?
+    /// Whether the index couldn't be read for ``stats`` (row L198).
+    private var statsUnread = false
     private var relatedCollections: [RelatedCollection]?
     private var eraTimeline: [CollectionEraCount]
 
@@ -126,6 +129,24 @@ struct CollectionDetailLoad {
     mutating func record(localStats: IndexingPipeline.CollectionLocalStats, with ticket: Ticket) {
         guard ticket.recordId == recordId else { return }
         stats = localStats
+        statsUnread = false
+    }
+
+    /// Stores that the local counts couldn't be read, on the same terms (row L198, issue 2407). They read as no document
+    /// until then.
+    ///
+    /// - Parameter ticket: What ``open(for:)`` issued the load that asked.
+    mutating func recordUnreadLocalStats(with ticket: Ticket) {
+        guard ticket.recordId == recordId else { return }
+        stats = nil
+        statsUnread = true
+    }
+
+    /// Whether the local counts couldn't be read, **only** when it was this record's load that failed.
+    ///
+    /// - Parameter recordId: The record on screen now.
+    func isLocalStatsUnread(for recordId: String) -> Bool {
+        self.recordId == recordId && statsUnread
     }
 
     /// Stores the related-collection ranking — **dropped** unless `ticket` was issued for the record
@@ -544,7 +565,16 @@ struct CollectionDetailView: View {
     @ViewBuilder
     private var localSection: some View {
         WrappingFooterSection {
-            if let stats = localStats {
+            // Row L198 (issue 2407): "No document in your indexed volumes cites this collection" stood for both.
+            if appState.searchIndexFailure != nil {
+                Text(SearchIndexFailureCopy.message)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else if detail.isLocalStatsUnread(for: record.id) {
+                Text(FailureWords.sourceNotesNotRead)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else if let stats = localStats {
                 if stats.documentCount > 0 {
                     Text(CountCopy.phrase(stats.documentCount,
                                           one: String(localized: "collection.detail.local.counts.one",
@@ -1220,17 +1250,27 @@ struct CollectionDetailView: View {
     /// - Parameter ticket: What `CollectionDetailLoad.open(for:)` issued this load.
     private func loadLocalStats(with ticket: CollectionDetailLoad.Ticket) async {
         guard let pipeline = appState.indexingPipeline else {
+            // An index that wouldn't open says so in the section itself (row L198, issue 2407).
             detail.record(localStats: IndexingPipeline.CollectionLocalStats(documentCount: 0,
                                                                             volumeCount: 0),
                           with: ticket)
             return
         }
-        let counted = (try? await pipeline.localCollectionStats(
-            lotFileNorm: record.lotFileNorm,
-            repository: record.repository,
-            recordGroup: record.recordGroup,
-            names: [record.name] + record.aliases
-        )) ?? IndexingPipeline.CollectionLocalStats(documentCount: 0, volumeCount: 0)
+        let counted: IndexingPipeline.CollectionLocalStats
+        do {
+            counted = try await pipeline.localCollectionStats(
+                lotFileNorm: record.lotFileNorm,
+                repository: record.repository,
+                recordGroup: record.recordGroup,
+                names: [record.name] + record.aliases
+            )
+        } catch {
+            // It read as no document until row L198.
+            guard !Task.isCancelled else { return }
+            FailureWords.note(error, "Counting a collection’s documents")
+            detail.recordUnreadLocalStats(with: ticket)
+            return
+        }
         // The two guards `loadRelated` describes. Here the cancellation check only saves a redundant
         // write: `localCollectionStats` is a synchronous actor method with no cancellation point that
         // throws only on an SQLite error, so a cancelled task's count is the same count, and a write

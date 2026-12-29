@@ -1090,6 +1090,7 @@ public final class BrowserViewModel {
             print("[BrowserView] Indexed \(volume.volumeId)")
             #endif
         } catch {
+            FailureWords.note(error, "Indexing a volume")
             indexingError = error
             #if DEBUG
             print("[BrowserView] Indexing failed for \(volume.volumeId): \(error)")
@@ -1194,7 +1195,7 @@ public struct CompilationRetryAction {
 ///   1.0 — Wave R / R-9: initial implementation
 ///   1.1 — L173 (the owner's answer 799): `pipelineUnavailable` says what the app says everywhere of an index that
 ///          would not open, and no longer that only reinstalling rebuilds it
-public enum BrowserIndexingError: LocalizedError, Equatable {
+public enum BrowserIndexingError: ReadableError, Equatable {
 
     /// `AppState` has no `IndexingPipeline`, so nothing can be indexed or index-checked.
     ///

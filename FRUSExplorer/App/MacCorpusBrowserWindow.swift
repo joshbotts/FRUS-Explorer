@@ -1708,7 +1708,13 @@ private struct CorpusVolumeDetailView: View {
     enum Phase {
         case notDownloaded, downloading, indexing, loadingStructure
         case ready(VolumeStructure)
-        case error(String)
+        /// What failed, in a reader's words, and what Retry does again.
+        case error(String, retry: Attempt)
+    }
+
+    /// What the page was doing when it failed, for Retry (row L198, the owner's answer 978).
+    enum Attempt {
+        case indexing, readingContents
     }
 
     @State private var phase: Phase = .notDownloaded
@@ -1929,12 +1935,22 @@ private struct CorpusVolumeDetailView: View {
             ProgressView(String(localized: "corpus.volume.loadingContents", defaultValue: "Loading contents…"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready(let s):     structureView(s)
-        case .error(let msg):
-            ContentUnavailableView(
-                "Error",
-                systemImage: "exclamationmark.triangle",
-                description: Text(msg)
-            )
+        case .error(let said, let attempt):
+            // It read "Error" with no way to try again until row L198 (issue 2403) but to choose another volume and come back.
+            ContentUnavailableView {
+                Label(String(localized: "corpus.volume.failed.title", defaultValue: "Couldn’t Open This Volume"),
+                      systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(said)
+            } actions: {
+                Button(KeepingCurrentCopy.retry) {
+                    switch attempt {
+                    case .indexing: indexVolume()
+                    case .readingContents: Task { await determinePhase() }
+                    }
+                }
+                .accessibilityIdentifier("corpus.volume.failed.retry")
+            }
         }
     }
 
@@ -2038,7 +2054,8 @@ private struct CorpusVolumeDetailView: View {
                 isInterrupted = false
                 await loadStructure()
             } catch {
-                phase = .error(error.localizedDescription)
+                FailureWords.note(error, "Indexing a volume")
+                phase = .error(FailureWords.volumeNotIndexed(error), retry: .indexing)
             }
         }
     }
@@ -2059,7 +2076,9 @@ private struct CorpusVolumeDetailView: View {
             let structure = try await parser.parseVolumeStructure(volumeURL: url)
             phase = .ready(structure)
         } catch {
-            phase = .error(error.localizedDescription)
+            FailureWords.note(error, "Reading a volume’s contents")
+            phase = .error((error as? any ReadableError)?.errorDescription ?? FailureWords.volumeFileNotOpened,
+                           retry: .readingContents)
         }
     }
 

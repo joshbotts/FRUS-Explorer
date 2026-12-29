@@ -52,6 +52,8 @@ struct IndexHealthView: View {
     /// Result of the most recent integrity check: `nil` before the first run,
     /// empty when no problems were found, else one string per problem.
     @State private var integrityCheckResult: [String]? = nil
+    /// Whether the last check couldn't read the index to its end, which is no list of problems (row L198).
+    @State private var integrityCheckFailed = false
 
     // MARK: - Derived status
 
@@ -271,7 +273,11 @@ struct IndexHealthView: View {
 
     @ViewBuilder
     private var integrityResultRows: some View {
-        if let result = integrityCheckResult {
+        if integrityCheckFailed {
+            Label(Self.checkUnfinished, systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.red)
+                .font(.callout)
+        } else if let result = integrityCheckResult {
             if result.isEmpty {
                 Label(
                     String(localized: "settings.storage.integrity.ok",
@@ -301,11 +307,20 @@ struct IndexHealthView: View {
         guard let pipeline = appState.indexingPipeline else { return }
         integrityCheckRunning = true
         integrityCheckResult = nil
+        integrityCheckFailed = false
         do {
             integrityCheckResult = try await pipeline.checkIndexIntegrity()
         } catch {
-            integrityCheckResult = [error.localizedDescription]
+            FailureWords.note(error, "Checking the index")
+            integrityCheckFailed = true
         }
         integrityCheckRunning = false
+    }
+
+    /// What a check says that couldn't read the index to its end (row L198, the owner's answer 977). The system's sentence stood
+    /// in the list of problems until then.
+    static var checkUnfinished: String {
+        String(localized: "settings.storage.integrity.unfinished",
+               defaultValue: "The app couldn’t read the whole index, so it may be damaged. Check it again. If that fails too, choose Rebuild From Scratch, under Storage & Index.")
     }
 }

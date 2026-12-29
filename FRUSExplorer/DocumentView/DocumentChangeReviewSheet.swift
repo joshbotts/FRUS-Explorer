@@ -747,7 +747,8 @@ struct DocumentChangeReviewSheet: View {
             appState.revisionReviewToken += 1
         } catch {
             summarizeFailed = true
-            summarizeOutcome = error.localizedDescription
+            let said = SummarizationError.sentence(for: error)
+            summarizeOutcome = said
             // Also durably, on the object that outlives this sheet. The reader may have pressed
             // Done and walked away — this run takes minutes on a long document — and the inline
             // copy above dies with the sheet's `@State`. Success already survives dismissal by
@@ -755,7 +756,7 @@ struct DocumentChangeReviewSheet: View {
             // asymmetric and only the failure is silent.
             appState.summarizeAgainFailure = AppState.SummarizeAgainFailure(
                 volumeId: volumeId, documentId: documentId,
-                message: error.localizedDescription)
+                message: said)
             #if DEBUG
             print("[DocumentChangeReviewSheet] Summarize Again failed: \(error)")
             #endif

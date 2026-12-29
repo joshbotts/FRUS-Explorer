@@ -982,15 +982,29 @@ public struct VolumeSourceEntry: Sendable {
 // MARK: - Parser Error
 
 /// Errors thrown by `FRUSDocumentParser`.
-public enum FRUSParserError: Error, LocalizedError {
+///
+/// Until row L198 (issue 2403) a reader who opened a document was told "Cannot read TEI XML file: frus1961-63v14.xml", or
+/// "XML parsing error:" and the system's sentence with its number. They say what to do now (the owner's answer 977).
+public enum FRUSParserError: Error, ReadableError {
+    /// The volume's file isn't there, or can't be read.
     case fileUnreadable(URL)
+    /// The volume's file is not whole, or not XML: what the parser said of it, for a log's code alone.
     case xmlError(Error)
 
     public var errorDescription: String? {
         switch self {
-        case .fileUnreadable(let url): return "Cannot read TEI XML file: \(url.lastPathComponent)"
-        case .xmlError(let e): return "XML parsing error: \(e.localizedDescription)"
+        case .fileUnreadable:
+            return String(localized: "volume.file.unreadable",
+                          defaultValue: "The app couldn’t open this volume’s file. Try again. If that fails too, remove the volume in Settings → Volumes & Storage, then download it or add it again.")
+        case .xmlError:
+            return String(localized: "volume.file.damaged",
+                          defaultValue: "This volume’s file is damaged. Remove the volume in Settings → Volumes & Storage, then download it or add it again.")
         }
+    }
+
+    public var errorBeneath: (any Error)? {
+        if case .xmlError(let underlying) = self { return underlying }
+        return nil
     }
 }
 

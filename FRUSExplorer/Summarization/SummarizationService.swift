@@ -177,7 +177,11 @@ actor SummarizationService {
 
         let context = ModelContext(modelContainer)
         context.insert(summary)
-        try context.save()
+        do {
+            try context.save()
+        } catch {
+            throw SummarizationError.notSaved(underlying: error)
+        }
 
         // Push the new summary into FTS5 immediately so it is searchable in this session.
         let vid = summary.volumeId

@@ -3547,14 +3547,16 @@ public actor IndexingPipeline {
                         volumeIndexingStartTime = nil
                         volumeDocumentsProcessed = 0
                         failedVolumes += 1
-                        let failMsg = error.localizedDescription
+                        // The system's text can hold a file's name, so the log and the event get its domain and code (row L198).
+                        let failMsg = FailureCause.trace(of: error)
                         emit(.failed(volumeId: data.volumeId, error: failMsg))
                         logger.error("indexAllVolumes: storeIndexData failed for \(data.volumeId, privacy: .public) — \(failMsg, privacy: .public)")
                     }
                 case .failure(let error):
                     failedVolumes += 1
-                    emit(.failed(volumeId: taskVolumeId, error: error.localizedDescription))
-                    logger.error("indexAllVolumes: parseAndExtract failed for \(taskVolumeId, privacy: .public) — \(error.localizedDescription, privacy: .public)")
+                    let failMsg = FailureCause.trace(of: error)
+                    emit(.failed(volumeId: taskVolumeId, error: failMsg))
+                    logger.error("indexAllVolumes: parseAndExtract failed for \(taskVolumeId, privacy: .public) — \(failMsg, privacy: .public)")
                 }
 
                 while parsing < effectiveConcurrencyLimit, let file = iterator.next() {
@@ -3595,7 +3597,7 @@ public actor IndexingPipeline {
             let optElapsed = Date().timeIntervalSince(optStart)
             logger.info("indexAllVolumes: optimize() complete in \(String(format: "%.1f", optElapsed), privacy: .public)s")
         } catch {
-            logger.error("indexAllVolumes: optimize() failed — \(error.localizedDescription, privacy: .public)")
+            logger.error("indexAllVolumes: optimize() failed — \(FailureCause.trace(of: error), privacy: .public)")
         }
 
         // Emit `.complete` on progressStream so AppState.connectIndexingProgress clears
@@ -4949,7 +4951,7 @@ public actor IndexingPipeline {
                 try await indexVolume(volumeId)
                 indexed.append(volumeId)
             } catch {
-                logger.error("finishIndexing: \(volumeId, privacy: .public) failed — \(error.localizedDescription, privacy: .public)")
+                logger.error("finishIndexing: \(volumeId, privacy: .public) failed — \(FailureCause.trace(of: error), privacy: .public)")
             }
         }
         return indexed

@@ -943,6 +943,8 @@ extension SyncedPreferencesExport {
 ///   1.5 — FRUS Explorer Light: the strip turns `secure_delete` on first and empties your-content
 ///          index before `VACUUM` (note 3), so a stripped copy's free pages keep no word of the
 ///          notes and summaries
+///   1.6 — 2026-12-29 (row L198, the owner's answer 977): `ExportError` says why the copy failed and what to do, where it
+///          gave SQLite's or the system's own words
 enum IndexDatabaseExporter {
 
     /// What an export produced, for the surface to report honestly.
@@ -957,32 +959,60 @@ enum IndexDatabaseExporter {
         var integrityProblems: [String]
     }
 
-    /// Why an export could not be produced.
-    enum ExportError: LocalizedError, Equatable {
-        /// The source database could not be opened for reading.
-        case cannotOpenSource(String)
-        /// The destination could not be created or written.
-        case cannotOpenDestination(String)
-        /// `sqlite3_backup` reported a failure part-way through.
-        case backupFailed(String)
-        /// A statement in the strip or verification sequence failed.
-        case sqlFailed(step: String, message: String)
+    /// Why an export could not be produced, in a reader's words (row L198, the owner's answer 977). What SQLite or the
+    /// system said of it goes in the log, as a code (``FailureWords/note(_:_:)``).
+    enum ExportError: ReadableError, Equatable {
+        /// The live index could not be opened or read.
+        case indexUnreadable
+        /// There is no space for the copy on the disk named: the one it was being built on, or moved to.
+        case noSpace(disk: String)
+        /// The app may not write in the folder named, the one the reader chose.
+        case notAllowed(folder: String)
+        /// Anything else. The copy is handed over whole or not at all, so nothing was saved.
+        case unfinished
 
         var errorDescription: String? {
             switch self {
-            case .cannotOpenSource(let m):
-                return String(localized: "export.database.error.source",
-                              defaultValue: "Could not read the search index: \(m)")
-            case .cannotOpenDestination(let m):
-                return String(localized: "export.database.error.destination",
-                              defaultValue: "Could not write the export: \(m)")
-            case .backupFailed(let m):
-                return String(localized: "export.database.error.backup",
-                              defaultValue: "Copying the index failed: \(m)")
-            case .sqlFailed(let step, let m):
-                return String(localized: "export.database.error.sql",
-                              defaultValue: "The export failed while \(step): \(m)")
+            case .indexUnreadable:
+                return String(localized: "export.database.error.source.v2",
+                              defaultValue: "The app couldn’t read its search index to copy it. Try again in a moment.")
+            case .noSpace(let disk):
+                return String(localized: "export.database.error.noSpace %@",
+                              defaultValue: "There isn’t enough space on “\(disk)” for the copy. Free up some space there, or choose another folder.")
+            case .notAllowed(let folder):
+                return SemanticMapPlateScope.insideQuotes(String(format: String(
+                    localized: "failure.save.notAllowed %@",
+                    defaultValue: "The app can’t save in “%@”. Choose another folder."), folder))
+            case .unfinished:
+                return String(localized: "export.database.error.unfinished",
+                              defaultValue: "The app couldn’t finish the copy, so nothing was saved. Try again, or choose another folder.")
             }
+        }
+    }
+
+    /// What SQLite said of a step that failed: its code, which the log keeps with the step and the cause is read from, and
+    /// its message, which a copy's *Diagnostic* prints.
+    private struct SQLiteFailure: Error {
+        /// The app's own name for the step.
+        let step: String
+        let code: Int32
+        let message: String
+        /// What `db` says now of `step`.
+        init(_ step: String, _ db: OpaquePointer?, code: Int32? = nil) {
+            self.step = step
+            self.code = code ?? db.map(sqlite3_errcode) ?? SQLITE_CANTOPEN
+            message = db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+        }
+    }
+
+    /// What a reader is told of `failure`, met while the copy was built in `staging`.
+    private static func readable(_ failure: SQLiteFailure, staging: URL) -> ExportError {
+        FailureWords.note(IndexingError.sqliteError(code: failure.code, message: ""), "Copying the index", during: failure.step)
+        switch failure.code & 0xFF {
+        case SQLITE_FULL: return .noSpace(disk: ExportDestinationWriter.name(ofDiskHolding: staging))
+        // The copy is new, so a damaged database is the live one.
+        case SQLITE_CORRUPT, SQLITE_NOTADB: return .indexUnreadable
+        default: return .unfinished
         }
     }
 
@@ -1040,8 +1070,13 @@ enum IndexDatabaseExporter {
         defer { try? FileManager.default.removeItem(at: staging) }
         let staged = staging.appendingPathComponent(destination.lastPathComponent)
 
-        let problems = try buildCopy(from: source, at: staged, includeMyWriting: includeMyWriting,
+        let problems: [String]
+        do {
+            problems = try buildCopy(from: source, at: staged, includeMyWriting: includeMyWriting,
                                      stamp: stamp, observeStagedCopy: observeStagedCopy)
+        } catch let failure as SQLiteFailure {
+            throw readable(failure, staging: staging)
+        }
         try handOver(staged, to: destination)
 
         let size = (try? FileManager.default.attributesOfItem(atPath: destination.path)[.size]) as? Int64
@@ -1062,7 +1097,7 @@ enum IndexDatabaseExporter {
     ///   - destination: The file the reader chose.
     ///   - replacementDirectory: Makes the item-replacement directory. The tests pass one that
     ///     throws, to reach the fallback.
-    /// - Throws: ``ExportError/cannotOpenDestination(_:)`` when neither can be created.
+    /// - Throws: ``ExportError/noSpace(disk:)`` or ``ExportError/unfinished`` when neither can be created.
     static func stagingDirectory(
         appropriateFor destination: URL,
         replacementDirectory: (URL) throws -> URL = { destination in
@@ -1078,7 +1113,10 @@ enum IndexDatabaseExporter {
         do {
             try FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
         } catch {
-            throw ExportError.cannotOpenDestination(error.localizedDescription)
+            FailureWords.note(error, "Making a folder to copy the index in")
+            throw FailureCause(error) == .noSpace
+                ? ExportError.noSpace(disk: ExportDestinationWriter.name(ofDiskHolding: FileManager.default.temporaryDirectory))
+                : ExportError.unfinished
         }
         return fallback
     }
@@ -1092,9 +1130,10 @@ enum IndexDatabaseExporter {
                                   observeStagedCopy: (CopyStep, String) -> Void) throws -> [String] {
         var src: OpaquePointer?
         guard sqlite3_open_v2(source.path, &src, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let src else {
-            let message = src.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+            let code = src.map(sqlite3_errcode) ?? SQLITE_CANTOPEN
             sqlite3_close(src)
-            throw ExportError.cannotOpenSource(message)
+            FailureWords.note(IndexingError.sqliteError(code: code, message: ""), "Opening the index to copy it")
+            throw ExportError.indexUnreadable
         }
         defer { sqlite3_close(src) }
 
@@ -1102,9 +1141,9 @@ enum IndexDatabaseExporter {
         guard sqlite3_open_v2(staged.path, &dst,
                               SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil) == SQLITE_OK,
               let dst else {
-            let message = dst.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
+            let failure = SQLiteFailure("making the copy’s file", dst)
             sqlite3_close(dst)
-            throw ExportError.cannotOpenDestination(message)
+            throw failure
         }
         defer { sqlite3_close(dst) }
         func observe(_ step: CopyStep) {
@@ -1115,12 +1154,12 @@ enum IndexDatabaseExporter {
         // its connection, so WAL content is included and no checkpoint of the live database is
         // needed — this must never write to the file the app is using.
         guard let backup = sqlite3_backup_init(dst, "main", src, "main") else {
-            throw ExportError.backupFailed(String(cString: sqlite3_errmsg(dst)))
+            throw SQLiteFailure("copying the pages", dst)
         }
         let stepResult = sqlite3_backup_step(backup, -1)
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
-            throw ExportError.backupFailed(String(cString: sqlite3_errmsg(dst)))
+            throw SQLiteFailure("copying the pages", dst, code: stepResult == SQLITE_DONE ? finishResult : stepResult)
         }
         observe(.pageCopy)
 
@@ -1172,7 +1211,13 @@ enum IndexDatabaseExporter {
             }
             try fileManager.moveItem(at: staged, to: destination)
         } catch {
-            throw ExportError.cannotOpenDestination(error.localizedDescription)
+            FailureWords.note(error, "Moving the index’s copy where the reader chose")
+            let folder = destination.deletingLastPathComponent()
+            switch FailureCause(error) {
+            case .noSpace: throw ExportError.noSpace(disk: ExportDestinationWriter.name(ofDiskHolding: folder))
+            case .notAllowed: throw ExportError.notAllowed(folder: ExportDestinationWriter.name(ofFolder: folder))
+            case .connectionLost, .unreachable, .other: throw ExportError.unfinished
+            }
         }
     }
 
@@ -1317,8 +1362,7 @@ enum IndexDatabaseExporter {
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, "INSERT INTO research_provenance (key, value) VALUES (?, ?)",
                                  -1, &stmt, nil) == SQLITE_OK else {
-            throw ExportError.sqlFailed(step: "writing the provenance stamp",
-                                        message: String(cString: sqlite3_errmsg(db)))
+            throw SQLiteFailure("writing the provenance stamp", db)
         }
         defer { sqlite3_finalize(stmt) }
 
@@ -1332,8 +1376,7 @@ enum IndexDatabaseExporter {
                 sqlite3_bind_null(stmt, 2)
             }
             guard sqlite3_step(stmt) == SQLITE_DONE else {
-                throw ExportError.sqlFailed(step: "writing the provenance stamp",
-                                            message: String(cString: sqlite3_errmsg(db)))
+                throw SQLiteFailure("writing the provenance stamp", db)
             }
         }
     }
@@ -1362,23 +1405,17 @@ enum IndexDatabaseExporter {
             do {
                 try exec(db, step: "verifying \(table)",
                          sql: "INSERT INTO \(table)(\(table), rank) VALUES('integrity-check', 1)")
-            } catch let ExportError.sqlFailed(_, message) {
-                problems.append("\(table): \(message)")
             } catch {
-                problems.append("\(table): \(error.localizedDescription)")
+                // SQLite's own words, for the *Diagnostic* line that a damaged copy prints to be sent in a report.
+                problems.append("\(table): \((error as? SQLiteFailure)?.message ?? "could not be checked")")
             }
         }
         return problems
     }
 
     private static func exec(_ db: OpaquePointer, step: String, sql: String) throws {
-        var errmsg: UnsafeMutablePointer<CChar>?
-        let rc = sqlite3_exec(db, sql, nil, nil, &errmsg)
-        guard rc == SQLITE_OK else {
-            let message = errmsg.map { String(cString: $0) } ?? "unknown"
-            sqlite3_free(errmsg)
-            throw ExportError.sqlFailed(step: step, message: message)
-        }
+        let rc = sqlite3_exec(db, sql, nil, nil, nil)
+        guard rc == SQLITE_OK else { throw SQLiteFailure(step, db, code: rc) }
     }
 }
 

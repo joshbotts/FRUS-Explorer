@@ -143,7 +143,8 @@ struct DataRecoveryView: View {
             case .success(let url):
                 importRequest = ResearchImportRequest(source: .file(url))
             case .failure(let error):
-                importRequest = ResearchImportRequest(source: .problem(error.localizedDescription))
+                FailureWords.note(error, "Choosing a file to import")
+                importRequest = ResearchImportRequest(source: .problem)
             }
         }
         .sheet(item: $importRequest, onDismiss: { importGeneration += 1 }) { request in
@@ -538,8 +539,12 @@ struct DataRecoveryView: View {
     private func performLocalReset() {
         isResetting = true
         Task {
-            await ResetService.resetLocalData(appState: appState) { _ in }
-            await MainActor.run { isResetting = false }
+            let left = await ResetService.resetLocalData(appState: appState) { _ in }
+            await MainActor.run {
+                // Over the welcome, since this page has gone by now (row L198, issue 2357).
+                appState.resetShortfall = ResetShortfall(.thisDevice, left: left)
+                isResetting = false
+            }
         }
     }
 }

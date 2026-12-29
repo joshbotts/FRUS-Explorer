@@ -748,7 +748,7 @@ struct CompilationView: View {
                 // shows that volume's progress here.
                 .disabled(pipelineUnavailable || vm.isIndexing)
                 if let err = vm.indexingError, !pipelineUnavailable {
-                    Text(err.localizedDescription)
+                    Text(FailureWords.volumeNotIndexed(err))
                         .font(.caption)
                         .foregroundStyle(.red)
                 }

@@ -1571,7 +1571,7 @@ struct CollectionEntryInspector: View {
             Self.swapHeadnoteDraft(text: clean, authorship: .aiGenerated, format: snapshot.responseFormat,
                                    for: entry, in: modelContext)
         } catch {
-            regenError = error.localizedDescription
+            regenError = SummarizationError.sentence(for: error)
         }
     }
 

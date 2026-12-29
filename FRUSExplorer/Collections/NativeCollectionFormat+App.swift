@@ -27,6 +27,50 @@ extension UTType {
     }
 }
 
+// MARK: - CollectionImportError
+
+/// Why a `.fruscollection` file didn't become a collection here, and what to do (row L198, issue 2403; the owner's answer 977).
+/// The kit's `NativeCollectionError` says the rest: a file of another kind, and one that a newer version wrote.
+///
+/// Until then the alert gave the system's sentence: "The data couldn’t be read because it isn’t in the correct format.", or
+/// "The operation couldn’t be completed. (NSSQLiteErrorDomain error 13.)"
+enum CollectionImportError: ReadableError, Equatable {
+    /// The file couldn't be opened or read.
+    case notOpened
+    /// It isn't a collection's file, or it isn't whole.
+    case notACollection
+    /// The collection couldn't be saved, and nothing of it was kept.
+    case notSaved
+
+    var errorDescription: String? {
+        switch self {
+        case .notOpened:
+            return FailureWords.fileNotOpened
+        case .notACollection:
+            return String(localized: "collection.import.error.damaged",
+                          defaultValue: "This file isn’t a FRUS Explorer collection, or it’s damaged.")
+        case .notSaved:
+            return String(localized: "collection.import.error.notSaved",
+                          defaultValue: "The app couldn’t save the collection, so nothing was added. Make sure this device has free space, then try again.")
+        }
+    }
+
+    /// What the alert says of `error`, met while a file was opened, read or saved: one sentence for *Import Collection…* on
+    /// each platform and for a file opened from Files or Finder.
+    static func sentence(for error: any Error) -> String {
+        switch error {
+        case let failed as ModelContext.TakenBack:
+            FailureWords.note(failed.underlying, "Saving an imported collection")
+            return notSaved.errorDescription ?? ""
+        case is DecodingError:
+            FailureWords.note(error, "Reading a collection’s file")
+            return notACollection.errorDescription ?? ""
+        default:
+            return FailureWords.sentence(for: error, "Opening a collection’s file") { _ in FailureWords.fileNotOpened }
+        }
+    }
+}
+
 // MARK: - NativeCollectionSerializer + the app's models
 
 extension NativeCollectionSerializer {
