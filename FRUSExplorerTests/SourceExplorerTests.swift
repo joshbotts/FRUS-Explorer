@@ -1966,7 +1966,7 @@ struct SourceExplorerKeyTests {
     }
 
     /// The NARA Catalog when it doesn't answer: a request stays out until its task is cancelled.
-    private final class SilentCatalog: URLProtocol {
+    private final class SilentCatalog: URLProtocol, @unchecked Sendable {
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func startLoading() {}
@@ -1980,9 +1980,9 @@ struct SourceExplorerKeyTests {
         let host: HostedView
 
         /// - Parameter catalog: What answers the app's requests.
-        init(catalog: URLProtocol.Type) throws {
+        init(catalog: [AnyClass]) throws {
             let configuration = URLSessionConfiguration.ephemeral
-            configuration.protocolClasses = [catalog]
+            configuration.protocolClasses = catalog
             let client = NARACatalogClient(keyProvider: key, urlSession: URLSession(configuration: configuration))
             host = try HostedView(
                 SourceExplorerView(rawSourceNote: "Source: Washington National Records Center, RG 330, OSD Files: FRC 64 A 2093, Cuba 091. Secret.",
@@ -2038,7 +2038,7 @@ struct SourceExplorerKeyTests {
     @Test("Nothing is said until it's known whether a key is saved, and the key is asked for only where there's none",
           arguments: [nil, "accepted"] as [String?])
     func nothingIsSaidUntilTheKeyIsKnown(_ saved: String?) async throws {
-        let page = try Page(catalog: NARAAndZoteroClientHostTests.StubURLProtocol.self)
+        let page = try Page(catalog: [NARAAndZoteroClientHostTests.StubURLProtocol.self])
         defer { page.host.close() }
         try #require(try await page.asksForTheKey(), "the page never asked for the key")
         let before = try await page.words(until: "NARA Catalog")
@@ -2056,7 +2056,7 @@ struct SourceExplorerKeyTests {
     /// reach the catalog, until it had asked again.
     @Test("A search that a pushed page cut short isn't a catalog that couldn't be reached")
     func aSearchCutShortSaysNothing() async throws {
-        let page = try Page(catalog: SilentCatalog.self)
+        let page = try Page(catalog: [SilentCatalog.self])
         defer { page.host.close() }
         await page.key.give("accepted")
         let out = try await page.words(until: "Searching NARA")

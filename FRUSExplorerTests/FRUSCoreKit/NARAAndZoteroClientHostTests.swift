@@ -128,9 +128,9 @@ struct NARAAndZoteroClientHostTests {
         return Dictionary(items.map { ($0.name, $0.value ?? "") }) { first, _ in first }
     }
 
-    private static func stubbedSession(_ stub: URLProtocol.Type = StubURLProtocol.self) -> URLSession {
+    private static func stubbedSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [stub]
+        configuration.protocolClasses = [StubURLProtocol.self]
         return URLSession(configuration: configuration)
     }
 
@@ -250,7 +250,9 @@ struct NARAAndZoteroClientHostTests {
     /// twenty; nobody has seen it live. The general search asked version 1, for one record.
     @Test("Every search asks version 2 of the Catalog's API, by its own names")
     func searchesSendTheCatalogsNames() async throws {
-        let client = NARACatalogClient(keyProvider: FixedKeyProvider(key: "accepted"), urlSession: Self.stubbedSession(EchoingCatalog.self))
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [EchoingCatalog.self]
+        let client = NARACatalogClient(keyProvider: FixedKeyProvider(key: "accepted"), urlSession: URLSession(configuration: configuration))
         func sent(_ found: [NARACatalogResult]) throws -> [String: String] {
             let url = try #require(URL(string: found.first?.title ?? ""), "the search brought back nothing it accepts")
             #expect(url.absoluteString.hasPrefix("https://catalog.archives.gov/api/v2/records/search?"))
@@ -736,5 +738,6 @@ struct NARALiveRecordGroupTests {
 // As the app's other stubs declare theirs (`StubShardProtocol`, `StubVolumeListing`): the stub keeps no
 // state. Linux's `URLProtocol` is explicitly not `Sendable`, so there it conforms to nothing.
 extension NARAAndZoteroClientHostTests.StubURLProtocol: @unchecked Sendable {}
+extension NARAAndZoteroClientHostTests.EchoingCatalog: @unchecked Sendable {}
 extension NARALiveRecordGroupTests.LiveAnswerProtocol: @unchecked Sendable {}
 #endif
