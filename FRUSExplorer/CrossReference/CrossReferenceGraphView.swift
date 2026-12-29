@@ -2410,8 +2410,8 @@ struct CrossReferenceGraphKey: View {
 /// dated document. Dragging across empty space selects a window; dragging
 /// inside the window moves it; dragging its edges resizes it. While a window
 /// is active the timeline axis zooms to it, dated nodes outside disappear,
-/// and date clusters recompute on the zoomed scale — zooming in naturally
-/// dissolves them. The clear button (and a brush narrower than 2% of the
+/// and what's inside is grouped again on the zoomed scale, so zooming in
+/// takes the groups of dates apart. The clear button (and a brush narrower than 2% of the
 /// range) resets to the full extent.
 struct TimelineBrushView: View {
 
