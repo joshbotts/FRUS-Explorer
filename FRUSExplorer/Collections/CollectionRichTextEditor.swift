@@ -225,6 +225,8 @@ enum ProseRichText {
 ///   1.10 — L92, macOS: the editor says when focus lands in its text or on a button of its formatting bar other than
 ///          by its ``focusRequest`` (``RichTextFocusLanding``), so that the ⚙ Collection popover can bring its Note and
 ///          its Introduction into view as Tab reaches them
+///   1.11 — L191 (#2426): iOS answers ``focusRequest`` too, the caret after the text, so that a tap on a note in the iPad's
+///          preview opens its block in Contents for editing, as a click does on the Mac
 ///   1.12 — L192 (#2366), iOS: Text Color asks for its picker again where iOS has dropped it (``RemoteSheetAsk``)
 struct RichTextEditor: View {
     /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
@@ -249,8 +251,9 @@ struct RichTextEditor: View {
     /// A request for keyboard focus (L84, #2131): each new value that is not `nil` gives the text view focus, as a
     /// click into it would, once it is in a window. The Mac's ⚙ Collection popover passes the reveal's number for its
     /// Note and its Introduction when a part of the collection's preview opens it on one of them
-    /// (``CollectionSettingsRevealEditor``), where AppKit gave focus to the popover's first field, out of view. iOS
-    /// reads it nowhere.
+    /// (``CollectionSettingsRevealEditor``), where AppKit gave focus to the popover's first field, out of view. Since
+    /// L191 a note block passes one too, on the Mac and the iPad, when the reader points at the note in the preview
+    /// (``CollectionProseRow``).
     var focusRequest: Int? = nil
     /// Called on every edit with the new RTF and its plain-text projection.
     let onChange: (Data?, String) -> Void
@@ -279,7 +282,7 @@ struct RichTextEditor: View {
     var body: some View {
         RichTextPlatformEditor(initialRTF: initialRTF, plainFallback: plainFallback,
                                restingCap: restingCap, plainText: plainText, sizingRevision: sizingRevision,
-                               invalidateSizing: invalidateSizing, onChange: onChange)
+                               invalidateSizing: invalidateSizing, onChange: onChange, focusRequest: focusRequest)
     }
     #endif
 
@@ -841,9 +844,9 @@ private struct RichTextPlatformEditor {
     let controller: RichTextEditorController
     /// Whether Tab types a tab rather than moving focus (``RichTextEditor/tabTypesTab``, L86).
     let tabTypesTab: Bool
-    /// A request for keyboard focus (``RichTextEditor/focusRequest``, L84).
-    let focusRequest: Int?
     #endif
+    /// A request for keyboard focus (``RichTextEditor/focusRequest``, L84; on iOS since L191).
+    let focusRequest: Int?
 
     /// The initial attributed content — from RTF, else a legacy Phase 3b JSON blob (converted
     /// with its bold/italic intact, so pre-RTF prose loads faithfully and the first edit
@@ -1591,6 +1594,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         context.coordinator.report = report
         context.coordinator.restingCap = restingCap
         context.coordinator.invalidateSizing = invalidateSizing
+        context.coordinator.takeFocus(for: focusRequest)
     }
 
     /// The size of an editor that opts into a resting cap (#1360) — see ``RichTextRestingLayout``. `nil`, SwiftUI's
@@ -1638,6 +1642,9 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         /// — no `colorPickerViewControllerDidFinish`, no alert action — leaves the block open without focus until the
         /// reader next edits it and that edit ends.
         private weak var formattingSheet: UIViewController?
+        /// The last request for focus answered (``RichTextEditor/focusRequest``, L191), so that a view drawn again leaves
+        /// focus where the reader moved it.
+        private var handledFocusRequest: Int?
 
         init(report: @escaping (NSAttributedString) -> Void,
              restingCap: RichTextRestingCap?,
@@ -1656,6 +1663,24 @@ extension RichTextPlatformEditor: UIViewRepresentable {
             if height != reportedHeight {
                 reportedHeight = height
                 requestSizing()
+            }
+        }
+
+        /// Gives the text view keyboard focus for a new request (``RichTextEditor/focusRequest``, L191), the caret after
+        /// its text, a turn of the main actor later. A view that a list has just built is in no window yet and takes no
+        /// focus, so it asks again, every 25 ms for a second at most.
+        fileprivate func takeFocus(for request: Int?) {
+            guard let request, request != handledFocusRequest else { return }
+            handledFocusRequest = request
+            Task { @MainActor [weak self] in
+                for _ in 0..<CollectionSettingsCaret.attempts {
+                    guard let textView = self?.textView else { return }
+                    if textView.window != nil {
+                        textView.selectedRange = CollectionSettingsCaret.endOfText(textView.text ?? "")
+                        if textView.becomeFirstResponder() { return }
+                    }
+                    try? await Task.sleep(for: .milliseconds(25))
+                }
             }
         }
 

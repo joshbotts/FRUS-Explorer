@@ -2130,7 +2130,7 @@ struct MacSaveFailureTests {
         #expect(read >= 7, "only \(read) save panels were found: the scan is broken, not the app silent")
     }
 
-    @Test("A collection's window closes once the file is saved, and stays with the reason when it isn't")
+    @Test("A collection's window closes once the file is saved, stays with the reason when it isn't, and stays on Cancel")
     func theCollectionsWindowStays() throws {
         let code = try Self.code(of: Self.repoRoot.appending(path: "FRUSExplorer/Collections/CollectionExportSheet.swift"))
         let panel = try #require(code.range(of: "NSSavePanel()"), "the collection's export has no save panel")
@@ -2144,6 +2144,10 @@ struct MacSaveFailureTests {
                 "Finder has to show the file after it is saved, and at no other time")
         #expect(save[failed.upperBound...].contains("saveFailure = ") && !save[failed.upperBound...].contains("dismiss()"),
                 "a save that fails has to leave the window open, with the reason")
+        // #2374: Cancel in the panel closed it too, and the export had to be made again.
+        #expect(save.ranges(of: "dismiss()").count == 1
+                && save.range(of: "dismiss()", range: saved.upperBound..<failed.lowerBound) != nil,
+                "the window has to close once the file is saved, and at no other time: Cancel in the panel keeps the export")
         #expect(code.contains("if let saveFailure {"), "the window doesn't show the reason")
     }
 

@@ -1869,6 +1869,14 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 ///   document's settings in the sheet, with *Body depth* in view.
 /// - `testATapOnTheCollectionsTitleOpensItsSettings` (L84): a tap on the collection's own title, on its title page, opens
 ///   the collection's settings, the ⚙ sheet, with its name in view. Until L84 the tap opened nothing (#2131).
+/// - `testATapOnANoteOrAHeadingOpensItsRowForTyping` (L191): a tap on a note, whose section is collapsed in Contents, opens
+///   the section and gives the note's block keyboard focus, and what is typed goes after its words; a tap on the section's
+///   heading, the keyboard still up, does the same for its title; and a tap on the note takes focus back. Until L191
+///   neither did anything (#2426).
+/// - `testATapOnTheColophonOrAListOpensApparatusAtItsSwitch` (L191): a tap on the colophon opens the ⚙ sheet on its
+///   *Apparatus* screen with *Include colophon* in view, whose Back leads to *Collection settings*, and a tap on the
+///   Chronology opens it with *Chronology* in view. Each switch is still on, and the page still prints its colophon: a tap
+///   opens, and changes nothing.
 /// - `testTheSettingsAreASheetWhereTheColumnDoesNotFit`: in portrait, too narrow for three columns, a sheet, as before.
 /// - `testTheSettingsAreASheetAtAX3` and `…AtAX5`: in landscape at an accessibility text size, a sheet, each measured as
 ///   it opens (its width, and how many of the settings' eight choices are in view), which is the row's showing of what a
@@ -1887,16 +1895,22 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 /// `tearDown` puts the representation back. Allow 600 s a test.
 ///
 /// The fixture is `FRUS_UI_TEST_SEED_PROJECT`'s collection, which holds `d1` of `FRUS_UI_TEST_SEED_VOLUME`'s volume, whose
-/// text is one paragraph.
+/// text is one paragraph; and for L191's two tests the parts collection, which puts it under a heading and a note, over a
+/// Chronology and a colophon.
 ///
 /// Version history:
 ///   1.0 — L59: initial implementation
 ///   1.1 — L84: `testATapOnTheCollectionsTitleOpensItsSettings`
+///   1.2 — L191: a heading, a note, a list and the colophon
 @MainActor
 final class CollectionSettingsColumnTests: XCTestCase {
 
     /// `UITestProjectSeeder.collectionName`.
     private static let collectionName = "UI Test Unattached Collection"
+    /// `UITestProjectSeeder.partsCollectionName`, and its heading and its note as they are seeded.
+    private static let partsCollectionName = "UI Test Parts Collection"
+    private static let heading = "The first weeks"
+    private static let note = "Read this before the document."
     /// The seeded document's one paragraph, as the preview prints it.
     private static let documentText = "Synthetic UI-test content for frus1961-63v06, document 1."
     /// See `CollectionEditorTitleTests.patience`.
@@ -1910,6 +1924,11 @@ final class CollectionSettingsColumnTests: XCTestCase {
     private var baselineSidebarExpanded: Bool?
 
     override func tearDown() async throws {
+        // Apparatus, which a tap on what it prints opens (L191), has no Done; the settings under it have.
+        if let app, app.state == .runningForeground {
+            let back = app.navigationBars[CollectionSettingsDriver.apparatusTitle].buttons["BackButton"]
+            if back.exists { back.tap() }
+        }
         UITestPresentation.dismissAnyPresentation(in: app)
         // Show Parts is kept on the iPad, so a test that turned it on turns it off, or the next suite's preview inherits
         // it (L59's dev run found it left on by a failed run).
@@ -2052,6 +2071,117 @@ final class CollectionSettingsColumnTests: XCTestCase {
         attachScreenshot("L84 pointing: the collection's title, and its name in view")
     }
 
+    /// L191 (#2426): with *Show Parts* on, a note and a section's heading open their rows in Contents for typing. Read from
+    /// the code before L191: the page marked neither, so each tap was the page's and no field took focus.
+    func testATapOnANoteOrAHeadingOpensItsRowForTyping() throws {
+        let preview = try openPartsCollection()
+        // The note's section is collapsed, so its row is not in Contents until the tap opens the section.
+        let row = app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", Self.note)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "The note is not in Contents")
+        let collapse = app.buttons["Collapse section"].firstMatch
+        XCTAssertTrue(collapse.waitForExistence(timeout: Self.patience), "The section has no way to collapse")
+        collapse.tap()
+        XCTAssertTrue(driver.waitUntil { !row.exists }, "The section did not collapse over the note")
+
+        try tapLowest(Self.note, on: preview)
+        XCTAssertTrue(driver.waitUntil { row.exists && (row.value(forKey: "hasKeyboardFocus") as? Bool) == true }, """
+            A tap on the note did not open its row for typing; the row is in Contents: \(row.exists)
+            """)
+        attachScreenshot("L191 pointing: the note, open in Contents")
+        app.typeText(" It is short.")
+        XCTAssertTrue(driver.waitUntil { (row.value as? String) == Self.note + " It is short." },
+                      "What was typed did not go after the note: \((row.value as? String) ?? "no value")")
+        // The page is drawn again with what was typed, and a tap is aimed once it has been.
+        let words = preview.staticTexts
+        XCTAssertTrue(driver.waitUntil { words.matching(NSPredicate(format: "label CONTAINS %@", "It is short.")).firstMatch.exists },
+                      "The page does not print what was typed in the note")
+
+        // The heading, with the keyboard still up over the note, so that focus goes from one row to the other.
+        try tapLowest(Self.heading, on: preview)
+        let field = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", Self.heading)).firstMatch
+        XCTAssertTrue(driver.waitUntil { field.exists && (field.value(forKey: "hasKeyboardFocus") as? Bool) == true },
+                      "A tap on the heading did not open its row for typing; the field is in Contents: \(field.exists)")
+        attachScreenshot("L191 pointing: the heading, open in Contents")
+        app.typeText(" of 1961")
+        XCTAssertTrue(driver.waitUntil { (field.value as? String) == Self.heading + " of 1961" },
+                      "What was typed did not go after the title: \((field.value as? String) ?? "no value")")
+        XCTAssertTrue(driver.waitUntil { words.matching(NSPredicate(format: "label CONTAINS %@", "of 1961")).firstMatch.exists },
+                      "The page does not print what was typed in the title")
+        // And back to the note.
+        try tapLowest(Self.note, on: preview)
+        XCTAssertTrue(driver.waitUntil { (row.value(forKey: "hasKeyboardFocus") as? Bool) == true },
+                      "A tap on the note did not take focus from the heading's title")
+        app.typeText(" And clear.")
+        XCTAssertTrue(driver.waitUntil { (row.value as? String) == Self.note + " It is short. And clear." },
+                      "What was typed did not go after the note: \((row.value as? String) ?? "no value")")
+        XCTAssertFalse(app.navigationBars.buttons["Done"].exists, "A tap on a heading or a note opened a sheet")
+    }
+
+    /// L191 (#2426): with *Show Parts* on, what Apparatus prints opens the ⚙ sheet on step 2's screen, at its switch.
+    func testATapOnTheColophonOrAListOpensApparatusAtItsSwitch() throws {
+        let preview = try openPartsCollection()
+        preview.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Compiled with FRUS Explorer")).firstMatch.tap()
+        let colophon = driver.element("collection.editor.colophon.toggle")
+        XCTAssertTrue(driver.waitUntil { colophon.exists && colophon.isHittable }, """
+            A tap on the colophon did not open Apparatus with its switch in view; Apparatus is open: \
+            \(app.navigationBars[CollectionSettingsDriver.apparatusTitle].exists)
+            """)
+        XCTAssertTrue(app.navigationBars[CollectionSettingsDriver.apparatusTitle].exists, "The screen that opened is not Apparatus")
+        XCTAssertEqual(colophon.value as? String, "1", "The tap on the colophon turned its switch off")
+        attachScreenshot("L191 pointing: the colophon, and its switch in view")
+        driver.back(from: CollectionSettingsDriver.apparatusTitle)
+        let settings = app.navigationBars[CollectionSettingsDriver.settingsTitle]
+        XCTAssertTrue(settings.waitForExistence(timeout: Self.patience), "Back from Apparatus does not lead to the settings")
+        settings.buttons["Done"].tap()
+        XCTAssertTrue(driver.waitUntil { !settings.exists }, "Done did not close the settings")
+        XCTAssertTrue(preview.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Compiled with FRUS Explorer"))
+            .firstMatch.exists, "The page lost its colophon to the tap on it")
+
+        try tapLowest("Chronology", on: preview)
+        let tick = driver.element("collection.apparatus.block.chronology")
+        XCTAssertTrue(driver.waitUntil { tick.exists && tick.isHittable }, "A tap on the Chronology did not bring its switch into view")
+        XCTAssertEqual(tick.value as? String, "1", "The tap on the Chronology turned its switch off")
+        attachScreenshot("L191 pointing: the Chronology, and its switch in view")
+    }
+
+    /// The parts collection's editor in landscape with *Show Parts* on, and its preview.
+    private func openPartsCollection() throws -> XCUIElement {
+        try openSeededCollection(.landscapeLeft, seed: "parts", named: Self.partsCollectionName)
+        let showParts = driver.element("collection.preview.showParts")
+        XCTAssertTrue(showParts.waitForExistence(timeout: Self.patience), "The iPad's preview offers no Show Parts")
+        if (showParts.value as? String) != "1" { flip(showParts) }
+        XCTAssertTrue(driver.waitUntil { (showParts.value as? String) == "1" }, "Show Parts did not turn on")
+        XCTAssertTrue(previewText().waitForExistence(timeout: Self.patience), "The preview does not print the document's text")
+        return app.webViews.containing(NSPredicate(format: "label CONTAINS %@", Self.documentText)).firstMatch
+    }
+
+    /// Taps `words` where they stand lowest on the page, since the contents list prints a heading's words and a list's title
+    /// too, above them. The page is dragged up to them first where the keyboard, or its own length, keeps them out of view.
+    /// The point is read from the elements' frames and not from their order: in this suite's first run the last of the two
+    /// by index was the contents list's line, and the tap on it opened nothing.
+    private func tapLowest(_ words: String, on preview: XCUIElement) throws {
+        let printed = preview.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words))
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        func lowest() throws -> CGPoint {
+            let frames = printed.allElementsBoundByIndex.map(\.frame)
+            print("[L191 pointing] “\(words)” at \(frames), the page at \(preview.frame)")
+            let frame = try XCTUnwrap(frames.max { $0.midY < $1.midY }, "The preview does not print “\(words)”")
+            return CGPoint(x: frame.midX, y: frame.midY)
+        }
+        var point = try lowest()
+        var drags = 0
+        while point.y > preview.frame.maxY - 24 && drags < 8 {
+            let page = preview.frame
+            origin.withOffset(CGVector(dx: page.midX, dy: page.maxY - 40)).press(
+                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: page.midX, dy: page.minY + 60)),
+                withVelocity: .fast, thenHoldForDuration: 0.3)
+            point = try lowest()
+            drags += 1
+        }
+        XCTAssertTrue(preview.frame.contains(point), "“\(words)” is not on screen, after \(drags) drag(s)")
+        origin.withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+    }
+
     func testTheSettingsAreASheetWhereTheColumnDoesNotFit() throws {
         try openSeededCollection(.portrait)
         let configure = app.buttons["Configure"].firstMatch
@@ -2107,8 +2237,9 @@ final class CollectionSettingsColumnTests: XCTestCase {
     }
 
     /// Opens the seeded collection's editor on an iPad turned to `orientation`, at the text size `category` names (the
-    /// default where `nil`); skips on an iPhone.
-    private func openSeededCollection(_ orientation: UIDeviceOrientation, at category: String? = nil) throws {
+    /// default where `nil`); skips on an iPhone. `seed` asks for another collection beside it, which `name` names (L191).
+    private func openSeededCollection(_ orientation: UIDeviceOrientation, at category: String? = nil, seed: String = "1",
+                                      named name: String = CollectionSettingsColumnTests.collectionName) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad,
                           "The iPad's column: an iPhone's outline and preview are never on screen together")
         continueAfterFailure = false
@@ -2116,15 +2247,15 @@ final class CollectionSettingsColumnTests: XCTestCase {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
-        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = seed
         app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
         app.launchArguments = UITestLaunch.arguments(startingOn: .collections, contentSizeCategory: category)
         app.launch()
         XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
-        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        let collection = app.collectionViews.staticTexts[name].firstMatch
         XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "The seeded collection is not listed")
         collection.tap()
-        let bar = app.navigationBars[Self.collectionName]
+        let bar = app.navigationBars[name]
         XCTAssertTrue(bar.waitForExistence(timeout: Self.patience), "The seeded collection's editor did not open")
         baselineSidebarExpanded = navigator.sidebarIsExpanded
         if orientation.isLandscape {

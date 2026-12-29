@@ -177,10 +177,18 @@ extension NativeCollectionSerializer {
     /// the original's draft: editing the copy's headnote deleted the original's, and deleting the copy deleted them
     /// all. A document's own summary, and an id this store does not hold, are kept as the file names them.
     ///
+    /// **A summary prompt that a document or a section chose is kept only where this store holds it** (L191; the owner's
+    /// answer 935), so that a colleague's file follows the reader's own prompt and its export doesn't stop. The reader's
+    /// own file keeps its prompts on every device they have reached. On a new device it can be opened before iCloud has
+    /// brought them, and its documents then follow the collection's prompt; the collection it was made from comes by iCloud
+    /// too, with every choice as it was.
+    ///
     /// - Returns: The newly inserted `Collection` (the caller saves the context).
     @discardableResult
     static func apply(_ file: FRUSCollectionFile, into context: ModelContext) -> Collection {
-        let imported = importedValues(from: file)
+        // Where the prompts can't be read, every id is kept, as before L191.
+        let prompts = (try? context.fetch(FetchDescriptor<SummarizationPrompt>())).map { Set($0.map(\.id)) }
+        let imported = importedValues(from: file, holdsPrompt: { prompts?.contains($0) ?? true })
         let values = imported.collection
         let collection = Collection(name: values.name, note: values.note)
         collection.defaultBodyDepth = values.defaultBodyDepth ?? collection.defaultBodyDepth

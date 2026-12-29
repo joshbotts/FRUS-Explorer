@@ -57,6 +57,7 @@ import SwiftData
 ///          title, where its words wrap at the space and never inside a word, as they did beside the title on an iPhone
 ///   1.7 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`; deleting
 ///          an empty heading says it contains no entries, in a sentence of its own (the owner's answer 669)
+///   1.8 — L191 (#2426): `focusRequest`, by which a click on the heading in the preview opens its title for editing
 struct CollectionHeadingRow: View {
     @Binding var entry: CollectionEntry
     /// Deletes the heading entry ONLY — its contents stay and any sub-headings bubble up
@@ -97,6 +98,9 @@ struct CollectionHeadingRow: View {
     /// Moves the section one visible position down (UI audit A4); `nil` (last row)
     /// omits the action.
     var onMoveDown: (() -> Void)? = nil
+    /// A request for keyboard focus in the title field (L191; `CollectionRowReveal`): each new value that is not `nil`
+    /// gives it, the caret after the title.
+    var focusRequest: Int? = nil
 
     /// Focus for the title field, so the context menu's Rename can summon the keyboard.
     @FocusState private var titleFocused: Bool
@@ -173,7 +177,7 @@ struct CollectionHeadingRow: View {
                               String(localized: "collection.heading.placeholder", defaultValue: "Section heading"),
                               on: backgroundProminence))
                     .font(titleFont)
-                    .focused($titleFocused)
+                    .modifier(CollectionHeadingFieldFocus(request: focusRequest, focused: $titleFocused))
                 if isCollapsed && sectionEntryCount > 0 {
                     Text(String(format: String(localized: "collection.section.collapsedCount %lld",
                                                defaultValue: "%lld hidden"),
@@ -277,6 +281,46 @@ struct CollectionHeadingRow: View {
                       systemImage: "trash.fill")
             }
         }
+    }
+}
+
+/// A heading's title field and its keyboard focus: the row's own, which Rename gives it, and a request's (L191; #2426), when
+/// a click or a tap on the heading in the preview opens its row. The caret goes after the title, as it does in a field of the
+/// title page (``CollectionSettingsCaret``): on the Mac AppKit selects a field's whole text as it takes focus, and the next
+/// key would replace the title. A row that the list has just built may not take focus at once, so it asks again, every 25
+/// ms for a second at most.
+struct CollectionHeadingFieldFocus: ViewModifier {
+    /// The request, or `nil`.
+    let request: Int?
+    /// The field's focus.
+    let focused: FocusState<Bool>.Binding
+
+    #if os(macOS)
+    /// Where the field is in its window, which ``CollectionSettingsCaret`` finds it by.
+    @State private var anchor = CollectionSettingsFieldAnchor()
+    #endif
+
+    /// `content`, the title field, given focus when a request comes, and as it appears with one.
+    func body(content: Content) -> some View {
+        content
+            .focused(focused)
+            #if os(macOS)
+            .background(CollectionSettingsFieldProbe(anchor: anchor))
+            #endif
+            .onChange(of: request, initial: true) { _, request in
+                guard request != nil else { return }
+                let focused = focused
+                Task { @MainActor in
+                    for _ in 0..<CollectionSettingsCaret.attempts {
+                        focused.wrappedValue = true
+                        try? await Task.sleep(for: .milliseconds(25))
+                        if focused.wrappedValue { break }
+                    }
+                    #if os(macOS)
+                    await CollectionSettingsCaret.placeAtEnd(ofFieldAt: anchor)
+                    #endif
+                }
+            }
     }
 }
 
@@ -731,7 +775,8 @@ extension View {
 ///   1.2 — #1360: the editor rests capped at six lines instead of scrolling in a 60–220 pt
 ///          frame. On iPad the scrolling editor measured 60 pt tall at rest and was left showing
 ///          the END of a block typed in place, its top line cut through the letters.
-///   1.3 — L192: on the Mac, in a chosen row, the words stand on a text field's own ground
+///   1.3 — L191 (#2426): `focusRequest`, by which a click on the note in the preview opens it for editing
+///   1.4 — L192: on the Mac, in a chosen row, the words stand on a text field's own ground
 struct CollectionProseRow: View {
     @Binding var entry: CollectionEntry
     var onDelete: (() -> Void)? = nil
@@ -739,6 +784,8 @@ struct CollectionProseRow: View {
     var onMoveUp: (() -> Void)? = nil
     /// Moves the row one visible position down (UI audit A4); `nil` omits the action.
     var onMoveDown: (() -> Void)? = nil
+    /// A request for keyboard focus in the note's text (L191; `CollectionRowReveal`, ``RichTextEditor/focusRequest``).
+    var focusRequest: Int? = nil
     #if os(macOS)
     /// `.increased` while the row is chosen and drawn in the accent color.
     @Environment(\.backgroundProminence) private var backgroundProminence
@@ -750,7 +797,7 @@ struct CollectionProseRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             RichTextEditor(initialRTF: entry.richText, plainFallback: entry.text ?? "",
-                           restingCap: .proseBlock) { rtf, plain in
+                           restingCap: .proseBlock, focusRequest: focusRequest) { rtf, plain in
                 entry.richText = rtf
                 entry.text = plain
             }

@@ -167,6 +167,11 @@ import Foundation
 ///          neither stands alone at the foot of a page or on a page of its own where the browser honours it (`printCSS`)
 ///   1.30 — 2026-12-19 (#2197): ``place``, where the host's volumes are: on a server, as the web edition's are, a
 ///          citation-only card says that the volume is not on this server, where the device's says it is not downloaded
+///   1.31 — L191 (#2397): printed from Safari too, no page ends on a heading, and no document leaves a blank page after it
+///          (`printCSS`); and a document's text keeps narrower side margins where the page is under 600 px wide (#2395;
+///          `collectionExportCSS`). `marksParts` marks what the outline and Apparatus print too (#2426): a section's
+///          heading and a note, each with its row (``entryIds``, `CollectionRowPart`), and the app's own lists, the
+///          project's lines, the query log and the colophon (`CollectionApparatusPart`)
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -204,8 +209,13 @@ public struct CollectionItemHTMLRenderer {
     ///
     /// **The collection's own parts are marked too** (L84; #2131), each with its ``CollectionFrontMatterPart``: the
     /// title, the subtitle, the author line and the note on the title page, where they stand outside every document's
-    /// section, and the introduction, where ``leadsWithIntroduction`` says the items begin with it. The project's lines
-    /// on the title page, a section's heading, a note block and an apparatus block are no part.
+    /// section, and the introduction, where ``leadsWithIntroduction`` says the items begin with it.
+    ///
+    /// **So is what stands between and around the documents** (L191; #2426): a section's heading and a note, each with its
+    /// ``CollectionRowPart`` and the id of its row in Contents (``entryIds``), and what Apparatus adds, each with its
+    /// ``CollectionApparatusPart``: the lists the app makes, the project's lines, the query log and the colophon. Two
+    /// things are no part. Nothing in the app changes a passage, which is quoted as it was saved; and with *Show Parts* on
+    /// a click on a part never follows its links, so a contents list that was one would lead nowhere.
     ///
     /// **A part is marked, never made a control** (the third review's J33): no role, no tab stop, no `<button>` around
     /// it, so its links and footnote calls stay what they were. Set only by the preview of a device that points, the
@@ -218,6 +228,11 @@ public struct CollectionItemHTMLRenderer {
     /// block of the author's. Read only with ``marksParts``, to mark that item as the introduction; the preview sets it
     /// for a collection that has one, and an export never reads it.
     public var leadsWithIntroduction: Bool = false
+
+    /// The entry each of the page's items was made from, in the items' order (`CollectionResolvedItem.entryId`; L191), read
+    /// only with ``marksParts``: a section's heading and a note carry theirs (`data-row`), by which a click on one finds its
+    /// row in Contents. A heading or a note with none is not marked, since nothing could be opened from it.
+    public var entryIds: [UUID?] = []
 
     /// Where the host's volumes are (#2197), which a citation-only card's note names: on the reader's device, whose
     /// card says "Volume not downloaded", or on a server, as the web edition's are, whose card says "Volume not on this
@@ -280,18 +295,19 @@ public struct CollectionItemHTMLRenderer {
     ///   - anchors: The page's documents' anchors, in their order (`anchorIds(forDocuments:)`), which a reference to
     ///     the page's document numbered *n* leads to the *n*th of; none by default.
     ///   - rowAnchors: For a block, each of its rows' anchors by the row's index; none by default.
+    ///   - entryId: The entry a heading or a note was made from, which its mark carries (``entryIds``); none by default.
     /// - Returns: An HTML fragment string.
     func itemHTML(_ planned: CollectionExportPlan.Item, anchor: String? = nil, places: PlacesOnPage = PlacesOnPage(),
                   references: CollectionCrossReferences = CollectionCrossReferences(), anchors: [String] = [],
-                  rowAnchors: [Int: String] = [:]) -> String {
+                  rowAnchors: [Int: String] = [:], entryId: UUID? = nil) -> String {
         switch planned.item {
         case .heading(let heading, let level):
             let tag = "h\(Self.clampedLevel(level) + 1)"   // level 1 → h2 (pre-Phase-4), 2 → h3, 3 → h4
             let id = anchor.map { " id=\"\(escaped($0))\"" } ?? ""
-            return "<\(tag) class=\"\(Self.headingClass("section-heading", heading))\"\(id)>"
+            return "<\(tag) class=\"\(Self.headingClass("section-heading", heading))\"\(id)\(rowMark(.sectionHeading, entryId: entryId))>"
                 + "\(headingText(heading))</\(tag)>\n\n"
         case .prose(let prose):
-            return proseHTML(prose)
+            return proseHTML(prose, mark: rowMark(.noteBlock, entryId: entryId))
         case .excerpt(let excerpt):
             return excerptHTML(excerpt)
         case .generated(let block):
@@ -326,7 +342,7 @@ public struct CollectionItemHTMLRenderer {
     private func generatedBlockHTML(_ block: CollectionGeneratedBlock, rowAnchors: [Int: String] = [:],
                                     anchor: String? = nil) -> String {
         var body = ""
-        body += "<section class=\"generated-block generated-\(block.type.rawValue)\">\n"
+        body += "<section class=\"generated-block generated-\(block.type.rawValue)\"\(apparatusMark(.block(block.type)))>\n"
         let id = anchor.map { " id=\"\(escaped($0))\"" } ?? ""
         body += "  <h2 class=\"generated-title\"\(id)>\(markdownItalics(escaped(block.title)))</h2>\n"
         if let line = block.coverageLine {
@@ -695,7 +711,7 @@ public struct CollectionItemHTMLRenderer {
     /// is byte-identical to the pre-Phase-4 output — plus the optional collection note.
     ///
     /// With ``marksParts`` the title, the subtitle, the author line and the note are each marked as a part of the
-    /// collection's own (L84); the project's two lines, which the project stamp prints, are not.
+    /// collection's own (L84), and the project's two lines as the part that the project stamp prints (L191).
     ///
     /// - Parameter metadata: The collection's display snapshot.
     /// - Returns: The `<header>…</header>` HTML fragment.
@@ -712,9 +728,10 @@ public struct CollectionItemHTMLRenderer {
         }
         if let projectName = metadata.projectName, !projectName.isEmpty {
             let label = String(localized: "export.frontmatter.project", defaultValue: "Project")
-            body += "  <p class=\"collection-project\">\(escaped(label)): \(escaped(projectName))</p>\n"
+            let mark = apparatusMark(.project)
+            body += "  <p class=\"collection-project\"\(mark)>\(escaped(label)): \(escaped(projectName))</p>\n"
             if let question = metadata.projectResearchQuestion, !question.isEmpty {
-                body += "  <p class=\"collection-project-question\">\(markdownItalics(escaped(question)))</p>\n"
+                body += "  <p class=\"collection-project-question\"\(mark)>\(markdownItalics(escaped(question)))</p>\n"
             }
         }
         if let note = metadata.note, !note.isEmpty {
@@ -727,6 +744,21 @@ public struct CollectionItemHTMLRenderer {
     /// The attributes that mark a line as a part of the collection's own (L84): ` data-part="collectionNote"
     /// data-part-name="Collection note"`, or nothing where ``marksParts`` is off, as it is in every export.
     func frontMatterMark(_ part: CollectionFrontMatterPart) -> String {
+        guard marksParts else { return "" }
+        return " data-part=\"\(part.rawValue)\" data-part-name=\"\(escaped(part.partName))\""
+    }
+
+    /// The attributes that mark a section's heading or a note as the part that its row in Contents changes (L191):
+    /// ` data-part="sectionHeading" data-part-name="Section heading" data-row="…"`, the row by its entry's id. Nothing where
+    /// ``marksParts`` is off, as it is in every export, or where the item's entry isn't known.
+    func rowMark(_ part: CollectionRowPart, entryId: UUID?) -> String {
+        guard marksParts, let entryId else { return "" }
+        return " data-part=\"\(part.rawValue)\" data-part-name=\"\(escaped(part.partName))\" data-row=\"\(entryId.uuidString)\""
+    }
+
+    /// The attributes that mark what a control of Apparatus prints (L191): ` data-part="block.bibliography"
+    /// data-part-name="Bibliography"`, or nothing where ``marksParts`` is off, as it is in every export.
+    func apparatusMark(_ part: CollectionApparatusPart) -> String {
         guard marksParts else { return "" }
         return " data-part=\"\(part.rawValue)\" data-part-name=\"\(escaped(part.partName))\""
     }
@@ -880,7 +912,8 @@ public struct CollectionItemHTMLRenderer {
                 break
             }
             body += itemHTML(planned, anchor: anchor, places: places, references: references, anchors: anchors,
-                             rowAnchors: places.rowAnchors[index] ?? [:])
+                             rowAnchors: places.rowAnchors[index] ?? [:],
+                             entryId: entryIds.indices.contains(index) ? entryIds[index] : nil)
         }
 
         // Method appendix (M-2) — the project's query log, opt-in only. Placed before the
@@ -888,7 +921,7 @@ public struct CollectionItemHTMLRenderer {
         // research inside it was done, which belongs with the content rather than after the
         // production note.
         if !metadata.methodAppendixLines.isEmpty {
-            body += "<section class=\"method-appendix\">\n"
+            body += "<section class=\"method-appendix\"\(apparatusMark(.queryLog))>\n"
             for (index, line) in metadata.methodAppendixLines.enumerated() {
                 if line.isEmpty { continue }
                 if index == 0 {
@@ -903,7 +936,7 @@ public struct CollectionItemHTMLRenderer {
         // Colophon footer (Authoring Phase 4) — opt-in only, so collections that never
         // enable it keep their pre-Phase-4 bytes.
         if metadata.includeColophon {
-            body += "<footer class=\"colophon\">\n"
+            body += "<footer class=\"colophon\"\(apparatusMark(.colophon))>\n"
             body += "  <p>\(escaped(CollectionColophon.text(for: items, dated: metadata.exportDate)))</p>\n"
             // PV-1: the sources block travels with the colophon, in all three rich formats.
             for line in CollectionColophon.sourceLines(for: items, embedsWordCloud: wordCloudPNGBase64 != nil) {
@@ -1212,6 +1245,12 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// Collection-specific layout styles not covered by `HTMLTemplate.documentCSS`.
+    ///
+    /// **A narrow window** (#2395, L191): the page has side margins of its own, 1.5rem, and the reader's document has 48 px
+    /// inside them, so the Mac's preview at its narrowest, 263 points, gave a document's text 13 characters a line, and an
+    /// iPhone 32. The reader's close up as the window narrows from 600 px, where they are what they were, to 504, where they
+    /// are gone and the text lines up with its title: 27 characters at 263 points, 45 at 393 and 58 at 480. The reader's own
+    /// page has the one pair of margins and keeps it, 40 to 51 characters a line on an iPhone. On paper nothing changes.
     private static let collectionExportCSS = """
     /* ── Page layout ─────────────────────────────────────────────────────── */
     body {
@@ -1220,6 +1259,15 @@ public struct CollectionItemHTMLRenderer {
       max-width: 780px;
       margin: 0 auto;
       padding: 2rem 1.5rem;
+    }
+
+    /* L191 (#2395): a document's text keeps the page's own side margins alone in a narrow window. The reader's
+       stand inside them, 48 px a side: from 600 px down they close up, and at 504 px they are gone. */
+    @media screen and (max-width: 600px) {
+      .frus-document, .footnotes-section {
+        padding-left: max(0px, (100vw - 504px) / 2);
+        padding-right: max(0px, (100vw - 504px) / 2);
+      }
     }
 
     /* ── Collection header ────────────────────────────────────────────────── */
@@ -1601,24 +1649,42 @@ public struct CollectionItemHTMLRenderer {
     /// pages**, where `section { break-inside: avoid; }` keeps every other section whole: kept whole, a list longer than
     /// what was left of its text's last page moved whole to the next, and with the break moved alone the same three
     /// documents' notes still began the next page in Chromium for 3 of 3 and in WebKit for 1; with the list free to
-    /// break, neither engine moved one. Its heading is kept with its first note, which Chromium honours and WebKit does
-    /// not: in WebKit a list whose heading lands at the foot of a page still begins the next (L112, measured).
+    /// break, neither engine moved one.
     ///
-    /// **A section's heading and a block of the reader's own text are kept with what follows them (#2219, L134)**, by the
-    /// rule the list of notes' heading has, which Chromium honours and WebKit does not. The break after each document
-    /// falls before whatever follows it, and when that is a section's heading or a text block that leads into the next
-    /// document, the next document's own `break-inside: avoid` left it alone on its page. Measured on R12's two collections,
-    /// printed to US Letter from each engine before and after the rule, counting the pages whose text is a heading or a
-    /// block alone and the pages that end in a heading:
-    /// - Chrome (159): *R12 L112* kept its 50 pages, with "Tables" alone on page 23 and a heading at the foot of pages 10
-    ///   and 23 before, and none after; a collection of 52 documents went from 236 pages to 237, with a text block alone on
-    ///   five pages before (6, 20, 109, 161 and 232) and on none after.
-    /// - WebKit (macOS 27.3): the same pages before and after, 51 and 295, with no heading or block alone on a page; one
-    ///   heading stands at a page's foot in *R12 L112* both times ("1946", under the word cloud, on page 10).
+    /// **A heading stays with what follows it, in Safari as in Chrome** (#2219, L134; #2397, L191), and a block of the
+    /// reader's own text does in Chrome. The break after each document falls before whatever follows it, and when that is a
+    /// section's heading or a text block that leads into the next document, the next document's own `break-inside: avoid`
+    /// left it alone on its page. `break-after: avoid` says that a heading may not end a page, and Chromium keeps it.
+    /// WebKit (macOS 27.3) reads the rule, answers `@supports` that it knows it, and doesn't keep it.
     ///
-    /// The rule is on every text block, not only one before a document: in the larger collection the blocks alone on
-    /// pages 6 and 232 stand before generated blocks. A spacer under each heading that makes WebKit move it was tried and
-    /// not taken: it moved the heading in WebKit, and in Chrome pulled a section's notes onto the word cloud's last page.
+    /// **What WebKit does keep is `break-inside: avoid`**, so there each heading asks for room under itself: a clear box
+    /// after its words (`::after`), whose negative margin gives its height back, so that nothing on the page moves. A
+    /// heading whose words and box don't fit what is left of a page goes to the next. The box is 5rem, three lines or so. A
+    /// section's heading has 16rem, since what follows it is a document's title, citation and address and then the volume's
+    /// own heading, and a second and a third heading straight under it add 4rem each. A document that a section's heading or
+    /// a text block leads into may break across pages there, where every other is kept whole when it fits one: kept whole it
+    /// moved to the next page and left the heading behind, however much room the heading had.
+    ///
+    /// **Only WebKit reads those rules.** `-apple-system-body` is a font that no other engine knows, so `@supports` is false
+    /// everywhere else. L134 tried a spacer that both engines read and didn't take it, because in Chrome it pulled a
+    /// section's notes onto the word cloud's last page (decision 920).
+    ///
+    /// **A document closes on a margin, not on padding.** Where a page ends WebKit drops a margin and keeps a padding, so a
+    /// document whose last line came near its page's foot had a blank page after it. The two spaces that closed a document,
+    /// the reader's page's 48 px of padding and the section's 3rem of margin, are one margin of the same 6rem, and the page's
+    /// last element has none.
+    ///
+    /// Measured on R12's two collections, of 51 and 295 pages in WebKit, printed from each engine before and after, on US
+    /// Letter and A4, in WebKit at margins of half an inch, three quarters, one inch and macOS's own (L191): the pages that
+    /// end on a heading, a section's, a document's, an attachment's, a list's or its notes', and the pages with nothing on
+    /// them.
+    /// - WebKit, 16 prints: 27 headings and 20 blank pages before, and none after. On US Letter with one-inch margins the
+    ///   two collections took 51 and 295 pages and take 51 and 294.
+    /// - Chrome (159), four prints: one heading before, over a list of those present at a meeting, and none after. On US
+    ///   Letter they took 50 and 237 pages and take 50 and 236.
+    ///
+    /// And with a heading of each kind placed at every tenth pixel of a page, 1,212 places in 12 arrangements, WebKit left
+    /// 166 at a page's foot and 72 pages blank, and Chrome 3 at a page's foot. Neither leaves any now.
     static let printCSS = """
     @media print {
       section[id^="doc-"] + * { page-break-before: always; break-before: page; }
@@ -1628,8 +1694,17 @@ public struct CollectionItemHTMLRenderer {
       nav     { break-after: page; }
       section { break-inside: avoid; }
       section.footnotes-section { break-inside: auto; }
-      .fn-section-heading { page-break-after: avoid; break-after: avoid; }
-      .section-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
+      .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
+      section[id^="doc-"] > .frus-document:last-child, section[id^="doc-"] > .footnotes-section:last-child { padding-bottom: 0; margin-bottom: 6rem; }
+      body > :last-child, body > :last-child > :last-child { margin-bottom: 0; }
+      @supports (font: -apple-system-body) {
+        .section-heading { --heading-room: 16rem; }
+        .section-heading:has(+ .section-heading) { --heading-room: 20rem; }
+        .section-heading:has(+ .section-heading + .section-heading) { --heading-room: 24rem; }
+        .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading { break-inside: avoid; }
+        .section-heading::after, .doc-lead::after, .doc-heading::after, .attachment-heading::after, .fn-section-heading::after, .generated-title::after, .list-heading::after { content: ""; display: block; height: var(--heading-room, 5rem); margin-bottom: calc(-1 * var(--heading-room, 5rem)); }
+        .section-heading + section, .prose-block + section { break-inside: auto; }
+      }
     }
     """
 
@@ -1802,6 +1877,84 @@ public enum CollectionFrontMatterPart: String, Sendable, Equatable, CaseIterable
             return String(localized: "collection.part.frontMatter.note", defaultValue: "Collection note")
         case .introduction:
             return String(localized: "collection.part.frontMatter.introduction", defaultValue: "Introduction")
+        }
+    }
+}
+
+// MARK: - What the outline and Apparatus print (L191)
+
+/// A part of the preview's page that a row of Contents prints and changes (L191; #2426): a section's heading, or a note
+/// between the documents. The raw value is the page's mark (`data-part`), beside which the row stands by its entry's id
+/// (`data-row`). An excerpt has a row too and is no part: it is quoted as it was saved, and nothing in the app changes it.
+///
+/// Version history:
+///   1.0 — L191: initial implementation
+public enum CollectionRowPart: String, Sendable, Equatable, CaseIterable {
+    /// A section's heading, at any level.
+    case sectionHeading
+    /// A note of the author's between the documents.
+    case noteBlock
+
+    /// The part's name on the page, on its outline's corner, and VoiceOver's when a click points at it: what the editors'
+    /// Add menu calls the row.
+    public var partName: String {
+        switch self {
+        case .sectionHeading:
+            return String(localized: "collection.part.sectionHeading", defaultValue: "Section heading")
+        case .noteBlock:
+            return String(localized: "collection.part.noteBlock", defaultValue: "Note block")
+        }
+    }
+}
+
+/// A part of the preview's page that Apparatus, the second step of the collection's settings, adds around the documents
+/// (L191; #2426), each by a switch of its own there: a list the app makes, the project's name and question, the query log
+/// and the colophon. The raw value is the page's mark (`data-part`).
+///
+/// Version history:
+///   1.0 — L191: initial implementation
+public enum CollectionApparatusPart: RawRepresentable, Sendable, Hashable, CaseIterable {
+    /// A list the app makes: *Chronology*, *Persons Index*, *Bibliography* and the rest.
+    case block(CollectionGeneratedBlockType)
+    /// The project's name and research question, on the title page.
+    case project
+    /// The query log, at the page's end.
+    case queryLog
+    /// The colophon, last on the page.
+    case colophon
+
+    /// Every part: a list of each type, then the three.
+    public static var allCases: [CollectionApparatusPart] {
+        CollectionGeneratedBlockType.allCases.map(CollectionApparatusPart.block) + [.project, .queryLog, .colophon]
+    }
+
+    /// The part a page's mark names, or `nil` for a mark of another kind.
+    public init?(rawValue: String) {
+        guard let part = Self.allCases.first(where: { $0.rawValue == rawValue }) else { return nil }
+        self = part
+    }
+
+    /// The page's mark: `block.` before a list's type.
+    public var rawValue: String {
+        switch self {
+        case .block(let type): return "block.\(type.rawValue)"
+        case .project: return "projectProvenance"
+        case .queryLog: return "queryLog"
+        case .colophon: return "colophon"
+        }
+    }
+
+    /// The part's name on the page, on its outline's corner, and VoiceOver's when a click points at it: a list's own name.
+    public var partName: String {
+        switch self {
+        case .block(let type):
+            return type.displayName
+        case .project:
+            return String(localized: "collection.part.project", defaultValue: "Project")
+        case .queryLog:
+            return String(localized: "collection.part.queryLog", defaultValue: "Query log")
+        case .colophon:
+            return String(localized: "collection.part.colophon", defaultValue: "Colophon")
         }
     }
 }

@@ -46,6 +46,9 @@ import AppKit
 //          focus to it (`CollectionSettingsFocusFollower`, `collectionSettingsStop(_:)`); *Wording*'s fields draw no
 //          label of their own in the popover, where each read its word three times
 //   2.4 — L173: a change line can say that nothing changed, with no *Undo* (`CollectionChangeLine.onUndo`)
+//   2.5 — L191 (#2426): step 2 opens at the switch of what the reader pointed at in the preview, a list the app makes, the
+//          project's lines, the query log or the colophon (`CollectionApparatusPart`): in place in the Mac's ⚙ popover, and
+//          as a screen of the iPad's sheet (`CollectionStepScreen.revealing`)
 
 // MARK: - collectionTemplatesInGrid
 
@@ -162,6 +165,9 @@ struct CollectionSettingsFocusFollow: ViewModifier {
 struct CollectionSettingsStop: ViewModifier {
     /// The control's `id`, unique in the popover.
     let id: String
+    /// Whether the control has its `id` outside the popover too: a switch of step 2's, which the iPad's screen of the step
+    /// brings into view when the reader points at what it prints (L191).
+    var keepsID = false
 
     /// The popover's follower of keyboard focus, or `nil` outside the popover.
     @Environment(\.collectionSettingsFocusFollower) private var follower
@@ -177,6 +183,8 @@ struct CollectionSettingsStop: ViewModifier {
                 .onChange(of: focused) { _, now in
                     if now { follower.bringIntoView(id) }
                 }
+        } else if keepsID {
+            content.id(id)
         } else {
             content
         }
@@ -233,6 +241,13 @@ extension View {
         modifier(CollectionSettingsStop(id: id))
     }
 
+    /// Marks this switch of step 2's as the control of `part` (L191), which a click on the part in the preview brings into
+    /// view: its accessibility identifier, a stop of the Mac's ⚙ popover, and its `id` on every device.
+    func collectionApparatusControl(_ part: CollectionApparatusPart) -> some View {
+        let id = CollectionApparatusStep.controlID(for: part)
+        return accessibilityIdentifier(id).modifier(CollectionSettingsStop(id: id, keepsID: true))
+    }
+
     /// Marks this control, which binds a focus of its own, as a stop the Mac's ⚙ popover brings into view when the
     /// keyboard moves focus to it (L92): `focused` is what its own binding says.
     func collectionSettingsStop(_ id: String, focused: Bool) -> some View {
@@ -255,7 +270,8 @@ extension View {
 /// Version history:
 ///   1.0 — L44: initial implementation
 ///   1.1 — L92: the rows and the button are stops the Mac's ⚙ popover brings into view as the keyboard reaches them
-///   1.2 — L192 (#2409): the two steps read the collection's rows when one of them changes, and not at each letter typed
+///   1.2 — L191 (#2426): in place, step 2 opens when a click in the preview reveals something that it prints
+///   1.3 — L192 (#2409): the two steps read the collection's rows when one of them changes, and not at each letter typed
 ///          in the settings beside them (`KeptReading`)
 struct CollectionSettingsSteps: View {
     /// The collection whose settings these are.
@@ -264,6 +280,9 @@ struct CollectionSettingsSteps: View {
     let host: CollectionSettingsHost
     /// How the steps open.
     let presentation: CollectionSettingsPresentation
+    /// In place: the part pointed at in the preview, which opens step 2 where that step prints it (L191). Read through a
+    /// binding, live, for the reason ``CollectionSettingsRevealScroll`` gives.
+    var reveal: Binding<CollectionSettingsReveal?> = .constant(nil)
 
     /// The step open in place, on the Mac.
     @State private var openStep: Step?
@@ -292,6 +311,9 @@ struct CollectionSettingsSteps: View {
                     value: documents, identifier: "collection.settings.documents.row")
             stepRow(.apparatus, number: 2, title: CollectionSettingsSteps.apparatusTitle,
                     value: apparatus.summary, identifier: "collection.settings.apparatus.row")
+                .onChange(of: reveal.wrappedValue, initial: true) { _, reveal in
+                    if presentation == .inPlace, reveal?.apparatus != nil { openStep = .apparatus }
+                }
             if let offerUndo {
                 CollectionChangeLine(sentence: offerUndo.change.sentence, identifier: "collection.settings.offer.change") {
                     host.undoApparatus(offerUndo)
@@ -323,7 +345,7 @@ struct CollectionSettingsSteps: View {
                 CollectionDocumentsStep(collection: collection, host: host, presentation: .inPlace,
                                         onNext: { self.openStep = .apparatus })
             case .apparatus:
-                CollectionApparatusStep(collection: collection, host: host, presentation: .inPlace)
+                CollectionApparatusStep(collection: collection, host: host, presentation: .inPlace, reveal: reveal)
             }
         }
     }
@@ -334,7 +356,7 @@ struct CollectionSettingsSteps: View {
     }
 
     /// The step's name: *Apparatus*, the editor's own word for its blocks' menu (the design's §4.6).
-    static var apparatusTitle: String {
+    nonisolated static var apparatusTitle: String {
         String(localized: "collection.settings.apparatus", defaultValue: "Apparatus")
     }
 
@@ -406,10 +428,13 @@ struct CollectionSettingsSteps: View {
 
 /// A step's screen, pushed in the settings' own stack (L44): its sections in a `Form` that can bring a line into view,
 /// so that the line a choice writes, and its *Undo*, are in view where the choice was made at every text size (the
-/// third review's J17).
+/// third review's J17). Since L191 it can open with one of its controls in view, the switch of what the reader pointed at
+/// in the iPad's preview.
 struct CollectionStepScreen<Content: View>: View {
     /// The screen's title: the step's name.
     let title: String
+    /// The `id` of a control to bring into view as the screen opens (L191), or `nil`.
+    var revealing: String? = nil
     /// The step's sections, handed the call that brings a row into view by its id.
     @ViewBuilder let content: (_ scroll: @escaping (String) -> Void) -> Content
 
@@ -422,6 +447,11 @@ struct CollectionStepScreen<Content: View>: View {
                 }
             }
             .formStyle(.grouped)
+            .onChange(of: revealing, initial: true) { _, id in
+                guard let id else { return }
+                // With no motion: the screen is sliding in, and opens at the switch.
+                Task { @MainActor in proxy.scrollTo(id, anchor: .center) }
+            }
         }
         .navigationTitle(title)
         #if os(iOS)
@@ -1205,7 +1235,9 @@ struct CollectionOwnSettingsList: View {
 ///   1.1 — L50: the line of coverage under the Persons Index's and Sources & Archives' ticks
 ///          (`CollectionApparatusRows.coverageLine(for:in:index:)`)
 ///   1.2 — L92: each control is a stop the Mac's ⚙ popover brings into view as the keyboard reaches it
-///   1.3 — L192: what the step reads of the collection's rows is kept until one changes (#2409), and on iPhone and iPad the
+///   1.3 — L191 (#2426): each switch is the control of the part it prints (``controlID(for:)``), which a click on the part
+///          in the preview brings into view
+///   1.4 — L192: what the step reads of the collection's rows is kept until one changes (#2409), and on iPhone and iPad the
 ///          whole *Suggested for…* row opens its menu (`MenuRow`, #2398)
 struct CollectionApparatusStep: View {
     /// The collection whose settings these are.
@@ -1216,6 +1248,8 @@ struct CollectionApparatusStep: View {
     let presentation: CollectionSettingsPresentation
     /// Pushed: brings a row into view by its id.
     var scroll: ((String) -> Void)? = nil
+    /// In place: the part pointed at in the preview, whose switch the popover brings into view (L191).
+    var reveal: Binding<CollectionSettingsReveal?> = .constant(nil)
 
     /// The last shortcut's *Undo*, while the screen is open.
     @State private var lastChange: CollectionApparatusRows.Undo?
@@ -1247,6 +1281,16 @@ struct CollectionApparatusStep: View {
     /// The id of the line a shortcut writes, which the screen brings into view.
     static let changeLineID = "collection.apparatus.change"
 
+    /// The `id`, and the accessibility identifier, of the switch that prints `part` (L191).
+    static func controlID(for part: CollectionApparatusPart) -> String {
+        switch part {
+        case .block(let type): return "collection.apparatus.block.\(type.rawValue)"
+        case .project: return "collection.editor.projectProvenance.toggle"
+        case .queryLog: return "collection.editor.methodAppendix.toggle"
+        case .colophon: return "collection.editor.colophon.toggle"
+        }
+    }
+
     var body: some View {
         let reading = keptReading.value(of: [collection]) { Reading(of: collection) }
         let current = reading.current
@@ -1260,6 +1304,8 @@ struct CollectionApparatusStep: View {
             }
             .accessibilityIdentifier("collection.apparatus.suggested")
             .collectionSettingsStop("collection.apparatus.suggested")
+            // On the step's first row, which is in the list as the step opens, so that the switch below it is too.
+            .modifier(CollectionApparatusRevealScroll(reveal: reveal))
             Button(CollectionApparatusShortcut.all.title) { apply(.all, to: current) }
                 .accessibilityIdentifier("collection.apparatus.all")
                 .collectionSettingsStop("collection.apparatus.all")
@@ -1324,8 +1370,7 @@ struct CollectionApparatusStep: View {
                         }
                     }
                 }
-                .accessibilityIdentifier("collection.apparatus.block.\(type.rawValue)")
-                .collectionSettingsStop("collection.apparatus.block.\(type.rawValue)")
+                .collectionApparatusControl(.block(type))
             }
         } header: {
             Text(String(localized: "collection.apparatus.blocks.header", defaultValue: "Blocks"))
@@ -1337,13 +1382,11 @@ struct CollectionApparatusStep: View {
         Section {
             Toggle(String(localized: "collection.frontmatter.colophon.toggle", defaultValue: "Include colophon"),
                    isOn: host.colophon)
-                .accessibilityIdentifier("collection.editor.colophon.toggle")
-                .collectionSettingsStop("collection.editor.colophon.toggle")
+                .collectionApparatusControl(.colophon)
             Toggle(String(localized: "collection.frontmatter.projectProvenance.toggle",
                           defaultValue: "Stamp active project on export"),
                    isOn: host.projectStamp)
-                .accessibilityIdentifier("collection.editor.projectProvenance.toggle")
-                .collectionSettingsStop("collection.editor.projectProvenance.toggle")
+                .collectionApparatusControl(.project)
             // M-2. The subtitle is not decoration: this is the one export toggle that puts the text of the researcher's
             // searches into a document they may be about to publish, and that has to be legible at the moment of the tap.
             Toggle(isOn: host.queryLog) {
@@ -1356,8 +1399,7 @@ struct CollectionApparatusStep: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .accessibilityIdentifier("collection.editor.methodAppendix.toggle")
-            .collectionSettingsStop("collection.editor.methodAppendix.toggle")
+            .collectionApparatusControl(.queryLog)
         } header: {
             Text(String(localized: "collection.apparatus.export.header", defaultValue: "On export"))
         }
@@ -1398,6 +1440,75 @@ struct CollectionApparatusStep: View {
                                                 storedName: $0.writerName ?? CollectionHeadnoteWriter.unnamed,
                                                 authorLine: nil) }
         }.hasSomethingToSay
+    }
+}
+
+// MARK: - CollectionApparatusRevealScroll
+
+/// Brings the switch of what the reader pointed at in the Mac's preview into view in step 2, open in the ⚙ popover (L191;
+/// #2426), centred, once the step's rows are in the form, and at once, since the popover is still opening. Then it takes
+/// keyboard focus off the popover's first field, the name, which the scroll leaves out of view: a switch takes no focus of
+/// its own, and the next key pressed would change the name unseen (``CollectionSettingsCaret``).
+///
+/// Everywhere else the settings show there is no popover and it does nothing: the iPad's sheet opens the step as a screen
+/// that brings the switch into view itself (`CollectionStepScreen.revealing`).
+struct CollectionApparatusRevealScroll: ViewModifier {
+    /// The part pointed at, or `nil` for settings opened any other way.
+    @Binding var reveal: CollectionSettingsReveal?
+
+    /// The popover's follower of keyboard focus, whose scroll reader it scrolls by; `nil` outside the popover.
+    @Environment(\.collectionSettingsFocusFollower) private var follower
+    #if os(macOS)
+    /// Where the row is, which finds the popover's window.
+    @State private var anchor = CollectionSettingsFieldAnchor()
+    #endif
+
+    /// `content`, the step's first row, whose appearing says that the step is open.
+    func body(content: Content) -> some View {
+        content
+            #if os(macOS)
+            .background(CollectionSettingsFieldProbe(anchor: anchor))
+            #endif
+            .onChange(of: reveal, initial: true) { _, reveal in
+                guard let part = reveal?.apparatus, let follower else { return }
+                let id = CollectionApparatusStep.controlID(for: part)
+                Task { @MainActor in
+                    follower.proxy.scrollTo(id, anchor: .center)
+                    #if os(macOS)
+                    await CollectionSettingsCaret.endEditing(inWindowOf: anchor)
+                    #endif
+                }
+            }
+    }
+}
+
+// MARK: - CollectionApparatusRevealScreen
+
+/// Opens the iPad's Collection settings, the ⚙ sheet, on step 2's screen when the reader pointed in the preview at something
+/// that Apparatus prints (L191; #2426), with the switch that prints it in view; Back leads to the settings.
+///
+/// **The reveal is read through a binding, live,** for the reason ``CollectionSettingsRevealScroll`` gives. SwiftUI builds a
+/// sheet's content the first time with the editor's values from before the tap that opened it. A condition worked out in the
+/// editor read no reveal there, so the first tap on the colophon opened the settings on their own first screen.
+struct CollectionApparatusRevealScreen: ViewModifier {
+    /// The part pointed at, or `nil` for settings opened any other way.
+    @Binding var reveal: CollectionSettingsReveal?
+    /// The collection whose settings these are.
+    let collection: Collection
+    /// The editor showing them.
+    let host: CollectionSettingsHost
+
+    /// `content`, the settings' first screen, under step 2's while the reveal names something that step prints.
+    func body(content: Content) -> some View {
+        content.navigationDestination(isPresented: Binding(
+            get: { reveal?.apparatus != nil },
+            set: { if !$0 { reveal = nil } }
+        )) {
+            CollectionStepScreen(title: CollectionSettingsSteps.apparatusTitle,
+                                 revealing: reveal?.apparatus.map(CollectionApparatusStep.controlID(for:))) { scroll in
+                CollectionApparatusStep(collection: collection, host: host, presentation: .pushed, scroll: scroll)
+            }
+        }
     }
 }
 

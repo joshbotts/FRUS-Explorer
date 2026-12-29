@@ -213,6 +213,11 @@ enum UITestScopeSeeder {
 /// L47 it also writes one saved template, ``savedTemplateName``, whose seven no other template has, for
 /// `CollectionTemplateActionNamesTests`, which reads a saved card's actions.
 ///
+/// ## The parts collection
+/// With the value ``partsValue`` the seed also writes ``partsCollectionName`` (L191): a section's heading over a note block
+/// and the fixture volume's `d1`, then a Chronology, with the colophon on, for `CollectionSettingsColumnTests`, which taps
+/// each in the iPad's preview with *Show Parts* on.
+///
 /// ## The highlights collection
 /// With the value ``highlightsValue`` the seed also writes ``highlightsCollectionName`` (L192): six documents of Kennedy's and
 /// Khrushchev's exchanges, eight highlights in them in three colors, and one of those in the collection already, for
@@ -220,7 +225,7 @@ enum UITestScopeSeeder {
 /// simulator that has the two volumes indexed, their documents go by their headings, and otherwise by their ids.
 ///
 /// ## Contract — the other seeders' own
-/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue``, ``coverageValue`` or
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue``, ``coverageValue``, ``partsValue`` or
 /// ``highlightsValue``. Runs at the top of the boot path, beside ``UITestScopeSeeder``, for the reason given at that call
 /// site.
 ///
@@ -232,7 +237,8 @@ enum UITestScopeSeeder {
 ///   1.4 — L83: the export collection's author line, when a test names one (``authorLineEnvironmentKey``)
 ///   1.5 — L174: the export collection's summary prompt is a record in the store, as an export that writes a summary needs,
 ///          unless a test asks for one that's gone (``missingPromptEnvironmentKey``)
-///   1.6 — L192: ``highlightsValue`` and the highlights collection
+///   1.6 — L191: ``partsValue`` and the parts collection
+///   1.7 — L192: ``highlightsValue`` and the highlights collection
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -270,6 +276,12 @@ enum UITestProjectSeeder {
     /// The saved template the coverage value also writes (L47).
     static let savedTemplateName = "UI Test Template"
 
+    /// The value that also asks for the parts collection (L191).
+    static let partsValue = "parts"
+
+    /// The parts collection's name.
+    static let partsCollectionName = "UI Test Parts Collection"
+
     /// The value that also asks for the highlights collection (L192).
     static let highlightsValue = "highlights"
 
@@ -280,7 +292,8 @@ enum UITestProjectSeeder {
     @MainActor
     static func seedIfRequested(context: ModelContext) {
         let value = ProcessInfo.processInfo.environment[environmentKey]
-        guard value == "1" || value == exportValue || value == coverageValue || value == highlightsValue,
+        guard value == "1" || value == exportValue || value == coverageValue || value == partsValue
+                || value == highlightsValue,
               let projectId = UUID(uuidString: projectIdString) else { return }
         let existing = (try? context.fetchCount(FetchDescriptor<Project>(
             predicate: #Predicate { $0.id == projectId }))) ?? 0
@@ -296,12 +309,37 @@ enum UITestProjectSeeder {
         context.insert(entry)
         if value == exportValue { seedExportCollection(context: context) }
         if value == coverageValue { seedCoverageCollection(context: context) }
+        if value == partsValue { seedPartsCollection(context: context) }
         if value == highlightsValue { seedHighlightsCollection(context: context) }
         try? context.save()
         print("[UITestProjectSeeder] Seeded project \(projectIdString) and one unattached collection"
               + (value == exportValue ? ", and \"\(exportCollectionName)\"" : "")
               + (value == coverageValue ? ", and \"\(coverageCollectionName)\"" : "")
+              + (value == partsValue ? ", and \"\(partsCollectionName)\"" : "")
               + (value == highlightsValue ? ", and \"\(highlightsCollectionName)\"" : ""))
+    }
+
+    /// Writes the parts collection (the type's doc says what it holds and why).
+    @MainActor
+    private static func seedPartsCollection(context: ModelContext) {
+        let collection = Collection(name: partsCollectionName)
+        collection.includeColophon = true
+        context.insert(collection)
+        let entries: [(kind: CollectionEntryKind, documentId: String, text: String?)] = [
+            (.heading, "", "The first weeks"),
+            (.prose, "", "Read this before the document."),
+            (.document, "d1", nil),
+            (.generated, "", nil),
+        ]
+        for (position, item) in entries.enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: item.documentId,
+                                        volumeId: item.documentId.isEmpty ? "" : "frus1961-63v06", sortOrder: position)
+            entry.entryKind = item.kind
+            entry.text = item.text
+            if item.kind == .generated { entry.generatedBlockType = CollectionGeneratedBlockType.chronology.rawValue }
+            entry.collection = collection
+            context.insert(entry)
+        }
     }
 
     /// Writes the highlights collection (the type's doc says what it holds and why).
