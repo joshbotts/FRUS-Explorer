@@ -133,18 +133,63 @@ struct KitFailureSentenceTests {
         return folder
     }
 
-    @Test("A volume's file that's cut short, and one that has gone, each say so")
-    func volumeFile() async throws {
+    /// The ways the app reads a volume's file: the whole of it, its contents, one document, and a document with its neighbors.
+    private static let reads: [(name: String, read: @Sendable (FRUSDocumentParser, URL) async throws -> Int)] = [
+        ("every document", { try await $0.parse(volumeURL: $1).count }),
+        ("the whole volume", { try await $0.parseVolumeFull(volumeURL: $1).documents.count }),
+        ("its contents", { try await $0.parseVolumeStructure(volumeURL: $1).sections.count }),
+        ("one document", { try await $0.parseDocument(documentId: "d1", volumeURL: $1) == nil ? 0 : 1 }),
+        ("a document and its neighbors", { try await $0.parseDocumentWindow(documentId: "d1", volumeURL: $1).count }),
+    ]
+
+    /// The system's parser says nothing of a file that isn't there, that can't be read, or that is empty: it answers that it didn't
+    /// finish, and until row L198 nobody asked. Each read then came to nothing, and the reader was told that the document isn't in
+    /// their copy of the volume.
+    @Test("A volume's file that's damaged and one that can't be opened each say so, however it's read", arguments: reads.indices)
+    func volumeFile(_ index: Int) async throws {
+        let (name, read) = Self.reads[index]
         let folder = try scratch()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let cut = folder.appendingPathComponent("frus1961-63v14.xml"), gone = folder.appendingPathComponent("frus1961-63v15.xml")
-        try Data(#"<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="document" xml:id="d1"><p>Cut"#.utf8).write(to: cut)
-        func said(_ url: URL) async -> String? {
-            do { _ = try await FRUSDocumentParser().parseVolumeStructure(volumeURL: url) } catch { return (error as? any ReadableError)?.errorDescription }
-            return nil
+        let opening = #"<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="chapter" xml:id="ch1"><div type="document" xml:id="d1"><p>Whole.</p></div></div>"#
+        func file(_ name: String, _ text: String) throws -> URL {
+            let url = folder.appendingPathComponent(name)
+            try Data(text.utf8).write(to: url)
+            return url
         }
-        #expect(await said(cut) == "This volume’s file is damaged. Remove the volume in Settings → Volumes & Storage, then download it or add it again.")
-        #expect(await said(gone) == "The app couldn’t open this volume’s file. Try again. If that fails too, remove the volume in Settings → Volumes & Storage, then download it or add it again.")
+        let whole = try file("whole.xml", opening + "</body></text></TEI>")
+        #expect(try await read(FRUSDocumentParser(), whole) == 1, "control: \(name)")
+
+        let damaged = "This volume’s file is damaged. Remove the volume in Settings → Volumes & Storage, then download it or add it again."
+        let unopened = "The app couldn’t open this volume’s file. Try again. If that fails too, remove the volume in Settings → Volumes & Storage, then download it or add it again."
+        let locked = try file("locked.xml", opening + "</body></text></TEI>")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        var cases = [(try file("cut.xml", String(opening.prefix(150))), damaged), (try file("empty.xml", ""), damaged),
+                     (try file("another.xml", "Berlin"), damaged), (folder.appendingPathComponent("gone.xml"), unopened)]
+        // A test that runs as root can read anything, as the web edition's do on Linux.
+        if (try? Data(contentsOf: locked)) == nil { cases.append((locked, unopened)) }
+        for (url, sentence) in cases {
+            var said = "nothing: it was read"
+            do { said = "nothing, and \(try await read(FRUSDocumentParser(), url)) read" } catch {
+                said = (error as? any ReadableError)?.errorDescription ?? "no sentence"
+            }
+            #expect(said == sentence, "\(name), \(url.lastPathComponent)")
+        }
+    }
+
+    /// The two answers that aren't failures stay as they were: a document that the volume doesn't hold, and one the parse stops at.
+    @Test("A document that a whole volume doesn't hold is no failure")
+    func aDocumentThatIsNotThere() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let whole = folder.appendingPathComponent("whole.xml")
+        try Data(#"<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="document" xml:id="d1"><p>One.</p></div><div type="document" xml:id="d2"><p>Two.</p></div></body></text></TEI>"#.utf8)
+            .write(to: whole)
+        let parser = FRUSDocumentParser()
+        #expect(try await parser.parseDocument(documentId: "d9", volumeURL: whole) == nil)
+        #expect(try await parser.parseDocumentWindow(documentId: "d9", volumeURL: whole).isEmpty)
+        #expect(try await parser.parseDocument(documentId: "d1", volumeURL: whole)?.documentId == "d1")
+        // An empty file's bytes, as the indexer hands them over.
+        await #expect(throws: FRUSParserError.self) { try await parser.parseVolumeFull(volumeData: Data(), named: "empty.xml") }
     }
 
     @Test("An export's file that couldn't be made says so, and a full device's says what to free")

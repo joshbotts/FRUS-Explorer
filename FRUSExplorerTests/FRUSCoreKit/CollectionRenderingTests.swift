@@ -476,6 +476,11 @@ enum CollectionRenderingFixtures {
 ///          under itself (772). The marks of *Show Parts* (#2426) are in no export, and the preview's page here is drawn
 ///          without them. No fixture document prints its source note above its heading, so neither package held the empty
 ///          paragraph that #2396 takes away, and with BibTeX and RIS their four pins hold
+///   1.22 — 2026-12-29 (row L198): the everything collection's page and package re-pinned for the owner's words under
+///          *Distinctive terms* (#2404, their answer 978): what a word is compared with is the whole FRUS series, with the day
+///          it was counted, where it was "corpus reference data". The ranking's sentence grows by 39 bytes and the unpriced
+///          words' by 11, and two straight apostrophes in "Where this came from" are curled, 2 bytes each. Both grow by those
+///          54 bytes exactly (page 54,425 to 54,479, package 49,684 to 49,738). The other five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -483,8 +488,8 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("28ab72e2173afda88075823340bd49c5bc1c6b90e30c4a7e22859f51e1019ac9", 54_425),
-        "everything.docx": ("d82246151ae6162b1077d15df5b634c5aeea197a0767c2ff2fe15d746431f271", 49_684),
+        "everything.html": ("e38f06de7fcc2422abf3d5d997f447d8fd1651dddc8c47fb8096f7ff694e7a6c", 54_479),
+        "everything.docx": ("3e0aa2840dc5e7a6dec02081dc5de23ea5084bf1fc4d995643b0360be79fbd62", 49_738),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("3d63b064c74fdcee65a3c7f79667623823a91050ad6d9917aa3cbade65ff8e8d", 35_479),

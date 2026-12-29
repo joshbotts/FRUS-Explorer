@@ -206,11 +206,12 @@ public actor FRUSDocumentParser {
         }
         let delegate = TEIParserDelegate(targetDocumentId: nil)
         xmlParser.delegate = delegate
-        _ = xmlParser.parse()
+        let finished = xmlParser.parse()
 
         if let error = delegate.fatalError {
             throw FRUSParserError.xmlError(error)
         }
+        try Self.checkItRead(finished, xmlParser, from: volumeURL)
         delegate.finishParse()
 
         #if DEBUG
@@ -218,6 +219,26 @@ public actor FRUSDocumentParser {
         #endif
 
         return delegate.documents
+    }
+
+    /// Throws where `parser` read nothing and said nothing of it.
+    ///
+    /// The system makes a parser for a file that isn't there, or that the app may not read, all the same. It stops at once and
+    /// tells its delegate nothing, nor does it for an empty file (measured on macOS 27.3, row L198). So a volume like that read
+    /// as one with no documents, and a document of it as one that its volume doesn't hold. An empty file counts as damaged: it
+    /// opens, and there's no volume in it.
+    ///
+    /// Asked after the delegate's own error, and never of a parse that the app stopped itself.
+    ///
+    /// - Parameters:
+    ///   - finished: What `parse()` answered.
+    ///   - parser: The parser.
+    ///   - file: The volume's file, or `nil` for a parse of bytes already read.
+    private static func checkItRead(_ finished: Bool, _ parser: XMLParser, from file: URL?) throws {
+        guard !finished else { return }
+        if let error = parser.parserError { throw FRUSParserError.xmlError(error) }
+        guard let file else { throw FRUSParserError.xmlError(CocoaError(.fileReadCorruptFile)) }
+        throw FRUSParserError.fileUnreadable(file)
     }
 
     /// Parses a single document by ID from the volume XML file.
@@ -303,12 +324,13 @@ public actor FRUSDocumentParser {
             )
             delegate.parserRef = xmlParser
             xmlParser.delegate = delegate
-            _ = autoreleasepool { xmlParser.parse() }
+            let finished = autoreleasepool { xmlParser.parse() }
             // An aborted parse (the target was found) is not a real error. Reaching the end of
             // the file with fewer trailing documents than asked for is fine too: XMLParser
             // reports no error for a clean end.
-            if let error = delegate.fatalError, !delegate.foundTargetDocument, !delegate.targetIsLeftOut {
-                throw FRUSParserError.xmlError(error)
+            if !delegate.foundTargetDocument, !delegate.targetIsLeftOut {
+                if let error = delegate.fatalError { throw FRUSParserError.xmlError(error) }
+                try checkItRead(finished, xmlParser, from: volumeURL)
             }
             return delegate
         }
@@ -371,7 +393,7 @@ public actor FRUSDocumentParser {
         guard let xmlParser = XMLParser(contentsOf: volumeURL) else {
             throw FRUSParserError.fileUnreadable(volumeURL)
         }
-        return try parseVolumeFull(with: xmlParser, name: volumeURL.lastPathComponent)
+        return try parseVolumeFull(with: xmlParser, name: volumeURL.lastPathComponent, from: volumeURL)
     }
 
     /// Parses documents, persons, terms, sources and the outline from a volume's bytes, in one
@@ -392,12 +414,12 @@ public actor FRUSDocumentParser {
     /// - Returns: A `VolumeFullParseResult` containing documents, persons, and terms.
     /// - Throws: `FRUSParserError` if the XML is malformed.
     public func parseVolumeFull(volumeData: Data, named name: String) async throws -> VolumeFullParseResult {
-        try parseVolumeFull(with: XMLParser(stream: InputStream(data: volumeData)), name: name)
+        try parseVolumeFull(with: XMLParser(stream: InputStream(data: volumeData)), name: name, from: nil)
     }
 
     /// The single pass both `parseVolumeFull` entry points run, over a parser already given its
-    /// input; `name` names the file in the debug log.
-    private func parseVolumeFull(with xmlParser: XMLParser, name: String) throws -> VolumeFullParseResult {
+    /// input; `name` names the file in the debug log, and `file` is `nil` for bytes already read.
+    private func parseVolumeFull(with xmlParser: XMLParser, name: String, from file: URL?) throws -> VolumeFullParseResult {
         let composite = FullVolumeParserDelegate()
         xmlParser.delegate = composite
         // `autoreleasepool` ensures the XMLParser's internal Objective-C allocations
@@ -407,13 +429,12 @@ public actor FRUSDocumentParser {
         // large FRUS volumes (3–15 MB XML) can create tens of thousands of temporary
         // ObjC objects; without a pool, peak RSS can exceed the system's jetsam limit
         // mid-batch and cause the indexer to be killed.
-        // `xmlParser.parse()` returns Bool but we rely on `teiDelegate.fatalError`
-        // for error detection; discarding the Bool is intentional.
-        _ = autoreleasepool { xmlParser.parse() }
+        let finished = autoreleasepool { xmlParser.parse() }
 
         if let error = composite.teiDelegate.fatalError {
             throw FRUSParserError.xmlError(error)
         }
+        try Self.checkItRead(finished, xmlParser, from: file)
         composite.teiDelegate.finishParse()
 
         #if DEBUG
@@ -452,8 +473,9 @@ public actor FRUSDocumentParser {
         }
         let delegate = VolumeStructureParserDelegate()
         xmlParser.delegate = delegate
-        _ = xmlParser.parse()
+        let finished = xmlParser.parse()
         if let err = delegate.fatalError { throw FRUSParserError.xmlError(err) }
+        try Self.checkItRead(finished, xmlParser, from: volumeURL)
         let volumeId = volumeURL.deletingPathExtension().lastPathComponent
         #if DEBUG
         print("[TEIParser] Parsed volume structure for \(volumeId): \(delegate.topLevelSections.count) sections.")

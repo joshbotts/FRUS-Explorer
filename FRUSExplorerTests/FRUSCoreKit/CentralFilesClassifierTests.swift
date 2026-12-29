@@ -1843,7 +1843,8 @@ struct SourceExplorerEvaluationTests {
     @Test("Every state says something different, and none claims a prediction was attempted")
     func notCheckedMessagesDistinct() {
         let reasons = CountrySeriesOutcome.NotCheckedReason.allCases
-        #expect(reasons.count == 9)
+        // Ten since row L198, with an index that wouldn't open.
+        #expect(reasons.count == 10)
         let messages = reasons.map(\.message) + [CountrySeriesOutcome.loadingMessage, CountrySeriesOutcome.notApplicableMessage]
         #expect(Set(messages).count == messages.count, "two states share a sentence")
         for message in messages {
