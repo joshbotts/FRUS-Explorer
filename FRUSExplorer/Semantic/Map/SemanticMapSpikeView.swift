@@ -90,6 +90,8 @@ import simd
 ///   1.6 — 2026-12-25: row L179 (the owner's answers 757 and 758) — a range of dates as a scope (`setScope(dates:)`); and a
 ///          slice puts each document at its own date, so an axis waits for the series' dates to be read
 ///          (`sliceAwaitingDates`) and falls back to the volumes' years where they are refused
+///   1.7 — 2026-12-28: row L189 (the owner's answer 968) — where most of a scope's documents lie close together
+///          (`gathering`), which a reader moves in on (`frameGathering()`)
 @MainActor
 @Observable
 final class SemanticMapModel {
@@ -1423,6 +1425,11 @@ final class SemanticMapModel {
 ///   1.20 — 2026-12-25 (R14): the lines that say what a scope or a lasso holds answer Increase Contrast (`StatusLineStyle`)
 ///   1.21 — 2026-12-25 (R14, the owner's answer 901): at an accessibility text size the controls scroll in half the page at most
 ///         (`controlsInTheirRoom`), and the lens's name and choice and the key's names are whole
+///   1.22 — 2026-12-28 (row L189, #2380, #2392 and #2393; the owner's answers 967 and 968): what stands under a map is one
+///         line wherever it would leave the map less than a third of the page (`SeriesMapsRoom`), and opens in a sheet; on an
+///         iPhone a slice's way back is under it (`axisLine`), and the bar's picker is a menu with a label of its own
+///         (`seriesViewMenu`); a button moves in on most of a scope's documents (`SemanticMapZoomButton`); and a slice's
+///         years are a view that a saved picture draws too (`SemanticMapSliceYears`)
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1688,7 +1695,7 @@ struct SemanticMapSpikeView: View {
                     // because no user could reach the screen. The numbers are still worth having —
                     // the frame counter is what distinguishes a live surface from a dead one — so
                     // they stay for developers rather than being deleted.
-                    .overlay(alignment: .topLeading) { statsOverlay }
+                    .overlay(alignment: .topLeading) { StatsOverlay(model: model) }
                     .overlay { surfaceReadout }
                     #endif
                     .overlay { unavailableOverlay }
@@ -2638,6 +2645,10 @@ struct SemanticMapSpikeView: View {
     #if DEBUG
     /// Frame statistics, for judging the renderer while the surface is still experimental.
     ///
+    /// **A view of its own because it reads the camera and the frames' counts** (row L189), as `SemanticMapZoomButton` is. Read
+    /// in the page's body, each step of a move drew the whole page again, and a move is 37 steps: six seconds after a touch on
+    /// that button a simulator's map had come a third of the way. With this it is there within three.
+    ///
     /// Gated with its mount, not merely beside it: the declaration used to compile in release and
     /// only the `.overlay` call was guarded, which is how the whole measuring chain behind it stayed
     /// alive in a shipping build.
@@ -2665,28 +2676,33 @@ struct SemanticMapSpikeView: View {
     /// argument from another and that the mechanism could not be reproduced. Both were wrong, and the
     /// general rule this leaves is checkable: **`cond ? someDouble : 0` under `CVarArg` is an `Int`
     /// half the time.** `FloatingPointFormatStyle` takes no varargs, so it cannot recur here.
-    private var statsOverlay: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: CountCopy.documents(model.placedCount))
-            Text(verbatim: "\(Self.milliseconds(model.stats.frameMilliseconds)) ms mean · "
-                 + "\(Self.milliseconds(model.stats.worstMilliseconds)) ms worst")
-            Text(verbatim: Self.framesPerSecond(model.stats.frameMilliseconds))
-            // The running total is here because the averages alone could not tell a live surface
-            // from one that drew thirty frames and stopped — which is exactly the ambiguity the
-            // blank macOS map hid behind.
-            Text(verbatim: "\(model.stats.presentedFrames) frames presented")
-            // L80: where the camera looks, which a UI test cannot read from the Metal surface: a set's
-            // frame is checked by it (`SemanticMapReaderSetScopeTests`).
-            Text(verbatim: Self.cameraReadout(model.camera))
-                .accessibilityIdentifier(Self.cameraReadoutIdentifier)
-            // L81: how many documents the map draws as markers, which the UI test reads beside the frame.
-            Text(verbatim: Self.markersReadout(model.markedDocumentCount))
-                .accessibilityIdentifier(Self.markersReadoutIdentifier)
+    private struct StatsOverlay: View {
+        /// The map.
+        let model: SemanticMapModel
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: CountCopy.documents(model.placedCount))
+                Text(verbatim: "\(SemanticMapSpikeView.milliseconds(model.stats.frameMilliseconds)) ms mean · "
+                     + "\(SemanticMapSpikeView.milliseconds(model.stats.worstMilliseconds)) ms worst")
+                Text(verbatim: SemanticMapSpikeView.framesPerSecond(model.stats.frameMilliseconds))
+                // The running total is here because the averages alone could not tell a live surface
+                // from one that drew thirty frames and stopped — which is exactly the ambiguity the
+                // blank macOS map hid behind.
+                Text(verbatim: "\(model.stats.presentedFrames) frames presented")
+                // L80: where the camera looks, which a UI test cannot read from the Metal surface: a set's
+                // frame is checked by it (`SemanticMapReaderSetScopeTests`).
+                Text(verbatim: SemanticMapSpikeView.cameraReadout(model.camera))
+                    .accessibilityIdentifier(SemanticMapSpikeView.cameraReadoutIdentifier)
+                // L81: how many documents the map draws as markers, which the UI test reads beside the frame.
+                Text(verbatim: SemanticMapSpikeView.markersReadout(model.markedDocumentCount))
+                    .accessibilityIdentifier(SemanticMapSpikeView.markersReadoutIdentifier)
+            }
+            .font(.caption2.monospacedDigit())
+            .padding(8)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
+            .padding(8)
         }
-        .font(.caption2.monospacedDigit())
-        .padding(8)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
-        .padding(8)
     }
 
     /// An element as large as the map, by whose frame a UI test tells how much of the page the map keeps (row L189), as it

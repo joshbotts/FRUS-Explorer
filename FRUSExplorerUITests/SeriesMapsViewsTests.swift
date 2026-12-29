@@ -474,20 +474,19 @@ final class SeriesMapsViewsTests: XCTestCase {
     }
 
     /// Most of the range's documents lie close together on the map, so a button over it says how many and moves in on them, four
-    /// times closer at least, and then goes back (row L189). The map never moves by itself for a range. In a DEBUG build the
-    /// camera's readout draws the page at each step of the move, which takes a simulator a minute or more.
+    /// times closer at least, and then goes back (row L189). The map never moves by itself for a range.
     private func moveInOnTheRangeAndBack() throws {
         let zoom = app.buttons[Self.zoomButton].firstMatch, camera = app.staticTexts[Self.mapCamera].firstMatch
         XCTAssertTrue(zoom.waitForExistence(timeout: 10) && matches(zoom.label, "^Zoom In on [0-9,]+ of [0-9,]+$"),
                       "The map offers no way in on the range. Buttons: \(buttonLabels())")
         let whole = camera.label, extent = try XCTUnwrap(Self.halfExtent(in: whole), "The map's camera reads \(whole)")
         zoom.tap()
-        XCTAssertTrue(waitUntil(timeout: 180) { (Self.halfExtent(in: camera.label) ?? extent) <= extent / 4 },
+        XCTAssertTrue(waitUntil(timeout: Self.patience) { (Self.halfExtent(in: camera.label) ?? extent) <= extent / 4 },
                       "The map did not move in on the range: \(camera.label), from \(whole)")
         XCTAssertTrue(waitUntil(timeout: 5) { zoom.label == "Fit the Map" }, "The way back is called \(zoom.label)")
         keepScreenshot(named: "The map, moved in on most of October 16 to 28, 1962")
         zoom.tap()
-        XCTAssertTrue(waitUntil(timeout: 180) { camera.label == whole }, "Fit the Map left the map at \(camera.label), not \(whole)")
+        XCTAssertTrue(waitUntil(timeout: Self.patience) { camera.label == whole }, "Fit the Map left the map at \(camera.label), not \(whole)")
     }
 
     /// The half-extent a camera's readout gives, *camera x, y · half-extent*.

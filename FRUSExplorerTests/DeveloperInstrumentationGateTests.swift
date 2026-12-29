@@ -136,7 +136,7 @@ struct DeveloperInstrumentationGateTests {
 
     @Test("The map's frame-rate overlay is mounted only inside #if DEBUG")
     func mapStatsOverlayIsGated() throws {
-        try Self.expectGuarded("statsOverlay }", in: "Semantic/Map/SemanticMapSpikeView.swift", """
+        try Self.expectGuarded("StatsOverlay(model: model) }", in: "Semantic/Map/SemanticMapSpikeView.swift", """
             The semantic map's stats overlay is mounted outside #if DEBUG. It reads \
             "0.05 ms mean · 18,849 fps equivalent · N frames presented" — the language of a \
             rendering spike, over an analytics window a reader can open from the Analysis Tools \
