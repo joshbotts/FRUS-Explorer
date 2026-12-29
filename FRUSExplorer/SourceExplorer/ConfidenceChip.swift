@@ -51,6 +51,9 @@ struct ConfidenceChip: View {
 ///
 /// Each view drew its own link until row L187. The two are hand-kept twins, and a line added to one has been missed in the other.
 ///
+/// It's as tall as its words need, however little height it's offered, as `ChipHeading` is. With the line under it, a title gave way when
+/// its row shared out the height: at the largest text size "Aug. 24-Nov. 20, 1661" was cut at "Aug. 24-…".
+///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L187): initial implementation
 struct CountryRollLink: View {
@@ -74,10 +77,10 @@ struct CountryRollLink: View {
                 Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                     .takesItsOwnTouches()
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

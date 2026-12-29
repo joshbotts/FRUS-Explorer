@@ -1915,6 +1915,24 @@ struct ChipHeadingDrawnTests {
             #expect(needed > height("763.72", offered: 10_000), "the title fits on one line, so this test is vacuous")
         }
     }
+
+    /// A roll's title gave way to the line about its misprinted year: at the largest size "Aug. 24-Nov. 20, 1661" was cut at "Aug. 24-…".
+    @Test("A roll is as tall as its title and the line under it, however little height it's offered", arguments: DynamicTypeSize.allCases)
+    func aRollKeepsItsHeight(_ size: DynamicTypeSize) {
+        func height(_ title: String, misprinted: Bool = true, offered: CGFloat) -> CGFloat {
+            let roll = CountryRoll(naId: "1", title: title, geoKeys: ["great britain"], startISO: "1861-08-24", endISO: "1861-11-20",
+                                   catalogURL: "https://catalog.archives.gov/id/1", titleMisprintsYear: misprinted ? true : nil)
+            return UIHostingController(rootView: CountryRollLink(roll: roll).environment(\.dynamicTypeSize, size))
+                .sizeThatFits(in: CGSize(width: 330, height: offered)).height
+        }
+        let title = "Aug. 24-Nov. 20, 1661", needed = height(title, offered: 10_000)
+        for offered in [1, needed / 2, needed - 40] as [CGFloat] { #expect(height(title, offered: offered) == needed, "\(size), offered \(offered)") }
+        #expect(height(title, misprinted: false, offered: 1) == height(title, misprinted: false, offered: 10_000), "\(size), with no line")
+        #expect(needed > height(title, misprinted: false, offered: 10_000), "the line isn't drawn, so this test is vacuous")
+        if size == .accessibility5 {
+            #expect(needed > height("Aug.", offered: 10_000), "the title fits on one line, so this test is vacuous")
+        }
+    }
     #endif
 
     @Test("A title has a line of its own at an accessibility text size, and shares it with its chips at any other")
