@@ -964,9 +964,10 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// controls with its first item, Lincoln, nearest the button, scrolled to its end, so Kennedy, the twentieth, is
     /// out of sight above Woodrow Wilson (measured on the iPhone 17 and the iPhone SE (3rd generation): *Vertical
     /// scroll bar, 3 pages*, at 100%). The menu is swiped down until the item stands below its top edge, as
-    /// `SearchTipsSheetTests.scrollMenu` swipes its own up; an iPad's menu shows Kennedy as it opens. On a phone held sideways
-    /// the button is near the top of the controls' sheet, so the menu can open downward from it, with Lincoln at its head and
-    /// Kennedy below its foot, and then it's swiped up (row L189).
+    /// `SearchTipsSheetTests.scrollMenu` swipes its own up, and an iPad's opens upward too. On a phone held sideways the
+    /// button is near the top of the controls' sheet, so the menu opens downward from it, with Lincoln at its head and Kennedy
+    /// below its foot, and it's swiped up (row L189). Which way it runs is told by Lincoln and the president after him, not by
+    /// where he stands in the list's own frame, which runs past the screen: on an iPad that gave the wrong way.
     /// - Parameters:
     ///   - item: The menu's item.
     ///   - maxSwipes: The most swipes to try.
@@ -979,8 +980,8 @@ final class SeriesMapsViewsTests: XCTestCase {
             let place = item.frame, shown = menu.frame
             return place.minY >= shown.minY && place.maxY <= shown.maxY && item.isHittable
         }
-        let oldest = app.buttons[Self.presidents[0]].firstMatch
-        let opensDownward = oldest.exists && oldest.frame.midY < menu.frame.midY
+        let oldest = app.buttons[Self.presidents[0]].firstMatch, next = app.buttons[Self.presidents[1]].firstMatch
+        let opensDownward = oldest.exists && next.exists && oldest.frame.minY < next.frame.minY
         for _ in 0..<maxSwipes {
             if isInReach() { return true }
             if opensDownward { menu.swipeUp() } else { menu.swipeDown() }
