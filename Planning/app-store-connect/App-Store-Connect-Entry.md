@@ -61,11 +61,12 @@ announced on 2026-11-02, before 1.1 went in, and this sheet did not have them un
 **On or after 2027-01-01,** the promotional text says *166 years* for *165* on both platforms (answer
 903). It needs no new version and no review.
 
-**Released on [BLANK 4a: the day].** [BLANK 3: when Apple approved each platform, and anything it asked]
-Apple's public page dates iOS at [BLANK 4b: iPhone and iPad's time] UTC and macOS at [BLANK 4c: the Mac's time].
-[BLANK 5: when Apple's lookup gave 1.1.1 in every country asked]
+**Apple's review.** iPhone and iPad's was approved on the evening of 2026-12-26, the owner's time, with
+nothing asked that they have mentioned (answer 923). The Mac's had not begun by 22:33 UTC on
+2026-12-27. The owner releases iPhone and iPad's without waiting for it (answer 928, decision 1545).
 
-**The public page.** [BLANK 6: when it was read, how much of the kit it holds, and which of the iPhone's two sets it shows]
+**The release** has a record of its own, which follows: when each platform went out, and what the
+public page then says.
 
 # Entering 1.1 into App Store Connect
 
