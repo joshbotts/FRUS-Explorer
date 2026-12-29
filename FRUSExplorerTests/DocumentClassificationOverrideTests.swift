@@ -491,7 +491,7 @@ struct CorrectionUndoneElsewhereTests {
         let settings: UserDefaults
         var context: ModelContext { container.mainContext }
         var volumeFile: URL { folder.appendingPathComponent("volumes/\(CorrectionUndoneElsewhereTests.volumeId).xml") }
-        private var database: URL { folder.appendingPathComponent("frus.db") }
+        var database: URL { folder.appendingPathComponent("frus.db") }
 
         init() throws {
             container = try ModelContainer.makeTestContainer()
@@ -667,15 +667,20 @@ struct CorrectionUndoneElsewhereTests {
         #expect(try await second.editorialNotes(pipeline) == ["d1", "d2"], "the correction came back and the document didn't take it")
     }
 
-    @Test("A reset leaves no list of the documents the reader corrected")
-    func aResetForgetsThem() async throws {
+    /// Where the index opens it's emptied, and where it doesn't its files are deleted.
+    @Test("A reset leaves no list of the documents the reader corrected", arguments: [true, false])
+    func aResetForgetsThem(whereTheIndexOpens opens: Bool) async throws {
         let (first, second) = try await twoDevices()
         defer { first.remove(); second.remove() }
-        let pipeline = try await second.launch()
         try #require(second.settings.data(forKey: IndexingPipeline.writtenCorrectionsKey) != nil)
-        let appState = AppState()
-        appState.indexingPipeline = pipeline
-        await ResetService.resetSearchIndex(appState: appState) { _ in }
+        if opens {
+            let appState = AppState()
+            appState.indexingPipeline = try await second.launch()
+            await ResetService.resetSearchIndex(appState: appState) { _ in }
+        } else {
+            await SearchIndexFile(databaseURL: second.database, volumesDirectory: second.folder.appendingPathComponent("volumes"),
+                                  defaults: second.settings).deleteIndex()
+        }
         #expect(second.settings.data(forKey: IndexingPipeline.writtenCorrectionsKey) == nil)
     }
 }
