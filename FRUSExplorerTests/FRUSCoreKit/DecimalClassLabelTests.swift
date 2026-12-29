@@ -593,7 +593,9 @@ struct DecimalClassLabelTests {
                   Self.codeOnly(text).contains(".gloss(for:")
                       // #1254 gave the subject-numeric table its own composed reading; scanning
                       // for the decimal call alone would have left that one unguarded.
-                      || Self.codeOnly(text).contains(".leafGloss(for:"),
+                      || Self.codeOnly(text).contains(".leafGloss(for:")
+                      // What the schedules agree on (row L188) is a reading too.
+                      || Self.codeOnly(text).contains(".agreedGloss(for:"),
                   url.lastPathComponent != "DecimalClassLabelTable.swift",
                   url.lastPathComponent != "SubjectNumericLabelTable.swift"
             else { continue }
@@ -617,7 +619,11 @@ struct DecimalClassLabelTests {
         // volumes' scoping at a document's grain, and a decimal group never crosses the renumbering of 1950, since the
         // block groups a class by the classification its year was filed under and prints that classification beside
         // the reading. It is in the kit's block, not a view, so every export format prints the same words.
-        #expect(callers.sorted() == ["ArchivalCollectionsData.swift", "ArchivesClassAxis.swift",
+        //
+        // THE FOURTH, NAMED (row L188, the owner's answer 947): `CentralFileNames`, in the kit's `ArchivalFlowsData`, what Flows
+        // between central files calls each. It scopes a key as the ranking does, by the volumes citing it, over the whole
+        // series rather than one era, since Flows has no era. The page, its card and its saved table all read this one answer.
+        #expect(callers.sorted() == ["ArchivalCollectionsData.swift", "ArchivalFlowsData.swift", "ArchivesClassAxis.swift",
                                      "CollectionGeneratedBlocks.swift"], """
             The table is looked up in \(callers.sorted()). Attached in a view instead, every other \
             surface — the CSV especially — would still ship bare numbers, and an unnamed second \
@@ -643,7 +649,9 @@ struct DecimalClassLabelTests {
         // The two surfaces that print a gloss where a reader can point at it. A third that grew
         // a gloss without the link would ship the tie-break's choice as the answer — which is
         // the whole thing #1257 exists to stop — so this fails rather than widens.
-        #expect(linked.sorted() == ["ArchivalAllUnitsSheet.swift", "ArchivesBrowseView.swift"], """
+        // The third is Flows between central files (row L188): the card of a file has the link, and the diagram's block, which
+        // is a button that opens the card, has room for the name alone.
+        #expect(linked.sorted() == ["ArchivalAllUnitsSheet.swift", "ArchivalFlowsView.swift", "ArchivesBrowseView.swift"], """
             The link appears in \(linked.sorted()). Adding a gloss to a view without it asserts \
             `11g` is one island.
             """)
