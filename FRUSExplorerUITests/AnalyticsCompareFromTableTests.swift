@@ -132,3 +132,152 @@ final class AnalyticsCompareFromTableTests: XCTestCase {
             """)
     }
 }
+
+// MARK: - ArchivalFlowsFilesTests
+
+/// Archival Analytics' *Flows* between the State Department's central files, as a reader comes to it (row L188, the owner's
+/// answer 947): the choice under *References*, a file found by its number and by another name of its country, the diagram, and
+/// a file's card, which opens the file's page in Browse.
+///
+/// ## What only a run of the app shows
+/// That the menu's third entry is there and takes; that the search field finds a file, and choosing it draws its diagram; that
+/// a block opens the card under it; and that *Show Volumes in Browse* closes the analytics over Browse and stands on the
+/// Archives axis's page for that file, with the list of classes behind it. What each says is the unit suites' to check.
+///
+/// ## Devices
+/// One shared view, in a sheet on an iPhone and in a window of its own on an iPad. It never skips, and it needs no volume: the
+/// figures ship with the app.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@MainActor
+final class ArchivalFlowsFilesTests: XCTestCase {
+
+    var app: XCUIApplication!
+
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchArguments = UITestLaunch.arguments()
+        app.launch()
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    /// The labels of the buttons on screen, for a failure to print.
+    private var buttonsOnScreen: [String] {
+        app.buttons.allElementsBoundByIndex.prefix(60).map(\.label).filter { !$0.isEmpty }
+    }
+
+    /// A picture of a step, kept when the test fails.
+    private func picture(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .deleteOnSuccess
+        add(shot)
+    }
+
+    /// Opens Archival Analytics on *Flows*, between central files.
+    private func openFilesLayer() throws {
+        try AnalysisToolsMenu.open("Archival Analytics", in: app, through: navigator)
+        // A menu on an iPhone, which reads "Mode, Collections", and segments on an iPad.
+        let menu = app.navigationBars.buttons["Mode, Collections"].firstMatch
+        let segment = app.segmentedControls.buttons["Flows"].firstMatch
+        let deadline = Date(timeIntervalSinceNow: 20)
+        while !menu.exists, !segment.exists, Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
+        if segment.exists {
+            segment.tap()
+        } else {
+            menu.tap()
+            let flows = app.buttons["Flows"].firstMatch
+            XCTAssertTrue(flows.waitForExistence(timeout: 5), "the Mode menu offers no Flows: \(buttonsOnScreen)")
+            flows.tap()
+        }
+        let layer = app.buttons["archival.flows.layer"].firstMatch
+        XCTAssertTrue(layer.waitForExistence(timeout: 20), "Flows has no References menu: \(buttonsOnScreen)")
+        layer.tap()
+        picture("the menu")
+        let files = app.buttons["Between central files"].firstMatch
+        XCTAssertTrue(files.waitForExistence(timeout: 5), "References offers no central files: \(buttonsOnScreen)")
+        XCTAssertTrue(app.buttons["Between collections"].firstMatch.exists && app.buttons["To unprinted material"].firstMatch.exists)
+        files.tap()
+        XCTAssertTrue(app.staticTexts["The pairs of central files with the most references"].waitForExistence(timeout: 20),
+                      "the whole series' pairs of files never appeared: \(buttonsOnScreen)")
+    }
+
+    /// Opens the list of files and types `query`.
+    private func search(_ query: String) {
+        app.buttons["archival.flows.focus"].firstMatch.tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the list of files has no search field: \(buttonsOnScreen)")
+        field.tap()
+        field.typeText(query)
+    }
+
+    /// Scrolls the page until `element` stands clear of its foot, by drags from its margin, which no button takes.
+    private func scroll(to element: XCUIElement) {
+        let window = app.windows.firstMatch
+        for _ in 0..<12 where !(element.exists && element.frame.maxY < window.frame.maxY - 60 && element.frame.height > 0) {
+            let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.75))
+            from.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45)))
+        }
+    }
+
+    func testACentralFileFromTheMenuToItsPageInBrowse() throws {
+        try openFilesLayer()
+        picture("the whole series")
+
+        // By its number, which is first though others begin with it.
+        search("893.51")
+        let file = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "893.51, China — Financial conditions")).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 20), "893.51 isn't found by its number: \(buttonsOnScreen)")
+        picture("a number found")
+        file.tap()
+        XCTAssertTrue(app.staticTexts["Where these documents point"].waitForExistence(timeout: 20),
+                      "choosing a file drew no diagram: \(buttonsOnScreen)")
+        picture("the diagram")
+
+        // Its heaviest: 46 references to 893.00, whose card names both files and what the app has on the other.
+        let block = app.buttons["893.00, China"].firstMatch
+        XCTAssertTrue(block.waitForExistence(timeout: 5), "the diagram has no block for 893.00: \(buttonsOnScreen)")
+        scroll(to: block)
+        block.tap()
+        XCTAssertTrue(app.staticTexts["893.51 → 893.00"].waitForExistence(timeout: 10), "a block opened no card: \(buttonsOnScreen)")
+        let browse = app.buttons["Show Volumes in Browse"].firstMatch
+        scroll(to: browse)
+        XCTAssertTrue(browse.waitForExistence(timeout: 10), "the card offers no page in Browse: \(buttonsOnScreen)")
+        XCTAssertTrue(app.buttons["Show Archival Neighbors"].firstMatch.exists)
+        picture("the card")
+        browse.tap()
+        // Used in two of the Department's filing periods, so it asks which.
+        let period = app.buttons["Decimal file · 1910–1949"].firstMatch
+        XCTAssertTrue(period.waitForExistence(timeout: 5), "893.00 has two periods and the button asked of none: \(buttonsOnScreen)")
+        period.tap()
+
+        let page = app.navigationBars["893.00 — China — Political affairs"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 20), "Browse isn't on the file's page: \(buttonsOnScreen)")
+        picture("the page in Browse")
+        // Back is the Archives axis on its classes, where the page belongs.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Archives"].firstMatch.waitForExistence(timeout: 10), "Back left the axis: \(buttonsOnScreen)")
+    }
+
+    func testAFileIsFoundByAnotherNameOfItsCountry() throws {
+        try openFilesLayer()
+        // The manuals print Union of Soviet Socialist Republics, and list Russia under the same number.
+        search("russia")
+        let file = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "861.00",
+                                                    "(also Russia)")).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 20), "861.00 isn't found by Russia: \(buttonsOnScreen)")
+        picture("a country found by another name")
+    }
+}

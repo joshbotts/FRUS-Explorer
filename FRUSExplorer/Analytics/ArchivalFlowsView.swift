@@ -272,6 +272,7 @@ struct ArchivalFlowsView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
+        .accessibilityIdentifier("archival.flows.layer")
         .onChange(of: layer) { _, _ in
             // The layers have different vocabularies: a collection that one knows
             // may appear nowhere in another. Clearing the focus is what stops the
@@ -290,6 +291,7 @@ struct ArchivalFlowsView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
+        .accessibilityIdentifier("archival.flows.focus")
 
         if focus != nil || focusFile != nil {
             Button {
