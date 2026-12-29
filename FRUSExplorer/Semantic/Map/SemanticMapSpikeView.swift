@@ -4851,9 +4851,9 @@ struct SemanticMapSpikeView: View {
     private var controlsLine: some View {
         let scope = foldedScopeName
         let colors = String(localized: "semanticMap.lens", defaultValue: "Color by") + " " + lens.displayName
-        return SeriesMapsLine(words: scope, second: colors, systemImage: "slider.horizontal.3", more: "chevron.up") { showsControls = true }
+        return SeriesMapsLine(words: scope, second: colors, spoken: scope + ", " + colors, systemImage: "slider.horizontal.3",
+                              more: "chevron.up") { showsControls = true }
             .font(.caption)
-            .accessibilityLabel(scope + ", " + colors)
             .accessibilityHint(String(localized: "seriesMaps.controls.hint",
                                       defaultValue: "Opens the scope, the colors, and their key"))
             .accessibilityIdentifier(Self.controlsLineIdentifier)

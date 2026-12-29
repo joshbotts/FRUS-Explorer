@@ -160,6 +160,9 @@ struct SeriesMapsLine: View {
     let words: String
     /// What follows them, or `nil`: after a middle dot where one line holds both, and otherwise on a line of its own.
     var second: String?
+    /// What VoiceOver calls the line, or `nil` for its words. It's set under the line's background: set on the whole line, it gave
+    /// the button the background's frame, which over a map reaches up behind the bar, over the bar's own buttons (row L189).
+    var spoken: String?
     /// The symbol before them.
     let systemImage: String
     /// The symbol after them.
@@ -219,6 +222,7 @@ struct SeriesMapsLine: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: spoken ?? words))
         .background(.bar)
     }
 }

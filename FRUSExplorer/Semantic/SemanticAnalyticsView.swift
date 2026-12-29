@@ -306,11 +306,11 @@ struct SeriesMapsHeader: View {
     private func collapsedLanguage(restore: @escaping () -> Void) -> some View {
         SeriesMapsLine(words: String(localized: "semanticAnalytics.about.collapsed",
                                      defaultValue: "Experimental — a model’s reading of the language"),
+                       spoken: String(localized: "seriesMaps.header.language.restore",
+                                      defaultValue: "Experimental. Show what this map measures"),
                        systemImage: "exclamationmark.triangle.fill", open: restore)
         .font(.caption)
         .foregroundStyle(FRUSTheme.warningText)
-        .accessibilityLabel(String(localized: "seriesMaps.header.language.restore",
-                                   defaultValue: "Experimental. Show what this map measures"))
     }
 
     /// What *Language* measures, and what that is worth.

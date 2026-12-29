@@ -101,6 +101,8 @@ import XCTest
 ///   1.13 — 2026-12-28 (row L189, #2380, #2393): each map keeps a third of the page at that size and on an iPhone held
 ///          sideways (`testAnIPhoneHeldSidewaysKeepsRoomForEachMap`), and a slice's way back is under it on an iPhone
 ///          (`testASliceKeepsItsWayBackUnderItOnAnIPhone`)
+///   1.14 — 2026-12-29 (row L189): the timeline's strips found where its line is folded away (`timelineStrips`), and
+///          *Administration*'s menu swiped up where it opens downward
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -449,7 +451,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         let timeline = app.staticTexts[Self.chronologyCaption].firstMatch
         XCTAssertTrue(waitUntil(timeout: Self.patience) { timeline.exists && timeline.label.hasPrefix("In scope: the timeline draws ") },
                       "The timeline's line under the range: \(texts())")
-        let strips = element(Self.chronology).scrollViews.firstMatch
+        let strips = timelineStrips
         let sixties = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "1960s: ")).firstMatch
         XCTAssertTrue(waitUntil(timeout: 10) { sixties.exists && strips.frame.contains(CGPoint(x: strips.frame.midX, y: sixties.frame.midY)) },
                       "Timeline does not show the 1960s: \(sixties.exists ? "\(sixties.frame)" : "no such row") in \(strips.frame)")
@@ -634,19 +636,29 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// above its line, where the line isn't folded away.
     /// - Parameter kind: The kind that its header's identifier ends with.
     private func mapFrame(_ kind: String) -> CGRect {
-        let drawn = switch kind {
-        case "map": app.otherElements[Self.mapSurface].firstMatch
-        case "chronology": element(Self.chronology).scrollViews.firstMatch
-        default: element(Self.graph)
+        func drawn() -> XCUIElement {
+            switch kind {
+            case "map": app.otherElements[Self.mapSurface].firstMatch
+            case "chronology": timelineStrips
+            default: element(Self.graph)
+            }
         }
-        guard drawn.waitForExistence(timeout: Self.patience) else { return .zero }
-        var frame = drawn.frame
+        guard waitUntil(timeout: Self.patience, { drawn().exists }) else { return .zero }
+        var frame = drawn().frame
         let line = app.staticTexts[Self.graphCaption].firstMatch
         if kind == "crossReferences", line.exists { frame.size.height = line.frame.minY - frame.minY }
         return frame
     }
 
-    /// Touches a line at the middle of what shows of it: a header's frame reaches up behind the bar.
+    /// The timeline's strips, which scroll. Where the line under them is folded away they're the view's one child, and take its
+    /// name in the tree (row L189).
+    private var timelineStrips: XCUIElement {
+        let alone = app.scrollViews[Self.chronology].firstMatch
+        return alone.exists ? alone : element(Self.chronology).scrollViews.firstMatch
+    }
+
+    /// Touches a line at the middle of what shows of it: the lower one's frame reaches down past the home indicator, and until row
+    /// L189 *Meaning*'s header reached up behind the bar (`expectTheHeaderUnderTheBar`).
     private func touch(_ line: XCUIElement) {
         let top = max(barsFoot(), line.frame.minY)
         app.coordinate(withNormalizedOffset: .zero)
@@ -812,7 +824,7 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// fifths of the row's height, as before, landed under the strip, where a tap opens nothing.
     /// - Parameter compact: Whether the timeline is laid out at a compact width.
     private func openADaysCard(compact: Bool) throws {
-        let scroll = element(Self.chronology).scrollViews.firstMatch.frame
+        let scroll = timelineStrips.frame
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}s: .*"))
         let shown = rows.allElementsBoundByIndex
             .filter { $0.frame.minY >= scroll.minY && $0.frame.maxY <= scroll.maxY }
@@ -824,7 +836,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "The chronology's day card")
         let card = element(Self.dayCard).frame
         let view = element(Self.chronology).frame
-        let strips = element(Self.chronology).scrollViews.firstMatch.frame
+        let strips = timelineStrips.frame
         // L100: what the record measures, a pass keeping no frame: the timeline's, before and with the card, the
         // tapped row's and the card's.
         print("""
@@ -947,7 +959,9 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// controls with its first item, Lincoln, nearest the button, scrolled to its end, so Kennedy, the twentieth, is
     /// out of sight above Woodrow Wilson (measured on the iPhone 17 and the iPhone SE (3rd generation): *Vertical
     /// scroll bar, 3 pages*, at 100%). The menu is swiped down until the item stands below its top edge, as
-    /// `SearchTipsSheetTests.scrollMenu` swipes its own up; an iPad's menu shows Kennedy as it opens.
+    /// `SearchTipsSheetTests.scrollMenu` swipes its own up; an iPad's menu shows Kennedy as it opens. On a phone held sideways
+    /// the button is near the top of the controls' sheet, so the menu can open downward from it, with Lincoln at its head and
+    /// Kennedy below its foot, and then it's swiped up (row L189).
     /// - Parameters:
     ///   - item: The menu's item.
     ///   - maxSwipes: The most swipes to try.
@@ -955,11 +969,18 @@ final class SeriesMapsViewsTests: XCTestCase {
     private func revealInAdministrationMenu(_ item: XCUIElement, maxSwipes: Int = 6) -> Bool {
         let menu = app.collectionViews.containing(NSPredicate(format: "label IN %@", Self.presidents)).firstMatch
         guard menu.waitForExistence(timeout: 10) else { return false }
-        for _ in 0..<maxSwipes {
-            if item.exists, item.frame.minY >= menu.frame.minY, item.isHittable { return true }
-            menu.swipeDown()
+        func isInReach() -> Bool {
+            guard item.exists else { return false }
+            let place = item.frame, shown = menu.frame
+            return place.minY >= shown.minY && place.maxY <= shown.maxY && item.isHittable
         }
-        return item.exists && item.frame.minY >= menu.frame.minY && item.isHittable
+        let oldest = app.buttons[Self.presidents[0]].firstMatch
+        let opensDownward = oldest.exists && oldest.frame.midY < menu.frame.midY
+        for _ in 0..<maxSwipes {
+            if isInReach() { return true }
+            if opensDownward { menu.swipeUp() } else { menu.swipeDown() }
+        }
+        return isInReach()
     }
 
     /// The frame of the window that holds Series Maps' picker, a segmented control at a regular width and a menu's
@@ -1020,6 +1041,10 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// above the picker's foot stands under the bar, and the bound on the space above it alone let that pass: on the
     /// code before L147, with a document's card shown, Meaning's header began 3 points above the picker's foot on an
     /// iPhone 17, under the bar's Done, its card having made the window taller than the sheet.
+    ///
+    /// **A header folded to its line is a button, and its frame counts** (row L189). *Meaning*'s reached up behind the bar, from
+    /// 20 points on an iPhone SE, though its words began at 90: its VoiceOver label had been set on the line with its background.
+    /// VoiceOver outlines that frame, so it's held to the bar as the words are.
     /// - Parameter kind: The shown map's kind, which its header's identifier ends with (`seriesMaps.header.<kind>`).
     private func expectTheHeaderUnderTheBar(_ kind: String) throws {
         let header = app.otherElements["seriesMaps.header." + kind].firstMatch
