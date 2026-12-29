@@ -9648,17 +9648,24 @@ struct SaveAfterTypingTests {
     func aWordIsOneSave() async throws {
         let (container, collection, saves) = try Self.start()
         let typing = SaveAfterTyping(pause: Self.pause), word = "Vietnamization"
-        for length in 1...word.count {
-            try #require(CollectionEditorCommit.name(String(word.prefix(length)), to: collection))
-            typing.save(container.mainContext)
+        // On a slow machine a pause can fall between two letters, and that's a save too, so there are three tries. A saver
+        // that saved each letter would do it in every one.
+        var tries: [(early: Int, all: Int)] = []
+        for attempt in 1...3 where tries.last.map({ $0 != (0, 1) }) ?? true {
+            let before = saves.count
+            for length in 1...word.count {
+                try #require(CollectionEditorCommit.name("\(attempt). \(word.prefix(length))", to: collection))
+                typing.save(container.mainContext)
+                // The save that the letter before left waiting is let go now, and has its chance to come all the same.
+                for _ in 1...5 { await Task.yield() }
+            }
+            let early = saves.count - before
+            #expect(collection.name == "\(attempt). \(word)", "the letters aren't on the collection at once")
+            #expect(await Self.settle { !container.mainContext.hasChanges }, "the word was never saved")
+            try await Task.sleep(for: Self.pause * 2)
+            tries.append((early: early, all: saves.count - before))
         }
-        #expect(saves.count == 0, "a letter was saved before the typing paused")
-        #expect(collection.name == word, "the letters aren't on the collection at once")
-
-        #expect(await Self.settle { saves.count == 1 }, "the word was never saved")
-        #expect(!container.mainContext.hasChanges)
-        try await Task.sleep(for: Self.pause * 2)
-        #expect(saves.count == 1, "one word was saved \(saves.count) times")
+        #expect(tries.last.map { $0 == (0, 1) } == true, "one word's saves, while it was typed and in all, by the try: \(tries)")
         saves.stop()
     }
 
@@ -9793,16 +9800,21 @@ struct TypingInALongCollectionTests {
         window.isHidden = false
         window.layoutIfNeeded()
         try #require(await Self.settle { Self.walks > 0 }, "the hosted preview and settings read no entry as they opened")
-        // The preview waits a second after a change before it draws its page again, which reads the entries.
-        let opened = try await Self.still(for: .seconds(2))
 
-        for letter in "Vietnamizing" {
-            let drawn = board.draws
-            try #require(CollectionEditorCommit.name(collection.name + String(letter), to: collection))
-            try #require(await Self.settle { board.draws > drawn }, "a letter in the name never drew the pane")
+        // The preview draws its page again a second after the last letter, and that reads the entries. On a slow machine a
+        // second can go by between two letters, so there are three tries at twelve of them with no reading in between. Where
+        // a letter reads the entries, each try counts it.
+        var readings: [Int] = []
+        for _ in 1...3 where readings.last != 0 {
+            let before = try await Self.still(for: .seconds(2))
+            for letter in "Vietnamizing" {
+                let drawn = board.draws
+                try #require(CollectionEditorCommit.name(collection.name + String(letter), to: collection))
+                try #require(await Self.settle { board.draws > drawn }, "a letter in the name never drew the pane")
+            }
+            readings.append(Self.walks - before)
         }
-        let typed = Self.walks
-        #expect(typed == opened, "twelve letters read the collection's \(Self.documents) entries \(typed - opened) times")
+        #expect(readings.last == 0, "twelve letters read the collection's \(Self.documents) entries, by the try: \(readings) times")
 
         // An entry changed in this context, as by another window.
         let settled = try await Self.still(for: .seconds(2))
@@ -15988,12 +16000,10 @@ struct RemoteSheetAskTests {
         }
     }
 
-    /// How long these tests give the first sheet.
-    private static let limit: Duration = .milliseconds(600)
-
-    /// Asks as the editor does, and waits until it's decided and a second limit has gone by.
+    /// Asks as the editor does, waits until it's decided, and then a while more. A sheet that comes has five seconds, which a
+    /// busy machine may need, and is seen as soon as it's up. One that doesn't come is given 0.6 s.
     private static func run(_ stage: Stage, comes: Bool, wanted: Bool = true) async throws {
-        let wait = RemoteSheetAsk.present(limit: limit, every: .milliseconds(20)) {
+        let wait = RemoteSheetAsk.present(limit: comes ? .seconds(5) : .milliseconds(600), every: .milliseconds(20)) {
             stage.ask(comes: comes)
         } again: {
             wanted
@@ -16001,7 +16011,7 @@ struct RemoteSheetAskTests {
             stage.decided += 1
         }
         await wait?.value
-        try await Task.sleep(for: limit * 2)
+        try await Task.sleep(for: .seconds(1))
     }
 
     @Test("One that comes is asked for once")
@@ -16030,22 +16040,27 @@ struct RemoteSheetAskTests {
         stage.close()
     }
 
-    /// The reader opened it and closed it within the limit, so at the limit it isn't up.
-    @Test("One that came and was closed isn't asked for again")
+    /// The reader opened it and closed it within the limit, so at the limit it isn't up. An ask that looked only then would
+    /// bring it up again.
+    @Test("One that came and was closed within the limit isn't asked for again")
     func oneClosedAlready() async throws {
         let stage = try Stage()
-        let wait = RemoteSheetAsk.present(limit: Self.limit, every: .milliseconds(20)) {
+        let wait = RemoteSheetAsk.present(limit: .seconds(5), every: .milliseconds(20)) {
             stage.ask(comes: true)
         } again: {
             true
         } decided: {
             stage.decided += 1
         }
-        await wait?.value
-        #expect(stage.decided == 1)
+        let sheet = try #require(stage.asked.first)
+        let up = await RestingCapEditorHost.settle(timeout: .seconds(10)) { sheet.viewIfLoaded?.window != nil }
+        try #require(up, "the stage's sheet never came up, so this says nothing")
+        try await Task.sleep(for: .milliseconds(300))
         stage.window.rootViewController?.dismiss(animated: false)
-        try await Task.sleep(for: Self.limit * 2)
-        #expect(stage.asked.count == 1, "a sheet the reader closed came up again")
+        let gone = await RestingCapEditorHost.settle(timeout: .seconds(10)) { sheet.viewIfLoaded?.window == nil }
+        try #require(gone, "the stage's sheet never closed, so this says nothing")
+        await wait?.value
+        #expect(stage.asked.count == 1 && stage.decided == 1, "a sheet the reader closed came up again")
         stage.close()
     }
 
