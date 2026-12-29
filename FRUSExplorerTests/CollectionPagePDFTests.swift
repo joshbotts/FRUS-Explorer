@@ -9,6 +9,10 @@
 import Foundation
 import PDFKit
 import Testing
+#if canImport(UIKit)
+import UIKit
+import WebKit
+#endif
 @testable import FRUSExplorer
 
 // MARK: - CollectionPagePDFTests
@@ -19,6 +23,7 @@ import Testing
 /// Version history:
 ///   1.0 — L48: initial implementation
 ///   1.1 — L107: the query log's page reads from its top down (#2078)
+///   1.2 — L191: `CollectionWebPageRenderTests`, the web page printed and measured in WebKit
 @MainActor
 @Suite("The page: the PDF's paper and breaks read back, and the device's paper (L48)")
 struct CollectionPagePDFTests {
@@ -344,3 +349,121 @@ struct CollectionHighlightPDFTests {
         #expect(colored > 50 && plain >= 4, "\(colored) marked lines and \(plain) others were read")
     }
 }
+
+#if canImport(UIKit) // The web view and its print formatter are iPhone's and iPad's
+// MARK: - CollectionWebPageRenderTests
+
+/// The exported web page in WebKit itself (L191), where Safari shows it and prints it: the ends of its printed pages
+/// (#2397), and the width a document's text has in a narrow window (#2395). What the rules say is `CollectionPageRuleTests`',
+/// which runs without a web view.
+///
+/// Version history:
+///   1.0 — L191 (#2395, #2397): initial implementation
+@MainActor
+@Suite("A collection's web page in WebKit: printed, no page ends on a heading; in a narrow window, its text has the page's width")
+struct CollectionWebPageRenderTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// US Letter with one-inch margins.
+    private final class LetterPages: UIPrintPageRenderer {
+        override var paperRect: CGRect { CGRect(x: 0, y: 0, width: 612, height: 792) }
+        override var printableRect: CGRect { paperRect.insetBy(dx: 72, dy: 72) }
+    }
+
+    /// The lines of each page that `html` prints, from the top down: the page's own print formatter, which the share
+    /// sheet's Print uses, drawn into a PDF.
+    private static func printedPages(_ html: String) async throws -> [[String]] {
+        let harness = OffsetEngineTestHarness()
+        try await harness.load(html)
+        let pages = LetterPages()
+        pages.addPrintFormatter(harness.webView.viewPrintFormatter(), startingAtPageAt: 0)
+        let count = pages.numberOfPages
+        pages.prepare(forDrawingPages: NSRange(location: 0, length: count))
+        let data = UIGraphicsPDFRenderer(bounds: pages.paperRect).pdfData { context in
+            for index in 0..<count {
+                context.beginPage()
+                pages.drawPage(at: index, in: pages.paperRect)
+            }
+        }
+        let pdf = try #require(PDFDocument(data: data))
+        return (0..<pdf.pageCount).map { index in
+            guard let page = pdf.page(at: index) else { return [] }
+            let lines = page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine() ?? []
+            return lines.map { (words: ($0.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines), top: $0.bounds(for: page).maxY) }
+                .filter { !$0.words.isEmpty }.sorted { $0.top > $1.top }.map(\.words)
+        }
+    }
+
+    /// A document of two paragraphs with one note, whose first paragraph runs to `lines` lines.
+    private static func document(_ number: Int, lines: Int) async throws -> CollectionExportItem {
+        let opening = (1...max(lines, 1)).map { "Line \($0) of document \(number)." }.joined(separator: "<lb/>")
+        let model = try await ListShapeFixtures.renderModel("""
+            <div type="document" n="\(number)" xml:id="d\(number)"><head>Memorandum \(number)</head><opener><dateline>Washington, March 4, 1946.</dateline></opener><p>\(opening)</p><p>The Secretary said that the note would be answered within the week, after the Council had met, and that until then nothing should be said of it to the press or to the other delegations at the conference.<note n="1" xml:id="d\(number)fn1">Not printed.</note></p></div>
+            """)
+        return .document(CollectionExportDocument(
+            documentId: "d\(number)", volumeId: "frus1946v06", sortOrder: number, title: "Memorandum \(number)",
+            bodyText: buildFlatText(from: model), citation: "_Foreign Relations of the United States_, 1946, Volume VI, Document \(number).",
+            historyStateGovURL: "https://history.state.gov/historicaldocuments/frus1946v06/d\(number)", renderModel: model))
+    }
+
+    /// #2397 (L191): printed from Safari, a page could end on a heading, with what it heads on the next: "1946" and a list
+    /// of notes' heading in a collection of 51 pages. WebKit does not keep `break-after: avoid`, which keeps Chrome's
+    /// headings. Here a section's heading, and then a document's notes', falls at each line of a page, 36 of them: after
+    /// each document the page turns, so each stands under a block, or in a document, one line longer than the one before.
+    /// Until L191 WebKit left some of each kind at a page's foot, and pages with nothing on them.
+    @Test("Printed from WebKit, no page ends on a section's heading or on the notes' heading, wherever on the page it falls (#2397)")
+    func noPrintedPageEndsOnAHeading() async throws {
+        var items: [CollectionExportItem] = [try await Self.document(100, lines: 1)]
+        for lines in 1...36 {
+            items.append(.prose([[F.span((1...lines).map { "Line \($0) of block \(lines)." }.joined(separator: "\n"))]]))
+            items.append(.heading("Section \(lines)", level: 1))
+            items.append(try await Self.document(lines, lines: 2))
+        }
+        for lines in 1...36 { items.append(try await Self.document(200 + lines, lines: lines)) }
+        let html = CollectionItemHTMLRenderer(options: CollectionExportOptions())
+            .pageHTML(metadata: CollectionExportMetadata(name: "Headings", note: nil, exportDate: F.exportDate), items: items)
+        let pages = try await Self.printedPages(html)
+        // The contents list names every section and document, over as many pages as it needs; the body begins after it.
+        let first = try #require(pages.firstIndex { $0.contains("Line 1 of document 100.") }, "the page prints no body")
+        let body = Array(pages[first...])
+        // What the test rests on: a block and a document of 36 lines take more than a page, so a heading has stood at each
+        // line of one, and each heading is a line of its own that this reads.
+        #expect(body.count > 73, "\(body.count) pages for 73 documents: no heading stands near a page's foot")
+        let sections = body.flatMap { $0 }.filter { $0.hasPrefix("Section ") }
+        let notes = body.flatMap { $0 }.filter { $0.caseInsensitiveCompare("Footnotes") == .orderedSame }
+        #expect(sections.count == 36 && notes.count == 73, "\(sections.count) sections' headings and \(notes.count) notes' are read")
+
+        let stranded = body.compactMap(\.last).filter { $0.hasPrefix("Section ") || $0.caseInsensitiveCompare("Footnotes") == .orderedSame }
+        #expect(stranded.isEmpty, "\(stranded.count) pages end on a heading: \(stranded)")
+        let blank = body.filter(\.isEmpty).count
+        #expect(blank == 0, "\(blank) pages have nothing on them")
+    }
+
+    /// #2395 (L191): in the Mac's preview at its narrowest, 263 points, a document's text was 119 px wide inside a page of
+    /// 263, 13 characters a line. The text's sides, and its notes', now stand where its title's do up to 504 px, and 48 px
+    /// inside them from 600.
+    @Test("In a narrow window a document's text and notes line up with its title, and from 600 px stand 48 px inside it (#2395)",
+          arguments: [263, 393, 480, 504, 552, 600, 700])
+    func narrowWindowGivesTheTextItsWidth(width: Int) async throws {
+        let items = [try await Self.document(1, lines: 3)]
+        let html = CollectionItemHTMLRenderer(options: CollectionExportOptions())
+            .pageHTML(metadata: CollectionExportMetadata(name: "Widths", note: nil, exportDate: F.exportDate), items: items)
+        let harness = OffsetEngineTestHarness()
+        harness.webView.frame = CGRect(x: 0, y: 0, width: width, height: 700)
+        try await harness.load(html)
+        let raw = try #require(try await harness.evaluateString("""
+            (() => { const box = (s) => document.querySelector(s).getBoundingClientRect();
+              const title = box('.doc-lead'), text = box('.frus-document p.body'), notes = box('.fn-list');
+              return [innerWidth, text.left - title.left, title.right - text.right, notes.left - title.left, title.right - notes.right].join(' '); })()
+            """))
+        let measured = raw.split(separator: " ").compactMap { Double($0) }
+        try #require(measured.count == 5, "\(raw)")
+        #expect(measured[0] == Double(width), "the page is laid out \(measured[0]) px wide")
+        let margin = min(48, max(0, Double(width - 504) / 2))
+        for (index, side) in ["the text's left", "the text's right", "the notes' left", "the notes' right"].enumerated() {
+            #expect(abs(measured[index + 1] - margin) < 1, "\(side) stands \(measured[index + 1]) px inside the title, not \(margin)")
+        }
+    }
+}
+#endif

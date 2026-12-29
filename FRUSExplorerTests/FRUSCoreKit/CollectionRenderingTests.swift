@@ -466,6 +466,15 @@ enum CollectionRenderingFixtures {
 ///          once, where the model's line and the word lists' said it twice: one sentence of 203 bytes goes with its
 ///          paragraph, and the one left is 52 shorter. The page shrinks by 306 (53,314 to 53,008), 10 of them the
 ///          paragraph's marks, and the package by 417 (50,101 to 49,684), 121 of them its marks. The other five pins hold
+///   1.21 — L191: the three pages re-pinned for their stylesheets alone (#2395, #2397). Each grows by the same 1,417 bytes
+///          (53,008 to 54,425, 34,062 to 35,479 and 33,727 to 35,144), those rules' bytes exactly, so no markup moves. The
+///          page's own layer has 392 of them, by which a document's side margins close up where the page is under 600 px
+///          wide. The print layer has 1,025. One rule keeps every kind of heading with what follows it, where two named a
+///          section's, the notes' and a text block (29 more bytes); a document closes on one margin, and the page's last
+///          element has none (224); and in WebKit, which reads that first rule and doesn't keep it, a heading asks for room
+///          under itself (772). The marks of *Show Parts* (#2426) are in no export, and the preview's page here is drawn
+///          without them. No fixture document prints its source note above its heading, so neither package held the empty
+///          paragraph that #2396 takes away, and with BibTeX and RIS their four pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -473,13 +482,13 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("40170132e2159abb132a2a8a9a91c0963c6be9f16c7bf5659d75ebbfa90e294c", 53_008),
+        "everything.html": ("28ab72e2173afda88075823340bd49c5bc1c6b90e30c4a7e22859f51e1019ac9", 54_425),
         "everything.docx": ("d82246151ae6162b1077d15df5b634c5aeea197a0767c2ff2fe15d746431f271", 49_684),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("d825a26f0ab0e869acb1433c9cf570e477f67ffc2b78b8de6bd3db9c8d730b3d", 34_062),
+        "plain.html": ("3d63b064c74fdcee65a3c7f79667623823a91050ad6d9917aa3cbade65ff8e8d", 35_479),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
-        "preview.html": ("ec6d24b59a1580c009ea74fa1bc5de943d391a8700205c6144c42a3a7476c629", 33_727),
+        "preview.html": ("0d78fff008fe4ad9b938415802499b96ec3af655593f8c8efe4b29d07c2841b0", 35_144),
     ]
 
     static func expectPin(_ name: String, _ data: Data, sourceLocation: SourceLocation = #_sourceLocation) {
