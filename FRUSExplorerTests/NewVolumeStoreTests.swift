@@ -442,7 +442,7 @@ struct NewVolumeStoreTests {
         _ = try await library.index(Self.xvi)
         try #require(try library.pipeline.volumesAwaitingIndex(excluding: []).isEmpty, "precondition: it's indexed, and whole")
         var catalog = NewVolumeCatalog()
-        catalog.keep(NewVolumeRecord(of: NewVolumeFixture.file(), header: NewVolumeFixture.header()))
+        catalog.keep(NewVolumeRecord(of: NewVolumeFixture.file(), header: NewVolumeFixture.header()), at: Date())
         let kept = library.dir.appendingPathComponent("new-volumes.json")
         catalog.save(to: kept)
 

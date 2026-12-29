@@ -142,7 +142,7 @@ struct NewVolumeNoticeTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         var catalog = NewVolumeCatalog()
-        catalog.keep(NewVolumeRecord(of: NewVolumeFixture.file(), header: NewVolumeFixture.header()))
+        catalog.keep(NewVolumeRecord(of: NewVolumeFixture.file(), header: NewVolumeFixture.header()), at: Date())
         catalog.save(to: folder.appendingPathComponent("new-volumes.json"))
         store.now = { NewVolumeFixture.moment("2026-09-18T16:00:00Z") }
         store.openNewVolumes(keptIn: folder.appendingPathComponent("new-volumes.json"), volumesDirectory: folder)

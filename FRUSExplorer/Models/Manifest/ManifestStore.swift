@@ -390,7 +390,7 @@ public final class ManifestStore {
         newVolumesFile = file
         let kept = NewVolumeCatalog.load(from: file)
         newVolumeCatalog = kept
-        for record in Self.recordsReadBeforeAUITest() { newVolumeCatalog.keep(record) }
+        for record in Self.recordsReadBeforeAUITest() { newVolumeCatalog.keep(record, at: now()) }
         let toIndexAgain = newVolumeCatalog.cover(
             with: Set(bundledEntries.map(\.volumeId)),
             addedFromFiles: LocalVolumeCatalog.load(from: volumesDirectory).map(\.volumeId),
@@ -448,9 +448,9 @@ public final class ManifestStore {
             do {
                 let header = try await TEIHeaderFetcher.fetch(from: url, session: session, userAgent: Self.userAgent,
                                                               timeout: Self.headerTimeout)
-                newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: header))
+                newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: header), at: now())
             } catch TEIHeaderFetcherError.headerNotFound {
-                newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: Data()))
+                newVolumeCatalog.keep(NewVolumeRecord(of: volume, header: Data()), at: now())
             } catch {
                 #if DEBUG
                 print("[FRUSExplorer] ManifestStore: \(volume.filename)'s header was not read — \(error)")

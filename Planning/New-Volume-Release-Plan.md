@@ -106,7 +106,8 @@ file before it matches the files on disk, so a launch with no network has the vo
   2026-12-29). The last three to land each gave their day from the first complete file.
 - **The file has to be the volume it is named for:** its `idno[@type="frus"]` is the file's name, and
   it has a title. Otherwise it is not listed, and is read again only when it changes.
-- **A later copy of the file can move the day**, and takes nothing away when it can't be read.
+- **A later copy of the file can move the day**, and take back one that hasn't come. It takes nothing away
+  when it can't be read, or when it drops a day that has come.
 
 **What a reader of that version meets on the day,** before we ship anything:
 

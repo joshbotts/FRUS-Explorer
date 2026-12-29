@@ -180,6 +180,9 @@ public struct NewVolumeRecord: Codable, Sendable, Equatable {
                   day: entry == nil ? nil : parsed?.publishedWhen.flatMap { PublicationDay($0) })
     }
 
+    /// The volume the file is named for, which is the entry's own where there is one.
+    var volumeId: String { filename.hasSuffix(".xml") ? String(filename.dropLast(4)) : filename }
+
     /// Whether the record was read from the copy of the file that `volume` names.
     func isOf(_ volume: NewlyAvailableVolume) -> Bool {
         filename == volume.filename && sha == volume.sha && sizeBytes == volume.sizeBytes
@@ -268,14 +271,23 @@ public struct NewVolumeCatalog: Codable, Sendable, Equatable {
     /// Keeps what a file said, in place of what its last copy did.
     ///
     /// Where a new copy can't be read, what the last one said of the volume stands, and the new one isn't asked for again: a slip in
-    /// a file is no reason to take a volume away from a reader who has it.
+    /// a file is no reason to take a volume away from a reader who has it. For the same reason a day that has come stands where the
+    /// new copy gives none. One that hasn't come goes with it, since the Office may have taken it back.
     ///
-    /// - Parameter record: The record.
-    public mutating func keep(_ record: NewVolumeRecord) {
+    /// - Parameters:
+    ///   - record: The record.
+    ///   - now: The moment the file was read.
+    public mutating func keep(_ record: NewVolumeRecord, at now: Date) {
         let last = records.first { $0.filename == record.filename }
+        var entry = record.entry, day = record.day
+        if entry == nil {
+            entry = last?.entry
+            day = last?.day
+        } else if day == nil, last?.day?.hasCome(by: now) == true {
+            day = last?.day
+        }
         records.removeAll { $0.filename == record.filename }
-        records.append(record.entry != nil ? record : NewVolumeRecord(
-            filename: record.filename, sha: record.sha, sizeBytes: record.sizeBytes, entry: last?.entry, day: last?.day))
+        records.append(NewVolumeRecord(filename: record.filename, sha: record.sha, sizeBytes: record.sizeBytes, entry: entry, day: day))
         records.sort { $0.filename < $1.filename }
     }
 
@@ -301,7 +313,7 @@ public struct NewVolumeCatalog: Codable, Sendable, Equatable {
                                isHere: (String) -> Bool) -> [String] {
         let known = Set(records.compactMap(\.entry?.volumeId)).union(addedFromFiles)
         let covered = known.intersection(bundled).subtracting(indexedAgain).filter(isHere).sorted()
-        records.removeAll { record in record.entry.map { bundled.contains($0.volumeId) } ?? false }
+        records.removeAll { bundled.contains($0.volumeId) }
         indexedAgain = (indexedAgain + covered).sorted()
         return covered
     }

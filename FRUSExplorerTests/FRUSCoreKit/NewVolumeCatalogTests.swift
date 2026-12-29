@@ -175,7 +175,7 @@ struct NewVolumeCatalogTests {
     private func catalogue(_ volumes: [(id: String, when: String?)]) -> NewVolumeCatalog {
         var catalogue = NewVolumeCatalog()
         for volume in volumes {
-            catalogue.keep(NewVolumeRecord(of: Fixture.file(volume.id), header: Fixture.header(volume.id, when: volume.when)))
+            catalogue.keep(NewVolumeRecord(of: Fixture.file(volume.id), header: Fixture.header(volume.id, when: volume.when)), at: dayAfter)
         }
         return catalogue
     }
@@ -212,7 +212,7 @@ struct NewVolumeCatalogTests {
         #expect(record.entry == nil)
         #expect(record.day == nil)
         var catalogue = NewVolumeCatalog()
-        catalogue.keep(record)
+        catalogue.keep(record, at: dayAfter)
         #expect(catalogue.published(by: dayAfter, besides: []).isEmpty)
         #expect(catalogue.unread(among: [Fixture.file()]).isEmpty, "it's recorded, so it isn't asked for again")
     }
@@ -276,12 +276,12 @@ struct NewVolumeCatalogTests {
     func readOnce() {
         var catalogue = NewVolumeCatalog()
         #expect(catalogue.unread(among: [Fixture.file()]).map(\.filename) == ["frus1981-88v16.xml"])
-        catalogue.keep(NewVolumeRecord(of: Fixture.file(), header: Fixture.header()))
+        catalogue.keep(NewVolumeRecord(of: Fixture.file(), header: Fixture.header()), at: dayAfter)
         #expect(catalogue.unread(among: [Fixture.file()]).isEmpty)
         #expect(catalogue.unread(among: [Fixture.file(sha: "4b4202a98cb9f68cf8d1b986d2389789e8daea90", sizeBytes: 1_278_768)]).count == 1)
         #expect(catalogue.unread(among: [Fixture.file(), Fixture.file("frus1981-88v28")]).map(\.volumeId) == ["frus1981-88v28"])
 
-        catalogue.keep(NewVolumeRecord(of: Fixture.file(sha: nil), header: Fixture.header()))
+        catalogue.keep(NewVolumeRecord(of: Fixture.file(sha: nil), header: Fixture.header()), at: dayAfter)
         #expect(catalogue.unread(among: [Fixture.file(sha: nil)]).isEmpty)
         #expect(catalogue.unread(among: [Fixture.file(sha: nil, sizeBytes: 1_278_768)]).count == 1)
     }
@@ -289,17 +289,29 @@ struct NewVolumeCatalogTests {
     @Test("A later copy of a file takes the last one's place: its day, and what it says")
     func aLaterCopy() {
         var catalogue = catalogue([("frus1981-88v16", "2026-09-18")])
-        catalogue.keep(NewVolumeRecord(of: Fixture.file(sha: "later"), header: Fixture.header(when: "2026-09-25")))
+        catalogue.keep(NewVolumeRecord(of: Fixture.file(sha: "later"), header: Fixture.header(when: "2026-09-25")), at: dayAfter)
         #expect(catalogue.records.count == 1)
         #expect(catalogue.published(by: theDay, besides: []).isEmpty, "the Office moved the day")
         #expect(catalogue.published(by: Fixture.moment("2026-09-25T04:00:00Z"), besides: []).count == 1)
+    }
+
+    @Test("A later copy that gives no day takes back one that hasn't come, and not one that has")
+    func aLaterCopyWithNoDay() {
+        let undated = NewVolumeRecord(of: Fixture.file(sha: "undated"), header: Fixture.header(when: nil))
+        var waiting = catalogue([("frus1981-88v16", "2026-09-18")]), out = waiting
+        waiting.keep(undated, at: dayBefore)
+        #expect(waiting.published(by: dayAfter, besides: []).isEmpty, "the Office took the day back, and the app would announce it all the same")
+        out.keep(undated, at: theDay)
+        #expect(out.published(by: dayAfter, besides: []).map(\.volumeId) == ["frus1981-88v16"])
+        #expect(out.day(of: "frus1981-88v16") == PublicationDay("2026-09-18"))
+        #expect(out.unread(among: [Fixture.file(sha: "undated")]).isEmpty)
     }
 
     @Test("A later copy that can't be read takes nothing away, and isn't asked for again")
     func anUnreadableCopy() {
         var catalogue = catalogue([("frus1981-88v16", "2026-09-18")])
         let broken = Fixture.file(sha: "broken")
-        catalogue.keep(NewVolumeRecord(of: broken, header: Data("<TEI>".utf8)))
+        catalogue.keep(NewVolumeRecord(of: broken, header: Data("<TEI>".utf8)), at: dayAfter)
         #expect(catalogue.published(by: theDay, besides: []).map(\.volumeId) == ["frus1981-88v16"])
         #expect(catalogue.unread(among: [broken]).isEmpty)
     }
@@ -323,6 +335,10 @@ struct NewVolumeCatalogTests {
         #expect(catalogue.cover(with: bundled, isHere: { $0 == "frus1981-88v16" }) == ["frus1981-88v16"])
         #expect(catalogue.records.map(\.filename) == ["frus1977-80v14.xml"])
         #expect(catalogue.cover(with: bundled, isHere: { _ in true }).isEmpty, "a second launch indexes nothing again")
+        // One whose file couldn't be read goes too, and gives nothing to index: nothing was listed by it.
+        catalogue.keep(NewVolumeRecord(of: Fixture.file("frus1861"), header: Data()), at: dayAfter)
+        #expect(catalogue.cover(with: bundled, isHere: { _ in true }).isEmpty)
+        #expect(catalogue.records.map(\.filename) == ["frus1977-80v14.xml"])
     }
 
     @Test("So is a volume the reader added from a file before any version listed it, and once only")
