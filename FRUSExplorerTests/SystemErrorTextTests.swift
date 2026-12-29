@@ -200,21 +200,17 @@ struct LoggedPathTests {
 
     @Test("No path or file name is logged in public, in the app or in the code it shares")
     func noPathInPublic() throws {
-        let root = CodingStandardsAuditTests.copyScanSourceRoot.deletingLastPathComponent()
-        var read = 0
+        // Every folder both apps compile, and not the app's and FRUSCoreKit's alone: three of the six lines were FTS5Store's.
+        let files = AppSourceTree.swiftFiles(in: CodingStandardsAuditTests.copyScanSourceRoot.deletingLastPathComponent(),
+                                             directories: AppSourceTree.compiledDirectories)
+        #expect(files.count > 600, "read \(files.count) files: the scan is broken, not the tree clean")
         var found: [String] = []
-        for folder in ["FRUSExplorer", "FRUSCoreKit", "FTS5Store", "SemanticVectorsKit", "SourceNoteKit", "TEIHeaderKit", "WordCloudKit"] {
-            let files = try FileManager.default.subpathsOfDirectory(atPath: root.appendingPathComponent(folder).path)
-            for file in files.sorted() where file.hasSuffix(".swift") {
-                read += 1
-                let source = try String(contentsOf: root.appendingPathComponent(folder).appendingPathComponent(file), encoding: .utf8)
-                for (index, line) in source.components(separatedBy: "\n").enumerated()
-                where Self.path.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
-                    found.append("\(folder)/\(file):\(index + 1)")
-                }
+        for file in files {
+            for (index, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+            where Self.path.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
+                found.append("\(file.lastPathComponent):\(index + 1)")
             }
         }
-        #expect(read > 500, "read \(read) files: the scan is broken, not the tree clean")
         #expect(found.isEmpty, "a path or a file's name is logged in public. Make it private, or leave it out: \(found)")
         // What it finds, and what it leaves alone.
         for (line, isFound) in [(#"logger.info("At \(url.path, privacy: .public)")"#, true),

@@ -165,7 +165,8 @@ struct KitFailureSentenceTests {
         let unopened = "The app couldn’t open this volume’s file. Try again. If that fails too, remove the volume in Settings → Volumes & Storage, then download it or add it again."
         let locked = try file("locked.xml", opening + "</body></text></TEI>")
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
-        var cases = [(try file("cut.xml", String(opening.prefix(150))), damaged), (try file("empty.xml", ""), damaged),
+        // Cut inside its only document. One that stands whole before the cut still opens (`aDocumentThatIsNotThere`).
+        var cases = [(try file("cut.xml", String(opening.prefix(125))), damaged), (try file("empty.xml", ""), damaged),
                      (try file("another.xml", "Berlin"), damaged), (folder.appendingPathComponent("gone.xml"), unopened)]
         // A test that runs as root can read anything, as the web edition's do on Linux.
         if (try? Data(contentsOf: locked)) == nil { cases.append((locked, unopened)) }
@@ -178,18 +179,24 @@ struct KitFailureSentenceTests {
         }
     }
 
-    /// The two answers that aren't failures stay as they were: a document that the volume doesn't hold, and one the parse stops at.
-    @Test("A document that a whole volume doesn't hold is no failure")
+    /// The answers that aren't failures stay as they were: a document that the volume doesn't hold, one the parse stops at, and one
+    /// that stands whole in a file cut short after it.
+    @Test("A document that a whole volume doesn't hold is no failure, and one before the cut in a damaged file still opens")
     func aDocumentThatIsNotThere() async throws {
         let folder = try scratch()
         defer { try? FileManager.default.removeItem(at: folder) }
+        let volume = #"<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="document" xml:id="d1"><p>One.</p></div><div type="document" xml:id="d2"><p>Two.</p></div></body></text></TEI>"#
         let whole = folder.appendingPathComponent("whole.xml")
-        try Data(#"<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="document" xml:id="d1"><p>One.</p></div><div type="document" xml:id="d2"><p>Two.</p></div></body></text></TEI>"#.utf8)
-            .write(to: whole)
+        try Data(volume.utf8).write(to: whole)
+        let second = try #require(volume.range(of: "<p>Two"))
+        let cut = folder.appendingPathComponent("cut.xml")
+        try Data(volume[..<second.upperBound].utf8).write(to: cut)
         let parser = FRUSDocumentParser()
         #expect(try await parser.parseDocument(documentId: "d9", volumeURL: whole) == nil)
         #expect(try await parser.parseDocumentWindow(documentId: "d9", volumeURL: whole).isEmpty)
         #expect(try await parser.parseDocument(documentId: "d1", volumeURL: whole)?.documentId == "d1")
+        #expect(try await parser.parseDocument(documentId: "d1", volumeURL: cut)?.documentId == "d1")
+        await #expect(throws: FRUSParserError.self) { try await parser.parseDocument(documentId: "d2", volumeURL: cut) }
         // An empty file's bytes, as the indexer hands them over.
         await #expect(throws: FRUSParserError.self) { try await parser.parseVolumeFull(volumeData: Data(), named: "empty.xml") }
     }
