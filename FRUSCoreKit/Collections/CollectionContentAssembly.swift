@@ -265,6 +265,21 @@ extension CollectionEntryExport {
     }
 }
 
+// MARK: - CollectionResolvedItem
+
+/// An item of a resolve and the entry it was made from (L191, #2426):
+/// `CollectionContentAssembly.resolveWithEntries(entries:introduction:purpose:printsFigureImages:)`.
+///
+/// Version history:
+///   1.0 — L191: initial implementation
+public struct CollectionResolvedItem: Sendable {
+    /// The item, as an exporter prints it.
+    public let item: CollectionExportItem
+    /// The entry's id, which its row in the outline has. `nil` for the introduction, which is a field of the collection's,
+    /// and for a smart collection's items, whose documents come from its saved search.
+    public let entryId: UUID?
+}
+
 // MARK: - CollectionContentAssembly
 
 /// Resolves a collection (static or smart) into the ordered `[CollectionExportItem]` that exporters —
@@ -370,6 +385,9 @@ extension CollectionEntryExport {
 ///          the book's own such as "[Translation.]" are never printed as one
 ///   1.14 — L168: the blocks' data source passes the host's list of the days the presidency changed, and reads from a
 ///          document's parse the hour its own date prints, for a document of such a day that the list lacks
+///   1.15 — L191 (#2426): a resolve can hand each item with the entry it was made from
+///          (``resolveWithEntries(entries:introduction:purpose:printsFigureImages:)``), which the preview's page marks its
+///          headings and notes by; `resolve` hands the items alone, as before
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -454,14 +472,34 @@ public struct CollectionContentAssembly {
         purpose: Purpose,
         printsFigureImages: Bool = false
     ) async throws -> [CollectionExportItem] {
+        try await resolveWithEntries(entries: entries, introduction: introduction, purpose: purpose,
+                                     printsFigureImages: printsFigureImages).map(\.item)
+    }
+
+    /// Resolves the collection as `resolve(entries:introduction:purpose:printsFigureImages:)` does, and hands each item with
+    /// the entry it was made from (L191, #2426). A resolve leaves an entry out where it prints nothing, so an item's place
+    /// says nothing of its entry's, and the preview, whose *Show Parts* leads from a heading or a note on the page to its
+    /// row in Contents, needs the row by its id.
+    ///
+    /// - Parameters: See `resolve(entries:introduction:purpose:printsFigureImages:)`.
+    /// - Returns: The items, in the page's order, each with its entry's id where an entry has made it.
+    /// - Throws: As `resolve(entries:introduction:purpose:printsFigureImages:)`.
+    public func resolveWithEntries(
+        entries: [Entry],
+        introduction: [[ProseFormattedSpan]]?,
+        purpose: Purpose,
+        printsFigureImages: Bool = false
+    ) async throws -> [CollectionResolvedItem] {
         let items = try await resolveWithoutSummaries(
             entries: entries, purpose: purpose,
             fetchesAbsentFigures: purpose == .export && printsFigureImages)
         // A cancelled pass returned partial-safe items — surface the cancellation instead
         // of handing a truncated result to a caller that expected the whole collection.
         try Task.checkCancellation()
-        let framed = Self.introductionItems(introduction) + items
-        return try await applySummaryPhase(to: framed, purpose: purpose)
+        let framed = Self.introductionItems(introduction).map { CollectionResolvedItem(item: $0, entryId: nil) } + items
+        // The summary phase hands each item back in its own place, a document with its summary where it prints one.
+        let printed = try await applySummaryPhase(to: framed.map(\.item), purpose: purpose)
+        return zip(printed, framed).map { CollectionResolvedItem(item: $0, entryId: $1.entryId) }
     }
 
     /// Resolves a pre-fetched (and possibly capped) smart-reference list into export items,
@@ -520,7 +558,7 @@ public struct CollectionContentAssembly {
     public func resolveDocuments(entries: [Entry], purpose: Purpose) async throws -> [CollectionExportDocument] {
         let documents = try await resolveWithoutSummaries(
             entries: entries, purpose: purpose, fetchesAbsentFigures: false)
-            .documents
+            .map(\.item).documents
         // Same discipline as `resolve`: never hand back a cancellation-truncated list.
         try Task.checkCancellation()
         return documents
@@ -584,9 +622,9 @@ public struct CollectionContentAssembly {
         entries: [Entry],
         purpose: Purpose,
         fetchesAbsentFigures: Bool
-    ) async throws -> [CollectionExportItem] {
+    ) async throws -> [CollectionResolvedItem] {
         let items = try await resolveItemsWithoutSummaries(entries: entries, purpose: purpose)
-        if fetchesAbsentFigures { await fetchAbsentFigureImages(printedBy: items) }
+        if fetchesAbsentFigures { await fetchAbsentFigureImages(printedBy: items.map(\.item)) }
         return items
     }
 
@@ -612,16 +650,16 @@ public struct CollectionContentAssembly {
     }
 
     /// The items of a collection, smart or static, before the summary phase and before any
-    /// figure image is fetched: see ``resolveWithoutSummaries``.
+    /// figure image is fetched: see ``resolveWithoutSummaries``. A smart collection's have no entry of their own.
     private func resolveItemsWithoutSummaries(
         entries: [Entry],
         purpose: Purpose
-    ) async throws -> [CollectionExportItem] {
+    ) async throws -> [CollectionResolvedItem] {
         // Smart collection path: resolve documents via the linked saved search, then run
         // them through the unified per-document pipeline.
         if collection.savedSearchId != nil {
             let refs = try await source.smartDocumentRefs()
-            return await resolveSmartItems(refs)
+            return await resolveSmartItems(refs).map { CollectionResolvedItem(item: $0, entryId: nil) }
         }
 
         // Static collection path.
@@ -672,7 +710,7 @@ public struct CollectionContentAssembly {
         let membership = Self.documentRefs(in: fullEntries)
         let batch = await loadBatchContext(for: entries, collectionDocuments: membership, noteEntries: fullEntries)
         // A smart collection's entries are search results, never headings, so there is nothing to drop.
-        let items = await resolveItems(from: entries, batch: batch, dropsUntitledHeadings: false)
+        let items = await resolveItems(from: entries, batch: batch, dropsUntitledHeadings: false).map(\.item)
         let (front, back) = await generatedItems(batch: batch)
         return front + items + back
     }
@@ -730,7 +768,7 @@ public struct CollectionContentAssembly {
     ///   which shows the heading as "Untitled section" (#1465, decision D4). The section cascades run over the whole
     ///   outline either way, so the documents under a dropped heading keep its Section defaults.
     private func resolveItems(from refs: [Entry], batch: BatchContext,
-                              dropsUntitledHeadings: Bool) async -> [CollectionExportItem] {
+                              dropsUntitledHeadings: Bool) async -> [CollectionResolvedItem] {
         let ordered = refs.sorted { $0.sortOrder < $1.sortOrder }
         // Single-linearizer discipline: the ancestor cascade AND the emitted heading
         // levels are computed by CollectionOutline, never re-derived here — so items
@@ -748,7 +786,7 @@ public struct CollectionContentAssembly {
             })
             : CollectionOutline.resolvedDepths(structuralRefs).map(Optional.init)
         let sections = Self.sectionOverrides(ordered: ordered, structuralRefs: structuralRefs)
-        var items: [CollectionExportItem] = []
+        var items: [CollectionResolvedItem] = []
         for (i, ref) in ordered.enumerated() {
             if Task.isCancelled { break }
             // A heading the export leaves out (#1465): its Section defaults are already in the cascades above.
@@ -756,7 +794,7 @@ public struct CollectionContentAssembly {
             if let item = await resolveEntry(ref, section: sections[i],
                                              headingLevel: max(level, 1),
                                              batch: batch) {
-                items.append(item)
+                items.append(CollectionResolvedItem(item: item, entryId: ref.id))
             }
         }
         return items
@@ -1029,6 +1067,9 @@ public struct CollectionContentAssembly {
     /// Value snapshot of one entry — real (a collection entry's values) or synthetic (smart search
     /// result) — fed to the shared per-entry pipeline.
     public struct Entry: Sendable {
+        /// The entry's id, which its row in the outline has; `nil` for a search result of a smart collection's, which no
+        /// entry holds (L191).
+        public let id: UUID?
         /// The entry kind (document/heading/prose/excerpt/generated/unrecognized).
         public let kind: CollectionEntryKind
         /// The FRUS document identifier; empty for heading/prose entries.
@@ -1095,6 +1136,7 @@ public struct CollectionContentAssembly {
         ///   - proseParagraphs: A `.prose` entry's paragraphs; `nil` on every other kind.
         public init(_ entry: CollectionEntryExport, proseParagraphs: [[ProseFormattedSpan]]?) {
             let kind = entry.entryKind
+            id = entry.id
             self.kind = kind
             documentId = entry.documentId
             volumeId = entry.volumeId
@@ -1127,6 +1169,7 @@ public struct CollectionContentAssembly {
         /// `.document`, with no overrides and all-document note resolution — smart
         /// collections keep collection-level behavior by construction.
         public init(_ ref: SmartCollectionDocumentRef) {
+            id = nil
             kind = .document
             documentId = ref.documentId
             volumeId = ref.volumeId
@@ -2168,7 +2211,7 @@ public struct CollectionContentAssembly {
     /// group under the collection prompt, reproducing the prior behavior including the
     /// `summaryPromptMissing` error when none is configured. A prompt the store no longer
     /// holds stops an export with `summaryPromptsNotFound`, once a document needs a summary
-    /// written under it (L174).
+    /// written under it (L174), which says that none is configured too where a document has none (L191).
     public func applySummaryPhase(
         to items: [CollectionExportItem],
         purpose: Purpose
@@ -2195,10 +2238,13 @@ public struct CollectionContentAssembly {
                 needing: summaryDocs.filter { doc in
                     effectivePrompt(doc).map {
                         storedSummary(volumeId: doc.volumeId, documentId: doc.documentId, promptId: $0) == nil
-                    } ?? false
+                    } ?? true
                 },
                 collectionPromptId: collection.summaryPromptId, holds: source.holdsSummaryPrompt)
-            guard missing.isEmpty else { throw CollectionResolveError.summaryPromptsNotFound(missing) }
+            guard missing.isEmpty else {
+                // None chosen, where no other is gone, keeps the error a host has told it by since 1.0 (L191, #2373).
+                throw missing.namesNoneGone ? CollectionResolveError.summaryPromptMissing : .summaryPromptsNotFound(missing)
+            }
             // Deterministic group order (by prompt id) so progress and failures are stable.
             let groups = Dictionary(grouping: summaryDocs, by: { effectivePrompt($0) })
                 .sorted { ($0.key?.uuidString ?? "") < ($1.key?.uuidString ?? "") }
