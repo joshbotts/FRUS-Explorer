@@ -504,7 +504,8 @@ struct AnalyticsMenusTests {
         }
     }
 
-    /// The run of modifiers at `start`, each with its arguments, with the comments and the compiler's conditions between them.
+    /// The run of modifiers at `start`, each with its arguments and its closure, with the comments and the compiler's conditions
+    /// between them.
     static func modifiers(in source: String, from start: String.Index) -> Substring {
         var end = start
         while true {
@@ -514,6 +515,7 @@ struct AnalyticsMenusTests {
             end = name.endIndex
             if end < source.endIndex, source[end] == "(",
                let arguments = WindowTargetingTests.balancedBlock(in: source, from: end, open: "(", close: ")") { end = arguments.endIndex }
+            if source[end...].hasPrefix(" {"), let closure = WindowTargetingTests.balancedBlock(in: source, from: end) { end = closure.endIndex }
         }
     }
 

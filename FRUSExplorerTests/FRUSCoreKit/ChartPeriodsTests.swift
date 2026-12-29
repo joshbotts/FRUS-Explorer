@@ -224,6 +224,25 @@ struct ChartStopTests {
         #expect(stops.map(\.value) == ["10", "1", "3"], "1952 and 1972 aren't in the chart")
     }
 
+    @Test("A chart by year stops at each year where it shows ten or fewer, and at each decade where it shows more")
+    func fewYears() {
+        func names(_ years: ClosedRange<Int>, byDecade: Bool = false) -> [String] {
+            ChartStop.stops(over: years, byDecade: byDecade) { _ in "9 documents" }.map(\.name)
+        }
+        #expect(names(1961...1963) == ["1961", "1962", "1963"], "one stop for three bars would tell less than they do")
+        #expect(names(1953...1953) == ["1953"])
+        #expect(names(1958...1967).count == ChartStop.yearsApart)
+        #expect(names(1958...1968) == ["1958 to 1959", "1960 to 1968"])
+        #expect(names(1961...1963, byDecade: true) == ["1960s"], "its bar is the decade's, however few the years chosen")
+        // A year with nothing in it is no stop, as a decade with nothing isn't.
+        let counts = [1961: 14, 1963: 3]
+        let stops = ChartStop.stops(over: 1961...1963, byDecade: false, series: "Berlin") { years in
+            let count = counts.filter { years.contains($0.key) }.values.reduce(0, +)
+            return count == 0 ? nil : "\(count)"
+        }
+        #expect(stops.map { "\($0.name): \($0.value)" } == ["Berlin, 1961: 14", "Berlin, 1963: 3"])
+    }
+
     @Test("By decade, a stop is the whole decade, as its bar is")
     func byDecade() {
         let counts = [1950: 40, 1960: 7]

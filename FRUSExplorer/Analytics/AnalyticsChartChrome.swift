@@ -520,6 +520,27 @@ extension View {
     }
 }
 
+extension ChartStop {
+
+    /// Where the stop begins and ends along a chart's plot. A mark stands at its year, or at its decade's first, so a stop runs
+    /// halfway to the mark before its first and halfway to the one after its last. What is past an end of the axis is at that end.
+    ///
+    /// - Parameters:
+    ///   - byDecade: Whether a mark stands for a decade.
+    ///   - width: The plot's width.
+    ///   - position: Where a year is along the plot, or `nil` where the axis has no place for it.
+    /// - Returns: The place, or the whole plot where the axis is a single year.
+    func place(byDecade: Bool, width: CGFloat, position: (Int) -> CGFloat?) -> ClosedRange<CGFloat> {
+        func halfway(_ mark: Int, _ next: Int, orElse end: CGFloat) -> CGFloat {
+            guard let here = position(mark), let there = position(next) else { return end }
+            return min(max((here + there) / 2, 0), width)
+        }
+        let step = byDecade ? 10 : 1, last = byDecade ? years.lowerBound : years.upperBound
+        let start = halfway(years.lowerBound - step, years.lowerBound, orElse: 0), end = halfway(last, last + step, orElse: width)
+        return start < end ? start...end : 0...width
+    }
+}
+
 /// Lays a chart's stops over the years they name, in a band for each line, so that VoiceOver's own frame, and a finger that
 /// explores the chart, find what is drawn there. Nothing here is drawn.
 ///
@@ -565,18 +586,13 @@ private struct ChartStopsLayout: ViewModifier {
             }
     }
 
-    /// The plot, and the places of the stops along it: from the first year of each to the year after its last, or, where a mark
-    /// stands at its decade's first year, half a decade to each side of that. A year past either end of the axis is at that end.
+    /// The plot, and the places of the stops along it.
     private func found(_ proxy: ChartProxy, _ chart: GeometryProxy) -> Places {
         guard let anchor = proxy.plotFrame else { return Places() }
         let plot = chart[anchor]
-        func x(_ year: Int, orElse end: CGFloat) -> CGFloat { min(max(proxy.position(forX: year) ?? end, 0), plot.width) }
         var along: [ClosedRange<Int>: ClosedRange<CGFloat>] = [:]
         for stop in rows.joined() where along[stop.years] == nil {
-            let first = stop.years.lowerBound
-            let start = x(byDecade ? first - 5 : first, orElse: 0)
-            let end = x(byDecade ? first + 5 : stop.years.upperBound + 1, orElse: plot.width)
-            along[stop.years] = start < end ? start...end : 0...plot.width
+            along[stop.years] = stop.place(byDecade: byDecade, width: plot.width) { proxy.position(forX: $0) }
         }
         return Places(plot: plot, along: along)
     }

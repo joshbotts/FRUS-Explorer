@@ -1211,6 +1211,30 @@ struct CompareLinePatternTests {
 @MainActor
 struct ChartStopWordsTests {
 
+    /// Over the whole plot the last stops stood decades to the right of their bars, and from each year to the next the last year's
+    /// had no width.
+    @Test("Each stop stands over its own marks, the years at both ends of the axis among them")
+    func places() {
+        func places(_ years: ClosedRange<Int>, byDecade: Bool, axis: ClosedRange<Int>, past: Bool) -> [ClosedRange<CGFloat>] {
+            ChartStop.stops(over: years, byDecade: byDecade) { _ in "9 documents" }.map { stop in
+                stop.place(byDecade: byDecade, width: 400) { year in
+                    guard past || axis.contains(year) else { return nil }
+                    return CGFloat(year - axis.lowerBound) / CGFloat(axis.count - 1) * 400
+                }
+            }
+        }
+        // Whether or not a chart says where a year past the end of its axis would be.
+        for past in [true, false] {
+            #expect(places(1958...1962, byDecade: false, axis: 1958...1962, past: past) == [0...50, 50...150, 150...250, 250...350, 350...400])
+            #expect(places(1945...1985, byDecade: false, axis: 1945...1985, past: past) == [0...45, 45...145, 145...245, 245...345, 345...400])
+            let decades = places(1945...1985, byDecade: true, axis: WholeDecades.axis(for: 1945...1985), past: past)
+            #expect(decades == [0...80, 80...160, 160...240, 240...320, 320...400], "each as wide as the others, about its bar")
+            #expect(places(1953...1953, byDecade: false, axis: 1952...1954, past: past) == [100...300], "a year alone, on an axis with one to each side")
+        }
+        let alone = ChartStop(years: 1953...1953, name: "1953", value: "1 document")
+        #expect(alone.place(byDecade: false, width: 400) { _ in 0 } == 0...400, "an axis of one year has one place, the whole of it")
+    }
+
     @Test("The lag chart says how many volumes and how far their lags reach, and its target when it changed")
     func lagAndTarget() {
         #expect(SeriesProductionCounts.lags([31, 3, 12]) == "3 volumes, lag 3 to 31 years")
@@ -1243,5 +1267,74 @@ struct ChartStopWordsTests {
                 "no part is read as 0%")
         #expect(SeriesDecadeChart.years(decades) == 1950...1979, "each decade drawn is whole, whatever years were chosen")
         #expect(SeriesDecadeChart.stops([], in: SeriesDecades([Int](), for: 1861...1993)).isEmpty)
+    }
+}
+
+// MARK: - ChartsOverYearsTests
+
+/// Every chart in the app has stops of its own for VoiceOver, or is on this suite's list with what its axis holds.
+///
+/// Over years as plain numbers Swift Charts makes stops that say "1,940 to 1,960" (#2401). The charts that needed the app's own were
+/// first looked for by eye, and the timeline over a search's results was missed.
+///
+/// Version history:
+///   1.0 — 2026-12-29: row L188
+@Suite("A chart over years has stops for VoiceOver (L188, #2401)")
+struct ChartsOverYearsTests {
+
+    /// The charts with no stops of their own, by file and declaration, each with what is along the axis that isn't a count. An exact
+    /// list: a chart over years as numbers doesn't belong here.
+    private static let withoutStops = [
+        "AdministrationProfilesDashboard.swift documentsChart": "administrations, by name",
+        "AdministrationProfilesDashboard.swift volumesPerYearChart": "administrations, by name",
+        "AnalyticsView.swift compareDateChart": "dates",
+        "AnalyticsView.swift dayChartSection": "dates",
+        "AnalyticsView.swift monthChartSection": "dates",
+        "AnalyticsView.swift subseriesChartSection": "subseries, by name",
+        "AnalyticsView.swift volumeChartSection": "volumes, by name",
+        "ArchivalAnalyticsView.swift libraryBandsCard": "filing eras, by name",
+        "ArchivalAnalyticsView.swift libraryCompositionChart": "kinds of source, by name",
+        "ArchivalAnalyticsView.swift rankingChart": "collections or central files, by name",
+        "ChronologyView.swift distributionChart": "dates",
+        "CollectionDetailView.swift citedOverTimeSection": "eras, by name",
+        "CrossReferenceAnalyticsView.swift chart": "documents, by name",
+        "CrossReferenceAnalyticsView.swift distributionChart": "how many references, by ranges with names",
+        "PersonAnalyticsView.swift rankingChartBody": "people, by name",
+        "PersonAnalyticsView.swift relationshipChart": "years: its stops wait for row L206's counts",
+        "PersonAnalyticsView.swift trajectoryChart": "years: its stops wait for row L206's counts",
+        "SeriesGeographyDashboard.swift regionTotalsBars": "regions, by name",
+        "SeriesGeographyDashboard.swift topCountriesChart": "countries, by name",
+        "SourceProvenanceDashboard.swift compositionChart": "kinds of source, by name",
+    ]
+
+    @Test("Each chart has stops, or is on the list of those whose axes hold names or dates")
+    func everyChart() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var with: [String] = []
+        var without: [String] = []
+        for file in AppSourceTree.swiftFiles(in: root, directories: ["FRUSExplorer"]) {
+            for chart in Self.charts(in: try String(contentsOf: file, encoding: .utf8)) {
+                let name = "\(file.lastPathComponent) \(chart.declaration)"
+                if chart.modifiers.contains(".chartStops(") { with.append(name) } else { without.append(name) }
+            }
+        }
+        #expect(without.sorted() == Self.withoutStops.keys.sorted(), "a chart over years needs `.chartStops`; one over names or dates, a line above")
+        #expect(with.count == 9, "\(with)")
+    }
+
+    /// Every `Chart` in a source: the function or computed property it's in, and its modifiers.
+    private static func charts(in source: String) -> [(declaration: String, modifiers: Substring)] {
+        ["Chart {", "Chart("].flatMap { source.ranges(of: $0) }.compactMap { found in
+            let before = found.lowerBound == source.startIndex ? " " : source[source.index(before: found.lowerBound)]
+            let lines = source[..<found.lowerBound].split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard !(before.isLetter || before.isNumber || "._".contains(before)), lines.last?.contains("//") != true,
+                  let marks = WindowTargetingTests.balancedBlock(in: source, from: found.lowerBound) else { return nil }
+            let declaration = lines.reversed().lazy.compactMap { line -> String? in
+                guard !line.hasPrefix("//"),
+                      let word = line.range(of: "func ") ?? (line.hasSuffix("{") && !line.contains("=") ? line.range(of: "var ") : nil) else { return nil }
+                return String(line[word.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "_" })
+            }.first
+            return (declaration ?? "?", AnalyticsMenusTests.modifiers(in: source, from: marks.endIndex))
+        }
     }
 }

@@ -64,17 +64,22 @@ public enum WholeDecades {
 
 // MARK: - ChartStop
 
-/// One stop that VoiceOver makes along a chart over years: a decade, or the years of one that the chart shows.
+/// One stop that VoiceOver makes along a chart over years: a decade, the years of one that the chart shows, or a single year
+/// where it shows few.
 ///
 /// Swift Charts makes stops of its own, and over plain numbers they don't serve. It writes a year as it would a count
 /// ("1,940 to 1,960", #2401), reads none of the names and values that the marks are given once it groups them, and puts
 /// every line of a chart in one stop, so that two people's documents are heard as one person's. So each chart over years
 /// gives its own, which say what the chart shows for the decade, in the words of its marks. The years one by one are in the
-/// chart's table.
+/// chart's table, and are stops themselves on a chart of ten years or fewer (``yearsApart``).
 ///
 /// Version history:
 ///   1.0 — 2026-12-29: row L188
 public struct ChartStop: Equatable, Sendable {
+    /// The most years that are each a stop. The whole series is fourteen decades, so a chart cut to a few years has no more stops
+    /// than one of them all, where a decade to a stop would leave 1961–1963 as a single one.
+    public static let yearsApart = 10
+
     /// The years, or the whole decade where a mark stands for one.
     public let years: ClosedRange<Int>
     /// What VoiceOver calls it: "1950s", "1953 to 1959", or "Berlin, 1950s" where the chart has several lines.
@@ -82,7 +87,8 @@ public struct ChartStop: Equatable, Sendable {
     /// What the chart shows there: "339 documents".
     public let value: String
 
-    /// The stops along one line or one row of bars, from the first year shown to the last.
+    /// The stops along one line or one row of bars, from the first year shown to the last: one to a decade, or one to a year on a
+    /// chart by year that shows ``yearsApart`` or fewer.
     ///
     /// - Parameters:
     ///   - years: The years the chart shows.
@@ -92,9 +98,12 @@ public struct ChartStop: Equatable, Sendable {
     /// - Returns: The stops, in order.
     public static func stops(over years: ClosedRange<Int>, byDecade: Bool, series: String? = nil,
                              value: (ClosedRange<Int>) -> String?) -> [ChartStop] {
-        WholeDecades.firstYears(in: years).compactMap { first in
-            let decade = first...(first + 9), shown = byDecade ? decade : decade.clamped(to: years)
-            return value(shown).map {
+        let apart = !byDecade && years.count <= yearsApart
+        let each = apart ? years.map { $0...$0 } : WholeDecades.firstYears(in: years).map { first in
+            byDecade ? first...(first + 9) : (first...(first + 9)).clamped(to: years)
+        }
+        return each.compactMap { shown in
+            value(shown).map {
                 ChartStop(years: shown, name: [series, name(of: shown)].compactMap { $0 }.joined(separator: ", "), value: $0)
             }
         }
