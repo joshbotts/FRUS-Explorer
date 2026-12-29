@@ -335,6 +335,7 @@ struct ConcordanceView: View {
             systemImage: "text.alignleft",
             description: Text(Self.emptyDetail(searchHasWords: searchHasWords, failed: page.failed))
         )
+        .scrollingWhereShort()
     }
 
     /// Why a page of results has no line. Not private, so that a test can read the sentences.

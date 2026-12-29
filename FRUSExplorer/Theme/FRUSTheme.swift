@@ -1730,6 +1730,25 @@ struct InfoPopoverScrolling<Content: View>: View {
     }
 }
 
+extension View {
+    /// The view centered in the room it has, and scrolling where that is too short for it: what a page says in place of its
+    /// contents.
+    ///
+    /// At the largest text sizes a sentence that says what failed and what to do is taller than an iPhone's page, and a
+    /// `ContentUnavailableView` doesn't scroll. Its end ran off the screen, and that's the part that says what to do.
+    ///
+    /// Version history:
+    ///   1.0 — L180: in the Mac's Corpus Browser, under blocks that can be open in a window at its least height
+    ///   1.1 — 2026-12-29 (row L198): moved here, for the reader's page, a preview, a search, a Concordance and Add Documents
+    func scrollingWhereShort() -> some View {
+        ViewThatFits(in: .vertical) {
+            self
+            ScrollView(.vertical) { frame(maxWidth: .infinity) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+    }
+}
+
 /// Lays out its one subview at the subview's ideal height, capped at `maxHeight`, and offers it exactly
 /// that: a `ViewThatFits` inside it is then told how little room it has, which a Mac popover, asking
 /// only for an ideal size, never tells it. Its width is the subview's ideal width.

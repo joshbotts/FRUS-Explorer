@@ -1655,18 +1655,6 @@ private struct CorpusVolumeDownloadingView: View {
     }
 }
 
-private extension View {
-    /// The view centered in the room it has, and scrolling where that is too short for it: what stands in the place of a
-    /// volume's contents, under blocks that can be open in a window at its least height (L180).
-    func scrollingWhereShort() -> some View {
-        ViewThatFits(in: .vertical) {
-            self
-            ScrollView(.vertical) { frame(maxWidth: .infinity) }
-        }
-        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-    }
-}
-
 // MARK: - CorpusVolumeDetailView
 
 /// A volume's structural overview (chapters, compilations), pushed into the corpus browser
