@@ -140,7 +140,7 @@ final class AnalyticsCompareFromTableTests: XCTestCase {
 /// a file's card, which opens the file's page in Browse.
 ///
 /// ## What only a run of the app shows
-/// That the menu's third entry is there and takes; that the search field finds a file, and choosing it draws its diagram; that
+/// That the menu's second entry is there and takes; that the search field finds a file, and choosing it draws its diagram; that
 /// a block opens the card under it; and that *Show Volumes in Browse* closes the analytics over Browse and stands on the
 /// Archives axis's page for that file, with the list of classes behind it. What each says is the unit suites' to check.
 ///
@@ -269,6 +269,34 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         // Back is the Archives axis on its classes, where the page belongs.
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Archives"].firstMatch.waitForExistence(timeout: 10), "Back left the axis: \(buttonsOnScreen)")
+    }
+
+    /// At the largest text size the diagram is a list, a row's card opens under the row, and nothing is wider than the screen:
+    /// a button in the card that kept its width pushed the page's own words off both sides.
+    func testAtTheLargestTextSizeThePageKeepsToTheScreen() throws {
+        app.terminate()
+        app.launchArguments = UITestLaunch.arguments(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
+        app.launch()
+        try openFilesLayer()
+        search("893.51")
+        let file = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "893.51, China — Financial conditions")).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 20), "893.51 isn't found by its number: \(buttonsOnScreen)")
+        file.tap()
+
+        let row = app.buttons["893.00, China"].firstMatch
+        scroll(to: row)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the list has no row for 893.00: \(buttonsOnScreen)")
+        row.tap()
+        let card = app.staticTexts["893.51 → 893.00"].firstMatch, browse = app.buttons["Show Volumes in Browse"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the row opened no card: \(buttonsOnScreen)")
+        XCTAssertGreaterThanOrEqual(card.frame.minY, row.frame.maxY - 1, "the card isn't under its row")
+        scroll(to: browse)
+        picture("the card at the largest text size")
+        let screen = app.windows.firstMatch.frame
+        for (name, element) in [("the card's title", card), ("its button", browse), ("the row", row)] where element.exists {
+            XCTAssertTrue(element.frame.minX >= screen.minX && element.frame.maxX <= screen.maxX,
+                          "\(name) runs from \(element.frame.minX) to \(element.frame.maxX), and the screen from \(screen.minX) to \(screen.maxX)")
+        }
     }
 
     func testAFileIsFoundByAnotherNameOfItsCountry() throws {

@@ -461,6 +461,17 @@ struct NarrowControlsTests {
         }
     }
 
+    @Test("At the largest text size the menu wraps, where one that kept its width made the page wider than an iPhone")
+    func theMenuKeepsToItsRow() {
+        func width(_ view: some View) -> CGFloat {
+            UIHostingController(rootView: view.dynamicTypeSize(.accessibility5))
+                .sizeThatFits(in: CGSize(width: 343, height: 2_000)).width
+        }
+        let menu = ChoiceMenu(label: "Browse By", choices: [(name: "Provenance Types", tag: 0)], chosen: .constant(0))
+        #expect(width(menu) <= 343, "\(width(menu)) of the 343 an iPhone SE has")
+        #expect(width(menu.fixedSize()) > 343, "a control: the name has no room on one line, so there is something to wrap")
+    }
+
     private static func all<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {
         ((view as? View).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
     }

@@ -97,8 +97,11 @@ struct ArchivalAnalyticsExportTests {
             + "to a period."
         let many = caveats(flowsData())
         #expect(many[1] == "Coverage: of the 552 volumes counted, 240 have a reference from one collection to another." + rest)
-        #expect(many[2] == "Excluded: references from one central-file class to another. Across the 552 volumes counted, they number "
-            + "4,663 over 2,730 pairs, under two per pair. This table covers collections only.")
+        // References between central files have a table of their own since row L188 (the owner's answer 947), so this one no
+        // longer says that it leaves them out.
+        #expect(many.count == 3 && !many.contains { $0.contains("central-file") }, "\(many)")
+        #expect(many[2] == "Excluded: 900 references from one document in this collection to another. This table counts only "
+            + "references between collections.")
         #expect(caveats(flowsData(volumesBetween: 1))[1]
             == "Coverage: of the 552 volumes counted, 1 has a reference from one collection to another." + rest)
         // A file made before index version 81 doesn't say, so the export doesn't either.
