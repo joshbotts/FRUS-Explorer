@@ -171,6 +171,34 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1566. **A user's store attached to the web edition's server keeps the order it had.** Its notes are scored over every user's rows, none of them empty, so a note there can beat every document for an ordinary word too, and the rule would reach much further than it does in the app.
 
+### L185's, 2026-12-28
+
+*1567 and 1568 are the owner's (answer 945), and 1577 is the orchestrator's word, which the owner was told of. The others are this row's own choices, and the owner can change any of them.*
+
+1567. **What the Concordance and Collocates say, in the owner's words** (answer 945, "Yes to all / Every sentence as written. VoiceOver says a score first, then the counts", at 05:24:52 UTC on 2026-12-28). *No Lines* and its sentence; the line for a page where some documents have none, for one and for more; Collocates' sentence when it finds nothing; the two for a search with filters and no words; the two sentences of answer 836 go from the note at the top of Collocates; and three passages in both manuals. All as `L185-page.md` has them. Chosen over changing a sentence.
+
+1568. **VoiceOver says a Collocates row's score first, under Evidence** (the same answer): "Score 7,835.1. 30× more often here · 1,630 nearby · 31,228 series-wide". Under Concentration nothing changes, since the row's multiple comes first already. Chosen over the score last, and over *Log-likelihood* for *Score*.
+
+1569. **What a match is, for all three, is what the search counted.** A phrase is one match, from its first word to its last. A word marked `=` matches its own spelling alone, and one with a `*` whatever opens so. *Rejected:* one list of stems with a flag on each, which is what let a phrase's words stand alone.
+
+1570. **Of three words near one another, each needs both of the others, and a word given twice is near itself.** It's FTS5's own rule (`fts5ExprNearIsMatch`): a set of one place for each part, with no more than N words between the end of any and the start of the one that starts last, and every place in some such set counts. Its tests ask FTS5 the same.
+
+1571. **A document's heading is read where its text has nothing.** 883 headings are parted by a footnote in the text, and the index keeps them whole.
+
+1572. **Around a phrase, Collocates counts its words from the phrase's two ends,** so "within 10 words" means ten on each side of it.
+
+1573. **Every word a search looks for is left out of Collocates' ranking, near its match or not:** a *crisis* beside "missile crisis" too. The brief asked for the query's own words, and an opening such as `militar*` has more of them than were typed.
+
+1574. **The passage shows a phrase whole, and the search's rarest word still decides where it starts** (#1760). A phrase is as rare as the rarest of its words. A word that the search leaves out is never marked.
+
+1575. **The page says nothing of a document whose volume has been removed since the search ran.** Its text is gone, so the reason under the lines wouldn't be so.
+
+1576. **A search with filters and no words has a sentence of its own on both pages,** since the other blames the reader's notes. A person's *Find all mentions* is one.
+
+1577. **The app's stemmer is SQLite's** (the orchestrator's word, 01:28 UTC on 2026-12-28; the owner was told). It works on a word's bytes, by the C code's own order of rules. A suite compares it with SQLite's tokenizer at run time, over every ending the rules name, so nobody has to trust a list. *Rejected:* asking SQLite for each stem, which would need a connection in every scan.
+
+1578. **The matcher's cost is guarded by its read alone, against stemming every word.** *Rejected:* a lower limit on the old comparison, which a scan with its gates taken out would have passed on a text of few words (2.2 to 2.4 times, where the limit would have been 2).
+
 ---
 
 ## 1. The rows, in landing order
@@ -424,12 +452,87 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 
 **The same list, row for row, for the other 50** (all their results, or the first 15,000, which is what a list holds): “department of state” (99,021); military (84,042); security (82,888); policy (80,895); embassy (78,926); political (77,819); war (74,893); international (71,254); national security (61,400); soviet (58,709); military government (57,857); economic (55,256); foreign policy (50,569); defense (50,063); peace (49,742); treaty (48,686); china (45,951); war department (44,576); president policy (42,078); policy meeting (41,509); containment (39,780); france (38,436); trade (34,427); communist (34,070); congress (32,070); foreign ministers meeting (31,736); economic policy (30,977); “soviet union” (27,551); japan (27,294); prime minister (24,660); general assembly (17,312); berlin (16,274); oil (14,571); kissinger (13,421); vietnam (13,050); dulles (12,332); cuba (11,341); vice president (10,641); israel (10,076); iran (9,872); president kennedy (7,487); nuclear weapons (6,372); détente (5,304); “human rights” (3,752); “cold war” (1,771); famine (1,084); suez crisis (728); “covert action” (658); “missile crisis” (316); skybolt (72).
 
+- **Merged** as #2442, `6de9ee10`, a squash onto `c4260989` (#2441) at 17:23:12 UTC on 2026-12-29, by the orchestrator, from its head `a918a11e`, whose tree, `82ba70198`, it keeps; auto-merge was off, and it closed #2348, #2351, #2371 and #2385. A passed on that head. B passed on its first push, `ef601db3`, in 63 minutes, and only this plan changed between the two (answer 986). Recorded by L185, at its head.
+
 **L185. The concordance and Collocates find what the search found** (#2352, #2353, #2372, #2399). Medium to large; shared code.
 - **One matcher for all four.** `KWICBuilder` and `CollocationWindow` match word stems alone. They need to match an exact word, a wildcard and a run of words, as `keywordAnchors(from:)` reads them (`FRUSCoreKit/Search/SearchService.swift:1222`).
 - **Collocates reads everything the reader can page to,** up to 15,000 documents since L178, until its budget of matches is spent. So it's timed over a full list before and after.
 - When it's mended, the sentence that explains it away goes (`FRUSCoreKit/Search/CollocationCaveatCopy.swift:69`), and both manuals' passages with it.
 - **Asks the owner:** VoiceOver's words for the score (#2372).
 - **Shows:** the concordance of *=containment*; *“missile crisis”* read around the phrase alone, where 1,144 of today's 1,918 places aren't it; and a phrase's result showing the phrase.
+
+**L185's record, 2026-12-28.** Built on `claude/l185-concordance` from `v2` at `c43039b7` (#2434), in its own session and in the worktree `l185-concordance-2ec118`. Issues 2352, 2353, 2372 and 2399, and one fault found on the way (the stemmer), taken on the orchestrator's word at 01:28 UTC on December 28. Shared code. No index version, no stored property on a `@Model` and no iCloud schema change. The search itself is as it was: this row changes no statement it runs.
+
+- **One matcher, `KeywordMatcher` (`FRUSCoreKit/Search/KeywordMatcher.swift`), finds a search's words for all three:** the passage in a result's row, the concordance, and the places Collocates reads around. It takes what the search looks for from the parse the search itself runs, and counts a word where SQLite counts it. Until now the passage had one scan of its own, and the other two looked for each word as it was typed, by its stem alone.
+- **It was held to SQLite's own answer.** `highlight()` marks exactly the places FTS5 counted. Over the full index (version 81), 135 searches (twenty each of exact words, wildcards, words without their accents, words with a hyphen, phrases and `NEAR`, and fifteen plain or mixed), up to 3,000 documents each: **2,823,928 places in 260,080 documents, and none differs.** A suite asks the same of 27 searches over 400 made-up texts at each run.
+- **Every document a search finds by its own words has a line.** The ones without a line have one thing in common: only the reader's own note or summary has the words. Two more things looked like exceptions and aren't. A phrase that runs across an end of the heading isn't a match of the search's either (L170, decision 1142). And in 883 of the series' 321,749 documents a footnote parts the heading's words in the text, so the heading itself is read where the text has nothing.
+- **The stemmer was wrong for one word in a hundred.** The app's own copy of the Porter rules gave 3,520 of the series' 337,565 different words another stem than the index has, 3,040,124 of its 225 million words. Two rules were wrong: it counted a vowel at the end of a word's beginning as a syllable of its own, and it went on to a shorter ending where the rules stop at the longest. So *statement* was read as *state*, and *alliance* as *allied*. Written again as SQLite's own rules, it differs on none of the 337,565, nor on any of 900,010 made-up words.
+
+**Shown first** (decision 183), over the full index at version 81:
+
+| What | Before | After |
+|---|---|---|
+| The concordance of *=containment* (352 documents found), its first 100 documents | no line, 100 documents without | 260 lines, none without |
+| *=policy*, *=alliance* | no line | 1,963 (85 more past 200 a document) and 1,052 |
+| *Khrushch\** (3,510), *communis\** (39,155) | no line | 2,590, and 4,785 (153 more past 200 a document) |
+| *negotiat\** (42) | 3 lines, 39 documents without | 43 lines, none without |
+| *detente* (5,302), *attache* (43,836), typed without their accents | 317 and 431 lines, 29 and 25 documents without | 702 and 804, none without |
+| *Lopez Mateos* (88), the same | 594 lines | 698 |
+| *co-operate* (2,356), *vice-president* (7,636), *Sino-Soviet* (1,799) | no line | 361, 1,834 and 521 |
+| "missile crisis" (310), "most favored nation" (2,948), "flexible response" (127) | 576, 2,282 and 652 lines, one for each word | 147, 653 and 162, one for each phrase |
+| `NEAR(missile cuba, 10)` (441) | 2,010 lines, wherever the two words stand | 899, where they stand near one another |
+| *statement*, with the stemmer mended | 1,889 lines, *States* and *State* among them | 1,481 |
+| *Cuba*, a common word | 2,196 lines | the same 2,196 |
+| Collocates of *=containment*, *Khrushch\**, *co-operate* | nothing: "couldn't find your words" | 576, 14,555 and 3,793 places read; first *policy*, *Kennedy* and *organisation* |
+| Collocates of "missile crisis" | 1,918 places, 1,144 of them not the phrase; *Cuban*, *Cuba*, *Soviet*, *site* | 387, all of them the phrase; *Cuban*, *reproduce*, *aftermath*, *Cuba* |
+| Collocates of *detente* | 7,228 places | 10,285 |
+| Collocates of *Cuba* | 21,369 places | the same places, and the same scores to the last figure |
+| Under a result for "most favored nation" (`frus1923v01/d58`) | "… which allows discriminations in **favor** of one or more nations" | "… some problems presented by the **most-favored-nation** principle" |
+| Under a result for "flexible response" (`frus1969-76v35/d92`) | "… our adoption of a **flexible** nuclear response strategy" | "… our new **flexible response** strategy" |
+| Under a result for *alliance* (`frus1920v02/d419`) | "… has given the **Allied** and Associated Powers options" | "… undertakings the Textile **Alliance** has become experienced" |
+| VoiceOver on a Collocates row, under **Evidence** (read in the code) | the word, its multiple and its two counts | the same, with the score first |
+
+- **What it costs: the matching takes less time everywhere.** A release build over the full index, 04:25 to 04:34 UTC on December 28 and, for the exact word and the wildcard, 05:49 to 05:53, with no other heavy job. The matching alone, one thread, the middle of three runs:
+
+| Search, and documents read | For the Concordance | For Collocates | For the passages |
+|---|---|---|---|
+| *government*, 15,000 | 13.99 s, now 0.61 | 10.15 s, now 0.57 | 2.25 s, now 1.51 |
+| "united nations", 15,000 | 15.31 s, now 0.41 | 11.59 s, now 0.51 | 2.69 s, now 1.45 |
+| *statement*, 15,000 | 12.95 s, now 0.33 | 10.43 s, now 0.43 | 1.96 s, now 1.39 |
+| *=policy*, an exact word, 15,000 | 10.99 s, now 0.54, for nothing found before | 7.62 s, now 0.75 | 2.36 s, now 1.78 |
+| *communis\**, a wildcard, 15,000 | 21.11 s, now 0.64, for 2 places found before | 17.13 s, now 0.74 | 2.88 s, now 1.86 |
+| `NEAR(missile cuba, 10)`, 441 | 1.11 s, now 0.02 | 0.94 s, now 0.03 | 0.10 s, now 0.08 |
+
+  The most that process held was 103 MB, and 104 before (149 and 152 for the last two, whose documents are longer). Collocates as the app runs it, which stops at about 200,000 words, takes about the two seconds it did, for about two thirds of the processor's work (*government*: 2.06 s of it, where it was 3.1), and at its peak holds no more than it did (57 MB against 58, 67 against 74). In that time it reads further through a phrase's results: 2,400 of them for "united nations", where it read 800. For *=policy* and *communis\** it used to work for 1.7 and 3.3 seconds, on seven processors at once, and find nothing to rank. Now it ranks them in three seconds, on one, and its peak is 75 and 79 MB, where it was 66 and 64 with nothing to hold.
+- **Which passages move.** The first 25 results of 140 searches, 3,479 passages. For the eighty searches of an exact word, a wildcard, a word without its accent or one with a hyphen, none moves: those were already found by L172's rules. For the twenty phrases, 468 of 500 do, and for the twenty `NEAR` searches, 260 of 479.
+- **Twenty real searches read before and after the stemmer** (the orchestrator's condition): fourteen don't move by it. *Alliance* moves 4 of 25, each from *Allied* or *allies* to *Alliance*; *document* 3, to *documentation*, which the index counts as the same word; *settlement* 1; *military alliance statement* 2. *Settlement movement* moves all 25: *movement* is the rarer word by the index's own stems, so its passages start there. *Documentation* moves 22, most of which had no word marked. Each is right by the index.
+- **A guard had to be set again.** `SearchSnippetCostTests` holds a failed search to a tenth of what stemming every word costs. The stemmer is thirteen times as fast now, so the same comparison came to 4 with nothing lost. It times the matcher's own read now, over a text in which no word comes twice: 75 to 90 times as fast as stemming every word, and 1.3 to 1.4 with the matcher's gates taken out, measured in a debug build on the Mac. The limit is still 10. A row's whole passage is 3.1 to 4.3, and 0.9 to 1.1 without the gates, so it's held to 2.
+- **Checked, while developing:**
+  - the kit's build, no warning; 191 of its tests in 20 suites, and 27 of FTS5Store's in 4; the 209 text and source scans;
+  - the app's build for testing and the Mac build, each with `v2`'s two known warnings and no other;
+  - 294 of the unit target's types on an iPhone 17 (iOS 27.0): 3,121 tests, 3,107 passed, 11 skipped. Three failed: a quoted line, the guard above, and a scan of the rules folder that my build copy had left out. The three suites again, on the last code: 96 tests, none failed.
+  - the first commit by itself, since the owner could still have left the stemmer out: the kit's build, and 414 tests, none failed;
+  - the web edition's 482 test searches over its three sample volumes, before and after;
+  - `ResultSelectionBarFitTests`, which opens Collocates at five text sizes: 6 of 6 on an iPhone 17 and on an iPhone SE, both under iOS 27.0;
+  - `MeaningResultsSeamTests`' test of the binoculars menu, which opens the Concordance: passed on the iPhone 17 and on the iPad Pro 13-inch (M5), under iOS 27.0, from 09:18 to 09:20 UTC. Its first try failed on both, and the app had no part in it. My script had removed the app after its warm-up run, so the test met a new installation's first launch, which opens the FRUS Research Guide by itself, over the field the test types in;
+  - the Mac check copy (Xcode's build of this row's code, one doc comment short of `40f1984b7`), walked at 06:01 UTC and again at 09:15, with nothing on the owner's display, over a library of eleven volumes. *=containment* has 12 lines and a ranking (*regime*, *policy*, *military*). "Missile crisis" has 16 lines in 10 documents, every one on the phrase itself, a ranking that *Cuban* opens, and the phrase highlighted whole in each of the seven passages the window shows. *Khrushch\**, *detente* and *co-operate* have 536, 49 and 26 on their first page, and *detente*'s show *détente*. Nine pictures, looked at. The sentence for a search with filters and no words wasn't seen there: the walk chose *Documents only*, which can't run a search by itself. It was seen in every one of the simulator's windows, and the Mac draws the same view.
+- **Looked at:** both pages in eight states, at the default text size and the largest, in windows the size of an iPhone SE, an iPhone 17, and a third, a half and the whole of an iPad: 80 pictures. Every new sentence reads whole at the default size, in all five. At the largest, the iPad's half and whole windows hold them too, and the three narrow ones have the faults named below, which the app has today.
+- **The landing set,** at `43143e701` (tree `152de2c3a`), which is L184's tested head with this row merged, on 2026-12-28 from 09:33 to 10:08 UTC. All of it passed.
+  - `swift test`: 6,687 tests in 790 suites, 10 more than L184's.
+  - The whole unit target on the iPhone 17 under iOS 27.0: 10,645 tests, 10,628 passed and 17 skipped, the same 17 as in L184's.
+  - The test build and the Mac build, with only the two known warnings. Hygiene: 7 of 7. Both apps say 1.1.1 (1867).
+- **Not run:** a device, and iOS 26. The two UI suites ran before L184's head was merged.
+- **Found, and left:**
+  - **At the largest text sizes, on an iPhone and in an iPad window a third of the screen wide,** the Concordance's sort menu breaks inside its words, the lines under its list are cut, and either page with nothing to show runs off the screen and doesn't scroll. **L202** takes it (`L185-findings.md` in the orchestrator's notes, with a picture).
+  - **A concordance that can't be read shows an empty page.** Both hosts build it with `try?`, so an index that doesn't answer gives a page with "0 occurrences" and nothing said. **L198** takes it.
+  - **VoiceOver doesn't read a Collocates row's place** (1, 2, 3), which stands at its start. **L201** takes it, and listens before it changes anything.
+  - **A long phrase takes its room from the far ends of its lines, where the table has to scroll sideways.** The table keeps 140 points for the match, which is about 17 letters. A phrase of 45 leaves 46 letters on each side, of the 60 there are. The words nearest to the phrase are the ones that stay (`ConcordanceMetrics`, whose notes intend it).
+  - 134 of the series' 225 million words are divided or folded otherwise than by SQLite, each with a Greek or a Cyrillic letter in it. They stay (the orchestrator, 01:28 UTC).
+- **For the TestFlight notes:** "The Concordance and Collocates now work for exact words (=), wildcards, words with a hyphen and words typed without their accents, and they treat a phrase as one. A search for *statement* no longer highlights *State*."
+- **For the device pass:** with VoiceOver on, open Collocates for any word: each row says its score after its word.
+- **Pictures it makes stale:** none. No picture shows the Concordance or Collocates. The three that show a list of results search *Berlin blockade*, and none of its first 25 passages moves.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-29):** L184's pushed head, `ef601db3` (#2442), merged in as `b8b06b28`, with no conflict. Nothing but documents came in, so the app, the kit and the tests are the landing set's. Both sides change two of those documents, `.claude/rules/ui-tests.md` and the UI suites' runbook, in different places. This row's pull request opened over L184's, so that GitHub could check the two side by side (the owner's answer 986).
 
 **L186. Browse after a volume's update** (#2355, #2356, #2367, #2368, #2378, #2421). Medium; shared code.
 - **#2356 comes first.** It's what the Office's next documents need: without it, a reader who updates *South America* isn't told what arrived (R15). It needs no index version: `document_revisions` can hold a new kind of change, and a whole re-index records none (`.rebaseline`).

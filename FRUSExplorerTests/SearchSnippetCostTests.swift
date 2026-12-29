@@ -62,6 +62,8 @@ import Foundation
 ///         tier the body holds (`tieredParityWithNaiveImplementation`)
 ///   1.4 — row L172: the reference reads a body's words as the index does, as the scan now does, and the sweep has a
 ///         body of hyphenated words and numbers
+///   1.5 — 2026-12-28 (row L185): the cost guard times the matcher's read by itself, over a body in which no word comes
+///         twice, since the stemmer it's compared with is now thirteen times as fast
 @Suite("Search — snippet cost")
 struct SearchSnippetCostTests {
 
@@ -337,23 +339,37 @@ struct SearchSnippetCostTests {
     /// The fix is to compare against `naiveSnippet`, which stems every word, as the implementation before
     /// #548 did, measured in the same process under the same load. Both sides move
     /// together when the machine is busy, so the ratio is stable where a stopwatch is not, and it
-    /// states the thing actually worth protecting: that the first-character rejection still avoids
-    /// the stemmer.
+    /// states the thing actually worth protecting: that the gates still avoid the stemmer.
     ///
-    /// Measured on an iPhone 17 simulator: **866 µs against 21,717 µs — 25.1x**. The guard is set
-    /// at 10x, so it has 2.5x of headroom and still fails long before the improvement is lost.
+    /// ## What the ratio is, and what it's a ratio of (row L185)
+    /// It was 25.1x when this was written, and the guard was 10x. Then the stemmer became thirteen times as fast, which the naive
+    /// scan gained by and the gated one had no use for, and the same comparison came to 4x with nothing lost. Two changes make
+    /// it a measure of the gates again:
+    /// - **The matcher's read is timed by itself.** A passage's search does more than read: it looks for *aid's* and
+    ///   *co-operation* too, and cuts a window.
+    /// - **No word of the body comes twice.** A read stems each different word once, so a body of eleven words over and over hid
+    ///   most of what the gates save.
+    ///
+    /// Measured in a debug build on the Mac, over 783 words: the read is **75 to 90 times** as fast as the naive scan, and with
+    /// its gates taken out **1.3 to 1.4 times**. So 10x has seven times of room on either side. The whole passage is 3.1 to 4.3
+    /// times as fast with the gates and 0.9 to 1.1 without, and is held to 2x.
     ///
     /// ## A keyword row's whole snippet (A10b)
     /// Since A10b a row's snippet is `keywordSnippet`: the strip of the row's own heading, source note
     /// and dateline, then the scan from where the prose starts and, when that fails, over the stripped
-    /// opening, so a failed match still reads every word once. It is held to the same 10x, against the
+    /// opening, so a failed match still reads every word once. It is held to the same 2x, against the
     /// same naive scan, so that the strip, which runs for every row a search lists, cannot quietly cost
-    /// what the first-character rejection saves.
+    /// what the gates save.
     @Test("A failed match over a large body is fast")
     func failedMatchIsCheap() {
-        // ~5 KB, the doc-comment average body size, with no query term anywhere.
-        let body = String(repeating:
-            "The delegation met to discuss matters of mutual concern and adjourned. ", count: 70)
+        // ~5 KB, the doc-comment average body size, with no query term anywhere and no word twice.
+        let openings = ["diplomat", "discuss", "matter", "mutual", "concern", "adjourn", "govern", "commun", "negoti", "declar",
+                        "consul", "embarg", "frontier", "guarant", "hostil", "industr", "jurisdict", "kilomet", "legat",
+                        "ministr", "neutral", "occup", "parliament", "quarant", "ratif", "sovereign"]
+        let endings = ["", "s", "ed", "ing", "ation", "ational", "ative", "ment", "ness", "ful", "ously", "ability", "ively",
+                       "ization", "ally", "ency"]
+        let body = "The delegation met. "
+            + endings.flatMap { ending in openings.map { $0 + ending } }.joined(separator: " ")
         #expect(body.count > 4_500)
         // The same body behind a heading, source note and dateline the strip takes.
         let header = "Memorandum of Conversation"
@@ -373,7 +389,11 @@ struct SearchSnippetCostTests {
             SearchService.keywordSnippet(body: row, header: header, dateline: dateline, sourceNote: sourceNote,
                                          stemmedTerms: [headingWord])
         }
+        let matcher = KeywordMatcher([.stem("zanzibar")])
+        var text = body
+        func readsNothing() -> Bool { text.withUTF8 { matcher.read($0).matches.isEmpty } }
         // Warm every path before timing any, so first-call costs land on none of them.
+        _ = perCall(20) { _ = readsNothing() }
         _ = perCall(20) {
             _ = SearchService.makeContextSnippet(body: body, stemmedTerms: ["zanzibar"])
         }
@@ -383,6 +403,7 @@ struct SearchSnippetCostTests {
         }
 
         var returnedNil = true
+        let read = perCall(200) { if !readsNothing() { returnedNil = false } }
         let fast = perCall(200) {
             if SearchService.makeContextSnippet(body: body, stemmedTerms: ["zanzibar"]) != nil {
                 returnedNil = false
@@ -399,19 +420,24 @@ struct SearchSnippetCostTests {
         #expect(openedOnTheProse, "the row must open on its prose, unmarked, or this times another path: \(whole() ?? "nil")")
 
         // THE GUARD. Ratio, not stopwatch: both sides feel the same machine.
-        #expect(naive > fast * 10, """
-            The fast path is \(fast) against the naive \(naive) — under 10x. It measured 25.1x when \
-            this guard was written, so losing two thirds of the improvement means the \
-            first-character rejection has stopped avoiding the Porter stemmer.
+        #expect(naive > read * 10, """
+            The matcher's read takes \(read) against the naive scan's \(naive) — under 10x. It measured 75x to 90x \
+            when this guard was set, and 1.3x to 1.4x with the gates taken out, so they have stopped avoiding \
+            the Porter stemmer.
             """)
-        #expect(naive > keyword * 10, """
+        #expect(naive > fast * 2, """
+            A passage's whole search takes \(fast) against the naive scan's \(naive) — under 2x, where the read \
+            alone is \(read). It measured 3.4x to 4.3x, and 1.0x to 1.1x with the gates taken out.
+            """)
+        #expect(naive > keyword * 2, """
             A keyword row whose word is only in its heading takes \(keyword) against the naive scan's \
-            \(naive) — under 10x, where the scan alone is \(fast). Its whole-prose scan, or the strip of \
+            \(naive) — under 2x, where the scan alone is \(fast). Its whole-prose scan, or the strip of \
             its heading, source note and dateline, costs what the scan's gates save.
             """)
 
         // A BACKSTOP for the case a ratio cannot see: both paths regressing together. Deliberately
-        // loose — 4x the measured 877 µs — so it fires on a catastrophe and never on load.
+        // loose — 4x the 877 µs measured before row L185, and about as much over what it takes now — so it fires on a
+        // catastrophe and never on load.
         #expect(fast < .milliseconds(4), """
             \(fast) per body. Across a 7,500-row macOS fetch that is \(fast * 7500). This is the \
             absolute backstop, not the real guard; it is set with 4x headroom precisely so that a \

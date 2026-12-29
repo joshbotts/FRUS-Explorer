@@ -524,7 +524,7 @@ struct MacSearchWindowView: View {
             } else if showCollocates {
                 CollocationView(
                     scope: resultSetScope,
-                    outcome: collocation,
+                    outcome: collocation, searchHasWords: searchVM.submittedSearchParameters.hasTextTerms,
                     windowSize: $collocationWindow,
                     order: Binding(get: { CollocationOrder(rawValue: collocationOrderRaw) ?? .evidence },
                                    set: { collocationOrderRaw = $0.rawValue }),
@@ -1970,7 +1970,7 @@ struct MacSearchWindowView: View {
     /// gives the solver a boundary.
     @ViewBuilder
     private var concordancePanel: some View {
-        ConcordanceView(scope: resultSetScope, result: concordance, sort: $concordanceSort) { line in
+        ConcordanceView(scope: resultSetScope, result: concordance, searchHasWords: searchVM.submittedSearchParameters.hasTextTerms, sort: $concordanceSort) { line in
             // Same destination a results-list row reaches, so a concordance line and a row
             // behave identically.
             if let result = searchVM.pagedResults.first(where: {
