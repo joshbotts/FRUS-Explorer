@@ -2062,7 +2062,7 @@ struct MacSourceExplorerView: View {
         let query = manualQuery.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return }
         await fetchResults(automatic: false) {
-            (try await client.searchCatalog(query: query)).map { [$0] } ?? []
+            try await client.searchCatalog(query: query, maxResults: 5)
         }
     }
 

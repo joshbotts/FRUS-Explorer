@@ -159,8 +159,7 @@ extension NARACatalogKeyProvider {
 ///
 /// ## Endpoints used
 /// - v2 Search: `GET https://catalog.archives.gov/api/v2/records/search`
-///   Structured filter: `description.recordGroupNumber`, free-text `q`
-/// - v1 fallback: `GET https://catalog.archives.gov/api/v1/search` (for backward compat)
+///   Structured filter: `recordGroupNumber`, free-text `q`, and `limit` for how many records come back
 ///
 /// ## Query strategy (matched to ParsedSourceNote cases)
 /// | Case | Method | NARA query approach |
@@ -220,7 +219,6 @@ public actor NARACatalogClient {
     // MARK: - Constants
 
     private static let apiV2Base   = "https://catalog.archives.gov/api/v2"
-    private static let apiV1Base   = "https://catalog.archives.gov/api/v1"
     private static let catalogBase = "https://catalog.archives.gov"
 
     /// naId for the **RG 59 record group** (General Records of the Department of State), which
@@ -808,22 +806,28 @@ public actor NARACatalogClient {
         try await searchByPresidentialMaterials(library: library, collection: collection, maxResults: 1).first
     }
 
-    // MARK: - Generic Search (v1 fallback)
+    // MARK: - General Search
 
-    /// General-purpose free-text search using the v1 API.
+    /// Searches the whole NARA Catalog for words, in every record group: Look Up in NARA's *General keyword search*, and the Mac's
+    /// manual search field.
     ///
-    /// Used when structured parameters are unavailable. Prefer the structured
-    /// v2 methods (`searchByRecordGroup`, `searchByLotFile`) when possible.
-    public func searchCatalog(query: String) async throws -> NARACatalogResult? {
+    /// It was the last search to ask version 1 of the API, and it gave its best match alone (row L187, the owner's answer 934).
+    /// `limit` is version 2's own name for how many records come back, by its documentation (`/api/v2/swagger.json`, read on 2026-12-28)
+    /// and by the harvests, which page with it (`NARACatalogHarvestClient`). A name that it doesn't know, it ignores and says nothing.
+    ///
+    /// - Parameters:
+    ///   - query: The words to look for.
+    ///   - maxResults: The most records to return.
+    /// - Returns: The records found, best first. Nothing checks them against a citation.
+    public func searchCatalog(query: String, maxResults: Int = 5) async throws -> [NARACatalogResult] {
         let apiKey = try await fetchAPIKey()
-        var components = URLComponents(string: "\(Self.apiV1Base)/search")!
+        var components = URLComponents(string: "\(Self.apiV2Base)/records/search")!
         components.queryItems = [
-            URLQueryItem(name: "q",          value: query),
-            URLQueryItem(name: "resultType", value: "description"),
-            URLQueryItem(name: "rows",       value: "1"),
+            URLQueryItem(name: "q",     value: query),
+            URLQueryItem(name: "limit", value: "\(maxResults)"),
         ]
         guard let url = components.url else { throw NARACatalogError.decodingError }
-        return try await executeSearch(url: url, apiKey: apiKey).first
+        return try await executeSearch(url: url, apiKey: apiKey)
     }
 
     // MARK: - Internal Execution
@@ -863,7 +867,7 @@ public actor NARACatalogClient {
         return results
     }
 
-    // MARK: - JSON Decoding (handles both v1 and v2 response shapes)
+    // MARK: - JSON Decoding
 
     /// The records of a search answer, or `NARACatalogError.decodingError` when the body is not
     /// a JSON object.
@@ -879,13 +883,12 @@ public actor NARACatalogClient {
             throw NARACatalogError.decodingError
         }
 
-        // v2 response: {"opaResponse": {"results": {"result": [...]}}}
-        // v1 response: {"body": {"hits": {"hits": [...]}}}
+        // Version 2 answers {"body": {"hits": {"hits": [{"_source": {"record": {…}}}]}}} (NARA's answer for series 2839192, in
+        // `NARALiveRecordGroupTests`). {"opaResponse": {"results": {"result": [...]}}} was version 1's.
         let records: [[String: Any]]
 
         if let opaResponse = json["opaResponse"] as? [String: Any],
            let results     = opaResponse["results"] as? [String: Any] {
-            // v2 format
             if let resultArray = results["result"] as? [[String: Any]] {
                 records = resultArray
             } else if let single = results["result"] as? [String: Any] {
@@ -896,7 +899,6 @@ public actor NARACatalogClient {
         } else if let body = json["body"] as? [String: Any],
                   let hits = body["hits"] as? [String: Any],
                   let hitArray = hits["hits"] as? [[String: Any]] {
-            // v1 format
             records = hitArray.compactMap { $0["_source"] as? [String: Any] }
                               .compactMap { $0["record"] as? [String: Any] }
         } else {

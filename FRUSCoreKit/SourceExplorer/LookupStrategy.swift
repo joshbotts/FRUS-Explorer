@@ -18,6 +18,7 @@ import Foundation
 /// Version history:
 ///   1.0 — FRUS Explorer Light's S22c: out of `NARACatalogLookupView.swift`, a SwiftUI file, into
 ///          FRUSCoreKit unchanged but for access; the view stays the app's
+///   1.1 — 2026-12-28 (row L187, the owner's answers 934 and 957): the general search lists up to five records, as the two keyword searches do
 public enum LookupStrategy: String, CaseIterable, Identifiable, Sendable {
     /// Lot file in RG 59 (State Dept. central files series).
     case lotFileRG59
@@ -101,7 +102,7 @@ public enum LookupStrategy: String, CaseIterable, Identifiable, Sendable {
                           defaultValue: "Use for a number such as 862S.01/10-1646 from the central files. The app doesn’t search the catalog for these numbers. It lists NARA’s finding aids by filing period instead, and you don’t need an API key.")
         case .keyword:
             return String(localized: "nara.lookup.strategy.keyword.hint",
-                          defaultValue: "Searches the whole NARA Catalog and shows the best match. Useful when you don’t know which kind of collection it is.")
+                          defaultValue: "Searches the whole NARA Catalog and lists up to five records. Useful when you don’t know which kind of collection it is.")
         }
     }
 
@@ -121,10 +122,7 @@ public enum LookupStrategy: String, CaseIterable, Identifiable, Sendable {
             // (opens browser); this path should not be reached.
             return []
         case .keyword:
-            if let result = try await client.searchCatalog(query: query) {
-                return [result]
-            }
-            return []
+            return try await client.searchCatalog(query: query, maxResults: 5)
         }
     }
 }
