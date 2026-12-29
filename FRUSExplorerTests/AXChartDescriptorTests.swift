@@ -1319,8 +1319,6 @@ struct ChartsOverYearsTests {
         "CrossReferenceAnalyticsView.swift chart": "documents, by name",
         "CrossReferenceAnalyticsView.swift distributionChart": "how many references, by ranges with names",
         "PersonAnalyticsView.swift rankingChartBody": "people, by name",
-        "PersonAnalyticsView.swift relationshipChart": "years: its stops wait for row L206's counts",
-        "PersonAnalyticsView.swift trajectoryChart": "years: its stops wait for row L206's counts",
         "SeriesGeographyDashboard.swift regionTotalsBars": "regions, by name",
         "SeriesGeographyDashboard.swift topCountriesChart": "countries, by name",
         "SourceProvenanceDashboard.swift compositionChart": "kinds of source, by name",
@@ -1338,7 +1336,7 @@ struct ChartsOverYearsTests {
             }
         }
         #expect(without.sorted() == Self.withoutStops.keys.sorted(), "a chart over years needs `.chartStops`; one over names or dates, a line above")
-        #expect(with.count == 9, "\(with)")
+        #expect(with.count == 11, "\(with)")
     }
 
     /// Every `Chart` in a source: the function or computed property it's in, and its modifiers.

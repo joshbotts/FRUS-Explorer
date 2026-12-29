@@ -161,6 +161,9 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///          a volume comes or goes and when two people are merged or separated. The view went on reading by the numbers it
 ///          had, and drew someone else's documents under the name the reader chose. The people compared, and what is read
 ///          for them, are ``PersonComparison``'s, which finds each of them again first, and so does the network
+///   1.17 — 2026-12-29 (row L188): the controls over the trajectories are menus where their names don't fit side by side (#2382),
+///          and VoiceOver stops at each decade of both charts, one person's line at a time (#2401). A message in a chart's place
+///          stands in the middle of the Mac's window, where three of the four stood at its left
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -1046,6 +1049,7 @@ struct PersonAnalyticsView: View {
                 // Everyone chosen is named, but only where there are too few documents for a share.
                 let none = PersonAnalyticsCopy.noShares(byDecade: byDecade)
                 ContentUnavailableView(none.title, systemImage: "chart.xyaxis.line", description: Text(none.detail))
+                    .frame(maxWidth: .infinity)
             } else if trajectoryPoints.isEmpty {
                 ContentUnavailableView(
                     String(localized: "personAnalytics.comparison.noData.title", defaultValue: "No Dated Mentions"),
@@ -1054,6 +1058,7 @@ struct PersonAnalyticsView: View {
                         localized: "personAnalytics.comparison.noData.detail",
                         defaultValue: "The selected people have no mentions in dated documents within this year range."))
                 )
+                .frame(maxWidth: .infinity)
             } else {
                 trajectoryChart
                 trajectoryCaption
@@ -1096,6 +1101,7 @@ struct PersonAnalyticsView: View {
                         localized: "personAnalytics.relationship.empty.detail",
                         defaultValue: "These two people are never co-mentioned in a dated document within this year range."))
                 )
+                .frame(maxWidth: .infinity)
             } else {
                 relationshipChart
                 Text(String(localized: "personAnalytics.relationship.caption",
@@ -1138,6 +1144,10 @@ struct PersonAnalyticsView: View {
                 }
             }
         }
+        .chartStops([ChartStop.stops(over: yearRange, byDecade: byDecade) { years in
+            let shared = relationshipPoints.filter { years.contains($0.year) }.reduce(0) { $0 + $1.coMentions }
+            return shared == 0 ? nil : CountCopy.documents(shared)
+        }], byDecade: byDecade)
         // #268: the export's exact table (guarded by the same two-person condition the mount
         // sits inside). Columns: 2 = period, 3 = co-mention count.
         .axChartDescriptor(
@@ -1424,6 +1434,7 @@ struct PersonAnalyticsView: View {
                 }
             }
         }
+        .chartStops(trajectoryStops, byDecade: byDecade)
         // #268: THE chart the refusal cannot protect — the table interleaves every person's
         // rows and all its cells parse, so fed whole it would sonify one zig-zag crossing
         // every person. Split by Person (0); label = period (2); value = Plotted (5), which
@@ -1438,6 +1449,25 @@ struct PersonAnalyticsView: View {
             labelColumn: 2, valueColumn: 5, splitBySeriesColumn: 0)
         .frame(height: 300)
         .padding(.horizontal)
+    }
+
+    /// What VoiceOver reads along each person's line (row L188, #2401): for each decade the chart shows, the dated documents
+    /// that name them, or their share. A decade where the line has no point is no stop. Without these the chart was one stop,
+    /// which ran everyone's points together and read a share as "0.1".
+    private var trajectoryStops: [[ChartStop]] {
+        let points = Dictionary(grouping: trajectoryPoints, by: \.rollupId)
+        return selectedPeople.map { person in
+            ChartStop.stops(over: yearRange, byDecade: byDecade, series: person.canonicalName) { years in
+                guard points[person.rollupId]?.contains(where: { years.contains($0.year) }) == true,
+                      let value = PersonAnalyticsMath.together(documents: mentioningDocs[person.rollupId] ?? [:],
+                                                               datedTotals: datedTotals, years: years, isShare: isNormalized)
+                else { return nil }
+                return isNormalized
+                    ? String(format: String(localized: "analytics.chart.source.share.a11y %@", defaultValue: "%@ percent of documents"),
+                             AnalyticsChartTables.formatShare(value * 100))
+                    : CountCopy.documents(Int(value))
+            }
+        }
     }
 
     private var trajectoryCaption: some View {
