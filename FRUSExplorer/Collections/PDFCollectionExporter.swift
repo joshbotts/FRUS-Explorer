@@ -1400,7 +1400,7 @@ final class PDFCollectionExporter: CollectionExporter {
 
     /// A stored summary's text in `fontSize` and `gray`, italic when `italic` (a headnote's): a structured
     /// summary's fields a line each, the label and colon bold (`StructuredSummaryDisplay`), else the text as
-    /// it is stored, as it printed before 2026-10-31.
+    /// it is stored, as it printed before 2026-10-31, with the words the model set in bold in bold (L197).
     ///
     /// - Parameters:
     ///   - text: The summary's stored text.
@@ -1410,11 +1410,14 @@ final class PDFCollectionExporter: CollectionExporter {
                                  fontSize: CGFloat, italic: Bool, gray: CGFloat) -> NSAttributedString {
         // Not italic, `makeStyledAttrs` is `makeAttrs`, which the summary body printed in until now.
         let plain = makeStyledAttrs(fontSize: fontSize, bold: false, italic: italic, gray: gray)
-        guard let fields = StructuredSummaryDisplay.fields(responseText: text, format: format) else {
-            return NSAttributedString(string: text, attributes: plain)
-        }
         let label = makeStyledAttrs(fontSize: fontSize, bold: true, italic: italic, gray: gray)
         let result = NSMutableAttributedString()
+        guard let fields = StructuredSummaryDisplay.fields(responseText: text, format: format) else {
+            for piece in StructuredSummaryDisplay.pieces(text) {
+                result.append(NSAttributedString(string: piece.text, attributes: piece.isBold ? label : plain))
+            }
+            return result
+        }
         for (index, field) in fields.enumerated() {
             if index > 0 { result.append(NSAttributedString(string: "\n", attributes: plain)) }
             result.append(NSAttributedString(string: field.label + ":", attributes: label))

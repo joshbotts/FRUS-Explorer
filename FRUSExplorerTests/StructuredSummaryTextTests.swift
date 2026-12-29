@@ -253,6 +253,22 @@ struct StructuredSummaryReaderTextTests {
         #expect(bold == ["Key Participants:", "Topics:", "Agreements:", "Disagreements:"])
     }
 
+    /// L197 (the owner's answer 982): the reader showed the asterisks themselves.
+    @Test("The words a model set in bold in a plain summary are drawn in bold, and its marks nowhere")
+    func theModelsBold() {
+        let stored = "1. **Topics:** Laos.\n2. **Outcome:** none."
+        let text = StructuredSummaryDisplay.text(responseText: stored, format: .general)
+        #expect(String(text.characters) == "1. Topics: Laos.\n2. Outcome: none.")
+        let bold = text.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+            .map { String(text[$0.range].characters) }
+        #expect(bold == ["Topics:", "Outcome:"])
+        // What a search of the summaries reads, and what Edit opens a headnote on; the stored text is the model's own.
+        let summary = GeneratedSummary(documentId: "d87", volumeId: "frus1961-63v05", promptId: UUID(), responseText: stored)
+        #expect(summary.indexedText == "1. Topics: Laos.\n2. Outcome: none.")
+        #expect(CollectionEntryInspector.headnoteSeedText(summary) == "1. Topics: Laos.\n2. Outcome: none.")
+        #expect(summary.responseText == stored)
+    }
+
     /// The answer the provider writes is the text the reader reads back.
     @Test("An answer read by StructuredSectionAnswer shows as its fields")
     func roundTrip() throws {

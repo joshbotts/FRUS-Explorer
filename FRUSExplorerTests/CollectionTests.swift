@@ -11631,6 +11631,19 @@ struct TableCaptionExportTests {
         #expect(faces(in: prose, over: NSRange(location: 0, length: prose.length)) == ["Helvetica"])
     }
 
+    /// The PDF's twin of `CollectionRenderingPinTests.theModelsBold` (L197, the owner's answer 982).
+    @Test("PDF prints the words a model set in bold in a plain summary in bold, without its marks")
+    @MainActor
+    func pdfPrintsTheModelsBold() {
+        let headnote = PDFCollectionExporter().summaryAttributedString("1. **Topics:** Laos.\n2. **Outcome:** none.", format: .general,
+                                                                       fontSize: 10, italic: true, gray: 0.15)
+        #expect(headnote.string == "1. Topics: Laos.\n2. Outcome: none.")
+        let text = headnote.string as NSString
+        #expect(faces(in: headnote, over: text.range(of: "Topics:")) == ["Helvetica-BoldOblique"])
+        #expect(faces(in: headnote, over: text.range(of: "Outcome:")) == ["Helvetica-BoldOblique"])
+        #expect(faces(in: headnote, over: text.range(of: " Laos.\n2. ")) == ["Helvetica-Oblique"])
+    }
+
     /// The PDF's twin of `docxBreaksAMultiLineCaption`: `inlineAttributedString` sets a `.lineBreak` as a newline.
     @Test("PDF prints ve07 d85's three-line caption as three lines above its rows, note a's marker after the title")
     @MainActor

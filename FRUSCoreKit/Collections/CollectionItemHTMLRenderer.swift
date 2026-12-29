@@ -667,7 +667,8 @@ public struct CollectionItemHTMLRenderer {
 
     /// A stored summary's paragraphs, escaped, without their `<p>`: a structured summary's fields, each
     /// opening with its label in `<strong>` (`StructuredSummaryDisplay`), else the text's own
-    /// paragraphs (split at blank lines and trimmed), as they printed before 2026-10-31.
+    /// paragraphs (split at blank lines and trimmed), as they printed before 2026-10-31, with the words the
+    /// model set in bold in `<strong>` (L197).
     ///
     /// - Parameters:
     ///   - text: The summary's stored text.
@@ -683,7 +684,10 @@ public struct CollectionItemHTMLRenderer {
         return text
             .components(separatedBy: "\n\n")
             .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            .map { escaped($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            .map { paragraph in
+                StructuredSummaryDisplay.pieces(paragraph.trimmingCharacters(in: .whitespacesAndNewlines))
+                    .map { $0.isBold ? "<strong>\(escaped($0.text))</strong>" : escaped($0.text) }.joined()
+            }
     }
 
     /// The placeholder card emitted (preview only) for a `.summaryOnly` document with no

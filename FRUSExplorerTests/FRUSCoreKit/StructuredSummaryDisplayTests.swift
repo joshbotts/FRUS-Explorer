@@ -26,6 +26,7 @@ import Testing
 /// Version history:
 ///   1.0 — 2026-10-31: the field tests of the app's suite, moved with `StructuredSummaryDisplay` into
 ///          the kit; ``label(for:)`` and the plain text added
+///   1.1 — L197: the marks a model writes in a plain summary
 @Suite("Structured summary display")
 struct StructuredSummaryDisplayTests {
 
@@ -79,5 +80,42 @@ struct StructuredSummaryDisplayTests {
                 "a summary written as prose is its text, whatever it looks like")
         #expect(StructuredSummaryDisplay.plainText(responseText: "An edited headnote.", format: structured)
                     == "An edited headnote.")
+    }
+
+    // MARK: The marks a model writes in a plain summary (L197, the owner's answer 982)
+
+    /// Each piece of `text`, its bold ones in brackets.
+    private func read(_ text: String) -> String {
+        StructuredSummaryDisplay.pieces(text).map { $0.isBold ? "[\($0.text)]" : $0.text }.joined()
+    }
+
+    /// The first is what most of the marks are: a list whose items open with a label.
+    @Test("The words the model set in bold come apart from the rest, without its marks", arguments: [
+        ("1. **Key participants:** The President.\n2. **Topics:** Laos.", "1. [Key participants:] The President.\n2. [Topics:] Laos."),
+        ("The **US** and the **USSR**—are", "The [US] and the [USSR]—are"),
+        ("**Outcome: ** none", "[Outcome: ] none"),
+        ("## Vienna\nThe **President** spoke.", "[Vienna]\nThe [President] spoke."),
+        ("### **Outcome** ###\n\nNone.", "[Outcome]\n\nNone."),
+    ])
+    func theModelsBold(stored: String, shown: String) {
+        #expect(read(stored) == shown)
+    }
+
+    /// A list's own signs are how it's read in plain text, and a sign that opens nothing is the text's.
+    @Test("Anything else is left as it's stored", arguments: [
+        "The President and the Chairman met.\n\nThey spoke of Laos.", "1. Laos\n2. Berlin\n- Tests\n* Tariffs", "2 ** 3", "****", "** **",
+        "2 * 3 = 6", "No. #5, and #laos", "#", "Lot 66 D 110 # 4", "",
+    ])
+    func nothingElse(stored: String) {
+        #expect(read(stored) == stored)
+        #expect(StructuredSummaryDisplay.pieces(stored).count == (stored.isEmpty ? 0 : 1))
+        #expect(StructuredSummaryDisplay.plainText(responseText: stored, format: .general) == stored)
+    }
+
+    @Test("A note, the search index and a one-line preview hold a plain summary without the model's marks")
+    func plainTextLeavesTheMarksOut() {
+        let stored = "# Vienna\n1. **Topics:** Laos, and **nuclear tests**."
+        #expect(StructuredSummaryDisplay.plainText(responseText: stored, format: .general)
+                    == "Vienna\n1. Topics: Laos, and nuclear tests.")
     }
 }
