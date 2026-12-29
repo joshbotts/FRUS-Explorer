@@ -1086,16 +1086,19 @@ private actor HeldProvider: SummarizationProvider {
     let heldCall: Int
     /// Whether the held call throws once its task is cancelled, or answers.
     let heedsCancel: Bool
+    /// Whether the held call is refused once it's let go.
+    let refuses: Bool
     /// Every call's request, in call order.
     private(set) var requests: [SummarizationRequest] = []
     private var held: CheckedContinuation<Void, Never>?
     private var isLetGo = false
     private var waitingForTheCall: [CheckedContinuation<Void, Never>] = []
 
-    init(tokenLimit: Int, heldCall: Int, heedsCancel: Bool = false) {
+    init(tokenLimit: Int, heldCall: Int, heedsCancel: Bool = false, refuses: Bool = false) {
         self.contextWindowTokenLimit = tokenLimit
         self.heldCall = heldCall
         self.heedsCancel = heedsCancel
+        self.refuses = refuses
     }
 
     func summarize(request: SummarizationRequest, prompt: SummarizationPromptSnapshot) async throws -> SummarizationResult {
@@ -1106,6 +1109,7 @@ private actor HeldProvider: SummarizationProvider {
             waitingForTheCall = []
             await withCheckedContinuation { held = $0 }
             if heedsCancel { try Task.checkCancellation() }
+            if refuses { throw SummarizationError.contentRefused(structured: false) }
         }
         return SummarizationResult(text: "Answer \(call).", responseFormat: prompt.responseFormat, wasChunked: false)
     }
@@ -1311,13 +1315,39 @@ struct SummaryRunTests {
         let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
         let work = Task { await page.summarize(on: before, with: provider) }
         await provider.hasReachedTheHeldCall()
-        let again = page.opened()
+        let again = page.opened(), run = try #require(again.summaryRun)
         #expect(again.activeSummary == nil)
+        // What each page does as it opens, which `bothPagesFollow` holds them to.
+        let following = Task { await again.follow(run, context: page.context) }
         await provider.letGo()
         await work.value
-        // What each page does as `isSummarizing` turns off, which `bothPagesReload` holds them to.
-        again.reloadSummariesPreservingSelection(context: page.context)
+        await following.value
         #expect(again.activeSummary?.responseText == "Answer 4.")
+        #expect(again.summarizationError == nil)
+    }
+
+    /// Without this the line would go from the page with no word of why, since only the page that asked for the summary
+    /// was told that it failed.
+    @Test("A page opened again while a summary is being made says why there is none, as the page that asked for it does")
+    @MainActor
+    func aPageOpenedAgainSaysWhyThereIsNone() async throws {
+        let page = try Page(), before = page.opened()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2, refuses: true)
+        let work = Task { await page.summarize(on: before, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let again = page.opened(), run = try #require(again.summaryRun)
+        let following = Task { await again.follow(run, context: page.context) }
+        await provider.letGo()
+        await work.value
+        await following.value
+        let reason = try #require(again.summarizationError, "the page that came back says nothing of the failure")
+        #expect(reason == before.summarizationError)
+        #expect(!again.isSummarizing && again.activeSummary == nil)
+
+        // A page takes each run once: the reason, once read and put away, doesn't come back.
+        again.summarizationError = nil
+        await again.follow(run, context: page.context)
+        #expect(again.summarizationError == nil)
     }
 
     // MARK: The words
@@ -1360,14 +1390,14 @@ struct SummaryRunTests {
         }
     }
 
-    @Test("Both readers load the summaries again when one has been made")
-    func bothPagesReload() throws {
-        for (path, call) in [("DocumentView/DocumentView.swift", ".onChange(of: vm?.isSummarizing)"),
-                             ("App/MacDocumentView.swift", ".onChange(of: vm.isSummarizing)")] {
+    @Test("Both readers follow a summary of their document, whichever page started it")
+    func bothPagesFollow() throws {
+        for (path, call) in [("DocumentView/DocumentView.swift", ".onChange(of: vm?.isSummarizing, initial: true)"),
+                             ("App/MacDocumentView.swift", ".onChange(of: vm.isSummarizing, initial: true)")] {
             let source = try code(path)
-            let start = try #require(source.range(of: call), "\(path) doesn't hear that a summary has ended")
+            let start = try #require(source.range(of: call), "\(path) doesn't look for a summary that's being made as it opens")
             let end = source.range(of: "\n        }\n", range: start.upperBound..<source.endIndex)?.upperBound ?? source.endIndex
-            #expect(source[start.upperBound..<end].contains("reloadSummariesPreservingSelection(context: modelContext)"), "\(path)")
+            #expect(source[start.upperBound..<end].contains("vm.follow(run, context: modelContext)"), "\(path)")
         }
     }
 }

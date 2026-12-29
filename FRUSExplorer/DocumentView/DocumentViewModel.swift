@@ -213,6 +213,9 @@ public final class DocumentViewModel {
     /// `true` while a summary of this document is being made (``summaryRun``).
     public var isSummarizing: Bool { summaryRun != nil }
 
+    /// The run this page followed last, so that it takes each once (``follow(_:context:)``).
+    @ObservationIgnored private weak var followedRun: SummaryRun?
+
     /// Human-readable description of the most recent summarization failure, or
     /// `nil` when the last attempt succeeded or was stopped (or none has run). Set by
     /// `generateSummary`; cleared at the start of each new attempt. Displayed as
@@ -888,8 +891,8 @@ public final class DocumentViewModel {
     /// the `SummarizationService` actor, satisfying Swift 6 Sendable requirements.
     /// Reloads `summaries` and resets `activeSummaryIndex` to 0 on completion.
     ///
-    /// The work is a ``SummaryRun``, which the reader can stop (L197, #2422). A run that was stopped changes nothing here:
-    /// no error is shown, and the summary on the screen stays.
+    /// The work is a ``SummaryRun``, which the reader can stop (L197, #2422), and ``follow(_:context:)`` takes what it comes
+    /// to.
     func generateSummary(
         prompt: SummarizationPrompt,
         provider: any SummarizationProvider,
@@ -909,7 +912,21 @@ public final class DocumentViewModel {
             provider: provider,
             service: service,
             activeProjectId: activeProjectId)
+        await follow(run, context: context)
+    }
 
+    /// Waits for a summary of this document that's being made, and takes what it comes to: the new summary, which is then
+    /// the one shown, or the reason that there is none (L197, #2422).
+    ///
+    /// Any page or sheet may have started it. So a page that's opened again meanwhile ends as the page that started it
+    /// does. A run that was stopped changes nothing here: no error is shown, and the summary on the screen stays.
+    ///
+    /// - Parameters:
+    ///   - run: The run (``summaryRun``). It may have ended already.
+    ///   - context: The context to read the summaries from.
+    func follow(_ run: SummaryRun, context: ModelContext) async {
+        guard run !== followedRun else { return }
+        followedRun = run
         let end = await run.ended()
         switch end {
         case .finished:

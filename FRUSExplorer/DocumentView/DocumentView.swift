@@ -589,10 +589,10 @@ struct DocumentView: View {
             vm?.summarizationError = failure.message
             appState.summarizeAgainFailure = nil
         }
-        // L197 (#2422): a summary of this document has ended, on whichever page or sheet it was started. The page that
-        // started it reloads by itself; one opened again while it was being made holds a list from before it.
-        .onChange(of: vm?.isSummarizing) { was, now in
-            if was == true, now == false { vm?.reloadSummariesPreservingSelection(context: modelContext) }
+        // L197 (#2422): a summary of this document is being made, whichever page or sheet started it, as when this page was
+        // left meanwhile and is opened again. It takes the new summary, or says why there is none.
+        .onChange(of: vm?.isSummarizing, initial: true) {
+            if let vm, let run = vm.summaryRun { Task { await vm.follow(run, context: modelContext) } }
         }
         // R-5 P3: a review write anywhere (this sheet, Research, the hub) re-reads the row.
         .onChange(of: appState.revisionReviewToken) { _, _ in
