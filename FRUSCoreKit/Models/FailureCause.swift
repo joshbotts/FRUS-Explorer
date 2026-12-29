@@ -104,7 +104,7 @@ public enum FailureCause: Sendable, Equatable, CaseIterable {
     /// connection gives extended ones.
     private static func sqliteCode(of error: any Error) -> Int32? {
         switch error {
-        case IndexingError.sqliteError(let code, _), FTS5Error.sqliteError(let code, _):
+        case IndexingError.sqliteError(let code, _), FTS5Error.sqliteError(let code, _), PersonMentionError.sqliteError(let code, _):
             return code & 0xFF
         default:
             return error._domain == sqliteDomain ? Int32(truncatingIfNeeded: error._code) & 0xFF : nil

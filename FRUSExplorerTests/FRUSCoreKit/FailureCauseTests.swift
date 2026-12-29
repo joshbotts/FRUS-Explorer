@@ -66,6 +66,8 @@ struct FailureCauseTests {
         Case(testDescription: "the index, by an extended code", error: IndexingError.sqliteError(code: 13 | (1 << 8), message: "Chile"),
              cause: .noSpace, trace: "SQLite 13"),
         Case(testDescription: "a damaged index", error: FTS5Error.sqliteError(code: 11, message: "Chile"), cause: .other, trace: "SQLite 11"),
+        Case(testDescription: "the index's people", error: PersonMentionError.sqliteError(code: 13, message: "Chile"), cause: .noSpace,
+             trace: "SQLite 13"),
         Case(testDescription: "the app's store, on a full disk", error: NSError(domain: "NSSQLiteErrorDomain", code: 13), cause: .noSpace,
              trace: "SQLite 13"),
         Case(testDescription: "an export the app couldn't write", error: ExportError.writeFailure(underlying: CocoaError(.fileWriteOutOfSpace)),
