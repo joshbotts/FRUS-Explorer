@@ -22,6 +22,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-10: #306 (F-9)
+///   1.1 — 2026-12-29 (row L188, #2354): by decade, the bars a drag touches, and its edges
 @Suite("Chart scrub range (#306)")
 struct ChartScrubRangeTests {
 
@@ -44,6 +45,40 @@ struct ChartScrubRangeTests {
         #expect(resolve(1950...1960, decade: true) == 1950...1969)
         #expect(resolve(1950...1950, decade: true) == 1950...1959,
                 "a single decade bar is that decade, not a single year")
+    }
+
+    /// Dragged over the 1950s' bar alone, the years became 1946–1963: the 1940s and the 1960s with it (#2354).
+    @Test("A drag over one decade's bar takes that decade, wherever in the bar it starts and stops")
+    func decadeDragTakesTheBarsItTouches() {
+        let bar = WholeDecades.bar(1950)
+        #expect(bar == 1946..<1954)
+        #expect(resolve(1946...1953, decade: true) == 1950...1959, "the whole bar")
+        #expect(resolve(1946...1954, decade: true) == 1950...1959, "to its edge")
+        #expect(resolve(1951...1952, decade: true) == 1950...1959, "a drag inside it")
+        #expect(resolve(1945...1955, decade: true) == 1950...1959, "a little past both edges, in the gaps")
+        // Every start and stop over two neighbors' bars gives the two decades.
+        for start in WholeDecades.bar(1950) {
+            for stop in WholeDecades.bar(1960) {
+                #expect(resolve(start...stop, decade: true) == 1950...1969, "\(start)–\(stop)")
+            }
+        }
+    }
+
+    @Test("A decade drag that touches no bar changes nothing, and one that runs past either end keeps to the corpus")
+    func decadeDragsAtTheEdges() {
+        // Between the 1950s' bar, which ends at 1954, and the 1960s', which begins at 1956.
+        #expect(resolve(1954...1955, decade: true) == nil)
+        #expect(resolve(1955...1955, decade: true) == nil)
+        // The first bar is the 1860s', drawn from 1856, and the corpus begins in 1861.
+        #expect(resolve(1855...1862, decade: true) == 1861...1869)
+        #expect(resolve(1700...1875, decade: true) == 1861...1879)
+        // The last is the 1980s', drawn to 1984, and this corpus ends in 1988.
+        #expect(resolve(1977...1990, decade: true) == 1980...maxYear)
+        #expect(resolve(1967...2400, decade: true) == 1970...maxYear)
+        #expect(resolve(1985...2400, decade: true) == nil, "past the last bar there is nothing to take")
+        #expect(resolve(1700...1855, decade: true) == nil, "nor before the first")
+        #expect(resolve(2200...2300, decade: true) == nil && resolve(1500...1600, decade: true) == nil)
+        #expect(resolve(1700...2400, decade: true) == 1861...maxYear)
     }
 
     @Test("A descending drag is not a case the framework can produce")

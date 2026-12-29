@@ -541,8 +541,9 @@ struct DateRangeCloudTests {
         #expect(comparison.contains("limit: WordCloudLoader.standardTermLimit,"))
         #expect(cloud.contains("private static let termLimit = WordCloudLoader.standardTermLimit"))
         #expect(cloud.contains("limit: Self.termLimit, lens: lens,"))
-        #expect(comparison.components(separatedBy: "result.terms").count - 1 == 2,
-                "the column shows the count's words past its first 80, or none: \(comparison.components(separatedBy: "result.terms").count - 1)")
+        #expect(comparison.contains("Array(result.visibleTerms(excluding: comparison.hidden).prefix(Self.termLimit))"),
+                "the column shows the count's words past its first 80, or none")
+        #expect(!comparison.contains("result.terms"), "or one that was hidden from the cloud it was opened from")
     }
 }
 
@@ -589,7 +590,7 @@ struct SavedSearchCloudTests {
         let folder = Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/WordCloud")
         for (file, loads) in [("WordCloudView.swift", 2), ("WordCloudComparisonView.swift", 0)] {
             let code = Scan.code(try String(contentsOf: folder.appending(path: file), encoding: .utf8))
-            #expect(code.contains("Text(searchCut.sentence())"), "\(file) draws no sentence")
+            #expect(code.contains("Text(searchCut.sentence(countingDocuments: "), "\(file) draws no sentence")
             #expect(code.contains("searchCut = loadedCut"), "\(file) drops what the load hands back")
             #expect(code.components(separatedBy: "searchCut: searchCut").count - 1 == loads, "\(file)")
         }

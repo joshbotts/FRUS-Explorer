@@ -156,6 +156,25 @@ public enum PersonAnalyticsMath {
         }
     }
 
+    /// What a chart of people comes to over some of its years taken together, for VoiceOver's stop there (``ChartStop``): the
+    /// dated documents that name the person, or their share of those years' dated documents in volumes that tag people.
+    ///
+    /// - Parameters:
+    ///   - documents: The dated documents that name the person, by year.
+    ///   - datedTotals: The dated documents in volumes whose editors tagged people, by year.
+    ///   - years: The years to take together.
+    ///   - isShare: Whether to give the share, from 0 to 1, and not the count.
+    /// - Returns: The count or the share, or `nil` where no document names the person, or too few are there for a share
+    ///   (``PersonTagging/hasShare(of:)``).
+    public static func together(documents: [Int: Int], datedTotals: [Int: Int], years: ClosedRange<Int>, isShare: Bool) -> Double? {
+        func sum(_ byYear: [Int: Int]) -> Int { byYear.filter { years.contains($0.key) }.values.reduce(0, +) }
+        let named = sum(documents)
+        guard named > 0 else { return nil }
+        guard isShare else { return Double(named) }
+        let dated = sum(datedTotals)
+        return PersonTagging.hasShare(of: dated) ? min(1, Double(named) / Double(dated)) : nil
+    }
+
     /// Yearly counts inside `range`, summed by the period a chart draws: the year itself, or its decade's first year.
     private static func summed(_ byYear: [Int: Int], in range: ClosedRange<Int>, byDecade: Bool) -> [Int: Int] {
         byYear.reduce(into: [:]) { periods, entry in

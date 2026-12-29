@@ -451,6 +451,28 @@ enum WordCloudDisplayState: Equatable {
                defaultValue: "The app couldn’t count these words, because the search index didn’t answer. Close this word cloud and open it again.")
     }
 
+    /// A word's color under Sentiment, in the Word Cloud and in a comparison: green for a positive word and red for a negative
+    /// one, by the app's own lists.
+    static func sentimentColor(of term: String) -> Color {
+        switch WordCloudLexicons.polarity(of: term) {
+        case .positive: return .green
+        case .negative: return .red
+        case .none:     return .secondary
+        }
+    }
+
+    /// How much more often a word is used here than across the series: "38× more often here", under a row of Distinctive's and
+    /// in what VoiceOver reads of a comparison. Empty where the measure has no such multiple.
+    static func foldDifference(_ score: KeynessScore) -> String {
+        let fold = score.foldOverRepresentation
+        guard fold.isFinite, fold > 0 else { return "" }
+        let formatted = fold >= 10
+            ? fold.formatted(.number.precision(.fractionLength(0)))
+            : fold.formatted(.number.precision(.fractionLength(1)))
+        return String(format: String(localized: "wordcloud.keyness.row.fold %@",
+                                     defaultValue: "%@× more often here"), formatted)
+    }
+
     /// The lenses `health` can still draw, in the lens picker's order — what an unavailable lens's
     /// message offers instead (#1373 review round 3).
     ///
@@ -683,6 +705,9 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.21 — 2026-12-22 (row L172, the owner's answers 740, 786 and 857): a saved search's cloud says under its count that it
 ///          counts the search's first results, and of how many, and so do its files. While a range of dates is
 ///          counted, the bar's text says how long that can take, and that closing the cloud stops it
+///   1.22 — 2026-12-29 (row L188): Compare with… opens two clouds of the kind of word and the measure on screen, without the
+///          words hidden from either (#2369, the owner's answer 956), and a saved search's cloud says under Distinctive how
+///          many of its results are documents (#2406)
 
 struct WordCloudView: View {
 
@@ -760,7 +785,8 @@ struct WordCloudView: View {
     /// (the macOS window applies `.id(scope.signature)` to this view). Applied at the
     /// display layer via `visibleTerms`, so a hide is instant and never triggers a recompute.
     @State private var sessionHiddenWords: Set<String> = []
-    @State private var comparisonScope: WordCloudScope?
+    /// The comparison on screen over this cloud, with what this cloud was showing when it was asked for.
+    @State private var comparison: WordCloudComparison?
     @State private var lens: WordCloudLens = .allTerms
     /// The keyness reading of the current result, or why there isn't one.
     ///
@@ -811,9 +837,7 @@ struct WordCloudView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { toolbarContent }
-            .navigationDestination(item: $comparisonScope) { secondary in
-                WordCloudComparisonView(primary: scope, secondary: secondary)
-            }
+            .navigationDestination(item: $comparison) { WordCloudComparisonView(comparison: $0) }
         }
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 520)
@@ -1114,15 +1138,7 @@ struct WordCloudView: View {
     /// `germany` scores 3,244 on 1,787 uses at 6× while `babelsberg` scores 3,806 on 429 uses at 320×.
     /// Ranking on G² alone therefore ranks partly by how much text a scope contains, which is exactly
     /// what misleads when comparing a small collection with a large volume.
-    private func foldDifference(_ score: KeynessScore) -> String {
-        let fold = score.foldOverRepresentation
-        guard fold.isFinite, fold > 0 else { return "" }
-        let formatted = fold >= 10
-            ? fold.formatted(.number.precision(.fractionLength(0)))
-            : fold.formatted(.number.precision(.fractionLength(1)))
-        return String(format: String(localized: "wordcloud.keyness.row.fold %@",
-                                     defaultValue: "%@× more often here"), formatted)
-    }
+    private func foldDifference(_ score: KeynessScore) -> String { WordCloudDisplayState.foldDifference(score) }
 
     /// The two raw counts under a keyness row — with "unpriced" said plainly.
     ///
@@ -1305,13 +1321,7 @@ struct WordCloudView: View {
     /// The colour for a word: sentiment polarity under the sentiment lens, otherwise
     /// the rank-based palette.
     private func wordColor(term: String, colorIndex: Int) -> Color {
-        if lens.colorsBySentiment {
-            switch WordCloudLexicons.polarity(of: term) {
-            case .positive: return .green
-            case .negative: return .red
-            case .none:     return .secondary
-            }
-        }
+        if lens.colorsBySentiment { return WordCloudDisplayState.sentimentColor(of: term) }
         return Self.palette[colorIndex % Self.palette.count]
     }
 
@@ -1344,9 +1354,9 @@ struct WordCloudView: View {
                         .accessibilityIdentifier("wordcloud.header.coverage")
                 }
                 // How much of a saved search the cloud counts, where that isn't all of it (L172, the owner's words). Under
-                // Distinctive the line above may count a few documents fewer, since it leaves out front matter.
+                // Distinctive it says how many of those results are documents, which the line above counts (#2406).
                 if let searchCut {
-                    Text(searchCut.sentence())
+                    Text(searchCut.sentence(countingDocuments: ranking == nil ? nil : result.series?.documentCount))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1683,23 +1693,22 @@ struct WordCloudView: View {
         }
     }
 
+    /// Opens the comparison with `other`, by the kind of word and the measure this cloud shows. The words hidden here are left
+    /// out of both, and so are those either scope keeps hidden (``WordCloudOverrides``).
+    private func compare(with other: WordCloudScope) {
+        comparison = WordCloudComparison(
+            primary: scope, secondary: other, lens: lens, measure: measure,
+            hidden: sessionHiddenWords.union(hiddenWords).union(WordCloudOverrides.hidden(for: other.signature)))
+    }
+
     /// "Compare with…" submenu: pick a second scope (corpus, a collection, a
     /// tag, or a working corpus, L65) to view side by side with the current one.
     @ViewBuilder
     private var compareMenu: some View {
         Menu {
-            // `ComparativeCloudColumn` is a separate host with its own loader and no measure of its
-            // own, so a side-by-side comparison is always by frequency. Offering it unlabelled two
-            // rows under a keyness cloud would put two contradictory answers to one question in one
-            // menu. Out of scope to unify here; stated rather than left to be discovered.
-            // It takes no lens either, so from a cloud of People it shows two of all terms (row L176, the owner's answer 837).
-            if measure == .keyness || lens != .allTerms {
-                Section(String(localized: "wordcloud.compare.frequencyOnly",
-                               defaultValue: "A comparison shows all terms, sized by frequency")) { EmptyView() }
-            }
             if scope != .corpus {
                 Button(String(localized: "wordcloud.compare.corpus", defaultValue: "All Indexed Volumes")) {
-                    comparisonScope = .corpus
+                    compare(with: .corpus)
                 }
             }
             if !collections.isEmpty {
@@ -1709,7 +1718,7 @@ struct WordCloudView: View {
                         if candidate != scope {
                             // Named and ordered as every list row reads it, and as the scope's heading titles it (#1464).
                             Button(CollectionEditorNaming.listName(savedName: collection.name)) {
-                                comparisonScope = candidate
+                                compare(with: candidate)
                             }
                         }
                     }
@@ -1720,7 +1729,7 @@ struct WordCloudView: View {
                     ForEach(tags) { tag in
                         let candidate = WordCloudScope.userTag(id: tag.id)
                         if candidate != scope {
-                            Button(tag.name) { comparisonScope = candidate }
+                            Button(tag.name) { compare(with: candidate) }
                         }
                     }
                 }
@@ -1733,7 +1742,7 @@ struct WordCloudView: View {
                         let candidate = WordCloudScope.workingCorpus(id: corpus.id)
                         if candidate != scope {
                             let choice = WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds)
-                            Button(choice.title) { comparisonScope = candidate }
+                            Button(choice.title) { compare(with: candidate) }
                                 .disabled(!choice.isEnabled)
                         }
                     }

@@ -60,6 +60,8 @@ import SwiftUI
 ///   1.12 — 2026-12-23 (row L176, the owner's answer 834): the dock's sentences are `ArchivalCounts.networkSummary`, which says
 ///          what the strongest link is a share of; a network with nothing to draw says what is missing, and where to see its
 ///          partners (`networkNothingToDraw`); and the list to choose from says where it stops
+///   1.13 — 2026-12-29 (row L188): on the Mac *Link strength* and *Central Files* have one arrow each, and their choices at the
+///          menu's first level
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -214,6 +216,8 @@ struct ArchivalNetworkView: View {
                     Text(option.title).tag(option.rawValue)
                 }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
             .disabled(usage == nil)
         } label: {
             chip(systemImage: "link",
@@ -221,6 +225,7 @@ struct ArchivalNetworkView: View {
                                  defaultValue: "Link strength"),
                  value: measure.title)
         }
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
 
@@ -231,6 +236,8 @@ struct ArchivalNetworkView: View {
                     Text(option.title).tag(option.rawValue)
                 }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
             .disabled(usage == nil)
         } label: {
             chip(systemImage: "square.on.square.dashed",
@@ -238,6 +245,7 @@ struct ArchivalNetworkView: View {
                                  defaultValue: "Central Files"),
                  value: expansion.title)
         }
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
 

@@ -13,7 +13,10 @@
 // limitations under the License.
 
 import Foundation
+import SQLite3
+import SwiftUI
 import Testing
+import Vision
 @testable import FRUSExplorer
 
 // MARK: - ArchivalLibraryQueryTests
@@ -434,3 +437,84 @@ struct ArchivalAnalyticsEntryPointTests {
             """)
     }
 }
+
+#if canImport(UIKit)
+// MARK: - ArchivalLibraryFailureTests
+
+/// Your Library over an index whose source notes can't be read (row L188, #2431). It said *No Source Notes Yet*, and asked a
+/// reader who had volumes indexed to download and index one; and it didn't look again until Archival Analytics was opened anew.
+///
+/// The page is drawn and read, since what matters is what it says. The notes are made unreadable as a fault would make them:
+/// their table is there for the app to ask, and the asking fails.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@Suite("L188 — Your Library says when it can't be read, and reads again (#2431)", .serialized)
+@MainActor
+struct ArchivalLibraryFailureTests {
+
+    @Test("A reading that fails is not an empty library, and the page reads again when the index has changed")
+    func aFailedReading() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("archival-failure-\(UUID().uuidString)", isDirectory: true)
+        let volumes = folder.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data("""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="compilation" xml:id="comp1">
+            <div type="document" xml:id="d1"><head>1. Telegram</head>
+            <note type="source">Source: Department of State, Central Files, 611.51/1-1558.</note><p>Text.</p></div>
+            </div></body></text></TEI>
+            """.utf8).write(to: volumes.appendingPathComponent("frus1958-60v01.xml"))
+        let database = folder.appendingPathComponent("test.sqlite")
+        let store = try FTS5Store(databaseURL: database)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes, concurrencyLimit: 1)
+        try await pipeline.indexVolume("frus1958-60v01")
+        let state = AppState()
+        state.indexingPipeline = pipeline
+
+        try rename("document_sources", to: "document_sources_away", in: database)
+        let host = try HostedView(ArchivalAnalyticsView(mode: .yourLibrary).environment(state),
+                                  in: WarningColorContrastTests.Setting.all[0])
+        defer { host.close() }
+        let failed = try await words(in: host.window) { $0.contains("Load") || $0.contains("Yet") }
+        #expect(failed.contains("Your Library Didn’t Load") || failed.contains("Your Library Didn't Load"), "\(failed)")
+        #expect(failed.contains("Retry"), "\(failed)")
+        #expect(!failed.contains("No Source Notes Yet"), "\(failed)")
+
+        // The table is back, and the index says it has changed: the page reads again with nothing pressed.
+        try rename("document_sources_away", to: "document_sources", in: database)
+        state.readOnlyStoresGeneration += 1
+        let read = try await words(in: host.window) { $0.contains("documents come from") }
+        #expect(read.contains("Where your documents come from"), "\(read)")
+        #expect(!read.contains("Retry"), "\(read)")
+    }
+
+    /// Renames a table by a connection of its own, as nothing in the app does.
+    private func rename(_ table: String, to name: String, in database: URL) throws {
+        var handle: OpaquePointer?
+        defer { sqlite3_close(handle) }
+        try #require(sqlite3_open(database.path, &handle) == SQLITE_OK)
+        try #require(sqlite3_exec(handle, "ALTER TABLE \(table) RENAME TO \(name)", nil, nil, nil) == SQLITE_OK,
+                     "\(String(cString: sqlite3_errmsg(handle)))")
+    }
+
+    /// The words the window draws, once they are what `isReady` waits for, or as they stand after ten seconds.
+    private func words(in window: UIWindow, until isReady: (String) -> Bool) async throws -> String {
+        var text = ""
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(500))
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            try VNImageRequestHandler(cgImage: try #require(image.cgImage)).perform([request])
+            text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+            if isReady(text) { break }
+        }
+        return text
+    }
+}
+#endif
