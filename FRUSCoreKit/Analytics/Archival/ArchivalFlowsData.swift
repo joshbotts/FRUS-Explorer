@@ -841,16 +841,16 @@ public enum ArchivalFlowsCopy {
         case (.betweenCentralFiles, .outgoing):
             CountCopy.phrase(data.totalReferences,
                              one: String(localized: "archival.flows.caption.files.outgoing.one",
-                                         defaultValue: "%@ reference runs from this file to others."),
+                                         defaultValue: "This file has %@ reference to another."),
                              many: String(localized: "archival.flows.caption.files.outgoing.many",
-                                          defaultValue: "%@ references run from this file to others."),
+                                          defaultValue: "This file has %@ references to others."),
                              locale: locale)
         case (.betweenCentralFiles, .incoming):
             CountCopy.phrase(data.totalReferences,
                              one: String(localized: "archival.flows.caption.files.incoming.one",
-                                         defaultValue: "%@ reference runs from other files to this one."),
+                                         defaultValue: "Another file has %@ reference to this one."),
                              many: String(localized: "archival.flows.caption.files.incoming.many",
-                                          defaultValue: "%@ references run from other files to this one."),
+                                          defaultValue: "Other files have %@ references to this one."),
                              locale: locale)
         }
         guard data.sameUnitReferences > 0 else { return counted }
