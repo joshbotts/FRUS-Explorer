@@ -1221,6 +1221,119 @@ struct DestructiveRowColorTests {
                 "the next .destructiveRowColor() after \(key) in \(path) is another button's")
     }
 }
+
+/// A button in a list's row that's off draws its icon as gray as its words, on iPhone and iPad (row L198, issue 2408).
+///
+/// ## The defect it stops
+/// SwiftUI grays the words of such a button and leaves a `Label`'s icon in the accent color, so *Copy to Clipboard* in an empty
+/// Sync Log, *Find all mentions* for a person with none and a dozen others each had a bright blue picture beside gray words, and
+/// looked ready to be touched.
+///
+/// ## What it measures
+/// Such a button in a form, on and off, in both appearances and at both contrasts: the icon and the words are one color, and it's
+/// the color of the words of a button that nothing was done to, on and off alike. And that each of the app's buttons asks for it.
+///
+/// ## Where it can fail
+/// A new button of this shape that doesn't ask is not found.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L198): initial implementation
+@Suite("A row's button that's off draws its icon as dim as its words", .serialized)
+@MainActor
+struct DimmedRowIconTests {
+
+    typealias Setting = WarningColorContrastTests.Setting
+
+    /// A button whose icon and words are both solid, named for the samples, and in a color of the label's own where `color` says so,
+    /// as the batch's Start and Stop have theirs.
+    private static func button(_ name: String, _ frames: SampleFrames, color: AnyShapeStyle? = nil) -> some View {
+        Button {} label: {
+            let label = Label {
+                SampleText(name: "\(name) words", frames: frames) { $0 }
+            } icon: {
+                Image(systemName: "square.fill")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["\(name) icon"] = $0 }
+            }
+            if let color { label.foregroundStyle(color) } else { label }
+        }
+    }
+
+    @Test("The icon and the words are one color, on and off, and it's the color the system gives such words", arguments: Setting.all)
+    func theIconFollowsTheWords(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let picture = try await DrawnView(Form {
+            Self.button("plain", frames)
+            Self.button("plain off", frames).disabled(true)
+            Self.button("row", frames).rowIconDims()
+            Self.button("row off", frames).rowIconDims().disabled(true)
+            Self.button("start", frames, color: AnyShapeStyle(.foreground)).rowIconDims()
+            Self.button("start off", frames, color: AnyShapeStyle(.foreground)).rowIconDims().disabled(true)
+        }, in: setting)
+        func color(_ name: String) throws -> String {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return String(format: "%06X", try picture.color(at: CGPoint(x: frame.midX, y: frame.midY)))
+        }
+        let on = try color("plain words"), off = try color("plain off words")
+        #expect(on != off, "the system draws a dimmed button's words as it does any other's: \(on)")
+        for name in ["row", "start"] {
+            let drawn = [try color("\(name) icon"), try color("\(name) words")]
+            let dimmed = [try color("\(name) off icon"), try color("\(name) off words")]
+            #expect(drawn == [on, on], "\(setting.testDescription), \(name), on: icon and words")
+            #expect(dimmed == [off, off], "\(setting.testDescription), \(name), off: icon and words")
+        }
+    }
+
+    /// The buttons, each a file under the app's source root and a text of its own there.
+    nonisolated static let buttons: [(path: String, key: String)] = [
+        ("Settings/SyncDiagnosticsView.swift", "settings.syncDiag.copy"),
+        ("Settings/SyncDiagnosticsView.swift", "settings.syncDiag.export"),
+        ("Settings/SemanticFeedbackView.swift", "settings.semanticFeedback.export"),
+        ("Settings/TagEditorView.swift", "tag.editor.merge"),
+        ("ProjectContext/ProjectEditorView.swift", "project.editor.merge"),
+        ("Summarization/BackgroundSummarizationSettingsView.swift", "bg.summarizer.control.start"),
+        ("Browser/SubjectIndexView.swift", "subjects.detail.findDocuments"),
+        ("Browser/ClustersBrowseView.swift", "browser.clusters.saveCorpus"),
+        ("Browser/PersonIndexView.swift", "people.detail.findMentions"),
+        ("Browser/PersonIndexView.swift", "people.detail.mergeManual"),
+        ("SourceExplorer/CollectionDetailView.swift", "collection.detail.addToVisit.many"),
+        ("Collections/CollectionEditorView.swift", "collection.editor.smart.link"),
+        ("Collections/CollectionCompositionRows.swift", "collection.savedTemplate.saveAction.hint"),
+        ("DocumentView/DocumentChangeReviewSheet.swift", "document.review.markReviewed"),
+        ("DocumentView/DocumentChangeReviewSheet.swift", "document.review.other.summarizeAgain"),
+    ]
+
+    @Test("Each of the buttons asks for it, before it's dimmed", arguments: buttons.indices)
+    func eachButtonAsksForIt(_ index: Int) throws {
+        let (path, key) = Self.buttons[index]
+        let source = try ArchiveVisitMacToolbarFitTests.source(path)
+        let text = try #require(source.range(of: "\"\(key)\""), "\(path) has no \(key)")
+        // The button's own chain: its label with this text in it, or the hint after it, whichever side the text is on.
+        let asks = ".rowIconDims()"
+        let after = source.range(of: asks, range: text.upperBound..<source.endIndex).map { source[text.upperBound..<$0.lowerBound] }
+        let before = source.range(of: asks, options: .backwards, range: source.startIndex..<text.lowerBound)
+            .map { source[$0.upperBound..<text.lowerBound] }
+        let own = [after, before].compactMap { $0 }.filter { !$0.contains("Button") && !$0.contains("Section") }
+        #expect(!own.isEmpty, "\(key)'s button in \(path) keeps a blue icon when it's off")
+        // Read by the environment, so it has to stand inside the `.disabled` it reads.
+        #expect(source.components(separatedBy: asks).dropFirst().allSatisfy {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(".disabled(")
+        }, "a .rowIconDims() in \(path) doesn't stand right before its .disabled")
+    }
+
+    /// The list is the app's, to the last one.
+    @Test("The list has every button that asks for it")
+    func theListIsWhole() throws {
+        var asked: [String: Int] = [:]
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for file in AppSourceTree.swiftFiles(in: root) {
+            let count = try String(contentsOf: file, encoding: .utf8).components(separatedBy: ".rowIconDims()").count - 1
+            if count > 0 { asked[file.lastPathComponent] = count }
+        }
+        asked["FRUSTheme.swift"] = nil
+        let listed = Dictionary(grouping: Self.buttons) { String($0.path.split(separator: "/").last ?? "") }.mapValues(\.count)
+        #expect(asked == listed)
+    }
+}
 #endif
 
 // MARK: ReduceMotionTest

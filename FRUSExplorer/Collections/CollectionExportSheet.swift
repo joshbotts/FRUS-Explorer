@@ -1289,7 +1289,8 @@ struct MacExportCompleteView: View {
             NSWorkspace.shared.activateFileViewerSelecting([destination])
             dismiss()
         } catch {
-            let reason = ExportDestinationWriter.failedLine(error, savingIn: destination.deletingLastPathComponent())
+            let reason = ExportDestinationWriter.failedLine(error, savingIn: destination.deletingLastPathComponent(),
+                                                            over: destination)
             saveFailure = reason
             AccessibilityNotification.Announcement(reason).post()
         }

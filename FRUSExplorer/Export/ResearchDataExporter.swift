@@ -968,6 +968,8 @@ enum IndexDatabaseExporter {
         case noSpace(disk: String)
         /// The app may not write in the folder named, the one the reader chose.
         case notAllowed(folder: String)
+        /// The reader chose to replace a file that Finder has locked.
+        case locked(URL)
         /// Anything else. The copy is handed over whole or not at all, so nothing was saved.
         case unfinished
 
@@ -983,6 +985,8 @@ enum IndexDatabaseExporter {
                 return SemanticMapPlateScope.insideQuotes(String(format: String(
                     localized: "failure.save.notAllowed %@",
                     defaultValue: "The app can’t save in “%@”. Choose another folder."), folder))
+            case .locked(let file):
+                return ExportDestinationWriter.lockedLine(file)
             case .unfinished:
                 return String(localized: "export.database.error.unfinished",
                               defaultValue: "The app couldn’t finish the copy, so nothing was saved. Try again, or choose another folder.")
@@ -1215,6 +1219,7 @@ enum IndexDatabaseExporter {
             let folder = destination.deletingLastPathComponent()
             switch FailureCause(error) {
             case .noSpace: throw ExportError.noSpace(disk: ExportDestinationWriter.name(ofDiskHolding: folder))
+            case .notAllowed where ExportDestinationWriter.isLocked(destination): throw ExportError.locked(destination)
             case .notAllowed: throw ExportError.notAllowed(folder: ExportDestinationWriter.name(ofFolder: folder))
             case .connectionLost, .unreachable, .other: throw ExportError.unfinished
             }

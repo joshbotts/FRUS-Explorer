@@ -1235,7 +1235,10 @@ extension View {
     /// On the Mac such a button is a push button, whose icon and words dim together already, so nothing is done there. Nor does a
     /// menu, a toolbar or a button with a style of its own need it.
     ///
-    /// `DimmedRowIconTests` finds a button of this shape without it.
+    /// `DimmedRowIconTests` measures the colors, and lists the buttons that have it. It doesn't find a new one that needs it.
+    ///
+    /// Version history:
+    ///   1.0 — 2026-12-29 (row L198): initial implementation, for the fifteen such buttons in the app
     @ViewBuilder
     func rowIconDims() -> some View {
         #if os(iOS)

@@ -380,7 +380,7 @@ struct DataExportSections: View {
                                       failed: false)
         } catch {
             saveLine = ExportSaveLine(export: .json, text: ExportDestinationWriter.failedLine(
-                error, savingIn: destination.deletingLastPathComponent(),
+                error, savingIn: destination.deletingLastPathComponent(), over: destination,
                 ifPreparedFileIsGone: Self.notPrepared(.other)), failed: true)
         }
     }
@@ -781,8 +781,9 @@ struct ExportSaveLine: Equatable, Sendable {
 ///   1.2 — 2026-12-22 (row L173, the owner's answer 776): a save that fails leaves the old file where it is; a collection's
 ///         export is saved here too, and so is the text of a citation or a catalog record, which says why in an alert
 ///   1.3 — 2026-12-29 (row L198, the owner's answer 977): a save that fails says why and what to do in the app's words
-///         (`failedLine(_:savingTo:)`), for a chart's file too; a folder of several files that can't be filled goes again;
-///         and a folder is named as Finder names it, where the top of iCloud Drive read "com~apple~CloudDocs"
+///         (`failedLine(_:savingIn:over:ifPreparedFileIsGone:)`), for a chart's file too; a folder of several files that
+///         can't be filled goes again; and a folder is named as Finder names it, where the top of iCloud Drive read
+///         "com~apple~CloudDocs"
 enum ExportDestinationWriter {
 
     /// The export the app had prepared has gone. macOS clears a temporary folder in time, and the page can stay open longer.
@@ -885,9 +886,10 @@ enum ExportDestinationWriter {
     /// - Parameters:
     ///   - error: What stopped the save.
     ///   - folder: The folder the reader chose.
+    ///   - file: The file it was to be, where the reader chose one, which may be a file they said to replace.
     ///   - prepared: What to say where the prepared file has gone, since a page and a sheet are opened again in their own
     ///     ways. The default suits a sheet, whose Export button is still there.
-    static func failedLine(_ error: any Error, savingIn folder: URL,
+    static func failedLine(_ error: any Error, savingIn folder: URL, over file: URL? = nil,
                            ifPreparedFileIsGone prepared: @autoclosure () -> String = ExportError.fileNotMade(.other)) -> String {
         if error is PreparedFileGone { return prepared() }
         FailureWords.note(error, "Saving a file")
@@ -898,6 +900,7 @@ enum ExportDestinationWriter {
                 defaultValue: "There isn’t enough space on “%@”. Free up some space there, or choose another folder."),
                 name(ofDiskHolding: folder)))
         case .notAllowed:
+            if let file, isLocked(file) { return lockedLine(file) }
             return SemanticMapPlateScope.insideQuotes(String(format: String(
                 localized: "failure.save.notAllowed %@",
                 defaultValue: "The app can’t save in “%@”. Choose another folder."), name(ofFolder: folder)))
@@ -907,6 +910,20 @@ enum ExportDestinationWriter {
                 defaultValue: "The app couldn’t save in “%@”. Make sure the folder is still there, or choose another one."),
                 name(ofFolder: folder)))
         }
+    }
+
+    /// Whether `file` is one that Finder has locked. The system refuses to replace it as it refuses a folder the app may not
+    /// write in, though the folder would take a file of another name.
+    static func isLocked(_ file: URL) -> Bool {
+        (try? file.resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable ?? false
+    }
+
+    /// What's said of a locked file that the reader chose to replace.
+    static func lockedLine(_ file: URL) -> String {
+        String(format: String(
+            localized: "failure.save.locked %@",
+            defaultValue: "“%@” is locked, so the app can’t replace it. Unlock the file in Finder, or save under another name."),
+            file.lastPathComponent)
     }
 }
 
@@ -928,7 +945,7 @@ extension ExportDestinationWriter {
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = String(localized: "export.save.failed.title", defaultValue: "Couldn’t Save the File")
-            alert.informativeText = failedLine(error, savingIn: destination.deletingLastPathComponent())
+            alert.informativeText = failedLine(error, savingIn: destination.deletingLastPathComponent(), over: destination)
             alert.runModal()
             return false
         }

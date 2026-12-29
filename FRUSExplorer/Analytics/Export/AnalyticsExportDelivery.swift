@@ -101,7 +101,7 @@ enum AnalyticsExportDelivery {
             try data.write(to: url, options: .atomic)
             return .saved(url)
         } catch {
-            return .failed(ExportDestinationWriter.failedLine(error, savingIn: url.deletingLastPathComponent()))
+            return .failed(ExportDestinationWriter.failedLine(error, savingIn: url.deletingLastPathComponent(), over: url))
         }
         #else
         // A per-export subdirectory keeps same-named exports from clobbering one another, which the

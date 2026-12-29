@@ -425,7 +425,7 @@ struct KeepingCurrentModelTests {
             for id in ids { try "<old/>".write(to: setup.volumeURL(for: id), atomically: true, encoding: .utf8) }
             model.listed(Self.listed(ids))
             for id in ids.dropFirst() { await model.update(id, downloads: setup) }
-            let timedOut = DownloadFailure(urlErrorCode: .timedOut, description: "The request timed out.")
+            let timedOut = DownloadFailure(URLError(.timedOut))
             model.transferDidFinish("frus1901", outcome: .failed(timedOut))
             model.transferDidFinish("frus1903", outcome: .succeeded)
             model.indexingDidFinish("frus1903", failure: nil)
@@ -458,7 +458,7 @@ struct KeepingCurrentModelTests {
                 model.transferDidFinish(id, outcome: .succeeded)
             }
             #expect(model.rows.map(\.status) == [.indexing, .indexing])
-            model.indexingDidFinish("frus1900", failure: "The file could not be read.")
+            model.indexingDidFinish("frus1900", failure: .other)
             model.indexingDidFinish("frus1902", failure: nil)
             #expect(model.endedUpdates == 0, "nothing new is in the index yet")
             model.indexingDidFinish("frus1901", failure: nil)
@@ -515,35 +515,51 @@ struct KeepingCurrentModelTests {
         #expect(KeepingCurrentModel.problem(for: forbidden, isOnline: true) == .server(status: 403))
         #expect(KeepingCurrentModel.problem(for: URLError(.notConnectedToInternet), isOnline: true) == .offline)
         #expect(KeepingCurrentModel.problem(for: limited, isOnline: false) == .offline)
-        if case .other(let description) = KeepingCurrentModel.problem(for: URLError(.timedOut), isOnline: true) {
-            #expect(description == URLError(.timedOut).localizedDescription)
-        } else {
-            Issue.record("a timeout was not read as the system's reason")
+        // GitHub out of reach, a connection that dropped, and an answer that isn't the list (row L198, the owner's answer 977).
+        for code in [URLError.Code.timedOut, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost] {
+            #expect(KeepingCurrentModel.problem(for: URLError(code), isOnline: true) == .unreachable, "\(code)")
         }
+        let notTheList = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Chile"))
+        #expect(KeepingCurrentModel.problem(for: notTheList, isOnline: true) == .unreadable)
+        #expect(KeepingCurrentModel.problem(for: nil, isOnline: true) == .unreadable)
         #expect(KeepingCurrentCopy.listProblem(.server(status: 502)) == "GitHub answered with error 502. Try again later.")
+        #expect(KeepingCurrentCopy.listProblem(.unreachable)
+                == "The app couldn’t reach GitHub, which has the list. Check your connection and try again.")
+        #expect(KeepingCurrentCopy.listProblem(.unreadable) == "The app couldn’t read what GitHub sent. Try again later.")
     }
 
-    /// Each way a download fails has its line (the owner's picks of December 6, 2026). A connection that drops partway was
-    /// one of the offline ones until L174, and said "no connection" on a device that was online.
+    /// Each way a download fails has its line: the owner's picks of December 6, 2026, and since row L198 (their answer 977) every
+    /// other, where the line ended in the system's sentence. A connection that drops partway was one of the offline ones until
+    /// L174, and said "no connection" on a device that was online.
     @Test("A failed download says why, and a dropped connection isn't called offline")
     func downloadFailures() {
-        func line(_ code: URLError.Code?, _ description: String = "x") -> String {
-            KeepingCurrentCopy.failure(.download(DownloadFailure(urlErrorCode: code, description: description)))
-        }
+        func line(_ error: any Error) -> String { KeepingCurrentCopy.failure(.download(DownloadFailure(error))) }
         for code in [URLError.Code.notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff] {
-            #expect(line(code) == "The download failed because this device isn’t connected to the internet.", "\(code)")
+            #expect(line(URLError(code)) == "The download failed because this device isn’t connected to the internet.", "\(code)")
             #expect(KeepingCurrentModel.problem(for: URLError(code), isOnline: true) == .offline, "\(code)")
         }
-        #expect(line(.timedOut) == "The download took too long, so the app stopped it. Try again on a steadier connection.")
-        #expect(line(.badServerResponse) == "The download failed because GitHub didn’t send the volume.")
+        #expect(line(URLError(.timedOut)) == "The download took too long, so the app stopped it. Try again on a steadier connection.")
+        #expect(line(URLError(.badServerResponse)) == "The download failed because GitHub didn’t send the volume.")
         let lost = URLError(.networkConnectionLost)
-        #expect(line(.networkConnectionLost, "The network connection was lost.")
-                == "The download failed: The network connection was lost.")
-        #expect(KeepingCurrentModel.problem(for: lost, isOnline: true) == .other(lost.localizedDescription))
+        #expect(line(lost) == "The download failed because the connection dropped. Try again.")
         #expect(KeepingCurrentModel.problem(for: lost, isOnline: false) == .offline, "the device is offline all the same")
-        #expect(line(nil, "There isn’t enough space.") == "The download failed: There isn’t enough space.")
-        #expect(KeepingCurrentCopy.failure(.indexing("The file couldn’t be opened."))
-                == "The volume downloaded, but the app couldn’t index it: The file couldn’t be opened.")
+        for code in [URLError.Code.cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .secureConnectionFailed] {
+            #expect(line(URLError(code))
+                    == "The download failed because the app couldn’t reach GitHub. Check your connection and try again.", "\(code)")
+        }
+        // A full disk is one error down in a transfer's, and by itself where the finished file is moved into place.
+        for full: any Error in [URLError(.cannotWriteToFile, userInfo: [NSUnderlyingErrorKey: POSIXError(.ENOSPC)]),
+                                CocoaError(.fileWriteOutOfSpace)] {
+            #expect(line(full)
+                    == "The download failed because there isn’t enough space on this device. Free up some space, then try again.")
+        }
+        #expect(line(CocoaError(.fileWriteUnknown)) == "The download failed. Try again.")
+        #expect(KeepingCurrentCopy.failure(.indexing(.noSpace))
+                == "The volume downloaded, but there isn’t enough space on this device to index it. Free up some space, then choose Retry.")
+        for cause in FailureCause.allCases where cause != .noSpace {
+            #expect(KeepingCurrentCopy.failure(.indexing(cause))
+                    == "The volume downloaded, but the app couldn’t index it. Choose Retry to download and index it again.", "\(cause)")
+        }
         #expect(KeepingCurrentCopy.failure(.noCatalogueURL) == "This volume has no published copy to download.")
     }
 
@@ -894,8 +910,7 @@ struct DownloadCancelAllUnitTests {
 @MainActor
 struct DownloadFailureMemoryTests {
 
-    private static let offline = DownloadFailure(urlErrorCode: .notConnectedToInternet,
-                                                 description: "The Internet connection appears to be offline.")
+    private static let offline = DownloadFailure(URLError(.notConnectedToInternet))
 
     @Test("A failure is kept, a download that lands forgets it, a cancel leaves it, and queueing the volume again forgets it")
     func theFailureIsKeptUntilTheVolumeIsQueuedOrLands() {
@@ -944,11 +959,10 @@ struct DownloadFailureMemoryTests {
     func theNoticeUsesKeepingCurrentsWords() {
         #expect(DownloadFailureNotice.line(for: Self.offline)
                 == "The download failed because this device isn’t connected to the internet.")
-        #expect(DownloadFailureNotice.line(for: DownloadFailure(urlErrorCode: .timedOut, description: ""))
+        #expect(DownloadFailureNotice.line(for: DownloadFailure(URLError(.timedOut)))
                 == "The download took too long, so the app stopped it. Try again on a steadier connection.")
-        let disk = DownloadFailure(urlErrorCode: nil, description: "There isn’t enough space.")
+        let disk = DownloadFailure(CocoaError(.fileWriteOutOfSpace))
         #expect(DownloadFailureNotice.line(for: disk) == KeepingCurrentCopy.failure(.download(disk)))
-        #expect(DownloadFailureNotice.line(for: disk) == "The download failed: There isn’t enough space.")
         #expect(KeepingCurrentCopy.retry == "Retry")
     }
 

@@ -755,6 +755,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.17 — 2026-12-28 (the same row): a launch indexes a volume whose file was replaced with nothing there to index it, as
 ///         by a download that finished while the app was closed (`markFileReplaced(_:in:)`). Until then it was passed over
 ///         at every launch, since the index held its documents. No index version
+///  5.18 — 2026-12-29 (plan of record row L198, #2357, #2403): `vacuumIndex()` says whether what was deleted has left the
+///         file, and the log and `IndexingEvent.failed` hold an error's domain and code (`FailureCause.trace(of:)`), and not
+///         its text. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -3898,10 +3901,15 @@ public actor IndexingPipeline {
     ///
     /// Cost, measured on an FTS5 database of the same page size: **0.38 GiB of live data per
     /// second** on an M-series Mac, so about 7 s for a full-corpus store. Slower on device.
-    public func vacuumIndex() async throws {
+    ///
+    /// - Returns: Whether the log was written back. Where it wasn't, all that was deleted is still in the file (row L198).
+    @discardableResult
+    public func vacuumIndex() async throws -> Bool {
         try auxExec("VACUUM")
-        try auxExec("PRAGMA wal_checkpoint(TRUNCATE)")
-        logger.info("vacuumIndex: complete")
+        // Its answer opens with 1 where a reader kept it from finishing, which is no error to SQLite.
+        let isWrittenBack = try auxScalarInt("PRAGMA wal_checkpoint(TRUNCATE)") == 0
+        logger.info("vacuumIndex: complete, and the log \(isWrittenBack ? "written back" : "left for later", privacy: .public)")
+        return isWrittenBack
     }
 
     /// Runs SQLite and FTS5 integrity diagnostics on `frus.db` (Session 154).

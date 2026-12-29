@@ -95,13 +95,8 @@ public struct DownloadFailure: Sendable, Equatable {
 
     /// Reads `error`'s code and its cause.
     public init(_ error: any Error) {
-        self.init(urlErrorCode: (error as? URLError)?.code, cause: FailureCause(error))
-    }
-
-    /// A failure with the given parts, for tests.
-    public init(urlErrorCode: URLError.Code?, cause: FailureCause) {
-        self.urlErrorCode = urlErrorCode
-        self.cause = cause
+        urlErrorCode = (error as? URLError)?.code
+        cause = FailureCause(error)
     }
 }
 

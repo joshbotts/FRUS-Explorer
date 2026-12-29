@@ -378,7 +378,10 @@ struct ResetService {
         try await erase(appState.indexingPipeline ?? late?.pipeline)
         if let emptied {
             do {
-                try await emptied.vacuumIndex()
+                if !(try await emptied.vacuumIndex()) {
+                    AppState.searchIndexLog.error("A reset left what the index held in its file: something was still reading it")
+                    isCleared = false
+                }
             } catch {
                 AppState.searchIndexLog.error("A reset could not shrink the index: \(SearchIndexFile.reason(for: error), privacy: .public)")
                 isCleared = false
