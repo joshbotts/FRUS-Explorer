@@ -28,6 +28,7 @@ import SemanticVectorsKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L189): initial implementation
+///   1.1 — 2026-12-29 (row L189): the nine with no heading are listed
 @Suite("Series maps — the names historians use")
 struct SeriesDocumentNamesTests {
 
@@ -46,6 +47,16 @@ struct SeriesDocumentNamesTests {
             #expect((1861...1992).contains(name.year), "\(name.title)")
             #expect(name.title == "\(name.name), \(name.year)")
         }
+    }
+
+    /// The volumes print these nine with no heading, and the table has "-" for each. No words hold them to their documents, so
+    /// they're listed: a tenth is then somebody's choice. The volumes' own suite holds each to what the Office's file has in the
+    /// heading's place.
+    @Test("Nine of the documents have no heading, and no tenth has joined them")
+    func theNineWithNoHeading() {
+        let unheaded = SeriesDocumentNames.all.filter { $0.heading.isEmpty }.map { $0.volumeID + " " + $0.documentID }
+        #expect(unheaded.sorted() == ["frus1898 d711a", "frus1898 d712a", "frus1907p2 d508b", "frus1907p2 d508e", "frus1907p2 d508f",
+                                      "frus1907p2 d508i", "frus1907p2 d508j", "frus1907p2 d508k", "frus1911 d313"])
     }
 
     @Test("A line of another form is no name")
@@ -135,10 +146,15 @@ struct SeriesDocumentNamesTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L189): initial implementation
+///   1.1 — 2026-12-29 (row L189): the nine documents printed with no heading are held to the *[Untitled]* that the Office's files
+///          give them. L206 found that the project didn't name this file, so Xcode had never compiled this suite
 @Suite("Series maps — the names against the volumes",
        .enabled(if: RealTEICorpus.hasVolumes(Array(Set(SeriesDocumentNames.all.map(\.volumeID)))),
                 "requires FRUS_TEI_MIRROR pointing at a local frus TEI volumes mirror"))
 struct SeriesDocumentNamesCorpusTests {
+
+    /// What the Office's files give a document that is printed with no heading, for which the table has "-".
+    private static let untitled = "[Untitled]"
 
     /// A volume's documents' headings are read out of its bytes, since a parse of 258 volumes takes minutes.
     @Test("Every named document still has the heading its name was given for")
@@ -152,7 +168,7 @@ struct SeriesDocumentNamesCorpusTests {
                     Issue.record("\(name.title): \(volumeID) has no \(name.documentID)")
                     continue
                 }
-                #expect(Self.letters(heading).contains(Self.letters(name.heading)),
+                #expect(Self.letters(heading).contains(Self.letters(name.heading.isEmpty ? Self.untitled : name.heading)),
                         "\(name.title): \(volumeID) \(name.documentID) is headed “\(heading.prefix(90))”")
                 read += 1
             }
