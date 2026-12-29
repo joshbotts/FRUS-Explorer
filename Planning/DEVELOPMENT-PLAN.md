@@ -10639,3 +10639,39 @@ The landing set passed at `7211696d1`, with L183's head merged: `swift test`, 6,
 **Records.** The plan: L186's record, and decisions 1587 to 1603. Both manuals, the kit's runbook, the UI suites' index and runbook, `New-Volume-Release-Plan.md`, EditableContent (8 blocks and 111 ranges), and the picture ledger: 34 pictures show the button as it was. #2444's Merged line. The web edition's note comes after the merge.
 
 **Not done:** a device. Five findings are in the record, offered and not taken. The one that a reader would meet first: Browse's tiles keep their names at one size, whatever text size the reader has set.
+
+## Session 2026-12-28 — L182: an Archives Visit by series, with its boxes, and the CIA's records by job (#2347, #2389; the owner's answers 930, 949, 950, 964, 965 and 966)
+
+On `claude/l182-visits-by-series`, from `v2` at `c43039b7`, in its own session and worktree. Shared code and app code. No index version, no stored property, no CloudKit change, and no saved key is rewritten.
+
+**What was wrong.** An Archives Visit listed the National Archives' records by box, so *Tehran Embassy Files* in *Iran, 1951–1954* was eleven entries, and "Box 70" was one entry for two boxes of two shipments (#2347). Every access line was drawn as a warning, "Unrestricted" among them (#2389).
+
+**What it did:**
+- **The National Archives' records go by series,** or by the shipment's number where a note prints one and no series, each with its boxes under it, where they're surely numbered together.
+- **A library's collection, a lot and an agency's own files list their boxes too,** each under the words its notes print before it.
+- **The CIA's records have a group of their own,** with an entry for each job number, and the email to the National Archives leaves them out.
+- **A shipment is one entry,** whether a note prints its record group or not, so *OSD/ISA Files* is no longer one entry for three.
+- **A target that *FRUS* cites in Suitland says so,** and the email asks where its records are now.
+- **The email names the reader's tiers first,** and then the files with the most documents, where it named twelve by the alphabet.
+- **A tier or a note follows its documents,** and stays under *Stored targets* where they are now in several entries.
+
+**What went wrong on the way:**
+- **The index couldn't answer it.** It stores the series and the box in one name, cuts a long name off, and gives no archive to some notes. So the note is read again when a visit is built, which needs no index version.
+- **Counts from a rule written twice were wrong in small ways.** The Python port gave 1,510, 130, 99 and 11 where the kit gave 1,589, 207, 55 and 10. Each figure here is the kit's.
+- **A finding was drawn from one entry.** *OSD Files* lists its shipments, so splitting such entries looked needless. Thirty-seven of the 55 list no box at all.
+- **A choice could have left its entry.** One made in the new version was first written to the old shared row, and would have gone to *Stored targets* with it as soon as another shipment's document joined the visit. It was found by reading, before anything was compiled.
+- **A list sorted by its marks.** *SR 94* stood before *SR–088*, since a space sorts before a dash.
+- **The page said more than the packet did.** It told the owner that each document's line ends with its box. 25 documents' lines didn't, which the packet's proof showed after the answer had come. They do now.
+- **The first comparison with 1.1.1 wasn't a fair one.** A UI test failed six times of six with this version's app while it indexed a library, and 1.1.1's passed six of six. The run before had left 1.1.1's app nothing to index. From the same start, each failed five of five.
+
+**How it was checked.** Every volume was built as a visit by `v2`'s kit and by this one, and the two compared entry by entry. Every box that a note prints was looked for in its own entry, and the CIA's notes were read a second time in Python. A visit with rows saved as 1.1.1 saves them was opened in 1.1.1's app and in this one, on an iPhone 17 and in a hidden Mac copy, and in this one on an iPhone SE and an iPad Pro 13-inch. `ArchivesVisitPlanTests` passed 8 of 8 on an iPhone 17 (iOS 27.0) and on an iPad Pro 13-inch (iOS 27.2), on clean installs.
+
+The landing set passed at `873e9ec48`, with L186's head merged: `swift test`, 6,819 tests in 797 suites; the unit target on the iPhone 17 under iOS 27.0, 10,764 tests, with 10,747 passed and 17 skipped; the Mac build, with the two known warnings; and hygiene, 7 of 7.
+
+**Found.**
+- **What an entry goes by is what a request has to name:** a series and a box, a shipment and a box, a job and a box. Once that was the rule, the four kinds of record needed no rules of their own.
+- **The suites that read a changed file are worth running before the landing set.** They found three faults that the kit's own suites couldn't.
+
+**Records.** The plan: L182's record, and decisions 1604 to 1643. Both manuals (§14.8), the kit's runbook, the UI suites' index and runbook, and EditableContent (12 blocks added, three retired, and 48 ranges), with the packet's proof. #2445's Merged line. The web edition's note comes after the merge.
+
+**Not done:** a device, and a sync between this version and 1.1.1. Six findings are in the record, offered and not taken. The one that a reader would meet first: while the app is indexing, *Priority Tiers* can't be edited on an iPhone.
