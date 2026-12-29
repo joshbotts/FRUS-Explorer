@@ -591,8 +591,9 @@ struct DocumentView: View {
             appState.summarizeAgainFailure = nil
         }
         // L197 (#2422): a summary of this document is being made, whichever page or sheet started it, as when this page was
-        // left meanwhile and is opened again. It takes the new summary, or says why there is none.
-        .onChange(of: vm?.isSummarizing, initial: true) {
+        // left meanwhile and is opened again. It takes the new summary, or says why there is none. It goes by the run and
+        // not by whether there is one: a reader reused for the next document can go from one summary being made to another.
+        .onChange(of: vm?.summaryRun?.id, initial: true) {
             if let vm, let run = vm.summaryRun { Task { await vm.follow(run, context: modelContext) } }
         }
         // R-5 P3: a review write anywhere (this sheet, Research, the hub) re-reads the row.

@@ -927,19 +927,20 @@ public final class DocumentViewModel {
     func follow(_ run: SummaryRun, context: ModelContext) async {
         guard run !== followedRun else { return }
         followedRun = run
-        let end = await run.ended()
-        switch end {
-        case .finished:
-            loadSummaries(context: context)
-        case .stopped:
-            break
-        case .failed(let reason):
-            // Surface the failure to the UI — a guardrail rejection, model-busy
-            // condition, or oversized document previously looked like "the spinner
-            // stopped and nothing happened". A guardrail stop or refusal arrives as
-            // `SummarizationError.contentRefused`, whose description is the plain
-            // sentence (#1765).
-            summarizationError = reason
+        let end = await run.ended { end in
+            switch end {
+            case .finished:
+                self.loadSummaries(context: context)
+            case .stopped:
+                break
+            case .failed(let reason):
+                // Surface the failure to the UI — a guardrail rejection, model-busy
+                // condition, or oversized document previously looked like "the spinner
+                // stopped and nothing happened". A guardrail stop or refusal arrives as
+                // `SummarizationError.contentRefused`, whose description is the plain
+                // sentence (#1765).
+                self.summarizationError = reason
+            }
         }
         #if DEBUG
         print("[SummarizationUI] Summary of \(entry.volumeId)/\(entry.documentId): \(end)")

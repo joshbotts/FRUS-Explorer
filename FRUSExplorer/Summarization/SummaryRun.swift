@@ -34,7 +34,7 @@ import SwiftUI
 ///   1.0 — L197 (#2422): initial implementation
 @MainActor
 @Observable
-final class SummaryRun {
+final class SummaryRun: Identifiable {
 
     /// How a run ended.
     enum End: Equatable, Sendable {
@@ -58,8 +58,8 @@ final class SummaryRun {
 
     /// The work itself. Cancelling it ends the model's call, and stops the service between two parts.
     @ObservationIgnored private(set) var work: Task<Void, Never>?
-    /// Those who wait for the end.
-    @ObservationIgnored private var waiting: [CheckedContinuation<End, Never>] = []
+    /// Those who wait for the end, with what each does the moment it comes.
+    @ObservationIgnored private var waiting: [(take: (End) -> Void, turn: CheckedContinuation<End, Never>)] = []
 
     fileprivate init(volumeId: String, documentId: String) {
         self.volumeId = volumeId
@@ -92,17 +92,24 @@ final class SummaryRun {
     }
 
     /// Waits for the run to end, and says how it did.
-    func ended() async -> End {
-        if let end { return end }
-        return await withCheckedContinuation { waiting.append($0) }
+    ///
+    /// - Parameter take: What to do with the end the moment it comes, before the run leaves ``SummaryRuns``. A page takes its
+    ///   new summary here, so that it's never drawn with neither the line nor the summary.
+    func ended(_ take: @escaping (End) -> Void = { _ in }) async -> End {
+        if let end {
+            take(end)
+            return end
+        }
+        return await withCheckedContinuation { waiting.append((take, $0)) }
     }
 
     /// Ends the run once; what comes after the first end is ignored.
     private func finish(_ how: End) {
         guard end == nil else { return }
         end = how
+        for one in waiting { one.take(how) }
         SummaryRuns.shared.remove(self)
-        for one in waiting { one.resume(returning: how) }
+        for one in waiting { one.turn.resume(returning: how) }
         waiting = []
     }
 }

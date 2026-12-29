@@ -1351,6 +1351,37 @@ struct SummaryRunTests {
         #expect(again.summarizationError == nil)
     }
 
+    /// What a page shows at the moment it's told that its summary is done.
+    @MainActor
+    private final class Seen {
+        var line = false
+        var summary: String?
+    }
+
+    /// The page would jump up and back if the line went a moment before the summary came.
+    @Test("The new summary is on the page before the line goes from it")
+    @MainActor
+    func theSummaryComesBeforeTheLineGoes() async throws {
+        let page = try Page(), reader = page.opened(), seen = Seen()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: reader, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let run = try #require(reader.summaryRun)
+        // The page waits already, so it's told first.
+        let told = Task {
+            await run.ended { _ in
+                seen.line = reader.isSummarizing
+                seen.summary = reader.activeSummary?.responseText
+            }
+        }
+        await provider.letGo()
+        await work.value
+        #expect(await told.value == .finished)
+        #expect(seen.line, "the line went first")
+        #expect(seen.summary == "Answer 4.")
+        #expect(!reader.isSummarizing)
+    }
+
     // MARK: The row, drawn
 
     #if canImport(UIKit)
@@ -1459,10 +1490,12 @@ struct SummaryRunTests {
         }
     }
 
+    /// By the run, and not by whether there is one. A reader is reused for the next document, and with a summary being made
+    /// of each of two, turning back to the first would change nothing: its page would never have its summary.
     @Test("Both readers follow a summary of their document, whichever page started it")
     func bothPagesFollow() throws {
-        for (path, call) in [("DocumentView/DocumentView.swift", ".onChange(of: vm?.isSummarizing, initial: true)"),
-                             ("App/MacDocumentView.swift", ".onChange(of: vm.isSummarizing, initial: true)")] {
+        for (path, call) in [("DocumentView/DocumentView.swift", ".onChange(of: vm?.summaryRun?.id, initial: true)"),
+                             ("App/MacDocumentView.swift", ".onChange(of: vm.summaryRun?.id, initial: true)")] {
             let source = try code(path)
             let start = try #require(source.range(of: call), "\(path) doesn't look for a summary that's being made as it opens")
             let end = source.range(of: "\n        }\n", range: start.upperBound..<source.endIndex)?.upperBound ?? source.endIndex
