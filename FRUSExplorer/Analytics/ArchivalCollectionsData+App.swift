@@ -19,6 +19,7 @@ import Foundation
 ///          FRUSCoreKit; every call in the app reads as before
 ///   1.1 — 2026-12-06 (row L118, the owner's answer 260): passes the bundled authority's count and day
 ///          (`CollectionAuthorityStore.seriesCount`), which a ranking of the named collections' Volumes weight names
+///   1.2 — 2026-12-29 (row L188): `CentralFileNames` over the same stores, for Flows between central files
 extension ArchivalCollectionsData {
 
     /// Builds the whole derivation in one pass over the two artifacts, against the app's bundled
@@ -47,5 +48,19 @@ extension ArchivalCollectionsData {
         make(authority: authority, usage: usage, coverage: coverage, external: external,
              labels: labels, readingSubjectNumericLabels: { SubjectNumericLabelStore.shared },
              authorityCount: authorityCount)
+    }
+}
+
+// MARK: - CentralFileNames over the app's stores
+
+extension CentralFileNames {
+
+    /// The central files' names from the files that ship with the app (row L188). Its stores decode on first use, so a view
+    /// calls it off the main actor.
+    ///
+    /// - Parameter coverage: The volumes' years, by id.
+    init(coverage: [String: ArchivalVolumeCoverage]) {
+        self.init(usage: CollectionUsageIndexStore.shared, coverage: coverage, labels: DecimalClassLabelStore.shared,
+                  subjectNumericLabels: SubjectNumericLabelStore.shared)
     }
 }

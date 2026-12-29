@@ -208,6 +208,9 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///         bars, which weren't drawn, are (`WholeDecades.bar(_:)`)
 ///   1.25 — 2026-12-23 (row L176, the owner's answer 866): an axis of shares writes its numbers in full, and VoiceOver reads a
 ///         share under 1% to two figures, where both cut every share to one decimal
+///   1.26 — 2026-12-29 (row L188): VoiceOver stops at each decade of a chart over years, and at each term's own where terms
+///         are compared (`ChartStop`, #2401). The names and values given to the bars and lines are gone, since nothing read
+///         them; and a drag by decade takes the decades it touches (#2354). *By Year*'s menu has one arrow on the Mac
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -921,7 +924,6 @@ struct AnalyticsView: View {
                         curve: periodLine(for: committedTerm),
                         totals: chartAxis == .byYear ? documentTotalsByYear : documentTotalsByDecade,
                         xLabel: xLabel,
-                        sourceTitles: titles,
                         decadeStride: chartAxis == .byDecade,
                         showsFitLine: showFitLine
                     )
@@ -1598,6 +1600,7 @@ struct AnalyticsView: View {
             }
         }
         .menuStyle(.button)
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
         .disabled(committedTerm.isEmpty)
@@ -1963,9 +1966,7 @@ struct AnalyticsView: View {
     /// The source-colored bar chart for the By-Year / By-Decade axes.
     ///
     /// Called by both the on-screen section and the exported figure, so the published image cannot
-    /// drift from what the app shows. It takes **pre-resolved** `sourceTitles` rather than calling
-    /// `sourceTitle` itself: exported content is detached from the view hierarchy and inherits no
-    /// environment, so a builder that reached for `appState` here would fail at render time (D3).
+    /// drift from what the app shows.
     ///
     /// - Parameters:
     ///   - segments: The stacked per-(period, source) segments.
@@ -1973,7 +1974,6 @@ struct AnalyticsView: View {
     ///   - curve: The line through the bars' tops, at zero and broken where there is no bar.
     ///   - totals: The corpus denominator for the axis.
     ///   - xLabel: The x-axis title.
-    ///   - sourceTitles: Series key → display title, resolved by the caller.
     ///   - decadeStride: Whether the marks are decades', whose axis runs over whole ones.
     ///   - showsFitLine: Whether to draw the curve.
     private func singleTermDateChart(
@@ -1982,7 +1982,6 @@ struct AnalyticsView: View {
         curve: [ChartLinePoint<Int>],
         totals: [Int: Int],
         xLabel: String,
-        sourceTitles: [String: String],
         decadeStride: Bool,
         showsFitLine: Bool
     ) -> some View {
@@ -1997,8 +1996,6 @@ struct AnalyticsView: View {
                         String(localized: "analytics.chart.source.series", defaultValue: "Volume"),
                         seg.seriesKey
                     ))
-                    .accessibilityLabel(Text(verbatim: "\(seg.period), \(sourceTitles[seg.seriesKey] ?? seg.seriesKey)"))
-                    .accessibilityValue(Text(sourceValueA11y(count: seg.count, plotted: y)))
                 }
             }
             if showsFitLine {
@@ -2009,10 +2006,6 @@ struct AnalyticsView: View {
                             // Not Catmull–Rom, which rises over the bars it joins and would dip below zero.
                             .interpolationMethod(.monotone)
                             .foregroundStyle(Color.primary.opacity(0.5))
-                            .accessibilityLabel(Text(verbatim: "\(point.period)"))
-                            .accessibilityValue(Text(sourceValueA11y(count: point.value, plotted: y)))
-                            // VoiceOver reads the periods with a match, as it did.
-                            .accessibilityHidden(!point.isCounted)
                     }
                 }
             }
@@ -2038,6 +2031,25 @@ struct AnalyticsView: View {
         .onChange(of: scrubSelection) { _, range in
             guard let range else { return }
             commitScrub(range, decadeStride: decadeStride)
+        }
+        .chartStops([stops(segments.map { (period: $0.period, count: $0.count) }, totals: totals, byDecade: decadeStride)], byDecade: decadeStride)
+    }
+
+    /// What VoiceOver reads along one term's bars or its line: for each decade the chart shows, its documents or occurrences
+    /// with the term, or their share of all that it counts there. A decade with none is no stop, as a year with none has no bar.
+    ///
+    /// - Parameters:
+    ///   - counts: Each period's count, or several to a period where its bar is stacked.
+    ///   - totals: What a share is of, by period.
+    ///   - byDecade: Whether the periods are decades.
+    ///   - term: The term, where the chart has several.
+    private func stops(_ counts: [(period: Int, count: Int)], totals: [Int: Int], byDecade: Bool, term: String? = nil) -> [ChartStop] {
+        ChartStop.stops(over: chosenYears, byDecade: byDecade, series: term) { years in
+            let count = counts.filter { years.contains($0.period) }.reduce(0) { $0 + $1.count }
+            // A decade's share is of all its documents, and not the mean of its years' shares.
+            let total = totals.filter { years.contains($0.key) }.values.reduce(0, +)
+            guard count > 0, !isNormalized || total > 0 else { return nil }
+            return sourceValueA11y(count: count, plotted: isNormalized ? Double(count) / Double(total) * 100 : Double(count))
         }
     }
 
@@ -2154,15 +2166,11 @@ struct AnalyticsView: View {
                             .lineStyle(by: .value(
                                 String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                             .interpolationMethod(.monotone)
-                            .accessibilityLabel(Text(verbatim: "\(series.term), \(pt.period)"))
-                            .accessibilityValue(Text(sourceValueA11y(count: pt.value, plotted: y)))
-                            .accessibilityHidden(!pt.isCounted)
                         if pt.isAlone {
                             PointMark(x: .value(xLabel, pt.period), y: .value(valueAxisLabel, y))
                                 .foregroundStyle(by: .value(
                                     String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                                 .symbolSize(20)
-                                .accessibilityHidden(true)
                         }
                     }
                 }
@@ -2182,6 +2190,9 @@ struct AnalyticsView: View {
         }
         .chartXAxisLabel(xLabel, alignment: .center)
         .chartYAxisLabel(valueAxisLabel)
+        .chartStops(lines.map { series in
+            stops(series.line.map { (period: $0.period, count: $0.value) }, totals: totals, byDecade: decadeStride, term: series.term)
+        }, byDecade: decadeStride)
         .frame(height: 280)
         .padding(.horizontal)
     }
@@ -2285,7 +2296,6 @@ struct AnalyticsView: View {
                 curve: periodLine(for: committedTerm),
                 totals: documentTotalsByYear,
                 xLabel: String(localized: "analytics.axis.year", defaultValue: "Year"),
-                sourceTitles: resolvedSourceTitles(coloring.series),
                 decadeStride: false,
                 showsFitLine: showFitLine
             )
@@ -2342,7 +2352,6 @@ struct AnalyticsView: View {
                 curve: periodLine(for: committedTerm),
                 totals: documentTotalsByDecade,
                 xLabel: String(localized: "analytics.axis.decade", defaultValue: "Decade"),
-                sourceTitles: resolvedSourceTitles(coloring.series),
                 decadeStride: true,
                 showsFitLine: showFitLine
             )
@@ -2659,6 +2668,7 @@ struct AnalyticsView: View {
         return ContentUnavailableView(message.title, systemImage: "calendar.badge.exclamationmark",
                                       description: Text(message.detail))
             .frame(height: 220)
+            .frame(maxWidth: .infinity)
     }
 
     private var subseriesChartSection: some View {

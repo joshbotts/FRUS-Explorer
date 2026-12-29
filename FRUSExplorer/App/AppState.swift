@@ -232,6 +232,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          again or makes a new one in its place when the reader asks for a rebuild
 ///   4.45 — 2026-12-23 (row L176, the owner's answer 866): `isGatheringPeople`, whether an empty list of people is one that
 ///          the app is still working to fill, and `beginGatheringPeople()`, which counts a grouping while it runs
+///   4.46 — 2026-12-29 (row L188, the owner's answer 947): `pendingBrowseArchives` and `openBrowseArchives(_:from:)`, a
+///          central file's page in Browse, from Archival Analytics' Flows
 
 // MARK: - CloudKitSyncState
 
@@ -2646,6 +2648,13 @@ final class AppState {
     /// the axis reads too, so the consumers take a cluster the map they read still lists.
     var pendingBrowseCluster: Handoff<BrowseClusterTarget>? = nil
 
+    /// A central file's page on the Archives axis to open in Browse, set by ``openBrowseArchives(_:from:)`` (row L188): the
+    /// volumes that cite the file, which Archival Analytics' Flows shows for a file as it opens a collection's record.
+    ///
+    /// Consumed as ``pendingBrowseCluster`` is, with the axis under the page. The page is the list's own spec, as a row of the
+    /// axis hands it to Browse, so the consumers have nothing to look up.
+    var pendingBrowseArchives: Handoff<VolumeListSpec>? = nil
+
     /// The page a link was to when it opened its volume's page in Browse because the volume is not on
     /// the device and the bundled page map does not list that page (#1766, `PageLink.volume`).
     ///
@@ -4652,6 +4661,20 @@ extension AppState {
         pendingBrowseCluster = Handoff(target: .macCorpusBrowser, payload: cluster)
         #else
         pendingBrowseCluster = Handoff(target: sceneID ?? .anyWindow, payload: cluster)
+        #endif
+    }
+
+    /// Opens a central file's page on the Archives axis in Browse, as a scene-addressed hand-off
+    /// (``pendingBrowseArchives``), as ``openBrowseCluster(_:from:)`` opens a cluster's.
+    ///
+    /// - Parameters:
+    ///   - page: The page's list, from `ArchivesClassAxis.spec(for:era:usage:)`.
+    ///   - sceneID: The scene to address on iPad.
+    func openBrowseArchives(_ page: VolumeListSpec, from sceneID: SceneID?) {
+        #if os(macOS)
+        pendingBrowseArchives = Handoff(target: .macCorpusBrowser, payload: page)
+        #else
+        pendingBrowseArchives = Handoff(target: sceneID ?? .anyWindow, payload: page)
         #endif
     }
 

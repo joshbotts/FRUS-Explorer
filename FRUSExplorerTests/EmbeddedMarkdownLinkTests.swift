@@ -206,7 +206,9 @@ struct EmbeddedMarkdownLinkTests {
             "Text(AttributedString(markdownBody: ArchivalCounts.networkNothingToDraw("),
         "archival.info.umbrella.detail.v4": (
             "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
-        "archival.info.flows.scope.detail": (
+        "archival.info.flows.detail.v4": (
+            "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
+        "archival.info.flows.scope.detail.v2": (
             "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
         "archival.flows.caption.unprinted.outgoing.sameUnit.v2.one": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",

@@ -1558,7 +1558,7 @@ struct WordCloudRuleWiringTests {
              needles: ["WordCloudMainArea(state: displayState) {"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudComparisonView.swift",
              declaration: "private var header: some View",
-             needles: ["if let printed = WordCloudDisplayState.countedAsPrintedNote(result, lens: .allTerms) {\n PrintedFormsNote(text: printed)"]),
+             needles: ["if let printed = WordCloudDisplayState.printedFormsNote(result, lens: lens, ranking: ranking) {\n PrintedFormsNote(text: printed)"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudExport.swift",
              declaration: "static func collectionCloudImage(",
              needles: ["let languageAnalysis = await NaturalLanguageReadiness.verdictWhenReady().health",
@@ -2148,19 +2148,116 @@ struct WordCloudWordsTests {
         }
     }
 
-    @Test("A count that failed says so in words, and a comparison says what it shows")
-    func failuresAndComparisons() throws {
+    @Test("A count that failed says so in words")
+    func failuresSaySoInWords() throws {
         #expect(WordCloudDisplayState.failedDetail == "The app couldn’t count these words, because the search index didn’t answer. "
             + "Close this word cloud and open it again.")
         let view = try String(contentsOf: NaturalLanguageReadinessScanTests.repoRoot
             .appending(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"), encoding: .utf8)
         #expect(!view.contains("errorMessage = error.localizedDescription"), "the system's own message is on screen again")
-        // A comparison takes no lens and no measure, so the menu says so whenever the cloud has either.
-        let menu = try #require(view.range(of: "if measure == .keyness || lens != .allTerms {"))
-        #expect(view[menu.upperBound...].prefix(200).contains("A comparison shows all terms, sized by frequency"))
-        let column = try String(contentsOf: NaturalLanguageReadinessScanTests.repoRoot
-            .appending(path: "FRUSExplorer/Analytics/WordCloud/WordCloudComparisonView.swift"), encoding: .utf8)
-        #expect(!column.contains("lens: lens"), "a comparison takes a lens now, so the menu's line isn't so")
+    }
+}
+
+// MARK: - WordCloudComparisonTests
+
+/// A comparison of two word clouds keeps what the one it was opened from was showing (row L188, #2369 and the owner's answer
+/// 956). From a cloud of people it showed two clouds of every word, and its menu said so.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@Suite("L188 — a comparison keeps the kind of word and the measure (#2369)")
+struct WordCloudComparisonTests {
+
+    private typealias Reading = WordCloudComparison.Reading
+
+    private static func comparison(_ lens: WordCloudLens, _ measure: KeynessCloudMeasure) -> WordCloudComparison {
+        WordCloudComparison(primary: .volume(volumeId: "frus1961-63v14"), secondary: .corpus, lens: lens, measure: measure,
+                            hidden: [])
+    }
+
+    private static let ranked = KeynessCloud.Outcome.ranked(KeynessCloud.Ranking(
+        scores: [], candidateCount: 0, rankedAmongTopFrequent: false, minimumScopeCount: 3, referenceRetained: 1,
+        referenceDistinct: 1, referenceTotal: 1, referenceCutoffCount: 1, generated: nil, wordForm: .dictionary))
+
+    @Test("Distinctive is kept only once both columns have a ranking, and nothing is decided before")
+    func oneMeasureForBoth() {
+        let words = Self.comparison(.allTerms, .keyness)
+        let berlin = Reading(title: "Berlin Crisis", outcome: Self.ranked)
+        #expect(words.sizing(first: nil, second: nil) == .waiting)
+        #expect(words.sizing(first: berlin, second: nil) == .waiting, "the second might have none")
+        #expect(words.sizing(first: berlin, second: Reading(title: "Cuba", outcome: Self.ranked)) == .distinctive)
+        #expect(words.sizing(first: berlin, second: Reading(title: "Cuba", outcome: .pending)) == .waiting)
+        // One that has none decides for both, whichever it is and whether or not the other has finished.
+        let whole = Reading(title: "All Indexed Volumes", outcome: .unavailable(.wholeSeries))
+        let instead = WordCloudComparison.Sizing.frequencyInstead(
+            "“All Indexed Volumes” holds every document in the series, so Distinctive has nothing to compare it with. "
+            + "Both clouds are sized by frequency.")
+        #expect(words.sizing(first: berlin, second: whole) == instead)
+        #expect(words.sizing(first: whole, second: berlin) == instead)
+        #expect(words.sizing(first: nil, second: whole) == instead)
+    }
+
+    @Test("A cloud sized by frequency is compared by frequency, with nothing to explain")
+    func frequencyStays() {
+        for lens in WordCloudLens.allCases {
+            #expect(Self.comparison(lens, .frequency).sizing(first: nil, second: nil) == .frequency)
+        }
+    }
+
+    @Test("Names go by frequency at once, since Distinctive can't rank them")
+    func namesGoByFrequency() {
+        for lens in WordCloudLens.allCases {
+            let sizing = Self.comparison(lens, .keyness).sizing(first: nil, second: nil)
+            #expect(sizing == (lens.isEntity
+                ? .frequencyInstead("Distinctive can’t rank names, so both clouds are sized by frequency.") : .waiting), "\(lens)")
+        }
+    }
+
+    @Test("Each reason has a sentence that ends by saying what both clouds are sized by")
+    func eachReasonIsSaid() {
+        let reasons: [KeynessCloud.Unavailable] = [
+            .noArtifact, .lensNotPriced(.people), .configurationMismatch([]), .languageAnalysisUnavailable,
+            .noTermsAboveFloor(minimum: 3), .nothingOverRepresented, .wholeSeries, .noSeriesDocuments,
+        ]
+        for reason in reasons {
+            let sentence = WordCloudComparison.byFrequency(because: reason, in: "Berlin")
+            #expect(sentence.hasSuffix("oth clouds are sized by frequency."), "\(sentence)")
+            #expect(sentence.contains("Berlin") == [.noTermsAboveFloor(minimum: 3), .nothingOverRepresented, .wholeSeries,
+                                                   .noSeriesDocuments].contains(reason), "\(sentence)")
+        }
+        #expect(WordCloudComparison.byFrequency(because: .nothingOverRepresented, in: "Berlin")
+                == "In “Berlin” Distinctive found nothing to rank, so both clouds are sized by frequency.")
+    }
+
+    /// The hand-over from the open cloud, which no test can press: a menu's item opens a page pushed on the stack.
+    @Test("The cloud hands over its kind of word, its measure and the words hidden in it, and the menu no longer says otherwise")
+    func theCloudHandsOverWhatItShows() throws {
+        typealias Scan = NaturalLanguageReadinessScanTests
+        let folder = Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/WordCloud")
+        let cloud = Scan.code(try String(contentsOf: folder.appending(path: "WordCloudView.swift"), encoding: .utf8))
+        #expect(cloud.contains("primary: scope, secondary: other, lens: lens, measure: measure,"))
+        #expect(cloud.contains("hidden: sessionHiddenWords.union(hiddenWords)"))
+        #expect(!cloud.contains("A comparison shows all terms"))
+        let column = Scan.code(try String(contentsOf: folder.appending(path: "WordCloudComparisonView.swift"), encoding: .utf8))
+        #expect(column.contains("limit: WordCloudLoader.standardTermLimit, lens: lens,"))
+    }
+
+    /// Two volumes of one subseries were both headed "Foreign Relations of the United States, 1961–1963,…" on every iPhone.
+    @Test("The two columns are headed by what their volumes differ in, and VoiceOver reads the whole title")
+    func volumesOfOneSubseriesAreToldApart() throws {
+        let entries = try testManifestEntries()
+        let titles = try ["frus1961-63v11", "frus1961-63v14"].map { id in
+            try #require(entries.first { $0.volumeId == id }).displayTitle
+        }
+        let opening = "Foreign Relations of the United States, 1961–1963, "
+        #expect(titles.allSatisfy { $0.hasPrefix(opening) }, "a control: the first fifty characters are the same, \(titles)")
+        #expect(titles.map(VolumeBarTitle.drawnTitle(for:)).map { String($0.prefix(24)) }
+                == ["1961–1963, Volume XI, Cu", "1961–1963, Volume XIV, B"])
+        typealias Scan = NaturalLanguageReadinessScanTests
+        let folder = Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/WordCloud")
+        let column = Scan.code(try String(contentsOf: folder.appending(path: "WordCloudComparisonView.swift"), encoding: .utf8))
+        #expect(column.contains("Text(drawnTitle)") && column.contains(".accessibilityLabel(title)"))
+        #expect(column.contains("WordCloudComparison.Reading(title: drawnTitle,"), "the sentence names a column by its heading")
     }
 }
 

@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import SwiftUI
+import Charts
 import SwiftData
 
 // MARK: - AnalyticsYearRangeBar
@@ -425,6 +426,191 @@ struct AnalyticsViewModePicker: View {
     }
 }
 
+// MARK: - SegmentedNames
+
+/// How wide a segmented control has to be to show each of its names whole.
+///
+/// The system makes every segment as wide as the others and cuts a name that doesn't fit its own: "Raw co…" and "% of doc…"
+/// on an iPhone, at the usual text size (#2382). A row that asks for this width can tell when it has no room for segments,
+/// and offer the same choice as a menu (``ChoiceMenu``).
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188)
+@MainActor
+enum SegmentedNames {
+
+    /// The least width that shows each of `names` whole.
+    ///
+    /// The system asks for more, 396 points for Browse's three. An iPhone 17's row has 370 and shows them whole, and an iPhone
+    /// 17e's, with 358, cut *Provenance Types*. So a row that holds nothing else is measured by this, and one that has other
+    /// controls in it by the system's own width.
+    ///
+    /// A segment draws its name at 13 points, in medium while it's chosen, whatever the reader's text size, and leaves it the
+    /// segment's width less eight points, in whole ones. Measured on iOS 27.0, on an iPhone and an iPad, over ten names: each
+    /// is whole at this width, and with a point and a half less to a segment *Timeline* and *Provenance Types* were cut.
+    static func width(_ names: [String]) -> CGFloat {
+        #if os(iOS)
+        let font = UIFont.systemFont(ofSize: 13, weight: .medium)
+        #else
+        let font = NSFont.systemFont(ofSize: 13, weight: .medium)
+        #endif
+        let widest = names.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return CGFloat(names.count) * (widest.rounded(.up) + 9)
+    }
+}
+
+// MARK: - ChoiceMenu
+
+/// A choice as a menu that shows the one made, for a row with no room for its names side by side (#2382).
+///
+/// It's a `Menu` with a label of its own, and not a `Picker` in the menu style, which outside a form is a UIKit button that
+/// breaks a name at about one width in four (L170).
+///
+/// On an iPhone and an iPad the name wraps where even the menu has no room for it, as *Provenance Types* hasn't at the largest
+/// text sizes. A menu that kept its width there made the page wider than the screen, and the segments then fit the wider page.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188)
+struct ChoiceMenu<Choice: Hashable>: View {
+
+    /// What the menu chooses, for VoiceOver and the menu's own list.
+    let label: String
+    /// The choices, by the names that a segmented control would show.
+    let choices: [(name: String, tag: Choice)]
+    /// The one made.
+    @Binding var chosen: Choice
+
+    var body: some View {
+        let name = choices.first { $0.tag == chosen }?.name ?? ""
+        Menu {
+            Picker(label, selection: $chosen) {
+                ForEach(choices, id: \.tag) { choice in Text(choice.name).tag(choice.tag) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 4) {
+                Text(name).multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .contentShape(Rectangle())
+        }
+        // The label has an arrow, and the Mac would add its own.
+        .menuIndicator(.hidden)
+        #if os(macOS)
+        // On the Mac a menu takes all the width it's given.
+        .fixedSize()
+        #endif
+        .accessibilityLabel(label)
+        .accessibilityValue(name)
+    }
+}
+
+// MARK: - A chart's stops for VoiceOver
+
+extension View {
+
+    /// Gives a chart over years the app's own stops for VoiceOver (``ChartStop``), in place of the ones Swift Charts makes.
+    ///
+    /// - Parameters:
+    ///   - rows: The stops of each line, or of the one row of bars.
+    ///   - byDecade: Whether a mark stands for a decade, and so stands at its first year.
+    func chartStops(_ rows: [[ChartStop]], byDecade: Bool) -> some View {
+        modifier(ChartStopsLayout(rows: rows, byDecade: byDecade))
+    }
+}
+
+extension ChartStop {
+
+    /// Where the stop begins and ends along a chart's plot. A mark stands at its year, or at its decade's first, so a stop runs
+    /// halfway to the mark before its first and halfway to the one after its last. What is past an end of the axis is at that end.
+    ///
+    /// - Parameters:
+    ///   - byDecade: Whether a mark stands for a decade.
+    ///   - width: The plot's width.
+    ///   - position: Where a year is along the plot, or `nil` where the axis has no place for it.
+    /// - Returns: The place, or the whole plot where the axis is a single year.
+    func place(byDecade: Bool, width: CGFloat, position: (Int) -> CGFloat?) -> ClosedRange<CGFloat> {
+        func halfway(_ mark: Int, _ next: Int, orElse end: CGFloat) -> CGFloat {
+            guard let here = position(mark), let there = position(next) else { return end }
+            return min(max((here + there) / 2, 0), width)
+        }
+        let step = byDecade ? 10 : 1, last = byDecade ? years.lowerBound : years.upperBound
+        let start = halfway(years.lowerBound - step, years.lowerBound, orElse: 0), end = halfway(last, last + step, orElse: width)
+        return start < end ? start...end : 0...width
+    }
+}
+
+/// Lays a chart's stops over the years they name, in a band for each line, so that VoiceOver's own frame, and a finger that
+/// explores the chart, find what is drawn there. Nothing here is drawn.
+///
+/// Only a chart's overlay is told where its plot is, so the places are read there and kept. Spread over the whole chart, its
+/// numbers and its legend with it, the last stops stood a decade and more to the right of their bars.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188)
+private struct ChartStopsLayout: ViewModifier {
+    let rows: [[ChartStop]]
+    let byDecade: Bool
+    @State private var places = Places()
+
+    /// Where the plot is in the chart, and where each stop begins and ends along it.
+    private struct Places: Equatable {
+        var plot = CGRect.zero
+        var along: [ClosedRange<Int>: ClosedRange<CGFloat>] = [:]
+    }
+
+    func body(content: Content) -> some View {
+        // Read here, and not where it's used: those closures run only once VoiceOver asks, and a view is drawn again only for a
+        // state that something had read. On a Mac every stop stood in the chart's corner, a point wide.
+        let known = places
+        content
+            .chartOverlay { proxy in
+                GeometryReader { chart in
+                    let found = found(proxy, chart)
+                    Color.clear.onChange(of: found, initial: true) { places = found }
+                }
+                .allowsHitTesting(false)
+            }
+            .accessibilityChildren {
+                ZStack(alignment: .topLeading) {
+                    ForEach(rows.indices, id: \.self) { row in
+                        ForEach(rows[row], id: \.years) { stop in
+                            let frame = frame(of: stop, row: row, in: known)
+                            Rectangle()
+                                .frame(width: frame.width, height: frame.height)
+                                .offset(x: frame.minX, y: frame.minY)
+                                .accessibilityLabel(Text(verbatim: stop.name))
+                                .accessibilityValue(Text(verbatim: stop.value))
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                // Or a stop that's the only one is taken for the chart itself, and stands over all of it.
+                .accessibilityElement(children: .contain)
+            }
+    }
+
+    /// The plot, and the places of the stops along it.
+    private func found(_ proxy: ChartProxy, _ chart: GeometryProxy) -> Places {
+        guard let anchor = proxy.plotFrame else { return Places() }
+        let plot = chart[anchor]
+        var along: [ClosedRange<Int>: ClosedRange<CGFloat>] = [:]
+        for stop in rows.joined() where along[stop.years] == nil {
+            along[stop.years] = stop.place(byDecade: byDecade, width: plot.width) { proxy.position(forX: $0) }
+        }
+        return Places(plot: plot, along: along)
+    }
+
+    /// A stop's frame in the chart. Until the chart has said where its plot is, the stops stand at its corner.
+    private func frame(of stop: ChartStop, row: Int, in places: Places) -> CGRect {
+        guard let along = places.along[stop.years] else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
+        let height = places.plot.height / CGFloat(rows.count)
+        return CGRect(x: places.plot.minX + along.lowerBound, y: places.plot.minY + CGFloat(row) * height,
+                      width: along.upperBound - along.lowerBound, height: height)
+    }
+}
+
 // MARK: - AnalyticsScopeBar
 
 /// A reusable analysis-scope selector for the analytics screens (#189-B).
@@ -445,6 +631,7 @@ struct AnalyticsViewModePicker: View {
 ///          read "Whole corpus", which stands over the series' bundled data
 ///   1.4 — 2026-12-23: row L176 (the owner's answer 836) — the menu's help names all it offers, subjects and
 ///          the reader's volume scopes among them, in one text for every host
+///   1.5 — 2026-12-29: row L188 — its menu has one arrow on the Mac, the label's
 struct AnalyticsScopeBar: View {
 
     /// What the scope with nothing narrowed counts, which differs by host (row Copy-2a, the owner's
@@ -805,6 +992,7 @@ struct AnalyticsScopeBar: View {
                         .font(.caption2)
                 }
             }
+            .menuIndicator(.hidden)
             .controlHelp(
                 String(localized: "analytics.scope.menu.a11y", defaultValue: "Analysis scope"),
                 detail: Self.menuHelp,
@@ -844,6 +1032,7 @@ struct AnalyticsScopeBar: View {
             }
         }
         .menuStyle(.button)
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
         .controlHelp(

@@ -73,6 +73,7 @@ struct SeriesScope: Sendable, Equatable {
 ///         be delivered
 ///   1.3 — 2026-11-15: #1905 (L15) — *By Subject*, *Subjects — experimental*, *Browse all subjects…*
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.5 — 2026-12-29 (row L188): its menu has one arrow on the Mac, the label's
 struct SeriesScopeBar: View {
 
     /// Shared app state — for the Topic-index door (#1040).
@@ -379,6 +380,7 @@ struct SeriesScopeBar: View {
                         .font(.caption2)
                 }
             }
+            .menuIndicator(.hidden)
             .accessibilityLabel(String(localized: "series.scope.menu.a11y",
                                        defaultValue: "Analysis scope"))
             .accessibilityValue(currentLabel)

@@ -161,6 +161,9 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///          a volume comes or goes and when two people are merged or separated. The view went on reading by the numbers it
 ///          had, and drew someone else's documents under the name the reader chose. The people compared, and what is read
 ///          for them, are ``PersonComparison``'s, which finds each of them again first, and so does the network
+///   1.17 — 2026-12-29 (row L188): the controls over the trajectories are menus where their names don't fit side by side (#2382),
+///          and VoiceOver stops at each decade of both charts, one person's line at a time (#2401). A message in a chart's place
+///          stands in the middle of the Mac's window, where three of the four stood at its left
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -710,29 +713,60 @@ struct PersonAnalyticsView: View {
     /// "By decade" bucketing + value normalization for the trajectory (and nested relationship)
     /// charts — moved out of the shared toolbar into this chart's section (#207). Normalization is
     /// disabled until people are selected.
-    @ViewBuilder
+    ///
+    /// The values are segments where the row holds both names whole, and a menu where it doesn't, as on an iPhone, which cut
+    /// them to "Raw co…" and "% of doc…" (#2382). With two people chosen there's a second export, which an iPhone gives a row
+    /// of its own; and at the largest text sizes each control has one.
+    ///
+    /// Each keeps its own width but in that last form, where a name wraps: a row that's chosen has room for them all, and would
+    /// share it out equally if they didn't.
     private var comparisonControls: some View {
-        HStack(spacing: 12) {
-            Toggle(isOn: $byDecade) {
-                Text(String(localized: "personAnalytics.decade.toggle", defaultValue: "By decade"))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { decadeToggle.fixedSize(); valuesControl(asMenu: false); Spacer(minLength: 0); comparisonExports.fixedSize() }
+            HStack(spacing: 12) { decadeToggle.fixedSize(); valuesControl(asMenu: true).fixedSize(); Spacer(minLength: 0); comparisonExports.fixedSize() }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) { decadeToggle.fixedSize(); valuesControl(asMenu: true).fixedSize(); Spacer(minLength: 0) }
+                HStack(spacing: 12) { comparisonExports.fixedSize(); Spacer(minLength: 0) }
             }
-            .toggleStyle(.button)
-            .controlSize(.small)
-            .help(String(localized: "personAnalytics.decade.help",
-                         defaultValue: "Show decades instead of years."))
-            Picker(
-                String(localized: "personAnalytics.normalize.picker", defaultValue: "Values"),
-                selection: $normalization
-            ) {
-                ForEach(PersonTrajectoryNormalization.allCases, id: \.self) { mode in
-                    Text(mode.pickerLabel).tag(mode)
+            VStack(alignment: .leading, spacing: 8) { decadeToggle; valuesControl(asMenu: true); comparisonExports }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal)
+    }
+
+    private var decadeToggle: some View {
+        Toggle(isOn: $byDecade) {
+            Text(String(localized: "personAnalytics.decade.toggle", defaultValue: "By decade"))
+        }
+        .toggleStyle(.button)
+        .controlSize(.small)
+        .help(String(localized: "personAnalytics.decade.help",
+                     defaultValue: "Show decades instead of years."))
+    }
+
+    /// Counts, or shares.
+    private func valuesControl(asMenu: Bool) -> some View {
+        let title = String(localized: "personAnalytics.normalize.picker", defaultValue: "Values")
+        let modes = PersonTrajectoryNormalization.allCases
+        return Group {
+            if asMenu {
+                ChoiceMenu(label: title, choices: modes.map { (name: $0.pickerLabel, tag: $0) }, chosen: $normalization)
+            } else {
+                Picker(title, selection: $normalization) {
+                    ForEach(modes, id: \.self) { mode in
+                        Text(mode.pickerLabel).tag(mode)
+                    }
                 }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
+        }
             .disabled(selectedPeople.isEmpty)
             .help(String(localized: "personAnalytics.normalize.help",
                          defaultValue: "Show how many dated documents name each person, or what share of the dated documents do, counting only the volumes whose editors tagged people. With shares, you can compare years that have many documents with years that have few."))
-            Spacer()
+    }
+
+    @ViewBuilder
+    private var comparisonExports: some View {
             // D3: the trajectory export, plus the relationship series when exactly two people are
             // compared (that chart is nested in this section and appears only in that case).
             AnalyticsSectionExportControl(isEnabled: !selectedPeople.isEmpty,
@@ -751,8 +785,6 @@ struct PersonAnalyticsView: View {
                 .help(String(localized: "personAnalytics.export.relationship.help",
                              defaultValue: "Save the number of documents that name both people, with how they were counted."))
             }
-        }
-        .padding(.horizontal)
     }
 
     private var yearRangeBar: some View {
@@ -1017,6 +1049,7 @@ struct PersonAnalyticsView: View {
                 // Everyone chosen is named, but only where there are too few documents for a share.
                 let none = PersonAnalyticsCopy.noShares(byDecade: byDecade)
                 ContentUnavailableView(none.title, systemImage: "chart.xyaxis.line", description: Text(none.detail))
+                    .frame(maxWidth: .infinity)
             } else if trajectoryPoints.isEmpty {
                 ContentUnavailableView(
                     String(localized: "personAnalytics.comparison.noData.title", defaultValue: "No Dated Mentions"),
@@ -1025,6 +1058,7 @@ struct PersonAnalyticsView: View {
                         localized: "personAnalytics.comparison.noData.detail",
                         defaultValue: "The selected people have no mentions in dated documents within this year range."))
                 )
+                .frame(maxWidth: .infinity)
             } else {
                 trajectoryChart
                 trajectoryCaption
@@ -1067,6 +1101,7 @@ struct PersonAnalyticsView: View {
                         localized: "personAnalytics.relationship.empty.detail",
                         defaultValue: "These two people are never co-mentioned in a dated document within this year range."))
                 )
+                .frame(maxWidth: .infinity)
             } else {
                 relationshipChart
                 Text(String(localized: "personAnalytics.relationship.caption",
@@ -1109,6 +1144,10 @@ struct PersonAnalyticsView: View {
                 }
             }
         }
+        .chartStops([ChartStop.stops(over: yearRange, byDecade: byDecade) { years in
+            let shared = relationshipPoints.filter { years.contains($0.year) }.reduce(0) { $0 + $1.coMentions }
+            return shared == 0 ? nil : CountCopy.documents(shared)
+        }], byDecade: byDecade)
         // #268: the export's exact table (guarded by the same two-person condition the mount
         // sits inside). Columns: 2 = period, 3 = co-mention count.
         .axChartDescriptor(
@@ -1395,6 +1434,7 @@ struct PersonAnalyticsView: View {
                 }
             }
         }
+        .chartStops(trajectoryStops, byDecade: byDecade)
         // #268: THE chart the refusal cannot protect — the table interleaves every person's
         // rows and all its cells parse, so fed whole it would sonify one zig-zag crossing
         // every person. Split by Person (0); label = period (2); value = Plotted (5), which
@@ -1409,6 +1449,25 @@ struct PersonAnalyticsView: View {
             labelColumn: 2, valueColumn: 5, splitBySeriesColumn: 0)
         .frame(height: 300)
         .padding(.horizontal)
+    }
+
+    /// What VoiceOver reads along each person's line (row L188, #2401): for each decade the chart shows, the dated documents
+    /// that name them, or their share. A decade where the line has no point is no stop. Without these the chart was one stop,
+    /// which ran everyone's points together and read a share as "0.1".
+    private var trajectoryStops: [[ChartStop]] {
+        let points = Dictionary(grouping: trajectoryPoints, by: \.rollupId)
+        return selectedPeople.map { person in
+            ChartStop.stops(over: yearRange, byDecade: byDecade, series: person.canonicalName) { years in
+                guard points[person.rollupId]?.contains(where: { years.contains($0.year) }) == true,
+                      let value = PersonAnalyticsMath.together(documents: mentioningDocs[person.rollupId] ?? [:],
+                                                               datedTotals: datedTotals, years: years, isShare: isNormalized)
+                else { return nil }
+                return isNormalized
+                    ? String(format: String(localized: "analytics.chart.source.share.a11y %@", defaultValue: "%@ percent of documents"),
+                             AnalyticsChartTables.formatShare(value * 100))
+                    : CountCopy.documents(Int(value))
+            }
+        }
     }
 
     private var trajectoryCaption: some View {

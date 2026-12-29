@@ -159,6 +159,8 @@ enum CorpusSidebarItem: Hashable {
 ///          subseries's list has their *Filter by Tag* above it
 ///   1.19 — L186 (#2421): Show downloaded only has a filter's picture (`DownloadedFilter`), where it had a download's; and
 ///          the sidebar's three buttons have names, where the toolbar's » menu listed them blank
+///   1.20 — 2026-12-29 (row L188): consumes `AppState.pendingBrowseArchives` (`consumePendingBrowseArchives`), Archival
+///          Analytics' Flows opening a central file's page on the Archives axis
 struct CorpusBrowserWindowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -187,6 +189,9 @@ struct CorpusBrowserWindowView: View {
     /// The cluster whose page a hand-off opens on the Semantic Clusters axis, until the page is pushed
     /// (`consumePendingBrowseCluster`, row L79): it waits for the split view as a layer's page does.
     @State private var pendingClusterPush: BrowseClusterTarget? = nil
+    /// The central file whose page a hand-off opens on the Archives axis, until the page is pushed
+    /// (`consumePendingBrowseArchives`, row L188): it waits for the split view as a cluster's page does.
+    @State private var pendingArchivesPush: VolumeListSpec? = nil
     /// Which selection's root the detail stack shows, as AppKit has it: how the deferred push
     /// knows that the split view has finished with a change of subseries
     /// (`DetailStackRootPresence`).
@@ -518,6 +523,14 @@ struct CorpusBrowserWindowView: View {
                     pendingClusterPush = nil    // another row was chosen before the page was pushed
                 }
             }
+            // A central file's page waits for the Archives axis's root in the same way (L188).
+            if pendingArchivesPush != nil {
+                if selection == .archives {
+                    stackRoot.onceShowing(.archives) { pushPendingArchives() }
+                } else {
+                    pendingArchivesPush = nil    // another row was chosen before the page was pushed
+                }
+            }
             guard let volumeId = pendingVolumePush else { return }
             guard let target = selection, target == subseriesSelection(ofVolume: volumeId) else {
                 pendingVolumePush = nil    // another row was chosen before the page was pushed
@@ -533,6 +546,7 @@ struct CorpusBrowserWindowView: View {
             consumePendingVolume()
             consumePendingAnnotationLayer()
             consumePendingBrowseCluster()
+            consumePendingBrowseArchives()
             // Warm the lazy volume-subject-profiles decode off the main thread while
             // the user is at the subseries/volume lists (see BrowserView's twin note).
             Task.detached(priority: .utility) { _ = VolumeSubjectProfilesStore.shared }
@@ -548,6 +562,10 @@ struct CorpusBrowserWindowView: View {
         .onChange(of: appState.pendingBrowseCluster) { _, handoff in
             guard handoff != nil else { return }
             consumePendingBrowseCluster()
+        }
+        .onChange(of: appState.pendingBrowseArchives) { _, handoff in
+            guard handoff != nil else { return }
+            consumePendingBrowseArchives()
         }
         .frame(minWidth: 540, minHeight: 440)
     }
@@ -602,6 +620,33 @@ struct CorpusBrowserWindowView: View {
         pendingClusterPush = nil
         guard selection == .clusters else { return }
         detailPath = [.clusterDocuments(id: cluster.id, label: cluster.label)]
+    }
+
+    /// Applies (and clears) `AppState.pendingBrowseArchives` (row L188): selects the Archives axis in the sidebar and pushes a
+    /// central file's page, waiting for the split view as `consumePendingBrowseCluster` does.
+    private func consumePendingBrowseArchives() {
+        guard let handoff = appState.pendingBrowseArchives, handoff.target == .macCorpusBrowser else { return }
+        appState.pendingBrowseArchives = nil
+        if selection != .archives {
+            pendingArchivesPush = handoff.payload
+            selection = .archives
+        } else if pendingArchivesPush != nil {
+            // An earlier hand-off's push is still waiting for the split view: it opens this one.
+            pendingArchivesPush = handoff.payload
+        } else {
+            detailPath = [.axisList(handoff.payload)]
+        }
+        #if DEBUG
+        print("[CorpusBrowserWindowView] pendingBrowseArchives consumed: \(handoff.payload.axisKey)")
+        #endif
+    }
+
+    /// Pushes the hand-off's page once the split view shows the axis, unless another row has been chosen since.
+    private func pushPendingArchives() {
+        guard let page = pendingArchivesPush else { return }
+        pendingArchivesPush = nil
+        guard selection == .archives else { return }
+        detailPath = [.axisList(page)]
     }
 
     private func pushPendingLayer() {

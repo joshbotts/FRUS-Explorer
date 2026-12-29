@@ -94,6 +94,7 @@ struct BrowseArchivesTests {
         let spec = ArchivesAxis.spec(forCategory: "centralDecimalFile", usage: usage)
         #expect(spec.volumeIds == ["frus-a", "frus-b"])
         #expect(spec.axisKey == "archives:category:centralDecimalFile")
+        #expect(spec.namesItselfInPage, "the caption says this type of source, and not which")
     }
 
     @Test func specOrderIsCountDriven_provedByAFlippedFixture() throws {
