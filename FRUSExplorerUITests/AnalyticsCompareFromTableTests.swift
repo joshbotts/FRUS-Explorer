@@ -309,3 +309,93 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         picture("a country found by another name")
     }
 }
+
+// MARK: - ChartStopsTests
+
+/// What VoiceOver is given along a chart over years (row L188, #2401): a stop for each decade, with what the chart shows for
+/// it, on *About the Series*' three pages of such charts.
+///
+/// Over plain numbers Swift Charts' own stops read "1,940 to 1,950", hold every line of the chart at once, and leave out the
+/// words the app gives its marks. XCUITest reads the tree that VoiceOver does, and only while the app runs does that tree
+/// exist, so this is where the app's stops are seen to replace them. Their words are `ChartStopTests`' and
+/// `ChartStopWordsTests`'.
+///
+/// The charts draw data that ships with the app, so the suite needs no volume and never skips. Run it on the iPhone 17 and on
+/// the iPad Pro 13-inch.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@MainActor
+final class ChartStopsTests: XCTestCase {
+
+    var app: XCUIApplication!
+
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchArguments = UITestLaunch.arguments()
+        app.launch()
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    /// Every stop on the page, by name, with all that is said there: the page has several charts, and each has a "1950s".
+    private func stops(onPage title: String) throws -> [String: [String]] {
+        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 15), "\(title) never opened")
+        var found: [String: [String]] = [:]
+        for _ in 0..<7 {
+            // The pages before and after this one are in the tree too, beside the screen.
+            let screen = app.frame
+            func read(_ element: any XCUIElementSnapshot) {
+                if element.elementType == .other, !element.label.isEmpty, let value = element.value as? String, !value.isEmpty,
+                   element.frame.minX >= screen.minX, element.frame.maxX <= screen.maxX, found[element.label]?.contains(value) != true {
+                    found[element.label, default: []].append(value)
+                }
+                element.children.forEach(read)
+            }
+            read(try app.snapshot())
+            app.swipeUp(velocity: .slow)
+        }
+        return found
+    }
+
+    /// Holds one page to its stops: a decade by name, with `words` said there, and no year with a comma in it.
+    private func expect(_ words: [String], at decade: String, onPage title: String) throws {
+        let stops = try stops(onPage: title)
+        let grouped = stops.keys.filter { $0.range(of: "[0-9],[0-9]{3}", options: .regularExpression) != nil }
+        XCTAssertTrue(grouped.isEmpty, "\(title) has a year with a comma: \(grouped)")
+        for word in words {
+            XCTAssertTrue(stops[decade]?.contains { $0.contains(word) } == true,
+                          "\(title) doesn't say \(word) at \(decade): \(stops.map { "\($0.key): \($0.value)" }.sorted())")
+        }
+    }
+
+    /// Goes back a page at a time until `title` is the one shown.
+    private func turnBack(to title: String) {
+        for _ in 0..<4 {
+            app.buttons["Back"].firstMatch.tap()
+            if app.staticTexts[title].firstMatch.waitForExistence(timeout: 2), app.staticTexts[title].firstMatch.isHittable { return }
+        }
+    }
+
+    func testEachDecadeIsAStopAndNoYearHasAComma() throws {
+        try AnalysisToolsMenu.open("Archival Analytics", in: app, through: navigator)
+        let about = app.buttons["About Archival Sourcing"].firstMatch
+        XCTAssertTrue(about.waitForExistence(timeout: 20), "Archival Analytics has no button for the series' page")
+        about.tap()
+        try expect(["Central Decimal File", "source notes"], at: "1950s", onPage: "Archival Sourcing")
+        turnBack(to: "Geographic Emphasis")
+        try expect(["Europe"], at: "1950s", onPage: "Geographic Emphasis")
+        turnBack(to: "Production & Timeliness")
+        try expect(["volumes, lag", "volumes to date"], at: "1990s", onPage: "Production & Timeliness")
+    }
+}
