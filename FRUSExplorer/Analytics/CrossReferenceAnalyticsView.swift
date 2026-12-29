@@ -228,7 +228,7 @@ private struct HeatCell: Identifiable, Equatable {
 ///          years only once they are narrowed; and references are "received" and "made", never a degree. A window that
 ///          comes back while the app starts loads as soon as there is a store
 ///   1.13 — 2026-12-29 (row L188, #2383): the axis of References per Document leaves out a label that has no room, where
-///          an iPhone cut every one after 9 to "…"
+///          an iPhone cut every one after 9 to "…"; and a section's message stands in the middle of the Mac's window
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
 /// This surface takes no parameters, so a window value carries no information and every value is
@@ -1449,6 +1449,7 @@ struct CrossReferenceAnalyticsView: View {
             systemImage: "point.3.connected.trianglepath.dotted",
             description: Text(text)
         )
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Matrix helpers

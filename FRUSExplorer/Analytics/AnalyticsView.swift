@@ -2668,6 +2668,7 @@ struct AnalyticsView: View {
         return ContentUnavailableView(message.title, systemImage: "calendar.badge.exclamationmark",
                                       description: Text(message.detail))
             .frame(height: 220)
+            .frame(maxWidth: .infinity)
     }
 
     private var subseriesChartSection: some View {

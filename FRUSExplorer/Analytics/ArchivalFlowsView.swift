@@ -915,6 +915,8 @@ struct ArchivalFlowsView: View {
             description: Text(Self.noFlowsSentence(layer: data.layer, direction: direction,
                                                    focus: data.focus?.name ?? data.focusFile?.key ?? ""))
         )
+        // On the Mac it's as wide as its words, and stood at the page's left.
+        .frame(maxWidth: .infinity)
     }
 
     /// Which way nothing runs from or to `focus`, in the words of the layer it was looked for in (the owner's answer 798).

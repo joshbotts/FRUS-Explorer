@@ -87,7 +87,7 @@ import Charts
 ///         Browse; Your Library says when it can't be read, and reads again (#2431), and its saved table says of how many
 ///         collections it has the first twelve (#2400); Network's last line has the page's margin (#2394); and two charts leave
 ///         out the axis labels they have no room for (#2383). On the Mac each filter's menu has one arrow, and its choices at
-///         the first level
+///         the first level, and Your Library's messages stand in the middle of the window
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -1634,6 +1634,7 @@ struct ArchivalAnalyticsView: View {
             description: Text(String(localized: "archival.library.empty.detail",
                                      defaultValue: "Download and index a volume and this page will show where its documents came from. The Collections mode works without any downloads."))
         )
+        .frame(maxWidth: .infinity)
     }
 
     /// The index opened and its source notes couldn't be read (#2431), in the words that people and cross-references have for
@@ -1651,6 +1652,7 @@ struct ArchivalAnalyticsView: View {
             }
             .buttonStyle(.bordered)
         }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Shared chrome
