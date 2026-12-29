@@ -4230,19 +4230,19 @@ Apple Intelligence couldn’t write every summary this export prints. The app ke
 #### A reset that left something — Erase Everything’s title
 *An alert over the welcome, after Erase Everything. Whichever of the three sentences are true follow, and then what to do.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 106–106 | key: reset.shortfall.erase.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 109–109 | key: reset.shortfall.erase.title | shared: iOS+macOS (single edit point) -->
 
 Not Everything Was Erased
 
 <!-- END SOURCE: reset.shortfall.erase.title -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 119–120 | key: reset.shortfall.erase.index | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 122–123 | key: reset.shortfall.erase.index | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t clear its search index, so text from your volumes and notes may still be on this device.
 
 <!-- END SOURCE: reset.shortfall.erase.index -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 125–126 | key: reset.shortfall.research | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 128–129 | key: reset.shortfall.research | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t erase all of your research, so some of it may still be on this device and in iCloud.
 
@@ -4250,13 +4250,13 @@ The app couldn’t erase all of your research, so some of it may still be on thi
 
 *After Reset This Device too.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 129–130 | key: reset.shortfall.volumes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 132–133 | key: reset.shortfall.volumes | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t delete all of your volumes.
 
 <!-- END SOURCE: reset.shortfall.volumes -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 133–134 | key: reset.shortfall.erase.whatToDo | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 136–137 | key: reset.shortfall.erase.whatToDo | shared: iOS+macOS (single edit point) -->
 
 Quit the app and open it again. Then choose Erase Everything again, in Settings → Data & Recovery.
 
@@ -4265,7 +4265,7 @@ Quit the app and open it again. Then choose Erase Everything again, in Settings 
 #### A reset that left something — Reset This Device’s titles
 *After Reset This Device, where the search index stayed.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 108–108 | key: reset.shortfall.device.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 111–111 | key: reset.shortfall.device.title | shared: iOS+macOS (single edit point) -->
 
 The Search Index Wasn’t Cleared
 
@@ -4273,7 +4273,7 @@ The Search Index Wasn’t Cleared
 
 *Where only a volume’s file stayed.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 110–110 | key: reset.shortfall.device.volumes.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 113–113 | key: reset.shortfall.device.volumes.title | shared: iOS+macOS (single edit point) -->
 
 Some Volumes Weren’t Deleted
 
@@ -4281,13 +4281,13 @@ Some Volumes Weren’t Deleted
 
 *The rest of Reset This Device’s message.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 121–122 | key: reset.shortfall.device.index | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 124–125 | key: reset.shortfall.device.index | shared: iOS+macOS (single edit point) -->
 
 Text from your volumes may still be on this device.
 
 <!-- END SOURCE: reset.shortfall.device.index -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 135–136 | key: reset.shortfall.device.whatToDo | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 138–139 | key: reset.shortfall.device.whatToDo | shared: iOS+macOS (single edit point) -->
 
 Quit the app and open it again. Then choose Reset This Device again, in Settings → Data & Recovery.
 

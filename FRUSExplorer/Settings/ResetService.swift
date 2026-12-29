@@ -9,6 +9,9 @@
 import Foundation
 import SwiftData
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 // MARK: - ResetService
 
@@ -141,6 +144,9 @@ struct ResetShortfall: Equatable, Sendable {
 extension View {
 
     /// Says over the app's welcome what a reset couldn't take, until the reader has read it. For a main window's content.
+    ///
+    /// On a Mac the reader is in Settings, a window of its own that stands in front, so the main window comes forward with its
+    /// message. Where no main window is open, the next one has it.
     func resetShortfallAlert(_ appState: AppState) -> some View {
         alert(appState.resetShortfall?.title ?? "",
               isPresented: Binding(get: { appState.resetShortfall != nil },
@@ -150,8 +156,33 @@ extension View {
         } message: { shortfall in
             Text(shortfall.message)
         }
+        #if os(macOS)
+        .modifier(ComesForward(isCalled: appState.resetShortfall != nil))
+        #endif
     }
 }
+
+#if os(macOS)
+/// Brings the window it's in before the app's others, and out of the Dock, when it's called.
+private struct ComesForward: ViewModifier {
+
+    /// Whether there is something in the window for the reader to see now.
+    let isCalled: Bool
+
+    @State private var window: NSWindow?
+
+    func body(content: Content) -> some View {
+        content
+            .background(HostWindowAccessor(onWindow: { window = $0 }, onWillClose: {}))
+            .onChange(of: isCalled) { _, isCalled in
+                guard isCalled else { return }
+                // A window in the Dock isn't brought out of it by being ordered in front.
+                if window?.isMiniaturized == true { window?.deminiaturize(nil) }
+                window?.makeKeyAndOrderFront(nil)
+            }
+    }
+}
+#endif
 
 // MARK: - ResetInventory
 
