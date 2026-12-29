@@ -492,3 +492,19 @@ Row L191 of the plan of record from 2026-12-26 (#2373, #2395 to #2397 and #2426,
 **The web page in a narrow window** (#2395; `collectionExportCSS`). The page has side margins of its own, and the reader's document has 48 px inside them. From 600 px down to 504 the reader's close up, so a document's text lines up with its title. `ReaderPage` is as it was: the reader's own page has one pair of margins, not two.
 
 **A Word file** (#2396; `DocxCollectionExporter`). A block of the text that prints nothing makes no paragraph (`paragraphsDocx(…, printsEmpty: false, …)`). The case was a source note that a volume prints above its document's heading and that the export prints once, in the *Source:* line: its call printed nothing, in a paragraph of its own. A table's cell and a list's item still make theirs, which Word asks for.
+
+### L188 (#2354, #2400, #2406): Flows between central files, and three sentences that count what they say
+
+Row L188 of the plan of record from 2026-12-26. No index version, and no bundled file changes.
+
+**Flows between central files** (the owner's answer 947; `ArchivalFlowsData.swift`). `ArchivalFlowLayer` gains `betweenCentralFiles`, so a host that switches over the layers has a new case to answer, and one that lists `allCases` offers it. It runs the diagram over the flow index's class axis, which the index has had since #764: `corpusWideFiles(index:names:)` is the whole series' pairs, `focused(onFile:direction:index:names:)` one file's, and `fileChoices(index:names:)` the list a focus is chosen from. An end that is a file has `ArchivalFlowEndpoint.file`, and the view's own is `focusFile`; `isFocused` and `focusTitle` answer for a collection and a file alike. `volumesBetweenFiles` is `nil` over a file made before index version 81, and `filesMeasured(_:locale:)` is empty then.
+
+**A file is drawn as it is cited and never folded,** where the Collections ranking folds a Subject-Numeric designation to its group (`POL 27`). `CentralFileNames` reads what each is called over every volume that cites it. Make it once, off the main actor: it reads 6,186 files' years. Its rule is the ranking's, and where a file's years reach more than one of the Department's schedules it is `DecimalClassLabelTable.agreedGloss(for:coveringYears:)`: the reading that all of them give in the same words, or else the country that all of them give. That is `SubjectNumericLabelTable`'s rule for years that both its editions cover (decision 68). `gloss(for:coveringYears:)` still says nothing there, and every other caller still asks it.
+
+**`CentralFileChoice.matching(_:among:)`** is the list's search. It compares without spaces, case or accents, puts the file with that number first, takes words in any order, and finds a file by another name of its country, which `foundBy` then holds. What a reader pastes from a source note finds its file, since what follows the slash numbers a document inside it.
+
+**What a saved table owes** (`ArchivalAnalyticsExport`). A table between files has caveats of its own (`centralFileCaveats`), and a table of collections no longer says that files are left out. `library(…, listsCollections:)` adds the screen's first sentence to the table of collections, "These are the 12 collections your source notes name most, of 845," or the server's (`ArchivalCounts.libraryCollectionsListed(_:place:locale:)`).
+
+**A saved search's cloud under Distinctive** (`SavedSearchCut`). `sentence(countingDocuments:locale:)` and `exportSentence` take how many documents the ranking counts, and say so where it is fewer than the results counted. Both default to the sentence they had.
+
+**A drag on a chart by decade** (`ChartScrubRange.resolve`) takes the decades whose bars it touches, by `WholeDecades.bar(_:)`, and answers `nil` where it touches none.
