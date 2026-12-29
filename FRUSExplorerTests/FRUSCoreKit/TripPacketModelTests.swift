@@ -582,12 +582,28 @@ struct ArchiveVisitRepositoryCountTests {
                 "the plan and its packet say one thing")
     }
 
-    /// With no target at a repository, the summary said "3 targets across 0 repositories."
-    @Test("A plan with no target at a repository says so", arguments: [
-        (1, "The one target isn’t placed at a repository.", "1 target"),
-        (2, "Neither of the 2 targets is placed at a repository.", "2 targets"),
-        (3, "None of the 3 targets is placed at a repository.", "3 targets"),
-        (1_204, "None of the 1,204 targets is placed at a repository.", "1,204 targets"),
+    /// And so are the Central Intelligence Agency's records, after the Department's (row L182, the owner's answer 950).
+    @Test("The Central Intelligence Agency's group is a section but never a repository")
+    func intelligenceGroupIsNotARepository() {
+        let model = TripPacketExporterTests.intelligencePlan()
+        #expect(ArchiveVisitCounts.sectionHeadings(of: model.targets)
+                == [ResearchFacilityResolver.collegePark, "Still at the Department of State", "At the Central Intelligence Agency", "Confirm before you travel"])
+        #expect(model.targets.map(ArchiveVisitCounts.sectionHeading(for:))
+                == [ResearchFacilityResolver.collegePark, "Still at the Department of State", "At the Central Intelligence Agency",
+                    "At the Central Intelligence Agency", "Confirm before you travel"], "the targets' own order is the sections'")
+        #expect(ArchiveVisitCounts.editorSummary(of: model) == "5 targets across 1 repository.")
+        #expect(model.needingConfirmation.map(\.id) == ["r|Quai d'Orsay"], "\(model.needingConfirmation.map(\.id))")
+        #expect(ArchiveVisitCounts.intelligenceSectionHeading == TripPacketExporter.intelligenceHeading)
+        #expect(ArchiveVisitCounts.intelligenceSectionNote == TripPacketExporter.intelligenceNote, "the plan and its packet say one thing")
+        #expect(ArchiveVisitCounts.sectionNote(under: ArchiveVisitCounts.intelligenceSectionHeading) == ArchiveVisitCounts.intelligenceSectionNote)
+        #expect(ArchiveVisitCounts.sectionNote(under: ArchiveVisitCounts.stateDepartmentSectionHeading) == ArchiveVisitCounts.stateDepartmentSectionNote)
+        #expect(ArchiveVisitCounts.sectionNote(under: ResearchFacilityResolver.collegePark) == nil && ArchiveVisitCounts.sectionNote(under: ArchiveVisitCounts.unplacedSectionHeading) == nil)
+    }
+
+    /// With no target at a repository, the summary said "3 targets across 0 repositories.", and then "None of the 3 targets is placed at
+    /// a repository.", over a group that says where the Central Intelligence Agency's are (row L182).
+    @Test("A plan with no target at a repository gives their number alone", arguments: [
+        (1, "1 target.", "1 target"), (2, "2 targets.", "2 targets"), (3, "3 targets.", "3 targets"), (1_204, "1,204 targets.", "1,204 targets"),
     ])
     func noTargetAtARepository(_ count: Int, _ editor: String, _ list: String) {
         let model = TripPacketModel.build(

@@ -860,15 +860,10 @@ public actor DownloadManager {
             throw URLError(.badServerResponse)
         }
 
-        let destURL = volumesDirectory.appendingPathComponent("\(volumeId).xml")
-        // Remove any stale file before moving the new one into place.
-        try? FileManager.default.removeItem(at: destURL)
-        try FileManager.default.moveItem(at: tempURL, to: destURL)
-
-        // Exclude the volume XML from iCloud backup — these are re-downloadable.
-        try (destURL as NSURL).setResourceValue(true, forKey: .isExcludedFromBackupKey)
+        try BackgroundDownloadEngine.putInPlace(tempURL, for: volumeId, in: volumesDirectory)
 
         #if DEBUG
+        let destURL = volumesDirectory.appendingPathComponent("\(volumeId).xml")
         let bytes = (try? destURL.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         print("[DownloadManager] ✓ \(volumeId) saved (\(bytes) bytes).")
         #endif

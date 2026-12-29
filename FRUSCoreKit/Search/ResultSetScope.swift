@@ -152,6 +152,7 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///         of a proximity search, counts wherever it stands
 ///   2.2 — 2026-12-23 (row L178): a list that holds every document its search matches is whole, though it fills its
 ///         ceiling (``didHitFetchLimit``)
+///   2.3 — 2026-12-28 (row L185): the note no longer says that each word of a phrase counts, since a phrase counts as one
 public struct ResultSetScope: Equatable, Sendable {
 
     // MARK: - The sets
@@ -981,11 +982,8 @@ public struct ResultSetScope: Equatable, Sendable {
     /// - Parameters:
     ///   - occurrences: The occurrences the windows centred on (`CollocationResult.anchorCount`).
     ///   - documents: The documents that had indexed text (`CollocationResult.documentsScanned`).
-    ///   - together: How the search asked for its words to stand together (`CollocationResult.wordsSoughtTogether`). The
-    ///     sentence on that says "those documents", so it comes before the one on the documents left out.
     /// - Returns: The note's first sentences.
-    public func collocationNote(occurrences: Int, documents: Int,
-                                wordsSoughtTogether together: WordsSoughtTogether? = nil) -> String {
+    public func collocationNote(occurrences: Int, documents: Int) -> String {
         let counted = CollocationCaveatCopy.counted(occurrences: occurrences, documents: documents, locale: locale)
         var note: String
         if case .wordsInMatches = route {
@@ -1002,7 +1000,6 @@ public struct ResultSetScope: Equatable, Sendable {
                                          defaultValue: "Measured over every result this search loaded, which is every matching document: %@."),
                           counted)
         }
-        if let together { note += " " + CollocationCaveatCopy.eachWordCounts(together) }
         if hiddenByChecklist > 0 {
             // #1683: one excluded document read "1 reviewed documents are excluded."
             note += CountCopy.phrase(

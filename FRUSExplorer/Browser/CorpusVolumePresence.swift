@@ -12,11 +12,11 @@ import Foundation
 
 /// Where a volume stands on this device, as the Mac Corpus Browser's volume page reads it: whether its
 /// download is queued, its file is here, the search index holds it, and an indexing pass over it was cut
-/// short (L132, #2230); and how many passes over it have finished, and how many of its downloads have been
-/// cancelled, since launch (L162, #2312, #2313).
+/// short (L132, #2230); how many passes over it have finished, and how many of its downloads have been
+/// cancelled, since launch (L162, #2312, #2313); and whether its last download failed (L186, #2378).
 ///
 /// The page reads them from `AppState` (`downloadQueue`, `isVolumeDownloaded(_:)`, `isVolumeIndexed(_:)`,
-/// `interruptedVolumeIds`, `finishedIndexingPasses` and `cancelledDownloads`), each of which changes
+/// `interruptedVolumeIds`, `finishedIndexingPasses`, `cancelledDownloads` and `downloadFailures`), each of which changes
 /// whichever window changes the library, and goes where ``CorpusVolumePageFollow/follow(from:to:in:)`` says
 /// when they change. Until L132 the page asked the disk and the index as it drew and heard only its own
 /// download and the end of an indexing pass, so a volume removed, downloaded or indexed from another window
@@ -29,6 +29,7 @@ import Foundation
 /// Version history:
 ///   1.0 — L132 (#2230): initial implementation
 ///   1.1 — L162 (#2312, #2313): `finishedPasses` and `cancelledDownloads`, and the volume they are counted for
+///   1.2 — L186 (#2378): `hasFailedDownload`
 struct CorpusVolumePresence: Equatable, Sendable {
     /// The volume. The window can put another volume in the page's place, whose counts are its own.
     var volumeId: String
@@ -46,6 +47,9 @@ struct CorpusVolumePresence: Equatable, Sendable {
     /// How many of the volume's downloads have been cancelled since launch. The queue lets a volume go for a
     /// cancel, and for a failed attempt while it waits to retry; this moves for the first alone.
     var cancelledDownloads: Int
+    /// The volume's last download failed, with its retries spent. The queue lets a volume go for each failed attempt, and
+    /// this is set at the last, until the volume is queued again.
+    var hasFailedDownload = false
 }
 
 extension CorpusVolumePresence {
@@ -59,7 +63,8 @@ extension CorpusVolumePresence {
                   isIndexed: appState.isVolumeIndexed(volumeId),
                   isInterrupted: appState.interruptedVolumeIds.contains(volumeId),
                   finishedPasses: appState.finishedIndexingPasses[volumeId, default: 0],
-                  cancelledDownloads: appState.cancelledDownloads[volumeId, default: 0])
+                  cancelledDownloads: appState.cancelledDownloads[volumeId, default: 0],
+                  hasFailedDownload: appState.downloadFailures[volumeId] != nil)
     }
 }
 
@@ -138,6 +143,8 @@ enum CorpusVolumePagePhase: Equatable, Sendable {
 ///          page off "Downloading…" (#2313)
 ///   1.2 — row L172 (the owner's answer 857): ``afterAPass(over:onPageOf:withCardUp:)``, which keeps the page's card up
 ///          when another volume finishes
+///   1.3 — L186 (#2378): an update that fails takes the page off "Preparing…", back to the contents of the file here, where
+///          the page of a volume never indexed waited for a pass that wasn't coming
 enum CorpusVolumePageFollow: Equatable, Sendable {
     /// Nothing changes on the page.
     case nothing
@@ -158,16 +165,16 @@ enum CorpusVolumePageFollow: Equatable, Sendable {
     ///   open the volume instead when the index already holds it, and when its file arrives with no
     ///   download behind it: put back, or already here when Download Volume asked for it, where no
     ///   indexing follows. A download another window starts needs no step on the prompt, which draws
-    ///   "Downloading…" while the queue holds the volume, as iOS's page does. A failed download is for the
-    ///   page's `downloadFailures` observer, since a failed attempt also leaves the queue while it waits
-    ///   to retry.
+    ///   "Downloading…" while the queue holds the volume, as iOS's page does. The failed download of a volume that
+    ///   isn't here is for the page's `downloadFailures` observer, since a failed attempt also leaves the queue while it
+    ///   waits to retry. A failed update leaves the file it was to replace, and opens that (#2378).
     /// - "Downloading…" opens the volume again when its download is cancelled (#2313): at the prompt, or,
     ///   where the download was an update's, at the contents of the file already here. The queue may be heard
     ///   to let the volume go before the cancel is, and alone it says nothing, since a retry may be coming.
     /// - The indexing phase is the page's own pass, or one it waits for, and follows
-    ///   `currentIndexingProgress` to the contents. A cancel opens the volume again there too, unless the
-    ///   index holds it: the page took an update's download for landed when the queue let the volume go,
-    ///   since the file was here all along, and no pass is coming.
+    ///   `currentIndexingProgress` to the contents. A cancel opens the volume again there too, and so does a download
+    ///   that has failed for good (#2378), unless the index holds it: the page took an update's download for landed when
+    ///   the queue let the volume go, since the file was here all along, and no pass is coming.
     /// - The contents, the loading line and the error open the volume again when its file arrives or
     ///   goes, and read the contents again when a pass over the volume has finished, its first or one after
     ///   an update (#2312).
@@ -177,13 +184,14 @@ enum CorpusVolumePageFollow: Equatable, Sendable {
                        in phase: CorpusVolumePagePhase) -> CorpusVolumePageFollow {
         guard old.volumeId == new.volumeId, old != new else { return .nothing }
         let wasCancelled = new.cancelledDownloads != old.cancelledDownloads
+        let hasJustFailed = new.hasFailedDownload && !old.hasFailedDownload
         switch phase {
         case .notDownloaded, .downloading:
             if phase == .downloading, wasCancelled { return .reopen }
             guard new.isDownloaded, !new.isQueued else { return .nothing }
-            return old.isQueued && !new.isIndexed ? .awaitIndexing : .reopen
+            return old.isQueued && !new.isIndexed && !new.hasFailedDownload ? .awaitIndexing : .reopen
         case .indexing:
-            return wasCancelled && !new.isIndexed ? .reopen : .nothing
+            return (wasCancelled || hasJustFailed) && !new.isIndexed ? .reopen : .nothing
         case .loadingStructure, .ready, .error:
             if old.isDownloaded != new.isDownloaded { return .reopen }
             let wasRead = new.finishedPasses != old.finishedPasses || !old.isIndexed

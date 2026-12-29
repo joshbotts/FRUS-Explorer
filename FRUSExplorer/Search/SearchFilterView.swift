@@ -85,6 +85,8 @@ import SwiftData
 ///         month or a year is treated as January 1, which the index hasn't done since its version 5
 ///   1.17 — 2026-12-23 (row L170, the owner's answers 860 and 865): *Document Type* is a menu on an iPhone and in a narrow iPad window,
 ///         where three segments cut *Editorial notes only* short, and a list of its three names there at the largest text sizes
+///   1.18 — 2026-12-28 (row L184, #2371): a question asked of a held list that words found has *Include front matter*, under
+///         *Search Scope*'s heading, and what *Documents only* leaves out. Since 1.14 it had neither, though both change that list
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -94,7 +96,8 @@ struct SearchFilterView: View {
     ///
     /// The host's, never `vm`'s: on the Mac `vm` is the panel's own view model, whose `searchMode` nothing sets. While a
     /// list is held it is the engine the field runs (`SearchLayerDirection.fieldEngine`), so words looked for in a held
-    /// Meaning list have the section, and a question asked of a held keyword list has none.
+    /// Meaning list have the section, and a question asked of a held keyword list has one switch of it, front matter
+    /// (``frontMatterSection``).
     let searchMode: SearchMode
 
     /// Whether the window that Filters opened over is a narrow one: an iPhone's, or an iPad's too narrow for two columns.
@@ -274,6 +277,9 @@ struct SearchFilterView: View {
                 documentTypeSection
                 if !vm.availableUserTags.isEmpty    { userTagsSection }
                 if searchMode == .keywords          { scopeSection }
+                #if os(iOS)
+                if searchMode == .meaning, vm.listCanHoldFrontMatter(in: .meaning) { frontMatterSection }
+                #endif
                 resultPreviewSection
                 if vm.hasActiveFilters(in: searchMode) { clearSection }
             }
@@ -528,7 +534,8 @@ struct SearchFilterView: View {
             Text(String(localized: "search.section.doctype",
                         defaultValue: "Document Type"))
         } footer: {
-            if searchMode == .keywords { Text(DocumentTypeFilter.documentsOnlyNote) }
+            // What *Documents only* leaves out besides editorial notes, wherever the list can hold it.
+            if vm.listCanHoldFrontMatter(in: searchMode) { Text(DocumentTypeFilter.documentsOnlyNote) }
         }
     }
 
@@ -1446,8 +1453,9 @@ struct SearchFilterView: View {
     // MARK: - Search Scope
 
     /// What a Keywords search reads: the document text, the summaries, the research notes and, on iPhone and iPad, front
-    /// matter. Each body leaves it out of a Meaning search, which reads none of them (``searchMode``). The choices keep
-    /// what they held, and come back with the next Keywords search.
+    /// matter. Each body leaves it out of a Meaning search, which reads none of them (``searchMode``), but for the front
+    /// matter of a held list (``frontMatterSection``). The choices keep what they held, and come back with the next
+    /// Keywords search.
     private var scopeSection: some View {
         Section {
             Toggle(
@@ -1470,11 +1478,7 @@ struct SearchFilterView: View {
             // down in a popover, which is why an excluded-front-matter saved search could be in
             // force with nothing on screen saying so.
             #if os(iOS)
-            Toggle(
-                String(localized: "search.scope.frontMatter",
-                       defaultValue: "Include front matter"),
-                isOn: $vm.includeFrontMatter
-            )
+            frontMatterToggle
             #endif
             if !vm.includeDocumentText {
                 Text(String(localized: "search.scope.documentText.help",
@@ -1483,10 +1487,35 @@ struct SearchFilterView: View {
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text(String(localized: "search.section.scope",
-                        defaultValue: "Search Scope"))
+            scopeHeading
         }
     }
+
+    /// The heading over *Search Scope*, whichever of its switches are there.
+    private var scopeHeading: some View {
+        Text(String(localized: "search.section.scope",
+                    defaultValue: "Search Scope"))
+    }
+
+    #if os(iOS)
+    /// The one switch of *Search Scope* that a question reads: whether the list it ranks keeps its front matter (#2371).
+    ///
+    /// A question asked of a list that words found ranks that list, and the front matter in it stays, unranked and last. Row
+    /// L170 left the whole section out of a Meaning search, and with it the only way to leave that front matter out, or to
+    /// bring it back. The Mac has the **Front matter** filter beside its field.
+    private var frontMatterSection: some View {
+        Section { frontMatterToggle } header: { scopeHeading }
+    }
+
+    /// Whether the list keeps front matter.
+    private var frontMatterToggle: some View {
+        Toggle(
+            String(localized: "search.scope.frontMatter",
+                   defaultValue: "Include front matter"),
+            isOn: $vm.includeFrontMatter
+        )
+    }
+    #endif
 
     // MARK: - Clear Filters
 
@@ -1674,10 +1703,11 @@ private struct SubjectCategoryFacetPicker: View {
 
 // MARK: - PersonFieldAboveItsPeople
 
-/// Brings the Person field to the top of the form when it has people to list. On an iPhone the keyboard otherwise leaves the
-/// field the last row in view, and covers everyone it found.
-private struct PersonFieldAboveItsPeople: ViewModifier {
-    /// The field's row, by which the form finds it.
+/// Brings a field for a person's name to the top of its form, or its page, when it has people to list: the Person field here,
+/// and Person Analytics' (#2350). On an iPhone the keyboard otherwise leaves the field the last thing in view, and covers
+/// everyone it found.
+struct PersonFieldAboveItsPeople: ViewModifier {
+    /// The field, by which its form or page finds it. Only iOS gives a field this id, so a Mac's never moves.
     static let fieldID = "search.person.field"
     /// Whether a typed name has been looked up. It turns true once for a name typed, whose later letters only change the
     /// list, so a reader who has moved down the list stays there.
@@ -1694,6 +1724,17 @@ private struct PersonFieldAboveItsPeople: ViewModifier {
                 }
             }
         }
+    }
+}
+
+// MARK: - PrintedSpelling
+
+/// What a list of people says under a name that another spelling found: “Also printed as “Chou En-lai”” for Zhou Enlai. Every
+/// list that looks people up by the names the volumes print says it so (#2210, #2350).
+enum PrintedSpelling {
+    /// The line, for the spelling that matched what was typed.
+    static func line(_ spelling: String) -> String {
+        String(localized: "search.personref.match.printed", defaultValue: "Also printed as “\(spelling)”")
     }
 }
 
@@ -1718,11 +1759,7 @@ private struct PersonMatchRow: View {
     }
 
     /// The spelling that matched, where the person's own name does not.
-    private var spelling: String? {
-        match.printedSpelling.map {
-            String(localized: "search.personref.match.printed", defaultValue: "Also printed as “\($0)”")
-        }
-    }
+    private var spelling: String? { match.printedSpelling.map(PrintedSpelling.line) }
 
     var body: some View {
         Button(action: pick) {

@@ -672,3 +672,336 @@ struct PersonClusterOverrideStoreTests {
     }
 }
 #endif
+
+// MARK: - PersonLineTests
+
+/// The one line that says who a person is (#2349; decision 1579, the owner's answer 932).
+///
+/// The people are the series' own, from an index of its 553 volumes on 2026-12-28 (version 81). Each line of theirs is a
+/// description, after how many documents of each volume that gives it name the person.
+///
+/// Version history:
+///   1.0 — 2026-12-28: L183 (#2349)
+@Suite("Who a person is, in one line")
+struct PersonLineTests {
+
+    /// John F. Kennedy: one office in twenty-odd wordings, which their dates part. The first by the alphabet is from the volumes of
+    /// 1958 to 1960.
+    private static let kennedy = """
+        219 149 133 127 88 8 0 | President of the United States, January 20, 1961–November 22, 1963
+        195 107 93 92 76 | President of the United States until November 22, 1963
+        198 168 119 | President of the United States until his assassination on November 22, 1963
+        210 77 | President of the United States from January 1961
+        246 33 | President of the United States, January 20, 1961, until his assassination on November 22, 1963
+        203 | President of the United States, January 21, 1961–November 22, 1963
+        177 20 4 | President of the United States from January 20, 1961 until November 22, 1963
+        189 | President of the United States, from January 20, 1961 until his death on November 22, 1963
+        182 | President of the United States January 1961-November 22, 1963
+        96 70 | President of the United States from January 20, 1961
+        148 | President of the United States
+        146 | President of the United States, January 1961-November 22, 1963
+        143 | President of the United States, January 20, 1961, until his death on November 22, 1963
+        129 | President of the United States from January 20, 1961, until his death November 22, 1963
+        66 17 10 | President of the United States from January 20, 1961, until his death on November 22, 1963
+        62 | President of the United States January 1961–November 1963
+        18 15 11 5 3 2 0 | President of the United States from 1961 until 1963
+        28 5 3 2 1 | President of the United States from January 20, 1961, until November 22, 1963
+        25 | President of the United States 1961–1963
+        10 | Democratic Senator from Massachusetts; President-elect from November 1960
+        8 2 | President of the United States from January 1961 until November 1963
+        5 0 | Democratic Senator from Massachusetts
+        3 | Democratic Senator from Massachusetts; President-elect of the United States from November 1960
+        1 | President of the United States until his death on November 22, 1963
+        0 | President of United States, January 20, 1961–November 22, 1963
+        0 | President of the United States, 1961–1963
+        0 | former President of the United States (1961–1963)
+        """
+
+    /// Richard M. Nixon: word for word, more volumes call him Vice President (43) than say “President of the United States” (20).
+    private static let nixon = """
+        402 365 344 303 297 294 288 284 270 258 256 235 208 207 169 163 150 120 95 72 | President of the United States
+        336 318 230 | President of the United States from January 20, 1969
+        253 119 58 51 51 44 43 32 28 28 12 11 8 8 3 0 | President of the United States from January 20, 1969, until August 9, 1974
+        135 131 95 55 51 46 | President of the United States until August 9, 1974
+        220 180 84 | President of the United States from January 20, 1969 to August 9, 1974
+        359 | President of the United States, January 1969-August 1974
+        46 39 34 23 20 18 17 15 14 12 11 11 9 6 6 5 5 5 5 5 4 4 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 1 1 1 1 1 0 | Vice President of the United States
+        188 106 61 | President of the United States, January 20, 1969–August 9, 1974
+        201 46 11 | President of the United States from January 1969 until August 1974
+        242 | President of the United States, January 10, 1969–August 9, 1974
+        171 | President of the United States from January 20 1969 until August 9, 1974
+        169 | President of the United States, January 20, 1969-August 9, 1974
+        111 54 | President of the United States from January 20, 1969, to August 9, 1974
+        85 78 | President from January 1969 until August 9, 1974
+        85 32 | President of the United States from January 1969
+        94 | Republican candidate for President to November 5; thereafter President-elect
+        25 16 10 4 0 | President of the United States from 1969 until 1974
+        39 7 5 | President of the United States from January 20, 1969 until August 9, 1974
+        49 | President of the United States from January 1969 to August 1974
+        41 | President of the United States from 1969 until August 9, 1974
+        35 | President of the United States from January 21, 1969 to August 9, 1974
+        18 8 | Republican of California, Senator, 1952; Vice President of the United States from January 20, 1953
+        25 | former Vice President of the United States; Republican candidate for President, November 1968, and then President-elect
+        18 1 | Republican Senator from California to January 1953; thereafter, Vice President of the United States
+        17 | Republican candidate for President
+        16 | President of the United States, January 20, 1969, until August 9, 1974
+        15 | President of the United States, until August 9, 1974
+        15 | former President of the United States
+        8 4 | Republican Senator from California until January 1953; Vice President of the United States from January 20, 1953
+        9 1 | Senator from California to January 1953; thereafter Vice President of the United States
+        6 3 | Vice President of the United States until January 20, 1961
+        4 | President of the United States, from January 1969 until August 1974
+        4 | Republican Senator from California, January 1952–January 1953; thereafter Vice President of the United States
+        2 2 | Senator (R–California), January 1952–January 1953; thereafter Vice President
+        3 | Senator (R–California), 1952; Vice President of the United States after January 20, 1953
+        3 | former Vice President
+        3 | former Vice President of the United States; President-elect of the United States from November 5, 1968
+        2 0 | Senator from California until January 1953; thereafter Vice President of the United States
+        2 | Senator, (R–California), 1952; Vice President of the United States after January 20, 1953
+        2 | former Vice President of the United States; Republican candidate for President in 1968; thereafter President-elect
+        1 0 | Republican Senator from California until January 1953; thereafter Vice President of the United States
+        1 | Senator from California until January 1953; thereafter Vice President
+        """
+
+    /// Ronald W. Reagan: a governor or a candidate in most of the volumes, each of which names him in a few documents.
+    private static let reagan = """
+        275 190 143 140 137 123 118 117 0 | President of the United States
+        220 | President of the United States from January 20, 1981
+        182 | Republican Governor of California until January 6, 1975; Republican candidate for President in 1976 and 1980; Republican nominee for President in 1980, President of the United States from January 20, 1981, until January 20, 1989
+        171 | President of the United States from January 21, 1981, until January 20, 1989
+        63 | President of the United States, from January 20, 1981 until January 20, 1989
+        14 | Governor of California until January 7, 1975; candidate for the 1976 Republican nomination for President from November 20, 1975 until August 19, 1976
+        14 | U.S. President-elect
+        8 | Governor of California until January 6, 1975; Republican candidate for President in 1976; Republican nominee for President in 1980; President of the United States from January 20, 1981, until January 20, 1989
+        8 | Republican Governor of California from 1967 until 1975; Republican candidate for President in 1976
+        5 3 | Republican Presidential nominee, 1980; President of the United States from January 1981
+        6 | Republican candidate for President in 1976 and 1980; President of the United States from 1981 until 1989
+        5 | Governor of California, 1967–1975; member, Commission on CIA Activities Within the United States (Rockefeller Commission), January–June 1975; candidate for the RepublicanP nomination, 1976
+        4 | Republican candidate for President, 1980; President of the United States, from January 1981 until January 1989
+        3 | Governor of California (Republican)
+        3 | Governor of California and candidate for the Republican Presidential nomination in 1976
+        3 | Governor of California from 1967 until 1975; member, Commission on CIA Activities Within the United States (Rockefeller Commission) from January until June 1975; candidate for the Republican Presidential nomination, 1976
+        3 | U.S. President-elect in 1980
+        2 | Governor of California; Republican Presidential candidate in 1976
+        2 | Governor of California; Republican Presidential candidate in 1980
+        2 | Republican Presidential nominee, 1980; President of the United States from January 1981 until January 1989
+        1 | Governor of California
+        1 | Governor of California; Republican Party candidate in the 1976 Presidential election
+        1 | Governor of California; Republican Presidential nominee, 1980
+        1 | Governor of California; Republican nominee for President; President of the United States from 1981
+        0 | Republican Presidential nominee in 1980; President-Elect of the United States from November 1980
+        """
+
+    /// Franklin D. Roosevelt: the first by the alphabet is from a volume on the First World War.
+    private static let roosevelt = """
+        455 0 | President of the United States, March 4, 1933–April 12, 1945
+        157 | President of the United States and Commander in Chief of the Army and Navy
+        49 43 | President of the United States, 1933–April 12, 1945
+        10 4 1 | President-elect of the United States; Governor, State of New York
+        14 | President of the United States until April 12, 1945
+        6 4 3 | President of the United States from March 4, 1933, until April 12, 1945
+        9 | former President of the United States (1933–1945)
+        4 2 2 | President of the United States from 1933 until 1945
+        8 | Under Secretary of Commerce until June 1965
+        5 | President of the United States from March 1933 until April 1945
+        5 | President of the United States, 1933–1945
+        4 | Assistant Secretary of the Navy of the United States
+        """
+
+    /// Nguyen Van Thieu: the most common only points elsewhere, and the first by the alphabet opens with a bracket.
+    private static let thieu = """
+        219 44 43 25 18 17 10 6 6 4 1 0 0 | see Nguyen Van Thieu
+        99 92 10 9 9 6 4 4 2 0 | President of the Republic of Vietnam
+        132 30 1 0 0 0 0 0 0 | President of the Republic of (South) Vietnam
+        151 5 | President, Republic of Vietnam
+        115 12 6 0 | President of the Republic of Vietnam (South Vietnam) until April 21, 1975
+        117 15 0 | President of the Republic of Vietnam (South Vietnam)
+        13 3 | See Nguyen Van Thieu
+        9 | (Brigadier General after November 1, 1963), ARVN, Commanding Of 9cer of the 5th Infantry Division
+        9 | Lieutenant General, ARVN, Vietnamese Chief of State and Chairman, National Leadership Committee until October 31; thereafter President
+        5 | General, ARVN, Vietnamese Chief of State
+        1 | (Brigadier General after November 1, 1963), ARVN, Commanding Officer of the 5th Infantry Division
+        1 | Brigadier General, ARVN, Chief of Staff of the Joint General Staff and Commander of the ARVN after February 4, 1964
+        1 | Chief Executive of South Vietnam from June 1965; President of South Vietnam from September 3, 1967
+        1 | General, ARVN, Member of the Armed Forces Council; Member of Quat Cabinet after February 16, 1965; Chairman of the National Leadership Committee and Chief of State from mid-June 1965
+        1 | Lieutenant General, ARVN; Vietnamese Chief of State and Chairman, National Leadership Committee, until October 1967; thereafter President of Vietnam
+        1 | South Vietnamese President until April 21, 1975
+        0 | Chief of State, Republic of (South) Vietnam June 1965–October 1967; thereafter President
+        0 | General,ARVN, Member of the Armed Forces Council; Member of Quat Cabinet after February 16, 1965; Chairman of the National Leadership Committee and Chief of State from mid-June 1965
+        0 | President of the Republic of (South) Vietnam until April 21, 1975
+        """
+
+    /// William Putnam Bundy: the one of the hundred whom the rule gets wrong. He's known as Assistant Secretary of State for
+    /// the Far East, which the volumes word in several ways.
+    private static let bundy = """
+        99 83 65 | Assistant Secretary of Defense for International Security Affairs until March 14, 1964; Assistant Secretary of State for Far Eastern (later East Asian and Pacific) Affairs after March 16, 1964
+        103 78 | Assistant Secretary of State for Far Eastern Affairs
+        31 26 14 12 6 3 3 2 0 | Deputy Assistant Secretary of Defense for International Security Affairs
+        81 15 | Deputy Assistant Secretary of Defense for International Security Affairs until November 29, 1963; thereafter Assistant Secretary of Defense for International Security Affairs
+        94 | Assistant Secretary of Defense for International Security Affairs until March 10, 1964; Assistant Secretary of State for Far Eastern Affairs after March 16, 1964
+        40 | Assistant Secretary of State for Far Eastern Affairs (retitled Assistant Secretary of State for East Asian and Pacific Affairs on November 1, 1966)
+        19 18 2 0 | Assistant Secretary of State for East Asian and Pacific Affairs
+        33 | Assistant Secretary of Defense for International Security Affairs until March 14, 1964, thereafter Assistant Secretary of State for Far Eastern Affairs (as of November 1, 1966, title changed to Assistant Secretary of State for East Asian and Pacific Affairs)
+        27 | Assistant Secretary of Defense for International Security Affairs from November 19, 1963 to March 14, 1964; Assistant Secretary of State for Far Eastern Affairs—renamed East Asian and Pacific Affairs on November 1, 1966—from March 1964 to May 1969
+        19 | Deputy Assistant Secretary of Defense for International Security Affairs January 1961-November 1963; thereafter, Assistant Secretary of Defense for International Security Affairs
+        17 | Assistant Secretary of State for Far Eastern Affairs (East Asian and Pacific Affairs after November 1, 1966), March 1964–May 1969
+        16 1 | Deputy Assistant Secretary of Defense for International Security Affairs from January 1961
+        17 | Deputy Assistant Secretary of Defense for International Security Affairs until November 1963; thereafter Assistant Secretary of Defense for International Security Affairs
+        5 4 1 0 | Assistant Secretary of State for East Asian and Pacific Affairs until May 4, 1969
+        9 | Assistant Secretary of State for East Asian and Pacific Affairs until May 4, 1996
+        6 | Deputy Assistant Secretary of Defense for International Security Affairs; Defense representative on the Task Force on Southeast Asia
+        5 | Assistant Secretary of State for Far Eastern Affairs from March 16, 1964; title changed to Assistant Secretary of State for East Asian and Pacific Affairs on November 1, 1966
+        4 | Assistant Secretary for East Asian and Pacific Affairs
+        3 1 | Assistant Secretary of Defense for International Security Affairs until March 1964; Assistant Secretary of State for Far Eastern Affairs (East Asian and Pacific Affairs after November 1, 1966) from March 1964
+        2 | Assistant Secretary of Defense for International Security Affairs until March 15, 1964; Assistant Secretary of State for Far Eastern Affairs from March 16, 1964 (title change to Assistant Secretary of State for East Asian and Pacific Affairs on November 1, 1966)
+        2 | Assistant Secretary of Defense for International Security Affairs until March 1964; thereafter Assistant Secretary of State for Far Eastern Affairs
+        1 1 | Staff member, Office of National Estimates, Central Intelligence Agency
+        1 | Assistant Secretary of Defense for International Security Affairs until March 14, 1964; thereafter Assistant Secretary of State for Far Eastern Affairs
+        1 | Assistant Secretary of State for East Asian and Pacific Affairs from 1964 until 1969
+        """
+
+    /// A person's entries, from the lines above: one for each count, each in a volume of its own.
+    private func entries(_ lines: String) -> [PersonClusterInput] {
+        lines.split(separator: "\n").enumerated().flatMap { row, line in
+            let parts = line.components(separatedBy: " | ")
+            return parts[0].split(separator: " ").enumerated().map { column, count in
+                entry("frus\(row)-\(column)", parts[1], documents: Int(count) ?? 0)
+            }
+        }
+    }
+
+    /// One volume's entry for a person.
+    private func entry(_ volumeId: String, _ description: String?, role: String? = nil, documents: Int = 0) -> PersonClusterInput {
+        PersonClusterInput(volumeId: volumeId, ref: "p_1", name: "Someone", description: description,
+                           role: role ?? description, mentionCount: documents)
+    }
+
+    /// The line for a person whom each of these volumes describes, in the order given.
+    private func line(_ volumes: (String, documents: Int)...) -> String? {
+        PersonLine.entry(among: volumes.enumerated().map { entry("frus\($0)", $1.0, documents: $1.documents) })?.description
+    }
+
+    /// One of the people above. The test's log gives their name, and not their lines.
+    struct Known: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let lines: String
+        /// The line the rule shows.
+        let shown: String
+    }
+
+    @Test("Six of the hundred people FRUS names most", arguments: [
+        Known(testDescription: "John F. Kennedy", lines: kennedy, shown: "President of the United States, January 20, 1961–November 22, 1963"),
+        Known(testDescription: "Richard M. Nixon", lines: nixon, shown: "President of the United States"),
+        Known(testDescription: "Ronald W. Reagan", lines: reagan, shown: "President of the United States"),
+        Known(testDescription: "Franklin D. Roosevelt", lines: roosevelt, shown: "President of the United States from March 4, 1933, until April 12, 1945"),
+        Known(testDescription: "Nguyen Van Thieu", lines: thieu, shown: "President of the Republic of Vietnam"),
+        Known(testDescription: "William Putnam Bundy", lines: bundy, shown: "Deputy Assistant Secretary of Defense for International Security Affairs"),
+    ])
+    func theSeriesOwn(known: Known) {
+        let person = entries(known.lines)
+        #expect(PersonLine.entry(among: person)?.description == known.shown)
+        // The order that a person's entries come in never decides.
+        #expect(PersonLine.entry(among: person.reversed())?.description == known.shown)
+        #expect(person.compactMap(\.description).min() != known.shown, "the first by the alphabet, as it was until v16")
+    }
+
+    @Test("A volume's vote grows by the square root of the documents that name the person")
+    func aVote() {
+        // One volume with 100 documents counts ten: more than nine with one each, and less than eleven.
+        func passing(_ count: Int) -> String? {
+            let minor = (1...count).map { entry("frus\($0)", "Envoy to Siam", documents: 1) }
+            return PersonLine.entry(among: minor + [entry("frus0", "Secretary of State", documents: 100)])?.description
+        }
+        #expect(passing(9) == "Secretary of State")
+        #expect(passing(11) == "Envoy to Siam")
+        // Of two with as many votes, more volumes win, and then the alphabet.
+        #expect(line(("Secretary of War", 4), ("Consul at Cadiz", 1), ("Consul at Cadiz", 1)) == "Consul at Cadiz")
+        #expect(line(("Secretary of War", 4), ("Consul at Cadiz", 4)) == "Consul at Cadiz")
+        // No document names many people in the older volumes, and then every volume has one vote.
+        #expect(line(("Consul at Cadiz", 0), ("Secretary of War", 0), ("Secretary of War", 0)) == "Secretary of War")
+    }
+
+    @Test("The office is shown as most volumes word it, and without a bracket to open it where one does")
+    func theWording() {
+        #expect(line(("Secretary of State from January 1961", 90), ("Secretary of State, 1961–1969", 2), ("Secretary of State, 1961–1969", 3))
+                == "Secretary of State, 1961–1969", "two volumes' words, though the other has more documents")
+        #expect(line(("Secretary of State from January 1961", 9), ("Secretary of State, 1961–1969", 5))
+                == "Secretary of State from January 1961", "then the one with more documents")
+        #expect(line(("Secretary of State, 1961–1969", 5), ("Secretary of State", 5)) == "Secretary of State", "then the shorter")
+        let churchill = "Prime Minister of the United Kingdom and First Lord of the Treasury"
+        #expect(line(("(Sir Winston from April 24, 1953), \(churchill)", 40), ("(Sir Winston from April 24, 1953), \(churchill)", 40),
+                     (churchill + " to April 1955", 3)) == churchill + " to April 1955")
+        #expect(line(("(D–Texas), Minority Leader", 3)) == "(D–Texas), Minority Leader", "one with no other way to say it")
+    }
+
+    @Test("A note that points elsewhere is shown only where there's nothing else")
+    func pointsElsewhere() {
+        #expect(line(("See Pahlevi", 90), ("Shah of Iran", 1)) == "Shah of Iran")
+        #expect(line(("(See Rüstü Bey, Tevfik.)", 9), ("Turkish Minister", 0)) == "Turkish Minister")
+        #expect(line(("seeBurhanuddin", 9), ("Indonesian Prime Minister", 1)) == "Indonesian Prime Minister", "with no space")
+        #expect(line(("The King of. See Simeon II", 62), ("King of Bulgaria", 1)) == "King of Bulgaria")
+        #expect(line(("See Horvat", 0)) == "See Horvat")
+        #expect(line(("See Horvat", 0), ("See Khorvat", 2)) == "See Khorvat")
+        #expect(line(("Seeretary of Embassy", 3), ("Consul", 1)) == "Seeretary of Embassy", "a misprint, not a note")
+    }
+
+    /// They were chosen apart, each the first by the alphabet, and for 24 people they came from two entries.
+    @Test("The role comes from the entry that the description does")
+    func oneEntryGivesBoth() {
+        let person = [entry("frus1", "Consul at Cadiz, 1900–1904", role: "Consul at Cadiz", documents: 2),
+                      entry("frus2", "Minister to Siam, 1905–1909", role: "Minister to Siam", documents: 30), entry("frus3", nil)]
+        #expect(PersonLine.entry(among: person)?.role == "Minister to Siam")
+        #expect(PersonLine.entry(among: [entry("frus3", nil), entry("frus4", "")]) == nil)
+    }
+
+    @Test("Two descriptions of one office are one, whatever their dates, case, accents and small words", arguments: [
+        ("President of the United States, January 20, 1961–November 22, 1963", "President of the United States from 1961 until 1963"),
+        ("President of the United States until his assassination on November 22, 1963", "President"),
+        ("Ambassador in France, May 1949–March 10, 1952", "U.S. Ambassador to France"),
+        ("United States Ambassador at Paris", "Ambassador to Paris from Mar. 1961"),
+        ("Soviet Minister for Foreign Affairs", "Soviet Minister of Foreign Affairs until May 1956"),
+        ("Under Secretary of State until April 1959; thereafter Secretary of State", "Under Secretary of State, Secretary of State"),
+        ("(Tommy), U.S. Ambassador to the Soviet Union", "Ambassador to the Soviet Union until July 27, 1962"),
+        ("Chargé d’Affaires", "charge d'affaires, 1902"),
+        ("Secretary of the Army", "Secretary, of the army, 1964–present"),
+    ])
+    func sameOffice(_ a: String, _ b: String) {
+        #expect(PersonLine.compared(a) == PersonLine.compared(b))
+    }
+
+    @Test("Two offices stay two, however few the words that part them", arguments: [
+        ("Assistant to the Secretary of State", "Assistant Secretary of State"),
+        ("Secretary of State", "Under Secretary of State"),
+        ("President of the United States", "Vice President of the United States"),
+        ("former Secretary of State", "Secretary of State"),
+        ("Mayor of Berlin", "Member for Berlin"),
+        ("Premier of the U.S.S.R.", "Premier of the Russian S.F.S.R."),
+        ("(CDU)", "(SPD)"),
+    ])
+    func twoOffices(_ a: String, _ b: String) {
+        #expect(PersonLine.compared(a) != PersonLine.compared(b))
+    }
+
+    // MARK: - The Office's own line on a person's page (decision 1580)
+
+    @Test("The Office's line is said where a volume gives the same office, and one cut short where it begins what a volume says",
+          arguments: [
+        // Kennedy's, Reagan's and Franklin Roosevelt's.
+        ("Democratic Senator from Massachusetts", "Democratic Senator from Massachusetts", true),
+        ("Governor of California (Republican)", "Governor of California (Republican)", true),
+        ("Assistant Secretary of the Navy of the United States.", "Assistant Secretary of the Navy of the United States", true),
+        // Averell Harriman's, as the app's file cuts it, and his whole entry in a volume.
+        ("U.S. Ambassador at Large, from February 13 until December 3, 1961; Assistant Secretary of State for Far Eastern Affairs…",
+         "Ambassador at Large, February 13–December 3, 1961; Assistant Secretary of State for Far Eastern Affairs, December 4, 1961–April 3, 1963",
+         true),
+        // De Gaulle's, Kissinger's and Eisenhower's, which no volume says.
+        ("President, France. Visited U.S. once, 1969", "President of France", false),
+        ("Non-career appointee. Secretary of State.", "Secretary of State", false),
+        ("General, U. S. A., Commander in Chief, Allied Forces, Northwest Africa", "President of the United States", false),
+        ("Secretary of State…", "Under Secretary of State", false),
+    ])
+    func saidByAVolume(line: String, description: String, isSaid: Bool) {
+        #expect(PersonLine.isSaid(line, in: ["Consul at Cadiz", description]) == isSaid)
+        #expect(!PersonLine.isSaid(line, in: []))
+    }
+}

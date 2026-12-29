@@ -2318,13 +2318,13 @@ struct SearchView: View {
         } else if showCollocates {
             CollocationView(
                 scope: resultSetScope,
-                outcome: collocation,
+                outcome: collocation, searchHasWords: vm.submittedSearchParameters.hasTextTerms,
                 windowSize: $collocationWindow,
                 order: Binding(get: { CollocationOrder(rawValue: collocationOrderRaw) ?? .evidence },
                                set: { collocationOrderRaw = $0.rawValue }),
                 isLoading: isLoadingCollocation)
         } else if showConcordance {
-            ConcordanceView(scope: resultSetScope, result: concordance, sort: $concordanceSort) { line in
+            ConcordanceView(scope: resultSetScope, result: concordance, searchHasWords: vm.submittedSearchParameters.hasTextTerms, sort: $concordanceSort) { line in
                 // Open the line's document through the same path a list row uses, so a
                 // concordance line and a result row land in exactly the same place.
                 if let result = vm.pagedResults.first(where: {

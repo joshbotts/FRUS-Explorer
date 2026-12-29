@@ -17,13 +17,18 @@ import XCTest
 /// ## The fixture
 /// `FRUS_UI_TEST_SEED_VISIT` seeds a volume and a plan over its documents (`UITestVisitSeeder`). Twelve have a source note that
 /// cites Lot 63 D 351 and one footnote that cites Lot 66 D 95, so the plan has a target with twelve documents and one with twelve
-/// citations. Two more are from the decimal file's class 763.72, and NARA has digitized the first's file and not the second's. The plan
-/// has two priority tiers, and a stored target that none of its documents leads to.
+/// citations. Two more are from the decimal file's class 763.72, and NARA has digitized the first's file and not the second's. The last
+/// nine are from a library's collection, whose notes put eight of them in boxes of eight files. The plan has two priority tiers, and a
+/// stored target that none of its documents leads to.
 ///
 /// ## Every document behind a target
 /// A target opens on its first eight documents. Until L175 the plan said how many more there were and gave no way to see them, and the
 /// packet printed the same eight. In a list's row on these devices, a button with no style of its own answers a touch anywhere
 /// on the row (L173), so the test touches the row beside the button before it presses the button.
+///
+/// ## Every line of a target's boxes
+/// A target opens on its first six lines of boxes, in its closed row, with a button for the rest (row L182, the owner's answer 949).
+/// A touch on that row opens it, so the press of the button must not.
 ///
 /// ## Where a question points
 /// A confirmation here is a popover whose arrow points at the view that carries it. The four hung on the whole page, so the
@@ -37,6 +42,7 @@ import XCTest
 /// Version history:
 ///   1.0 — 2026-12-23 (row L175): initial implementation; its first run on an iPhone gave it where a row can be pressed, and where a
 ///          button's words end
+///   1.1 — 2026-12-28 (row L182): a target's boxes; and each launch waits out the app's guide, as the download suites do
 @MainActor
 final class ArchivesVisitPlanTests: XCTestCase {
 
@@ -62,6 +68,8 @@ final class ArchivesVisitPlanTests: XCTestCase {
         app.launchEnvironment["FRUS_UI_TEST_SEED_VISIT"] = "1"
         app.launchArguments = UITestLaunch.arguments(startingOn: .research)
         app.launch()
+        // A fresh install's first index opens the app's guide over the screen, and it took this suite's first tap (row L182).
+        DownloadSeamWalk.settleAfterLaunch(in: app)
     }
 
     override func tearDown() async throws {
@@ -84,6 +92,24 @@ final class ArchivesVisitPlanTests: XCTestCase {
         try openThePlan()
         try expand("Lot 66 D 95")
         try requireShowAll("citations", listing: "folder 9", named: "Show all 12 citations")
+    }
+
+    /// A library's collection opens on its first six lines of boxes, and the button under them lists the other two, with the row still closed.
+    func testShowAllBoxesListsEveryLine() throws {
+        try openThePlan()
+        // The closed row is an element too, of the row's own words, and has the identifier of the first thing in it that has one: the
+        // button. So the button is asked for by its words as well. A press of the row opens the row (row L182).
+        let named = app.buttons.matching(identifier: "archiveVisit.seedings.showAll.boxes")
+        let button = scrollTo(named.matching(NSPredicate(format: "label == 'Show all boxes'")).firstMatch, "the Show all boxes button")
+        XCTAssertTrue(text(containing: "Subject File: box 6").exists, "the sixth line is not listed. Texts: \(texts())")
+        for hidden in ["Trip File: box 7", "VIP Visits: box 8"] { XCTAssertFalse(text(containing: hidden).exists, "\(hidden) is listed before the button is pressed") }
+        XCTAssertTrue(text(containing: "FRUS gives no box for 1 document.").exists, "nothing is said of the document with no box")
+        keepScreenshot(named: "Before Show all boxes")
+        button.tap()
+        XCTAssertTrue(button.waitForNonExistence(timeout: Self.patience), "the button is still there once every line is listed")
+        for shown in ["Trip File: box 7", "VIP Visits: box 8"] { scrollTo(text(containing: shown), shown) }
+        XCTAssertFalse(text(containing: "Published from this file:").exists, "the press opened the row too")
+        keepScreenshot(named: "After Show all boxes")
     }
 
     // MARK: - A digitized copy

@@ -69,6 +69,7 @@ import Foundation
 ///   2.10 — 2026-12-22 (row L162, the owner's answer 732): both keys carry the passes finished over the seeds'
 ///          volumes, and a derivation that a newer one has replaced writes nothing
 ///          (``aReplacedDerivationWritesNothing()``)
+///   2.11 — 2026-12-28 (row L182): what a group says under its heading is a row on the Mac (``theMacsGroupSentenceIsARow()``)
 @Suite("Archives Visit entry-point parity (#830 / Phase 3)")
 struct TripPacketEntryPointParityTests {
 
@@ -398,6 +399,23 @@ struct TripPacketEntryPointParityTests {
             The Manage sheet's delete must run the explicit cascade — the `.nullify` \
             relationships orphan every child row under a bare delete (§4a).
             """)
+    }
+
+    /// A Mac list draws a section's heading on one line, whatever its text asks for, so the sentence that the Department of State's
+    /// group or the Central Intelligence Agency's has under its heading was cut there, just where it says what to do. It's the
+    /// group's first row on the Mac, and part of the heading on an iPhone and an iPad, where a heading wraps.
+    @Test("What a group says under its heading is a row on the Mac, where a heading is one line")
+    func theMacsGroupSentenceIsARow() throws {
+        let editor = Self.strippingComments(try Self.source("FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift"))
+        func collapsed(_ header: String) throws -> String {
+            let body = try #require(Self.body(after: header, in: editor), "\(header) is gone")
+            return editor[body].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }
+        let group = try collapsed("private func facilitySections("), heading = try collapsed("private func sectionHeader(")
+        #expect(group.contains("Section { #if os(macOS) sectionNote(under: heading) #endif"), "the Mac's group doesn't open on its sentence")
+        #expect(heading.contains("#if os(iOS) sectionNote(under: heading) #endif"), "an iPhone's heading lost its sentence, or the Mac's has it again")
+        // The two calls, and the kit's own function that they ask for the sentence.
+        #expect(editor.components(separatedBy: "sectionNote(under:").count - 1 == 3, "the sentence is drawn somewhere else too")
     }
 
     /// The editor's citation surfaces parse the formatter's Markdown instead of printing

@@ -55,6 +55,8 @@ import SwiftData
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.4 — L174 (the owner's answer 789): a session that lasted less than a second, most often one with a single event,
 ///          has no length in its line, where it read "0s"
+///   1.5 — 2026-12-28 (row L184, the owner's answer 940): a question's line counts its closest matches, by the log's one
+///          count line (`RecordedSearch.countLine(_:scopeSignature:locale:)`)
 struct SessionLogView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -229,15 +231,10 @@ private struct SessionActivityRowView: View {
         case .documentOpen(let volumeId, let documentId, let displayTitle):
             if let displayTitle, !displayTitle.isEmpty { return displayTitle }
             return "\(volumeId) · \(documentId)"
-        case .search(let query, let count):
-            let results = CountCopy.phrase(count,
-                                           one: String(localized: "sessionLog.results.one",
-                                                       defaultValue: "1 result"),
-                                           many: String(localized: "sessionLog.results.many",
-                                                        defaultValue: "%@ results"))
+        case .search(let query, let count, let scopeSignature):
             return String(format: String(localized: "sessionLog.search %@ %@",
                                          defaultValue: "“%1$@” — %2$@"),
-                          query, results)
+                          query, RecordedSearch.countLine(count, scopeSignature: scopeSignature))
         case .export(let format, let documentCount, let collectionName):
             let what = collectionName ?? format
             let documents = CountCopy.phrase(documentCount,

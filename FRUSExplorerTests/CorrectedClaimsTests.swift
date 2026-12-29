@@ -55,7 +55,9 @@ struct CorrectedClaimsTests {
     func footerPromisesNoBanner() throws {
         let source = try Self.code("FRUSExplorer/Settings/VolumeUpdateReviewSection.swift")
         let footerStart = try #require(source.range(of: "} footer: {")).upperBound
-        let footer = String(source[footerStart...].prefix(1_200))
+        // The footer alone, to its own closing brace: the code after it differs by platform (L186).
+        let footerEnd = try #require(source.range(of: "\n        }\n", range: footerStart..<source.endIndex)).lowerBound
+        let footer = String(source[footerStart..<footerEnd])
         #expect(footer.contains("\"settings.updateReview.footer.v3\""))
         #expect(!footer.contains("#if os("), "one text on every platform")
         for word in ["banner", "review sheet", "Research tab", "Research window"] { #expect(!footer.contains(word), "\(word)") }

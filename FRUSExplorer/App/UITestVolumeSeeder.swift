@@ -89,6 +89,7 @@ import SQLite3
 ///          environment lookup out of ``seedIfRequested(in:)`` so the change-detection this file
 ///          exists to report has tests of its own.
 ///   1.3 — row L175: front matter with a list of sources and a list of persons, on request (``frontListsKey``)
+///   1.4 — row L186 (#2356): an update of the fixture that adds a chapter, on request (``updateKey``)
 enum UITestVolumeSeeder {
 
     /// The launch-environment key a UI test sets to request seeding. The value is the volume ID.
@@ -211,6 +212,65 @@ enum UITestVolumeSeeder {
             print("[UITestVolumeSeeder] Failed to seed \(volumeId): \(error)")
             return nil
         }
+    }
+
+    // MARK: An update that adds a chapter (L186, #2356)
+
+    /// The launch-environment key that has the seeded volume updated before anything reads it, when it is `1`: the index
+    /// takes in the fixture, and then the fixture with one more chapter, as a download of a corrected file has it do.
+    static let updateKey = "FRUS_UI_TEST_SEED_UPDATE"
+
+    /// The `<head>` of the chapter the update adds, and of its two documents. They are numbered, as a volume's documents
+    /// are and the fixture's others aren't.
+    static let addedChapterTitle = "UI Test Added Chapter"
+    static let addedDocumentTitles = ["UI Test Added Document Alpha", "UI Test Added Document Beta"]
+
+    /// Updates the seeded volume where a run asks for it, through the pipeline's own passes.
+    ///
+    /// The record of changes starts afresh, so that a run finds the two documents new whatever an earlier one left: the
+    /// next launch without the key writes the first fixture again, and its pass marks the two as gone.
+    ///
+    /// - Parameters:
+    ///   - seeded: What ``seedIfRequested(in:)`` returned.
+    ///   - volumesDirectory: The app's volumes directory.
+    ///   - pipeline: The pipeline, before the app publishes it.
+    static func updateSeededVolumeIfRequested(_ seeded: SeedResult?, in volumesDirectory: URL,
+                                              pipeline: IndexingPipeline) async {
+        guard ProcessInfo.processInfo.environment[updateKey] == "1", let volumeId = seeded?.volumeId else { return }
+        do {
+            try await pipeline.clearDocumentRevisions()
+            try await pipeline.indexVolume(volumeId)
+            try updatedFixtureXML(volumeId: volumeId)
+                .write(to: volumesDirectory.appendingPathComponent("\(volumeId).xml"), atomically: true, encoding: .utf8)
+            try await pipeline.indexVolume(volumeId)
+            print("[UITestVolumeSeeder] Updated \(volumeId): \(addedDocumentTitles.count) documents added")
+        } catch {
+            print("[UITestVolumeSeeder] Could not update \(volumeId): \(error)")
+        }
+    }
+
+    /// ``fixtureXML(volumeId:withFrontLists:)`` with the added chapter after its compilation, and a word more in the second of
+    /// its nested documents, so that the update changes one document too.
+    ///
+    /// - Parameter volumeId: The volume ID.
+    static func updatedFixtureXML(volumeId: String) -> String {
+        let documents = addedDocumentTitles.enumerated().map { index, title in
+            """
+                <div type="document" xml:id="a\(index + 1)" n="\(index + 1)">
+                  <head>\(title)</head>
+                  <dateline>Washington, April \(index + 1), 1962</dateline>
+                  <p>Synthetic UI-test content for \(volumeId), added document \(index + 1).</p>
+                </div>
+            """
+        }.joined(separator: "\n")
+        let corrected = fixtureXML(volumeId: volumeId).replacingOccurrences(of: "nested document 2.", with: "nested document 2, corrected.")
+        return corrected.replacingOccurrences(of: "</body>", with: """
+            <div type="chapter" xml:id="uitestadded">
+              <head>\(addedChapterTitle)</head>
+            \(documents)
+            </div>
+            </body>
+            """)
     }
 
     /// The fixture's TEI XML — one compilation holding ``documentTitles`` **and** the #1301

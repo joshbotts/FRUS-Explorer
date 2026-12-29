@@ -42,6 +42,7 @@ import Observation
 ///
 /// Version history:
 ///   1.0 — #1660: initial implementation
+///   1.1 — 2026-12-28 (row L186, #2356): ``endedUpdates``, by which After an Update hears each update as it ends
 @MainActor
 @Observable
 final class KeepingCurrentModel {
@@ -138,6 +139,9 @@ final class KeepingCurrentModel {
     private(set) var isRefreshingList = false
     /// Why the last check or refresh the reader asked for could not read the published list.
     private(set) var listProblem: ListProblem? = nil
+    /// How many listed volumes' updates have ended since the app opened, downloaded and indexed. After an Update reads again
+    /// as it moves, so that what an update brought is there when its row says Updated (L186).
+    private(set) var endedUpdates = 0
 
     /// Whether a finished download is indexed. `false` only when the search index could not
     /// open, so no re-index follows a download: a finished download then reads Updated at once.
@@ -315,6 +319,7 @@ final class KeepingCurrentModel {
     func indexingDidFinish(_ volumeId: String, failure: String?) {
         guard let index = index(of: volumeId), rows[index].status.isUnderWay else { return }
         rows[index].status = failure.map { .failed(.indexing($0)) } ?? .updated
+        if failure == nil { endedUpdates += 1 }
     }
 
     // MARK: - Helpers

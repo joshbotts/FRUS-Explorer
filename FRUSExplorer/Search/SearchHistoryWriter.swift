@@ -44,6 +44,12 @@ import SwiftData
 /// searches the researcher meant to run, and are not recorded; a genuine later re-run of the same
 /// query — after other queries in between — is a new row, because the anchor has moved on.
 ///
+/// ## The same words, asked of both engines
+/// Words looked for and the same words asked as a question are two searches with two answers, and each keeps its row (the
+/// owner's answer 938). The Keywords | Meaning control asks the words on screen of the other engine, so until then one turn of
+/// it wrote *berlin*, the 100 closest matches, over *berlin*, 292 results. The anchor holds a row for each engine, so turning
+/// back brings the first row up to date and writes no third.
+///
 /// ## Quotation marks
 /// A typographic and a straight spelling of one query — `“cold war”` typed with Smart Punctuation or pasted from a
 /// volume, `"cold war"` typed without — parse to the same keyword query (#1298), so they are compared after
@@ -54,6 +60,12 @@ import SwiftData
 /// quotation mark is not folded, so it still spells another query. The comparison is `isSameQuery(_:_:)`, which the
 /// macOS checklist's re-anchor calls too, so the two agree on what a re-run is.
 ///
+/// ## What never ran is not kept
+/// A search that failed has always been left out. A question asked on a device with no search model doesn't fail: it is
+/// offered the model in place of results, and nothing runs. Until #2348 that was written down as a search that found nothing,
+/// and since the words were often the ones just searched as keywords, it was written over that search's row: *berlin*, 292
+/// results, became *berlin*, 0. How a run ended is ``Ending``, one rule for both view models.
+///
 /// Version history:
 ///   1.0 — M-2 commit 5: initial implementation, extracted from the two view models
 ///   1.1 — #1298: a re-run is recognised by the query text with its typographic double quotation marks folded to U+0022,
@@ -61,19 +73,22 @@ import SwiftData
 ///          `"cold war"` wrote two rows.
 ///   1.2 — #1298 follow-up: the comparison is `isSameQuery(_:_:)`, shared with `MacSearchViewModel`'s checklist gates,
 ///          which compared the raw text and so wiped the reviewed marks when one spelling was re-run as the other.
+///   1.3 — 2026-12-28 (row L184, #2348): `Reading.ending` in place of `hasError`. A search that never ran, for want of the
+///          search model, writes no row and leaves the one before it as it was.
+///   1.4 — 2026-12-28 (row L184, the owner's answer 938): the same words asked of both engines keep a row each.
 enum SearchHistoryWriter {
 
     /// What the last write left behind, so the next call can tell a re-run from a new query.
     ///
-    /// The id is held as well as the text because a refresh has to find the row it wrote. Held by
+    /// The ids are held as well as the text because a refresh has to find the row it wrote. Held by
     /// the view model rather than derived from a fetch: "the row *this screen* last wrote" is not
     /// recoverable from the table, which is shared across windows, devices and projects.
     struct Anchor: Equatable, Sendable {
         /// The trimmed query text this screen last recorded, in the spelling of its latest run.
         var queryText: String
-        /// The entry it wrote. Re-fetched on a refresh, because the user can delete it from the
-        /// History pane between two re-runs of the same query.
-        var entryID: UUID
+        /// The entry each engine wrote for it, where that engine has run it. Re-fetched on a refresh,
+        /// because the user can delete one from the History pane between two re-runs of the same query.
+        var entryIDs: [SearchMode: UUID]
     }
 
     /// What a call did, for the caller's debug log and for tests that must distinguish an insert
@@ -81,12 +96,42 @@ enum SearchHistoryWriter {
     enum Outcome: Equatable, Sendable {
         /// Research logging is off.
         case suppressed
-        /// Nothing to record: an empty query, or a search that errored.
+        /// Nothing to record: an empty query, or a search that failed or never ran.
         case skipped
         /// A new row.
         case inserted(UUID)
         /// The anchored row, brought up to date with this re-run.
         case refreshed(UUID)
+    }
+
+    /// How a run ended, which decides whether the trail keeps it (#2348).
+    ///
+    /// Each view model asks this rule of the state its run left behind. A copy of it in each would be the two copies that
+    /// this type was made to end.
+    enum Ending: Equatable, Sendable {
+        /// It ran. What it found is on screen, or that it found nothing.
+        case ran
+        /// It failed, or was refused, and the screen says why.
+        case failed
+        /// It never ran. A question asked with no search model on the device is one, which is offered the download in place
+        /// of results. In the Mac's window, words sent before the index has opened are another.
+        case neverRan
+
+        /// Reads how a run ended from what it left on its view model.
+        ///
+        /// - Parameters:
+        ///   - hasSearched: whether a search's outcome is on screen: `hasSearched`, on both.
+        ///   - hasError: whether the outcome is an error.
+        ///   - needsModel: whether the outcome is that the search model isn't on the device: `semanticNeedsModel`, on both.
+        init(hasSearched: Bool, hasError: Bool, needsModel: Bool) {
+            if hasError {
+                self = .failed
+            } else if needsModel || !hasSearched {
+                self = .neverRan
+            } else {
+                self = .ran
+            }
+        }
     }
 
     /// Everything a row needs, gathered by the caller from its own executed state.
@@ -97,6 +142,8 @@ enum SearchHistoryWriter {
     struct Reading: Sendable {
         /// The submitted query, already trimmed.
         var queryText: String
+        /// The engine that ran it: which of the query's rows this run is for.
+        var engine: SearchMode
         /// The headline number both platforms display — the true total when there is one.
         var resultCount: Int
         /// What the fetch returned, capped at `fetchLimit`.
@@ -119,8 +166,8 @@ enum SearchHistoryWriter {
         var signatureOverride: String? = nil
         /// The project active at execution.
         var projectId: UUID?
-        /// `true` when the search failed — nothing is recorded.
-        var hasError: Bool
+        /// How the search ended. Only one that ran is recorded.
+        var ending: Ending
     }
 
     /// Whether `query` is the query `anchored` names, so that running it re-runs that query rather than starting another.
@@ -160,17 +207,18 @@ enum SearchHistoryWriter {
                        in context: ModelContext,
                        defaults: UserDefaults = .standard) -> Outcome {
         guard AppState.isResearchLoggingEnabled(in: defaults) else { return .suppressed }
-        guard !reading.queryText.isEmpty, !reading.hasError else { return .skipped }
+        // Before the anchor is touched, so that the row it names stays as the last search that ran left it.
+        guard !reading.queryText.isEmpty, reading.ending == .ran else { return .skipped }
 
         let signature = reading.signatureOverride
             ?? SearchScopeSignature.signature(for: reading.parameters)
 
-        // A re-run of the anchored query: bring the row it wrote up to date rather than adding a
-        // second one. Re-fetched by id, because the user can delete it from the History pane
-        // between two re-runs — in which case this falls through and inserts. The same query in
-        // other quotation marks is a re-run (#1298), compared as the parser reads it.
-        if let existing = anchor, isSameQuery(existing.queryText, reading.queryText),
-           let row = entry(existing.entryID, in: context) {
+        // A re-run of the anchored query through the same engine: bring the row it wrote up to date
+        // rather than adding a second one. Re-fetched by id, because the user can delete it from the
+        // History pane between two re-runs — in which case this falls through and inserts. The same
+        // query in other quotation marks is a re-run (#1298), compared as the parser reads it.
+        var entryIDs = isSameQuery(anchor?.queryText, reading.queryText) ? (anchor?.entryIDs ?? [:]) : [:]
+        if let id = entryIDs[reading.engine], let row = entry(id, in: context) {
             // The spelling of this run, like everything else the refresh writes.
             row.queryText = reading.queryText
             anchor?.queryText = reading.queryText
@@ -203,7 +251,9 @@ enum SearchHistoryWriter {
             renderedExpression: reading.renderedExpression
         )
         context.insert(record)
-        anchor = Anchor(queryText: reading.queryText, entryID: record.id)
+        // Beside the other engine's row for the same words, if it wrote one; another query's rows are let go.
+        entryIDs[reading.engine] = record.id
+        anchor = Anchor(queryText: reading.queryText, entryIDs: entryIDs)
         return .inserted(record.id)
     }
 

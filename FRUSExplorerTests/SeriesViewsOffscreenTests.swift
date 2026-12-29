@@ -53,6 +53,9 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///   1.6 — 2026-12-18 (row L147, #2272): the map's loader, asked four times at once, as a window opened on Timeline
 ///          asks it twice (`SeriesMapChoiceTests.everyCallerWaitsForTheMap`)
 ///   1.7 — 2026-12-25 (R14): each map's header at the largest text sizes (`SeriesMapsHeaderTests`), which draws nothing
+///   1.8 — 2026-12-28 (row L181): the header's test keeps *Meaning*'s introduction in settings of its own, where it wrote
+///         the app's
+///   1.9 — 2026-12-28 (row L189): a label's second, narrower size (`aLabelIsCutOnlyWhereItHasNoPlace`), which draws nothing
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -1070,26 +1073,35 @@ struct SeriesMapsHeaderTests {
     /// The setting that holds whether *Meaning*'s introduction shows (`SeriesMapsHeader.showsAbout`).
     private static let showsAbout = "semanticAnalytics.showsAbout"
 
-    /// How tall a map's header is, 375 points wide.
-    private func height(_ kind: SeriesViewsModel.Kind, at size: DynamicTypeSize) -> CGFloat {
-        UIHostingController(rootView: SeriesMapsHeader(kind: kind).environment(\.dynamicTypeSize, size))
+    /// How tall a map's header is, 375 points wide, over the settings `store`.
+    private func height(_ kind: SeriesViewsModel.Kind, at size: DynamicTypeSize, over store: UserDefaults) -> CGFloat {
+        UIHostingController(rootView: SeriesMapsHeader(kind: kind).environment(\.dynamicTypeSize, size)
+            .defaultAppStorage(store))
             .sizeThatFits(in: CGSize(width: 375, height: CGFloat.greatestFiniteMagnitude)).height
     }
 
     @Test("A header is one line at the sizes at which the Meaning strip is, and whole at the size below them",
           arguments: [SeriesViewsModel.Kind.map, .chronology, .crossReferences])
     func aHeaderIsOneLineAtTheLargestSizes(kind: SeriesViewsModel.Kind) throws {
-        let before = UserDefaults.standard.object(forKey: Self.showsAbout)
-        UserDefaults.standard.set(true, forKey: Self.showsAbout)
-        defer { UserDefaults.standard.set(before, forKey: Self.showsAbout) }
+        // Settings of the test's own: it wrote the app's real ones until L181, which every suite of a run shares.
+        let suite = "SeriesMapsHeaderTests-\(UUID().uuidString)"
+        let store = try #require(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        store.set(true, forKey: Self.showsAbout)
         let onPhone = UIDevice.current.userInterfaceIdiom == .phone
         let lines = DynamicTypeSize.allCases.filter { SemanticModeStrip.drawsRow(at: $0, onPhone: onPhone) }
         for size in lines {
-            let tall = height(kind, at: size)
+            let tall = height(kind, at: size, over: store)
             #expect(tall > 30 && tall < 100, "\(kind) at \(size) is \(tall) points tall, which isn't one line of a header")
         }
         let below = try #require(DynamicTypeSize.allCases.last { !lines.contains($0) })
-        #expect(height(kind, at: below) > 115, "\(kind) at \(below) is \(height(kind, at: below)) points tall, which isn't the whole header")
+        let whole = height(kind, at: below, over: store)
+        #expect(whole > 115, "\(kind) at \(below) is \(whole) points tall, which isn't the whole header")
+        // And it is this store that the header reads: with the setting off in it, *Meaning*'s is its warning alone.
+        guard kind == .map else { return }
+        store.set(false, forKey: Self.showsAbout)
+        let folded = height(kind, at: below, over: store)
+        #expect(folded < whole, "with its introduction off, the header is \(folded) points tall, and whole it is \(whole)")
     }
 }
 

@@ -46,6 +46,9 @@ import SwiftData
 ///          "No People Indexed"
 ///   1.9 — 2026-12-23 (row L176, the owner's answer 866): while volumes are being indexed or their people grouped, a list
 ///          with no one in it says so (`StillGatheringPeople`), where it read "No People Indexed"
+///   1.10 — 2026-12-28 (row L183, #2350): the search field finds a person by any name the volumes print for them, with or
+///          without its accents, and the row says which. It looked at the name in the row alone, so "Chou En-lai" found no
+///          one
 struct PersonIndexView: View {
 
     /// Whether the title is pinned `.inline` instead of this view's usual `.large` (#1367).
@@ -76,6 +79,8 @@ struct PersonIndexView: View {
     #endif
 
     @State private var sections: [PersonIndexSection] = []
+    /// Every name the volumes print for the people listed, which the search field looks through (#2350).
+    @State private var spellings = PersonSpellings()
     @State private var isLoading = true
     @State private var searchText: String = ""
     @State private var selectedIndexEntry: PersonIndexEntry?
@@ -94,16 +99,18 @@ struct PersonIndexView: View {
     /// People Indexed" for a moment between the end of the grouping and the read that follows it.
     private var isBehind: Bool { sections.isEmpty && readGeneration != appState.personRollupGeneration }
 
-    private var displaySections: [PersonIndexSection] {
-        guard !searchText.isEmpty else { return sections }
-        let q = searchText.lowercased()
+    /// The people that a typed name finds, under their own letters and in the list's order.
+    private func sectionsShown(_ found: PersonNameFilter) -> [PersonIndexSection] {
+        guard found != .everyone else { return sections }
         return sections.compactMap { s in
-            let filtered = s.entries.filter { $0.entry.name.lowercased().contains(q) }
+            let filtered = s.entries.filter(found.includes)
             return filtered.isEmpty ? nil : PersonIndexSection(letter: s.letter, entries: filtered)
         }
     }
 
     var body: some View {
+        let found = spellings.matching(searchText)
+        let displaySections = sectionsShown(found)
         Group {
             if isLoading || isBehind {
                 ProgressView(String(localized: "people.loading", defaultValue: "Loading people\u{2026}"))
@@ -139,6 +146,7 @@ struct PersonIndexView: View {
                             ForEach(section.entries) { indexEntry in
                                 PersonIndexRow(
                                     indexEntry: indexEntry,
+                                    printedSpelling: found.printedSpelling(of: indexEntry),
                                     hasCandidate: indexEntry.rollupId.map { candidateRollupIds.contains($0) } ?? false
                                 ) {
                                     selectedIndexEntry = indexEntry
@@ -225,6 +233,8 @@ struct PersonIndexView: View {
         guard let store = appState.personMentionStore else { return }
         let generation = appState.personRollupGeneration
         let entries = (try? await store.allPersonsSortedByName()) ?? []
+        // Where the volumes' own names can't be read, the field goes on finding people by the names in the rows.
+        spellings = (try? await store.spellings()) ?? PersonSpellings(of: entries)
         sections = PersonIndexSection.makeSections(from: entries)
         candidateRollupIds = (try? await store.rollupIdsWithCandidates()) ?? []
         readGeneration = generation
@@ -300,6 +310,8 @@ struct PersonIndexSection: Identifiable {
 
 private struct PersonIndexRow: View {
     let indexEntry: PersonIndexEntry
+    /// The spelling a volume prints that the typed name found, where the person's own name hasn't its words (#2350).
+    let printedSpelling: String?
     /// Whether this rollup has a pending "possibly the same" suggestion (Phase 4 hint).
     let hasCandidate: Bool
     let onTap: () -> Void
@@ -322,6 +334,7 @@ private struct PersonIndexRow: View {
     /// possible-duplicate hint — so the row reads as a single stop instead of four elements.
     private var accessibilityLabelText: String {
         var parts: [String] = [indexEntry.entry.name]
+        if let printedSpelling { parts.append(PrintedSpelling.line(printedSpelling)) }
         if let subtitle { parts.append(subtitle) }
         if indexEntry.mentionCount > 0 {
             parts.append(PersonIndexView.spokenMentionCount(indexEntry.mentionCount))
@@ -339,6 +352,11 @@ private struct PersonIndexRow: View {
                     Text(indexEntry.entry.name)
                         .font(.body)
                         .foregroundStyle(.primary)
+                    if let printedSpelling {
+                        Text(PrintedSpelling.line(printedSpelling))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     if let subtitle {
                         Text(subtitle)
                             .font(.caption)
@@ -424,6 +442,9 @@ private struct PersonIndexRow: View {
 ///          without the register's loose "on" and then the register's own note, both at the dates' size
 ///          and gray; 64 posts were listed as though the person had held them. And the section's line says
 ///          that some of the register's titles and countries' names are later ones (the owner's answer 777)
+///   1.9 — 2026-12-28 (row L183, #2349; decision 1580, the owner's answer 932): the Office's own role shows only where no
+///          volume says the same for the person. It was compared with the one line shown, so Kennedy's page would have read
+///          "Democratic Senator from Massachusetts" under "President of the United States"
 struct PersonIndexDetailSheet: View {
 
     let indexEntry: PersonIndexEntry
@@ -463,6 +484,9 @@ struct PersonIndexDetailSheet: View {
     @State private var candidates: [PersonMergeCandidate] = []
     /// The per-volume records folded into this rollup (Phase 4 drill-in).
     @State private var members: [PersonRollupMember] = []
+    /// What the Office's people data says of the person, where no volume says it (``registerRole(_:besides:)``). It's worked
+    /// out once the records above are read, so that it never shows and then goes.
+    @State private var registerRole: String?
     /// True while a correction (merge or separate) is being applied + the rollup re-consolidated.
     @State private var isMerging = false
 
@@ -520,6 +544,8 @@ struct PersonIndexDetailSheet: View {
                 }
             }
             await loadCorrectionContext()
+            registerRole = Self.registerRole(
+                authorityEntry?.r, besides: [indexEntry.entry.description] + members.map(\.entry.description))
             await loadSubjectAffinities()
             // Context-menu shortcut: jump straight into the merge picker once the rollup
             // id is known (immediate for People-browser rows; resolved above for
@@ -528,6 +554,20 @@ struct PersonIndexDetailSheet: View {
                 showMergePicker = true
             }
         }
+    }
+
+    /// The role that the Office's people data gives a person, to show under the volumes' own line: `nil` where a volume says
+    /// the same for them, in whichever of its words (`PersonLine.isSaid(_:in:)`).
+    ///
+    /// Over the whole series 12,749 people have such a role, and it shows for 1,083. Compared with the one line shown, as it
+    /// was until #2349, it showed for 5,786.
+    ///
+    /// - Parameters:
+    ///   - role: The role, if the data has one.
+    ///   - descriptions: What the volumes' lists say of the person, the line shown among them.
+    nonisolated static func registerRole(_ role: String?, besides descriptions: [String?]) -> String? {
+        guard let role, !role.isEmpty, !PersonLine.isSaid(role, in: descriptions.compactMap(\.self)) else { return nil }
+        return role
     }
 
     // MARK: - Platform bodies
@@ -674,15 +714,10 @@ struct PersonIndexDetailSheet: View {
                         // years (#1370) and role text (#736). Life years come from the authority,
                         // gaps filled from POCOM, and are the sheet's only lifespan — the Career
                         // footer no longer prints a second, and the Active row below is the
-                        // volumes' years, not these. The role is shown only when it says something
-                        // the volume's own description does not already say — upstream frequently
-                        // repeats the editors' wording, and printing it twice looks like a bug.
+                        // volumes' years, not these. The role is shown only where no volume says it:
+                        // upstream took most of its wording from the editors' lists, and one volume's
+                        // words under another's look like a second opinion.
                         let lifespan = PersonLifespan.text(authority: authorityEntry, career: career)
-                        let registerRole = authorityEntry?.r.flatMap { role in
-                            !role.isEmpty
-                                && role.caseInsensitiveCompare(indexEntry.entry.description ?? "") != .orderedSame
-                                ? role : nil
-                        }
                         if lifespan != nil || registerRole != nil {
                             VStack(alignment: .leading, spacing: 3) {
                                 if let lifespan {
@@ -811,7 +846,7 @@ struct PersonIndexDetailSheet: View {
                                                   defaultValue: "Opens in your browser"))
                     }
                     // Wikidata (#736). The overlay's ids are taken only where the identifier rule
-                    // corroborates them (#1767): 1,859 of the bundle's 12,839 records carry one,
+                    // corroborates them (#1767): 1,855 of the bundle's 12,841 records carry one,
                     // about one reconciled person in seven.
                     if let url = authorityEntry?.wikidataURL {
                         Link(destination: url) {

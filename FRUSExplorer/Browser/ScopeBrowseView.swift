@@ -114,15 +114,15 @@ enum ScopeAxis {
     }
 
     /// The caption of the corpus root's Subseries tile, which says whether the subseries hierarchy
-    /// is narrowed to a scope (#1364).
+    /// is narrowed to a scope (#1364), and whether it is narrowed to downloaded volumes (L186, #2421).
     ///
     /// The tile opens the subseries list, and the subseries list is what the "Browsing within"
-    /// filter narrows, so the caption counts the volumes the filter leaves that list. It does not
-    /// follow the Browse toolbar's downloaded-only toggle, which can hide eras from the list; the
-    /// unscoped caption never did either. It used to count every volume in the series whatever the
+    /// filter narrows, so the caption counts the volumes the filter leaves that list. It used to count
+    /// every volume in the series whatever the
     /// filter, and the filter persists across launches in UserDefaults, so a reader could come back
     /// to a narrowed list whose root read "553 volumes by era, 1861–1989" and had nothing to say
-    /// the filter was on.
+    /// the filter was on. The same went for the toolbar's downloaded-only filter until L186: with it on, each form below
+    /// counts the downloaded volumes, and calls them that: "5 downloaded volumes by era, 1894–1981".
     ///
     /// - `.inactive`: every volume, and the years their subseries span — "553 volumes by era,
     ///   1861–1989", unchanged.
@@ -145,9 +145,14 @@ enum ScopeAxis {
     /// - Parameters:
     ///   - volumes: Every browsable volume — `BrowserViewModel.allVolumes`.
     ///   - state: The browse-within filter, from `filterState(filterId:scopes:manifestIds:)`.
+    ///   - isDownloaded: Which volumes are on this device, while the downloaded-only filter is on; `nil` while it's off.
     /// - Returns: The caption.
     static func subseriesTileCaption(volumes: [VolumeManifestEntry],
-                                     state: BrowseScopeFilterState) -> String {
+                                     state: BrowseScopeFilterState,
+                                     isDownloaded: ((String) -> Bool)? = nil) -> String {
+        if let isDownloaded {
+            return downloadedTileCaption(volumes: volumes.filter { isDownloaded($0.volumeId) }, state: state)
+        }
         switch state {
         case .inactive:
             if let span = eraSpan(of: volumes) {
@@ -175,6 +180,34 @@ enum ScopeAxis {
             return String(localized: "browser.corpus.tile.subseries.caption.scopeUnavailable",
                           defaultValue: "Browsing within a scope that is no longer available")
         }
+    }
+
+    /// The Subseries tile's caption while the list it opens is narrowed to downloaded volumes (L186, #2421).
+    ///
+    /// - Parameters:
+    ///   - volumes: The volumes on this device.
+    ///   - state: The browse-within filter, which narrows them further. One that is empty or gone lists nothing whatever is
+    ///     downloaded, and the caption says so as it does with this filter off.
+    /// - Returns: The caption.
+    private static func downloadedTileCaption(volumes: [VolumeManifestEntry], state: BrowseScopeFilterState) -> String {
+        let listed: [VolumeManifestEntry], prefix: String
+        switch state {
+        case .inactive:
+            (listed, prefix) = (volumes, "")
+        case .active(let name, let allowed):
+            listed = volumes.filter { allowed.contains($0.volumeId) }
+            prefix = String(localized: "browser.scopes.banner.active", defaultValue: "Browsing within: \(name)") + " · "
+        case .empty, .unavailable:
+            return subseriesTileCaption(volumes: volumes, state: state)
+        }
+        let count = CountCopy.phrase(listed.count,
+                                     one: String(localized: "browser.corpus.tile.subseries.downloaded.one",
+                                                 defaultValue: "%@ downloaded volume"),
+                                     many: String(localized: "browser.corpus.tile.subseries.downloaded.many",
+                                                  defaultValue: "%@ downloaded volumes"))
+        guard let span = eraSpan(of: listed) else { return prefix + count }
+        return prefix + String(localized: "browser.corpus.tile.subseries.downloaded.span",
+                               defaultValue: "\(count) by era, \(String(span.first))–\(String(span.last))")
     }
 
     /// The first and last years the volumes' subseries name, or `nil` when they name fewer than
@@ -627,6 +660,83 @@ struct BrowseScopeFilterSection: View {
         case .unavailable:
             return String(localized: "browser.scopes.banner.unavailable",
                           defaultValue: "The scope this browse was narrowed to is no longer available.")
+        }
+    }
+}
+
+// MARK: - DownloadedFilter
+
+/// The filter that leaves what isn't downloaded out of Browse's Subseries list, as each window draws and says it (L186,
+/// #2421): the picture on its button, on iPhone, iPad and the Mac, and the line over a list it narrows on iPhone and iPad.
+///
+/// Version history:
+///   1.0 — L186: initial implementation. The button had the picture of a download, which reads as something to press for
+///          one, and nothing said that Browse had opened narrowed by a choice made before the app was last quit
+enum DownloadedFilter {
+
+    /// The button's symbol, filled while the filter is on: the one Search's Filters and an Archives Visit's filters have.
+    ///
+    /// - Parameter isOn: Whether the filter is on.
+    /// - Returns: The SF Symbol's name.
+    static func symbol(isOn: Bool) -> String {
+        isOn ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
+    }
+
+    /// The line over the list of subseries. Each of its rows counts every volume of its subseries ("13 vol."), so the line
+    /// says which subseries are listed, and not that the volumes are downloaded.
+    static let subseriesLine = String(localized: "browser.filter.downloaded.subseries",
+                                      defaultValue: "This list shows only subseries with downloaded volumes.")
+    /// The line over one subseries's volumes: what the same list says, with a reason, where the filter leaves it empty
+    /// (`EmptySubseriesReason`).
+    static let volumesLine = String(localized: "browser.filter.downloaded.volumes",
+                                    defaultValue: "This list shows downloaded volumes only.")
+}
+
+// MARK: - BrowseDownloadedFilterSection
+
+/// The row at the head of a list that the downloaded-only filter narrows, with the way to turn the filter off (L186,
+/// #2421). It stands where, and looks as, a scope's does (``BrowseScopeFilterSection``).
+///
+/// Drawn while the filter is on and the list holds something. A list it leaves empty says so in words of its own, with
+/// Show All Volumes (`EmptyLibraryNotice`, `EmptySubseriesReason`).
+///
+/// Version history:
+///   1.0 — L186: initial implementation
+struct BrowseDownloadedFilterSection: View {
+
+    /// What the list is narrowed to.
+    let line: String
+    /// Turns the filter off.
+    let onClear: @MainActor () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Section {
+            HStack(spacing: 8) {
+                // At the largest text sizes the picture grows with the words and leaves them a column a word wide.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Image(systemName: DownloadedFilter.symbol(isOn: true))
+                        .foregroundStyle(FRUSTheme.warningText)
+                        .accessibilityHidden(true)
+                }
+                Text(line)
+                    .font(.caption)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("browse.downloadedFilter.banner")
+                Spacer(minLength: 4)
+                Button {
+                    onClear()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(String(localized: "browser.filter.off.a11y", defaultValue: "Show all volumes"))
+                .accessibilityIdentifier("browse.downloadedFilter.clear")
+            }
+            .listRowBackground(Color.orange.opacity(0.12))
         }
     }
 }

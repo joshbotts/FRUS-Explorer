@@ -36,6 +36,9 @@ import Foundation
 ///   1.4 — 2026-11-24 (FRUS Explorer Light, S30b): its and ``Superseded``'s memberwise initialisers are spelled
 ///          out, public, now that the derivation that builds it is the kit's too, for a host that passes the
 ///          exporter an overlay of its own; unchanged
+///   1.5 — 2026-12-28 (row L182, the owner's answers 930, 950 and 965): ``inheritedKeys`` — a target can show a row set on one box of
+///          its series, or on a key that no target has now, and a write then goes to a row of the target's own; and ``divided`` — a
+///          stored row whose documents are now in several targets, which none of them shows
 public struct ArchiveVisitOverlay: Equatable, Sendable {
 
     /// A stored row that answers for a derived target another stored row is shown on (decision
@@ -52,6 +55,21 @@ public struct ArchiveVisitOverlay: Equatable, Sendable {
         /// The memberwise initialiser, spelled out because a synthesized one is never `public`.
         public init(targetKey: String, excluded: Bool) {
             self.targetKey = targetKey
+            self.excluded = excluded
+        }
+    }
+
+    /// A stored row whose documents are now in several targets (row L182): one set on "Box 70", which held the papers of
+    /// several accessions, each a target of its own now. Which of them the reader meant is not known, so none shows it.
+    public struct Divided: Equatable, Sendable {
+        /// The targets that its documents are in now, in the order of their keys.
+        public let targetKeys: [String]
+        /// Whether the row excludes its target from the packet — not applied, since no target shows the row.
+        public let excluded: Bool
+
+        /// The memberwise initialiser, spelled out because a synthesized one is never `public`.
+        public init(targetKeys: [String], excluded: Bool) {
+            self.targetKeys = targetKeys
             self.excluded = excluded
         }
     }
@@ -80,13 +98,23 @@ public struct ArchiveVisitOverlay: Equatable, Sendable {
     /// and written there by their own key. Which row a target shows is
     /// `ArchiveVisitTargetKeys.shownRow(among:answeringFor:)`'s rule.
     public var superseded: [String: Superseded] = [:]
+    /// Derived target key → the stored row whose tier and note the target shows, where the row was set on a box of its series, or
+    /// on a key its documents have left, as "Box 70", the Central Intelligence Agency's one key and, for a shipment of them, *OSD
+    /// Files* are (row L182). A write goes to a row of the target's own, which starts from what the target shows
+    /// (`ArchiveVisitPlanWrites`). On the old row, an exclusion of the series would read as one of its box, and a choice would leave
+    /// the target once a document that had the same key, and is in another target now, joined the visit.
+    public var inheritedKeys: [String: String] = [:]
+    /// The stored rows whose documents are now in several targets, by their own stored key (row L182). Each is in
+    /// ``orphanKeys`` too, since no target shows it, so a surface that reads only those lists it all the same.
+    public var divided: [String: Divided] = [:]
 
     /// The memberwise initialiser, spelled out because a synthesized one is never `public`; every field
     /// defaults to none, as a plan that stores nothing reads.
     public init(tiers: [ArchiveVisitTier] = [], tierAssignments: [String: UUID] = [:],
                 excludedKeys: Set<String> = [], notes: [String: String] = [:], storedKeyCount: Int = 0,
                 orphanKeys: [String] = [], storedKeys: [String: String] = [:],
-                superseded: [String: Superseded] = [:]) {
+                superseded: [String: Superseded] = [:], inheritedKeys: [String: String] = [:],
+                divided: [String: Divided] = [:]) {
         self.tiers = tiers
         self.tierAssignments = tierAssignments
         self.excludedKeys = excludedKeys
@@ -95,6 +123,8 @@ public struct ArchiveVisitOverlay: Equatable, Sendable {
         self.orphanKeys = orphanKeys
         self.storedKeys = storedKeys
         self.superseded = superseded
+        self.inheritedKeys = inheritedKeys
+        self.divided = divided
     }
 
     /// The key the stored row for derived target `key` carries: its ``storedKeys`` entry, or
