@@ -39,6 +39,8 @@ import SwiftUI
 ///   1.3 — L174 (the owner's answer 801): the status row no longer gives the index's format version; and where a row has no
 ///         room for the status and both buttons, the buttons stand under it (the owner's answer 852)
 ///   1.4 — L170: that layout and the buttons' words moved to `FlowLayout.swift`, for a headnote's buttons and All Notes' filters
+///   1.5 — 2026-12-29 (row L198): a check that couldn't read the index to its end says so in the app's words; what to do about the
+///         problems a check finds stands before their list, which can be copied; and Check Integrity's icon dims with its words
 struct IndexHealthView: View {
 
     @Environment(AppState.self) private var appState
@@ -258,6 +260,7 @@ struct IndexHealthView: View {
             .font(.callout)
         }
         .buttonStyle(.bordered)
+        .rowIconDims()
         .disabled(actionsDisabled
                   || integrityCheckRunning
                   || status == .updating
@@ -287,16 +290,20 @@ struct IndexHealthView: View {
                 .foregroundStyle(.green)
                 .font(.callout)
             } else {
+                // What to do comes first. SQLite names each damaged page, up to a hundred of them, so under the list it was
+                // screens away. The list is SQLite's own and there for a report, so it's one text, which can be copied whole.
                 VStack(alignment: .leading, spacing: 4) {
-                    ForEach(result, id: \.self) { problem in
-                        Label(problem, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.red)
-                            .font(.callout)
-                    }
-                    Text(String(localized: "settings.storage.integrity.suggestion",
-                                defaultValue: "To fix these problems, choose Rebuild From Scratch, under Storage & Index."))
+                    Label(
+                        String(localized: "settings.storage.integrity.suggestion",
+                               defaultValue: "To fix these problems, choose Rebuild From Scratch, under Storage & Index."),
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .foregroundStyle(.red)
+                    .font(.callout)
+                    Text(verbatim: result.joined(separator: "\n"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
                 }
             }
         }

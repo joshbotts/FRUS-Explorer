@@ -2072,19 +2072,19 @@ rather than hidden: this is the case where the number explains the most.*
 
 <!-- END SOURCE: settings.storage.compact.blocked %@ %@ -->
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 850–851 | key: settings.storage.compact.action | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 851–852 | key: settings.storage.compact.action | shared: iOS+macOS (single edit point) -->
 
 Compact Database
 
 <!-- END SOURCE: settings.storage.compact.action -->
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 860–861 | key: settings.storage.compact.caveat | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 861–862 | key: settings.storage.compact.caveat | shared: iOS+macOS (single edit point) -->
 
 Rewrites the search index to return its unused space to your device. You can’t search while it runs, which usually takes a few seconds, longer on a large library. Nothing you’ve written changes.
 
 <!-- END SOURCE: settings.storage.compact.caveat -->
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 870–871 | key: settings.storage.compact.done %@ -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 871–872 | key: settings.storage.compact.done %@ -->
 
 *Interpolated with the reclaimed size.*
 
@@ -3622,7 +3622,7 @@ and do not name a cause the app has not established. Since row L198 a section’
 Browser has the same row, where it said that the section holds no documents.*
 
 ### Could not load this section's documents.
-<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 591–592 | key: browser.compilation.loadFailed -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 592–593 | key: browser.compilation.loadFailed -->
 
 Could not load this section’s documents.
 
@@ -3642,7 +3642,7 @@ FRUS Explorer could not read this section from its search index. Retry below; if
 <!-- A button label on the row above, beside a circular-arrow icon. Keep it a verb the reader can
      act on — it asks for the same section's documents again, and it is the only way out of the
      error row: this screen has no pull-to-refresh. -->
-<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 603–604 | key: browser.compilation.loadFailed.retry -->
+<!-- SOURCE: FRUSExplorer/Browser/CompilationView.swift | lines: 604–605 | key: browser.compilation.loadFailed.retry -->
 
 Retry
 

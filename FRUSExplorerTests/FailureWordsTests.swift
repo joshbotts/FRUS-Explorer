@@ -158,6 +158,17 @@ struct FailureWordsTests {
                 == "The app couldn’t read the whole index, so it may be damaged. Check it again. If that fails too, choose Rebuild From Scratch, under Storage & Index.")
     }
 
+    /// A check that ran and found damage lists what SQLite says of it, for a report. A damaged index gives up to a hundred such lines.
+    @Test("What to do about the problems a check finds comes before their list, which can be copied")
+    func aChecksList() throws {
+        let view = try DebugStoreSeparationTests.appSource("FRUSExplorer/Settings/IndexHealthView.swift")
+        let rows = try #require(view.components(separatedBy: "private var integrityResultRows").last)
+        let whatToDo = try #require(rows.range(of: "settings.storage.integrity.suggestion"))
+        let list = try #require(rows.range(of: "Text(verbatim: result.joined"))
+        #expect(whatToDo.upperBound < list.lowerBound)
+        #expect(rows[list.upperBound...].prefix(160).contains(".textSelection(.enabled)"))
+    }
+
     @Test("Zotero with no name of the reader's: the page's first line and Account's first row say whose library it is")
     func zoteroWithNoName() {
         #expect(ZoteroConnectionView.statusLine(isConnected: true, username: nil) == "Connected to your library")

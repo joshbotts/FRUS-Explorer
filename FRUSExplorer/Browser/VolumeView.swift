@@ -779,11 +779,12 @@ struct VolumeDownloadSection: View {
                 Button {
                     requestDownload()
                 } label: {
-                    Label(
-                        String(localized: "browser.volume.downloadAction",
-                               defaultValue: "Download Volume"),
-                        systemImage: "arrow.down.circle"
-                    )
+                    Label {
+                        Text(String(localized: "browser.volume.downloadAction",
+                                    defaultValue: "Download Volume"))
+                    } icon: {
+                        Image(systemName: "arrow.down.circle").prominentRowIcon()
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(vm.downloadManager == nil)
@@ -840,7 +841,11 @@ struct DownloadFailureNotice: View {
             .accessibilityIdentifier("volume.download.failure")
 
             Button(action: onRetry) {
-                Label(KeepingCurrentCopy.retry, systemImage: "arrow.clockwise")
+                Label {
+                    Text(KeepingCurrentCopy.retry)
+                } icon: {
+                    Image(systemName: "arrow.clockwise").prominentRowIcon()
+                }
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("volume.download.retry")

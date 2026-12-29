@@ -1245,11 +1245,30 @@ extension View {
     /// `DimmedRowIconTests` measures the colors, and lists the buttons that have it. It doesn't find a new one that needs it.
     ///
     /// Version history:
-    ///   1.0 — 2026-12-29 (row L198): initial implementation, for the fifteen such buttons in the app
+    ///   1.0 — 2026-12-29 (row L198): initial implementation, for the seventeen such buttons in the app
     @ViewBuilder
     func rowIconDims() -> some View {
         #if os(iOS)
-        modifier(RowIconDims())
+        modifier(RowIconDims(on: .tint))
+        #else
+        self
+        #endif
+    }
+
+    /// Draws the icon of a prominent button in a list's or a form's row in the white of its words, on iPhone and iPad (row L198).
+    ///
+    /// SwiftUI draws a `Label`'s icon in the accent color there, which is the color of the button itself: **Download Volume** and
+    /// **Retry**, on a volume's page, had an empty place before their words. Apply it to the icon and not to the button, whose
+    /// style decides the color of the rest.
+    ///
+    /// On the Mac such a button draws both in one color already, so nothing is done there.
+    ///
+    /// Version history:
+    ///   1.0 — 2026-12-29 (row L198): initial implementation, for the three such buttons in the app
+    @ViewBuilder
+    func prominentRowIcon() -> some View {
+        #if os(iOS)
+        modifier(RowIconDims(on: .white))
         #else
         self
         #endif
@@ -1257,12 +1276,16 @@ extension View {
 }
 
 #if os(iOS)
-/// ``SwiftUI/View/rowIconDims()``: one color for the icon and the words, by whether the button is on.
+/// ``SwiftUI/View/rowIconDims()`` and ``SwiftUI/View/prominentRowIcon()``: a color by whether the button is on.
 private struct RowIconDims: ViewModifier {
+    /// The color of a button that's on.
+    let on: AnyShapeStyle
     @Environment(\.isEnabled) private var isEnabled
 
+    init(on: some ShapeStyle) { self.on = AnyShapeStyle(on) }
+
     func body(content: Content) -> some View {
-        content.foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        content.foregroundStyle(isEnabled ? on : AnyShapeStyle(.secondary))
     }
 }
 #endif

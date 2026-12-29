@@ -205,7 +205,8 @@ struct VolumesStorageHubView: View {
                 activeDownloadsSection
             }
             addVolumesSection
-            downloadedVolumesSection
+            // A first measurement that failed says so above, and nothing is being measured (row L198).
+            if storageReport != nil || loadError == nil { downloadedVolumesSection }
             if !appState.interruptedVolumeIds.isEmpty {
                 needsAttentionSection
             }

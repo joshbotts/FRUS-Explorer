@@ -1233,6 +1233,10 @@ struct DestructiveRowColorTests {
 /// Such a button in a form, on and off, in both appearances and at both contrasts: the icon and the words are one color, and it's
 /// the color of the words of a button that nothing was done to, on and off alike. And that each of the app's buttons asks for it.
 ///
+/// A bordered button is grayed otherwise: its words are nearly black when it's off. So for one of those it asks that the icon and
+/// the words are one color, and another one when the button is on. A prominent button's icon had the button's own color, so there
+/// was an empty place before the words: it's as white as they are.
+///
 /// ## Where it can fail
 /// A new button of this shape that doesn't ask is not found.
 ///
@@ -1283,6 +1287,69 @@ struct DimmedRowIconTests {
         }
     }
 
+    /// Such a button with its icon as SwiftUI draws it, or as `prominentRowIcon()` does.
+    private static func prominent(_ name: String, _ frames: SampleFrames, asks: Bool) -> some View {
+        Button {} label: {
+            Label {
+                SampleText(name: "\(name) words", frames: frames) { $0 }
+            } icon: {
+                let icon = Image(systemName: "square.fill")
+                Group { if asks { icon.prominentRowIcon() } else { icon } }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["\(name) icon"] = $0 }
+            }
+        }
+        .buttonStyle(.borderedProminent)
+    }
+
+    @Test("A bordered button's icon and words are one color, and a prominent button's icon can be seen", arguments: Setting.all)
+    func theButtonsWithABackground(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let picture = try await DrawnView(Form {
+            Self.button("row", frames).buttonStyle(.bordered).rowIconDims()
+            Self.button("row off", frames).buttonStyle(.bordered).rowIconDims().disabled(true)
+            Self.prominent("bare", frames, asks: false)
+            Self.prominent("shown", frames, asks: true)
+            Self.prominent("shown off", frames, asks: true).disabled(true)
+        }, in: setting)
+        func color(_ name: String) throws -> String {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return String(format: "%06X", try picture.color(at: CGPoint(x: frame.midX, y: frame.midY)))
+        }
+        /// The button's own color, beside the icon.
+        func ground(_ name: String) throws -> String {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return String(format: "%06X", try picture.color(at: CGPoint(x: frame.minX - 3, y: frame.midY)))
+        }
+        let on = (try color("row icon"), try color("row words")), off = (try color("row off icon"), try color("row off words"))
+        #expect(on.0 == on.1, "\(setting.testDescription), a bordered button that's on: \(on)")
+        #expect(off.0 == off.1 && off.0 != on.0, "\(setting.testDescription), a bordered button that's off: \(off)")
+        #expect(try color("shown icon") == color("shown words"), "\(setting.testDescription), a prominent button")
+        #expect(try color("shown off icon") != ground("shown off icon"), "\(setting.testDescription), a prominent button that's off")
+        // Were this to fail, the system would show the icon by itself, and `prominentRowIcon()` could go.
+        #expect(try color("bare icon") == ground("bare icon"), "\(setting.testDescription), a prominent button left as it is")
+    }
+
+    /// The three prominent buttons of a list's row, each a file under the app's source root and a text of its own there.
+    nonisolated static let prominentButtons: [(path: String, key: String)] = [
+        ("Browser/VolumeView.swift", "browser.volume.downloadAction"),
+        ("Browser/VolumeView.swift", "KeepingCurrentCopy.retry"),
+        ("Browser/CompilationView.swift", "browser.compilation.readSection"),
+    ]
+
+    @Test("Each of the prominent buttons asks for its icon", arguments: prominentButtons.indices)
+    func eachProminentButtonAsks(_ index: Int) throws {
+        let (path, key) = Self.prominentButtons[index]
+        let source = try ArchiveVisitMacToolbarFitTests.source(path), asks = ".prominentRowIcon()"
+        let own = source.ranges(of: key).contains { text in
+            source.range(of: asks, range: text.upperBound..<source.endIndex).map {
+                !source[text.upperBound..<$0.lowerBound].contains("Button")
+            } ?? false
+        }
+        #expect(own, "\(key)'s button in \(path) has an empty place where its icon is")
+        let listed = Self.prominentButtons.filter { $0.path == path }.count
+        #expect(source.components(separatedBy: asks).count - 1 == listed, "\(path) has another such button than the list says")
+    }
+
     /// The buttons, each a file under the app's source root and a text of its own there.
     nonisolated static let buttons: [(path: String, key: String)] = [
         ("Settings/SyncDiagnosticsView.swift", "settings.syncDiag.copy"),
@@ -1300,6 +1367,8 @@ struct DimmedRowIconTests {
         ("Collections/CollectionCompositionRows.swift", "collection.savedTemplate.saveAction.hint"),
         ("DocumentView/DocumentChangeReviewSheet.swift", "document.review.markReviewed"),
         ("DocumentView/DocumentChangeReviewSheet.swift", "document.review.other.summarizeAgain"),
+        ("Settings/IndexHealthView.swift", "indexHealth.integrity.button"),
+        ("Browser/CompilationView.swift", "browser.compilation.indexNow"),
     ]
 
     @Test("Each of the buttons asks for it, before it's dimmed", arguments: buttons.indices)

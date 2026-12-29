@@ -206,7 +206,8 @@ struct MacVolumesStorageHub: View {
     var body: some View {
         Form {
             heroSection
-            downloadedVolumesSection
+            // A first measurement that failed says so above, and nothing is being measured (row L198).
+            if storageReport != nil || volumeList.loadError == nil { downloadedVolumesSection }
             if !appState.interruptedVolumeIds.isEmpty {
                 needsAttentionSection
             }

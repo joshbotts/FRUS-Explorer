@@ -470,14 +470,15 @@ struct CompilationView: View {
                 print("[BrowserView] Navigate → front matter section \(section.sectionId)")
                 #endif
             } label: {
-                Label(
-                    String(
+                Label {
+                    Text(String(
                         format: String(localized: "browser.compilation.readSection",
                                        defaultValue: "Read %@"),
                         section.title
-                    ),
-                    systemImage: "doc.text"
-                )
+                    ))
+                } icon: {
+                    Image(systemName: "doc.text").prominentRowIcon()
+                }
             }
             .buttonStyle(.borderedProminent)
         } footer: {
@@ -746,6 +747,7 @@ struct CompilationView: View {
                 // and braces rather than alternatives (R-9).
                 // And while another volume is being indexed, which only a persons or sources list can stand beside: a chapter
                 // shows that volume's progress here.
+                .rowIconDims()
                 .disabled(pipelineUnavailable || vm.isIndexing)
                 if let err = vm.indexingError, !pipelineUnavailable {
                     Text(FailureWords.volumeNotIndexed(err))
