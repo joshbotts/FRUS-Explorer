@@ -3208,6 +3208,8 @@ extension CodingStandardsAuditTests {
 ///         `coverageBaseline` loses `browser.subseries.emptyState`, and its ceiling goes 579 → 578
 ///   1.9 — L174: Settings' changed texts have blocks, so `coverageBaseline`'s ceiling goes 572 → 515, and fourteen counts
 ///         print with commas, so `numberBaseline`'s goes 61 → 47 and `numberScanExemptionsCeiling` 29 → 26
+///   1.10 — 2026-12-29: row L198 — a smart collection's explanation and the index copy's sentence are under new keys with
+///         blocks, so `coverageBaseline` loses the old ones, and its ceiling goes 427 → 425
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3718,7 +3720,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 427
+    static let coverageBaselineCeiling = 425
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3853,7 +3855,6 @@ extension CodingStandardsAuditTests {
         #"collection.detail.unprinted.row.hint"#,
         #"collection.detail.volumes.row.hint"#,
         #"collection.editor.docs.empty"#,
-        #"collection.editor.smart.explanation"#,
         #"collection.editor.smart.picker.empty"#,
         #"collection.entry.delete.help"#,
         #"collection.entry.delete.help.excerpt"#,
@@ -3909,7 +3910,6 @@ extension CodingStandardsAuditTests {
         #"education.series.geography.page.subtitle"#,
         #"education.series.production.page.subtitle"#,
         #"education.series.sourcing.page.subtitle"#,
-        #"export.database.error.source"#,
         #"export.error.rendering"#,
         #"export.footer.note"#,
         #"export.native.smartUnsupported"#,

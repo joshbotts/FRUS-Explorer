@@ -195,7 +195,8 @@ enum SystemErrorTextScan {
 /// Archives Visit's packet is one, and is written with straight marks throughout, since it's plain text for an email.
 ///
 /// Version history:
-///   1.0 — 2026-12-29 (row L198, issue 2404): initial implementation. It found the issue's 21 and three more
+///   1.0 — 2026-12-29 (row L198, issue 2404): initial implementation. It found the issue's 21 and four more, one of them in a
+///          text of several lines, which a search for the mark had missed
 @Suite("The app's text has curly apostrophes (row L198, issue 2404)")
 struct StraightApostropheTests {
 
