@@ -737,6 +737,9 @@ struct NARALiveRecordGroupTests {
 #if !canImport(FoundationNetworking)
 // As the app's other stubs declare theirs (`StubShardProtocol`, `StubVolumeListing`): the stub keeps no
 // state. Linux's `URLProtocol` is explicitly not `Sendable`, so there it conforms to nothing.
+//
+// Each stub has to say so. Where one doesn't, the compiler warns of every other stub that it compiles
+// beside it, in files that nobody changed (Swift 6.4; row L187).
 extension NARAAndZoteroClientHostTests.StubURLProtocol: @unchecked Sendable {}
 extension NARAAndZoteroClientHostTests.EchoingCatalog: @unchecked Sendable {}
 extension NARALiveRecordGroupTests.LiveAnswerProtocol: @unchecked Sendable {}
