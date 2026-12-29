@@ -16523,7 +16523,8 @@ public actor IndexingPipeline {
     ///
     /// **It can only name a document too many.** A correction is listed before it's written and taken off after it's put
     /// back, and the list can outlive its index, as when the file is replaced by a new one. Each leaves a document listed
-    /// that has the type FRUS gives it, and putting that type back changes nothing.
+    /// that has the type FRUS gives it, and putting that type back changes nothing. The list begins with the first launch
+    /// that keeps it: a correction that was undone before then isn't in it.
     ///
     /// It's kept with the index's other stamps and not in a table, so that a copy of the index that leaves the reader's work
     /// out has nothing more to leave out (`ResearchDatabaseStrip`), and an index opened only to be read needs none.
