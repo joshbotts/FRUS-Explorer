@@ -244,7 +244,8 @@ struct SeriesGeographyDashboard: View {
     /// decade (`SeriesDecades.isOne`). Static and internal so a test draws the chart the card shows.
     ///
     /// Every region has a row in every decade, a zero where it has no volume, so that the stack has no hole in it
-    /// (`SeriesGeographyData.stacked(_:)`). VoiceOver is given the rows that the table lists.
+    /// (`SeriesGeographyData.stacked(_:)`). VoiceOver stops once at each decade, and hears its regions from the largest
+    /// (`SeriesDecadeChart.stops(_:in:)`).
     ///
     /// - Parameters:
     ///   - shares: `SeriesGeographyData.regionShareByDecade(in:)`'s rows.
@@ -262,12 +263,6 @@ struct SeriesGeographyDashboard: View {
                     String(localized: "series.geography.region.legend", defaultValue: "Region"),
                     point.region.displayName
                 ))
-                .accessibilityLabel(Text(String(
-                    localized: "series.geography.trend.a11y.label",
-                    defaultValue: "\(point.region.displayName), \(String(point.decade))s"
-                )))
-                .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
-                .accessibilityHidden(point.share == 0)
             }
         }
         .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))

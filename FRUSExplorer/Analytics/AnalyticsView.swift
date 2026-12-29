@@ -921,7 +921,6 @@ struct AnalyticsView: View {
                         curve: periodLine(for: committedTerm),
                         totals: chartAxis == .byYear ? documentTotalsByYear : documentTotalsByDecade,
                         xLabel: xLabel,
-                        sourceTitles: titles,
                         decadeStride: chartAxis == .byDecade,
                         showsFitLine: showFitLine
                     )
@@ -1963,9 +1962,7 @@ struct AnalyticsView: View {
     /// The source-colored bar chart for the By-Year / By-Decade axes.
     ///
     /// Called by both the on-screen section and the exported figure, so the published image cannot
-    /// drift from what the app shows. It takes **pre-resolved** `sourceTitles` rather than calling
-    /// `sourceTitle` itself: exported content is detached from the view hierarchy and inherits no
-    /// environment, so a builder that reached for `appState` here would fail at render time (D3).
+    /// drift from what the app shows.
     ///
     /// - Parameters:
     ///   - segments: The stacked per-(period, source) segments.
@@ -1973,7 +1970,6 @@ struct AnalyticsView: View {
     ///   - curve: The line through the bars' tops, at zero and broken where there is no bar.
     ///   - totals: The corpus denominator for the axis.
     ///   - xLabel: The x-axis title.
-    ///   - sourceTitles: Series key → display title, resolved by the caller.
     ///   - decadeStride: Whether the marks are decades', whose axis runs over whole ones.
     ///   - showsFitLine: Whether to draw the curve.
     private func singleTermDateChart(
@@ -1982,7 +1978,6 @@ struct AnalyticsView: View {
         curve: [ChartLinePoint<Int>],
         totals: [Int: Int],
         xLabel: String,
-        sourceTitles: [String: String],
         decadeStride: Bool,
         showsFitLine: Bool
     ) -> some View {
@@ -1997,8 +1992,6 @@ struct AnalyticsView: View {
                         String(localized: "analytics.chart.source.series", defaultValue: "Volume"),
                         seg.seriesKey
                     ))
-                    .accessibilityLabel(Text(verbatim: "\(seg.period), \(sourceTitles[seg.seriesKey] ?? seg.seriesKey)"))
-                    .accessibilityValue(Text(sourceValueA11y(count: seg.count, plotted: y)))
                 }
             }
             if showsFitLine {
@@ -2009,10 +2002,6 @@ struct AnalyticsView: View {
                             // Not Catmull–Rom, which rises over the bars it joins and would dip below zero.
                             .interpolationMethod(.monotone)
                             .foregroundStyle(Color.primary.opacity(0.5))
-                            .accessibilityLabel(Text(verbatim: "\(point.period)"))
-                            .accessibilityValue(Text(sourceValueA11y(count: point.value, plotted: y)))
-                            // VoiceOver reads the periods with a match, as it did.
-                            .accessibilityHidden(!point.isCounted)
                     }
                 }
             }
@@ -2173,15 +2162,11 @@ struct AnalyticsView: View {
                             .lineStyle(by: .value(
                                 String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                             .interpolationMethod(.monotone)
-                            .accessibilityLabel(Text(verbatim: "\(series.term), \(pt.period)"))
-                            .accessibilityValue(Text(sourceValueA11y(count: pt.value, plotted: y)))
-                            .accessibilityHidden(!pt.isCounted)
                         if pt.isAlone {
                             PointMark(x: .value(xLabel, pt.period), y: .value(valueAxisLabel, y))
                                 .foregroundStyle(by: .value(
                                     String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                                 .symbolSize(20)
-                                .accessibilityHidden(true)
                         }
                     }
                 }
@@ -2307,7 +2292,6 @@ struct AnalyticsView: View {
                 curve: periodLine(for: committedTerm),
                 totals: documentTotalsByYear,
                 xLabel: String(localized: "analytics.axis.year", defaultValue: "Year"),
-                sourceTitles: resolvedSourceTitles(coloring.series),
                 decadeStride: false,
                 showsFitLine: showFitLine
             )
@@ -2364,7 +2348,6 @@ struct AnalyticsView: View {
                 curve: periodLine(for: committedTerm),
                 totals: documentTotalsByDecade,
                 xLabel: String(localized: "analytics.axis.decade", defaultValue: "Decade"),
-                sourceTitles: resolvedSourceTitles(coloring.series),
                 decadeStride: true,
                 showsFitLine: showFitLine
             )

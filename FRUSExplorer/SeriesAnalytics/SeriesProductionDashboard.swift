@@ -224,14 +224,6 @@ struct SeriesProductionDashboard: View {
                         String(localized: "series.chart.era.legend", defaultValue: "Era"),
                         point.coverageEra.label
                     ))
-                    .accessibilityLabel(Text(point.volumeId))
-                    // #1382: each year wrapped in `String(_:)`, which `String(localized:)` would
-                    // otherwise group ("Covers through 1,963"); the lag is a count, so it goes
-                    // through `CountCopy` (#1374) and reads "lag 1 year".
-                    .accessibilityValue(Text(String(
-                        localized: "series.chart.lag.a11y.v2",
-                        defaultValue: "Covers through \(String(point.coverageEndYear)), published \(String(point.printYear)), lag \(SeriesProductionCounts.years(point.lagYears))"
-                    )))
                 }
 
                 // Evolving publication-timeliness target: a dashed step line that
@@ -254,8 +246,6 @@ struct SeriesProductionDashboard: View {
                     .foregroundStyle(.secondary)
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
                     .interpolationMethod(.stepEnd)
-                    .accessibilityLabel(Text(targetLabel))
-                    .accessibilityValue(Text(SeriesProductionCounts.target(step)))
                 }
             }
             .chartForegroundStyleScale(domain: CoverageEra.ordered.map(\.label))
@@ -316,8 +306,6 @@ struct SeriesProductionDashboard: View {
                         String(localized: "series.chart.era.legend", defaultValue: "Era"),
                         bucket.pubEra.label
                     ))
-                    .accessibilityLabel(Text(String(bucket.printYear)))
-                    .accessibilityValue(Text(bucket.count, format: .number))
                 }
             }
             .chartForegroundStyleScale(domain: CoverageEra.ordered.map(\.label))
@@ -385,8 +373,6 @@ struct SeriesProductionDashboard: View {
                         )
                     )
                     .foregroundStyle(Color.accentColor)
-                    .accessibilityLabel(Text(String(point.printYear)))
-                    .accessibilityValue(Text(point.cumulativeCount, format: .number))
                 }
             }
             .chartXScale(domain: domain.lowerBound...domain.upperBound)

@@ -451,16 +451,14 @@ struct SourceProvenanceDashboard: View {
     /// `shares` holds a row for every shown category in every decade, zero where the category has
     /// no notes, which is what closes the stack: a band with no point in the decade before its
     /// first notes began as a vertical edge and left a white wedge under the bands above it
-    /// (`SourceProvenanceData.shareByDecade`). The zero rows are drawn and not read out. VoiceOver
-    /// is given the rows the table lists (`SourceProvenanceData.listed(_:)`), so it has no
-    /// "Subject-Numeric File, 1950s, 0%" that it did not have before the rows were added.
+    /// (`SourceProvenanceData.shareByDecade`). The zero rows are drawn and not read out: VoiceOver
+    /// stops once at each decade, and hears its parts from the largest (`SeriesDecadeChart.stops(_:in:)`).
     ///
     /// - Parameters:
     ///   - shares: `SourceProvenanceData.shareByDecade(in:excluding:)`'s rows.
     ///   - domain: The coverage years the x axis spans.
     static func provenanceMixChart(_ shares: [SourceProvenanceData.CategoryDecadeShare],
                                    domain: ClosedRange<Int>) -> some View {
-        let listed = Set(SourceProvenanceData.listed(shares).map(\.id))
         let decades = SeriesDecades(shares.map(\.decade), for: domain)
         return Chart {
             ForEach(shares) { point in
@@ -472,12 +470,6 @@ struct SourceProvenanceDashboard: View {
                     String(localized: "series.provenance.category.legend", defaultValue: "Provenance"),
                     point.category.displayName
                 ))
-                .accessibilityLabel(Text(String(
-                    localized: "series.provenance.trend.a11y.label",
-                    defaultValue: "\(point.category.displayName), \(String(point.decade))s"
-                )))
-                .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
-                .accessibilityHidden(!listed.contains(point.id))
             }
         }
         .provenanceCategoryColorScale()
@@ -579,11 +571,6 @@ struct SourceProvenanceDashboard: View {
                         x: String(localized: "series.provenance.density.x", defaultValue: "Coverage decade"),
                         y: String(localized: "series.provenance.density.y", defaultValue: "Source notes"), in: decades)
                     .foregroundStyle(Color.accentColor)
-                    .accessibilityLabel(Text(String(
-                        localized: "series.provenance.density.a11y.label",
-                        defaultValue: "\(String(item.decade))s"
-                    )))
-                    .accessibilityValue(Text(item.totalNotes, format: .number))
                 }
             }
             .chartXScale(domain: decades.barAxis)
