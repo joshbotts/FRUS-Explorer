@@ -455,9 +455,7 @@ struct NarrowControlsTests {
             host.window.layoutIfNeeded()
             let controls = Self.all(UISegmentedControl.self, in: host.window)
             #expect(controls.isEmpty == (name != "17"), "\(name): \(controls.count) segmented controls")
-            for label in controls.flatMap({ Self.all(UILabel.self, in: $0) }) where !(label.text ?? "").isEmpty {
-                #expect(label.intrinsicContentSize.width <= label.bounds.width + 0.5, "\(name) cuts \(label.text ?? "")")
-            }
+            for label in Self.names(in: controls) { #expect(!Self.isCut(label), "\(name) cuts \(label.text ?? "")") }
         }
     }
 
@@ -469,13 +467,16 @@ struct NarrowControlsTests {
         #expect(width(menu.fixedSize()) > 343, "a control: the name has no room on one line, so there is something to wrap")
     }
 
-    @Test("The cross-reference graph's bar is one line at every width, and never wider than its page")
+    @Test("The cross-reference graph's bar is one line from an iPhone SE up, two on a narrower page, and never wider than its page")
     func graphsBar() {
         let widths = stride(from: CGFloat(320), through: 1_000, by: 5)
         for size in [UserInterfaceSizeClass.compact, .regular] {
             let oneLine = Self.size(of: Self.graphsBar(size), 1_000).height
-            let wrapped = widths.filter { Self.size(of: Self.graphsBar(size), $0).height > oneLine + 1 }
+            let wrapped = widths.filter { $0 >= 375 && Self.size(of: Self.graphsBar(size), $0).height > oneLine + 1 }
             #expect(wrapped.isEmpty, "\(size): a name takes a second line at \(wrapped)")
+            // Display Zoom makes an iPhone 320 points wide. The depth goes under the layout there, a line of its own and 8 points.
+            let tallest = widths.filter { $0 < 375 }.map { Self.size(of: Self.graphsBar(size), $0).height }.max() ?? 0
+            #expect(tallest <= oneLine + 32, "\(size): \(tallest) for two lines, where one is \(oneLine)")
             for type in [DynamicTypeSize.large, .xxxLarge, .accessibility1, .accessibility5] {
                 let wider = widths.filter { Self.size(of: Self.graphsBar(size).dynamicTypeSize(type), $0).width > $0 + 0.5 }
                 #expect(wider.isEmpty, "\(size), \(type): the bar is wider than its page at \(wider)")
@@ -509,9 +510,9 @@ struct NarrowControlsTests {
             defer { host.close() }
             try await Task.sleep(for: .milliseconds(150))
             host.window.layoutIfNeeded()
-            let names = Self.all(UISegmentedControl.self, in: host.window).flatMap { Self.all(UILabel.self, in: $0) }.filter { !($0.text ?? "").isEmpty }
+            let names = Self.names(in: Self.all(UISegmentedControl.self, in: host.window))
             if !names.isEmpty { segmented.append(width) }
-            for name in names { #expect(name.intrinsicContentSize.width <= name.bounds.width + 0.5, "\(width) cuts \(name.text ?? "")") }
+            for name in names { #expect(!Self.isCut(name), "\(width) cuts \(name.text ?? "")") }
         }
         #expect(segmented.first.map { $0 > 402 && $0 < 560 } == true, "segments from \(segmented.first ?? 0): menus on an iPhone, and not on an iPad")
         #expect(segmented.last == 760)
@@ -537,7 +538,7 @@ struct NarrowControlsTests {
             host.window.layoutIfNeeded()
             let drawn = Self.all(UISegmentedControl.self, in: host.window).flatMap { Self.all(UILabel.self, in: $0) }.filter { names.contains($0.text ?? "") }
             if !drawn.isEmpty { segmented.append(width) }
-            for name in drawn { #expect(name.intrinsicContentSize.width <= name.bounds.width + 0.5, "\(width) cuts \(name.text ?? "")") }
+            for name in drawn { #expect(!Self.isCut(name), "\(width) cuts \(name.text ?? "")") }
         }
         withExtendedLifetime(pipeline) {}
         #expect(segmented.first.map { $0 > 402 && $0 < 560 } == true, "segments from \(segmented.first ?? 0): menus on an iPhone, and not on an iPad")
@@ -553,6 +554,27 @@ struct NarrowControlsTests {
     /// The size `view` takes on a page `width` points wide.
     private static func size(of view: some View, _ width: CGFloat) -> CGSize {
         UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 2_000))
+    }
+
+    /// The labels that draw the names of `controls`.
+    private static func names(in controls: [UISegmentedControl]) -> [UILabel] {
+        controls.flatMap { all(UILabel.self, in: $0) }.filter { !($0.text ?? "").isEmpty }
+    }
+
+    /// Whether a label draws its text short: it's drawn once more, alone, as wide as it is and again with room to spare, and the
+    /// two are compared. Widths can't say it. One name was cut that was a third of a point too wide, and another a seventh too
+    /// wide wasn't.
+    private static func isCut(_ label: UILabel) -> Bool {
+        func ink(_ width: CGFloat) -> Data? {
+            let copy = UILabel(frame: CGRect(x: 0, y: 0, width: width, height: label.bounds.height))
+            copy.attributedText = label.attributedText
+            copy.lineBreakMode = label.lineBreakMode
+            copy.textAlignment = .left
+            copy.allowsDefaultTighteningForTruncation = label.allowsDefaultTighteningForTruncation
+            let page = CGRect(x: 0, y: 0, width: label.bounds.width + 60, height: label.bounds.height)
+            return UIGraphicsImageRenderer(bounds: page).image { copy.layer.render(in: $0.cgContext) }.pngData()
+        }
+        return ink(label.bounds.width) != ink(label.bounds.width + 40)
     }
 
     private static func all<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {

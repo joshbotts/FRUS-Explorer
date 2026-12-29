@@ -2165,7 +2165,9 @@ struct CrossReferenceGraphView: View {
 /// which cut all five (#2382). At the largest text sizes the menus themselves need two rows.
 ///
 /// A row that's chosen has room for each control at its own width, so each keeps it. Left to share the row out equally, the
-/// depth broke "1 hop" over three lines on an iPhone SE, beside room that nothing used.
+/// depth broke "1 hop" over three lines on an iPhone SE, beside room that nothing used. The segments' own width is the one the
+/// system gives them, with every name whole: at a width worked out here, the names and six points, an iPad's narrow window
+/// showed "Netwo…" and "3 ho…".
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188): out of ``CrossReferenceGraphView``, so that a test can measure it at every width
@@ -2238,7 +2240,8 @@ struct GraphControlBar: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: isNarrow ? SegmentedNames.width(choices.map(\.name)) : 170)
+                .frame(width: isNarrow ? nil : 170)
+                .fixedSize()
             }
         }
         .popoverTip(TimelineLayoutTip())
@@ -2271,7 +2274,8 @@ struct GraphControlBar: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: isNarrow ? SegmentedNames.width(choices.map(\.name)) : 190)
+                .frame(width: isNarrow ? nil : 190)
+                .fixedSize()
             }
         }
         .help(String(localized: "graph.degree.picker.help",

@@ -757,9 +757,6 @@ struct PersonAnalyticsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                #if os(iOS)
-                .frame(minWidth: 0, idealWidth: SegmentedNames.width(modes.map(\.pickerLabel)), maxWidth: .infinity)
-                #endif
             }
         }
             .disabled(selectedPeople.isEmpty)
