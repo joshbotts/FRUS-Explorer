@@ -47,6 +47,10 @@ struct GenerationError: Error, CustomStringConvertible {
 ///          subjects gains its first entry and three of its unread last page
 ///   1.4 — 2026-10-20 (A16, #1691's third line): `coverageNote` states how a span across the two
 ///          schedules, or past 1973, is read; no label moves
+///   1.5 — 2026-12-28 (#2362, row L187): `areas` holds the endings of the files that footnotes cite
+///          too, from `external-citation-index.json`, where it held those of the source notes' alone;
+///          each new name read against the footnote and the handbook, with seven more endings and two
+///          organizations' names curated and two endings refused
 public enum SubjectNumericLabelRunner {
 
     // MARK: Sources
@@ -99,6 +103,9 @@ public enum SubjectNumericLabelRunner {
 
         let usagePath = environment["COLLECTION_USAGE_INDEX"]
             ?? "FRUSExplorer/Resources/collection-usage-index.json"
+        let footnotesPath = environment["EXTERNAL_CITATION_INDEX"]
+            ?? "FRUSExplorer/Resources/external-citation-index.json"
+        let filed = try citedClassKeys(usagePath: usagePath, footnotesPath: footnotesPath)
         var schedules: [Schedule] = []
         var review: [ReviewRow] = []
         var documents: [Handbook] = []
@@ -177,10 +184,9 @@ public enum SubjectNumericLabelRunner {
                                       organizationSubjects: reading.organizationSubjects
                                           .mapValues(\.label),
                                       abbreviations: shipped,
-                                      areas: resolveTails(names: areaNames,
+                                      areas: resolveTails(of: filed, names: areaNames,
                                                           organizations: organizations,
-                                                          codes: countryCodes,
-                                                          usagePath: usagePath)))
+                                                          codes: countryCodes)))
             for (category, entries) in reading.outlines {
                 for (designator, found) in entries {
                     review.append(ReviewRow(schedule: source.id, table: "subjects",
@@ -641,7 +647,8 @@ public enum SubjectNumericLabelRunner {
         that appendix is REFUSED rather than read from the list, because it would fit: two of \
         the categories in unnamedCategories (FG, PSL) are not central-file classes at all. The \
         country, region or organization a file is arranged under (VIET S, ARAB-ISR) is \
-        read from areas, which holds the tails the corpus writes and is the same for both \
+        read from areas, which holds the tails of the files that FRUS's source notes and \
+        footnotes cite and is the same for both \
         schedules: the 1963 handbook prints the Department's list of standard country \
         abbreviations, and the 1965 edition leaves it out of print and refers to it. A tail \
         areas does not hold is shown as printed. measured counts both readings against the \
@@ -659,6 +666,36 @@ public enum SubjectNumericLabelRunner {
 
     // MARK: Measurement
 
+    /// The class keys FRUS files a document under or cites: the source notes', then the footnotes'
+    /// (#2362).
+    ///
+    /// The app shows the second in *Central-file classes*, under *Unprinted pointers*, and until row
+    /// L187 this table was made from the first alone. So `DEF 19-8 US-CHILE`, which only a footnote
+    /// cites, read by its subject with no country.
+    ///
+    /// The categories an outline is lent for, and the abbreviations that ship, still come from the
+    /// source notes' files alone (``citedCategories(usagePath:)``): a new outline or abbreviation is a
+    /// page of the scan to read, and a new country is a line.
+    ///
+    /// - Parameters:
+    ///   - usagePath: Path to `collection-usage-index.json`.
+    ///   - footnotesPath: Path to `external-citation-index.json`.
+    /// - Returns: The keys, in the files' own order, with repeats.
+    /// - Throws: ``GenerationError`` when either file can't be read, since a table with no countries
+    ///   would still encode.
+    static func citedClassKeys(usagePath: String, footnotesPath: String) throws -> [String] {
+        var keys: [String] = []
+        for (path, field) in [(usagePath, "classKeys"), (footnotesPath, "classSourceKeys"),
+                              (footnotesPath, "classTargetKeys")] {
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let read = object[field] as? [String]
+            else { throw GenerationError(description: "cannot read \(field) from \(path)") }
+            keys += read
+        }
+        return keys
+    }
+
     /// Resolves every tail the corpus writes against the names the handbook prints.
     ///
     /// Corpus-scoped, like every other index here: the artifact answers the vocabulary FRUS
@@ -667,17 +704,13 @@ public enum SubjectNumericLabelRunner {
     /// cover test inside a render pass.
     ///
     /// - Parameters:
+    ///   - keys: The class keys to read (``citedClassKeys(usagePath:footnotesPath:)``).
     ///   - names: Every name the handbooks print.
     ///   - organizations: The common-abbreviation table.
     ///   - codes: The handbook's printed country codes.
-    ///   - usagePath: Path to `collection-usage-index.json`.
     /// - Returns: `tail -> name` for the tails that resolve.
-    static func resolveTails(names: [String], organizations: [String: String],
-                             codes: [String: String], usagePath: String) -> [String: String] {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: usagePath)),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let keys = object["classKeys"] as? [String]
-        else { return [:] }
+    static func resolveTails(of keys: [String], names: [String], organizations: [String: String],
+                             codes: [String: String]) -> [String: String] {
         var out: [String: String] = [:]
         for key in keys {
             guard let tail = tail(of: key), !tail.isEmpty else { continue }
@@ -702,6 +735,12 @@ public enum SubjectNumericLabelRunner {
     /// country for what is a conflict between a bloc and a state, over 313 documents.
     static let curatedAreas: [String: String] = [
         "ARAB-ISR": "Arab–Israeli",
+        // The same conflict's files as eight other citations write them (row L187): `POL 27 ARA-ISR`, `POL 27 ARAB ISR`, and
+        // the Arab boycott of Israel, `FT 11-2 ISR-ARAB`, also printed without the hyphen, which its volume glosses "foreign
+        // trade boycotts, Israel-Arab". The key with a space reads its two words in either order.
+        "ARA-ISR": "Arab–Israeli",
+        "ARAB ISR": "Arab–Israeli",
+        "ISR-ARAB": "Arab–Israeli",
         // The 1963 country appendix prints this expansion against the code.
         "CHICOM": "China (Communist)",
         "CHINAT": "China (Nationalist)",
@@ -747,10 +786,28 @@ public enum SubjectNumericLabelRunner {
         // installations, Indian Ocean-U.S."; by its first letters it read *India*, over nine
         // documents on the bases there.
         "IND": "Indian Ocean",
+        // The Trucial States, which the appendix prints as `TRUCIAL OMAN Trucial Oman`. The two Arabian volumes that cite these
+        // files gloss them "government of dependencies, Trucial States" and "armed forces, the Trucial States"; by its first
+        // letters `ST` is Siam, of *Siam (Thailand)* (row L187).
+        "TRUCIAL ST": "Trucial States",
+        "TRUCIALST": "Trucial States",
+        // Two of the Department's bureaus, by their symbols, in files on their officers' travels (`ORG 7`) and on their offices
+        // (`ORG 8`). The volumes gloss them "visits of officials from the Bureau of Inter-American Affairs" and "travel by
+        // officials of the Bureau of Far Eastern Affairs"; by its first letters `ARA` is *Arabia* (row L187).
+        "ARA": "Bureau of Inter-American Affairs",
+        "FE": "Bureau of Far Eastern Affairs",
     ]
 
     /// Tails that are left unread, because every reading the sources offer is another thing's.
     /// A wrong name is worse than a bare code.
+    ///
+    /// `BER` in `POL 7 BER` is a footnote's misprint of `BEL`: the paper is on the Belgian Foreign
+    /// Minister's visit of May 1966 (frus1964-68v13). By its first letters it is *Bermuda*, whose
+    /// code is `BERMUDA` (row L187).
+    ///
+    /// `S AID` is two files that a volume's list of sources runs together, `ORG 7 S` and
+    /// `AID (US) JORDAN` (frus1969-76v23). Its second half took a misread row of the country list,
+    /// *aIDIA French India* (row L187).
     ///
     /// `EA` in `ORG 7 EA`. `ORG 7` is *VISITS*, "field trips by agency officials" in the 1963
     /// outline's words, and its files are named for whoever travelled: an agency (`ORG 7 JCS`,
@@ -777,7 +834,7 @@ public enum SubjectNumericLabelRunner {
     /// `TR` was refused here while #1644 was being written, and is read again: the appendix
     /// prints `TR - Travel Request` in both editions, and the one volume that cites
     /// `ORG 7 TR` glosses it "visits, travel requests".
-    static let refusedAreas: Set<String> = ["EA", "FAA", "IA", "IS"]
+    static let refusedAreas: Set<String> = ["BER", "EA", "FAA", "IA", "IS", "S AID"]
 
     /// Country names from the decimal schedules that already ship beside this one.
     ///
@@ -1370,6 +1427,10 @@ public enum SubjectNumericLabelRunner {
         "NASA": "National Aeronautics and Space Agency Administration (U.S.)",
         // The scan loses the word that ends the first line of the entry.
         "OECD": "Organization for Economic Cooperation and Development",
+        // The scan reads the last word's capital as a small letter, on the 1963 handbook's page alone (row L187).
+        "WEU": "Western European Union",
+        // Both editions print "Sometimes used for Export-Import Bank" (row L187).
+        "XMB": "Export-Import Bank",
     ]
 
     /// Codes the appendix does not print, read by the scan from another entry's.

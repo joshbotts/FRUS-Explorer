@@ -242,6 +242,9 @@ public enum NARACatalogHarvestError: Error, Sendable {
 ///
 /// Version history:
 ///   1.0 — Session 2026-06-15: initial implementation
+///   1.1 — 2026-12-28 (row L187): the lot search and the record-group search send version 2's own names, `limit` and
+///         `recordGroupNumber`, where they sent `rows` and `description.recordGroupNumber`, which its documentation doesn't
+///         have. No harvest has run with them yet
 public actor NARACatalogHarvestClient {
 
     // MARK: Constants
@@ -416,10 +419,10 @@ public actor NARACatalogHarvestClient {
                                    matchType: cached.matchType ?? "control")
             }
         }
-        // Pick the first result whose own record group matches the expected one. NARA's
-        // RG query filter does not constrain free-text results, and the top hit for a lot
-        // string is often a giant wrong-RG series (census/military/court) — so we scan the
-        // page and take the first RG-59/84 record, not blindly the #1 result.
+        // Pick the first result whose own record group matches the expected one. The top hit for a
+        // lot string was often a giant wrong-RG series (census/military/court): until row L187 the
+        // record group was sent under a name the API's documentation doesn't have. So we scan the page
+        // and take the first RG-59/84 record, not blindly the #1 result.
         //
         // #321: the former last-resort fallback — accept the first record with NO exposed RG —
         // is REMOVED. A record parented by a `collection` rather than a `recordGroup` exposes no
@@ -521,7 +524,7 @@ public actor NARACatalogHarvestClient {
         var hit = try? await recordGroupHit(queryItems: [
             URLQueryItem(name: "recordGroupNumber", value: rg),
             URLQueryItem(name: "levelOfDescription", value: "recordGroup"),
-            URLQueryItem(name: "rows", value: "3"),
+            URLQueryItem(name: "limit", value: "3"),
         ])
         // Fallback: title relevance among record-group-level nodes. Strip the leading
         // "Record Group N," / "RG N," from the heading so the query targets the descriptive
@@ -535,7 +538,7 @@ public actor NARACatalogHarvestClient {
                 hit = try? await recordGroupHit(queryItems: [
                     URLQueryItem(name: "q", value: q),
                     URLQueryItem(name: "levelOfDescription", value: "recordGroup"),
-                    URLQueryItem(name: "rows", value: "8"),
+                    URLQueryItem(name: "limit", value: "8"),
                 ])
             }
         }
@@ -605,10 +608,9 @@ public actor NARACatalogHarvestClient {
 
     private func searchVariant(_ form: String, recordGroup: String) async throws -> [CatalogRecord] {
         try await search(queryItems: [
-            URLQueryItem(name: "variantControlNumber_is",       value: form),
-            URLQueryItem(name: "description.recordGroupNumber", value: recordGroup),
-            URLQueryItem(name: "resultType",                    value: "description"),
-            URLQueryItem(name: "rows",                          value: Self.lotSearchRows),
+            URLQueryItem(name: "variantControlNumber_is", value: form),
+            URLQueryItem(name: "recordGroupNumber",       value: recordGroup),
+            URLQueryItem(name: "limit",                   value: Self.lotSearchRows),
         ])
     }
 

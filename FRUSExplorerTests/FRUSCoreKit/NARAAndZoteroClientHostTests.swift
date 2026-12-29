@@ -32,6 +32,7 @@ import FoundationNetworking
 /// Version history:
 ///   1.0 — 2026-11-11: FRUS Explorer Light's S22c, with the clients' move into FRUSCoreKit
 ///   1.1 — 2026-11-16: `NARALiveRecordGroupTests`, over NARA's live answer for Lot 63 D 351 (#1908)
+///   1.2 — 2026-12-28 (row L187): what each search of the Catalog asks for
 @Suite("NARA and Zotero clients — as a host drives them")
 struct NARAAndZoteroClientHostTests {
 
@@ -95,6 +96,36 @@ struct NARAAndZoteroClientHostTests {
             }
             return (404, "{}")
         }
+    }
+
+    /// Answers any search with five records, as version 2 does, each titled with the address that was asked for: so a test reads what a
+    /// search sends, and no state is kept between them. Each is a series of the record group asked for, with the lot number asked
+    /// for, so a lot's search accepts it (`LotResolutionAcceptance`).
+    final class EchoingCatalog: URLProtocol {
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func stopLoading() {}
+
+        override func startLoading() {
+            let asked = NARAAndZoteroClientHostTests.names(in: request.url!)
+            let hits = (1...5).map { naId in
+                ["_source": ["record": ["naId": naId, "title": request.url!.absoluteString, "levelOfDescription": "series",
+                                        "recordGroupNumber": asked["recordGroupNumber"] ?? "",
+                                        "variantControlNumbers": [["number": asked["variantControlNumber_is"] ?? ""]]] as [String: Any]]]
+            }
+            let body = try! JSONSerialization.data(withJSONObject: ["body": ["hits": ["hits": hits]]])
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                           headerFields: ["Content-Type": "application/json"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: body)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+
+    /// The names a search's address sends, with their values.
+    static func names(in url: URL) -> [String: String] {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        return Dictionary(items.map { ($0.name, $0.value ?? "") }) { first, _ in first }
     }
 
     private static func stubbedSession() -> URLSession {
@@ -199,6 +230,50 @@ struct NARAAndZoteroClientHostTests {
         await #expect(throws: ProviderFailure.self) {
             _ = try await failing.searchByRecordGroup("59", keywords: "decimal", maxResults: 1)
         }
+    }
+
+    /// The 59 names that a search may send, from NARA's own specification of version 2 (0.2.0, `/api/v2/swagger.json`, read on
+    /// 2026-12-28). The API says nothing of any other name, so only a list like this can tell a wrong one.
+    static let versionTwosNames = Set("""
+        q page limit searchAfter sourceIncludes title title_is naId naId_is digitalObjectCount availableOnline levelOfDescription
+        personOrOrg dataSource typeOfMaterials controlNumbers localIdentifier localIdentifier_is microformPublicationsIdentifier
+        microformPublicationsIdentifier_is variantControlNumber_is variantControlType variantControlType_is controlGroup
+        collectionIdentifier recordGroupNumber creators objectType referenceUnits geographicReference ancestorNaId debug abbreviated
+        startDate endDate fieldName_exists contributions_exist tags_exist transcriptions_exist comments_exist exactDate
+        fieldName_is_not recurringDateDay recurringDateMonth beginCongress endCongress congressNumber tagContribution
+        commentContribution transcriptionContribution extractedTextContribution includeExtractedText includeOtherExtractedText
+        ingestTimeStart ingestTimeEnd objectCreatedDateStart objectCreatedDateEnd ocrCompletedDateStart ocrCompletedDateEnd
+        """.split(whereSeparator: \.isWhitespace).map(String.init))
+
+    /// The searches sent `rows` for how many records to bring back and `description.recordGroupNumber` for the group to look in, and
+    /// neither is a name of version 2's. By its specification *Keywords in RG 59* looked in every record group, and brought back
+    /// twenty; nobody has seen it live. The general search asked version 1, for one record.
+    @Test("Every search asks version 2 of the Catalog's API, by its own names")
+    func searchesSendTheCatalogsNames() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [EchoingCatalog.self]
+        let client = NARACatalogClient(keyProvider: FixedKeyProvider(key: "accepted"), urlSession: URLSession(configuration: configuration))
+        func sent(_ found: [NARACatalogResult]) throws -> [String: String] {
+            let url = try #require(URL(string: found.first?.title ?? ""), "the search brought back nothing it accepts")
+            #expect(url.absoluteString.hasPrefix("https://catalog.archives.gov/api/v2/records/search?"))
+            let sent = Self.names(in: url)
+            #expect(Self.versionTwosNames.isSuperset(of: sent.keys), "version 2 has no \(sent.keys.filter { !Self.versionTwosNames.contains($0) })")
+            return sent
+        }
+        let inAGroup = try await client.searchByRecordGroup("330", keywords: "OSD Files", maxResults: 5)
+        #expect(try sent(inAGroup) == ["q": "OSD Files", "recordGroupNumber": "330", "limit": "5"])
+        let lot = try await client.resolveLotFileVariants(lotNumber: "Lot 63 D 351", recordGroup: "59")
+        #expect(try sent(lot) == ["variantControlNumber_is": "63D351", "recordGroupNumber": "59", "limit": "20"])
+        let library = try await client.searchByPresidentialMaterials(library: "Ford Library", collection: "National Security Adviser")
+        #expect(try sent(library) == ["q": "Ford Library National Security Adviser", "limit": "3"])
+        // The strategies of Look Up in NARA. The general search has every record group, and gives each record it finds.
+        for (strategy, group) in [(LookupStrategy.keywordRG59, "59"), (.keywordRG84, "84")] {
+            let found = try await strategy.execute(query: "Leahy", client: client)
+            #expect(try sent(found) == ["q": "Leahy", "recordGroupNumber": group, "limit": "5"])
+        }
+        let general = try await LookupStrategy.keyword.execute(query: "Leahy", client: client)
+        #expect(try sent(general) == ["q": "Leahy", "limit": "5"])
+        #expect(general.map(\.naId) == ["1", "2", "3", "4", "5"], "the general search gives its best match alone")
     }
 
     // MARK: - Zotero
@@ -662,6 +737,10 @@ struct NARALiveRecordGroupTests {
 #if !canImport(FoundationNetworking)
 // As the app's other stubs declare theirs (`StubShardProtocol`, `StubVolumeListing`): the stub keeps no
 // state. Linux's `URLProtocol` is explicitly not `Sendable`, so there it conforms to nothing.
+//
+// Each stub has to say so. Where one doesn't, the compiler warns of every other stub that it compiles
+// beside it, in files that nobody changed (Swift 6.4; row L187).
 extension NARAAndZoteroClientHostTests.StubURLProtocol: @unchecked Sendable {}
+extension NARAAndZoteroClientHostTests.EchoingCatalog: @unchecked Sendable {}
 extension NARALiveRecordGroupTests.LiveAnswerProtocol: @unchecked Sendable {}
 #endif

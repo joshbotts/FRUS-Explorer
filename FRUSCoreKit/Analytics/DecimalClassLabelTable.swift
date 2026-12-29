@@ -31,7 +31,9 @@ import SourceNoteKit
 ///          under one of a schedule's `subjectHeads` (`601.6111`, `400.11`), and the later schedules
 ///          no longer list class 3 as arranged by country (the owner's answers 703 and 708); and
 ///          `gloss` names no second country beside a head of 00 (`700.00`, `600.12`; answer 710)
-///   1.4 — 2026-12-29 (row L188, the owner's answer 947): `agreedGloss` and `agreedAlternates`, what the schedules give alike
+///   1.4 — 2026-12-28 (row L187, the owner's answers 934 and 957): a key under `400`, a country's export trade, names the
+///          exporting country, which stands after its point (`400.11`, "United States — Export trade")
+///   1.5 — 2026-12-29 (row L188, the owner's answer 947): `agreedGloss` and `agreedAlternates`, what the schedules give alike
 ///          where a key's years reach more than one of them, for Flows between central files
 public struct DecimalClassLabelTable: Decodable, Sendable {
 
@@ -69,10 +71,34 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         /// Absent from artifacts before L158, so it decodes to empty rather than failing.
         let subjectHeads: [String]?
 
+        /// The code of the country that a key's number files it under: the figures after its class, or the exporter's in a key
+        /// under `400`; `nil` where this schedule arranges the class or the head by subject, and for every country's trade.
+        func countryCode(of key: String) -> String? {
+            let parts = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+            guard let head = parts.first, let first = head.first, first.isNumber else { return nil }
+            if let exporter = exporter(head: head, suffix: parts.count > 1 ? String(parts[1]) : nil) {
+                return exporter.code == DecimalClassLabelTable.worldCode ? nil : exporter.code
+            }
+            guard countryArrangedClasses.contains(String(first)), !filesBySubject(head) else { return nil }
+            return head.dropFirst().lowercased()
+        }
+
         /// The other names this schedule lists under the number of a key's country, or none.
-        func otherNames(of key: String) -> [String] {
-            let head = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)[0]
-            return countryAlternates?[head.dropFirst().lowercased()] ?? []
+        func otherNames(of key: String) -> [String] { countryCode(of: key).flatMap { countryAlternates?[$0] } ?? [] }
+
+        /// The exporting country's code in a key under `400`, and the figures after it, or `nil` for any other key and where
+        /// this schedule has no such heading (row L187).
+        ///
+        /// Both later manuals file a country's export trade as `400.**` (the 1950–59 manual's page 25, the 1960–63 one's page
+        /// 33). A code is two figures, or two and a letter: `400.46E9` is Ceylon's (`46e`), and then a 9.
+        ///
+        /// - Parameters:
+        ///   - head: The key's figures before its point.
+        ///   - suffix: What stands after the point.
+        func exporter(head: Substring, suffix: String?) -> (code: String, figures: String)? {
+            guard head == "400", filesBySubject(head), let suffix = suffix?.lowercased() else { return nil }
+            return [3, 2].lazy.map { (code: String(suffix.prefix($0)), figures: String(suffix.dropFirst($0))) }
+                .first { countries[$0.code] != nil }
         }
 
         /// Whether `head`, the part of a key before its point, is one of ``subjectHeads``.
@@ -180,6 +206,13 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     /// World" (the owner's answer 710; answer 709 keeps `600` so). 00 after the point is still the
     /// second country: `711.00` reads "United States and The World".
     ///
+    /// ## A file on export trade names the exporter (row L187, the owner's answers 934 and 957)
+    /// `400.11` is the United States' export trade. The country before the point is the importing one, which such a file has
+    /// none of, so nothing here names it (answer 708). The manuals divide the exporter's figures further, and three of those
+    /// headings are its own measures over its exports, which say more than "Export trade" does: 7, 8 and 9
+    /// (``exportSubject(_:in:)``). Where the exporter is code 00 too, the file is on every country's trade, and reads as its
+    /// heading alone: `400.009` is export controls in general.
+    ///
     /// - Parameters:
     ///   - key: A decimal class key as a source note wrote it (`"793.94"`).
     ///   - span: The coverage years the surface's figures describe.
@@ -193,10 +226,18 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
 
     /// A key's reading under one schedule, whatever the years: ``gloss(for:coveringYears:)`` once it has its schedule.
     private static func reading(of key: String, under schedule: Schedule) -> String? {
-        guard let nation = Self.country(of: key, under: schedule) else { return nil }
         let parts = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
-        let digit = String(key.prefix(1)), code = parts[0].dropFirst().lowercased()
+        guard let head = parts.first else { return nil }
+        let digit = String(key.prefix(1)), code = head.dropFirst().lowercased()
         let suffix = parts.count > 1 ? String(parts[1]) : nil
+        if let exporter = schedule.exporter(head: head, suffix: suffix) {
+            let measure = Self.exportSubject(exporter.figures, in: schedule)
+            guard exporter.code != Self.worldCode, let nation = schedule.countries[exporter.code] else { return measure }
+            return String(format: String(localized: "archival.classLabel.subject %@ %@", defaultValue: "%1$@ — %2$@"),
+                          Self.readable(nation),
+                          measure ?? String(localized: "archival.classLabel.exportTrade", defaultValue: "Export trade"))
+        }
+        guard let nation = Self.country(of: key, under: schedule) else { return nil }
         // A head of 00 is the World, which has no second country to stand beside (L158).
         if schedule.relationsClasses.contains(digit), code != Self.worldCode, let suffix,
            let other = schedule.countries[suffix.lowercased()] {
@@ -218,13 +259,11 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         return Self.readable(nation)
     }
 
-    /// The country, as the table lists it, that a key's number files it under in one schedule, or `nil` where the schedule
-    /// arranges the key's class by subject, files its head by subject, or lists no such country.
+    /// The country, as the table lists it, that a key's number files it under in one schedule, the exporting one for a file on
+    /// export trade; or `nil` where the schedule arranges the key's class by subject, files its head by subject, or lists no such
+    /// country.
     private static func country(of key: String, under schedule: Schedule) -> String? {
-        guard let head = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false).first,
-              let first = head.first, first.isNumber, schedule.countryArrangedClasses.contains(String(first)),
-              !schedule.filesBySubject(head) else { return nil }
-        return schedule.countries[head.dropFirst().lowercased()]
+        schedule.countryCode(of: key).flatMap { schedule.countries[$0] }
     }
 
     // MARK: Years that more than one schedule covers
@@ -269,9 +308,10 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     /// - Returns: The reading, the country alone, or `nil`, also where one schedule covers all the years.
     func agreedGloss(for key: String, coveringYears span: ClosedRange<Int>) -> String? {
         let reached = schedulesSharing(span)
-        guard let nation = Self.agreedCountry(of: key, under: reached) else { return nil }
         let readings = Set(reached.map { Self.reading(of: key, under: $0) })
-        return readings.count == 1 ? readings.first ?? nil : Self.readable(nation)
+        // The same words in all of them, which can name no country: `400.009` is export controls in general.
+        if readings.count == 1, let reading = readings.first { return reading }
+        return Self.agreedCountry(of: key, under: reached).map(Self.readable)
     }
 
     /// The other places that any of the schedules behind ``agreedGloss(for:coveringYears:)`` files under the key's country, and
@@ -309,17 +349,29 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         guard let floor = schedules.map(\.startYear).min(),
               let schedule = schedules.first(where: { $0.governs(span, floor: floor) })
         else { return [] }
-        let parts = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
-        // `first.isNumber` is subsumed by the class-set test against every schedule that
-        // ships — all three list digits — and a mutation sweep duly survives its removal. It
-        // stays because `gloss(for:coveringYears:)` above reads the key through exactly these
-        // tests, the subject heads' included (L158), and the two must agree about which keys are
-        // readable: a row cannot be given a name by one rule and its co-claimants by another.
-        guard let head = parts.first, let first = head.first, first.isNumber,
-              schedule.countryArrangedClasses.contains(String(first)),
-              !schedule.filesBySubject(head)
-        else { return [] }
-        return schedule.countryAlternates?[String(head.dropFirst()).lowercased()] ?? []
+        // The tests that decide whether a number has a country are the ones `gloss(for:coveringYears:)` reads it by, the subject
+        // heads' and the exporter's included, and the two must agree about which keys are readable: a row cannot be given a
+        // name by one rule and its co-claimants by another.
+        return schedule.otherNames(of: key)
+    }
+
+    /// What the figures after an exporting country's code name, or `nil` where "Export trade" says as much.
+    ///
+    /// Read on the scans of both later manuals, whose headings for the exporter's own measures agree (the 1950–59 manual's pages 27
+    /// and 28, the 1960–63 one's 34 and 35): `7` is "Export tariff. Tax. Duty.", with bounties and subsidies in the first and "Other
+    /// charges" in the second; `8` "Arms traffic. Control over exportation of arms and ammunition.", with `83` its unlawful
+    /// shipments; and `9` "Other administrative measures affecting export trade", which are embargoes, export licenses and end-use
+    /// checks. Thirty-one of the thirty-eight documents filed under `400` have one of the three, twenty-seven of them a 9. `41` is
+    /// "Trade relations" in the 1960–63 manual alone (its page 34; `31` in the one before), and one of the thirty-eight has it.
+    private static func exportSubject(_ figures: String, in schedule: Schedule) -> String? {
+        switch figures.first {
+        case "7": return String(localized: "archival.classLabel.exportDuties", defaultValue: "Export duties and subsidies")
+        case "8": return String(localized: "archival.classLabel.armsTraffic", defaultValue: "Arms traffic")
+        case "9": return String(localized: "archival.classLabel.exportControls", defaultValue: "Export controls")
+        case "4" where figures == "41" && schedule.startYear >= 1960:
+            return String(localized: "archival.classLabel.tradeRelations", defaultValue: "Trade relations")
+        default: return nil
+        }
     }
 
     /// Code 00, the World, in all three schedules: in a relations class a head of 00 names no

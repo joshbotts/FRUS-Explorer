@@ -312,6 +312,14 @@ struct DecimalClassLabelTests {
         #expect(early.countries["90f"] == "Saudi Arabia", "not Nejd, which is a region of it")
         #expect(try schedule("1960-1963").countries["91"] == "India",
                 "not Mahe, a French enclave in it — 1,721 documents")
+        // Three names carry 62a, and the Saar had the number from 1957 alone. Both later manuals head it so (row L187).
+        for id in ["1950-1959", "1960-1963"] {
+            #expect(try schedule(id).countries["62a"] == "Federal Republic of Germany",
+                    "\(id): not the Saar Basin — 492 documents")
+            #expect(try schedule(id).countryAlternates?["62a"] == ["Saar Basin", "West Germany"], "\(id)")
+        }
+        #expect(table.gloss(for: "762A.00", coveringYears: 1952...1954) == "Federal Republic of Germany")
+        #expect(table.gloss(for: "662A.62B", coveringYears: 1960...1963) == "Federal Republic of Germany and East Germany")
 
         // AND THE DISCLOSURE. The name the tie-break displaced is still reachable.
         let alternates = try #require(early.countryAlternates?["11f"])
@@ -330,6 +338,89 @@ struct DecimalClassLabelTests {
                 #expect(others == others.sorted(), "\(code) is unsorted, so a rebuild would differ")
             }
         }
+    }
+
+    /// The numbers whose shown name is the main one their own filing manual prints, and not the shortest (row L187, the
+    /// owner's answer 953), each with the name it had until then.
+    ///
+    /// Every row is a number that a source note or a footnote cites under its schedule. Each manual lists its country
+    /// numbers with the main name first: on pages 73 to 81 of the 1910–49 one, 1 to 6 of the 1950–59 one's list, and 63 to
+    /// 68 of the 1960–63 one.
+    static let manualNames: [(schedule: String, number: String, name: String, was: String)] = [
+        ("1910-1949", "67n", "Palestine", "Israel"), ("1910-1949", "56d", "Netherlands Indies", "Indonesia"),
+        ("1910-1949", "41d", "Ireland", "Eire"), ("1910-1949", "70", "Balkan States", "Macedonia"),
+        ("1910-1949", "48a", "Union of South Africa", "British South Africa"),
+        ("1910-1949", "56b", "Netherlands (Dutch) West Indies", "Aruba"), ("1910-1949", "51d", "French Guiana", "Inini"),
+        ("1910-1949", "51a", "St. Pierre and Miquelon", "Miquelon"),
+        ("1910-1949", "51t", "French West Africa and the Sahara", "Dahomey"),
+        ("1910-1949", "65d", "Italian East Africa", "Galla"), ("1910-1949", "62s", "German East Africa", "Ruanda-Urundi"),
+        ("1910-1949", "51u", "French Equatorial Africa", "Chad"), ("1910-1949", "65c", "Libya", "Barca"),
+        ("1910-1949", "51l", "New Caledonia and dependencies", "Noumea"),
+        ("1910-1949", "51v", "French Somali Coast and dependencies", "Issa"), ("1910-1949", "62p", "Togoland", "Little Popo"),
+        ("1910-1949", "90i", "Trans-Jordan", "Jordan"), ("1910-1949", "53i", "Portuguese Guinea", "Bolama Island"),
+        ("1910-1949", "59d", "Danish West Indies", "St. John Island"),
+        ("1910-1949", "44g", "Trinidad and Tobago", "Tobago Island"), ("1910-1949", "46d", "Straits Settlements", "Malaya"),
+        ("1950-1959", "86", "Arabia (Arab League)", "Arabia"), ("1950-1959", "86a", "Saudi Arabia", "Nejd"),
+        ("1950-1959", "92", "Thailand", "Siam"), ("1950-1959", "45a", "Union of South Africa", "Natal"),
+        ("1950-1959", "94c", "Ryukyu Islands", "Okinawa"), ("1950-1959", "49", "Czechoslovakia", "Ruthenia"),
+        ("1950-1959", "56c", "Netherlands Miscellaneous Islands", "Bali"),
+        ("1950-1959", "73", "Tripoli (Libya or Libia)", "Barca"), ("1950-1959", "40a", "Ireland", "Eire"),
+        ("1950-1959", "11c", "Puerto Rico", "Porto Rico"),
+        ("1950-1959", "51t", "French West Africa and the Sahara", "Dahomey"),
+        ("1950-1959", "77", "Italian Colonies in East Africa", "Galla"), ("1950-1959", "97", "Malaya", "Kedah"),
+        ("1950-1959", "99", "Pacific Islands (Mandated)", "Samoa"), ("1950-1959", "56b", "Netherlands West Indies", "Aruba"),
+        ("1950-1959", "45u", "Somaliland (protectorate)", "Somaliland (protectorate)(Brit ish)"),
+        ("1950-1959", "53d", "Portuguese India", "Diu"), ("1950-1959", "78", "Tanganyika Territory", "Ruanda-Urundi"),
+        ("1950-1959", "46c", "Aden (colony and protectorate)", "Perim"),
+        ("1950-1959", "51u", "French Equatorial Africa", "Chad"),
+        ("1960-1963", "92", "Thailand", "Siam"), ("1960-1963", "98", "Republic of Indonesia", "Java"),
+        ("1960-1963", "86a", "Saudi Arabia", "Nejd"), ("1960-1963", "86", "Arabia (Arab League)", "Arabia"),
+        ("1960-1963", "53d", "Portuguese India", "Diu"), ("1960-1963", "45a", "Union of South Africa", "Natal"),
+        ("1960-1963", "49", "Czechoslovakia", "Ruthenia"), ("1960-1963", "73", "Tripoli (Libya or Libia)", "Barca"),
+        ("1960-1963", "56c", "Netherlands Miscellaneous Islands", "Bali"),
+        ("1960-1963", "70e", "Mali, Republic of or Federation of", "Dakar"),
+        ("1960-1963", "94c", "Ryukyu Islands", "Okinawa"),
+        ("1960-1963", "51t", "French West Africa and the Sahara", "Dahomey"),
+    ]
+
+    /// A number shows the main name its own filing manual prints, though it's an old one to a reader today: the file is the
+    /// Department's, and its name is evidence (row L187, the owner's answer 953).
+    ///
+    /// The combined table that the generator reads has every name in one alphabet and doesn't say which is the main one, so
+    /// the shortest was taken: `867N.01` read as Israel's, though the number is Palestine's in 1,252 documents, and
+    /// Thailand's `792.00` of the 1950s as Siam's.
+    @Test("A number shows the main name its own filing manual prints (row L187)")
+    func aNumberShowsItsManualsMainName() throws {
+        let table = try table()
+        func schedule(_ id: String) throws -> DecimalClassLabelTable.Schedule {
+            try #require(table.schedules.first { $0.id == id })
+        }
+        // What the new name says already isn't listed as another place: a part it names, or another spelling of it.
+        let saidAlready: Set<String> = ["Miquelon", "Tobago Island", "Arabia", "Porto Rico",
+                                        "Somaliland (protectorate)(Brit ish)"]
+        for row in Self.manualNames {
+            let named = try schedule(row.schedule)
+            #expect(named.countries[row.number] == row.name, "\(row.schedule) \(row.number), which read \(row.was)")
+            let others = named.countryAlternates?[row.number] ?? []
+            #expect(others.contains(row.was) == !saidAlready.contains(row.was),
+                    "\(row.schedule) \(row.number) lists \(others)")
+        }
+
+        // As a reader meets them, in the class of a file.
+        #expect(table.gloss(for: "867N.01", coveringYears: 1945...1949)?.hasPrefix("Palestine — ") == true)
+        #expect(table.gloss(for: "856D.00", coveringYears: 1945...1949)?.hasPrefix("Netherlands Indies — ") == true)
+        #expect(table.gloss(for: "684A.86", coveringYears: 1955...1957) == "Israel and Arabia (Arab League)")
+        #expect(table.gloss(for: "611.86A", coveringYears: 1955...1957) == "United States and Saudi Arabia")
+        #expect(table.gloss(for: "792.00", coveringYears: 1955...1957) == "Thailand")
+        #expect(table.gloss(for: "745A.00", coveringYears: 1955...1957) == "Union of South Africa")
+
+        // Another period's number for a place keeps that period's name.
+        #expect(try schedule("1910-1949").countries["92"] == "Siam", "the manual of 1910–49 has no other name")
+        #expect(try schedule("1950-1959").countries["56d"] == "Indonesia")
+        #expect(try schedule("1950-1959").countries["84a"] == "Israel")
+        // And where both names are the place's own, the shorter stays, though the manual prints the other first.
+        #expect(try schedule("1910-1949").countries["95"] == "Korea", "its manual prints Chosen (Korea)")
+        #expect(try schedule("1910-1949").countries["94a"] == "Taiwan", "its manual prints Formosa. Taiwan.")
     }
 
     @Test("The alternates come from the schedule the gloss came from")
@@ -363,7 +454,10 @@ struct DecimalClassLabelTests {
         var found = 0
         for (code, name) in [("60i", "Estonia"), ("90i", "Jordan"), ("53k", "Principe"),
                              ("67k", "Crete"), ("50d", "Spitzbergen"), ("59d", "St. John Island")] {
-            #expect(schedule.countries[code] == name, "\(code) should be \(name)")
+            // 90i and 59d show their manual's main names since row L187, Trans-Jordan and the Danish West Indies, with the
+            // recovered row among the others.
+            let others = schedule.countryAlternates?[code] ?? []
+            #expect(schedule.countries[code] == name || others.contains(name), "\(code) should have \(name)")
             found += 1
         }
         #expect(found == 6, "the recovery sweep ran over \(found) codes")
@@ -378,7 +472,7 @@ struct DecimalClassLabelTests {
         // asserts the recovery rather than the tie-break's choice among them.
         #expect(schedule.countries["11g"] == "Virgin Islands (U.S.)")
         #expect(schedule.countryAlternates?["11g"]?.contains("St. John Island") == true)
-        #expect(schedule.countries["59d"] == "St. John Island")
+        #expect(schedule.countryAlternates?["59d"]?.contains("St. John Island") == true)
     }
 
     @Test("Anything the table cannot place stays silent")
@@ -487,13 +581,14 @@ struct DecimalClassLabelTests {
             one the per-key span rescued.
             """)
         #expect(band1.contains { $0.id == "862.00" && $0.gloss == "Germany — Political affairs" })
-        // And 702 whose volumes' years reach two schedules read what the two agree on (row L188, the owner's answer 970). Six
+        // And 704 whose volumes' years reach two schedules read what the two agree on (row L188, the owner's answer 970). Six
         // of them are among the chart's twelve, and were bare numbers.
         let first = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents, hidingUmbrella: false).rows
         #expect(first.count == ArchivalCollectionsData.rowCap)
         #expect(first.contains { $0.id == "795.00" && $0.gloss == "Korea" } && first.contains { $0.id == "893.00" && $0.gloss == "China" },
                 "\(first.map { "\($0.id) \($0.gloss ?? "bare")" })")
-        #expect(band1.count > 2_700, "\(band1.count): 2,152 are named by one schedule, and 702 by what two agree on")
+        #expect(band1.count > 2_700, "\(band1.count): 2,164 are named by one schedule, and 704 by what two agree on")
+        #expect(band1.contains { $0.id == "400.116" && $0.gloss == "United States — Export trade" }, "two schedules (row L187)")
         #expect(!band1.contains { $0.id == "868.00" }, "Greece's number until 1949, and Yugoslavia's after")
 
         // Bands 2–4 open in 1961. All three labelled nothing while the file carried one decimal
@@ -1091,14 +1186,13 @@ struct DecimalClassLabelTests {
     ///
     /// Every key is one the source notes key in documents the schedule governs, on the index at version 79: `396.1-GE`
     /// in 884 of them, `320` in 857, `310.2` in 373, `394.31` in 252, `357.AB` in 166, `399.731` in 125, `601.6111` in
-    /// 23, `603.4193` in 16, `400.119` in 10, `501` in 4, `400.11` in 3 and `602.0093` in 2.
+    /// 23, `603.4193` in 16, `501` in 4 and `602.0093` in 2.
     static let laterSchedulesNoPlace: [(key: String, years: ClosedRange<Int>, was: String)] = [
         ("396.1-GE", 1950...1959, "Philippines"), ("396.1-GE", 1960...1963, "Philippines"),
         ("320", 1950...1959, "South and Central America"), ("310.2", 1960...1963, "Western Hemisphere"),
         ("357.AB", 1950...1959, "Norway"), ("394.31", 1950...1959, "Japan"), ("399.731", 1960...1963, "Samoa"),
         ("601.6111", 1950...1959, "Outer Space"), ("601.6111", 1960...1963, "Outer Space"),
         ("602.0093", 1950...1959, "Antarctic"), ("603.4193", 1950...1959, "Arctic"), ("501", 1950...1959, "Outer Space"),
-        ("400.119", 1950...1959, "The World"), ("400.11", 1960...1963, "The World"),
     ]
 
     /// Under the later schedules, a conference's file and a subject heading name no place (plan of record row L158; the
@@ -1115,8 +1209,8 @@ struct DecimalClassLabelTests {
     /// after the point. `601` is Diplomatic representation, so `601.6111` is the Soviet Union's in the United States,
     /// which the table read as class 6 and country 01, Outer Space. So `602`, Consular representation, read as the
     /// Antarctic, `603`, Representation of interests, as the Arctic, and the 1950 manual's `501`, General, as Outer
-    /// Space. And `400` is a country's export trade, with the exporter after the point, so `400.11`, the United
-    /// States', read as the World, the importing side (the owner's answer 708). In classes 7 to 9 the same codes are
+    /// Space. `400` is a subject heading too, a country's export trade, and names the exporter after its point
+    /// (`exportTradeNamesTheExporter`). In classes 7 to 9 the same codes are
     /// places, and are still read as places: `702.022` is the Antarctic's territorial file (`frus1955-57v11`'s
     /// Antarctica chapter), `701.022` outer space's (`frus1958-60v02` d438) and `700.00` the World's.
     @Test("Under the later schedules, a conference's file and a subject heading name no place (L158)")
@@ -1145,6 +1239,73 @@ struct DecimalClassLabelTests {
         #expect(table.gloss(for: "611.61", coveringYears: 1950...1959)
                     == "United States and Union of Soviet Socialist Republics")
         #expect(table.gloss(for: "751J.00", coveringYears: 1960...1963) == "Laos")
+    }
+
+    /// Every class under `400` that a source note or a footnote gives, with what it reads as (row L187, the owner's answer
+    /// 934).
+    ///
+    /// Counted over index version 81: 38 source notes in the first fifteen classes, and 30 references of the footnotes',
+    /// which add `400.129`, `.379`, `.549` and `.919`. The figures after the exporter's were read on the scans of both later
+    /// manuals.
+    static let exportTrade: [(key: String, years: ClosedRange<Int>, reads: String?)] = [
+        ("400.0041", 1960...1963, "Trade relations"), ("400.0041", 1950...1959, nil),
+        ("400.009", 1950...1959, "Export controls"),
+        ("400.11", 1960...1963, "United States — Export trade"), ("400.116", 1950...1959, "United States — Export trade"),
+        ("400.116", 1960...1963, "United States — Export trade"),
+        ("400.117", 1950...1959, "United States — Export duties and subsidies"),
+        ("400.118", 1950...1959, "United States — Arms traffic"), ("400.1183", 1950...1959, "United States — Arms traffic"),
+        ("400.119", 1950...1959, "United States — Export controls"), ("400.119", 1960...1963, "United States — Export controls"),
+        ("400.46D31", 1950...1959, "Bahrein Islands — Export trade"), ("400.46E9", 1950...1959, "Ceylon — Export controls"),
+        ("400.509", 1950...1959, "Western Continental Europe — Export controls"),
+        ("400.539", 1950...1959, "Portugal — Export controls"), ("400.56D9", 1950...1959, "Indonesia — Export controls"),
+        ("400.62A9", 1950...1959, "Federal Republic of Germany — Export controls"),
+        ("400.949", 1950...1959, "Japan — Export controls"),
+        ("400.129", 1950...1959, "Mexico — Export controls"), ("400.379", 1950...1959, "Cuba — Export controls"),
+        ("400.549", 1950...1959, "Switzerland — Export controls"), ("400.919", 1950...1959, "India — Export controls"),
+    ]
+
+    /// A file under `400` names its exporting country, which stands after the point, and never the importing side (the
+    /// owner's answers 708 and 934).
+    ///
+    /// Both later manuals print `400.**`, "Export trade of country **", and note that in class 4 "the flow of trade is
+    /// invariably toward the country first indicated". Until row L158 every such file read as *The World*, its `00`; from
+    /// then until row L187 it had no name at all.
+    @Test("A file under 400 names the country whose export trade it is, and its own measures over it (row L187)")
+    func exportTradeNamesTheExporter() throws {
+        let table = try table()
+        for row in Self.exportTrade {
+            #expect(table.gloss(for: row.key, coveringYears: row.years) == row.reads, "\(row.key) over \(row.years)")
+        }
+        // The exporter's code can be more than one place's, and the list beside the name is that code's.
+        #expect(table.alternates(for: "400.379", coveringYears: 1950...1959) == ["Isle of Pines"])
+        #expect(table.alternates(for: "400.119", coveringYears: 1950...1959).isEmpty)
+        #expect(table.alternates(for: "400.009", coveringYears: 1950...1959).isEmpty,
+                "the World's Universe stands beside no name")
+        // A heading with no exporter has no name, and class 4 in the first schedule is Claims, which no country arranges.
+        #expect(table.gloss(for: "400", coveringYears: 1950...1959) == nil)
+        #expect(table.gloss(for: "400.11", coveringYears: 1910...1949) == nil)
+        // The rest of class 4 still reads by its importing country.
+        #expect(table.gloss(for: "411.4131", coveringYears: 1950...1959) == "United States")
+    }
+
+    /// Where a file's volumes reach both later manuals, the ranking of classes and Flows between files say what the two agree on
+    /// (`agreedGloss(for:coveringYears:)`, row L188), and there a file on export trade reads as it does under one of them.
+    ///
+    /// `400.119` is such a file over the whole series, and `400.116` in the era from 1948 to 1960. The two rows met here: one
+    /// named these files by their exporter, and the other asked two manuals for the country before the point, which they lack.
+    @Test("A file under 400 whose years reach both later manuals reads what the two agree on (rows L187 and L188)")
+    func exportTradeUnderTwoManuals() throws {
+        let table = try table(), both = 1950...1963
+        #expect(table.agreedGloss(for: "400.119", coveringYears: both) == "United States — Export controls")
+        #expect(table.agreedGloss(for: "400.116", coveringYears: 1958...1960) == "United States — Export trade")
+        #expect(table.agreedGloss(for: "400.1141", coveringYears: both) == "United States",
+                "trade relations in the later manual alone, so the two agree on the exporter and on nothing more")
+        #expect(table.agreedGloss(for: "400.009", coveringYears: both) == "Export controls", "every country's, so it names none")
+        #expect(table.agreedAlternates(for: "400.379", coveringYears: both) == ["Isle of Pines"])
+        #expect(table.agreedAlternates(for: "400.119", coveringYears: both).isEmpty)
+        #expect(table.agreedAlternates(for: "400.009", coveringYears: both).isEmpty)
+        // The manual of 1910 to 1949 has no such heading, so a file whose years reach that one too stays a number.
+        #expect(table.agreedGloss(for: "400.119", coveringYears: 1948...1958) == nil)
     }
 
     /// The collection export's Sources & Archives block reads a class through the same table, over the years its

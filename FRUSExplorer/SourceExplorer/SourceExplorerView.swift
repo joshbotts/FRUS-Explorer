@@ -151,6 +151,10 @@ import SwiftUI
 ///           FRUSCoreKit's `SourceExplorerCopy`, which the Mac twin reads too; a finding aid shows a sentence for the reader
 ///           and not its curator's note; and a neighbors list that couldn't be looked for says so. Mirrors
 ///           MacSourceExplorerView 1.24.
+///   1.26 — 2026-12-28 (row L187): the key is read before the index, and the catalog's section says nothing until the key is known and
+///           the catalog has answered (#2391, `CatalogSearchState.content(hasKey:)`); and the Department's records page isn't offered
+///           for a series that has been placed (#2390). A country's rolls are `CountryRollLink`s, which say which days a roll covers
+///           where its title misprints a year. Mirrors MacSourceExplorerView 1.25.
 struct SourceExplorerView: View {
 
     // MARK: - Input
@@ -185,7 +189,8 @@ struct SourceExplorerView: View {
     // MARK: - Dependencies
 
     private let parser = SourceNoteParser()
-    private let client = NARACatalogClient()
+    /// The NARA Catalog's client. A test passes one whose key it holds back (`SourceExplorerKeyTests`).
+    var client = NARACatalogClient()
 
     // MARK: - State
 
@@ -203,8 +208,6 @@ struct SourceExplorerView: View {
     private var parsed: ParsedSourceNote? { resolution?.parsed }
     /// Up to 5 NARA Catalog results; replaces the old single-result `catalogResult`.
     private var catalogResults: [NARACatalogResult] { catalog.results }
-    private var isLoading: Bool { catalog.isSearching }
-    private var loadError: String? { catalog.error }
     /// The NARA Catalog's answer, the newest request's alone (`CatalogSearchState`, row L175).
     @State private var catalog = CatalogSearchState()
     /// What the live catalogue results are evidence of (#681). Set alongside the
@@ -214,7 +217,8 @@ struct SourceExplorerView: View {
     /// Resolved in `load()` rather than in `body` — it reads a 3.1 MB bundle and the panel
     /// re-renders on every state change.
     private var libraryOutcome: PresidentialLibraryOutcome { resolution?.presidentialLibrary ?? .none }
-    @State private var hasAPIKey: Bool = false
+    /// Whether a NARA Catalog API key is saved, or `nil` until the Keychain has answered.
+    @State private var hasAPIKey: Bool?
     /// Same-collection document discovery results.
     private var relatedDocs: [IndexingPipeline.RelatedDocument] { resolution?.relatedDocuments.documents ?? [] }
     /// Total count of collection matches (may exceed the displayed slice).
@@ -693,10 +697,9 @@ struct SourceExplorerView: View {
                 // The explainer above is where this panel used to stop. NARA's own State-records
                 // page covers the central files, the post files and the lot files together, which
                 // is the ambiguity a name-only citation leaves open — so it is a real next step
-                // rather than a consolation link. Shown ONLY when nothing curated was found, so a
-                // reader with a specific answer is not offered a general one beside it, and only
-                // when the series' name states no holder (#1514, review round 1).
-                if NamedFileSeriesRouting.offersStateRecordsLink(seriesName: seriesName) {
+                // rather than a consolation link. Shown ONLY where nothing more exact was found, so a
+                // reader with a specific answer is not offered a general one beside it (#1514, #2390).
+                if NamedFileSeriesRouting.offersStateRecordsLink(seriesName: seriesName, curated: curated) {
                     Button {
                         openURL(NARACatalogClient.stateDepartmentRecordsURL)
                     } label: {
@@ -1197,11 +1200,7 @@ struct SourceExplorerView: View {
                     }
                     Text(c.rationale).font(.caption).foregroundStyle(.secondary)
                     ForEach(resolution.rolls) { roll in
-                        Button {
-                            if let url = URL(string: roll.catalogURL) { openURL(url) }
-                        } label: {
-                            Label(roll.title, systemImage: "film")
-                        }
+                        CountryRollLink(roll: roll)
                     }
                 }
                 .buttonsAnswerAlone()
@@ -2128,16 +2127,20 @@ struct SourceExplorerView: View {
     ) -> some View {
         Section(catalogEvidence?.sectionTitle
                 ?? String(localized: "source.explorer.nara.header", defaultValue: "NARA Catalog")) {
-            if requiresKey && !hasAPIKey {
+            let content = catalog.content(hasKey: requiresKey ? hasAPIKey : true)
+            switch content {
+            case .needsKey:
                 noAPIKeyPrompt
-            } else if isLoading {
+            case .waiting, .searching:
                 HStack {
                     ProgressView().padding(.trailing, 8)
-                    Text(String(localized: "source.explorer.nara.loading",
-                                defaultValue: "Searching NARA Catalog…"))
-                        .foregroundStyle(.secondary)
+                    if content == .searching {
+                        Text(String(localized: "source.explorer.nara.loading",
+                                    defaultValue: "Searching NARA Catalog…"))
+                            .foregroundStyle(.secondary)
+                    }
                 }
-            } else if let error = loadError {
+            case .failed(let error):
                 VStack(alignment: .leading, spacing: 6) {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(FRUSTheme.warningText)
@@ -2155,7 +2158,7 @@ struct SourceExplorerView: View {
                         }
                     }
                 }
-            } else if !catalogResults.isEmpty {
+            case .records:
                 // #681: an unverified result set is headed and captioned as candidates. The
                 // caveat leads rather than trails — a note under five rows is read last.
                 if let caveat = catalogEvidence?.caveat {
@@ -2171,7 +2174,7 @@ struct SourceExplorerView: View {
                         Divider()
                     }
                 }
-            } else {
+            case .nothingFound:
                 // Zero results — show an honest message and a manual-search fallback
                 VStack(alignment: .leading, spacing: 6) {
                     Text(String(localized: "source.explorer.nara.noResult",
@@ -2275,6 +2278,13 @@ struct SourceExplorerView: View {
         catalog.beginLoad(keepingAnswer: resolvedDocument == document)
         resolution = start
         resolvedDocument = document
+        let note = start.parsed
+
+        // The key first, as the Mac reads it: the sequence below reads the index, and until it was done this page asked for a key
+        // that was saved (#2391). The evidence names the section, so it waits for a key: with none, nothing will be asked.
+        hasAPIKey = await client.hasAPIKey()
+        guard !Task.isCancelled else { return }
+        catalogEvidence = hasAPIKey == true ? CatalogQueryEvidence.forNote(note, rawNote: rawSourceNote) : nil
 
         // The sequence both twins run, once (`SourceExplorerResolution.resolved`): the authority record,
         // the pre-1906 country series, which also reads a year the route did not pass, the document's
@@ -2294,12 +2304,8 @@ struct SourceExplorerView: View {
         // their results, or the cancellation's error, on the load that replaced it.
         guard !Task.isCancelled else { return }
         resolution = resolved
-        let note = resolved.parsed
         let libraryOutcome = resolved.presidentialLibrary
-
-        hasAPIKey = await client.hasAPIKey()
-        guard hasAPIKey else { return }
-        catalogEvidence = CatalogQueryEvidence.forNote(note, rawNote: rawSourceNote)
+        guard hasAPIKey == true else { return }
 
         // #1543: a Subject-Numeric citation runs no keyed search, however it is worded. Worded
         // through the National Archives it is a `.naraCollection`, and the arm below would search
@@ -2359,6 +2365,9 @@ struct SourceExplorerView: View {
         } catch {
             outcome = .failure(error)
         }
+        // A page pushed over this one cancels the load, whose request comes back as a connection that failed, or for a lot as no
+        // record found. Neither is the catalog's answer, and the load that runs on the way back asks again.
+        guard !Task.isCancelled else { return }
         catalog.finish(request, with: outcome)
     }
 

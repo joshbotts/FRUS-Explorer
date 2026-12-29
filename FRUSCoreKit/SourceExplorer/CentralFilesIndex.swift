@@ -48,6 +48,7 @@ import SourceNoteKit
 ///          for a document dated by the index across several; the one-day forms forward to them unchanged
 ///   1.7 — 2026-11-26 (#1974, L31, decision 176): `caseNumber(fromFileNumber:)` and `isDecimalFileForm(_:)`
 ///          forward to SourceNoteKit's `NumericalFileCitation`, the one rule the generators' reading forwards to too
+///   1.8 — 2026-12-28 (row L187): `CountryRoll.titleMisprintsYear`, the mark on a roll whose title misprints a year
 public struct CentralFilesIndex: Codable, Sendable, Equatable {
 
     /// Index schema version. Phase 1 emits `1`.
@@ -363,6 +364,10 @@ public struct CountryRoll: Codable, Sendable, Equatable, Identifiable {
     public var catalogURL: String
     public var fileUnitNaId: String?
     public var fileUnitTitle: String?
+    /// `true` where the roll's title in the NARA Catalog misprints a year, and `nil` for every other roll (row L187). The dates
+    /// are the roll's own, so a page can give them under a title that contradicts them
+    /// (``SourceExplorerCopy/misprintedRollTitle(_:locale:)``). The generator marks it, since it reads the title.
+    public var titleMisprintsYear: Bool?
 
     public var id: String { naId }
 
@@ -399,9 +404,9 @@ public struct CountryRoll: Codable, Sendable, Equatable, Identifiable {
     ///
     /// A roll with one bound filters on that bound alone, and an inverted one by the years near either bound: each is a title the
     /// generator could not date in full. Since L105 (#2070) it reads the titles in full and dates such a roll by the
-    /// rolls beside it in its file unit, so the index bundled on 2026-12-05 holds 9 with one bound and 22 inverted of
-    /// 6,654 (406 and 155 before, when a lookup of Mexico's despatches on 15 July 1865 listed 50 rolls). The guards
-    /// stay for those, and for an index built before.
+    /// rolls beside it in its file unit, so the index bundled on 2026-12-29 holds 8 with one bound and 13 inverted of
+    /// 6,654 (406 and 155 before, when a lookup of Mexico's despatches on 15 July 1865 listed 50 rolls, and 22 inverted
+    /// until row L187). The guards stay for those, and for an index built before.
     func matchesDates(from: String, through: String) -> Bool {
         let start = CountryRoll.plausibleDate(startISO)
         let end = CountryRoll.plausibleDate(endISO)

@@ -319,8 +319,8 @@ struct ArchivesClassAxisTests {
     /// Under the 1950–1959 and 1960–1963 schedules, a conference's file and a subject heading are listed with no place
     /// beside them (plan of record row L158; the owner's answer 703, decision 1109).
     ///
-    /// Both later manuals file class 3 by conference and organization, and print `400`, `601` to `603`, and in 1950
-    /// `501`, as subject headings with the countries after the point (`400` since the owner's answer 708). Read as a
+    /// Both later manuals file class 3 by conference and organization, and print `601` to `603`, and in 1950
+    /// `501`, as subject headings with the countries after the point. Read as a
     /// class and a country, `396.1-GE`, the Geneva Conference of 1954, was the Philippines and `601.6111`, the Soviet
     /// Union's diplomatic representation in the United States, Outer Space. Asked with each era's own span, as the
     /// section asks, and over the rows it lists.
@@ -342,8 +342,7 @@ struct ArchivesClassAxisTests {
         let url = try #require(Bundle.main.url(forResource: "manifest", withExtension: "json"))
         let entries = try JSONDecoder().decode([VolumeManifestEntry].self, from: Data(contentsOf: url))
         let coverage = ArchivalVolumeCoverage.map(from: entries)
-        let headings: [Int: Set<String>] = [1950: ["400", "501", "601", "602", "603"],
-                                            1960: ["400", "601", "602", "603"]]
+        let headings: [Int: Set<String>] = [1950: ["501", "601", "602", "603"], 1960: ["601", "602", "603"]]
         for era in [fifties, sixties] {
             let rows = ArchivesClassAxis.rows(inEra: era, usage: usage, coverage: coverage)
             let unread = rows.filter { row in
@@ -356,6 +355,13 @@ struct ArchivesClassAxisTests {
                 \(era.title) lists \(named.count) of its \(unread.count) conference files and subject headings beside a \
                 place: \(named.prefix(5).map { "\($0.key) \($0.gloss ?? "")" })
                 """)
+            // `400` is a subject heading as well, a country's export trade, and its files name the exporter (row L187).
+            let exports = rows.filter { $0.key.hasPrefix("400.") }
+            #expect(exports.count >= 4, "\(era.title) lists \(exports.map(\.key))")
+            for row in exports where !row.key.hasPrefix("400.00") {
+                #expect(row.gloss?.contains(" — ") == true, "\(row.key) reads \(row.gloss ?? "nil")")
+            }
+            #expect(!exports.contains { $0.gloss?.contains("The World") == true })
         }
     }
 

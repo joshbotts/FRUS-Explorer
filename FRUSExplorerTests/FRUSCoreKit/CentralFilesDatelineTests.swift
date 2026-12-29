@@ -169,7 +169,9 @@ struct CentralFilesDatelineTests {
 
     /// Notes that a chapter's title gave to another country, to our own minister there, or to no one: Romero's in the
     /// French legation's chapter; four legations whose names hold ours; four in a chapter on another country, or on
-    /// Central America; Reyes's on a special mission of his own; and two in chapters that name no country.
+    /// Central America; Reyes's on a special mission of his own; and two in chapters that name no country. And two of
+    /// Central American legations that have rolls of their own, in chapters whose titles name another state first: the roll
+    /// that all five share comes after (#2358).
     static let notesByTheirDateline = [
         Letter("frus1865p3 d456", "Mr. Romero to Mr. Seward",
                "Mexican Legation to the United States of America, New York, November 20, 1865.",
@@ -207,6 +209,12 @@ struct CentralFilesDatelineTests {
         Letter("frus1898 d1180", "Mr. Hoshí to Mr. Day.",
                "Legation of Japan, Washington, July 19, 1898.",
                ["Miscellaneous", "Entrance of neutral men-of-war into blockaded ports"], "japan", "187991984"),
+        Letter("frus1862 d717", "Mr. Molina to Mr. Seward.",
+               "Legation of Nicaragua, Washington, October 9, 1862.",
+               ["Correspondence.", "Costa Rica, Nicaragua, and Honduras."], "nicaragua", "188251400"),
+        Letter("frus1896 d74", "Mr. Calvo to Mr. Olney.",
+               "Legation of Costa Rica, Washington, May 1, 1896.",
+               ["Costa Rica", "Arbitration of the boundary dispute between Nicaragua and Costa Rica"], "costa rica", "188255399"),
     ]
 
     @Test("A foreign legation's note is its own country's, whatever chapter it's printed in (#2316)",
@@ -312,7 +320,7 @@ struct CentralFilesDatelineTests {
                ["Correspondence.", "Correspondence with British legation."], "great britain", "188064340"),
         Letter("frus1881 d120", "No. 120. Mr. Martinez to Mr. Blaine.",
                "Legacion de Chile, Washington, October 28, 1881.",
-               ["Chili", "Correspondence with the legation of Chili at Washington."], "chile", "188234458"),
+               ["Chili", "Correspondence with the legation of Chili at Washington."], "chile", "188235142"),
         Letter("frus1866p2 d541", "Mr. Barreda and Mr. Buruaga to Mr. Seward.",
                "Legations of Peru and Chili, New York, June 7, 1866.",
                ["Correspondence.", "Peruvian legation."], "peru", "188261284"),
@@ -324,7 +332,7 @@ struct CentralFilesDatelineTests {
                ["Mexico.", "Correspondence with the legation of Mexico at Washington."], "mexico", "188153647"),
         Letter("frus1891 d299", "Copy of telegram handed to the Second Assistant Secretary of State by the Chilean minister at Washington.",
                "Legation of Chile, April 2, 1891.",
-               ["Chile", "Correspondence with the Legation of Chile at Washington."], "chile", "188234458"),
+               ["Chile", "Correspondence with the Legation of Chile at Washington."], "chile", "188235852"),
     ])
     func aLegationsNoteInItsOwnChapter(_ letter: Letter) throws {
         #expect(try answers(for: letter) == [line(.notesFrom, .high, letter.geoKey, letter.roll)])
@@ -379,9 +387,6 @@ struct CentralFilesDatelineTests {
         Letter("frus1886 d258", "No. 254. Messrs. Cushing and McKenney to Mr. Bayard.",
                "Portland, Me., July 3, 1886. [Received July—.]",
                ["Great Britain", "Selections from Correspondence of the Department of State with parties interested in American Fishing Vessels Molested in Canadian Waters."]),
-        Letter("frus1862 d541", "Mr. Van Limburg to Mr. Seward.",
-               "Sharon Springs, August 22, 1862.",
-               ["Correspondence.", "Netherlands."]),
         Letter("frus1867p1 d26", "Mr. O’Connell to Mr. Seward.",
                "Lafayette, Indiana, November 10, 1866.",
                ["Correspondence.", "Great Britain."]),
@@ -567,5 +572,143 @@ struct CentralFilesDatelineTests {
     ])
     func venezuelasLastRollOfNotes(_ letter: Letter) throws {
         #expect(try answers(for: letter) == [line(.notesFrom, .high, "venezuela", "188288899")])
+    }
+
+    // MARK: Central America's rolls (#2358)
+
+    /// The Archives files the despatches from the five states under Central America, a roll to a mission, and a title says whose. Each of
+    /// these had every mission's roll for its day, but for Baker's and Merry's of 1896 and 1898, which had Guatemala's alone: their own
+    /// is one of twelve whose title is `No Title`, so nothing says which. Merry's of 1902 had with Guatemala's the roll of his one despatch
+    /// of December 8, 1900, which had no last day, and is offered to no later letter now.
+    @Test("A despatch from a Central American state is on its own mission's roll, and on no other's (#2358)", arguments: [
+        // A minister to each state: `1/Costa Rica/C. N. Riotte/June 13, 1861/…`, and `2/Costa Rica/…`.
+        (Letter("frus1862 d704", "Mr. Riotte to Mr. Seward.",
+                "Legation of the United States of America, Costa Rica, San Jose, September 14, 1862.",
+                ["Correspondence.", "Costa Rica."]), ["188459305"]),
+        (Letter("frus1865p4 d57", "Mr. Riotte to Mr. Hunter.",
+                "Legation of the United States, San José, May 22, 1865.",
+                ["Costa Rica"]), ["188459818"]),
+        // One to all five, whose rolls name none: the second names two states after its dates, `…/Gautemala, Vol. 6./and/Nicaragua, Vol. 13, Follows`.
+        (Letter("frus1891 d56", "Mr. Pacheco to Mr. Blaine.",
+                "Legation of the United States in Central America, Guatemala, March 11, 1891. (Received March 27.)",
+                ["Central America"]), ["188479576"]),
+        // Then one to Guatemala and Honduras, here at El Salvador's port, and one to the other three.
+        (Letter("frus1893 d187", "Mr. Young to Mr. Gresham.",
+                "Legation of the United States, Guatemala and Honduras, La Libertad, November 9, 1893. (Received November 10.)",
+                ["Central America", "Guatemala and Honduras."]), ["188480760"]),
+        (Letter("frus1894app1 d285", "Mr. Balcer to Mr. Gresham.",
+                "United States Legation, Bluefields, May 2, 1894. (Received May 11, 1894.)",
+                ["III. Mosquito Territory, affairs at Bluefields"]), ["188494087"]),
+        (Letter("frus1896 d357", "Mr. Baker, chargé, to Mr. Olney.",
+                "Legation of the United States, Managua, Nicaragua, September 7, 1896. (Received Sept. 22.)",
+                ["Nicaragua and Salvador", "Political union of Honduras, Nicaragua, and Salvador"]), []),
+        (Letter("frus1896 d359", "Mr. Baker, chargé, to Mr. Olney.",
+                "Managua, October 15, 1896.",
+                ["Nicaragua and Salvador", "Political union of Honduras, Nicaragua, and Salvador"]), []),
+        (Letter("frus1898 d725", "Mr. Merry to Mr. Moore.",
+                "Legation of the United States (Central America), San Jose, Costa Rica, May 14, 1898.",
+                ["Spain", "Proclamations and decrees of neutrality"]), []),
+        (Letter("frus1902 d797", "Mr. Merry to Mr. Hay.",
+                "Legation of the United States, San Jose, February 20, 1902.",
+                ["Nicaragua, Costa Rica, and Salvador", "Protection of Danish interests in Salvador by United States officials."]), []),
+        (Letter("frus1902 d816", "President Regalado to President Roosevelt.",
+                "San Salvador, September 10, 1902.",
+                ["Nicaragua, Costa Rica, and Salvador", "Accident to President Roosevelt."]), ["188501932"]),
+        // A letter of the day itself would have it.
+        (Letter("not a letter of the volumes", "Mr. Merry to Mr. Hay.",
+                "Legation of the United States, San José, Costa Rica, December 8, 1900.",
+                ["Nicaragua, Costa Rica, and Salvador"]), ["188501086"]),
+    ] as [(Letter, [String])])
+    func aStatesOwnMission(_ letter: Letter, _ rolls: [String]) throws {
+        #expect(try homes(of: letter).flatMap { $0.rolls.map(\.naId) } == rolls)
+    }
+
+    /// A chapter on one of the five states found no roll, since none is filed under a state but five of notes. What the Department
+    /// wrote is on the joint rolls, *Central American States*.
+    @Test("In a chapter on a Central American state, a letter is on Central America's roll (#2358)", arguments: [
+        (Letter("frus1866p2 d438", "Mr. Seward to Mr. Rousseau.",
+                "Department of State, Washington, October 10, 1866.",
+                ["Correspondence.", "Honduras."], "honduras", "149296525"), CentralFilesSeriesCategory.instructions, CentralFilesConfidence.high),
+        (Letter("frus1881 d388", "No. 384. Mr. Blaine to Señor Montúfar.",
+                "Department of State, Washington, October 31, 1881.",
+                ["Correspondence with the Legation of Guatemala at Washington"], "guatemala", "216902456"), .notesTo, .medium),
+        (Letter("frus1881 d389", "No. 385. Señor Montúfar to Mr. Blaine.",
+                "Washington, November 2, 1881.",
+                ["Correspondence with the Legation of Guatemala at Washington"], "guatemala", "188247804"), .notesFrom, .medium),
+    ] as [(Letter, CentralFilesSeriesCategory, CentralFilesConfidence)])
+    func aStatesChapter(_ letter: Letter, _ category: CentralFilesSeriesCategory, _ confidence: CentralFilesConfidence) throws {
+        #expect(try answers(for: letter) == [line(category, confidence, letter.geoKey, letter.roll)])
+    }
+
+    /// Two of the three letters of those chapters that a foreign ministry wrote at home: no legation's, and no one's on these rolls.
+    @Test("A foreign ministry's letter from its own capital has no roll here (#2358)", arguments: [
+        Letter("frus1881 d385", "No. 381. Señor Montúfar to Mr. Blaine.",
+               "Department of Foreign Relations of Guatemala, Guatemala, July 20, 1881. (Received October 20.)",
+               ["Correspondence with the Legation of Guatemala at Washington"]),
+        Letter("frus1891 d86", "Señor Galindo to Mr. Blaine.",
+               "Ministry of Foreign Affairs, San Salvador, August 8, 1891. (Received August 8.)",
+               ["Central America", "Correspondence with the Legation of Salvador at Washington."]),
+    ])
+    func aForeignMinistrysLetter(_ letter: Letter) throws {
+        #expect(try answers(for: letter) == [])
+    }
+
+    // MARK: Envoys who name no legation (#2358)
+
+    /// An envoy's note may say no more than the city and the day. In his legation's chapter the chapter says whose it is. In these he was
+    /// answered with nothing, and Romero's, printed with the French legation's notes, with France's roll.
+    @Test("A foreign envoy's letter that names no legation is his country's note, and says why (#2358)", arguments: [
+        (Letter("frus1861 d100", "Lord Lyons to Mr. Seward.",
+                "Washington, October 17, 1861.",
+                ["Instructions and despatches", "Great Britain"], "great britain", "188052974"), "Great Britain"),
+        (Letter("frus1862 d537", "Mr. Van Limburg to Mr. Seward.",
+                "Detroit, July 19, 1862.",
+                ["Correspondence.", "Netherlands."], "netherlands", "188170038"), "the Netherlands"),
+        (Letter("frus1862 d541", "Mr. Van Limburg to Mr. Seward.",
+                "Sharon Springs, August 22, 1862.",
+                ["Correspondence.", "Netherlands."], "netherlands", "188170038"), "the Netherlands"),
+        (Letter("frus1894app1 d120", "Sir Julian Pauncefote to Mr. Gresham.",
+                "Newport, October 11, 1893.",
+                ["II. Enforcement of regulations respecting fur seals"], "great britain", "188087522"), "Great Britain"),
+        (Letter("frus1865p3 d478", "Mr. Romero to Mr. Seward",
+                "Washington, July 31, 1865.",
+                ["Correspondence.", "Mexico.", "Correspondence with French legation."], "mexico", "188142848"), "Mexico"),
+        // To the Assistant Secretary, and one whose header says whose minister he was.
+        (Letter("frus1876 d249", "No. 239. Mr. Shishkin to Mr. Cadwalader.",
+                "Washington, July 6, 1876. (Received July 6.)",
+                ["Russia."], "russia", "188019694"), "Russia"),
+        (Letter("frus1872p2v1 d266", "Mr. Garcia, Peruvian minister, to Mr. Seward, Secretary of State.",
+                "Clarendon Hotel, New York, May 8, 1868.",
+                ["The counter case of the United States presented to the tribunal of arbitration, at Geneva, under the provisions of the Treaty of Washington, with an appendix containing additional documents, correspondence, and evidence. April 15, 1871.",
+                 "Additional documents, correspondence, and evidence accompanying counter case of the United States",
+                 "[713] *Correspondence relative to the Monitors Catawba and Oneota, at New Orleans."], "peru", "188262104"), "Peru"),
+    ] as [(Letter, String)])
+    func anEnvoyWhoNamesNoLegation(_ letter: Letter, _ country: String) throws {
+        #expect(try answers(for: letter) == [line(.notesFrom, .medium, letter.geoKey, letter.roll)])
+        #expect(try homes(of: letter).first?.classification.rationale
+                == "The writer represented \(country) in Washington at the time, so this is a note from that mission.")
+    }
+
+    /// The Secretary of the Navy of 1893 to 1897 had a British chargé's name, and Mr. Hauge had given up his post when his country gave
+    /// up its union with Norway. Siam's foreign minister was at Bangkok, and Japan's wrote to its minister here, who handed the telegram
+    /// on. (`Mr. Smith` of New York is above.)
+    @Test("A letter by a man of an envoy's name, or by an envoy no longer, is no note (#2358)", arguments: [
+        Letter("frus1894Nicaragua d35", "No. 35. Mr. Herbert to Mr. Gresham.",
+               "Navy Department, Washington, April 21, 1894.",
+               ["Affairs at Bluefields"]),
+        Letter("frus1905 d944", "Mr. Hauge, late Chargé d’Affaires of Sweden and Norway, to the Secretary of State.",
+               "Bar Harbor, Me., July 12, 1905.",
+               ["Sweden and Norway", "Dissolution of the Union between the Kingdoms of Sweden and Norway"]),
+        Letter("frus1877 d282", "No. 282. The Siamese Minister of Foreign Affairs to Mr. Fish.",
+               "Bangkok, May 30, 1876. (Received July 28.)",
+               ["Siam"]),
+        Letter("frus1904 d415",
+               "[Telegram received by the Japanese minister from his Government on February 7, 1904. Handed to the Secretary of State.]",
+               "[undated]",
+               ["Japan", "Protection of Japanese interests in Russia"]),
+    ])
+    func noEnvoysLetter(_ letter: Letter) throws {
+        #expect(try !answers(for: letter).contains { $0.hasPrefix("\(CentralFilesSeriesCategory.notesFrom)") })
+        #expect(CentralFilesClassifier.envoy(writing: letter.header, dateline: letter.dateline, rollDates: nil) == nil)
     }
 }

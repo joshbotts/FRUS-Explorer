@@ -1348,7 +1348,7 @@ Choose what the chart counts and how it looks, or export it.
 
 *(The second is on three of the About the Series pages: Production, Geography, and Administration Profiles.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsYearRangeBar | lines: 213–216 | keys: analytics.yearRange.reset.help, analytics.yearRange.reset.help.volumes -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsYearRangeBar | lines: 214–217 | keys: analytics.yearRange.reset.help, analytics.yearRange.reset.help.volumes -->
 
 **Everywhere else:** Show every year again.
 

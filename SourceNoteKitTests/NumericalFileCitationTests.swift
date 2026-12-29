@@ -17,6 +17,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-11-26 (#1974, plan of record row L31): initial implementation
+///   1.1 — 2026-12-28 (#2430, row L187): which documents are in the file, now that the rule is here
 @Suite("NumericalFileCitation — the 1906–1910 case number, and the decimal form that has none")
 struct NumericalFileCitationTests {
 
@@ -47,5 +48,18 @@ struct NumericalFileCitationTests {
         #expect(!NumericalFileCitation.isDecimalFileForm("697/43."))
         #expect(!NumericalFileCitation.isDecimalFileForm("101/2-2162. Secret."))
         #expect(!NumericalFileCitation.isDecimalFileForm("no digits."))
+    }
+
+    /// The Source Explorer export and the app's views ask this one rule (#2430). It was the NARA client's, which asks it still
+    /// (`SourceExplorerCopyTests.numericalFileRule`).
+    @Test("The year says which documents are in the Numerical File, but for 1910 and before 1906, where the number does")
+    func whichDocumentsAreInTheFile() {
+        for year in 1906...1909 { #expect(NumericalFileCitation.isNumericalFile(year: year, fileIdentifier: nil), "\(year)") }
+        #expect(NumericalFileCitation.isNumericalFile(year: 1910, fileIdentifier: "11302/123A"))
+        #expect(!NumericalFileCitation.isNumericalFile(year: 1910, fileIdentifier: "893.77/800"))
+        #expect(!NumericalFileCitation.isNumericalFile(year: 1910, fileIdentifier: nil))
+        #expect(NumericalFileCitation.isNumericalFile(year: 1905, fileIdentifier: "2160"))
+        #expect(!NumericalFileCitation.isNumericalFile(year: 1905, fileIdentifier: nil))
+        #expect(!NumericalFileCitation.isNumericalFile(year: 1911, fileIdentifier: "4478/1"))
     }
 }

@@ -278,20 +278,41 @@ struct CentralFilesClassifierTests {
         let despatches = try #require(index.series(category: .despatches))
         // The register of 1823–1906, and Volume 30 (June 26, 1863–July 31, 1867).
         #expect(despatches.rolls(geoKey: "mexico", dateISO: "1865-07-15").map(\.naId) == ["189098328", "189113792"])
-        // January 1864–December 1865, and April 1865–September 1866.
-        #expect(despatches.rolls(geoKey: "austria", dateISO: "1865-07-15").map(\.naId) == ["189207217", "189220198"])
+        // January 1864–December 1865. `Apr. 1, 1865-Sept. 30, 1666` was listed with it until row L187, and is of 1885 and 1886.
+        #expect(despatches.rolls(geoKey: "austria", dateISO: "1865-07-15").map(\.naId) == ["189207217"])
+        #expect(despatches.rolls(geoKey: "austria", dateISO: "1885-06-17").map(\.naId) == ["189220198"])
         // Volume 13-14, June 24, 1863–October 27, 1865.
         #expect(index.series(category: .notesFrom)?.rolls(geoKey: "mexico", dateISO: "1865-07-15").map(\.naId)
                 == ["188142848"])
         // What neither the titles nor the neighbours date stays in the guards' hands (`CountryRoll.matchesDates`): a
-        // regenerated index that brings the class back fails here. 2026-12-05: 9 rolls with one bound, 22 inverted,
-        // of 6,654 (they were 406 and 155).
+        // regenerated index that brings the class back fails here. 2026-12-29: 8 rolls with one bound, 13 inverted,
+        // of 6,654 (they were 406 and 155 until L105, and 9 and 22 until L187).
         let rolls = index.countrySeries.flatMap(\.rolls)
         let oneBound = rolls.filter { ($0.startISO == nil) != ($0.endISO == nil) }.count
         let inverted = rolls.filter { roll in roll.startISO.flatMap { start in roll.endISO.map { start > $0 } } ?? false }
             .count
-        #expect(oneBound <= 9, "\(oneBound) rolls with one bound")
-        #expect(inverted <= 22, "\(inverted) inverted rolls")
+        #expect(oneBound <= 8, "\(oneBound) rolls with one bound")
+        #expect(inverted <= 13, "\(inverted) inverted rolls")
+    }
+
+    /// The catalogue's titles take a 6 for an 8, and an 8 for a 6, so some print their dates backwards, and the guard above offered
+    /// such a roll to every letter within ten years of either date. The rolls beside it say which year is wrong (row L187).
+    /// Venezuela's two of 1862 to 1866, `June 18, 1882-Dec. 15, 1863` and `Jan. 4, 1884-July 13, 1868`, were on the lists of 229
+    /// letters from outside their days, and the Chilean legation's letters of 1867 and 1868 were given another's roll.
+    @Test("A roll whose title runs backwards is offered for its own days, where the rolls beside it show them (row L187)")
+    func aBackwardsTitleIsReadBetweenItsNeighbors() throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        let despatches = try #require(index.series(category: .despatches)), notes = try #require(index.series(category: .notesFrom))
+        let ours = ["188947939", "188948291"]
+        for (day, roll) in [("1863-03-01", "188947939"), ("1865-07-15", "188948291")] {
+            #expect(despatches.rolls(geoKey: "venezuela", dateISO: day).map(\.naId).filter(ours.contains) == [roll], "\(day)")
+        }
+        for day in ["1861-07-27", "1872-06-01", "1883-03-01", "1885-05-05", "1892-01-01"] {
+            #expect(!despatches.rolls(geoKey: "venezuela", dateISO: day).contains { ours.contains($0.naId) }, "\(day)")
+        }
+        // Señores Gana and Medina to Mr. Seward, June 23, 1867 (`frus1867p2` d168), and Mr. Martinez's of October 1881.
+        #expect(notes.rolls(geoKey: "chile", dateISO: "1867-06-23").map(\.naId) == ["188234458"])
+        #expect(notes.rolls(geoKey: "chile", dateISO: "1881-10-28").map(\.naId) == ["188235142"])
     }
 
     /// `frus1866p2` d250, Kirk's despatch from Buenos Aires of 24 February 1866, as the full index at version 78
@@ -1506,6 +1527,7 @@ struct AddresseeRuleTests {
 ///
 /// Version history:
 ///   1.0 — 2026-11-26 (#1975, plan of record row L31): initial implementation
+///   1.1 — 2026-12-28 (row L187): a comma after the month
 @Suite("The dateline's year (#1975)")
 struct DatelineYearRuleTests {
 
@@ -1544,6 +1566,13 @@ struct DatelineYearRuleTests {
         // frus1925v02 d17, which the TEI dates 1924-10-22: the original's slip, which the editors correct.
         #expect(CentralFilesClassifier.documentYear(
             fromDateline: "Habana, October 22, 1924 [1925]. [Received October 27.]") == 1925)
+        // Three datelines print the last figure alone, and the TEI keeps the original's slip in each (row L187).
+        #expect(CentralFilesClassifier.datelineDateISO(from: "Washington, January 4, 1861 [2.]") == "1862-01-04", "frus1862 d198")
+        #expect(CentralFilesClassifier.datelineDateISO(from: "Embassy of the United States, London, January 6, 1895 [6].")
+                == "1896-01-06", "frus1895p1 d545")
+        // A longer number after a year is no year's, and a bracket further on is no correction.
+        #expect(CentralFilesClassifier.documentYear(fromDateline: "Washington, May 2, 1919 [12].") == 1919)
+        #expect(CentralFilesClassifier.documentYear(fromDateline: "Paris, May 2, 1919, noon [3].") == 1919)
     }
 
     @Test("The strict parse holds its year to 1600–2029: a misprint reads no year, a colonial charter keeps its own")
@@ -1568,6 +1597,20 @@ struct DatelineYearRuleTests {
         #expect(CentralFilesClassifier.datelineDateISO(from: "Department of State, Washington, November 30, 18811.")
                 == "1881-11-30")
         #expect(CentralFilesClassifier.datelineDateISO(from: "Saigon, September 4, 1963è8 p.m.") == "1963-09-04")
+    }
+
+    /// 96 datelines print a comma after the month, and the page said of them that they print no date. Of the 96, 94 give the day the Office
+    /// gives the document (row L187). A Jewish year's date before it is still passed over: it's no month of the calendar's.
+    @Test("A comma after the month is no less a date, where the dateline prints no other")
+    func commaAfterTheMonth() {
+        // frus1864p2 d287, frus1864p2 d540 and frus1875v02 d184, whose year is a misprint of the volume's.
+        #expect(CentralFilesClassifier.datelineDateISO(from: "Department of State, Washington, February, 23, 1864.") == "1864-02-23")
+        #expect(CentralFilesClassifier.datelineDateISO(from: "Department of State, Washington,. October, 21, 1864.") == "1864-10-21")
+        #expect(CentralFilesClassifier.datelineDateISO(
+            from: "Legation of the United States, St. Petersburg, Sept, 12, 1874. (Received October 1.)") == "1874-09-12")
+        // frus1864p4 d446
+        #expect(CentralFilesClassifier.datelineDateISO(
+            from: "Board of Delegates of American Israelites. New York, Kislev, 14, 5624, November 25, 1863.") == "1863-11-25")
     }
 
     @Test("The datelines the rule read right read as before")
@@ -1991,9 +2034,7 @@ struct SourceExplorerEvaluationTests {
             return (outcome, outcome.homes.filter { $0.classification.category == .despatches }
                 .flatMap { $0.rolls.map(\.naId) })
         }
-        // Austria's despatches of January 1864 to December 1865, one roll of the series' 51. A dated lookup also
-        // lists the series' two rolls whose titles' dates are inverted (`Apr. 2, 1888-Mar. 31, 1869`), which the
-        // index's guard matches on any date rather than hide.
+        // Austria's despatches of January 1864 to December 1865, one roll of the series' 51.
         let roll1864 = "189207217"
         let dated = await rolls("d119").rolls
         // A printed year the index's date contradicts keeps the undated lookup it had: every roll of the series.
@@ -2003,8 +2044,8 @@ struct SourceExplorerEvaluationTests {
         let day = await rolls("d120"), interval = await rolls("d121"), printedYear = await rolls("d122")
         #expect(day.rolls == dated, "a day is looked up as a dateline printing it is: \(day.outcome)")
         #expect(printedYear.rolls == dated, "a printed year the index's date agrees with: \(printedYear.outcome)")
-        // December 1864 to February 1865: the 1864–65 roll, and not April 1865's (`189220198`).
-        #expect(interval.rolls.contains(roll1864) && !interval.rolls.contains("189220198")
+        // December 1864 to February 1865: the 1864–65 roll, and not the next, of January 1866 on (`189207646`).
+        #expect(interval.rolls.contains(roll1864) && !interval.rolls.contains("189207646")
                 && interval.rolls.count < undated.count, "an interval: \(interval.outcome)")
     }
 

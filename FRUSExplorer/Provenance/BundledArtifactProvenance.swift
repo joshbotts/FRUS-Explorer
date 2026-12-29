@@ -54,6 +54,7 @@ import Foundation
 /// Version history:
 ///   1.0 — PV-0: initial implementation
 ///   1.1 — 2026-12-22: L168 — `presidential-handovers.json`, an input of the profiles and a row of its own
+///   1.2 — 2026-12-28: L187 — `EXTERNAL_CITATION_INDEX`, an input of the subject-numeric labels
 enum BundledArtifactProvenance {
 
     /// One artifact's provenance, and the declaration the test checks it against.
@@ -89,7 +90,7 @@ enum BundledArtifactProvenance {
         "VOLUMES_DIR", "MANIFEST", "ADMINISTRATIONS", "HANDOVERS",
         "CENTRAL_FILES_INDEX", "COLLECTION_AUTHORITY", "VOLUME_SOURCES_INDEX",
         "HARVEST_DIR", "CATALOG_API_KEY", "CURATED_LOTS", "CITATIONS_CSV",
-        "DECIMAL_LABELS", "SCHEDULE_DIR", "COLLECTION_USAGE_INDEX",
+        "DECIMAL_LABELS", "SCHEDULE_DIR", "COLLECTION_USAGE_INDEX", "EXTERNAL_CITATION_INDEX",
         "DOCUMENT_SUBJECTS",
         "PEOPLE_DATA_DIR", "PERSONS_COMPLETE", "MERGE_AUDIT_CSV", "POCOM_DIR", "AUTHORITY_INDEX",
         "LEXICONS", "STOPWORDS", "STORE", "LAYOUT_DIR",
@@ -191,9 +192,12 @@ enum BundledArtifactProvenance {
         // resolved against a UNION of the handbook's own appendix and the decimal schedules'
         // country tables, because neither list alone covers the corpus's tails. Both sources are
         // the same Department's own vocabulary, so the tier is unchanged.
+        // EXTERNAL_CITATION_INDEX since L187 (#2362): the files that footnotes cite are looked up as
+        // well as those the source notes do. It says which endings are asked for, as the usage index
+        // does, and gives no name, so the tier is unchanged again.
         "subject-numeric-labels.json": .init(
             generator: "SubjectNumericLabel",
-            inputs: ["SCHEDULE_DIR", "COLLECTION_USAGE_INDEX", "DECIMAL_LABELS"],
+            inputs: ["SCHEDULE_DIR", "COLLECTION_USAGE_INDEX", "EXTERNAL_CITATION_INDEX", "DECIMAL_LABELS"],
             source: .stateDeptSchedule),
         "external-citation-index.json": .init(
             generator: "ExternalCitationIndex",
