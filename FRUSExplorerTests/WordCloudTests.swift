@@ -2241,6 +2241,24 @@ struct WordCloudComparisonTests {
         let column = Scan.code(try String(contentsOf: folder.appending(path: "WordCloudComparisonView.swift"), encoding: .utf8))
         #expect(column.contains("limit: WordCloudLoader.standardTermLimit, lens: lens,"))
     }
+
+    /// Two volumes of one subseries were both headed "Foreign Relations of the United States, 1961–1963,…" on every iPhone.
+    @Test("The two columns are headed by what their volumes differ in, and VoiceOver reads the whole title")
+    func volumesOfOneSubseriesAreToldApart() throws {
+        let entries = try testManifestEntries()
+        let titles = try ["frus1961-63v11", "frus1961-63v14"].map { id in
+            try #require(entries.first { $0.volumeId == id }).displayTitle
+        }
+        let opening = "Foreign Relations of the United States, 1961–1963, "
+        #expect(titles.allSatisfy { $0.hasPrefix(opening) }, "a control: the first fifty characters are the same, \(titles)")
+        #expect(titles.map(VolumeBarTitle.drawnTitle(for:)).map { String($0.prefix(24)) }
+                == ["1961–1963, Volume XI, Cu", "1961–1963, Volume XIV, B"])
+        typealias Scan = NaturalLanguageReadinessScanTests
+        let folder = Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/WordCloud")
+        let column = Scan.code(try String(contentsOf: folder.appending(path: "WordCloudComparisonView.swift"), encoding: .utf8))
+        #expect(column.contains("Text(drawnTitle)") && column.contains(".accessibilityLabel(title)"))
+        #expect(column.contains("WordCloudComparison.Reading(title: drawnTitle,"), "the sentence names a column by its heading")
+    }
 }
 
 /// The four refusals that once told the reader only to quit and reopen (#1539).

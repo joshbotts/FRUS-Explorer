@@ -732,7 +732,7 @@ public struct SavedSearchCut: Equatable, Sendable {
     /// Under the cloud's title: "Counts the first 1,000 of this search’s 6,987 results."
     ///
     /// Distinctive leaves out the results that are front matter, so its count of documents stood lower than the 1,000 this
-    /// sentence gave (#2406). Told how many it counts, the sentence says so: "Counts the 968 documents among the first 1,000
+    /// sentence gave (#2406). Told how many it counts, the sentence says so: "Counts the 981 documents among the first 1,000
     /// of this search’s 6,987 results."
     ///
     /// - Parameters:

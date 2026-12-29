@@ -124,19 +124,27 @@ struct WordCloudComparisonView: View {
     /// What each column has found.
     @State private var first: WordCloudComparison.Reading?
     @State private var second: WordCloudComparison.Reading?
+    /// The reader's text size. At the five largest the page scrolls (``largeClouds``).
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let sizing = comparison.sizing(first: first, second: second)
-        VStack(spacing: 0) {
-            shows(sizing)
-            Divider()
-            GeometryReader { geo in
-                let horizontal = geo.size.width > geo.size.height && geo.size.width > 700
-                let columns = horizontal ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-                columns {
-                    column(comparison.primary, sizing: sizing) { first = $0 }
+        Group {
+            if textSize.isAccessibilitySize {
+                largeClouds(sizing)
+            } else {
+                VStack(spacing: 0) {
+                    shows(sizing)
                     Divider()
-                    column(comparison.secondary, sizing: sizing) { second = $0 }
+                    GeometryReader { geo in
+                        let horizontal = geo.size.width > geo.size.height && geo.size.width > 700
+                        let columns = horizontal ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+                        columns {
+                            column(comparison.primary, sizing: sizing) { first = $0 }
+                            Divider()
+                            column(comparison.secondary, sizing: sizing) { second = $0 }
+                        }
+                    }
                 }
             }
         }
@@ -146,10 +154,24 @@ struct WordCloudComparisonView: View {
         #endif
     }
 
-    private func column(_ scope: WordCloudScope, sizing: WordCloudComparison.Sizing,
+    /// The page at the accessibility text sizes, where the words over the clouds take most of a phone: it scrolls, and each cloud
+    /// keeps a height it can be read at.
+    private func largeClouds(_ sizing: WordCloudComparison.Sizing) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                shows(sizing)
+                Divider()
+                column(comparison.primary, sizing: sizing, cloudHeight: 340) { first = $0 }
+                Divider()
+                column(comparison.secondary, sizing: sizing, cloudHeight: 340) { second = $0 }
+            }
+        }
+    }
+
+    private func column(_ scope: WordCloudScope, sizing: WordCloudComparison.Sizing, cloudHeight: CGFloat? = nil,
                         found: @escaping (WordCloudComparison.Reading?) -> Void) -> some View {
         ComparativeCloudColumn(scope: scope, comparison: comparison, sizing: sizing, excludeBoilerplate: excludeBoilerplate,
-                               found: found)
+                               cloudHeight: cloudHeight, found: found)
     }
 
     /// The kind of word and the measure, by the names their controls have, and why it's frequency where the reader had chosen
@@ -163,6 +185,7 @@ struct WordCloudComparisonView: View {
             Text(String(format: String(localized: "wordcloud.compare.shows %@ %@", defaultValue: "%1$@ · %2$@"),
                         comparison.lens.label, measure.pickerLabel))
                 .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("wordcloud.compare.shows")
             if case .frequencyInstead(let why) = sizing {
                 // Whole where there's room, and in a strip that scrolls at the largest text sizes, as the printed-forms note
@@ -201,7 +224,8 @@ struct WordCloudComparisonView: View {
 ///          saved search counted in part says so under its count, as the Word Cloud's header does
 ///   1.6 — 2026-12-29 (row L188, #2369): the column counts the comparison's kind of word, ranks it where Distinctive was
 ///          asked for and tells the page what it found, and says how far its count has come. It draws Sentiment's two colors,
-///          and says what the Word Cloud says where a scope has none of that kind of word
+///          and says what the Word Cloud says where a scope has none of that kind of word. A volume's heading leaves out the
+///          series' name, and at the accessibility text sizes the page scrolls
 struct ComparativeCloudColumn: View {
 
     /// The scope this column visualises.
@@ -212,6 +236,8 @@ struct ComparativeCloudColumn: View {
     let sizing: WordCloudComparison.Sizing
     /// Whether the diplomatic stopword layer is active.
     let excludeBoilerplate: Bool
+    /// How tall the cloud is, or `nil` for the height its column leaves it.
+    var cloudHeight: CGFloat?
     /// Tells the page what this column found, and `nil` while it counts again.
     let found: (WordCloudComparison.Reading?) -> Void
 
@@ -261,6 +287,9 @@ struct ComparativeCloudColumn: View {
     private var shownTerms: [TermCount] { Array(result.visibleTerms(excluding: comparison.hidden).prefix(Self.termLimit)) }
     /// The ranking's rows, as many as the column has room for.
     private var shownScores: [KeynessScore] { Array((ranking?.scores ?? []).prefix(Self.termLimit)) }
+    /// The scope's name as the column's heading and the page's sentences give it: a volume's without the series' name, which both
+    /// columns began with, so that two volumes of one subseries were headed alike (`VolumeBarTitle`, the owner's answer 614).
+    private var drawnTitle: String { VolumeBarTitle.drawnTitle(for: title) }
     /// What the column's main part shows, by the Word Cloud's own rule.
     private var state: WordCloudDisplayState {
         WordCloudDisplayState.resolve(serviceAvailable: true, isLoading: isLoading || sizing == .waiting, errorMessage: nil,
@@ -277,18 +306,21 @@ struct ComparativeCloudColumn: View {
         VStack(spacing: 0) {
             header
             Divider()
-            switch state {
-            case .loading, .serviceUnavailable, .failed:
-                WordCloudLoadingView(fraction: progress.fraction, message: WordCloudView.loadingMessage(for: scope))
-            case .noIndexedText:
-                ContentUnavailableView(
-                    String(localized: "wordcloud.compare.empty", defaultValue: "No Terms"),
-                    systemImage: WordCloudGlyph.symbol
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .lensUnavailable, .noTerms, .insufficientSignal, .terms:
-                WordCloudMainArea(state: state) { cloud }
+            Group {
+                switch state {
+                case .loading, .serviceUnavailable, .failed:
+                    WordCloudLoadingView(fraction: progress.fraction, message: WordCloudView.loadingMessage(for: scope))
+                case .noIndexedText:
+                    ContentUnavailableView(
+                        String(localized: "wordcloud.compare.empty", defaultValue: "No Terms"),
+                        systemImage: WordCloudGlyph.symbol
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .lensUnavailable, .noTerms, .insufficientSignal, .terms:
+                    WordCloudMainArea(state: state) { cloud }
+                }
             }
+            .frame(height: cloudHeight)
         }
         .task(id: TaskKey(signature: scope.signature, exclude: excludeBoilerplate, lens: lens,
                           measure: comparison.measure, language: LanguageAnalysisMonitor.shared.revision)) {
@@ -298,9 +330,11 @@ struct ComparativeCloudColumn: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title)
+            Text(drawnTitle)
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(cloudHeight == nil ? 2 : nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(title)
             // The Word Cloud's own count line, so the two say it the same way (#1374): the ranking's, of the documents it
             // counted, where the page is sized by Distinctive.
             if let count = WordCloudDisplayState.headerCountLine(
@@ -410,7 +444,7 @@ struct ComparativeCloudColumn: View {
                 tuning: WordCloudSettings.tuning, includeDiplomatic: excludeBoilerplate,
                 languageAnalysis: result.languageAnalysis ?? health)
             outcome = ranked
-            found(WordCloudComparison.Reading(title: title, outcome: ranked))
+            found(WordCloudComparison.Reading(title: drawnTitle, outcome: ranked))
         }
         progress.fraction = nil
         isLoading = false
