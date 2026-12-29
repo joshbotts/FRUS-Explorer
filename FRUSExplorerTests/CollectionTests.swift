@@ -4320,10 +4320,15 @@ struct CollectionTests {
         #expect(!json.contains("selectedHighlightIds"))
         #expect(!json.contains(highlightId.uuidString))
 
-        // Import onto a fresh store: overrides reconstruct; the highlight selection
+        // Import onto a store of the maker's own, which holds the document's prompt (L191; `nativeImportLeavesOutAPrompt`
+        // opens the file where none does): overrides reconstruct; the highlight selection
         // resets to empty = all-of-the-recipient's-highlights semantics.
         let container2 = try ModelContainer.makeTestContainer()
         let ctx2 = ModelContext(container2)
+        let prompt = SummarizationPrompt(name: "The maker’s", promptText: "Summarize.")
+        prompt.id = promptId
+        ctx2.insert(prompt)
+        try ctx2.save()
         let imported = NativeCollectionSerializer.apply(
             try NativeCollectionSerializer.decode(data), into: ctx2)
         try ctx2.save()
@@ -4343,6 +4348,46 @@ struct CollectionTests {
         let file2 = NativeCollectionSerializer.makeFile(
             from: imported, includeNotes: false, resolveNoteTexts: { _ in [] })
         #expect(try NativeCollectionSerializer.encode(file2) == data)
+    }
+
+    /// The owner's answer 935 (L191): a colleague's collection file names the summary prompts that its maker chose for a
+    /// section and a document, by ids that no other person's store holds. Opened, both now follow the reader's collection,
+    /// so an export that has their summaries to write finds a prompt, where it stopped with "The app can’t find the summary
+    /// prompt…". The reader's own prompt, chosen in the same file, stays.
+    @Test("Opening a colleague's collection file leaves out the prompts this device lacks, so its export has the collection's own (answer 935)")
+    func nativeImportLeavesOutAPrompt() throws {
+        let theirs = UUID()
+        let context = ModelContext(try ModelContainer.makeTestContainer())
+        let mine = SummarizationPrompt(name: "Mine", promptText: "Summarize.")
+        let another = SummarizationPrompt(name: "Another of mine", promptText: "Summarize in one line.")
+        context.insert(mine)
+        context.insert(another)
+        try context.save()
+        func entry(_ kind: String, _ document: String?, _ prompt: UUID) -> FRUSCollectionFile.Entry {
+            FRUSCollectionFile.Entry(kind: kind, documentId: document, volumeId: document == nil ? nil : "frus1961-63v11",
+                                     text: document == nil ? "Part I" : nil, summaryPromptIdOverride: prompt)
+        }
+        var file = NativeCollectionSerializer.makeFile(from: Collection(name: "From a colleague"), includeNotes: false,
+                                                       resolveNoteTexts: { _ in [] })
+        file.formatVersion = 2
+        file.minimumReaderVersion = 1
+        file.entries = [entry("heading", nil, theirs), entry("document", "d1", theirs), entry("document", "d2", another.id)]
+        let opened = NativeCollectionSerializer.apply(
+            try NativeCollectionSerializer.decode(NativeCollectionSerializer.encode(file)), into: context)
+        try context.save()
+        let entries = (opened.documentEntries ?? []).sorted { $0.sortOrder < $1.sortOrder }
+        #expect(entries.map(\.summaryPromptIdOverride) == [nil, nil, another.id])
+
+        // With the reader's own prompt chosen for the collection, every document has one to be summarized under.
+        opened.summaryPromptId = mine.id
+        let held = Set(try context.fetch(FetchDescriptor<SummarizationPrompt>()).map(\.id))
+        let documents = entries.filter { $0.entryKind == .document }.map { entry in
+            CollectionExportDocument(documentId: entry.documentId, volumeId: entry.volumeId, sortOrder: entry.sortOrder,
+                                     bodyDepth: .summaryOnly, title: entry.documentId, bodyText: "",
+                                     summaryPromptIdOverride: entry.summaryPromptIdOverride)
+        }
+        #expect(CollectionMissingPrompts(needing: documents, collectionPromptId: opened.summaryPromptId,
+                                         holds: held.contains).isEmpty)
     }
 
     // MARK: - Excerpt entries (Authoring Phase 5)
@@ -16950,6 +16995,87 @@ struct CollectionPreviewPointingTests {
         }
         #expect(CollectionPreviewPoint(messageBody: ["part": "text"]) == nil, "a document's part read with no section")
         #expect(CollectionPreviewPoint(messageBody: ["anchor": NSNull(), "part": "collectionNote"]) == .frontMatter(.note))
+        // L191: a heading and a note come with their row, and what Apparatus prints with neither row nor section.
+        let row = UUID()
+        for part in CollectionRowPart.allCases {
+            #expect(CollectionPreviewPoint(messageBody: ["row": row.uuidString, "part": part.rawValue]) == .row(entryId: row, part: part))
+            #expect(CollectionPreviewPoint(messageBody: ["part": part.rawValue]) == nil, "a heading or a note read with no row")
+        }
+        #expect(CollectionPreviewPoint(messageBody: ["row": "not an id", "part": "noteBlock"]) == nil)
+        #expect(CollectionPreviewPoint(messageBody: ["row": row.uuidString, "part": "colophon"]) == nil)
+        for part in CollectionApparatusPart.allCases {
+            #expect(CollectionPreviewPoint(messageBody: ["part": part.rawValue]) == .apparatus(part))
+        }
+    }
+
+    /// #2426 (L191): a heading and a note open for editing in their rows. A row takes the request as the list draws it, so
+    /// the editor lets go of it a second later, and a request made after that must still be one no row has answered.
+    @Test("Pointing at a heading or a note asks its own row for focus, once, and pointing at it again asks again (#2426)")
+    func aRowIsAskedOnce() {
+        let row = UUID(), other = UUID()
+        var pointing = CollectionRowPointing()
+        #expect(pointing.reveal == nil)
+        let first = pointing.point(at: row)
+        #expect(pointing.reveal?.focusRequest(for: row) == first.serial && pointing.reveal?.focusRequest(for: other) == nil)
+        pointing.letGo(of: first)
+        #expect(pointing.reveal == nil, "the request stands after its second is up")
+        let again = pointing.point(at: row)
+        #expect(again.serial != first.serial, "a row that answered the first request would take the second for it")
+        // The second pointing's request outlives the end of the first's time.
+        let elsewhere = pointing.point(at: other)
+        pointing.letGo(of: again)
+        #expect(pointing.reveal == elsewhere)
+        // On the Mac a heading's row is chosen too, and a note's is not, whose black words a chosen row's color hides.
+        #expect(CollectionRowPart.sectionHeading.choosesItsRow && !CollectionRowPart.noteBlock.choosesItsRow)
+    }
+
+    /// Each of the four kinds of switch step 2 has, by the identifiers the UI suites find them by.
+    @Test("What Apparatus prints is revealed at its own switch, and VoiceOver names the part and the step (#2426)")
+    func apparatusPartsHaveTheirSwitches() {
+        #expect(CollectionApparatusStep.controlID(for: .block(.bibliography)) == "collection.apparatus.block.bibliography")
+        #expect(CollectionApparatusStep.controlID(for: .project) == "collection.editor.projectProvenance.toggle")
+        #expect(CollectionApparatusStep.controlID(for: .queryLog) == "collection.editor.methodAppendix.toggle")
+        #expect(CollectionApparatusStep.controlID(for: .colophon) == "collection.editor.colophon.toggle")
+        let ids = CollectionApparatusPart.allCases.map(CollectionApparatusStep.controlID(for:))
+        #expect(Set(ids).count == ids.count, "two parts lead to one switch: \(ids)")
+
+        let reveal = CollectionSettingsReveal.next(after: .next(after: nil, of: .note), of: .colophon)
+        #expect(reveal.apparatus == .colophon && reveal.part == nil && reveal.serial == 2)
+        #expect(CollectionFrontMatterPart.allCases.allSatisfy { reveal.focusRequest(for: $0) == nil },
+                "a switch's reveal asks a field of the title page for focus")
+        #expect(CollectionSettingsReveal.next(after: reveal, of: .subtitle).apparatus == nil)
+
+        #expect(CollectionPreviewPointing.openedSettingsAnnouncement(part: .block(.chronology))
+                == "Opened the collection’s settings: Chronology. Apparatus is in view.")
+        #expect(CollectionPreviewPointing.openedSettingsAnnouncement(part: .queryLog)
+                == "Opened the collection’s settings: Query log. Apparatus is in view.")
+        #expect(CollectionPreviewPointing.editingAnnouncement(part: .sectionHeading)
+                == "Section heading. It’s open for editing in Contents.")
+        #expect(CollectionPreviewPointing.editingAnnouncement(part: .noteBlock) == "Note block. It’s open for editing in Contents.")
+    }
+
+    @Test("A row is shown by opening the sections it stands in, each heading around it and no other (#2426)")
+    func theSectionsARowStandsIn() {
+        func heading(_ level: Int, _ order: Int) -> CollectionEntry {
+            let entry = CollectionEntry(collectionId: UUID(), documentId: "", volumeId: "", sortOrder: order)
+            entry.entryKind = .heading
+            entry.level = level
+            return entry
+        }
+        let part = heading(1, 0), section = heading(2, 1), note = CollectionEntry(collectionId: UUID(), documentId: "",
+                                                                                  volumeId: "", sortOrder: 2)
+        note.entryKind = .prose
+        let next = heading(1, 3), last = Self.document("d1", 4)
+        let outline = CollectionOutline.linearize([last, note, part, next, section])
+        func enclosing(_ entry: CollectionEntry) -> [UUID] {
+            CollectionOutline.enclosingHeadingIds(of: outline.firstIndex { $0.entry.id == entry.id }!, in: outline)
+        }
+        #expect(enclosing(part).isEmpty, "a heading at the top stands in no section, its own among them")
+        #expect(enclosing(section) == [part.id])
+        #expect(enclosing(note) == [part.id, section.id])
+        #expect(enclosing(next).isEmpty)
+        #expect(enclosing(last) == [next.id])
+        #expect(CollectionOutline.enclosingHeadingIds(of: 9, in: outline).isEmpty)
     }
 
     @Test("VoiceOver is told the row, the part and the control, and why a smart collection's document selects nothing")
@@ -17679,11 +17805,12 @@ struct CollectionFrontMatterPointingGapTests {
 }
 
 /// The collection's own parts in WebKit, through the coordinator and the web view the preview builds (L84): a pointer's
-/// click on each reports that part and no section; the project stamp's lines, which are no part, are the page's; with
-/// the parts hidden every click is the page's; and each part's name is drawn on its outline, as a document's are.
+/// click on each reports that part and no section; with the parts hidden every click is the page's; and each part's name
+/// is drawn on its outline, as a document's are.
 ///
 /// Version history:
 ///   1.0 — L84: initial implementation
+///   1.1 — L191: the project stamp's lines are parts, and their clicks `CollectionOutlinePointingTests`'
 @MainActor
 @Suite("L84: a pointer's click on each of the collection's own parts reports that part, in WebKit", .serialized)
 struct CollectionFrontMatterPointingTests {
@@ -17718,17 +17845,14 @@ struct CollectionFrontMatterPointingTests {
         #expect(reports.points == CollectionFrontMatterPart.allCases.map { .frontMatter($0) })
     }
 
-    @Test("A click on the project stamp's lines is the page's, and so is every click with the parts hidden")
+    @Test("With the parts hidden every click is the page's")
     func whatIsThePages() async throws {
-        let (shownView, shownReports) = try await Self.loaded(shown: true)
-        #expect(!(try await Gap.click("header .collection-project", in: shownView)), "the project's line points")
-        #expect(!(try await Gap.click("header .collection-project-question", in: shownView)))
         let (hiddenView, hiddenReports) = try await Self.loaded(shown: false)
         for selector in Gap.selectors {
             #expect(!(try await Gap.click(selector, in: hiddenView)), "a click on \(selector) was stopped, hidden")
         }
         try await Task.sleep(for: .milliseconds(300))
-        #expect(shownReports.points.isEmpty && hiddenReports.points.isEmpty)
+        #expect(hiddenReports.points.isEmpty)
     }
 
     @Test("Each part of the collection's own is outlined and named in text with the parts shown, and is no control")
@@ -17754,6 +17878,357 @@ struct CollectionFrontMatterPointingTests {
         """
         #expect(try await webView.evaluateJavaScript(check) as? String
                 == "Collection name|Subtitle|Author line|Collection note|Introduction")
+    }
+}
+
+// MARK: - What stands between and around the documents, in WebKit (L191)
+
+/// A pointer's click on a section's heading, a note, a list the app makes, the project's lines, the query log or the
+/// colophon, with *Show Parts* on (L191; #2426), through the coordinator and the web view the preview builds. Until L191
+/// the page marked none of them, and each click was the page's.
+///
+/// Version history:
+///   1.0 — L191: initial implementation
+@MainActor
+@Suite("L191: a pointer's click on a heading, a note, a list, the project, the query log or the colophon reports it, in WebKit",
+       .serialized)
+struct CollectionOutlinePointingTests {
+
+    private typealias Gap = CollectionFrontMatterPointingGapTests
+    private typealias Place = CollectionPreviewPlaceWebKitTests
+    private typealias Parts = CollectionPreviewPartsWebKitTests
+
+    /// The heading's entry and the note's.
+    private static let heading = UUID(), note = UUID()
+
+    /// The page of a heading, a note, a passage, a document and a Chronology whose row links to the document, under the
+    /// project's lines, with the query log and the colophon; and the clicks it reports.
+    private static func loaded(shown: Bool) async throws -> (WKWebView, Parts.Reports) {
+        let document = try await CollectionPartMarkTests.document(PlanFixtures.early, id: "d475")
+        let anchor = CollectionItemHTMLRenderer.anchorId(doc: document)
+        let items: [CollectionExportItem] = [
+            .heading("The Long Telegram", level: 1),
+            .prose(CollectionFrontMatterPartGapTests.prose("Kennan wrote it from his bed.")),
+            .excerpt(CollectionExportExcerpt(text: "Soviet power is impervious to logic of reason.", documentId: "d475",
+                                             volumeId: "frus1946v06", citation: "Document 475.", colorTag: nil)),
+            .document(document),
+            .generated(CollectionGeneratedBlock(type: .chronology, title: "Chronology", rows: [
+                CollectionGeneratedRow(text: "February 22, 1946", url: "#\(anchor)"),
+            ])),
+        ]
+        var renderer = CollectionItemHTMLRenderer()
+        renderer.marksParts = true
+        renderer.entryIds = [heading, note, UUID(), UUID(), UUID()]
+        let html = renderer.pageHTML(metadata: CollectionExportMetadata(
+            name: "Marked", note: nil, projectName: "Kennan", projectResearchQuestion: "What did the telegram change?",
+            includeColophon: true, methodAppendixLines: ["Method", "Searched “telegram”."]), items: items)
+        let (coordinator, webView) = Place.preview(CollectionPreviewPlace())
+        let reports = Parts.Reports()
+        coordinator.onPoint = { reports.points.append($0) }
+        coordinator.show(html, collectionId: UUID(), reveal: nil, parts: .init(shown: shown), in: webView)
+        try await Place.landed(coordinator, 1)
+        return (webView, reports)
+    }
+
+    /// Each part by what a click on it lands on, and what the page then reports.
+    private static let clicks: [(selector: String, point: CollectionPreviewPoint)] = [
+        ("header .collection-project", .apparatus(.project)),
+        ("header .collection-project-question", .apparatus(.project)),
+        ("h2.section-heading", .row(entryId: heading, part: .sectionHeading)),
+        (".prose-block p", .row(entryId: note, part: .noteBlock)),
+        // A list's own link does nothing under a click that points, as a link in a document's text does not (J34).
+        (".generated-chronology .generated-row a", .apparatus(.block(.chronology))),
+        ("section.method-appendix p", .apparatus(.queryLog)),
+        ("footer.colophon p", .apparatus(.colophon)),
+    ]
+
+    @Test("Each click is stopped and reports its own part, a heading's and a note's with its row")
+    func eachReportsItsPart() async throws {
+        let (webView, reports) = try await Self.loaded(shown: true)
+        for click in Self.clicks {
+            #expect(try await Gap.click(click.selector, in: webView), "a click on \(click.selector) was the page's")
+        }
+        await Parts.reported(reports, Self.clicks.count)
+        #expect(reports.points == Self.clicks.map(\.point))
+        // A passage is no part: nothing in the app changes it.
+        #expect(!(try await Gap.click("figure.excerpt-block p", in: webView)), "a passage points")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(reports.points.count == Self.clicks.count)
+    }
+
+    @Test("With the parts hidden every click is the page's, and nothing is reported")
+    func hiddenPartsAreThePages() async throws {
+        let (webView, reports) = try await Self.loaded(shown: false)
+        for click in Self.clicks where !click.selector.hasSuffix(" a") {
+            #expect(!(try await Gap.click(click.selector, in: webView)), "a click on \(click.selector) was stopped, hidden")
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(reports.points.isEmpty)
+    }
+
+    @Test("Each is outlined, with its name in text on its corner, and a heading is a heading still")
+    func namesAreText() async throws {
+        let (webView, _) = try await Self.loaded(shown: true)
+        let check = """
+        (function () {
+          var names = [], parts = document.querySelectorAll('[data-part]:not(section[id^="doc-"] [data-part]):not([data-part^="collection"])');
+          for (var i = 0; i < parts.length; i++) {
+            var p = parts[i], name = p.firstElementChild;
+            if (!name || name.className !== 'frus-part-name') { return p.getAttribute('data-part') + ' has no name'; }
+            if (getComputedStyle(name).display !== 'block' || getComputedStyle(p).outlineStyle !== 'dashed') {
+              return p.getAttribute('data-part') + ' is not drawn';
+            }
+            if (p.hasAttribute('role') || p.hasAttribute('tabindex')) { return p.getAttribute('data-part') + ' is a control'; }
+            names.push(name.textContent);
+          }
+          return names.join('|') + '|' + document.querySelector('.section-heading').tagName;
+        })()
+        """
+        #expect(try await webView.evaluateJavaScript(check) as? String
+                == "Project|Project|Section heading|Note block|Chronology|Query log|Colophon|H2")
+    }
+}
+
+// MARK: - A row that a click in the preview opens for editing (L191)
+
+/// A heading's title field and a note's text take keyboard focus for a request, the caret after their words (L191; #2426),
+/// hosted in a window of the test host's as a list would draw them: the rows both editors draw. The Mac's half is the
+/// same request to AppKit's fields, which no test target runs.
+///
+/// Version history:
+///   1.0 — L191: initial implementation
+@MainActor
+@Suite("L191: a heading's row and a note's take focus once for a request, the caret after their words", .serialized)
+struct CollectionRowFocusTests {
+
+    /// What the hosted row draws from.
+    @MainActor @Observable
+    final class Board {
+        /// The request the row is given.
+        var request: Int?
+        /// Changed to have the row drawn again.
+        var draws = 0
+    }
+
+    /// One row, as the editors draw it.
+    private struct Row: View {
+        let board: Board
+        @State var entry: CollectionEntry
+
+        var body: some View {
+            VStack {
+                Text(verbatim: "Drawn \(board.draws) times")
+                if entry.entryKind == .heading {
+                    CollectionHeadingRow(entry: $entry, focusRequest: board.request)
+                } else {
+                    CollectionProseRow(entry: $entry, focusRequest: board.request)
+                }
+                Spacer()
+            }
+        }
+    }
+
+    /// A window over the row of an entry of `kind`, which reads `text`.
+    private static func host(_ kind: CollectionEntryKind, _ text: String, _ board: Board) throws -> UIWindow {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "The test host has no window scene")
+        let container = try ModelContainer.makeTestContainer()
+        let entry = CollectionEntry(collectionId: UUID(), documentId: "", volumeId: "", sortOrder: 0)
+        entry.entryKind = kind
+        entry.text = text
+        container.mainContext.insert(entry)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(
+            rootView: Row(board: board, entry: entry).environment(AppState()).modelContainer(container))
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        return window
+    }
+
+    /// The window's first view of `type`.
+    private static func first<V: UIView>(_ type: V.Type, in view: UIView) -> V? {
+        if let found = view as? V { return found }
+        for subview in view.subviews {
+            if let found = first(type, in: subview) { return found }
+        }
+        return nil
+    }
+
+    /// Waits, up to ten seconds, until `condition` holds.
+    private static func settle(_ condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(10))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
+        return condition()
+    }
+
+    @Test("A heading's title takes focus for a request, with the caret after the title")
+    func aHeading() async throws {
+        let board = Board()
+        let window = try Self.host(.heading, "The Long Telegram", board)
+        defer { window.isHidden = true }
+        let field = try #require(Self.first(UITextField.self, in: window), "the row draws no field")
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(!field.isFirstResponder, "the field took focus unasked")
+        board.request = 1
+        #expect(await Self.settle { field.isFirstResponder }, "the field took no focus for the request")
+        let caret = try #require(field.selectedTextRange)
+        #expect(caret.isEmpty && field.offset(from: caret.end, to: field.endOfDocument) == 0,
+                "the caret is \(field.offset(from: caret.end, to: field.endOfDocument)) from the title's end")
+        // Drawn again with the same request, a row leaves focus where the reader has moved it.
+        field.resignFirstResponder()
+        #expect(await Self.settle { !field.isFirstResponder })
+        board.draws += 1
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(!field.isFirstResponder, "the row took focus back for a request it had answered")
+    }
+
+    @Test("A note's text takes focus for a request, with the caret after it, and opens past the six lines it rests at")
+    func aNote() async throws {
+        let board = Board()
+        let text = (1...12).map { "Line \($0) of the note." }.joined(separator: "\n")
+        let window = try Self.host(.prose, text, board)
+        defer { window.isHidden = true }
+        let view = try #require(Self.first(UITextView.self, in: window), "the row draws no text view")
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(!view.isFirstResponder && view.textContainer.maximumNumberOfLines == 6, "the note is not at rest")
+        board.request = 1
+        #expect(await Self.settle { view.isFirstResponder }, "the note took no focus for the request")
+        #expect(view.selectedRange == NSRange(location: (view.text as NSString).length, length: 0),
+                "the caret is at \(view.selectedRange), not after the text")
+        #expect(view.textContainer.maximumNumberOfLines == 0, "the note is still cut to its resting lines")
+        view.resignFirstResponder()
+        #expect(await Self.settle { !view.isFirstResponder })
+        board.draws += 1
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(!view.isFirstResponder, "the note took focus back for a request it had answered")
+        board.request = 2
+        #expect(await Self.settle { view.isFirstResponder }, "a second request was taken for the first")
+    }
+}
+
+// MARK: - The settings sheet that opens on Apparatus (L191)
+
+/// The iPad's Collection settings open on step 2's screen for what the reader pointed at in the preview, the first time as
+/// every time after (L191; #2426), over a sheet that opens as the editor opens its own: the reveal and the sheet's flag set
+/// in one update, by a view that reads neither as it is drawn.
+///
+/// **The first opening is the one to watch.** SwiftUI builds a sheet's content before it draws the view behind it again, so
+/// what that view worked out is from before the tap. L191's first build asked there whether anything had been pointed at,
+/// and the first tap on the colophon opened the settings on their own first screen; the second went on to Apparatus. The
+/// Mac's walks had passed, since its popover reads the reveal through a binding.
+///
+/// Version history:
+///   1.0 — L191: initial implementation
+@MainActor
+@Suite("L191: Collection settings open on Apparatus for what was pointed at, the first time too", .serialized)
+struct CollectionApparatusRevealScreenTests {
+
+    /// What the test asks of the hosted editor.
+    @MainActor @Observable
+    final class Board {
+        /// What was pointed at, or `nil` to close the settings.
+        var part: CollectionApparatusPart?
+        /// Changed to have the editor answer.
+        var taps = 0
+    }
+
+    /// The editor's half of a tap, and its sheet.
+    private struct Editor: View {
+        let board: Board
+        let collection: Collection
+        @State private var reveal: CollectionSettingsReveal?
+        @State private var showsSettings = false
+
+        var body: some View {
+            Color.clear
+                .onChange(of: board.taps) {
+                    if let part = board.part { reveal = .next(after: reveal, of: part) }
+                    showsSettings = board.part != nil
+                }
+                .sheet(isPresented: $showsSettings) {
+                    NavigationStack {
+                        Form { Text(verbatim: "The settings’ first screen") }
+                            .modifier(CollectionApparatusRevealScreen(reveal: $reveal, collection: collection, host: Self.host))
+                            .navigationTitle(Text(verbatim: "Collection settings"))
+                    }
+                }
+        }
+
+        /// A host that changes nothing.
+        private static var host: CollectionSettingsHost {
+            CollectionSettingsHost(
+                name: { _ in "" },
+                applyApparatus: { settings in
+                    CollectionApparatusRows.Undo(removed: [], added: [], tocStyle: "", includeWordCloud: false,
+                                                 change: CollectionApparatusChange(from: settings, to: settings))
+                },
+                undoApparatus: { _ in }, colophon: .constant(true), projectStamp: .constant(false), queryLog: .constant(false))
+        }
+    }
+
+    /// The first navigation stack at or under `controller`.
+    private static func stack(from controller: UIViewController?) -> UINavigationController? {
+        if let stack = controller as? UINavigationController { return stack }
+        for child in controller?.children ?? [] {
+            if let found = stack(from: child) { return found }
+        }
+        return nil
+    }
+
+    /// The first list in `view`.
+    private static func list(in view: UIView) -> UICollectionView? {
+        if let list = view as? UICollectionView { return list }
+        for subview in view.subviews {
+            if let found = list(in: subview) { return found }
+        }
+        return nil
+    }
+
+    /// Waits until `condition` holds, or a minute, which bounds a hang and not UIKit's pace.
+    private static func settle(_ condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(60))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
+        return condition()
+    }
+
+    @Test("Each tap opens the settings on Apparatus, at the switch, and Back leads to the settings")
+    func eachTapOpensApparatus() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "The test host has no window scene")
+        let container = try ModelContainer.makeTestContainer()
+        let collection = Collection(name: "Pointed at")
+        container.mainContext.insert(collection)
+        let board = Board()
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(
+            rootView: Editor(board: board, collection: collection).environment(AppState()).modelContainer(container))
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        defer { window.isHidden = true; window.rootViewController = nil }
+
+        func settings() -> UINavigationController? { Self.stack(from: window.rootViewController?.presentedViewController) }
+        for tap in 1...2 {
+            board.part = .colophon
+            board.taps += 1
+            // The settings' first screen stands under Apparatus from the start, so a stack of one is the fault.
+            let opened = await Self.settle {
+                settings()?.viewControllers.count == 2 && settings()?.navigationBar.topItem?.title == "Apparatus"
+                    && settings()?.transitionCoordinator == nil
+            }
+            let stack = try #require(settings(), "tap \(tap) opened no settings")
+            try #require(opened, "tap \(tap) opened the settings on “\(stack.navigationBar.topItem?.title ?? "nothing")”")
+            // *Include colophon* leads the last section, which a list left at its top does not reach.
+            let screen = try #require(stack.topViewController?.view, "Apparatus is not drawn")
+            let list = try #require(Self.list(in: screen), "Apparatus lists nothing")
+            #expect(await Self.settle {
+                list.indexPathsForVisibleItems.contains(IndexPath(item: 0, section: list.numberOfSections - 1))
+            }, "tap \(tap) left the colophon's switch out of view")
+            stack.popViewController(animated: false)
+            #expect(await Self.settle { stack.navigationBar.topItem?.title == "Collection settings" }, "Back led elsewhere")
+            board.part = nil
+            board.taps += 1
+            #expect(await Self.settle { window.rootViewController?.presentedViewController == nil }, "the settings stayed open")
+        }
     }
 }
 #endif

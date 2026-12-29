@@ -104,6 +104,7 @@ struct CollectionSummaryExportTests {
 ///
 /// Version history:
 ///   1.0 — L174: initial implementation
+///   1.1 — L191 (#2373): a prompt that was never chosen, which stopped an export the sheet had said nothing about
 @Suite("A deleted summary prompt is said, before Export and when an export stops (L174)", .serialized)
 @MainActor
 struct CollectionMissingPromptExportTests {
@@ -171,6 +172,39 @@ struct CollectionMissingPromptExportTests {
                 _ = try await resolver.resolve(collection: collection, entries: entries, allNotes: [], purpose: .export)
                 Issue.record("The export went ahead with no prompt to write a summary under")
             } catch {
+                #expect(error.localizedDescription == before)
+            }
+        }
+    }
+
+    /// A collection set to print summaries with no prompt chosen stopped as it exported, and the sheet had said nothing
+    /// before (#2373). It's the same where the collection prints in full and a section or a document alone is a summary,
+    /// and the settings show the menu that the sentence names there too.
+    @Test("With no prompt chosen, the sheet says before Export what the export stops with (#2373)",
+          arguments: [nil, 0, 2] as [Int?])
+    func noPromptChosen(rowOfSummaries: Int?) async throws {
+        let context = ModelContext(try ModelContainer.makeTestContainer())
+        let (collection, entries) = try collection(goneFrom: .collection, in: context)
+        collection.summaryPromptId = nil
+        if let rowOfSummaries {
+            collection.defaultBodyDepth = CollectionBodyDepth.full.rawValue
+            entries[rowOfSummaries].bodyDepthOverride = CollectionBodyDepth.summaryOnly.rawValue
+        }
+        try context.save()
+        #expect(CollectionOwnSettings.printsASummary(collection, outline: entries))
+        for availability in [AppleIntelligenceAvailability.available, .notEnabled, .notEligible] {
+            let resolver = CollectionContentResolver(appState: AppState(), modelContext: context)
+            resolver.appleIntelligence = { availability }
+            let tally = try await resolver.exportTally(collection: collection, entries: entries, allNotes: [])
+            let before = CollectionExportSentence.deviceLacks(tally, format: .pdf, availability: availability)
+            #expect(before == "Choose a summary prompt in the collection’s settings, under Documents, to export summaries.")
+            #expect(CollectionExportSentence.deviceLacks(tally, format: .bibtex, availability: availability) == nil,
+                    "a list of citations prints no summary")
+            do {
+                _ = try await resolver.resolve(collection: collection, entries: entries, allNotes: [], purpose: .export)
+                Issue.record("The export went ahead with no prompt chosen")
+            } catch {
+                #expect(error as? CollectionResolveError == .summaryPromptMissing)
                 #expect(error.localizedDescription == before)
             }
         }

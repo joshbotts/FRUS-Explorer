@@ -91,6 +91,20 @@ extension CollectionOutline {
                          depths: items.map(\.depth))
     }
 
+    /// The headings whose sections hold the item at `index`, by their entries' ids, outermost first (L191): those an editor
+    /// opens to show the item, where the reader has collapsed one. A heading's own section is not among its own.
+    ///
+    /// - Parameters:
+    ///   - index: The item's index in `items`.
+    ///   - items: A linearized outline (from `linearize`).
+    /// - Returns: The ids; none for an item under no heading.
+    static func enclosingHeadingIds(of index: Int, in items: [OutlineItem]) -> [UUID] {
+        guard items.indices.contains(index) else { return [] }
+        return items[..<index].indices.filter {
+            items[$0].entry.entryKind == .heading && sectionRange(of: $0, in: items).contains(index)
+        }.map { items[$0].entry.id }
+    }
+
     // MARK: - Move engine
 
     /// The model-backed move engine both editors call from their `onMove` handlers:

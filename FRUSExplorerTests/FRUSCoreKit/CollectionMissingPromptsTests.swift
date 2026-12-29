@@ -22,6 +22,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — L174: initial implementation
+///   1.1 — L191 (#2373): none chosen is said too, where 1.0 held that it isn't a missing prompt and left it to the export
 @Suite("An export says which setting names a summary prompt that's gone (L174)")
 struct CollectionMissingPromptsTests {
 
@@ -41,12 +42,33 @@ struct CollectionMissingPromptsTests {
 
     private let collectionSentence = "The app can’t find this collection’s summary prompt, which may have been deleted. Choose another in the collection’s settings, under Documents, to export summaries."
 
-    @Test("Nothing is said where every prompt is there, or none is chosen")
+    @Test("Nothing is said where every document has a prompt that's there")
     func nothingMissing() {
         #expect(missing([document("d1"), document("d2", prompt: here, from: .document)], collection: here).sentences == nil)
-        #expect(missing([document("d1")], collection: nil).isEmpty)
-        #expect(missing([], collection: gone).isEmpty, "no document needs a summary written")
+        #expect(missing([document("d1", prompt: here, from: .document)], collection: nil).isEmpty,
+                "the document's own prompt is enough, where the collection has none")
+        for prompt in [gone, nil] {
+            #expect(missing([], collection: prompt).isEmpty, "no document needs a summary written")
+        }
         #expect(CollectionMissingPrompts().isEmpty)
+    }
+
+    /// The export sheet reads these sentences before **Export**. Until L191 a prompt never chosen wasn't among them, so a
+    /// collection of summaries with none looked ready, and its export started and stopped (#2373).
+    @Test("None chosen is said once, in the words the export stops with, before any that's gone (#2373)")
+    func noneChosen() {
+        let chooseOne = "Choose a summary prompt in the collection’s settings, under Documents, to export summaries."
+        #expect(CollectionResolveError.summaryPromptMissing.errorDescription == chooseOne)
+        let none = missing([document("d1"), document("d2")], collection: nil)
+        #expect(none.isNoneChosen && !none.isEmpty)
+        #expect(none.sentences == chooseOne)
+        // Beside one that's gone, both are said, a paragraph each, so the reader puts both right at once.
+        let both = missing([document("d1", prompt: gone, from: .document, header: "Memorandum of Conversation"), document("d2")],
+                           collection: nil)
+        #expect(both.sentences?.components(separatedBy: "\n\n") == [
+            chooseOne,
+            "The app can’t find the summary prompt for “Memorandum of Conversation.” Choose another in the document’s settings to export its summary.",
+        ])
     }
 
     @Test("The collection's own prompt, once however many documents follow it")

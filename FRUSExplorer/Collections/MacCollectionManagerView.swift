@@ -198,6 +198,10 @@ import UniformTypeIdentifiers
 ///          while the reader types (`HeldText`), as the iPhone's and iPad's do
 ///   1.42 — R14 (the owner's answer 887): Contents' rows are `CollectionContentsRows`, one view each with no tag, so a long
 ///          collection's list builds the rows it shows, where it built every row each time the pane drew
+///   1.43 — L191 (#2426): with *Show Parts* on, a click on a section's heading or a note in the preview opens its row in
+///          Contents for editing (`point(atRow:part:)`, `CollectionRowPointing`), and a click on a list the app makes, the
+///          project's lines, the query log or the colophon opens the ⚙ popover on Apparatus, at the switch that prints it
+///          (`point(atApparatus:)`)
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -972,6 +976,9 @@ private struct CollectionDetailPane<Banner: View>: View {
     /// The part of the collection's own a click on the preview last pointed at, whose field the ⚙ popover brings into
     /// view as it opens (L84); `nil` when the popover is opened from its button or the Collection menu.
     @State private var settingsReveal: CollectionSettingsReveal?
+    /// The heading's or the note's row that a click on the preview last pointed at (L191), which Contents brings into view
+    /// and opens for editing; let go of a second later.
+    @State private var rowPointing = CollectionRowPointing()
     /// The id of the entry shown in the trailing inspector column (UI audit B8), or
     /// `nil` when the column is closed. Selection-driven: each row's ⓘ sets it (a
     /// second click on the same row's ⓘ closes the column), so clicking another ⓘ
@@ -1060,7 +1067,9 @@ private struct CollectionDetailPane<Banner: View>: View {
                                           pointing: CollectionPreviewPointing(
                                               showsParts: $showParts,
                                               onPoint: { point(at: $0, part: $1) },
-                                              onPointAtFrontMatter: { point(atFrontMatter: $0) }))
+                                              onPointAtFrontMatter: { point(atFrontMatter: $0) },
+                                              onPointAtRow: { point(atRow: $0, part: $1) },
+                                              onPointAtApparatus: { point(atApparatus: $0) }))
                         // L149: a floor, so the window stops narrowing before the preview gives way.
                         .frame(minWidth: MacCollectionManagerView.previewMinWidth, maxWidth: .infinity)
                 }
@@ -1337,6 +1346,37 @@ private struct CollectionDetailPane<Banner: View>: View {
             part: part, section: CollectionFrontMatterSection.section(for: part, inMacPopover: true))).post()
     }
 
+    /// Answers a click on a section's heading or a note in the preview, with *Show Parts* on (L191; #2426): opens the sections
+    /// its row is collapsed in, brings the row into view in Contents and gives its words keyboard focus, the caret after them.
+    /// As a click there does, it selects a heading's row and not a note's (`CollectionRowPart.choosesItsRow`). The inspector
+    /// column stays as it is, since only those words change a heading or a note. VoiceOver is told what is open.
+    private func point(atRow entryId: UUID, part: CollectionRowPart) {
+        guard let index = sortedEntries.firstIndex(where: { $0.id == entryId }) else {
+            // The outline has let go of the row since the page was drawn.
+            NSSound.beep()
+            return
+        }
+        collapsedHeadingIds.subtract(
+            CollectionOutline.enclosingHeadingIds(of: index, in: CollectionOutline.linearize(sortedEntries)))
+        if part.choosesItsRow { selectedEntryId = entryId }
+        let reveal = rowPointing.point(at: entryId)
+        Task {
+            try? await Task.sleep(for: CollectionRowReveal.lifetime)
+            rowPointing.letGo(of: reveal)
+        }
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.editingAnnouncement(part: part)).post()
+    }
+
+    /// Answers a click on something that Apparatus prints, with *Show Parts* on (L191; #2426): a list the app makes, the
+    /// project's lines, the query log or the colophon. Opens the ⚙ popover with step 2 open and the switch that prints it
+    /// in view, and tells VoiceOver so. The switch takes no keyboard focus, and the popover's first field, the name, loses
+    /// it (``CollectionApparatusRevealScroll``).
+    private func point(atApparatus part: CollectionApparatusPart) {
+        settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
+        showCollectionSettingsPopover = true
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(part: part)).post()
+    }
+
     /// Refocuses the inspector on `entryId` — but only when it is already open (#188-E). A
     /// single click while the inspector column is showing moves it to the clicked row; when the
     /// inspector is closed, single-click stays pure list selection (double-click / ↩ / the ⓘ
@@ -1417,7 +1457,8 @@ private struct CollectionDetailPane<Banner: View>: View {
             }
 
             // L44 (the design's §5.2): the two steps, each opening in place under its row.
-            CollectionSettingsSteps(collection: collection, host: settingsHost, presentation: .inPlace)
+            CollectionSettingsSteps(collection: collection, host: settingsHost, presentation: .inPlace,
+                                    reveal: $settingsReveal)
 
             Section {
                 // #1449: rests capped at six lines with an ellipsis, like the Introduction below it — the fixed
@@ -1589,6 +1630,7 @@ private struct CollectionDetailPane<Banner: View>: View {
             }.measuresLastRows()
             .listStyle(.inset)
             .modifier(CollectionDateSortReveal(sort: dateSort))
+            .modifier(CollectionRowRevealScroll(reveal: rowPointing.reveal))
             // ↩ toggles the selected entry's inspector (A7) — same action as the
             // row's ⓘ button, gated to the kinds the inspector supports. Fires only
             // while focus is inside the List (an in-row text field consumes its own
@@ -1679,13 +1721,15 @@ private struct CollectionDetailPane<Banner: View>: View {
                 onDeleteSection: { deleteSection(at: row.index) },
                 onInspect: { toggleInspector(for: entry.id) },
                 onMoveUp: moveUp,
-                onMoveDown: moveDown
+                onMoveDown: moveDown,
+                focusRequest: rowPointing.reveal?.focusRequest(for: row.id)
             )
         case .prose:
             CollectionProseRow(entry: $sortedEntries[row.index],
                                onDelete: { requestDelete(at: row.index) },
                                onMoveUp: moveUp,
-                               onMoveDown: moveDown)
+                               onMoveDown: moveDown,
+                               focusRequest: rowPointing.reveal?.focusRequest(for: row.id))
         case .excerpt:
             CollectionExcerptRow(entry: entry,
                                  volumeTitle: volumeTitle(for: entry),

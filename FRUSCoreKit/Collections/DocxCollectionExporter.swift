@@ -251,6 +251,9 @@ import Foundation
 ///          not repeated
 ///   1.37 — L173: words of the book's own that a volume's file tags as a source note (`.printedMark`) are a paragraph of
 ///          the text, where each was a footnote or the *Source:* line
+///   1.38 — L191 (#2396): a block of the text that prints nothing makes no paragraph (`paragraphsDocx`'s `printsEmpty`). The
+///          call of a source note that the volume prints above its document's heading, and that prints once in the *Source:*
+///          line, left an empty paragraph over the heading
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -1662,7 +1665,8 @@ public final class DocxCollectionExporter: CollectionExporter {
             // In the body, the plan's level and, inside the document's first heading, its label (L34: *As
             // published:* under a title of the author's), a run outside the tracker's walk.
             guard story == .body, let drawing = textDrawing else {
-                return paragraphsDocx(c, props: RunProps(), story: story, footnoteIDMap: footnoteIDMap, tracker: tracker) {
+                return paragraphsDocx(c, props: RunProps(), printsEmpty: false, story: story,
+                                      footnoteIDMap: footnoteIDMap, tracker: tracker) {
                     wPara(runs: $0, styleId: story.style("Heading3"))
                 }
             }
@@ -1671,17 +1675,18 @@ public final class DocxCollectionExporter: CollectionExporter {
                 lead = "<w:r><w:rPr><w:b w:val=\"0\"/></w:rPr><w:t xml:space=\"preserve\">\(escaped(label)) </w:t></w:r>"
             }
             headingLabelPending = false
-            return paragraphsDocx(c, props: RunProps(), lead: lead, story: story, footnoteIDMap: footnoteIDMap,
+            return paragraphsDocx(c, props: RunProps(), lead: lead, printsEmpty: false, story: story, footnoteIDMap: footnoteIDMap,
                                   tracker: tracker) {
                 wParaXML(pPr: Self.paragraphProperties("Heading3", level: drawing.headingLevel), runs: $0)
             }
         case .dateline(let c):
-            return paragraphsDocx(c, props: RunProps(italic: true), story: story, footnoteIDMap: footnoteIDMap,
+            return paragraphsDocx(c, props: RunProps(italic: true), printsEmpty: false, story: story, footnoteIDMap: footnoteIDMap,
                                   tracker: tracker) {
                 wPara(runs: $0, styleId: story.style("Dateline"))
             }
         case .salutation(let c), .paragraph(let c):
-            return paragraphsDocx(c, props: RunProps(), story: story, footnoteIDMap: footnoteIDMap, tracker: tracker) {
+            return paragraphsDocx(c, props: RunProps(), printsEmpty: false, story: story,
+                                  footnoteIDMap: footnoteIDMap, tracker: tracker) {
                 wPara(runs: $0, styleId: story.style("Normal"))
             }
         case .letterOpener(let c), .letterCloser(let c):
@@ -1692,7 +1697,8 @@ public final class DocxCollectionExporter: CollectionExporter {
             let sep = "    <w:p><w:pPr>\(story.rulePStyle)<w:pBdr><w:top w:val=\"single\" w:sz=\"6\" w:space=\"1\"/></w:pBdr></w:pPr></w:p>\n"
             return sep + children(c)
         case .attachmentHeading(let c):
-            return paragraphsDocx(c, props: RunProps(), story: story, footnoteIDMap: footnoteIDMap, tracker: tracker) {
+            return paragraphsDocx(c, props: RunProps(), printsEmpty: false, story: story,
+                                  footnoteIDMap: footnoteIDMap, tracker: tracker) {
                 if story == .body, let drawing = self.textDrawing {
                     // One level below the volume's heading (J32), which under a title is one below the
                     // document's: no attachment's heading is the volume's peer.
@@ -1714,7 +1720,8 @@ public final class DocxCollectionExporter: CollectionExporter {
             return figureDocxXML(figure, story: story, footnoteIDMap: footnoteIDMap)
         case .printedMark(let c):
             // L173: nor are words of the book's own, a paragraph of the text's.
-            return paragraphsDocx(c, props: RunProps(), story: story, footnoteIDMap: footnoteIDMap, tracker: nil) {
+            return paragraphsDocx(c, props: RunProps(), printsEmpty: false, story: story,
+                                  footnoteIDMap: footnoteIDMap, tracker: nil) {
                 wPara(runs: $0, styleId: story.style("Normal"))
             }
         case .elementSpace:
@@ -1734,7 +1741,7 @@ public final class DocxCollectionExporter: CollectionExporter {
         default:
             // Inline node at block level — wrap in Normal paragraph (split around any block it
             // holds, as a paragraph's content is).
-            return paragraphsDocx([node], props: RunProps(), story: story, footnoteIDMap: footnoteIDMap,
+            return paragraphsDocx([node], props: RunProps(), printsEmpty: false, story: story, footnoteIDMap: footnoteIDMap,
                                   tracker: tracker) {
                 wPara(runs: $0, styleId: story.style("Normal"))
             }
@@ -1907,14 +1914,20 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// first word, not on the space whitespace normalisation left before it
     /// (`trimmingLeadingSpace(ofFirstRun:)`).
     ///
-    /// Content holding no block prints exactly as it always has: one paragraph of runs.
+    /// Content holding no block prints exactly as it always has: one paragraph of runs. Where it prints no run, a table
+    /// cell and a list item still make their paragraph, since Word asks one of every cell and an item has its bullet; a
+    /// block of the text makes none (`printsEmpty`; L191, #2396). About 188,000 of the series' 314,616 documents print
+    /// their source note above their heading, as the volume prints the file number there, and its call prints nothing
+    /// where the note prints once, in the *Source:* line: a paragraph of its own then stood empty over the heading.
+    ///
+    /// - Parameter printsEmpty: Whether content that prints no run makes a paragraph all the same.
     private func paragraphsDocx(_ nodes: [FRUSRenderNode], props: RunProps, lead: String = "",
-                                listIndent: Int = DocxCollectionExporter.listIndent, story: DocxStory,
-                                footnoteIDMap: [String: Int], tracker: HighlightPaintTracker?,
+                                listIndent: Int = DocxCollectionExporter.listIndent, printsEmpty: Bool = true,
+                                story: DocxStory, footnoteIDMap: [String: Int], tracker: HighlightPaintTracker?,
                                 paragraph: (String) -> String) -> String {
         guard nodes.contains(where: Self.holdsBlock) else {
-            return paragraph(lead + inlineRunsXML(nodes, props: props, footnoteIDMap: footnoteIDMap,
-                                                  tracker: tracker))
+            let runs = lead + inlineRunsXML(nodes, props: props, footnoteIDMap: footnoteIDMap, tracker: tracker)
+            return runs.isEmpty && !printsEmpty ? "" : paragraph(runs)
         }
         let pieces = docxPieces(nodes, props: props, listIndent: listIndent, story: story,
                                 footnoteIDMap: footnoteIDMap, tracker: tracker)

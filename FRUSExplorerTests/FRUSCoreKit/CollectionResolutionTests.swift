@@ -526,6 +526,48 @@ struct CollectionResolutionTests {
         }
     }
 
+    /// #2426 (L191): *Show Parts* leads from a heading or a note on the preview's page to its row in Contents, so each item
+    /// is handed with the entry it was made from. An item's place can't say it: a resolve leaves out an entry that prints
+    /// nothing, here a block type and an entry kind of a newer build and a document with no ids, and an export an untitled
+    /// heading too.
+    @Test("Each item of a static collection comes with the entry it was made from, and the items are the resolve's own",
+          arguments: [CollectionContentAssembly.Purpose.preview, .export])
+    func itemsWithTheirEntries(purpose: CollectionContentAssembly.Purpose) async throws {
+        try await withResolutionDirectory { dir in
+            let store = try await FixtureContentStore.make(in: dir)
+            let collection = CollectionResolutionFixtures.staticCollection()
+            let entries = CollectionResolutionFixtures.entries(of: collection)
+            let introduction = [[ProseFormattedSpan(text: "What follows.", bold: false, italic: false, underline: false,
+                                                    colorHex: nil, linkURL: nil)]]
+            let resolved = try await assembly(collection, store: store)
+                .resolveWithEntries(entries: entries, introduction: introduction, purpose: purpose)
+            #expect(resolved.count > 8, "\(resolved.count) items")
+            #expect(resolved.first?.entryId == nil, "the introduction is a field of the collection's, and has no row")
+            #expect(resolved.dropFirst().allSatisfy { $0.entryId != nil })
+            let byId = Dictionary(uniqueKeysWithValues: collection.entries.map { ($0.id, $0) })
+            #expect(Set(resolved.compactMap(\.entryId)).count == resolved.count - 1, "two items name one entry")
+            for pair in resolved.dropFirst() {
+                let entry = try #require(pair.entryId.flatMap { byId[$0] }, "an item's entry is not the collection's")
+                switch pair.item {
+                case .heading(let text, _): #expect(entry.entryKind == .heading && entry.text == text)
+                case .prose: #expect(entry.entryKind == .prose)
+                case .excerpt(let excerpt): #expect(entry.entryKind == .excerpt && entry.text == excerpt.text)
+                case .generated(let block): #expect(entry.entryKind == .generated && entry.generatedBlockType == block.type.rawValue)
+                case .document(let document):
+                    #expect(entry.entryKind == .document && entry.documentId == document.documentId)
+                }
+            }
+            // The entries' order is the page's.
+            let order = resolved.compactMap { $0.entryId.flatMap { byId[$0]?.sortOrder } }
+            #expect(order == order.sorted())
+            // And `resolve` hands the same items alone.
+            let alone = try await assembly(collection, store: store)
+                .resolve(entries: entries, introduction: introduction, purpose: purpose)
+            #expect(alone.count == resolved.count)
+            #expect(alone.documents.map(\.documentId) == resolved.map(\.item).documents.map(\.documentId))
+        }
+    }
+
     @Test("An export leaves out the untitled section, readies the documents' volumes and asks for printed figures")
     func staticExport() async throws {
         try await withResolutionDirectory { dir in
@@ -945,6 +987,38 @@ struct CollectionValuesTests {
         var expected = file
         expected.entries = withoutNotes(file.entries)
         #expect(again == expected)
+    }
+
+    /// The owner's answer 935 (L191): a file carries the summary prompt that a section or a document chose, as an id that
+    /// only the maker's own devices hold, since each device makes its prompts' ids, the standard prompts' too. Opened
+    /// elsewhere it stopped every export with a summary to write under it. The host says which ids it holds: one it lacks is
+    /// left out, and one it holds is kept, so the maker's own file loses nothing.
+    @Test("Opening a file leaves out a section's and a document's summary prompt that the host lacks, and keeps one it holds (answer 935)")
+    func importLeavesOutAPromptTheHostLacks() throws {
+        let held = UUID(), sendersOwn = UUID()
+        func entry(_ order: Int, _ kind: CollectionEntryKind, prompt: UUID?) -> CollectionEntryExport {
+            CollectionEntryExport(id: UUID(), documentId: kind == .document ? "d\(order)" : "",
+                                  volumeId: kind == .document ? "frus1961-63v11" : "", sortOrder: order, selectedNoteIds: [],
+                                  kind: kind.rawValue, text: kind == .heading ? "Part \(order)" : nil,
+                                  bodyDepthOverride: "summaryOnly", summaryPromptIdOverride: prompt)
+        }
+        let entries = [entry(0, .heading, prompt: sendersOwn), entry(1, .document, prompt: held),
+                       entry(2, .document, prompt: sendersOwn), entry(3, .heading, prompt: held), entry(4, .document, prompt: nil)]
+        let file = NativeCollectionSerializer.makeFile(
+            from: CollectionExport(id: UUID(), name: "Prompts", projectIds: [], entries: entries),
+            includeNotes: false, resolveNoteTexts: { _ in [] })
+        #expect(file.entries.map(\.summaryPromptIdOverride) == [sendersOwn, held, sendersOwn, held, nil], "the file names each")
+        let decoded = try NativeCollectionSerializer.decode(NativeCollectionSerializer.encode(file))
+
+        let opened = NativeCollectionSerializer.importedValues(from: decoded, holdsPrompt: { $0 == held }).collection.entries
+        #expect(opened.map(\.summaryPromptIdOverride) == [nil, held, nil, held, nil])
+        // Nothing else that the sections and the documents chose goes with it.
+        #expect(opened.map(\.bodyDepthOverride) == entries.map(\.bodyDepthOverride) && opened.map(\.text) == entries.map(\.text))
+        // The maker's own device holds them all, and a host that says nothing of its prompts keeps what the file names.
+        for all in [NativeCollectionSerializer.importedValues(from: decoded, holdsPrompt: { _ in true }),
+                    NativeCollectionSerializer.importedValues(from: decoded)] {
+            #expect(all.collection.entries.map(\.summaryPromptIdOverride) == entries.map(\.summaryPromptIdOverride))
+        }
     }
 
     @Test("A collection that uses no v2 feature writes a v1 file, and a newer reader's file is refused")
