@@ -208,6 +208,8 @@ import ImageIO
 ///   1.38 — L191 (#2396): a block of the text that draws nothing takes no line (`closed(_:breaks:breakSize:)`), as in Word.
 ///          The call of a source note that the volume prints above its document's heading, and that prints once in the
 ///          *Source:* line, left an empty line over the heading
+///   1.39 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote print in bold, and
+///          none of its marks prints (`summaryAttributedString(_:format:fontSize:italic:gray:)`)
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.

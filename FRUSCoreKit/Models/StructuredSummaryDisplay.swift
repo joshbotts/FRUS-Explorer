@@ -103,7 +103,8 @@ public enum StructuredSummaryDisplay {
     /// open with a label between asterisks. Of 6,654 summaries in one library 297 had bold marks, and 2,234 of the 2,337
     /// pieces in bold were such labels; 33 of the 297 had a heading too (counted by pattern, 2026-12-29).
     ///
-    /// - Words between two pairs of asterisks on one line are bold. A pair that has no other stays as it is.
+    /// - Words between two pairs of asterisks, or two threes, are bold where Markdown says so: on one line, with no space just
+    ///   inside the marks. So *2 \*\* 3 \*\* 4*, a lone asterisk and a line of asterisks are the text's own.
     /// - A line that opens with one to six `#` and a space is a heading: the signs go, and the line is bold.
     /// - Nothing else is read. A list keeps its numbers and its dashes, and every line break stays.
     ///
@@ -126,30 +127,23 @@ public enum StructuredSummaryDisplay {
         }
         for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             if index > 0 { add("\n", isBold: false) }
-            if let heading = headingWords(line) {
-                add(heading, isBold: true)
-                continue
+            let heading = headingWords(line), words = heading ?? String(line)
+            var from = words.startIndex
+            while let marked = words.range(of: boldWords, options: .regularExpression, range: from..<words.endIndex) {
+                let marks = words[marked].prefix { $0 == "*" }.count
+                add(words[from..<marked.lowerBound], isBold: heading != nil)
+                add(words[marked].dropFirst(marks).dropLast(marks), isBold: true)
+                from = marked.upperBound
             }
-            var rest = line
-            while let open = rest.range(of: "**"),
-                  let close = rest[open.upperBound...].range(of: "**") {
-                let words = rest[open.upperBound..<close.lowerBound]
-                guard !words.allSatisfy(\.isWhitespace) else {
-                    // A pair with nothing after it opens no words.
-                    add(rest[..<open.upperBound], isBold: false)
-                    rest = rest[open.upperBound...]
-                    continue
-                }
-                add(rest[..<open.lowerBound], isBold: false)
-                add(words, isBold: true)
-                rest = rest[close.upperBound...]
-            }
-            add(rest, isBold: false)
+            add(words[from...], isBold: heading != nil)
         }
         return pieces
     }
 
-    /// The words of a line that is a Markdown heading, without its signs or any bold marks, or `nil` for any other line.
+    /// Words in bold in Markdown: between two asterisks, or three, on each side, with no space or other asterisk next to them.
+    private static let boldWords = #"(?<!\*)(\*{2,3})(?![\s*]).+?(?<![\s*])\1(?!\*)"#
+
+    /// The words of a line that is a Markdown heading, without its signs, or `nil` for any other line.
     private static func headingWords(_ line: Substring) -> String? {
         let start = line.drop { $0 == " " }
         let signs = start.prefix { $0 == "#" }
@@ -157,7 +151,6 @@ public enum StructuredSummaryDisplay {
         else { return nil }
         let words = start.dropFirst(signs.count).trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: #"[ \t]+#+$"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: "**", with: "")
         return words.isEmpty ? nil : words
     }
 

@@ -93,7 +93,7 @@ struct StructuredSummaryDisplayTests {
     @Test("The words the model set in bold come apart from the rest, without its marks", arguments: [
         ("1. **Key participants:** The President.\n2. **Topics:** Laos.", "1. [Key participants:] The President.\n2. [Topics:] Laos."),
         ("The **US** and the **USSR**—are", "The [US] and the [USSR]—are"),
-        ("**Outcome: ** none", "[Outcome: ] none"),
+        ("***Outcome:*** none, **a * b**", "[Outcome:] none, [a * b]"),
         ("## Vienna\nThe **President** spoke.", "[Vienna]\nThe [President] spoke."),
         ("### **Outcome** ###\n\nNone.", "[Outcome]\n\nNone."),
     ])
@@ -103,8 +103,9 @@ struct StructuredSummaryDisplayTests {
 
     /// A list's own signs are how it's read in plain text, and a sign that opens nothing is the text's.
     @Test("Anything else is left as it's stored", arguments: [
-        "The President and the Chairman met.\n\nThey spoke of Laos.", "1. Laos\n2. Berlin\n- Tests\n* Tariffs", "2 ** 3", "****", "** **",
-        "2 * 3 = 6", "No. #5, and #laos", "#", "Lot 66 D 110 # 4", "",
+        "The President and the Chairman met.\n\nThey spoke of Laos.", "1. Laos\n2. Berlin\n- Tests\n* Tariffs", "2 ** 3 ** 4", "a** b **c",
+        "**Outcome: ** none", "Agreed.* A note.** Another.", "***", "* * *", "****", "****x****", "** **", "2 * 3 = 6", "No. #5, and #laos", "#",
+        "Lot 66 D 110 # 4", "",
     ])
     func nothingElse(stored: String) {
         #expect(read(stored) == stored)

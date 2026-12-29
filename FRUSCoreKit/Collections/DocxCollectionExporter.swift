@@ -254,6 +254,8 @@ import Foundation
 ///   1.38 — L191 (#2396): a block of the text that prints nothing makes no paragraph (`paragraphsDocx`'s `printsEmpty`). The
 ///          call of a source note that the volume prints above its document's heading, and that prints once in the *Source:*
 ///          line, left an empty paragraph over the heading
+///   1.39 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote are a bold run, and
+///          none of its marks prints (`summaryRuns(_:isHeadnote:)`)
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`

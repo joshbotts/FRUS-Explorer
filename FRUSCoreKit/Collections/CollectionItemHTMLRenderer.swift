@@ -172,6 +172,8 @@ import Foundation
 ///          `collectionExportCSS`). `marksParts` marks what the outline and Apparatus print too (#2426): a section's
 ///          heading and a note, each with its row (``entryIds``, `CollectionRowPart`), and the app's own lists, the
 ///          project's lines, the query log and the colophon (`CollectionApparatusPart`)
+///   1.32 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote print in `<strong>`,
+///          and none of its marks prints (`StructuredSummaryDisplay.pieces(_:)`)
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
