@@ -741,8 +741,13 @@ struct ReaderWorkAfterIndexingTests {
 
         let database = directory.appendingPathComponent("test.db")
         let store = try FTS5Store(databaseURL: database)
+        // Settings of its own: the pipeline keeps a list of the corrections it was given there (L197), and a suite beside
+        // this one that corrects a type would write over it in the app's.
+        let suite = "\(directory.lastPathComponent)-stamps"
+        let stamps = try #require(UserDefaults(suiteName: suite))
+        defer { stamps.removePersistentDomain(forName: suite) }
         let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
-                                            concurrencyLimit: 1,
+                                            concurrencyLimit: 1, defaults: stamps,
                                             userContent: StoredUserContent(container: container))
         try await body(Library(directory: directory, volumes: volumes, container: container, pipeline: pipeline,
                                service: SearchService(fts5Store: store, pipeline: pipeline)))

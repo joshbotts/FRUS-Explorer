@@ -755,6 +755,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.17 — 2026-12-28 (the same row): a launch indexes a volume whose file was replaced with nothing there to index it, as
 ///         by a download that finished while the app was closed (`markFileReplaced(_:in:)`). Until then it was passed over
 ///         at every launch, since the index held its documents. No index version
+///  5.18 — 2026-12-29 (plan of record row L197, #2375): `writtenCorrections`, the corrected types this index was given,
+///         whichever launch gave them, so that one undone on another device while the app was closed is found. It's kept
+///         with the index's other stamps and not in the index. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -16508,6 +16511,48 @@ public actor IndexingPipeline {
     /// settled, where it waited for the next launch until L173.
     private(set) var classificationOverrides: [DocumentClassificationOverrideData] = []
 
+    /// The stamp that keeps ``writtenCorrections`` from one launch to the next.
+    public static let writtenCorrectionsKey = "frusExplorer.writtenClassificationCorrections"
+
+    /// The corrections this index was given and hasn't had taken back, whichever launch gave them (L197, #2375).
+    ///
+    /// ``classificationOverrides`` is what the reader's store holds now. A correction that was undone on another device can
+    /// be gone from the store before the launch reads it, and then nothing said that the index still had its type: the
+    /// document kept it until its volume was indexed again. A host compares this list with its store, and puts back the type
+    /// FRUS gives a document that is only here (the app's `DocumentClassificationOverrideStore.reconcile`).
+    ///
+    /// **It can only name a document too many.** A correction is listed before it's written and taken off after it's put
+    /// back, and the list can outlive its index, as when the file is replaced by a new one. Each leaves a document listed
+    /// that has the type FRUS gives it, and putting that type back changes nothing.
+    ///
+    /// It's kept with the index's other stamps and not in a table, so that a copy of the index that leaves the reader's work
+    /// out has nothing more to leave out (`ResearchDatabaseStrip`), and an index opened only to be read needs none.
+    public var writtenCorrections: [DocumentClassificationOverrideData] {
+        guard let data = defaults.data(forKey: Self.writtenCorrectionsKey) else { return [] }
+        return (try? JSONDecoder().decode([DocumentClassificationOverrideData].self, from: data)) ?? []
+    }
+
+    /// Empties ``writtenCorrections``, for an index that has just been emptied itself: a host that erases the reader's work
+    /// leaves no list of the documents they corrected.
+    public func forgetWrittenCorrections() {
+        defaults.removeObject(forKey: Self.writtenCorrectionsKey)
+    }
+
+    /// Adds corrections to ``writtenCorrections``, or takes documents off it, and saves it where that changed it.
+    private func updateWrittenCorrections(adding added: [DocumentClassificationOverrideData] = [],
+                                          removing removed: [DocumentClassificationOverrideData] = []) {
+        guard !added.isEmpty || !removed.isEmpty else { return }
+        let before = writtenCorrections
+        var byDocument = Dictionary(before.map { ("\($0.volumeId)/\($0.documentId)", $0) }, uniquingKeysWith: { _, last in last })
+        for one in added { byDocument["\(one.volumeId)/\(one.documentId)"] = one }
+        for one in removed { byDocument["\(one.volumeId)/\(one.documentId)"] = nil }
+        let after = byDocument.sorted { $0.key < $1.key }.map(\.value)
+        guard after != before else { return }
+        if after.isEmpty { return forgetWrittenCorrections() }
+        guard let data = try? JSONEncoder().encode(after) else { return }
+        defaults.set(data, forKey: Self.writtenCorrectionsKey)
+    }
+
     /// Applies the user's document-classification overrides into
     /// `document_cache.is_editorial_note` — the ONE seam every consumer reads live (search
     /// and its type filter, facets, browse, chronology, related documents, cross-references,
@@ -16525,17 +16570,35 @@ public actor IndexingPipeline {
     /// `restoreUserContent(inVolume:)` for each volume a pass stores: the upsert writes the type the
     /// parse gives, by design, so that a type FRUS has put right reaches every document with no
     /// correction, and the reader's corrections are written after it.
+    ///
+    /// - Parameters:
+    ///   - overrides: The reader's corrections, all of them; or, with a volume, types to put back.
+    ///   - volumeId: `nil` for the whole set, which the pipeline keeps for ``restoreUserContent(inVolume:)`` and lists in
+    ///     ``writtenCorrections``. With a volume, the call takes corrections back: it writes the type FRUS gives each
+    ///     document, keeps nothing, and takes the document off that list (L197).
     public func applyClassificationOverrides(
         _ overrides: [DocumentClassificationOverrideData],
         volumeId: String? = nil
     ) throws {
-        let relevant: [DocumentClassificationOverrideData]
         if let volumeId {
-            relevant = overrides.filter { $0.volumeId == volumeId }
+            let restored = overrides.filter { $0.volumeId == volumeId }
+            try writeTypes(restored)
+            updateWrittenCorrections(removing: restored)
         } else {
             classificationOverrides = overrides
-            relevant = overrides
+            try writeCorrections(overrides)
         }
+    }
+
+    /// Writes corrections, listing them first (``writtenCorrections``), so that no type is in the index with nothing to say
+    /// that it's the reader's.
+    private func writeCorrections(_ corrections: [DocumentClassificationOverrideData]) throws {
+        updateWrittenCorrections(adding: corrections)
+        try writeTypes(corrections)
+    }
+
+    /// Writes each document's type into its row, where the row has another.
+    private func writeTypes(_ relevant: [DocumentClassificationOverrideData]) throws {
         guard !relevant.isEmpty else { return }
         let sql = """
             UPDATE document_cache SET is_editorial_note = ?
@@ -16605,7 +16668,7 @@ public actor IndexingPipeline {
     /// launch's replay writes what this could not.
     private func restoreUserContent(inVolume volumeId: String) {
         do {
-            try applyClassificationOverrides(classificationOverrides, volumeId: volumeId)
+            try writeCorrections(classificationOverrides.filter { $0.volumeId == volumeId })
         } catch {
             logger.error("restoreUserContent: types failed for \(volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
         }

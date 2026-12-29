@@ -2046,6 +2046,13 @@ final class AllNotesFollowsOtherDevicesTests: XCTestCase {
 /// rule is the reader's own (`DocumentView.readerStart`) and Browse's signal (`BrowserViewModel.pathWentBack`), both
 /// pinned in the unit target (`RailThroughRebuildTests`, `BrowsePathWentBackTests`).
 ///
+/// ## Turning the page beside the open rail (L197, #2417)
+/// `testTheBarTurnsThePageBesideTheOpenRail` opens the seeded note's document with its rail column and presses the bar
+/// under the text (`VolumePageBar`): the volume's next document must open in the same place, with the rail still beside it,
+/// and the bar must lead back. With the rail closed the bar goes and the page's edges are back. Then it launches with
+/// *Edge-Tap Page Turn* off, which takes the edges away and must leave the bar. Before L197 there was no bar, and the edges
+/// stay out while the rail is open, so an iPad with no keyboard had to close the rail to turn a page.
+///
 /// ## Running it
 /// iPad only (an iPhone skips): name `FRUSExplorerUITests/RailAtCompactWidthTests` and run it on iPad Pro 13-inch (M5),
 /// `OS=27.0`, allowing 600 s, and the narrowing test and the two Read tests on the same iPad under `OS=27.2` in
@@ -2060,6 +2067,7 @@ final class AllNotesFollowsOtherDevicesTests: XCTestCase {
 ///   1.3 — L37 (F11): `testUnderReadAResizeAcrossBrowsesTwoPaneWidthKeepsTheRail`, and the Browse walk it opens its
 ///          document by
 ///   1.4 — L109 (#2043): `testUnderReadReturningToTheReadersTabKeepsTheRail`
+///   1.5 — L197 (#2417): `testTheBarTurnsThePageBesideTheOpenRail`
 @MainActor
 final class RailAtCompactWidthTests: XCTestCase {
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
@@ -2273,6 +2281,50 @@ final class RailAtCompactWidthTests: XCTestCase {
             Back in Browse's tab, the rail the reader opened is closed: the reader's return to the screen applied \
             Open Documents In ▸ Read again, as an open (#2043).
             """)
+    }
+
+    /// #2417 (L197): with the rail beside the document, a bar under the text turns to the volume's next document and back.
+    func testTheBarTurnsThePageBesideTheOpenRail() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: an iPhone's rail is always a sheet")
+        let next = app.buttons["document.pageBar.next"].firstMatch
+        let previous = app.buttons["document.pageBar.previous"].firstMatch
+        let edge = app.buttons["Next document"].firstMatch
+
+        openTheSeededDocumentFromResearch()
+        if !railTiles.waitForExistence(timeout: 5) { try toggleRail() }
+        XCTAssertTrue(railTiles.waitForExistence(timeout: Self.patience), "The document has no rail beside it")
+        XCTAssertTrue(next.waitForExistence(timeout: Self.patience), """
+            With the rail beside the document nothing on the screen turns the page (#2417). Buttons: \
+            \(app.buttons.allElementsBoundByIndex.map(\.label))
+            """)
+        XCTAssertEqual(next.label, "Doc 2", "The bar's button doesn't name the page it turns to")
+        XCTAssertFalse(edge.exists, "The page's edges are live beside the open rail, where a touch while selecting turns the page")
+        attachScreenshot("The bar beside the open rail")
+
+        next.tap()
+        XCTAssertTrue(app.navigationBars[Self.secondDocumentTitle].waitForExistence(timeout: Self.patience),
+                      "The bar's button didn't turn to the volume's next document")
+        XCTAssertTrue(railTiles.waitForExistence(timeout: 10), "Turning the page closed the rail")
+        XCTAssertTrue(previous.waitForExistence(timeout: Self.patience), "The second document's bar has no way back")
+        XCTAssertEqual(previous.label, "Doc 1")
+        attachScreenshot("The next document, the rail still open")
+        previous.tap()
+        XCTAssertTrue(app.navigationBars[Self.documentTitle].waitForExistence(timeout: Self.patience),
+                      "The bar didn't turn back to the first document")
+
+        try toggleRail()
+        XCTAssertTrue(edge.waitForExistence(timeout: Self.patience), "With the rail closed the page's edges aren't back")
+        XCTAssertFalse(next.exists, "The bar stays although the edges are back")
+        // The stored setting back on, which the suite's other tests and `AuxWindowCloseTests` need.
+        try toggleRail()
+        XCTAssertTrue(next.waitForExistence(timeout: Self.patience))
+
+        // The setting that turns the edges off is there for a touch by accident, which can't press a button.
+        app.terminate()
+        app.launchArguments += ["-frus.reading.edgeTapNavigation", "NO"]
+        app.launch()
+        openTheSeededDocumentFromResearch()
+        XCTAssertTrue(next.waitForExistence(timeout: Self.patience), "Edge-Tap Page Turn, turned off, took the bar as well")
     }
 
     /// Opens the fixture's first document in Browse's two-pane layout under `mode`, opens its rail, narrows the window to

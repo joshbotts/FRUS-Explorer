@@ -461,6 +461,225 @@ struct ClassificationPipelineTests {
     }
 }
 
+// MARK: - A correction undone on another device
+
+/// A document whose type was corrected on two devices, and undone on one of them (L197, #2375).
+///
+/// The devices are two stores. ``sync(from:to:)`` is iCloud between them, which can bring a change to a device while its app
+/// isn't looking. A launch is a new pipeline over the same index and the same settings, given the store's corrections as
+/// `FRUSExplorerApp`'s launch gives them, and an import that has settled is `reconcile`, as in the app
+/// (`ReaderWorkAfterIndexingTests.theAppIsWired` holds the app to that call).
+///
+/// **The order that failed** is an undo that is in the store before the launch reads it. The launch gives the index the
+/// corrections the store holds, and the undone one isn't among them; and the settled import looked for undone corrections
+/// among those the launch had given. So nothing knew that the index still had the reader's type. The other order, an undo
+/// that comes after the launch has read the store, was mended in 1.1.1 (L173).
+///
+/// Version history:
+///   1.0 — L197 (#2375): initial implementation
+@Suite("A corrected type, undone on another device (#2375)")
+@MainActor
+struct CorrectionUndoneElsewhereTests {
+
+    nonisolated private static let volumeId = "frus1969-76v01"
+
+    /// A device: the reader's store, and a library whose index outlives a launch.
+    @MainActor
+    private final class Device {
+        let container: ModelContainer
+        let folder: URL
+        let settings: UserDefaults
+        var context: ModelContext { container.mainContext }
+        var volumeFile: URL { folder.appendingPathComponent("volumes/\(CorrectionUndoneElsewhereTests.volumeId).xml") }
+        private var database: URL { folder.appendingPathComponent("frus.db") }
+
+        init() throws {
+            container = try ModelContainer.makeTestContainer()
+            let name = "CorrectionUndoneElsewhere-\(UUID().uuidString)"
+            folder = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
+            settings = try #require(UserDefaults(suiteName: name))
+            try FileManager.default.createDirectory(at: folder.appendingPathComponent("volumes"), withIntermediateDirectories: true)
+            try writeClassificationFixture(to: volumeFile, volumeId: CorrectionUndoneElsewhereTests.volumeId)
+        }
+
+        func remove() {
+            settings.removePersistentDomain(forName: folder.lastPathComponent)
+            try? FileManager.default.removeItem(at: folder)
+        }
+
+        /// Opens the index as a launch does and gives it the store's corrections; the first one indexes the volume.
+        func launch() async throws -> IndexingPipeline {
+            let isFirst = !FileManager.default.fileExists(atPath: database.path)
+            let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
+                                                volumesDirectory: folder.appendingPathComponent("volumes"),
+                                                concurrencyLimit: 1, defaults: settings)
+            if isFirst { try await pipeline.indexVolume(CorrectionUndoneElsewhereTests.volumeId) }
+            try await pipeline.applyClassificationOverrides(DocumentClassificationOverrideStore.snapshot(context: context))
+            return pipeline
+        }
+
+        /// An iCloud import has settled.
+        func importSettles(_ pipeline: IndexingPipeline, withFile: Bool = true) async {
+            let file = volumeFile
+            await DocumentClassificationOverrideStore.reconcile(context: context, pipeline: pipeline,
+                                                                volumeURL: { _ in withFile ? file : nil })
+        }
+
+        /// The documents the index calls editorial notes. FRUS prints one: d2.
+        func editorialNotes(_ pipeline: IndexingPipeline) async throws -> [String] {
+            var notes: [String] = []
+            for document in ["d1", "d2"] {
+                let isNote = try await pipeline.effectiveIsEditorialNote(volumeId: CorrectionUndoneElsewhereTests.volumeId,
+                                                                         documentId: document)
+                if isNote == true { notes.append(document) }
+            }
+            return notes
+        }
+
+        /// The reader calls d1 an editorial note, or takes that back.
+        func correct() throws {
+            DocumentClassificationOverrideStore.setOverride(
+                volumeId: CorrectionUndoneElsewhereTests.volumeId, documentId: "d1", isEditorialNote: true,
+                parsedIsEditorialNote: false, context: context)
+            try context.save()
+        }
+        func undo() throws {
+            for one in DocumentClassificationOverrideStore.fetchAll(context: context) { context.delete(one) }
+            try context.save()
+        }
+    }
+
+    /// What iCloud carries: the other device's store comes to hold the corrections this one holds.
+    private func sync(from one: Device, to other: Device) throws {
+        let there = DocumentClassificationOverrideStore.fetchAll(context: one.context)
+        let here = DocumentClassificationOverrideStore.fetchAll(context: other.context)
+        for gone in here where !there.contains(where: { $0.id == gone.id }) { other.context.delete(gone) }
+        for new in there where !here.contains(where: { $0.id == new.id }) {
+            let copy = DocumentClassificationOverride(volumeId: new.volumeId, documentId: new.documentId,
+                                                      isEditorialNote: new.isEditorialNote,
+                                                      parsedIsEditorialNote: new.parsedIsEditorialNote)
+            copy.id = new.id
+            copy.createdAt = new.createdAt
+            other.context.insert(copy)
+        }
+        try other.context.save()
+    }
+
+    /// Two devices that both show the reader's type for d1, which was corrected on the first; the second's app is closed.
+    private func twoDevices() async throws -> (first: Device, second: Device) {
+        let first = try Device(), second = try Device()
+        try first.correct()
+        try sync(from: first, to: second)
+        let pipeline = try await second.launch()
+        await second.importSettles(pipeline)
+        try #require(try await second.editorialNotes(pipeline) == ["d1", "d2"], "the correction didn't reach the second device")
+        return (first, second)
+    }
+
+    /// Where an undo can come in the second device's launch.
+    enum Arrival: String, CaseIterable { case beforeTheLaunchReadsTheStore, afterIt }
+
+    @Test("The second device takes back the type FRUS gives the document, whenever the undo comes", arguments: Arrival.allCases)
+    func anUndoIsFound(_ arrival: Arrival) async throws {
+        let (first, second) = try await twoDevices()
+        defer { first.remove(); second.remove() }
+        try first.undo()
+
+        if arrival == .beforeTheLaunchReadsTheStore { try sync(from: first, to: second) }
+        let pipeline = try await second.launch()
+        if arrival == .afterIt { try sync(from: first, to: second) }
+        await second.importSettles(pipeline)
+        #expect(try await second.editorialNotes(pipeline) == ["d2"], "the document keeps a type that the reader took back")
+
+        // And it stays so: a volume indexed again, and another launch.
+        try await pipeline.indexVolume(Self.volumeId)
+        #expect(try await second.editorialNotes(pipeline) == ["d2"])
+        let later = try await second.launch()
+        await second.importSettles(later)
+        #expect(try await second.editorialNotes(later) == ["d2"])
+        #expect(await later.writtenCorrections.isEmpty)
+    }
+
+    /// The reader goes on correcting on the second device while the undo is on its way.
+    @Test("A correction the reader still has is left alone when another is undone")
+    func onlyTheUndoneOneGoesBack() async throws {
+        let (first, second) = try await twoDevices()
+        defer { first.remove(); second.remove() }
+        try first.undo()
+        try sync(from: first, to: second)
+        DocumentClassificationOverrideStore.setOverride(
+            volumeId: Self.volumeId, documentId: "d2", isEditorialNote: false, parsedIsEditorialNote: true,
+            context: second.context)
+        try second.context.save()
+        let pipeline = try await second.launch()
+        await second.importSettles(pipeline)
+        #expect(try await second.editorialNotes(pipeline).isEmpty, "d1 is a document again, and d2 is still the reader's document")
+        #expect(await pipeline.writtenCorrections.map(\.documentId) == ["d2"])
+    }
+
+    /// FRUS can have changed the type since: the file on the device says what it is today. Without the file, the document
+    /// takes the type it had when it was corrected.
+    @Test("The type that comes back is the one the volume's file gives today")
+    func theTypeIsTodays() async throws {
+        for withFile in [true, false] {
+            let (first, second) = try await twoDevices()
+            defer { first.remove(); second.remove() }
+            try first.undo()
+            try sync(from: first, to: second)
+            let xml = try String(contentsOf: second.volumeFile, encoding: .utf8)
+            try xml.replacingOccurrences(of: "type=\"document\" xml:id=\"d1\"",
+                                         with: "type=\"document\" subtype=\"editorial-note\" xml:id=\"d1\"")
+                .write(to: second.volumeFile, atomically: true, encoding: .utf8)
+            let pipeline = try await second.launch()
+            await second.importSettles(pipeline, withFile: withFile)
+            #expect(try await second.editorialNotes(pipeline) == (withFile ? ["d1", "d2"] : ["d2"]), "with the file: \(withFile)")
+        }
+    }
+
+    /// iCloud turned off for the app empties the store until it's on again, and no import settles meanwhile (measured on
+    /// 2026-11-29). The reader undid nothing.
+    @Test("iCloud turned off for the app undoes no correction, and each is as it was when it's on again")
+    func anEmptiedStoreIsNoUndo() async throws {
+        let (first, second) = try await twoDevices()
+        defer { first.remove(); second.remove() }
+        try second.undo()
+        let off = try await second.launch()
+        #expect(try await second.editorialNotes(off) == ["d1", "d2"], "the reader's correction went with the store")
+
+        try sync(from: first, to: second)
+        let on = try await second.launch()
+        await second.importSettles(on)
+        #expect(try await second.editorialNotes(on) == ["d1", "d2"])
+        #expect(await on.writtenCorrections.count == 1)
+    }
+
+    /// *Fix iCloud Sync* empties the store and brings it back in parts, and an import can settle between two of them.
+    @Test("An import that settles before the corrections are back gives FRUS's type only until the next one")
+    func aHalfReturnedStore() async throws {
+        let (first, second) = try await twoDevices()
+        defer { first.remove(); second.remove() }
+        try second.undo()
+        let pipeline = try await second.launch()
+        await second.importSettles(pipeline)
+        #expect(try await second.editorialNotes(pipeline) == ["d2"])
+        try sync(from: first, to: second)
+        await second.importSettles(pipeline)
+        #expect(try await second.editorialNotes(pipeline) == ["d1", "d2"], "the correction came back and the document didn't take it")
+    }
+
+    @Test("A reset leaves no list of the documents the reader corrected")
+    func aResetForgetsThem() async throws {
+        let (first, second) = try await twoDevices()
+        defer { first.remove(); second.remove() }
+        let pipeline = try await second.launch()
+        try #require(second.settings.data(forKey: IndexingPipeline.writtenCorrectionsKey) != nil)
+        let appState = AppState()
+        appState.indexingPipeline = pipeline
+        await ResetService.resetSearchIndex(appState: appState) { _ in }
+        #expect(second.settings.data(forKey: IndexingPipeline.writtenCorrectionsKey) == nil)
+    }
+}
+
 // MARK: - The page that's open
 
 /// The reader's web view over what a view model has drawn, put up as the iPhone's page puts it up: a spinner while the

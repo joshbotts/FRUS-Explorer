@@ -53,8 +53,9 @@ final class SummaryRun {
     /// How the run ended, or `nil` while it goes on.
     private(set) var end: End?
 
-    /// The work itself. Cancelling it is what stops the service between two parts.
-    @ObservationIgnored private var work: Task<Void, Never>?
+    /// The work itself. Cancelling it is what stops the service between two parts. After a stop it can go on for as long as
+    /// the model takes to answer the call it was in.
+    @ObservationIgnored private(set) var work: Task<Void, Never>?
     /// Those who wait for the end.
     @ObservationIgnored private var waiting: [CheckedContinuation<End, Never>] = []
 

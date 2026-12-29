@@ -42,6 +42,8 @@ import Foundation
 //   1.5 — L173 (the owner's answer 794): a tap on a highlight says where in the web view the tapped
 //          letter stands, so that a host's question can point at it, and a tap just past a text's last
 //          letter is on that letter, where it was read as one on the text's first
+//   1.6 — L197 (#2370): `drawnPartHolding` takes the † after a dead cross-reference as a drawn part too, so
+//          a selection that starts or ends on one keeps Highlight and Excerpt. The flat text is unchanged
 
 /// Flat-text offset engine, embedded as a Swift string constant so the script
 /// is available in both the app bundle and the unit-test host without any
@@ -246,13 +248,15 @@ function rangeEndpointToOffset(node, localOffset) {
 // map to -1.
 // L173: words of the book's own that a volume's file tags as a note ("[Translation.]") are data-skip
 // too, and move the same way: a drag that starts on them starts at the text after them.
+// L197, #2370: the dagger after a dead cross-reference is data-skip too, and moves the same way: a
+// selection that ends on it ends after the link's words. One in a footnote still maps to -1.
 function drawnPartHolding(node) {
   const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-  const part = el && el.closest('.list-heading, .list-label, .list-aside, .list-trailing, .table-caption, .frus-figure, .element-space, .fn-marker, .printed-mark');
+  const part = el && el.closest('.list-heading, .list-label, .list-aside, .list-trailing, .table-caption, .frus-figure, .element-space, .fn-marker, .printed-mark, .cross-ref-broken-mark');
   if (!part || !part.closest('.frus-document')) return null;
   // Inside a skipped element that is not itself one of these parts — a footnote popover — it stays -1.
   const outer = part.parentElement && part.parentElement.closest(
-    '[data-skip="1"]:not(.list-heading):not(.list-label):not(.list-aside):not(.list-trailing):not(.table-caption):not(.frus-figure):not(.element-space):not(.fn-marker):not(.printed-mark)');
+    '[data-skip="1"]:not(.list-heading):not(.list-label):not(.list-aside):not(.list-trailing):not(.table-caption):not(.frus-figure):not(.element-space):not(.fn-marker):not(.printed-mark):not(.cross-ref-broken-mark)');
   return outer ? null : part;
 }
 // The first mapped character after `el` in document order, or the end of the flat text when

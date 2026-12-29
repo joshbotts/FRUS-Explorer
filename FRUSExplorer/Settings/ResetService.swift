@@ -231,6 +231,9 @@ struct ResetService {
                 // the boot sync that would repopulate the names. Erasing everything must take
                 // the names; rebuilding the corpus must not (W-19 row L-3).
                 try await pipeline.replaceUserTagNames([])
+                // L197: and the list of the documents whose type the reader corrected, which is theirs as much. An index with
+                // no documents holds no corrected type; a volume that comes back takes its corrections, and lists them, again.
+                await pipeline.forgetWrittenCorrections()
                 appState.clearIndexedVolumeIds()
                 appState.indexGeneration += 1
                 // Flush cached word-cloud results computed against the now-empty
