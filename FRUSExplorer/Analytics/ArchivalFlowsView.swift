@@ -294,6 +294,8 @@ struct ArchivalFlowsView: View {
                       caption: String(localized: "archival.flows.layer", defaultValue: "References"),
                       value: layer.title)
         }
+        // The label has an arrow, and the Mac would add its own.
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
         .accessibilityIdentifier("archival.flows.layer")

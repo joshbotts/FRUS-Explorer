@@ -210,7 +210,7 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///         share under 1% to two figures, where both cut every share to one decimal
 ///   1.26 — 2026-12-29 (row L188): VoiceOver stops at each decade of a chart over years, and at each term's own where terms
 ///         are compared (`ChartStop`, #2401). The names and values given to the bars and lines are gone, since nothing read
-///         them; and a drag by decade takes the decades it touches (#2354)
+///         them; and a drag by decade takes the decades it touches (#2354). *By Year*'s menu has one arrow on the Mac
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -1600,6 +1600,7 @@ struct AnalyticsView: View {
             }
         }
         .menuStyle(.button)
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
         .disabled(committedTerm.isEmpty)

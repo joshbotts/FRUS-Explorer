@@ -86,7 +86,8 @@ import Charts
 ///   1.20 — 2026-12-29 (row L188): Flows draws the central files too (the owner's answer 947), and opens one's page in
 ///         Browse; Your Library says when it can't be read, and reads again (#2431), and its saved table says of how many
 ///         collections it has the first twelve (#2400); Network's last line has the page's margin (#2394); and two charts leave
-///         out the axis labels they have no room for (#2383)
+///         out the axis labels they have no room for (#2383). On the Mac each filter's menu has one arrow, and its choices at
+///         the first level
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -710,6 +711,7 @@ struct ArchivalAnalyticsView: View {
                           value: String(localized: "archival.filter.administration.choose",
                                         defaultValue: "Choose"))
             }
+            .menuIndicator(.hidden)
             .buttonStyle(.bordered)
             .controlSize(.small)
         }
@@ -746,6 +748,8 @@ struct ArchivalAnalyticsView: View {
         }
     }
 
+    /// Each chip's label draws its arrow, so the Mac's own is hidden, and each picker is inline, without which the Mac puts its
+    /// choices in a menu one level down (row L188).
     @ViewBuilder
     private func filterChips(data: ArchivalCollectionsData) -> some View {
         Menu {
@@ -753,11 +757,14 @@ struct ArchivalAnalyticsView: View {
                    selection: $band) {
                 ForEach(ArchivalEraBand.all) { b in Text(b.title).tag(b) }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
         } label: {
             chipLabel(systemImage: "calendar",
                       caption: String(localized: "archival.filter.era", defaultValue: "Era"),
                       value: band.title)
         }
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
 
@@ -768,11 +775,14 @@ struct ArchivalAnalyticsView: View {
                     Text(lens.title).tag(lens.rawValue)
                 }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
         } label: {
             chipLabel(systemImage: "archivebox",
                       caption: String(localized: "archival.filter.units", defaultValue: "Show"),
                       value: unitLens.title)
         }
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
 
@@ -788,11 +798,14 @@ struct ArchivalAnalyticsView: View {
                     Text(w.title).tag(w.rawValue).disabled(!supports(w))
                 }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
         } label: {
             chipLabel(systemImage: "doc.on.doc",
                       caption: String(localized: "archival.filter.weight", defaultValue: "Count by"),
                       value: weight.title)
         }
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
 

@@ -420,6 +420,114 @@ struct ArchivesClassAxisTests {
     }
 }
 
+// MARK: - AnalyticsMenusTests
+
+/// The analytics' menus as the Mac draws them, read from the source: on an iPhone and an iPad, where these tests run, neither fault
+/// shows.
+///
+/// On the Mac a menu's button has an arrow of its own, so a label that drew one too had two, and a picker in a menu is a menu one
+/// level down, so a menu of choices opened to a single item. 1.1.1 had the first in 11 of these menus, and the second in five: *Era*,
+/// *Show* and *Count by* in Archival Analytics' ranking, and *Link strength* and *Central Files* in its network.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): initial implementation
+@Suite("L188 — a menu in the analytics has one arrow on the Mac, and one level")
+struct AnalyticsMenusTests {
+
+    @Test("A menu whose label draws an arrow hides the Mac's, and one that is a picker alone lists its choices")
+    func oneArrowAndOneLevel() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let files = AppSourceTree.swiftFiles(in: root, directories: ["FRUSExplorer/Analytics", "FRUSExplorer/SeriesAnalytics"])
+        let read = try files.map { (name: $0.lastPathComponent, menus: Self.menus(in: try String(contentsOf: $0, encoding: .utf8))) }
+        var arrows = 0
+        var choices = 0
+        for (name, menus) in read {
+            for menu in menus {
+                if menu.drawsAnArrow {
+                    arrows += 1
+                    #expect(menu.modifiers.contains(".menuIndicator(.hidden)"), "\(name):\(menu.line) has two arrows on the Mac")
+                }
+                // *Chart colors* is left out: its one item, "Colors per chart", says what the numbers below it are.
+                if menu.isOnePicker, !menu.label.contains("analytics.colors.menu") {
+                    choices += 1
+                    #expect(menu.content.contains(".pickerStyle(.inline)"), "\(name):\(menu.line) opens to one item on the Mac")
+                }
+            }
+        }
+        #expect(arrows == 13 && choices == 7, "read \(arrows) menus whose label draws an arrow, and \(choices) that are one picker")
+    }
+
+    /// One `Menu` in a source.
+    struct MenuCall {
+        /// The line it begins on.
+        let line: Int
+        /// What it holds, in its braces.
+        let content: Substring
+        /// Its label's closure, or nothing.
+        let label: Substring
+        /// The modifiers after it.
+        let modifiers: Substring
+
+        /// Whether the label has an arrow in it: its own, or the one that both of Archival Analytics' chips draw.
+        var drawsAnArrow: Bool { ["\"chevron.", "chip(", "chipLabel("].contains { label.contains($0) } }
+
+        /// Whether a picker is all it holds.
+        var isOnePicker: Bool {
+            let held = String(content.dropFirst().dropLast())
+            let start = AnalyticsMenusTests.afterComments(in: held, from: held.startIndex)
+            guard held[start...].hasPrefix("Picker("),
+                  let arguments = WindowTargetingTests.balancedBlock(in: held, from: start, open: "(", close: ")") else { return false }
+            var end = arguments.endIndex
+            while let next = held[end...].firstIndex(where: { !$0.isWhitespace }),
+                  held[next] == "{" || held[next...].hasPrefix("label:"),
+                  let closure = WindowTargetingTests.balancedBlock(in: held, from: next) { end = closure.endIndex }
+            let after = AnalyticsMenusTests.modifiers(in: held, from: end).endIndex
+            return AnalyticsMenusTests.afterComments(in: held, from: after) == held.endIndex
+        }
+    }
+
+    /// Every `Menu { … } label: { … }` in a source, in its order.
+    static func menus(in source: String) -> [MenuCall] {
+        source.ranges(of: "Menu {").compactMap { found in
+            let before = found.lowerBound == source.startIndex ? " " : source[source.index(before: found.lowerBound)]
+            let line = source[..<found.lowerBound].split(separator: "\n", omittingEmptySubsequences: false)
+            guard !(before.isLetter || before.isNumber || "._".contains(before)), line.last?.contains("//") != true,
+                  let content = WindowTargetingTests.balancedBlock(in: source, from: found.lowerBound) else { return nil }
+            var end = content.endIndex
+            var label = source[end..<end]
+            let next = afterComments(in: source, from: end)
+            if source[next...].hasPrefix("label:"), let closure = WindowTargetingTests.balancedBlock(in: source, from: next) {
+                label = closure
+                end = closure.endIndex
+            }
+            return MenuCall(line: line.count, content: content, label: label, modifiers: modifiers(in: source, from: end))
+        }
+    }
+
+    /// The run of modifiers at `start`, each with its arguments, with the comments and the compiler's conditions between them.
+    static func modifiers(in source: String, from start: String.Index) -> Substring {
+        var end = start
+        while true {
+            let dot = afterComments(in: source, from: end)
+            guard dot < source.endIndex, source[dot] == "." else { return source[start..<end] }
+            let name = source[source.index(after: dot)...].prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+            end = name.endIndex
+            if end < source.endIndex, source[end] == "(",
+               let arguments = WindowTargetingTests.balancedBlock(in: source, from: end, open: "(", close: ")") { end = arguments.endIndex }
+        }
+    }
+
+    /// The first place at or after `start` that isn't space, a comment to the end of its line, or a compiler's condition.
+    static func afterComments(in source: String, from start: String.Index) -> String.Index {
+        var place = start
+        while let next = source[place...].firstIndex(where: { !$0.isWhitespace }) {
+            guard source[next] == "#" || source[next...].hasPrefix("//") else { return next }
+            place = source[next...].firstIndex(of: "\n") ?? source.endIndex
+        }
+        return source.endIndex
+    }
+}
+
 #if canImport(UIKit)
 // MARK: - NarrowControlsTests
 

@@ -83,7 +83,7 @@ import Charts
 ///         first draws a bar, where it was blank. The caption over the kinds of collection says "the whole series" of the
 ///         Central Decimal File's lead alone, where it said it of the count under any scope
 ///   1.16 — 2026-12-29 (row L188, #2401): VoiceOver stops at each decade of both charts by decade, and hears its parts from
-///         the largest, or its source notes
+///         the largest, or its source notes; and the categories' menu has one arrow on the Mac
 struct SourceProvenanceDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -354,6 +354,7 @@ struct SourceProvenanceDashboard: View {
                         .font(.caption2)
                 }
             }
+            .menuIndicator(.hidden)
             .accessibilityLabel(String(localized: "series.provenance.filter.a11y",
                                        defaultValue: "Provenance categories shown"))
             .accessibilityValue(hiddenCategories.isEmpty

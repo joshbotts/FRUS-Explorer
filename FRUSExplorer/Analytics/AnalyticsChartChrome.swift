@@ -495,6 +495,8 @@ struct ChoiceMenu<Choice: Hashable>: View {
             }
             .contentShape(Rectangle())
         }
+        // The label has an arrow, and the Mac would add its own.
+        .menuIndicator(.hidden)
         #if os(macOS)
         // On the Mac a menu takes all the width it's given.
         .fixedSize()
@@ -608,6 +610,7 @@ private struct ChartStopsLayout: ViewModifier {
 ///          read "Whole corpus", which stands over the series' bundled data
 ///   1.4 — 2026-12-23: row L176 (the owner's answer 836) — the menu's help names all it offers, subjects and
 ///          the reader's volume scopes among them, in one text for every host
+///   1.5 — 2026-12-29: row L188 — its menu has one arrow on the Mac, the label's
 struct AnalyticsScopeBar: View {
 
     /// What the scope with nothing narrowed counts, which differs by host (row Copy-2a, the owner's
@@ -968,6 +971,7 @@ struct AnalyticsScopeBar: View {
                         .font(.caption2)
                 }
             }
+            .menuIndicator(.hidden)
             .controlHelp(
                 String(localized: "analytics.scope.menu.a11y", defaultValue: "Analysis scope"),
                 detail: Self.menuHelp,
@@ -1007,6 +1011,7 @@ struct AnalyticsScopeBar: View {
             }
         }
         .menuStyle(.button)
+        .menuIndicator(.hidden)
         .buttonStyle(.bordered)
         .controlSize(.small)
         .controlHelp(
