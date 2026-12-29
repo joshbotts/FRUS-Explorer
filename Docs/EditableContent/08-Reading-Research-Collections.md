@@ -5346,7 +5346,7 @@ a central-file class further down the ranking
 <!-- END SOURCE: archival.export.caveat.notes.rest.class.further -->
 
 #### ranked by meaning (on-device model), not by keywords — the…
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 440–441 | key: appendix.scope.semantic -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 456–457 | key: appendix.scope.semantic -->
 
 ranked by meaning, not by keywords; the search’s words did not have to appear
 
@@ -5356,13 +5356,13 @@ ranked by meaning, not by keywords; the search’s words did not have to appear
 <!-- #1577 lane 1 (2026-10-10): the method appendix's second phrase for a Meaning search that ran inside
      a document set, after the phrase above. %@ is the set's size with its noun ("212 documents").
      The second text is for a set that held no documents. -->
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 714–715 | key: appendix.scope.semantic.within %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 730–731 | key: appendix.scope.semantic.within %@ -->
 
 ranked inside a set of %@, not across the whole series
 
 <!-- END SOURCE: appendix.scope.semantic.within %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 445–446 | key: appendix.scope.semantic.within.empty -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 461–462 | key: appendix.scope.semantic.within.empty -->
 
 ranked inside a set that held no documents
 
@@ -6865,7 +6865,7 @@ At least %1$@ documents in %2$@ this server does not serve read as close to this
 *The Research tab's empty states, Project Home's captions and footers, the project editor, and the history and session-log states.*
 
 #### Research logging is off, so new activity is not being…
-<!-- SOURCE: FRUSExplorer/History/HistoryView.swift | HistoryView.loggingFooter | lines: 310–311 | key: history.logging.off -->
+<!-- SOURCE: FRUSExplorer/History/HistoryView.swift | HistoryView.loggingFooter | lines: 312–313 | key: history.logging.off -->
 
 Research logging is off, so new activity is not being recorded. Turn it back on in Settings under Research Sessions.
 
@@ -6902,7 +6902,7 @@ Subjects that recur across the volumes you’ve already collected, annotated, or
 <!-- END SOURCE: project.focus.suggested.detail -->
 
 #### %lld documents in volumes you have not downloaded read as…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.reachCaption | lines: 804–812 | keys: project.reach.caption.one, project.reach.caption.many, project.reach.caption.seeds.one, project.reach.caption.seeds.many -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.reachCaption | lines: 806–814 | keys: project.reach.caption.one, project.reach.caption.many, project.reach.caption.seeds.one, project.reach.caption.seeds.many -->
 
 **One:** %1$@ document in volumes you have not downloaded reads as close to %2$@ as that document's nearest neighbors already on this device.
 
@@ -6913,21 +6913,21 @@ Subjects that recur across the volumes you’ve already collected, annotated, or
 <!-- END SOURCE: project.reach.caption -->
 
 #### As you add documents to this project’s collections, related…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.leadsSection | lines: 846–847 | key: project.home.leads.placeholder -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.leadsSection | lines: 848–849 | key: project.home.leads.placeholder -->
 
 As you add documents to this project’s collections, related documents you haven’t gathered yet will surface here.
 
 <!-- END SOURCE: project.home.leads.placeholder -->
 
 #### No activity in this project yet. Read documents, take…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.recentSection | lines: 1126–1127 | key: project.home.recent.empty -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.recentSection | lines: 1128–1129 | key: project.home.recent.empty -->
 
 No activity in this project yet. Read documents, take notes, or build a collection while this project is active and it will appear here.
 
 <!-- END SOURCE: project.home.recent.empty -->
 
 #### Footer — A collection can belong to more than one project. Attaching…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectCollectionsEditor.body | lines: 1381–1382 | key: project.collections.manage.footer -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectCollectionsEditor.body | lines: 1379–1380 | key: project.collections.manage.footer -->
 
 A collection can belong to more than one project. Attaching it here doesn’t remove it from any others.
 
@@ -6949,14 +6949,14 @@ Untitled Collection
 <!-- END SOURCE: collection.untitled.name -->
 
 #### Empty state — Tag documents while you research, then choose which tags…
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectFocusTagsEditor.body | lines: 1546–1547 | key: project.focusTags.empty.detail -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectFocusTagsEditor.body | lines: 1544–1545 | key: project.focusTags.empty.detail -->
 
 Tag documents while you research, then choose which tags focus this project’s suggestions here.
 
 <!-- END SOURCE: project.focusTags.empty.detail -->
 
 #### %lld documents · reached from %lld of yours
-<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectReachVolumeRow.body | lines: 1652–1655 | keys: project.reach.volumeDetail.one, project.reach.volumeDetail.many -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectReachVolumeRow.body | lines: 1650–1653 | keys: project.reach.volumeDetail.one, project.reach.volumeDetail.many -->
 
 **One:** %1$@ document · reached from %2$@ of yours
 
@@ -6972,7 +6972,7 @@ Projects keep separate research threads — each with its own collections, notes
 <!-- END SOURCE: project.nudge.secondProject.message -->
 
 #### Empty state — Your research activity will appear here as you open…
-<!-- SOURCE: FRUSExplorer/ProjectContext/SessionLogView.swift | SessionLogView.body | lines: 80–81 | key: sessionLog.empty.detail.trail -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/SessionLogView.swift | SessionLogView.body | lines: 82–83 | key: sessionLog.empty.detail.trail -->
 
 Your research activity will appear here as you open documents, run searches, and export collections.
 
@@ -6988,7 +6988,7 @@ No sessions recorded yet
 
 #### The Session Log — a long record isn’t shown whole
 
-<!-- SOURCE: FRUSExplorer/ProjectContext/SessionLogView.swift | SessionLogView.showMoreSection | lines: 135–136 | key: sessionLog.showing %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/ProjectContext/SessionLogView.swift | SessionLogView.showMoreSection | lines: 137–138 | key: sessionLog.showing %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Showing the most recent %1$@ of %2$@ events.
 

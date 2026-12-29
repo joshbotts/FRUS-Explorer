@@ -10510,3 +10510,37 @@ Row L181 of the plan of record from 2026-12-26, for issue 2412, on `claude/l181-
 **Found.** **A first launch is a case of its own.** Anything that readies a simulator for a test also spends what only a first launch does. Twenty other UI suites prepare a test volume and close no guide, so any of them could lose its first run in the same way. Row L200 has that. **Tests that run side by side find what tests in line can't.** Those paired runs showed six more tests of `DownloadManagerTests` failing now and then on `v2`'s code, because they shared the app's real settings. Xcode runs the unit tests one at a time, so no run of record had shown it. And **a test that sleeps reads the past:** XCTest hears that an app has come forward only while the test's own run loop turns.
 
 **Records.** The plan: this row's record, decisions 1551 to 1557, and #2440's Merged line. **It carries the plan's own update too,** what has changed since the owner approved it on December 26, which the orchestrator's script wrote: the rows that joined on their answers, what they decided of the nine ideas, and what the other rows gained. The UI suites' index and runbook. EditableContent: one block, with the Amendment-Log's line. No note to the web edition, since no shared code changed.
+
+## Session 2026-12-28 — L184: the search log says what was asked, and Filters offers what it filters (#2348, #2351, #2371, #2385; the owner's answers 938 to 940)
+
+Row L184 of the plan of record from 2026-12-26, on `claude/l184-search-log`, from `v2` at `c43039b7`, in its own session and worktree. No index version, no stored property on a `@Model` and no iCloud schema change. Shared code changes in four files of `FRUSCoreKit`, one of them in a commit of its own.
+
+**What was wrong.**
+- **A question that never ran was in the log as one that found nothing** (#2348), and it could write over the search before it. On a Mac with no search model, *berlin* in Keywords left a row of 292 results. One click on **Meaning** turned that row into 0 results, ranked by meaning.
+- **On iPhone and iPad a row could name a filter its search hadn't used** (#2351), since the filters were read as the row was written and the words as the search began.
+- **On iPhone and iPad front matter couldn't be left out of a list that a question ranks** (#2371). Row L170 had taken *Search Scope* out of a Meaning search's Filters, and this is the one Meaning search that reads one of its switches.
+- **On the Mac two lines named things that aren't there** (#2385): *front matter included, everything indexed* over a question, and a document type in Advanced…'s help.
+
+**What it did.**
+- **`SearchHistoryWriter.Ending`** says how a run ended, and only one that ran is kept. Both view models ask it.
+- **A row for each engine** (answer 938). The writer's anchor holds the row that each engine wrote for the words, so turning back to Keywords updates the first row and writes no third.
+- **The iPhone's and iPad's view model keeps a search as it was sent** (`sentSearch`): words, filters and working corpus. The log, *No Results*, Facets and the concordance read that.
+- **One switch in Filters over a held list, and three sentences on the Mac.**
+- **`RecordedSearch.countLine`** (answer 940): one count line for the three lists of searches, which had one each.
+- **`IndexingPipeline.hasNotesToWeigh`** (answer 939): where a summary or a note holds a search's words, its statement weighs the two halves, and for words so common that one would beat every document, the documents' own text sets the order.
+
+**How it was checked.** The view model's eight new tests were seen to fail on 1.1.1's code first, and so was the new UI test, which one build ran over both apps on an iPhone 17 and an iPad Pro. The other new tests call code that 1.1.1 doesn't have. On the finished code:
+- the kit's suites on the Mac, 4,347 tests;
+- on the iPhone 17 under iOS 27.0, 92 suites with 1,039 tests, after a first run of the 325 suites that the change can reach;
+- 315 tests of the app's on the Mac, and four of a throwaway one that drives the Mac's own view model;
+- 19 UI tests on the iPad, and the same 19 on the iPhone over three runs, all before the last change to the search's statement; then `SearchWithinResultsTests` whole on the iPhone, on the build that lands, 7 of 7, and `FilterSheetDoneTests`, 3 of 3;
+- the finished Mac app walked in the look copy, and Filters looked at from an iPhone SE to an iPad, at up to five text sizes;
+- 71 searches of the owner's index, as a copy, by 1.1.1's kit and by the finished one, each list compared with the rule worked out by hand.
+
+The landing set passed at `cf05650f5`, with L181's head merged: `swift test`, 6,677 tests in 786 suites; the unit target on the iPhone 17 under iOS 27.0, 10,635 tests, with 10,618 passed and 17 skipped; the Mac build from empty, with the two known warnings; and hygiene, 7 of 7.
+
+**Found.** **A score means something only beside others from the same table.** The search has always merged two lists by their BM25 scores, one from the documents and one from the reader's notes, and for a rare word the two are close enough to compare. For a common one they aren't, because a word's weight depends on how many rows of its own table hold it. Nothing about the code looked wrong. It took a library with 6,609 summaries to show it.
+
+**Records.** The plan: L184's record, and decisions 1558 to 1566. Both manuals: the row that names the filters, front matter over a ranked list, the search log, and what decides relevance. EditableContent: one block re-keyed, one new, one note, and 40 ranges, with the Amendment-Log's line. `Docs/screenshots/README.md`: two pictures marked stale. The kit's runbook: a search's user half. The UI suites' index and runbook: a seventh test, and a suite that wants the app left installed. And #2441's Merged line, once it has merged.
+
+**Not done:** a device, and iOS 26. Seven findings are in the record, each with the row that takes it: L194, L196, L198, L199, L200 (two) and L202.

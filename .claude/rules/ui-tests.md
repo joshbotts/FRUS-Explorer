@@ -88,7 +88,7 @@ is the index, not the entry.
 | `SearchResultVoiceOverTests` | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests; nothing skips under iOS 27 (three skip below it); run each test alone, on a simulator shut down before it: 1 passed each; a run of the whole suite passes its first test and skips the other three; allow 600 s a test |
 | `MeaningResultsSeamTests` | iPhone 17 and iPad Pro 13-inch (M5), `OS=27.0` or `27.2` | 5 tests, 5 passed on each; never skips; needs no search model; allow 600 s a test when the Mac is busy; on a simulator just booted, run one test first |
 | `FilterVolumeListTests` (in `MeaningResultsSeamTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips |
-| `FilterSheetDoneTests` (in `MeaningResultsSeamTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; allow 600 s a test |
+| `FilterSheetDoneTests` (in `MeaningResultsSeamTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; leave the app installed; allow 600 s a test |
 | `FilterDateRangeHandOffTests` (in `MeaningResultsSeamTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; on the iPad run each test alone on a fresh boot; on both leave the app installed; allow 600 s a test |
 | `ChronologyRangeHandOffTests`, `ChronologyRangeSaveTests` (in `ChronologyRangeTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 4 and 2 tests, 6 passed on each; never skips; on the iPad run each test alone on a fresh boot with the app uninstalled first, and the save test under 27.2; allow 600 s a test |
 | `ChronologyFirstRangeTests` (in `ChronologyRangeTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; the iPhone's run is a control; on the iPad run it on a fresh boot; allow 600 s |
@@ -100,7 +100,7 @@ is the index, not the entry.
 | `SearchBulkActionsTests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests, 5 passed on each; never skips; allow 600 s a test when the Mac is busy; on a simulator just booted, run one test first |
 | `SearchFirstPageScreenTests` (in `SearchBulkActionsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests: 1 skipped on the iPhone; allow 600 s a test |
 | `ResultSelectionBarFitTests` (in `SearchBulkActionsTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 6 tests, 6 passed on each; iPhone-only, self-skips at iPad width; on a simulator just booted, run one test first |
-| `SearchWithinResultsTests` | iPhone 17 and iPad Pro 13-inch (M5) | 6 tests, 6 passed on each; never skips; needs no search model; allow 600 s a test; on a simulator just booted, run one test first |
+| `SearchWithinResultsTests` | iPhone 17 and iPad Pro 13-inch (M5) | 7 tests, 7 passed on each; never skips; needs no search model; allow 600 s a test; on a simulator just booted, run one test first |
 | `SearchLayerBaseRowFitTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 5 tests, 5 passed on each; iPhone-only, self-skips at iPad width; allow 600 s a test |
 | `SaveSearchSheetTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; its test must stay the launch's first Save this search; allow 600 s a test |
 | `SearchWithinTheWholeMatchTests` (in `SearchWithinResultsTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |

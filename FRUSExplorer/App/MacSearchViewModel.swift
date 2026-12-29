@@ -148,6 +148,10 @@ import SwiftData
 ///          the window's two constants are gone), a page's lines are cut when it's shown (`cutLines()`), a long
 ///          list's first page is shown while the rest is read (`firstPage`), and `displayedResults` is kept rather than
 ///          sorted at each read
+///   1.25 — 2026-12-28 (row L184): a search that never ran is no row of the log, a question on a Mac with no search model
+///          first (`SearchHistoryWriter.Ending`, #2348), and a question whose words were just searched is a row of its own (the
+///          owner's answer 938); and `coverageAtRest`, what the search covers with no filter set, for the sentence beside
+///          **+ Filter** (#2385)
 @Observable
 @MainActor
 final class MacSearchViewModel {
@@ -330,6 +334,15 @@ final class MacSearchViewModel {
     var documentSetSize: Int? {
         if let base = pinnedBase, base.ranksWholeMatch { return base.wholeMatchSetSize(for: parameters) }
         return LayeredResultComposer.gating(parameters, inside: pinnedBase).documentIds?.count
+    }
+
+    /// What this window's search covers while no filter narrows it, for the sentence beside **+ Filter** (#2385).
+    ///
+    /// A swap's first search runs with no list held, and the row above goes on naming the list it let go of, so the sentence
+    /// stays that list's until the new one is held.
+    var coverageAtRest: SearchFilterTokens.Coverage {
+        guard pinnedBase == nil, swapUnderWay == nil else { return .heldList }
+        return searchMode == .meaning ? .meaning : .library
     }
 
     /// Whether the Meaning strip waits for a question (#1577 lane 6): over the own rows of a list cut at its ceiling,
@@ -2313,8 +2326,7 @@ final class MacSearchViewModel {
             guard searchRuns.isLatest(run) else { return false }
             results = []
             executedRoute = .keywords
-            // No rows, so no reader of the scope sees it; recorded for the history row, which has
-            // always carried the Meaning engine's list length for a Meaning run that found no model.
+            // No rows, so no reader of the scope sees it, and the search never ran, so no row of the log holds it (#2348).
             lastFetchLimit = SemanticSearchBackend.hitLimit
             beyondLibraryHits = []
             semanticDisclosure = nil
@@ -2489,8 +2501,8 @@ final class MacSearchViewModel {
 
     /// Records the most recently executed search — the macOS half of the trail's search producer.
     ///
-    /// Call once after `performSearch` completes. All the rules — the research-logging gate, the
-    /// empty-query and error skips, and the insert-or-refresh decision — live in
+    /// Call once after `performSearch` completes. All the rules — the research-logging gate, the skips for
+    /// an empty query and a search that failed or never ran, and the insert-or-refresh decision — live in
     /// ``SearchHistoryWriter``, shared with iOS.
     ///
     /// - Parameters:
@@ -2512,6 +2524,7 @@ final class MacSearchViewModel {
         let outcome = SearchHistoryWriter.record(
             SearchHistoryWriter.Reading(
                 queryText: submittedQuery.trimmingCharacters(in: .whitespacesAndNewlines),
+                engine: lastRunWasSemantic ? .meaning : .keywords,
                 // The true total when there is one, the fetched count otherwise. Before Q-M2 an
                 // unavailable count was written as exactly the fetch cap, so a trail entry could
                 // record "7,500" for a query matching 195,519 — a number a researcher may cite.
@@ -2532,7 +2545,8 @@ final class MacSearchViewModel {
                     lastRunWasSemantic ? meaningSignature : nil,
                     parameters: submittedSearchParameters, base: layer),
                 projectId: projectId,
-                hasError: searchError != nil),
+                ending: SearchHistoryWriter.Ending(hasSearched: hasSearched, hasError: searchError != nil,
+                                                   needsModel: semanticNeedsModel)),
             anchor: &historyAnchor,
             in: context,
             defaults: defaults)

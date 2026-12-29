@@ -147,6 +147,11 @@ import Observation
 ///          without their documents' text (`SearchService.fetchList(parameters:limit:firstPage:wait:show:beforeTheRest:)`), a page's
 ///          lines are cut when it's shown (`cutLines()`), and a long list's first page is shown while the rest is read
 ///          (`firstPage`). `displayedResults` is kept rather than sorted at each read
+///   2.27 — 2026-12-28 (row L184): a search is kept as it was sent, its filters and its working corpus with its words
+///          (`sentSearch`), so the log's row, *No Results* and the facet panel describe the search that ran and not the filters
+///          chosen since (#2351). A question on a device with no search model is no row of the log
+///          (`SearchHistoryWriter.Ending`, #2348), and one whose words were just searched is a row of its own (the owner's answer
+///          938). `listCanHoldFrontMatter(in:)` says where *Include front matter* counts (#2371)
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -790,8 +795,8 @@ final class SearchViewModel {
 
     /// The search that last completed, which is the one any rows on screen came from; `nil`
     /// before the first. Recorded whether or not Checklist Mode is on, so that turning the mode on
-    /// anchors it to those rows' search. `submittedSearchParameters` cannot serve: it freezes the
-    /// words alone, and the Filters fields under it can be edited without a run.
+    /// anchors it to those rows' search. `submittedSearchParameters` cannot serve: it is the search
+    /// last sent, which while a search runs is not the one that found the rows on screen.
     private var lastCompletedSearchAnchor: ChecklistAnchor?
 
     /// Resets `currentPage` to 0 when a reviewed-set change shrank the list below the current page.
@@ -1307,13 +1312,14 @@ final class SearchViewModel {
             : nil
     }
 
-    /// The parameters the facet panel aggregates a keyword match under: the live ones, except while a
-    /// held list's own rows are on screen (#1577 lane 4), whose match is the one they were found by.
-    /// The live ones then hold the emptied field and the list as the document gate, which aggregated a
-    /// keyword list as an empty query and a browse as its loaded rows alone (the review's finding).
+    /// The parameters the facet panel aggregates a keyword match under: the ones that found the rows on screen, a held list's
+    /// own rows included (#1577 lane 4), as My Tags' counts read them (``userTagCountScope``).
+    ///
+    /// They were the live ones until #2351 was mended. The panel stays open beside the results on iPad, and a section is
+    /// broken down when it is opened, so words typed and not yet searched were broken down under the count of the ones that
+    /// were. A Meaning list is described by its rows, and by its question where the panel names one.
     var facetParameters: SearchParameters {
-        if isShowingBase, case .match(let ran)? = pinnedBase?.userTagCountScope { return ran }
-        return searchParameters
+        userTagCountScope?.ranParameters ?? submittedSearchParameters
     }
 
     /// Whether a mode switch cleared a search's rows because the new engine had nothing to run, so that
@@ -1419,6 +1425,7 @@ final class SearchViewModel {
         replaceRunsUnderWay()
         endSelecting()
         pinnedBase = base
+        sentSearchOfTheBase = sentSearch
         baseRowsVersion = executedSearchVersion
         lastLayerFiltersNarrowed = false
         // Set aside, and given back by `leaveBase()` (rule 5).
@@ -1568,8 +1575,9 @@ final class SearchViewModel {
         results = base.rows
         executedRoute = base.route
         // The rows' own words, which a Save as Working Corpus records (the review's finding: a layer's
-        // stayed after its rows had gone), and the filters they ran under.
+        // stayed after its rows had gone), and the search they ran in, its filters among it.
         submittedQuery = base.query
+        sentSearch = sentSearchOfTheBase
         filterSignatureOfTheRows = base.filterSignature
         totalMatchCount = base.totalMatchCount
         lastFetchLimit = base.fetchLimit
@@ -1649,6 +1657,32 @@ final class SearchViewModel {
     /// *earlier* search. Named for its macOS counterpart, `MacSearchViewModel.submittedQuery`.
     private var submittedQuery: String = ""
 
+    /// A search as it was sent: what it runs with, words and filters alike, and the working corpus applied to it.
+    private struct SentSearch {
+        /// The parameters it runs with, its words as ``submittedQuery`` holds them.
+        let parameters: SearchParameters
+        /// The working corpus among its filters, by the id that the log's row names it by.
+        let corpusId: UUID?
+    }
+
+    /// The search last sent, or `nil` before the first. A held list's own once the list's rows are put back (#2351).
+    ///
+    /// Kept as the search starts, for the reason ``submittedQuery`` is: the filters are bound live to the Filters sheet, which
+    /// can be open while a search runs. ``submittedSearchParameters`` is how the rest of the screen reads it.
+    private var sentSearch: SentSearch?
+
+    /// The search that found the held list, which comes back with the list's rows.
+    @ObservationIgnored private var sentSearchOfTheBase: SentSearch?
+
+    /// Keeps the search a run is about to send (``sentSearch``). ``submittedQuery`` is set first.
+    ///
+    /// - Parameter parameters: What the run is sent with.
+    private func keepSentSearch(_ parameters: SearchParameters) {
+        var sent = parameters
+        sent.keywords = submittedQuery.isEmpty ? nil : submittedQuery
+        sentSearch = SentSearch(parameters: sent, corpusId: appliedWorkingCorpusId)
+    }
+
     /// Runs the search the field and the filters describe, through the engine the picker names.
     ///
     /// The run is numbered as it starts, which replaces every run still under way (#1648): a run that
@@ -1712,9 +1746,10 @@ final class SearchViewModel {
             )
             return true
         }
-        // Freeze the query text for `recordSearchHistory` before awaiting anything (see
-        // `submittedQuery`).
+        // Freeze the query text and the filters for `recordSearchHistory` before awaiting anything (see
+        // `submittedQuery` and `sentSearch`).
         submittedQuery = keywords.trimmingCharacters(in: .whitespacesAndNewlines)
+        keepSentSearch(params)
         isSearching = true
         searchError = nil
         hasSearched = true
@@ -1875,6 +1910,7 @@ final class SearchViewModel {
         lastRunWasSemantic = true
         // The parameters it runs with, read once, before the await: the row it writes to the trail names their filters.
         let ran = searchParameters
+        keepSentSearch(ran)
         // The checklist's anchor is of the search that ran.
         let checklistAnchorOfThisRun = ChecklistAnchor(query: submittedQuery, parameters: ran)
         // And the filters it runs under, which a list held from it compares a layer's with (#1577 lane 4).
@@ -2184,16 +2220,17 @@ final class SearchViewModel {
     /// Several of `SearchView`'s entry points re-run `search()` for the **same** query with a
     /// changed filter — clearing the volume scope, tapping a tag chip on a result row. Those are
     /// not separate searches the researcher ran, so they refresh the anchored row rather than
-    /// minting a second one. Held here rather than derived from the table, which is shared across
-    /// windows, devices and projects.
+    /// minting a second one. The same words asked of the other engine are another search, with a row
+    /// of its own. Held here rather than derived from the table, which is shared across windows,
+    /// devices and projects.
     private var historyAnchor: SearchHistoryWriter.Anchor?
 
     /// Records the most recently executed search — the iOS half of the trail's search producer.
     ///
     /// Call once after `search()` completes; `SearchView.runSearch()` is the single site that does
     /// so, which is why every search entry point in that view routes through it. All the rules —
-    /// the research-logging gate, the empty-query and error skips, and the insert-or-refresh
-    /// decision — live in ``SearchHistoryWriter``, shared with macOS, because two copies of them
+    /// the research-logging gate, the skips for an empty query and a search that failed or never ran, and
+    /// the insert-or-refresh decision — live in ``SearchHistoryWriter``, shared with macOS, because two copies of them
     /// is how #612 shipped a trail whose two platforms disagreed about the same query's count.
     ///
     /// - Parameters:
@@ -2216,6 +2253,7 @@ final class SearchViewModel {
         let outcome = SearchHistoryWriter.record(
             SearchHistoryWriter.Reading(
                 queryText: submittedQuery,
+                engine: lastRunWasSemantic ? .meaning : .keywords,
                 // The true total when there is one, the fetched count otherwise. `resultCount`
                 // cannot express "unknown", so the honest fallback is what was actually seen.
                 resultCount: recordsTheListWhole ? results.count : (totalMatchCount ?? results.count),
@@ -2223,9 +2261,10 @@ final class SearchViewModel {
                 matchCount: recordsTheListWhole ? results.count : totalMatchCount,
                 fetchLimit: lastFetchLimit,
                 indexedVolumeCount: indexedVolumeCount,
-                // The executed parameters, not the live filter state — those may have moved.
+                // The parameters the search was sent with, and the corpus among them. The filters may have moved since:
+                // until #2351 these were read as the row was written, whatever this comment said.
                 parameters: submittedSearchParameters,
-                appliedCorpusId: appliedWorkingCorpusId,
+                appliedCorpusId: sentSearch?.corpusId,
                 // Rendered in `search()` against these parameters. Deliberately NOT the Query
                 // Inspector, which is debounced view state keyed on the live text.
                 renderedExpression: lastRenderedExpression,
@@ -2239,7 +2278,8 @@ final class SearchViewModel {
                     lastRunWasSemantic ? meaningSignature : nil,
                     parameters: submittedSearchParameters, base: layer),
                 projectId: projectId,
-                hasError: searchError != nil),
+                ending: SearchHistoryWriter.Ending(hasSearched: hasSearched, hasError: searchError != nil,
+                                                   needsModel: semanticNeedsModel)),
             anchor: &historyAnchor,
             in: context,
             defaults: defaults)
@@ -2491,16 +2531,25 @@ final class SearchViewModel {
         }
     }
 
-    /// The parameters of the search that actually **ran**.
+    /// The parameters of the search that actually **ran**: its words and its filters, as they were when it was sent.
     ///
-    /// `searchParameters` reads the live `keywords` field, which changes on every keystroke. Any
-    /// consumer describing the results on screen — the concordance, the collocation — must anchor on
-    /// what produced them, or it reports on a query the user has typed but not run. Mirrors
-    /// `MacSearchViewModel.submittedSearchParameters`, which this side lacked.
+    /// ``searchParameters`` reads the live fields: `keywords`, which changes on every keystroke, and the filters, which the
+    /// Filters sheet changes as they are chosen and runs under only when it closes. Whatever describes the results on screen
+    /// must read what produced them, or it reports on a search the reader has set up and not run. These do:
+    /// - the search log's row, and with it the method appendix (``recordSearchHistory(projectId:indexedVolumeCount:in:defaults:)``);
+    /// - *No Results*: what the search looked in, and which of its words is in no document;
+    /// - the concordance and Collocates, for the words alone, a restored phrase and prefix among them;
+    /// - the facet panel, over a list that no keyword match found (``facetParameters``);
+    /// - Save as Working Corpus, and the offer to search by meaning, for the words as typed;
+    /// - Checklist Mode and a selection, before any search has completed.
+    ///
+    /// Until #2351 the words were the search's and the filters were the live ones. Before the first search there is nothing on
+    /// screen to describe, and these are the filters as they stand, with no words. The Mac's window runs every change of a filter
+    /// at once, and its `MacSearchViewModel.submittedSearchParameters` reads them live.
     var submittedSearchParameters: SearchParameters {
+        if let sentSearch { return sentSearch.parameters }
         var params = searchParameters
-        let trimmed = submittedQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        params.keywords = trimmed.isEmpty ? nil : trimmed
+        params.keywords = nil
         return params
     }
 
@@ -3031,6 +3080,18 @@ final class SearchViewModel {
         // Caller re-runs the search, matching this view model's existing convention.
     }
 
+    /// Whether the list that a search on `mode`'s engine makes can hold front matter, which *Include front matter* then keeps
+    /// or leaves out, and *Documents only* leaves out where a volume's editors wrote it (#2371).
+    ///
+    /// Words find front matter. A question asked of the series never does, since front matter has no match data. But one asked
+    /// of a list that words found ranks that list, and keeps the front matter in it, last and unranked.
+    ///
+    /// - Parameter mode: The engine the search runs on. The Mac's filter panel has a view model that holds no list, so a
+    ///   question there is read as one asked of the series; its window has a **Front matter** filter of its own.
+    func listCanHoldFrontMatter(in mode: SearchMode) -> Bool {
+        mode == .keywords || pinnedBase?.direction == .rankByMeaning
+    }
+
     /// Whether a filter is set that this view model's own search reads, for the filter glyph:
     /// ``hasActiveFilters(in:)`` for the engine that search runs on.
     var hasActiveFilters: Bool { hasActiveFilters(in: searchMode) }
@@ -3038,9 +3099,10 @@ final class SearchViewModel {
     /// Whether a filter is set that a search on `mode`'s engine reads: what lights the filter glyph and puts **Clear** in
     /// Filters.
     ///
-    /// What a search reads (document text, summaries, research notes and front matter) counts in a Keywords search alone.
-    /// A Meaning search reads none of it, and Filters leaves the section out then (the owner's answer 789), so counting it
-    /// lit the glyph and offered Clear with nothing in the panel to clear.
+    /// What a search reads (document text, summaries and research notes) counts in a Keywords search alone. A Meaning search
+    /// reads none of it, and Filters leaves the section out then (the owner's answer 789), so counting it lit the glyph and
+    /// offered Clear with nothing in the panel to clear. Front matter left out counts wherever the list could hold it
+    /// (``listCanHoldFrontMatter(in:)``), which is where Filters has its switch.
     ///
     /// - Parameter mode: The engine the search runs on: the Mac's window passes its own, since the view model behind its
     ///   filter panel doesn't hold it.
@@ -3062,10 +3124,8 @@ final class SearchViewModel {
         if !excludedTermsText.isEmpty { return true }
         if !phrase.isEmpty { return true }
         if !prefixWildcard.isEmpty { return true }
-        if mode == .keywords {
-            if !includeDocumentText || !includeSummaries || !includeNotes { return true }
-            if !includeFrontMatter { return true }
-        }
+        if mode == .keywords, !includeDocumentText || !includeSummaries || !includeNotes { return true }
+        if listCanHoldFrontMatter(in: mode), !includeFrontMatter { return true }
         if projectScope != .off { return true }
         // An applied working corpus gates every row, so the filter glyph must say so. It was
         // missing here because a corpus is applied through its own field rather than through the
