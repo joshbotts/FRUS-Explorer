@@ -39,12 +39,9 @@ public struct DisplayNode: Identifiable, Sendable {
         case outbound
         /// A node reachable in 2 or more hops from the central document.
         case extended
-        case clusterInbound(volumeId: String, count: Int)
-        case clusterOutbound(volumeId: String, count: Int)
-        /// Timeline-mode grouping of documents whose dates land within the same
-        /// narrow x-window (Session 162): `label` is the period ("Jun 1967"),
-        /// `memberKeys` the hidden document node keys. Tap expands in place.
-        case dateCluster(label: String, count: Int, memberKeys: [String])
+        /// Documents and pages drawn as one circle where the canvas has no room for each: by volume or by the volumes' years
+        /// in the network, by date on the timeline (row L190, #2427). A tap or a click opens it in place.
+        case group(DisplayGroup)
         /// An archival unit a document's footnotes point at, which FRUS did not print (#837).
         ///
         /// It is not a document: there is nothing behind it to open or recentre on, so it
@@ -92,18 +89,18 @@ public struct DisplayNode: Identifiable, Sendable {
         return nil
     }
 
-    public let id: String   // nodeKey ("volId/docId") or cluster key ("cluster/inbound/volId")
+    public let id: String   // nodeKey ("volId/docId"), a group's key ("volume/extended/volId") or an archival node's
     public let kind: Kind
     public let metadata: CrossReferenceNodeMetadata?
     public let isDownloaded: Bool
     /// Shortest hop distance from the central node (0 for central, 1 for direct neighbours, 2+ for extended).
     public let degree: Int
-    /// The volume a cluster stands for, as the reader names one: "FRUS, 1969–1976, vol. I" (row L176). `nil` for every other
-    /// node, and where the host named none, when a cluster gives its volume's id.
+    /// The document's or page's volume, as the reader names one: "FRUS, 1969–1976, vol. I" (``CrossReferenceGraphDisplay/volumeName(_:entry:)``;
+    /// rows L176 and L190). `nil` for a group and an archival node, and where the host named none, when its id stands.
     public let volumeName: String?
 
     /// Designated initializer. `degree` defaults to 1 so that pre-existing call sites
-    /// (tests and cluster builders) that do not specify degree remain valid.
+    /// (tests and group builders) that do not specify degree remain valid.
     public init(
         id: String,
         kind: Kind,
@@ -122,35 +119,23 @@ public struct DisplayNode: Identifiable, Sendable {
 
     public var isCentral: Bool { if case .central = kind { true } else { false } }
 
-    public var isCluster: Bool {
-        switch kind {
-        case .clusterInbound, .clusterOutbound: true
-        default: false
-        }
+    /// The documents and pages the node stands for where it's a group, or `nil` for every other node.
+    public var group: DisplayGroup? {
+        if case .group(let group) = kind { return group }
+        return nil
     }
 
-    /// `true` for timeline-mode date-group clusters (distinct from volume
-    /// clusters: they expand via `toggleDateCluster`, a layout-level operation).
-    public var isDateCluster: Bool {
-        if case .dateCluster = kind { return true }
-        return false
-    }
-
-    /// Best-effort volume ID for this node: from metadata, the cluster kind, or
-    /// the `"volumeId/documentId"` node key as a last resort. Used by detail
-    /// panels for manifest lookups (e.g. the Download Volume action).
+    /// Best-effort volume ID for this node: from metadata, or the `"volumeId/documentId"` node key.
+    /// Used by detail panels for manifest lookups (e.g. the Download Volume action). `nil` for a group,
+    /// which can stand for documents of several volumes.
     public var volumeId: String? {
         if let vol = metadata?.volumeId { return vol }
-        switch kind {
-        case .clusterInbound(let vol, _), .clusterOutbound(let vol, _):
-            return vol
-        default:
-            return id.split(separator: "/", maxSplits: 1).first.map(String.init)
-        }
+        if group != nil { return nil }
+        return id.split(separator: "/", maxSplits: 1).first.map(String.init)
     }
 
     /// The document or page id a document node stands for: from metadata, or the
-    /// `"volumeId/documentId"` node key. `nil` for a cluster, a unit and a central-file class,
+    /// `"volumeId/documentId"` node key. `nil` for a group, a unit and a central-file class,
     /// which stand for no one document.
     public var documentId: String? {
         switch kind {
@@ -167,41 +152,56 @@ public struct DisplayNode: Identifiable, Sendable {
     /// front-matter page (`pg_III`) — rather than a document. A page node opens nothing.
     public var isPageNode: Bool { documentId?.hasPrefix("pg_") ?? false }
 
+    /// What a row of the list and a panel call the node, beside its volume's name: a document's or a page's heading, or
+    /// "Document 12" where the device holds no heading for it, since its volume isn't indexed (row L190; #2384); a group's
+    /// documents and what they have in common; an archival node's name.
+    public var title: String {
+        switch kind {
+        case .central, .inbound, .outbound, .extended:
+            if let header = metadata?.header, !header.isEmpty { return header }
+            return CitableDocumentNumber.rowLabel(printed: metadata?.documentNumber, documentId: documentId ?? id)
+        case .group(let group):
+            return group.title()
+        case .unit(_, let name):
+            return name
+        case .centralFileClass:
+            return accessibilityLabel
+        }
+    }
+
+    /// ``title`` where nothing beside it names the volume, as in what VoiceOver says and over a line's two ends: a document
+    /// with no heading here goes by its volume and number, "FRUS, 1961–1963, vol. VI, Doc. 12".
+    public var titleWithVolume: String {
+        guard let documentId, metadata?.header?.isEmpty ?? true else { return title }
+        return CrossReferenceGraphCapture.documentLabel(
+            volumeId: volumeId ?? id, volumeName: volumeName, documentId: documentId,
+            documentNumber: CitableDocumentNumber.resolve(printed: metadata?.documentNumber, documentId: documentId))
+    }
+
+    /// What VoiceOver says of the node: what it is to the document at the center, and its name.
     public var accessibilityLabel: String {
         switch kind {
         case .central:
-            metadata?.header ?? id
+            titleWithVolume
         case .inbound:
             String(
                 format: String(localized: "graph.a11y.inbound %@", defaultValue: "Inbound: %@"),
-                metadata?.header ?? id
+                titleWithVolume
             )
         case .outbound:
             String(
                 format: String(localized: "graph.a11y.outbound %@", defaultValue: "Outbound: %@"),
-                metadata?.header ?? id
+                titleWithVolume
             )
         case .extended:
             String(
                 // The depth as the Depth control and the reference list say it (row L176); it's two or more here.
                 format: String(localized: "graph.a11y.extended %@ %@",
                                defaultValue: "%1$@ hops: %2$@"),
-                degree.formatted(), metadata?.header ?? id
+                degree.formatted(), titleWithVolume
             )
-        case .clusterInbound(let vol, let count):
-            CountCopy.phrase(count,
-                             one: String(localized: "graph.a11y.clusterInbound.one",
-                                         defaultValue: "%1$@ inbound document from %2$@"),
-                             many: String(localized: "graph.a11y.clusterInbound.many",
-                                          defaultValue: "%1$@ inbound documents from %2$@"),
-                             then: [volumeName ?? vol])
-        case .clusterOutbound(let vol, let count):
-            CountCopy.phrase(count,
-                             one: String(localized: "graph.a11y.clusterOutbound.one",
-                                         defaultValue: "%1$@ outbound document to %2$@"),
-                             many: String(localized: "graph.a11y.clusterOutbound.many",
-                                          defaultValue: "%1$@ outbound documents to %2$@"),
-                             then: [volumeName ?? vol])
+        case .group(let group):
+            group.title()
         case .centralFileClass(let key, let gloss):
             // The key alone is not speech. A VoiceOver reader gets "central file 763.72, China and
             // Japan" rather than a string of digits, and the canvas is accessibilityHidden so this
@@ -223,13 +223,6 @@ public struct DisplayNode: Identifiable, Sendable {
                                defaultValue: "Unprinted archival material: %@. Opens the collection record."),
                 name
             )
-        case .dateCluster(let label, let count, _):
-            CountCopy.phrase(count,
-                             one: String(localized: "graph.a11y.dateCluster.one",
-                                         defaultValue: "%1$@ document around %2$@ — expands"),
-                             many: String(localized: "graph.a11y.dateCluster.many",
-                                          defaultValue: "%1$@ documents around %2$@ — expands"),
-                             then: [label])
         }
     }
 }
@@ -312,8 +305,7 @@ public struct DisplayEdge: Identifiable, Sendable {
 public enum GraphLayoutMode: String, Sendable, CaseIterable {
     /// Chronological: x position encodes the document date along a time axis,
     /// so antecedents sit left of the central document and later documents sit
-    /// right. Undated nodes (and volume clusters) park in a column at the
-    /// trailing edge.
+    /// right. Undated nodes park in a column at the trailing edge.
     case timeline
     /// Topological: the original three-column / force-directed spring layout.
     case network
@@ -357,18 +349,18 @@ public struct GraphPoint: Equatable, Sendable {
 
 // MARK: - CrossReferenceGraphDisplay
 
-/// The cross-reference graph's display half, pure over the store's `CrossReferenceGraph`: the nodes and
-/// edges the canvas draws, with the volume clusters and the unprinted archival units; the dates that
-/// label and place each node; the timeline's date clusters and positions; whether a graph is widened
-/// one hop and whether it can be drawn as a timeline; and the order the reference list shows a
-/// section's nodes in.
+/// The cross-reference graph's display half, pure over the store's `CrossReferenceGraph`: its nodes and
+/// edges, with the unprinted archival units; the groups the canvas draws where it has no room for every
+/// document (`CrossReferenceGraphGroups.swift`); the dates that label and place each node; the timeline's
+/// positions; whether a graph is widened one hop and whether it can be drawn as a timeline; and the order
+/// the reference list shows a section's nodes in.
 ///
 /// It was `CrossReferenceGraphViewModel`'s, which calls it with the state it holds: its loaded graph,
-/// the cluster keys the reader expanded, the canvas's size and the brushed date window. The network
+/// the groups the reader opened, the canvas's size and the brushed date window. The network
 /// layout, the node sizes and the canvas's labels stay the app's, with the view model.
 ///
 /// **Dates are the process's.** The labels are written in the current locale, and the date values,
-/// the clusters' periods and the axis's ticks are computed in a Gregorian calendar in the current time
+/// the groups' spans and the axis's ticks are computed in a Gregorian calendar in the current time
 /// zone, as the app computes them on each device; a host sets its own (a server, its `LANG` and `TZ`).
 ///
 /// Version history:
@@ -389,10 +381,16 @@ public struct GraphPoint: Equatable, Sendable {
 ///          `axisEndX`; it parks an archival node only while the node it hangs off is drawn
 ///          (``undatedNodes(nodes:edges:dateValues:domain:)``), and ends the plot's dates short of
 ///          every column the band takes (``undatedBand(count:canvasWidth:canvasHeight:)``), where
-///          the columns past the first stood over the axis's last dates. `dateClusteredDisplay`
-///          takes the canvas's height, to fold under the same margins
+///          the columns past the first stood over the axis's last dates. The timeline's date clusters
+///          take the canvas's height, to fold under the same margins
 ///   1.5 — 2026-12-18 (row L139, #2229): `DisplayNode`'s spoken labels read their counts in the singular at one,
 ///          through `CountCopy.phrase`
+///   1.6 — 2026-12-29 (row L190, #2427, #2384, #2439): the graph is built whole, every document and page joined to the
+///          center, and drawn in groups only where the canvas has no room for each (`CrossReferenceGraphGroups.swift`).
+///          Above 30 direct references it drew them as one circle a volume, and at two or three hops drew the same documents
+///          again among the farther ones, with no line to the center: 33 of the 39 of NSC 68 (`frus1950v01` d85). Every
+///          document's node carries its volume's name (``volumeName(_:entry:)``), which reads one for a volume the catalog
+///          doesn't list out of its id
 public enum CrossReferenceGraphDisplay {
 
     // MARK: - A volume's name (#2384, #2439)
@@ -417,13 +415,13 @@ public enum CrossReferenceGraphDisplay {
     // MARK: - Timeline eligibility
 
     /// Whether a graph can be laid out chronologically: the central document and at least two other
-    /// non-cluster nodes need parseable dates spanning a non-zero interval. The view model defaults to
+    /// nodes need parseable dates spanning a non-zero interval. The view model defaults to
     /// the timeline whenever this holds, until the reader picks a layout.
     ///
-    /// Ask it of the graph's nodes as built, before the timeline folds any into date clusters
-    /// (``dateClusteredDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:expandedKeys:domain:)``): a date
-    /// cluster has no value in ``buildDateValues(for:)``'s dates, so over a timeline's displayed nodes a
-    /// graph whose dated nodes fold into one cluster counts too few (#1914). `nodes` is read only when
+    /// Ask it of the graph's nodes as built, before the canvas draws any in groups
+    /// (``dateGroupedDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:openKeys:domain:)``): a
+    /// group has no value in ``buildDateValues(for:)``'s dates, so over a timeline's displayed nodes a
+    /// graph whose dated nodes stand in one group counts too few (#1914). `nodes` is read only when
     /// the central document is dated, as the view model's `timelineEligible` read its nodes when the
     /// rule was inline there, so a view that reads that property observes what it observed.
     ///
@@ -435,8 +433,7 @@ public enum CrossReferenceGraphDisplay {
     public static func isTimelineEligible(centralKey: String, dateValues: [String: TimeInterval],
                                           nodes: @autoclosure () -> [DisplayNode]) -> Bool {
         guard let centralValue = dateValues[centralKey] else { return false }
-        let others = nodes().filter { !$0.isCentral && !$0.isCluster }
-            .compactMap { dateValues[$0.id] }
+        let others = nodes().filter { !$0.isCentral }.compactMap { dateValues[$0.id] }
         guard others.count >= 2 else { return false }
         let all = others + [centralValue]
         guard let minValue = all.min(), let maxValue = all.max() else { return false }
@@ -536,7 +533,7 @@ public enum CrossReferenceGraphDisplay {
     ///
     /// - Parameters:
     ///   - unitsByDocument: Each document's archival nodes, by document node key.
-    ///   - nodes: The display build's nodes (``buildDisplayNodesAndEdges(graph:centralKey:expandedClusterKeys:downloadedVolumeIds:)``).
+    ///   - nodes: The display build's nodes (``buildDisplayNodesAndEdges(graph:centralKey:downloadedVolumeIds:volumeName:)``).
     ///   - edges: Its edges.
     /// - Returns: The nodes and edges with the archival nodes after them.
     public static func attachingUnits(_ unitsByDocument: [String: [DisplayNode]],
@@ -545,7 +542,7 @@ public enum CrossReferenceGraphDisplay {
         var nodes = nodes
         var edges = edges
         // #837: unit nodes hang off whichever document nodes survived the display build, so a
-        // clustered-away document contributes none — the canvas never carries a unit whose
+        // document the build doesn't hold contributes none — the graph never carries a unit whose
         // citing document is not on it. By citing document's key (#1764): a dictionary's order is
         // seeded per launch, and the network layout starts each node from its place in this order,
         // so in the dictionary's order the same graph settled differently at every launch.
@@ -634,8 +631,7 @@ public enum CrossReferenceGraphDisplay {
         let calendar = Calendar(identifier: .gregorian)
         var values: [String: TimeInterval] = [:]
         for node in nodes {
-            guard !node.isCluster,
-                  let iso = node.metadata?.dateISO,
+            guard let iso = node.metadata?.dateISO,
                   let date = Self.date(fromISO: iso, calendar: calendar) else { continue }
             let start = date.timeIntervalSinceReferenceDate
             if node.metadata?.dating != nil,
@@ -666,170 +662,6 @@ public enum CrossReferenceGraphDisplay {
         return calendar.date(from: comps)
     }
 
-    // MARK: - Date clustering
-
-    /// Collapses same-date pileups into expandable `.dateCluster` nodes for the
-    /// timeline layout (Session 162).
-    ///
-    /// Dated, non-central document nodes are swept in date order; nodes whose x
-    /// positions (under the timeline's margins) fall within a 52 pt
-    /// window form a group, and groups of four or more collapse into one cluster
-    /// node labelled with the group's period ("Jun 1967"). Edges touching hidden
-    /// members are rerouted to the cluster and re-aggregated so identifiers stay
-    /// unique; edges between two members of the same cluster disappear.
-    /// Clusters listed in `expandedKeys` stay expanded (their members render
-    /// individually). Output is deterministic for a given input.
-    ///
-    /// The margins are the timeline's own, the Undated band's width included
-    /// (``undatedBand(count:canvasWidth:canvasHeight:)``), which the canvas's height sets with the
-    /// width, so a window of 52 pt here is one of 52 pt as the timeline draws it. Folding changes
-    /// no node the band holds: a folded document is dated within the range, and so is its cluster.
-    public static func dateClusteredDisplay(
-        nodes: [DisplayNode],
-        edges: [DisplayEdge],
-        dateValues: [String: TimeInterval],
-        canvasWidth: Double,
-        canvasHeight: Double,
-        expandedKeys: Set<String>,
-        domain: ClosedRange<TimeInterval>? = nil
-    ) -> (nodes: [DisplayNode], edges: [DisplayEdge], clusterDateValues: [String: TimeInterval]) {
-        let clusterThreshold = 4
-        let xWindow: Double = 52
-        let padLeading: Double = 56
-        let parked = undatedNodes(nodes: nodes, edges: edges, dateValues: dateValues, domain: domain)
-        let padTrailing = undatedBand(count: parked.count, canvasWidth: canvasWidth,
-                                      canvasHeight: canvasHeight).trailingMargin
-        let plotWidth = max(canvasWidth - padLeading - padTrailing, 1)
-
-        // When a brush domain is active, clustering works on the zoomed scale —
-        // zooming in naturally dissolves clusters as their members spread apart.
-        let candidates = nodes
-            .filter { node in
-                guard !node.isCentral, !node.isCluster,
-                      let t = dateValues[node.id] else { return false }
-                return domain.map { $0.contains(t) } ?? true
-            }
-            .sorted {
-                let a = dateValues[$0.id] ?? 0, b = dateValues[$1.id] ?? 0
-                return a == b ? $0.id < $1.id : a < b
-            }
-        let minT: TimeInterval
-        let maxT: TimeInterval
-        if let domain {
-            minT = domain.lowerBound
-            maxT = domain.upperBound
-        } else {
-            guard let lower = candidates.compactMap({ dateValues[$0.id] }).min(),
-                  let upper = candidates.compactMap({ dateValues[$0.id] }).max() else {
-                return (nodes, edges, [:])
-            }
-            minT = lower
-            maxT = upper
-        }
-        guard candidates.count >= clusterThreshold, maxT > minT else {
-            return (nodes, edges, [:])
-        }
-
-        func xPosition(_ t: TimeInterval) -> Double {
-            padLeading + ((t - minT) / (maxT - minT)) * plotWidth
-        }
-
-        // Sweep into x-window groups.
-        var groups: [[DisplayNode]] = []
-        var current: [DisplayNode] = []
-        var groupStartX: Double = -.greatestFiniteMagnitude
-        for node in candidates {
-            let x = xPosition(dateValues[node.id] ?? 0)
-            if current.isEmpty || x - groupStartX <= xWindow {
-                if current.isEmpty { groupStartX = x }
-                current.append(node)
-            } else {
-                groups.append(current)
-                current = [node]
-                groupStartX = x
-            }
-        }
-        if !current.isEmpty { groups.append(current) }
-
-        // Period label formatter ("Jun 1967" for the group's mean date).
-        let calendar = Calendar(identifier: .gregorian)
-        let periodFormatter = DateFormatter()
-        periodFormatter.calendar = calendar
-        periodFormatter.setLocalizedDateFormatFromTemplate("MMM y")
-
-        var hiddenMemberToCluster: [String: String] = [:]
-        var clusterNodes: [DisplayNode] = []
-        var clusterDateValues: [String: TimeInterval] = [:]
-
-        for group in groups where group.count >= clusterThreshold {
-            let clusterKey = "datecluster/\(group[0].id)"
-            guard !expandedKeys.contains(clusterKey) else { continue }
-            let memberKeys = group.map(\.id)
-            let meanDate = group.compactMap { dateValues[$0.id] }.reduce(0, +)
-                / Double(group.count)
-            let label = periodFormatter.string(
-                from: Date(timeIntervalSinceReferenceDate: meanDate))
-            clusterNodes.append(DisplayNode(
-                id: clusterKey,
-                kind: .dateCluster(label: label, count: group.count, memberKeys: memberKeys),
-                metadata: nil,
-                isDownloaded: group.allSatisfy(\.isDownloaded),
-                degree: 1
-            ))
-            clusterDateValues[clusterKey] = meanDate
-            for key in memberKeys { hiddenMemberToCluster[key] = clusterKey }
-        }
-        guard !clusterNodes.isEmpty else { return (nodes, edges, [:]) }
-
-        // Visible nodes: everything not hidden, plus the cluster placeholders.
-        let visibleNodes = nodes.filter { hiddenMemberToCluster[$0.id] == nil } + clusterNodes
-
-        // Reroute edges to cluster endpoints, drop intra-cluster edges, and
-        // re-aggregate per (source, target) pair so `DisplayEdge.id` stays unique.
-        struct PairAccumulator {
-            var referenceType: ReferenceType
-            var contexts: [String] = []
-            var referenceCount = 0
-            var degree = Int.max
-        }
-        var pairs: [String: PairAccumulator] = [:]
-        var pairOrder: [String] = []
-        for edge in edges {
-            let source = hiddenMemberToCluster[edge.source] ?? edge.source
-            let target = hiddenMemberToCluster[edge.target] ?? edge.target
-            guard source != target else { continue }
-            let pairKey = "\(source)->\(target)"
-            var accumulator: PairAccumulator
-            if let existing = pairs[pairKey] {
-                accumulator = existing
-            } else {
-                accumulator = PairAccumulator(referenceType: edge.referenceType)
-                pairOrder.append(pairKey)
-            }
-            accumulator.contexts.append(contentsOf: edge.contexts)
-            accumulator.referenceCount += edge.referenceCount
-            accumulator.degree = min(accumulator.degree, edge.degree)
-            if edge.referenceType != .editorialNote {
-                accumulator.referenceType = .footnote
-            }
-            pairs[pairKey] = accumulator
-        }
-        let visibleEdges: [DisplayEdge] = pairOrder.compactMap { pairKey in
-            guard let acc = pairs[pairKey] else { return nil }
-            let parts = pairKey.components(separatedBy: "->")
-            guard parts.count == 2 else { return nil }
-            return DisplayEdge(
-                source: parts[0], target: parts[1],
-                referenceType: acc.referenceType,
-                contexts: acc.contexts,
-                referenceCount: acc.referenceCount,
-                degree: acc.degree == Int.max ? 1 : acc.degree
-            )
-        }
-
-        return (visibleNodes, visibleEdges, clusterDateValues)
-    }
-
     // MARK: - Timeline layout
 
     /// Chronological layout: x encodes the document date along a bottom axis;
@@ -837,7 +669,7 @@ public enum CrossReferenceGraphDisplay {
     ///
     /// - Dated nodes are placed left-to-right between the margins, the central
     ///   document on the middle lane at its own date.
-    /// - Undated nodes, volume clusters and archival nodes park in the Undated band at the
+    /// - Undated nodes and archival nodes park in the Undated band at the
     ///   trailing edge (``undatedNodes(nodes:edges:dateValues:domain:)``; `hasParkedNodes` tells
     ///   the canvas to caption it). The dates end short of the band however many columns it takes
     ///   (``undatedBand(count:canvasWidth:canvasHeight:)``), and `axisEndX` is where the canvas
@@ -857,10 +689,10 @@ public enum CrossReferenceGraphDisplay {
     /// window is at least 640 pt.
     ///
     /// - Parameters:
-    ///   - nodes: The nodes to place, a timeline's date clusters among them
-    ///     (``dateClusteredDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:expandedKeys:domain:)``).
+    ///   - nodes: The nodes to place, a timeline's groups among them
+    ///     (``dateGroupedDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:openKeys:domain:)``).
     ///   - edges: The edges drawn with them, which tie each archival node to the node it hangs off.
-    ///   - dateValues: Each node's date value, a date cluster's included.
+    ///   - dateValues: Each node's date value, a group's included.
     ///   - centralKey: The central document's node key.
     ///   - canvasWidth: The canvas's width.
     ///   - canvasHeight: The canvas's height.
@@ -977,7 +809,7 @@ public enum CrossReferenceGraphDisplay {
             positions[node.id] = GraphPoint(x: x, y: assignLane(x: x, forceCentre: false))
         }
 
-        // --- The Undated band: undated nodes, volume clusters, and the archival nodes of drawn ones ---
+        // --- The Undated band: undated nodes, and the archival nodes of drawn ones ---
         // Dated nodes without a position were excluded by the brush domain and
         // must stay hidden, not parked, and so must the archival nodes hung off them.
         for (node, slot) in zip(parked, band.slots) {
@@ -999,12 +831,12 @@ public enum CrossReferenceGraphDisplay {
     // MARK: - The Undated band
 
     /// The nodes the timeline parks in its Undated band, in the order it fills the band, by key:
-    /// every node with no date value, volume clusters among them, except an archival node whose
+    /// every node with no date value, except an archival node whose
     /// document the timeline does not draw (#2081).
     ///
     /// An archival unit or central-file class has no date of its own and hangs off the document
-    /// that cites it by one edge (``attachingUnits(_:to:edges:)``), rerouted to the date cluster
-    /// that folds the document (``dateClusteredDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:expandedKeys:domain:)``).
+    /// that cites it by one edge (``attachingUnits(_:to:edges:)``); a group's go with its documents
+    /// (``dateGroupedDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:openKeys:domain:)``).
     /// It parks while a node at the other end of an edge of its is drawn: dated within the
     /// brushed range, or parked itself for having no date. So a brushed range that hides a
     /// document hides its archival nodes too, as the graph's saves leave them out
@@ -1014,7 +846,7 @@ public enum CrossReferenceGraphDisplay {
     /// - Parameters:
     ///   - nodes: The nodes the timeline places.
     ///   - edges: The edges drawn with them.
-    ///   - dateValues: Each node's date value, a date cluster's included.
+    ///   - dateValues: Each node's date value, a group's included.
     ///   - domain: The brushed range, or `nil` for the whole span.
     /// - Returns: The band's nodes, by key.
     static func undatedNodes(nodes: [DisplayNode], edges: [DisplayEdge], dateValues: [String: TimeInterval],
@@ -1178,7 +1010,7 @@ public enum CrossReferenceGraphDisplay {
     /// which opens nothing (#1799), and listed d11, d41, d5. Volumes and numbers compare as the
     /// collection bibliography compares them (`CollectionGeneratedBlocks`), the way Finder compares
     /// names, so d5 comes before d41 and `373a` between 373 and 374. A document with no printed number
-    /// comes after its volume's numbered ones, by its id; a volume cluster takes its volume's place.
+    /// comes after its volume's numbered ones, by its id.
     /// - Parameters:
     ///   - a: A node of the section.
     ///   - b: Another node of the section.
@@ -1210,9 +1042,9 @@ public enum CrossReferenceGraphDisplay {
 
     // MARK: - Display node builder
 
-    /// Computes the `DisplayNode` and `DisplayEdge` arrays from a `CrossReferenceGraph`.
-    /// When the raw degree-1 reference count exceeds 30, same-volume nodes are collapsed
-    /// into cluster nodes unless their key is in `expandedClusterKeys`.
+    /// Computes the `DisplayNode` and `DisplayEdge` arrays from a `CrossReferenceGraph`: every document and page it holds, each
+    /// joined to the center as the references join it, which the reference list, VoiceOver and the graph's saves read. What the
+    /// canvas has no room for is drawn in groups afterwards, over these (`CrossReferenceGraphGroups.swift`).
     ///
     /// **Aggregation & uniqueness** — the `cross_references` table stores one row per
     /// `<ref>` occurrence, so the same (source, target) document pair can appear many
@@ -1229,23 +1061,32 @@ public enum CrossReferenceGraphDisplay {
     /// Extended edges (degree ≥ 2) are added after degree-1 edges. Extended nodes
     /// not already present in the degree-1 set are given `.extended` kind.
     ///
-    /// - Parameter volumeName: A volume's name by its id, for the clusters' words, or `nil` where the host has none.
+    /// - Parameters:
+    ///   - graph: The loaded graph.
+    ///   - centralKey: The central document's node key.
+    ///   - downloadedVolumeIds: The volumes on this device.
+    ///   - volumeName: A volume's name by its id (``volumeName(_:entry:)``), or `nil` where the host has none.
     public static func buildDisplayNodesAndEdges(
         graph: CrossReferenceGraph,
         centralKey: String,
-        expandedClusterKeys: Set<String>,
         downloadedVolumeIds: Set<String>,
         volumeName: (String) -> String? = { _ in nil }
     ) -> (nodes: [DisplayNode], edges: [DisplayEdge]) {
-        let threshold = 30
-        let useClusters = graph.inboundEdges.count + graph.outboundEdges.count > threshold
+        // A volume's name is read out of its title, and a graph can hold hundreds of its documents.
+        var names: [String: String?] = [:]
+        func name(of volumeId: String) -> String? {
+            if let known = names[volumeId] { return known }
+            let found = volumeName(volumeId)
+            names[volumeId] = found
+            return found
+        }
 
         var nodes: [DisplayNode] = [
             DisplayNode(
                 id: centralKey, kind: .central,
                 metadata: graph.nodeMetadata[centralKey],
                 isDownloaded: downloadedVolumeIds.contains(graph.centralVolumeId),
-                degree: 0
+                degree: 0, volumeName: name(of: graph.centralVolumeId)
             )
         ]
         var edges: [DisplayEdge] = []
@@ -1253,13 +1094,13 @@ public enum CrossReferenceGraphDisplay {
 
         /// Appends a node for `key` unless one already exists (dedupe across
         /// repeated references and across the inbound/outbound boundary).
-        func appendNodeIfNeeded(key: String, kind: DisplayNode.Kind, volumeId: String) {
+        func appendNodeIfNeeded(key: String, kind: DisplayNode.Kind, volumeId: String, degree: Int) {
             guard seenNodeKeys.insert(key).inserted else { return }
             nodes.append(DisplayNode(
                 id: key, kind: kind,
                 metadata: graph.nodeMetadata[key],
                 isDownloaded: downloadedVolumeIds.contains(volumeId),
-                degree: 1
+                degree: degree, volumeName: name(of: volumeId)
             ))
         }
 
@@ -1268,121 +1109,44 @@ public enum CrossReferenceGraphDisplay {
             group.allSatisfy { $0.referenceType == .editorialNote } ? .editorialNote : .footnote
         }
 
-        /// Adds one node + one aggregated edge per unique source document.
-        func addAggregatedInbound(_ rawEdges: [CrossReferenceEdge]) {
-            let bySource = Dictionary(grouping: rawEdges) {
-                "\($0.sourceVolumeId)/\($0.sourceDocumentId)"
-            }
-            for (key, group) in bySource.sorted(by: { $0.key < $1.key }) {
-                appendNodeIfNeeded(key: key, kind: .inbound, volumeId: group[0].sourceVolumeId)
-                edges.append(DisplayEdge(
-                    source: key, target: centralKey,
-                    referenceType: aggregatedType(group),
-                    contexts: group.compactMap(\.context),
-                    referenceCount: group.count,
-                    degree: 1
-                ))
-            }
+        /// One edge for every reference of `group`, all from `source` to `target`.
+        func appendEdge(from source: String, to target: String, _ group: [CrossReferenceEdge], degree: Int) {
+            edges.append(DisplayEdge(
+                source: source, target: target,
+                referenceType: aggregatedType(group),
+                contexts: group.compactMap(\.context),
+                referenceCount: group.count,
+                degree: degree
+            ))
         }
 
-        /// Adds one node + one aggregated edge per unique target document.
-        func addAggregatedOutbound(_ rawEdges: [CrossReferenceEdge]) {
-            let byTarget = Dictionary(grouping: rawEdges) {
-                "\($0.targetVolumeId)/\($0.targetDocumentId)"
-            }
-            for (key, group) in byTarget.sorted(by: { $0.key < $1.key }) {
-                appendNodeIfNeeded(key: key, kind: .outbound, volumeId: group[0].targetVolumeId)
-                edges.append(DisplayEdge(
-                    source: centralKey, target: key,
-                    referenceType: aggregatedType(group),
-                    contexts: group.compactMap(\.context),
-                    referenceCount: group.count,
-                    degree: 1
-                ))
-            }
+        // --- Direct references: one node and one aggregated edge per document at the other end ---
+        let bySource = Dictionary(grouping: graph.inboundEdges) { "\($0.sourceVolumeId)/\($0.sourceDocumentId)" }
+        for (key, group) in bySource.sorted(by: { $0.key < $1.key }) {
+            appendNodeIfNeeded(key: key, kind: .inbound, volumeId: group[0].sourceVolumeId, degree: 1)
+            appendEdge(from: key, to: centralKey, group, degree: 1)
         }
-
-        func addInbound(_ inboundEdges: [CrossReferenceEdge]) {
-            guard useClusters else { return addAggregatedInbound(inboundEdges) }
-            let byVol = Dictionary(grouping: inboundEdges, by: \.sourceVolumeId)
-            for (vol, volEdges) in byVol.sorted(by: { $0.key < $1.key }) {
-                let clusterKey = "cluster/inbound/\(vol)"
-                if expandedClusterKeys.contains(clusterKey) {
-                    addAggregatedInbound(volEdges)
-                } else {
-                    let docCount = Set(volEdges.map {
-                        "\($0.sourceVolumeId)/\($0.sourceDocumentId)"
-                    }).count
-                    nodes.append(DisplayNode(id: clusterKey,
-                        kind: .clusterInbound(volumeId: vol, count: docCount),
-                        metadata: nil,
-                        isDownloaded: downloadedVolumeIds.contains(vol),
-                        degree: 1, volumeName: volumeName(vol)))
-                    edges.append(DisplayEdge(source: clusterKey, target: centralKey,
-                        referenceType: .footnote, contexts: [],
-                        referenceCount: volEdges.count, degree: 1))
-                }
-            }
+        let byTarget = Dictionary(grouping: graph.outboundEdges) { "\($0.targetVolumeId)/\($0.targetDocumentId)" }
+        for (key, group) in byTarget.sorted(by: { $0.key < $1.key }) {
+            appendNodeIfNeeded(key: key, kind: .outbound, volumeId: group[0].targetVolumeId, degree: 1)
+            appendEdge(from: centralKey, to: key, group, degree: 1)
         }
-
-        func addOutbound(_ outboundEdges: [CrossReferenceEdge]) {
-            guard useClusters else { return addAggregatedOutbound(outboundEdges) }
-            let byVol = Dictionary(grouping: outboundEdges, by: \.targetVolumeId)
-            for (vol, volEdges) in byVol.sorted(by: { $0.key < $1.key }) {
-                let clusterKey = "cluster/outbound/\(vol)"
-                if expandedClusterKeys.contains(clusterKey) {
-                    addAggregatedOutbound(volEdges)
-                } else {
-                    let docCount = Set(volEdges.map {
-                        "\($0.targetVolumeId)/\($0.targetDocumentId)"
-                    }).count
-                    nodes.append(DisplayNode(id: clusterKey,
-                        kind: .clusterOutbound(volumeId: vol, count: docCount),
-                        metadata: nil,
-                        isDownloaded: downloadedVolumeIds.contains(vol),
-                        degree: 1, volumeName: volumeName(vol)))
-                    edges.append(DisplayEdge(source: centralKey, target: clusterKey,
-                        referenceType: .footnote, contexts: [],
-                        referenceCount: volEdges.count, degree: 1))
-                }
-            }
-        }
-
-        addInbound(graph.inboundEdges)
-        addOutbound(graph.outboundEdges)
 
         // --- Extended edges (degree 2+) ---
         // Aggregated by (source, target) pair just like degree-1 edges. A node that
         // was already present at degree 1 keeps its degree-1 kind; new nodes become
         // `.extended`.
-        if !graph.extendedEdges.isEmpty {
-            let byPair = Dictionary(grouping: graph.extendedEdges) {
-                "\($0.sourceVolumeId)/\($0.sourceDocumentId)->\($0.targetVolumeId)/\($0.targetDocumentId)"
+        let byPair = Dictionary(grouping: graph.extendedEdges) {
+            "\($0.sourceVolumeId)/\($0.sourceDocumentId)->\($0.targetVolumeId)/\($0.targetDocumentId)"
+        }
+        for (_, group) in byPair.sorted(by: { $0.key < $1.key }) {
+            let first  = group[0]
+            let srcKey = "\(first.sourceVolumeId)/\(first.sourceDocumentId)"
+            let tgtKey = "\(first.targetVolumeId)/\(first.targetDocumentId)"
+            for (key, vol) in [(srcKey, first.sourceVolumeId), (tgtKey, first.targetVolumeId)] {
+                appendNodeIfNeeded(key: key, kind: .extended, volumeId: vol, degree: graph.fetchedDegree)
             }
-            for (_, group) in byPair.sorted(by: { $0.key < $1.key }) {
-                let first  = group[0]
-                let srcKey = "\(first.sourceVolumeId)/\(first.sourceDocumentId)"
-                let tgtKey = "\(first.targetVolumeId)/\(first.targetDocumentId)"
-
-                for (key, vol) in [(srcKey, first.sourceVolumeId), (tgtKey, first.targetVolumeId)]
-                where !seenNodeKeys.contains(key) {
-                    seenNodeKeys.insert(key)
-                    nodes.append(DisplayNode(
-                        id: key, kind: .extended,
-                        metadata: graph.nodeMetadata[key],
-                        isDownloaded: downloadedVolumeIds.contains(vol),
-                        degree: graph.fetchedDegree
-                    ))
-                }
-
-                edges.append(DisplayEdge(
-                    source: srcKey, target: tgtKey,
-                    referenceType: aggregatedType(group),
-                    contexts: group.compactMap(\.context),
-                    referenceCount: group.count,
-                    degree: graph.fetchedDegree
-                ))
-            }
+            appendEdge(from: srcKey, to: tgtKey, group, degree: graph.fetchedDegree)
         }
 
         return (nodes, edges)
@@ -1394,30 +1158,27 @@ public enum CrossReferenceGraphDisplay {
     /// document the graph holds as drawn (decision 180), with which of them the graph draws an archival
     /// node for.
     ///
-    /// **As drawn** is the graph at the depth it was loaded at, every document a volume cluster or a
-    /// timeline's date cluster stands for, and the documents in volumes this device has not downloaded,
-    /// which the graph draws too. A page node is not a document (#1799): the set leaves it out and
-    /// counts it. Where a range is brushed on a timeline, a document dated outside it is left out, as the
-    /// timeline leaves it off the canvas, and an undated one stays, as the timeline parks it in its
-    /// Undated column; a volume cluster's documents are held to the range by their own dates, which is
-    /// what the timeline would draw with the cluster open. The set is the same whichever clusters the
-    /// reader has opened.
+    /// **As drawn** is the graph at the depth it was loaded at, every document a group stands for, open
+    /// or not, and the documents in volumes this device has not downloaded, which the graph draws too. A
+    /// page node is not a document (#1799): the set leaves it out and counts it. Where a range is brushed
+    /// on a timeline, a document dated outside it is left out, as the timeline leaves it off the canvas,
+    /// and an undated one stays, as the timeline parks it in its Undated column.
     ///
     /// The archival units and central-file classes are not documents and neither save takes them. They
     /// are reported for the visit's line, by the documents in the set whose footnotes the graph draws
     /// them for: one hangs off its citing document by an edge (``attachingUnits(_:to:edges:)``).
     ///
     /// The order is the graph's own: the central document, its direct references, then those further
-    /// out, as the display build makes them, with a volume cluster's documents in its place by key. A
-    /// working corpus's budget keeps the first of them (``WorkingCorpusCapture``), so the nearest come
-    /// first; no graph the records name comes near it, the largest having 1,259 nodes.
+    /// out, as the display build makes them. A working corpus's budget keeps the first of them
+    /// (``WorkingCorpusCapture``), so the nearest come first; no graph the records name comes near it, the
+    /// largest having 1,259 nodes.
     ///
     /// - Parameters:
     ///   - nodes: The graph's nodes as built, with their archival nodes attached: the view model's
-    ///     `baseDisplayNodes`, never the timeline's displayed nodes, whose date clusters fold documents.
-    ///     A date cluster among them is read through its members.
+    ///     `baseDisplayNodes`, never the nodes it displays, some of which can be groups. A group among them is
+    ///     read through its members.
     ///   - edges: The edges built with them, which tie each archival node to its citing document.
-    ///   - graph: The loaded graph, whose direct references give a volume cluster's documents.
+    ///   - graph: The loaded graph, whose depth the capture records.
     ///   - dateValues: Each node's date value (``buildDateValues(for:)``).
     ///   - dateWindow: The brushed range the timeline draws within, or `nil` when no range is brushed or
     ///     the network is drawn.
@@ -1439,30 +1200,12 @@ public enum CrossReferenceGraphDisplay {
             }
         }
 
-        /// A volume cluster's documents, by key, with their dates as the timeline would give them open.
-        func takeCluster(_ memberKeys: [String]) {
-            let members = memberKeys.map {
-                DisplayNode(id: $0, kind: .inbound, metadata: graph.nodeMetadata[$0], isDownloaded: true)
-            }
-            let values = buildDateValues(for: members)
-            for member in members {
-                take(member.id, isPage: member.isPageNode, dateValue: values[member.id])
-            }
-        }
-
         for node in nodes {
             switch node.kind {
             case .central, .inbound, .outbound, .extended:
                 take(node.id, isPage: node.isPageNode, dateValue: dateValues[node.id])
-            case .clusterInbound(let volumeId, _):
-                takeCluster(Set(graph.inboundEdges.lazy.filter { $0.sourceVolumeId == volumeId }
-                    .map { "\($0.sourceVolumeId)/\($0.sourceDocumentId)" }).sorted())
-            case .clusterOutbound(let volumeId, _):
-                takeCluster(Set(graph.outboundEdges.lazy.filter { $0.targetVolumeId == volumeId }
-                    .map { "\($0.targetVolumeId)/\($0.targetDocumentId)" }).sorted())
-            case .dateCluster(_, _, let memberKeys):
-                // A date cluster folds the timeline's dated documents, all inside any brushed range.
-                for key in memberKeys {
+            case .group(let group):
+                for key in group.memberKeys {
                     let documentId = graph.nodeMetadata[key]?.documentId
                         ?? key.split(separator: "/", maxSplits: 1).last.map(String.init) ?? key
                     take(key, isPage: documentId.hasPrefix("pg_"), dateValue: dateValues[key])

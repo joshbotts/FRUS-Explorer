@@ -207,6 +207,7 @@
 		177628358D7EB3D1056FBCEF /* OccurrenceAvailability.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B325B92FA10E710EE1DEAE /* OccurrenceAvailability.swift */; };
 		1777B4F48EAFD821E7AD3578 /* NARALookupAnalyzer+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D006F6565EF1FDD181A13A7 /* NARALookupAnalyzer+App.swift */; };
 		177C62EB8C783A7A5CD72F59 /* semantic-map-index.json in Resources */ = {isa = PBXBuildFile; fileRef = 5459E22943AC587CA4F877B7 /* semantic-map-index.json */; };
+		178BEB63A8CC370C601BACEA /* CrossReferenceGraphGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = E013F987E38BE87CF4F1217D /* CrossReferenceGraphGroups.swift */; };
 		17B1CEE8B7D95771945B6A38 /* ParisPeaceRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42CFE1B80BAFD44E64713A19 /* ParisPeaceRecords.swift */; };
 		17E6CFD82EB04D373EFCF72E /* HistoryWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60908891C1CCD378F1735444 /* HistoryWindowView.swift */; };
 		17F4F7B4730CFA189ED2153B /* PageRank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B528CADB9F1C89EE926B406 /* PageRank.swift */; };
@@ -2029,6 +2030,7 @@
 		E90CFAC7EE532AEAD1F4796B /* AnnotationsAxisBrowseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08068608911F5BD3B50CB855 /* AnnotationsAxisBrowseTests.swift */; };
 		E910C6B2FFC8FF59E7059C65 /* NARALookupAnalyzerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD9C49EDA765183BB9471FC /* NARALookupAnalyzerTests.swift */; };
 		E9813AF70BC2C90EBF3AD2A0 /* BrokenRefExplanationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D81C4772A87DD472F9B4BB3F /* BrokenRefExplanationSheet.swift */; };
+		E99B584E22AA6F9285165552 /* CrossReferenceGraphGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = E013F987E38BE87CF4F1217D /* CrossReferenceGraphGroups.swift */; };
 		E99BBC166EB2140E7A567790 /* QueryInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC74E6037A541C694313F3F /* QueryInspectorView.swift */; };
 		E9A2A965B8D61721AF35FCF5 /* BrowseArchivesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0569F88EBDE0969312A3481A /* BrowseArchivesTests.swift */; };
 		E9BBB95E1E55A5546C18A0D3 /* StructuredSummaryText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E56B9BBAC0BC85B7813703C /* StructuredSummaryText.swift */; };
@@ -3498,6 +3500,7 @@
 		DF60752821D1C24BB478D600 /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManager.swift; sourceTree = "<group>"; };
 		DF634FC412DCC8BBEDBFD194 /* TestBundleBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestBundleBridge.swift; sourceTree = "<group>"; };
 		DF6C57B58B6C87209EE7941B /* DocCommentCallerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocCommentCallerTests.swift; sourceTree = "<group>"; };
+		E013F987E38BE87CF4F1217D /* CrossReferenceGraphGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossReferenceGraphGroups.swift; sourceTree = "<group>"; };
 		E06E2594706D3B99EC12AE9E /* BootStateHonestyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BootStateHonestyTests.swift; sourceTree = "<group>"; };
 		E074107C6CB0057DD2C7E7BE /* SeriesProductionDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeriesProductionDataTests.swift; sourceTree = "<group>"; };
 		E099012C9338BFC7C655B092 /* NavBarFullTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavBarFullTitle.swift; sourceTree = "<group>"; };
@@ -5505,6 +5508,7 @@
 			children = (
 				4DB499156462C53EBAE318ED /* BrokenRefsIndex.swift */,
 				1A1114BB342B3B517ECD3CAE /* CrossReferenceGraphDisplay.swift */,
+				E013F987E38BE87CF4F1217D /* CrossReferenceGraphGroups.swift */,
 				84C33896DE825046526B65AB /* CrossReferenceModels.swift */,
 				F18C45582378F605EAA08F3E /* CrossReferenceStore.swift */,
 				3B86AD7F7808D73A6DA5CCC0 /* DocumentNodeKey.swift */,
@@ -6376,6 +6380,7 @@
 				86926FBBE89674FFB5CAE7F8 /* CrossReferenceAnalyticsExport.swift in Sources */,
 				E298D13CB4867314B6D73FBA /* CrossReferenceAnalyticsView.swift in Sources */,
 				CF357AB753C63C1D92E42073 /* CrossReferenceGraphDisplay.swift in Sources */,
+				178BEB63A8CC370C601BACEA /* CrossReferenceGraphGroups.swift in Sources */,
 				35962F7FA3889F4DC1C9E0FA /* CrossReferenceGraphView.swift in Sources */,
 				6EFA480D5984D6AF99B72C51 /* CrossReferenceGraphViewModel.swift in Sources */,
 				DC929497C0A8C6D7A61B7D04 /* CrossReferenceGraphWindowView.swift in Sources */,
@@ -7162,6 +7167,7 @@
 				121EFFB55BA7F6DE609EB0DD /* CrossReferenceAnalyticsExport.swift in Sources */,
 				9EC7F347CFF35B49AF2689A6 /* CrossReferenceAnalyticsView.swift in Sources */,
 				0293B117F4B984FCDB710E80 /* CrossReferenceGraphDisplay.swift in Sources */,
+				E99B584E22AA6F9285165552 /* CrossReferenceGraphGroups.swift in Sources */,
 				DF52AC1199AA40C14B98F0CF /* CrossReferenceGraphView.swift in Sources */,
 				F32BBC57C2BE9110D3F57DA1 /* CrossReferenceGraphViewModel.swift in Sources */,
 				3B306EAD5FD1EECD26B77636 /* CrossReferenceGraphWindowView.swift in Sources */,

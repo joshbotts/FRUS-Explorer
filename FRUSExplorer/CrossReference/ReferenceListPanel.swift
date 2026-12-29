@@ -17,8 +17,13 @@ import SwiftUI
 ///
 /// ## Synchronization
 /// Tapping a row pins the node (`selectedNodeKey`), highlighting it on the
-/// canvas; pinning a node on the canvas scrolls the list to its row. Cluster
-/// rows expand/collapse their volume group, mirroring cluster taps on the canvas.
+/// canvas, which opens the group that holds it; pinning a node on the canvas
+/// scrolls the list to its row.
+///
+/// ## What it lists
+/// Every document and page the graph holds, each once, whatever the canvas draws in
+/// groups (row L190). Above 30 direct references it had a row for each volume of them, and
+/// at two or three hops the same documents again among the farther ones.
 ///
 /// ## Platforms
 /// - macOS / iPad (regular width): trailing side panel toggled from the toolbar.
@@ -43,6 +48,8 @@ import SwiftUI
 ///   1.7 — L131 (#2222): a node picked on the graph takes the list to its row at once on the Mac
 ///          (`ScrollViewProxy.scrollList(to:anchor:)`), where an animated scroll could stop short of it
 ///   1.8 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.9 — 2026-12-29 (row L190, #2384, #2427): every direct reference has a row, in a graph of any size; volumes go by their
+///          names, and a document with no heading here is "Document 12", where both gave a file's name
 struct ReferenceListPanel: View {
 
     @Bindable var vm: CrossReferenceGraphViewModel
@@ -68,8 +75,8 @@ struct ReferenceListPanel: View {
 
     // MARK: - Save As (#1990)
 
-    /// The graph's two saves under the list: every document the graph holds as drawn, the central
-    /// document and those a cluster stands for among them, which the list's rows alone do not show.
+    /// The graph's two saves under the list: every document the graph holds as drawn, with the central
+    /// document, which has no row.
     private var saveBar: some View {
         HStack {
             Menu {
@@ -124,28 +131,17 @@ struct ReferenceListPanel: View {
                 referenceSection(
                     title: String(localized: "graph.list.inbound",
                                   defaultValue: "Cites This Document"),
-                    nodes: nodes(matching: { node in
-                        if case .inbound = node.kind { return true }
-                        if case .clusterInbound = node.kind { return true }
-                        return false
-                    })
+                    nodes: nodes(matching: CrossReferenceGraphViewModel.isInbound)
                 )
                 referenceSection(
                     title: String(localized: "graph.list.outbound",
                                   defaultValue: "Cited By This Document"),
-                    nodes: nodes(matching: { node in
-                        if case .outbound = node.kind { return true }
-                        if case .clusterOutbound = node.kind { return true }
-                        return false
-                    })
+                    nodes: nodes(matching: CrossReferenceGraphViewModel.isOutbound)
                 )
                 referenceSection(
                     title: String(localized: "graph.list.extended",
                                   defaultValue: "Further Hops"),
-                    nodes: nodes(matching: { node in
-                        if case .extended = node.kind { return true }
-                        return false
-                    })
+                    nodes: nodes(matching: CrossReferenceGraphViewModel.isFarther)
                 )
             }.measuresLastRows()
             .listStyle(.plain)
@@ -158,13 +154,11 @@ struct ReferenceListPanel: View {
 
     // MARK: - Sections
 
-    /// Non-central nodes matching `predicate`, documents in catalogue order and page nodes after
-    /// them (#1764). Reads the *base* (unclustered) nodes so the list always shows real documents,
-    /// even while the canvas folds some into timeline date clusters.
+    /// The nodes matching `predicate`, documents in catalogue order and page nodes after them
+    /// (#1764). Reads the graph as built, so the list always shows every document, even while the
+    /// canvas draws some in groups.
     private func nodes(matching predicate: (DisplayNode) -> Bool) -> [DisplayNode] {
-        vm.baseDisplayNodes
-            .filter { !$0.isCentral && predicate($0) }
-            .sorted(by: CrossReferenceGraphViewModel.precedesInReferenceList)
+        vm.listedNodes.filter(predicate)
     }
 
     @ViewBuilder
@@ -172,11 +166,7 @@ struct ReferenceListPanel: View {
         if !nodes.isEmpty {
             Section {
                 ForEach(nodes) { node in
-                    if node.isCluster {
-                        clusterRow(node)
-                    } else {
-                        nodeRow(node)
-                    }
+                    nodeRow(node)
                 }
             } header: {
                 Text(title)
@@ -197,9 +187,9 @@ struct ReferenceListPanel: View {
                 vm.selectedEdgeKey = nil
                 vm.selectedNodeKey = isSelected ? nil : node.id
                 if vm.selectedNodeKey == node.id {
-                    // If the canvas has folded this document into a collapsed
-                    // date cluster, expand it so the highlight is visible.
-                    vm.expandDateClusterContaining(node.id)
+                    // Where the canvas draws the document in a group, the group opens,
+                    // so that the highlight can be seen.
+                    vm.showInGraph(node.id)
                 }
             } label: {
                 rowContent(node: node, edge: edge)
@@ -266,7 +256,7 @@ struct ReferenceListPanel: View {
     private func rowContent(node: DisplayNode, edge: DisplayEdge?) -> some View {
         // #1391: without the split, a head that prints its own number reads
         // "256. 256. Department of State…".
-        let row = DocumentHeaderDisplay.numberedRow(header: node.metadata?.header ?? node.id,
+        let row = DocumentHeaderDisplay.numberedRow(header: node.title,
                                                     number: node.metadata?.documentNumber)
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -288,8 +278,8 @@ struct ReferenceListPanel: View {
                 if let date = vm.nodeDateLabels[node.id] {
                     Text(date)
                 }
-                if let volume = node.metadata?.volumeId {
-                    Text(volume)
+                if let volumeId = node.volumeId {
+                    Text(vm.volumeName(of: volumeId))
                 }
                 if let edge, edge.referenceCount > 1 {
                     Text(String(
@@ -315,41 +305,13 @@ struct ReferenceListPanel: View {
         }
     }
 
-    /// One cluster row: tapping expands the volume group in place.
-    @ViewBuilder
-    private func clusterRow(_ node: DisplayNode) -> some View {
-        Button {
-            vm.toggleCluster(node.id)
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "folder")
-                    .foregroundStyle(kindColor(node).opacity(0.8))
-                Text(node.accessibilityLabel)
-                    .font(.callout)
-                    .lineLimit(2)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.down")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 2)
-            // #312 follow-up: the Spacer already makes this HStack full width; this makes
-            // the gaps hit-testable under `.buttonStyle(.plain)`.
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .id(node.id)
-        .accessibilityHint(String(localized: "graph.list.cluster.hint",
-                                  defaultValue: "Expands this volume’s documents"))
-    }
-
     /// Role colour matching the canvas encoding (blue inbound, orange outbound,
     /// grey extended).
     private func kindColor(_ node: DisplayNode) -> Color {
         switch node.kind {
-        case .inbound, .clusterInbound:   return .blue
-        case .outbound, .clusterOutbound: return .orange
-        default:                          return .secondary
+        case .inbound:  return .blue
+        case .outbound: return .orange
+        default:        return .secondary
         }
     }
 }
@@ -377,7 +339,7 @@ struct GraphNodeDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 6) {
-                Text(detailTitle)
+                Text(node.title)
                     .font(.headline)
                     .lineLimit(3)
                 Spacer(minLength: 4)
@@ -405,8 +367,8 @@ struct GraphNodeDetailView: View {
                     .foregroundStyle(.secondary)
             }
 
-            if let volId = node.metadata?.volumeId {
-                Text(volId)
+            if node.documentId != nil, let volumeId = node.volumeId {
+                Text(vm.volumeName(of: volumeId))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
@@ -423,29 +385,13 @@ struct GraphNodeDetailView: View {
                 EdgeContextView(context: context, directionLabel: directionLabel)
             }
 
-            if !node.isDownloaded && !node.isCentral && !node.isDateCluster {
+            if !node.isDownloaded, !node.isCentral, node.documentId != nil {
                 downloadSection
             }
 
-            if node.isDateCluster {
-                Button {
-                    vm.toggleDateCluster(node.id)
-                    vm.selectedNodeKey = nil
-                } label: {
-                    Text(String(localized: "graph.dateCluster.expand",
-                                defaultValue: "Expand Date Group"))
-                }
-                .buttonStyle(.bordered)
-            } else if node.isCluster {
-                Button {
-                    vm.toggleCluster(node.id)
-                    vm.selectedNodeKey = nil
-                } label: {
-                    Text(String(localized: "graph.cluster.expand",
-                                defaultValue: "Expand Cluster"))
-                }
-                .buttonStyle(.bordered)
-            } else if !node.isCentral {
+            // A group opens at a click, so there's nothing here to press while the pointer is on one, and an archival node has
+            // no document.
+            if !node.isCentral, node.documentId != nil {
                 HStack(spacing: 8) {
                     Button {
                         vm.navigateToNode(node.id)
@@ -469,14 +415,6 @@ struct GraphNodeDetailView: View {
                 .padding(.top, 2)
             }
         }
-    }
-
-    /// Title for the detail header: document header when known, the descriptive
-    /// cluster label for cluster nodes (never the raw "datecluster/…" key).
-    private var detailTitle: String {
-        if let header = node.metadata?.header { return header }
-        if node.isCluster || node.isDateCluster { return node.accessibilityLabel }
-        return node.id
     }
 
     /// Direction label for the context passage (mirrors the floating panel's).
@@ -562,15 +500,13 @@ struct GraphEdgeDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                Text(vm.displayNodes.first(where: { $0.id == edge.source })?.metadata?.header
-                     ?? edge.source)
+                Text(vm.displayNodes.first(where: { $0.id == edge.source })?.titleWithVolume ?? edge.source)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                 Image(systemName: "arrow.right")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Text(vm.displayNodes.first(where: { $0.id == edge.target })?.metadata?.header
-                     ?? edge.target)
+                Text(vm.displayNodes.first(where: { $0.id == edge.target })?.titleWithVolume ?? edge.target)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                 Spacer(minLength: 4)
