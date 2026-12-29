@@ -3484,7 +3484,7 @@ This build is using a separate local store, so nothing you add here will sync. A
 <!-- END SOURCE: storeSchema.alert.recovery -->
 
 #### The app couldn’t open the research that syncs with iCloud,…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 627–630 | key: statusBar.sync.disabled.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 626–629 | key: statusBar.sync.disabled.help | shared: macOS only -->
 
 The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost.
 
@@ -3492,21 +3492,21 @@ The app couldn’t open the research that syncs with iCloud, so it’s keeping a
 
 #### The Mac’s status bar — iCloud’s copy is missing
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 667–667 | key: statusBar.sync.zoneMissing | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 664–664 | key: statusBar.sync.zoneMissing | shared: macOS only -->
 
 iCloud Copy Missing
 
 <!-- END SOURCE: statusBar.sync.zoneMissing -->
 
 #### Tooltip — The app can’t find your research in iCloud, so nothing…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 674–675 | key: statusBar.sync.zoneMissing.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 671–672 | key: statusBar.sync.zoneMissing.help | shared: macOS only -->
 
 The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.
 
 <!-- END SOURCE: statusBar.sync.zoneMissing.help -->
 
 #### This last step makes searches faster. With a large library…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | MacIndexingQueuePanel.body | lines: 940–941 | key: indexing.queue.mac.finalizing.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | MacIndexingQueuePanel.body | lines: 937–938 | key: indexing.queue.mac.finalizing.detail | shared: macOS only -->
 
 *Under “Finalizing index…” in the Mac's status bar, on the last step of indexing. Until row L169 (your answer 728) it read “Merging FTS5 segments for” and a count of documents, “This may take 30–60 seconds.”*
 
@@ -3596,13 +3596,13 @@ Sync Stopped
 
 <!-- END SOURCE: settings.icloud.stopped -->
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 717–717 | key: statusBar.sync.stopped | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 714–714 | key: statusBar.sync.stopped | shared: macOS only -->
 
 Sync Stopped
 
 <!-- END SOURCE: statusBar.sync.stopped -->
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 727–728 | key: statusBar.sync.stopped.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 724–725 | key: statusBar.sync.stopped.title | shared: macOS only -->
 
 iCloud Sync Stopped
 
@@ -3610,7 +3610,7 @@ iCloud Sync Stopped
 
 #### The button in the Mac’s sync popover
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.syncDetailPopover | lines: 778–779 | key: statusBar.sync.error.diagnostics | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.syncDetailPopover | lines: 775–776 | key: statusBar.sync.error.diagnostics | shared: macOS only -->
 
 Open Sync Log
 
@@ -3858,13 +3858,13 @@ Reset view
 
 #### `personNotFound.dismiss` and `personNotFound.dismiss.mac`
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.personNotFoundSheet | lines: 1987–1988 | key: personNotFound.dismiss | shared: iOS (the Mac’s is personNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1841 -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.personNotFoundSheet | lines: 2003–2004 | key: personNotFound.dismiss | shared: iOS (the Mac’s is personNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1841 -->
 
 Done
 
 <!-- END SOURCE: personNotFound.dismiss -->
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 388–388 | key: personNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:331 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 393–393 | key: personNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:331 -->
 
 OK
 
@@ -3874,13 +3874,13 @@ OK
 
 #### `glossNotFound.dismiss` and `glossNotFound.dismiss.mac`
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.glossNotFoundSheet | lines: 2020–2021 | key: glossNotFound.dismiss | shared: iOS (the Mac’s is glossNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1874 -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.glossNotFoundSheet | lines: 2036–2037 | key: glossNotFound.dismiss | shared: iOS (the Mac’s is glossNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1874 -->
 
 Done
 
 <!-- END SOURCE: glossNotFound.dismiss -->
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 398–398 | key: glossNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:341 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 403–403 | key: glossNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:341 -->
 
 OK
 
