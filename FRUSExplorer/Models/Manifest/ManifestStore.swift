@@ -104,7 +104,7 @@ public struct LiveListingError: Error, Sendable, Equatable {
 ///          listing behind ``diffResult`` was read, in memory only, so an export that says its counts cover
 ///          the whole series names the day FRUS Explorer checked it online
 ///   1.9 — 2026-12-29 (row L205, the owner's answer 933): the volumes published since the app was made, listed from the
-///          Office's own day (``newVolumes``), and ``catalogueEntries``, which some 45 places had each written out for
+///          Office's own day (``newVolumes``), and ``catalogueEntries``, which 51 places had each written out for
 ///          themselves as `diffResult?.known ?? bundledEntries`
 @Observable
 @MainActor

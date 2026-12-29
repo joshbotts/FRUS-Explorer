@@ -587,8 +587,8 @@ struct NewVolumeStoreTests {
 
 /// Which of the store's lists each part of the app reads (row L205).
 ///
-/// Until L205 some 45 places each wrote `diffResult?.known ?? bundledEntries` for themselves, and two of them wrote an empty list in
-/// place of the bundled one, so that with no network they took every volume for one that isn't here. A place that reads the
+/// Until L205, 51 places outside the store each wrote `diffResult?.known ?? bundledEntries` for themselves, and two of them had an empty
+/// list in place of the bundled one, so that with no network they took every volume for one that isn't here. A place that reads the
 /// bundled list, or the listing's own, leaves out a volume the Office has published since the app was made.
 ///
 /// Version history:
