@@ -760,7 +760,7 @@ struct VolumeConnectionGraphView: View {
     /// volume or a hover preview.
     ///
     /// The canvas draws nothing a click can hit — `graphCanvas` does not take hits and a hit area
-    /// is a 48-pt disc — so without this a pinned panel closed only on a second click on the same
+    /// is a disc of 48 pt at most — so without this a pinned panel closed only on a second click on the same
     /// disc. Being hit-testable, it also puts the canvas's own gestures within reach of empty
     /// space: measured on macOS 27 by `tools/hover-region-probe/HoverRegionProbe.swift`, a drag, a
     /// double-click and a single click on empty canvas all went unanswered without it, and with it

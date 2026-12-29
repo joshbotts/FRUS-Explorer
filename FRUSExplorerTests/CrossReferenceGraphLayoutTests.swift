@@ -305,6 +305,17 @@ struct CrossReferenceGraphLayoutTests {
         #expect(vm.layoutSize == Self.phone && vm.scale == 1)
     }
 
+    @Test("The second click of a double-click on a group is told from a first one, so that it opens nothing else")
+    func aDoubleClickOnAGroup() async throws {
+        let vm = Self.laidOut(Self.graph(), on: Self.mac)
+        #expect(!vm.hasJustOpenedAGroup)
+        let group = try #require(vm.displayNodes.first { $0.group != nil })
+        vm.openGroup(group.id)
+        #expect(vm.hasJustOpenedAGroup)
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(!vm.hasJustOpenedAGroup, "the next click is taken for a second one")
+    }
+
     @Test("A document chosen in the list is drawn, in place of the group that holds it, and the next one chosen closes it again")
     func choosingInTheList() throws {
         let vm = Self.laidOut(Self.graph(), on: Self.phone)

@@ -1004,6 +1004,7 @@ struct CrossReferenceGraphView: View {
         // SwiftUI focus system. Tab-key and Full Keyboard Access users can now navigate
         // between nodes without VoiceOver (F-018).
         Button {
+            guard !vm.hasJustOpenedAGroup else { return }
             // #837: a unit node terminates the walk. There is no document behind it to select,
             // recentre on, or open — so the tap routes to the collection record and returns
             // before any of the document-node handling below.

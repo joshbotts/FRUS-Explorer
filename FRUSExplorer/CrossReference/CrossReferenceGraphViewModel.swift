@@ -360,8 +360,16 @@ final class CrossReferenceGraphViewModel {
     /// graph whole again, since every circle has moved.
     func openGroup(_ key: String) {
         openGroupKeys.insert(key)
+        groupOpenedAt = ProcessInfo.processInfo.systemUptime
         relayGroups()
     }
+
+    /// When the last group was opened, by the system's uptime.
+    private var groupOpenedAt = -TimeInterval.infinity
+
+    /// Whether a group was opened within the half second of a double-click, whose second click lands on whatever stands there
+    /// once the circles have moved: another group, or a document. A double-click is how the Mac re-centers on a document.
+    var hasJustOpenedAGroup: Bool { ProcessInfo.processInfo.systemUptime - groupOpenedAt < 0.5 }
 
     /// Closes every group, on both layouts.
     func closeGroups() {
