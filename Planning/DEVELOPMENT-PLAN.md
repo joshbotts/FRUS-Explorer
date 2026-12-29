@@ -10482,3 +10482,31 @@ The orchestrating session of 1.1.1, on the night of the submission. Documents al
 **Found.** **A script can say that a plan cites real lines, and not that it reads them rightly.** Each of the five mistakes named a real file or a real number, so the script would have passed them all. Reading found them.
 
 **Records.** New: `Plan-Of-Record-2026-12-26.md`. Moved: `Completed/Plan-Of-Record-2026-12-12.md`, its head marked. Pointers: `Completed/README.md`, `Completed/Plan-Of-Record-2026-12-05.md`, `App-Copy-Strategy-2026-12-04.md`, the cross-platform review's `STATUS.md` and the November review's status line.
+
+## Session 2026-12-28 — L181: eleven small things in tests, tools and records that no reader meets (the owner's answer 936)
+
+Row L181 of the plan of record from 2026-12-26, for issue 2412, on `claude/l181-tests-and-records`, from `v2` at `c43039b7`, in its own session and worktree. Tests, tools and records, and one comment in the app's code. No bundled file, no shared code, no index version, no stored property, no iCloud change.
+
+**Why.** Other rows had met these one at a time and left them, since none was theirs to mend. A test failed on a busy Mac and passed alone. A suite lost its first run on every new simulator. A tool refused the file it had made itself. And the index of UI suites was 64 characters short of its limit, so the next suite's row would have failed a test.
+
+**What it did:**
+- **The index of UI suites went from 39,936 characters to 22,230.** A row holds what a run is read against. The runbook holds the rest, with eleven facts that stood only in the index.
+- **Seven faults that let a test fail, or pass, for the wrong reason are gone.** A cancelled download's test reads the clock and doesn't judge a cancel that came too late. The match files' two suites have replies of their own. A failed check on a collection's import is one failure, not the end of the run. `DownloadManagerTests` and `SeriesViewsOffscreenTests` have settings of their own. `VolumeAnnotationsSectionTests` closes the guide that lies over its page. `AuxWindowCloseTests` judges a full-width window only where there is one. And `MacSettingsViewTests`, which never compiled, is deleted.
+- **Two more of the same kind** were in files it was changing already: the check that the app is in front, and the test of a deleted volume's notice.
+- **GitHub's job C runs the color picker's test again.**
+- **The semantic map's packer runs on the layout in the repository,** and a package test holds the layout's record to the files that ship.
+- **Four sentences say what's so,** one of them in `CLAUDE.md`.
+- **Ten test files still write the app's settings,** on the owner's word, so the issue stays open for them.
+
+**What went wrong on the way:**
+- **Two of the issue's explanations didn't hold.** It isn't the indexing banner that takes the tap. The FRUS Research Guide opens by itself, because the app's first launch on a simulator indexes the test volume twice. And `DownloadManagerTests` wasn't two lines: 27 of its 30 managers used the app's real settings.
+- **My own preparation hid the fault.** I launched the app once on the new iPad, so that the test would find it settled. The fault needs the very first launch, so it was gone. It came back when the failing test was itself the first launch after an erase.
+- **I wrote down what I expected to read.** I had the banner say *Volume 2 of 2*. In the recording it says only *Finalizing index…*, and a wait for the other words would have seen nothing.
+- **My first mend for the app in front would have broken the check.** In the failed run a Browse tab read as hittable, and I was going to go by that. With the Home Screen in front one reads so too.
+- **Counting the notice's failures took three tries.** The first didn't compile, and ran an older program in its place, so that its "new" half was the old test. The second compiled the new half alone. In the third they took turns by fours: `v2`'s failed in 10 of 24 runs, and this row's in none. A script that builds and then runs should delete the last program first.
+
+**How it was checked.** Each fault was made to happen before its mend, and the same run made again after it. On the last code: 243 tests in 15 unit suites, the changed ones among them; `VolumeAnnotationsSectionTests`, `VolumeBarTitleTests` and `VolumeSectionFoldVoiceOverTests` on an iPad erased first and on an iPhone; `AuxWindowCloseTests` on the iPad, erased again, 14 passed and 1 skipped. In the landing set `swift test` ran 6,669 tests and the unit target 10,609, 17 of them skipped as before, and none failed. After that only documents changed. CI wasn't run here, and only GitHub can try the change to job C.
+
+**Found.** **A first launch is a case of its own.** Anything that readies a simulator for a test also spends what only a first launch does. Twenty other UI suites prepare a test volume and close no guide, so any of them could lose its first run in the same way. Row L200 has that. **Tests that run side by side find what tests in line can't.** Those paired runs showed six more tests of `DownloadManagerTests` failing now and then on `v2`'s code, because they shared the app's real settings. Xcode runs the unit tests one at a time, so no run of record had shown it. And **a test that sleeps reads the past:** XCTest hears that an app has come forward only while the test's own run loop turns.
+
+**Records.** The plan: this row's record, decisions 1551 to 1557, and #2440's Merged line. **It carries the plan's own update too,** what has changed since the owner approved it on December 26, which the orchestrator's script wrote: the rows that joined on their answers, what they decided of the nine ideas, and what the other rows gained. The UI suites' index and runbook. EditableContent: one block, with the Amendment-Log's line. No note to the web edition, since no shared code changed.

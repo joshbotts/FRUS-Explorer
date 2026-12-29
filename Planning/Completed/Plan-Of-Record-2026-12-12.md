@@ -5855,6 +5855,7 @@ The times are from optimized builds on the 13-inch iPad's simulator under 27.2 a
 - **The decisions** are 1545 to 1548. 1549 and 1550 are the next plan's, so the next is 1551.
 - **Checks:** the repository's seven; both paste kits' and the pages' own; and the app's text scans, 209 tests in 29 suites, the one that reads this plan among them, run by themselves on this Mac. `paste/whats-new.txt` is the approved text, byte for byte. A script read the owner's words, the decisions' numbers and every commit named here against their sources. No app was built or run.
 - **Left after this:** the release's record, the promotional text's *166 years*, and the note to the Office (§8).
+- **Merged** as #2440, `efde71d5`, a squash onto `c43039b7` (#2434) at 15:59:55 UTC on 2026-12-29, by 1.1.1's orchestrator, from its head `d2f3303a`, whose tree, `c7914c0e8`, it keeps; auto-merge was off, and it closed no issue. A and B passed, B on a runner in 61 minutes. Recorded by L181, at its head.
 
 ### When the Office publishes
 

@@ -10,6 +10,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-12.md`. It is the record
 
 **In brief:**
 - **One version, in 24 rows and seven waves.** It holds 80 of the 82 issues filed on 2026-12-26 from what 1.1.1 left, the eight filed since, the six features the owner approved on 2026-12-22 that aren't built yet (decision 1156), and one re-index at the end, if the owner takes it.
+- **Six rows joined after the approval,** on the owner's answers of December 28 and 29: L205 to L210. §1 has each, and its last part, *What has changed since the approval*, says what the other rows gained.
 - **The worst faults come first.** Wave 1 has the five that the owner's page put at its head: a visit that joins two unrelated boxes (#2347), the search log's false zeros (#2348), Kennedy's description (#2349), Chou En-lai (#2350), and the concordance and Collocates over an exact word (#2352).
 - **Then by screen, faults before features.** The features are in Waves 2 to 4, after the faults in the same files.
 - **What needs a re-index comes last, as one row** (L204). The owner is asked before it starts.
@@ -90,6 +91,16 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 | 8 | A file on a country's export trade names the exporting country | L187 |
 | 9 | Chronology's days and Related Documents' settings outlast a relaunch | L196 |
 
+**Decided on December 28 and 29:**
+- **1, yes.** *Flows* gets a choice, collections or central files (answer 947; L188). And a row of its own connects the two (969; L208).
+- **2, by series** (930; L182).
+- **3, yes.** A share is of the dated documents in volumes whose editors tagged people (954; L206).
+- **4, yes, everywhere:** on a range, a term, a volume or a subseries (968; L189).
+- **5, the documents' own text** sets the order for a very common word (939; L184).
+- **6, drop it** (935; L191).
+- **7 and 8, both** (934; L187).
+- **9, keep the reader's changes** (946; L196).
+
 ### Rules that still bind
 
 **The queue**
@@ -105,7 +116,7 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 - **A finding is offered, not taken** (decision 183). A finding becomes an issue on the owner's word.
 - **No index version and no new stored property on a `@Model`,** except where this plan names one: L193's setting (answer 764), and L204's index version 82 once the owner has said so.
 - **Tests are scoped while developing.** The landing set owes the rest, in one `Scripts/heavy.sh` call: `swift build --target FRUSCoreKit` and `swift test` where the diff names package input, build-for-testing with the OS pinned, the unit target (`-only-testing:FRUSExplorerTests`), the Mac build and `Scripts/check_repo_hygiene.py`. **No row cuts a test or a check to save usage** (answer 707).
-- **Shared code:** `CLAUDE.md`'s four rules, and after the merge a note for the web edition on the row's own pull request. 17 rows change it: L182, L183, L185, L186, L187, L188, L189, L191, L193, L194, L195, L197, L198, L199, L201, L203, L204.
+- **Shared code:** `CLAUDE.md`'s four rules, and after the merge a note for the web edition on the row's own pull request. 17 rows change it: L182, L183, L185, L186, L187, L188, L189, L191, L193, L194, L195, L197, L198, L199, L201, L203, L204. L184 joins them, since answer 939, and so do L205 to L210.
 - **The app's text** follows `.claude/rules/copy.md`. A new sentence goes to the owner, read with real values. A row edits the manuals where it changes what they describe, and keeps the *AI Generated* notice (decision 94). It re-points the EditableContent ranges it moves. A test that pins language is a reminder, not a bar (decision 9).
 - **A layout is looked at from an iPhone SE to a full iPad,** before and after, before the owner sees its page.
 
@@ -119,6 +130,24 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 - Archives, uploads, tags and shard pushes are the owner's. Never deploy or reset the CloudKit schema. Never run CI by hand.
 - Don't touch the owner's main checkout without their word. Any use of the Mac's screen, keyboard or pointer is asked for first.
 - The website never mentions the web edition (decision 844).
+
+### L181's, 2026-12-28
+
+*1551 is the owner's (answer 936). The others are this row's own choices, and the owner can change any of them.*
+
+1551. **`CLAUDE.md` loses its clause on the test that CI left out, and the ten test files stay** (answer 936, "Both as recommended", at 01:34:11 UTC on 2026-12-28; L181 read the owner's own message, and the question it answers, in the orchestrator's transcript). Chosen over changing the app's code so that the ten can be mended, and over hearing more first. Issue 2412 stays open for that part.
+
+1552. **A row of the UI suites' index holds what a run is read against, and nothing else.** What a suite checks, how it reads the screen, what it measured and which code it fails on go in its runbook entry. The other way was to cut only the longest rows, which would have left the next rows to do this again.
+
+1553. **A late try of the cancelled download's test isn't judged, and is made again with more time.** Not one long wait instead: that would only move the moment at which a busy Mac fails it, and the test would take as long every time.
+
+1554. **The walk closes the guide where it meets it, and doesn't wait for the indexing banner at each launch,** as the issue has it. The banner that the other suites wait for, *Volume N of M*, never shows on that launch. So only the wait's fixed four seconds would have helped, at every launch of three suites.
+
+1555. **The full-width window's case skips in a whole run, and isn't moved ahead of the one that narrows a window.** Moved, both would run. But the cases that now follow the narrowing test what the teardown does with narrow windows (L153), and would lose that.
+
+1556. **The layout's record was completed, not made again.** Making the layout again gives the same bytes and a new date, and nothing else.
+
+1557. **`AuxWindowCloseTests`' check of the app in front goes by XCTest's own wait.** Not by a Browse tab that reads as hittable, though the failed run's log showed one: with the Home Screen in front one reads so too, and the check would have passed #1368's defect.
 
 ---
 
@@ -140,6 +169,9 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 | L188 | #2354, #2369, #2382, #2383, #2394, #2400, #2401, #2406, #2431 | Analytics and word clouds | *Flows*' classes (idea 1); *Distinctive* in a comparison; a sentence; a minute with VoiceOver | L183 |
 | L189 | #2380, #2392, #2393; answer 760 | Series Maps, and the names historians use | A design, from pictures; the list of names; moving in (idea 4) | — |
 | L190 | #2384, #2427, #2436, #2437, #2438, #2439 | The two cross-reference graphs | A design, from pictures; new colors and a key | L188 |
+| L206 | answers 954, 960 and 961 | A person's share is of the documents that could have named them | The fewest documents for a share; its words | L183 |
+| L208 | answer 969 | *Flows* connects collections and central files | What it counts; its words, from pictures | L188 |
+| L209 | answers 971 and 976 | What a central file on two countries, on a war, or on a claim is called | How a claim's and a protection file's name reads | L187, L188 |
 | **Wave 3** | | **Collections** | | |
 | L191 | #2373, #2374, #2395, #2396, #2397, #2426 | What a collection prints | A prompt this device lacks (idea 6) | — |
 | L192 | #2366, #2398, #2409; answer 771 | A collection's editor | Its words | — |
@@ -153,6 +185,9 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 | L198 | #2357, #2403, #2404, #2407, #2408, #2435 | What the app says when something fails | Every sentence, on one paper | — |
 | L199 | #2410 | A search right after indexing | — | L183, L185 |
 | L200 | #2365, #2387, #2388, #2419, #2420 | Search's room, and three more on iPhone and iPad | How three screens open, from pictures | L182, L194 |
+| L205 | answer 933 | A new volume on the Office's own day | Its words; the Privacy Policy's clause | L186 |
+| L207 | answer 963 | Seven highlight colors, and a name for each | How seven dots fit, from pictures; **a field in L193's iCloud deploy** | L191, L192, L197 |
+| L210 | answer 984 | A read of the index that fails says so | Its sentences | L187, L188, L198 |
 | **Wave 6** | | **Sweeps, last because they open many files** | | |
 | L201 | #2428 | Accessibility, tried and mended | A walk with VoiceOver; the reader's page, from pictures | Waves 1 to 5 |
 | L202 | #2379, #2381 | Gray lines, and the largest text sizes | — | Waves 1 to 5 |
@@ -182,6 +217,69 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - The eleven items are the issue's. The app's code changes in one comment (`FRUSExplorer/Models/SavedSearch.swift:302`).
 - **With it, from January 1:** `Docs/Agentic-Analysis-Guide.md:3347` says *165 years*, and is 166 then (answer 903).
 - **Shows:** each test failing, or passing for the wrong reason, before its change; and the packer's run giving the shipped files byte for byte.
+
+**L181's record, 2026-12-28.** Built on `claude/l181-tests-and-records` from `v2` at `c43039b7` (#2434), in its own session and in the worktree `l166-test-timing-ae6401`. Tests, tools and records. In the app's own code one comment changes. No bundled file, index version, stored property or shared code does, and nothing a reader sees.
+
+- **Ten of issue 2412's eleven items are mended, and part of the other:** two of its twelve settings files, with ten left on the owner's word (answer 936). So the issue stays open for that part.
+- **The index of UI suites has room for the rows to come.** `.claude/rules/ui-tests.md` went from 39,936 characters to 22,230, of the 40,000 that a rules file may hold.
+    - **What a row holds now:** the devices, the counts, the skips, the time to allow, and what the run needs first. The file says so, and most rows are under 250 characters.
+    - **Nothing was lost.** 188 clauses went out of the rows or changed. A script matched each to the words in the runbook that keep it, 396 quotes in all. Eleven facts stood only in the index, and are in the entries now: L20's four on the older code, and why `UIObstructionTests`' two paged-tab cases skip, among them. `ResearchReadingStaysInTabTests` had no entry, and has one.
+    - The orchestrator compared all 88 rows with `v2`'s by a script of its own, and sent back two that had lost the version of iPadOS they run on.
+- **A cancelled download's test no longer depends on the Mac being quick.** The volume has to be cancelled while its retry waits, and with 723 tests running at once the test itself got no turn for those 400 ms (L170). Each try reads the clock now. A cancel that came too late isn't judged, and the next try has ten times as long: 400 ms, 4 s, then 40. What a cancel in time must do is as strict as it was.
+- **Each session of the match files' stand-in has replies of its own,** at an address of its own. Two suites wrote one set. In the run that shows it, the old code also lost a test that nobody had set up to fail.
+- **The check on the ways into a collection's import is required now.** Until then the test went on after it failed, and cut a range that ran backward, which ended the whole run.
+- **`MacSettingsViewTests.swift` is deleted.** It was for the Mac alone, where no unit test runs, and named a view that's gone. Its other two tests read back what they had just written, so there was nothing to keep.
+- **Two suites have settings of their own,** `DownloadManagerTests` and `SeriesViewsOffscreenTests`.
+    - **The first was more than the issue's two lines.** 27 of its 30 download managers took the app's real settings by default. A manager keeps its queue there and starts with whatever it finds, so one test could begin another's downloads. One test left two made-up downloads for the app to try at its next launch on that simulator.
+    - **Sharing them did fail tests,** though the issue knew of none. In `v2`'s file, six tests beside the deletion's notice failed now and then where many ran at once, on the Mac (the table below). Two of them write the setting for cellular downloads at the same moment. The other four met a download that another test had left in the saved queue, and one asked for a second volume's images. Xcode runs the unit tests one at a time, so it never shows this.
+    - **Four more managers were built so in three files the issue doesn't name:** `CollectionTests`, `StorageRemovalPlanTests` and `VolumeUpdateCheckerTests`. They're mended too, and a new test fails on the next one.
+    - **Ten files are left,** since the types they test read the settings by name: `AppState` (`AccessibilityTests`, `AppStateTests`, `CorpusBrowserFollowsTheLibraryTests`, `MainTabViewTests`, `OnboardingScopeResolverTests`, `SemanticStorageReportTests`), `SearchDefaults` (`SearchViewTests`), `SettingsSyncCoordinator` (`SettingsSyncTests`), `ProjectLeadsService` (`ProjectLeadsTests`) and `WordCloudSettings` (`WordCloudPrecomputeRemovalTests`). About 90 lines of the app's code would let them all take a store. The owner keeps them as they are (936). None of the ten is known to have failed for it.
+- **`VolumeAnnotationsSectionTests` passes its first run on a new iPad.** What took that run isn't what the issue says.
+    - **The indexing banner takes no tap.** The FRUS Research Guide opens by itself and lies over the page. The app's first launch on a simulator indexes the test volume twice, once for the test's own preparation and once in the pass that every new installation makes. The queue counts both, and a queue of two opens the guide. The banner under it says only *Finalizing index…*, so a wait for *Volume 1 of 2* would see nothing.
+    - **No reader meets this:** a release build prepares no test volume.
+    - **The walk to the volume's page closes the guide now, wherever it meets it.** Two more suites take the same walk, `VolumeSectionFoldVoiceOverTests` and `VolumeBarTitleTests`.
+    - **A second fault, seen once:** the first keyboard after the iPad started came and went, and the test typed into nothing. It taps until the field keeps the keyboard now. The fault didn't come back in three more runs, so that second tap hasn't been seen at work.
+- **The full-width window's case judges a full-width window** (`AuxWindowCloseTests`). It skips on a narrower one, and says why. In a run of the whole suite it skips, since the case before it narrows a window and iPadOS opens every later one at that width. Alone on an erased iPad it runs.
+- **Two more faults of the same kind, in files this row was changing already,** a few lines each, which the orchestrator's rules for rows allow:
+    - **`AuxWindowCloseTests` could fail with the app right.** Its check that the app comes forward after Done read `XCUIApplication.state` between sleeps. XCTest hears of a change on the test's run loop, which a sleeping thread doesn't turn. On an iPad just erased, the main window was in front within a second, by the recording, and the state said *background* for all 12 seconds of the wait. XCTest does the waiting now. It still fails when the Home Screen is in front, which is what it's for (#1368).
+    - **"deleteVolume posts frusVolumeDeleted notification"** waited 20 ms and read the last deletion that any test had announced. It has a volume of its own now, and needs no wait.
+- **GitHub's job C runs the color picker's test again.** L166 made the test ask up to five times. The runner's own failure was never traced to what L166 found on the Mac, so `ci.yml` says to read this test in C's next runs. `CLAUDE.md` no longer says that one test is left out (936, decision 1551).
+- **The map's packer runs on the layout in the repository.** Its record, `Planning/semantic-map/layout-meta.json`, has the two entries that the packer asks for, in the form `build_layout.py` writes: which store's vectors were laid out, and the SHA-256 of `layout.bin`. L61 had run the tool over that store and got the shipped layout, so both are known to be right. A new package test holds the record to the vectors and the map that ship.
+- **Four sentences that weren't so:** the queue test's history has its end; a saved search's comment says which copy a run marks; the editing file's block has the app's words; and `CLAUDE.md` counts 19 Swift files with no license header.
+
+- **Shown first** (decision 183):
+
+| What | Before | After |
+|---|---|---|
+| The index's budget | 64 characters left, so the next suite's row fails `guideStaysUnderItsBudget` | 17,770 left |
+| The cancelled download, with the test kept waiting 0.6 s on purpose | Fails, both cases | Passes, both at the second try |
+| Two sessions made at once | The first is answered with the second's replies | Each with its own |
+| An import's call that no function holds | Ends the run: *Range requires lowerBound <= upperBound* | One failure, which names the file, and the run goes on |
+| A second download manager, after one with a volume waiting | Begins with that volume | Begins with nothing |
+| Managers over the real settings | 31, listed by the new scan | None of 61 |
+| `VolumeAnnotationsSectionTests`' tag test as the app's first launch on an erased iPad (27.2) | Fails (67 s): *No 1961–63 subseries row after three taps*, the guide over it | Passes (89 s) |
+| The same walk, with the guide made to open 5 seconds into it | Fails: *The seeded volume's row did not appear* | Passes. So it does at 0.2 and 2.5 seconds |
+| The full-width case after the floating one | Passes on a window 899 points wide | Skips, and says why. Alone on an erased iPad, passes at 1,032 |
+| The app in front while the test's thread sleeps | The state says *background* for the nine seconds left of the sleep | *Foreground*, once the run loop has turned for 0.2 s |
+| The deletion's notice, in 24 runs of `v2`'s file and 24 of this row's, taking turns by fours on the Mac | Fails in 10 | Fails in none |
+| The file's other tests, in the same runs | In 12 of the 24, one or more of six fail | None fails |
+| The map's packer on the repository's layout | Refuses, exit 1, nothing written | Exit 0, and its five files are the shipped ones by SHA-256 |
+| The new test of the layout's record | Fails on `v2`'s record, in the packer's own words | Passes |
+
+- **Checked,** on the last code:
+    - **The changed unit suites, and `RichTextRestingCapTests`,** which job C runs whole again: 243 tests in 15 suites, none failed, on the iPhone 17 under iOS 27.0.
+    - **The package:** the 91 tests of `SemanticVectorsGeneratorTests`' folder.
+    - **An iPad Pro 13-inch (M5) made for the row,** iPadOS 27.2, erased first: `VolumeAnnotationsSectionTests` 7 of 7, `VolumeBarTitleTests` 4 of 4, and `VolumeSectionFoldVoiceOverTests` alone, 1 of 1. Erased again: `AuxWindowCloseTests`, 15 tests, 14 passed and 1 skipped. The iPad is deleted.
+    - **The iPhone 17 under iOS 27.0:** 7 of 7, 3 passed and 1 skipped, and 1 of 1.
+    - **No simulator:** the 209 text and source scans, and the hygiene check. The build for testing has the two known warnings and no other.
+    - **The landing set, at `2415af348`** (07:29 to 07:54 UTC on 2026-12-28), with no retry: the Mac build from empty, with the two known warnings; the kit's build; `swift test`, 6,669 tests in 785 suites, none failed; the unit target, 10,609 tests in 1,348 suites, 10,592 passed, 17 skipped and none failed; and hygiene, all 7. Those are `v2`'s 6,668 and 10,607, with this row's one and two.
+- **Not run:** CI. `ci.yml`'s change can only be tried by GitHub, so the test it lets back in ran on the Mac's iPhone 17 simulator instead.
+- **For the TestFlight notes:** none. **For the device pass:** nothing. **Pictures it makes stale:** none.
+- **Offered** (`L181-findings.md` in the orchestrator's notes, part 2), and given to row L200: 20 other UI suites ask for a test volume and show no step that closes the guide, so any of them could lose its first test on a new simulator. L184 has found three more since. A few lines of the app's test-only code would cover them all.
+- **Owed:** `Docs/Agentic-Analysis-Guide.md:3347` says *165 years*, and is 166 from January 1 (answer 903). This row came to its head on December 29, so the line goes to a row that lands after that day. No note to the web edition, since no shared code changed.
+- **At the head (2026-12-29):** `v2` at `efde71d5` (#2440, R17's records and this plan) merged in as `ee268594`, with no conflict. It changes documents alone, so outside `Planning/` and `Docs/` the tree is the landing set's. On the result, hygiene passes. The 209 text and source scans passed at 14:54 UTC over a rehearsal of it, which had this record but neither #2440's last corrections nor the last lines of the plan's update. Two things go in with this record:
+    - **This plan's own update,** written by the orchestrator's script: the rows that joined after the approval, what the owner decided of the nine ideas, and *What has changed since the approval*, at the end of §1.
+    - **One sentence of this row's in the runbook, which was too sure** (`VolumeAnnotationsSectionTests`' entry). It said that a launch which prepares no test volume keeps the guide from opening at the next. That holds only if the launch lasts until the app has recorded its first pass as done. One of 5.8 seconds didn't (L184). After two of 6.9 and 7.4 seconds, the next suite passed (L185).
 
 **L182. Archives Visits name the right box** (#2347, #2389). Medium; shared code.
 - **Start from** `TripPacketBuilder.targetKey` (`FRUSCoreKit/TripPacket/TripPacketBuilder.swift:609–614`), whose key is the repository and the series' name. `ArchiveVisitTargetKeys` already lets a stored tier, note or exclusion follow a target's notes to a new key (`textKeys(of:)`), and the box's new key uses that.
@@ -242,6 +340,25 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - **Then Volume Connections** (#2436 to #2438), which is one file, `FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift`. The web edition tried its mends in the app's own code: over 601 graphs, circles that no longer hide one another; and on a few, the two lines side by side and the colors of a document's graph. A key goes with the colors.
 - **Then a design for three hops** (#2427), drawn from real documents. NSC 68 (`frus1950v01` d85) has about 3,200 pairs of circles that overlap. The choices to draw are groups, or a cap on what's shown with a line that says what was left out.
 - **Asks the owner** to choose from pictures, and to see Volume Connections' new colors and key. If neither design is wanted, #2427 stays open and the row lands with the rest.
+
+**L206. A person's share is of the documents that could have named them** (answers 954, 960 and 961; idea 3). Small; shared code.
+- *% of documents* in Person Analytics divided by every dated document of the year, though the app can only count a name where the volume's editors tagged people. For the years before 1952 few did. Now it divides by the dated documents in volumes whose editors tagged people, and a year or a decade with fewer than 15 of those has no share.
+- **It mends a fault it found** (the orchestrator's choice): after the index numbered its people afresh, the page drew someone else's documents under the name the reader chose. 1.0, 1.1 and 1.1.1 have it, and #747 mended Search alone.
+- Built by L183's session, on a branch of its own.
+
+**L208. *Flows* connects collections and central files** (answer 969). Medium; shared code.
+- L188 draws references between collections, and between central files, and none that cross. 9,053 do, over 3,100 pairs, by index version 81.
+- **It counts first.** From 1950 on, many notes name the Central Files and a file's number both. A reference to one of those is drawn between collections today, as a reference to the Central Files whole, and the number is lost.
+- `provenance-flow-index.json` doesn't hold the references that cross, so its generator runs again. No National Archives quota, and no index version.
+- **Asks the owner:** what it counts, from both counts; the choice's name; the page, on each device; and its words.
+
+**L209. What a central file on two countries, on a war, or on a claim is called** (answers 971 and 976). Medium; shared code.
+- **Two countries.** `724.3415` is Bolivia, Paraguay and boundary questions, the Chaco dispute, and the app calls it "Bolivia". 675 files, with 28,295 documents, are like it. The subjects are the Department's own, from its manual of 1910 to 1949.
+- **The two World Wars' files go by the war** (answer 976): *World War I — Termination of war*, *World War II in Europe*. The plain `740.0011` isn't a war's file: it has Locarno and the Four Power Pact as well.
+- **Claims, extradition, and the protection of citizens** have a country in their number too, and show no name at all: 545 files, with 9,206 documents.
+- **Archival Analytics' ranking shows the names** under its bars' numbers (answer 985), where the chart has had numbers alone.
+- **Asks the owner:** how a claim's, an extradition's and a protection file's name reads, and the ⓘ's sentence on what the app names.
+- **Shows:** every other file's name as it was, by a dump before and after.
 
 ### Wave 3: collections
 
@@ -308,6 +425,26 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - **Cause first** for #2387. #2243 is another band, and isn't this row's.
 - **Asks the owner:** #2420, from pictures, since it changes how three screens open.
 
+**L205. A new volume on the Office's own day** (answer 933, "List and announce it"). Medium; shared code.
+- The app reads GitHub's list of files at each launch, and finds a new volume there. No screen shows it. This row lists it from the day the Office gives in the file, and says so in Browse. It changes D-1 of `New-Volume-Release-Plan.md`, decision 849 and answer 557.
+- What the device has learned of a volume is kept, and read first at the next launch, so that it isn't taken for a side-loaded one.
+- **What isn't there yet is said on the volume's page:** its place on the maps, search by meaning, its subjects.
+- **When it lands, §2's row for a new volume and §3's path B change with it.**
+- **Asks the owner:** the note in Browse, the line on the page, the counts, the Privacy Policy's clause, and what the website's Support page tells readers of the versions before.
+
+**L207. Seven highlight colors, and a name for each** (answer 963, on the owner's own request of December 28). Medium; shared code.
+- Purple, teal and gray join yellow, green, blue and pink, and a reader can name each color.
+- **It stores the names in one new field that syncs,** which goes in L193's iCloud deploy.
+- Before L201 and L202, which measure what it draws.
+- **Asks the owner:** how seven dots fit in an iPhone's menu, and its words.
+
+**L210. A read of the index that fails says so** (answer 984). Medium; shared code.
+- L198 read in the code that a failed read often looks like one that found nothing: 66 reads in the index take an error for the end of the list, and 43 in the app's pages drop it. It takes a damaged index or a failing disk, so it's rare. 1.1.1 has it too.
+- **The worst run inside a volume's store pass.** If one stops early, some of the volume's cross-references stay unresolved, and the volume is marked finished.
+- It mends the 66, and those of the 43 that would tell the reader something untrue. A cancelled search says nothing, as now.
+- Built by L198's session, which has the harness that damages an index on purpose. Before L204, which opens the same file. No index version.
+- **Asks the owner:** its sentences, in the form they've approved.
+
 ### Wave 6: sweeps, last because they open many files
 
 **L201. Accessibility, tried and mended** (#2428). Medium, in two steps; shared code.
@@ -334,6 +471,24 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 - **What it costs the web edition:** its server refuses exports at a new index version until its sessions move its pin.
 - **Shows:** a full index at 82 against the kept one at 81 (`~/Library/Caches/FRUS-Explorer/l171/idx81/frus.db`), where every change is one of these; and each file it makes, beside a control.
 - **A new issue that needs a re-index joins this row.** If the owner leaves it out, it goes to the version after whole.
+
+### What has changed since the approval
+
+As of December 29. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L186, L189, L191 and L206 so far.
+
+- **L188** draws a file that was cited both before and after 1950 by what its manuals agree on, in *Flows* and in the ranking (answer 970).
+- **L190** starts once L188 has landed, as before.
+- **L193** gains, from L191 and L197: a wide table scrolls in a box of its own on an exported web page; a line break in a signature stops printing as an empty line in Word; the export sheet's warning triangle keeps clear of its line at the largest text size; and a headnote's draft says which part it's on and can be stopped. L207's field goes in its iCloud deploy.
+- **L194** gains answer 951: a question's row in the search log asks the question again. And it asks what becomes of *Person id*, a column of Person Analytics' two saved tables, which is a number the app gives a person only until its people next change.
+- **L196** gains, from L184, L186 and L188: *+ Filter* offers *Front matter* for a question to the whole series, where it does nothing; the Corpus Browser opens with its sidebar too narrow for the three buttons over it; and four menus on the Mac open to one item, or draw two arrows.
+- **L197** gains answer 982: bold that Apple's model marks with asterisks in a summary shows as bold.
+- **L198** gains, from L184 and L185: a concordance that can't be read shows a blank page; and on the Mac the window says *No results* over the offer to download the search model. By its own finds, three lists of a volume's documents say so when they can't be read (answer 983).
+- **L199** looks at words sent in a launch's first moment on the Mac, before the index opens. L184 read in the code that they may never run.
+- **L200** gains, from L181, L182 and L184: a list in *Edit* loses its taps while the app is indexing; front matter left out has no chip in *Narrowed by*; and the Research Guide opens over the first test of about 25 UI suites on a new simulator.
+- **L201** listens first to a Collocates row, whose place in the ranking VoiceOver doesn't read (L185).
+- **L202** gains what the other rows saw at the largest text sizes: the Concordance and Collocates (L185); *Preview length* in Filters (L184); Browse's tiles and *Already downloading…* (L186); Person Analytics' heading, which leaves the charts no room on an iPhone SE (L206); the graph of cross-references' names (L189); and the Research rail's tiles, which break their words (L197). And *Network* in Person Analytics can stay where the reader took it when a volume comes or goes (L206).
+- **A find with no row** (L187): 1,146 of the Secretary's own notes to a legation, in 22 volumes, are offered as an instruction as well as a note. Both are marked *Possible*, and both manuals say a note. If the version has room once L187 has landed, its session can take it. If not, it's an issue for after the submission.
+- **For this version's release day:** the Quick Start's sentence on Browse's filter (L186), and its "four color dots" (L207), with the owner's word on each.
 
 ---
 
@@ -547,6 +702,8 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 **Copy-7,** if the owner takes D4 (L203).
 
+**Packs of newer data between the app's updates** (answer 937, "Decide later"). It's asked again once the Office has published a new volume while readers have L205's listing.
+
 **The re-index row,** if the owner leaves it out. It goes to the version after whole, since a re-index should be spent once.
 
 ---
@@ -558,7 +715,7 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 - **Once 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it.
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
-- **For L193:** the iCloud schema deploy.
+- **For L193:** the iCloud schema deploy, with L207's field in it.
 - **For L188 and L201:** two short walks with VoiceOver on an iPhone.
 - **For R18 and R19:** the version number, TestFlight's archives, uploads and tags, the device pass, and App Store Connect.
 - **For R15:** the map's region names, and the shard push.
