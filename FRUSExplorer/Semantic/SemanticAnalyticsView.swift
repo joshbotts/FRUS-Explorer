@@ -181,20 +181,32 @@ struct SemanticAnalyticsView: View {
 /// whatever ``showsAbout`` holds: the model's warning on *Language*, which stays in view, and the title on the other two. A
 /// touch opens what the header says in a sheet, which scrolls and has *Done*. A Mac has no such text sizes.
 ///
+/// **And one line wherever, whole, it would leave the map less than a third of the page** (row L189, #2380): on an iPhone SE
+/// at the standard size it left *Meaning*'s map 97 points, and on an iPhone held sideways none.
+///
 /// Version history:
 ///   1.0 — 2026-12-03 (row L93): initial implementation, from `SemanticAnalyticsView`'s header
 ///   1.1 — 2026-12-23 (row L176): the two editorial lines say what is drawn and give no count, so the header takes no
 ///          index
 ///   1.2 — 2026-12-25 (R14, the owner's answer 901): at the largest text sizes each header is one line, which opens the rest in a
 ///          sheet
+///   1.3 — 2026-12-28 (row L189, #2380): and wherever it would leave the map less than a third of the page
 struct SeriesMapsHeader: View {
     /// The map shown.
     let kind: SeriesViewsModel.Kind
+    /// The page's size, or zero before it is measured.
+    var page = CGSize.zero
+    /// What stands under the map besides its line and the controls, which takes room from it too (`SeriesMapsRoom`).
+    var additions: SeriesMapsRoom.Additions = []
 
     /// The reader's text size. At the largest the header is one line (``isOneLine``).
     @Environment(\.dynamicTypeSize) private var textSize
     /// Whether the sheet that says the rest is open, at those sizes.
     @State private var showsWhole = false
+    /// Each header's height, whole, by its map, once measured.
+    @State private var wholeHeights: [SeriesViewsModel.Kind: CGFloat] = [:]
+    /// A line of the text of what stands under the map, which has to leave the map its share with this (`SeriesMapsRoom`).
+    @ScaledMetric(relativeTo: .caption) private var controlsTextLine: CGFloat = 16
 
     /// Whether *Language*'s header shows whole, or collapsed to its warning, at the other text sizes.
     ///
@@ -221,14 +233,22 @@ struct SeriesMapsHeader: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Self.identifierPrefix + kind.rawValue)
         #if os(iOS)
+        // Measured whole at the page's width whether it is drawn whole or not, so that folding it doesn't change the answer.
+        .background(alignment: .top) {
+            Group { if kind == .map { language } else { editorialHeader } }
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [kind] in wholeHeights[kind] = $0 }
+                .hidden()
+        }
         .sheet(isPresented: $showsWhole) { whole }
         #endif
     }
 
-    /// Whether each map's header is its one line, at the text sizes at which Search's Meaning strip is one.
+    /// Whether the map's header is its one line (`SeriesMapsRoom`).
     private var isOneLine: Bool {
         #if os(iOS)
-        SemanticModeStrip.drawsRow(at: textSize, onPhone: UIDevice.current.userInterfaceIdiom == .phone)
+        SeriesMapsRoom.foldsIntroduction(at: textSize, onPhone: UIDevice.current.userInterfaceIdiom == .phone,
+                                         height: wholeHeights[kind] ?? 0, in: page, line: controlsTextLine, with: additions)
         #else
         false
         #endif
@@ -263,7 +283,7 @@ struct SeriesMapsHeader: View {
         if kind == .map {
             collapsedLanguage { showsWhole = true }
         } else {
-            HeaderLine(words: title, systemImage: systemImage) { showsWhole = true }
+            SeriesMapsLine(words: title, systemImage: systemImage) { showsWhole = true }
                 .font(.headline)
         }
     }
@@ -271,20 +291,9 @@ struct SeriesMapsHeader: View {
     #if os(iOS)
     /// What the header says, whole, in a sheet that scrolls.
     private var whole: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label(title, systemImage: systemImage).font(.headline)
-                    if kind == .map { languageSource; languageWarning } else { editorialSource }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
-            }
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "common.done", defaultValue: "Done")) { showsWhole = false }
-                }
-            }
+        SeriesMapsSheet(close: { showsWhole = false }) {
+            Label(title, systemImage: systemImage).font(.headline)
+            if kind == .map { languageSource; languageWarning } else { editorialSource }
         }
     }
     #endif
@@ -295,13 +304,13 @@ struct SeriesMapsHeader: View {
     ///
     /// - Parameter restore: Shows the rest.
     private func collapsedLanguage(restore: @escaping () -> Void) -> some View {
-        HeaderLine(words: String(localized: "semanticAnalytics.about.collapsed",
-                                 defaultValue: "Experimental — a model’s reading of the language"),
-                   systemImage: "exclamationmark.triangle.fill", open: restore)
+        SeriesMapsLine(words: String(localized: "semanticAnalytics.about.collapsed",
+                                     defaultValue: "Experimental — a model’s reading of the language"),
+                       spoken: String(localized: "seriesMaps.header.language.restore",
+                                      defaultValue: "Experimental. Show what this map measures"),
+                       systemImage: "exclamationmark.triangle.fill", open: restore)
         .font(.caption)
         .foregroundStyle(FRUSTheme.warningText)
-        .accessibilityLabel(String(localized: "seriesMaps.header.language.restore",
-                                   defaultValue: "Experimental. Show what this map measures"))
     }
 
     /// What *Language* measures, and what that is worth.
@@ -384,40 +393,5 @@ struct SeriesMapsHeader: View {
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// A header's one line: a symbol, the words, and the ⓘ that says there's more.
-///
-/// At an accessibility text size the words take two lines at most, and are smaller where two don't hold them. The symbols are
-/// small ones there: at the largest size they took a third of the row, and the words lost their end.
-private struct HeaderLine: View {
-    /// The words.
-    let words: String
-    /// The symbol before them.
-    let systemImage: String
-    /// Shows the rest.
-    let open: () -> Void
-
-    @Environment(\.dynamicTypeSize) private var textSize
-
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 6) {
-                Image(systemName: systemImage).accessibilityHidden(true)
-                Text(verbatim: words)
-                    .lineLimit(textSize.isAccessibilitySize ? 2 : nil)
-                    .minimumScaleFactor(textSize.isAccessibilitySize ? 0.45 : 1)
-                Spacer(minLength: 8)
-                Image(systemName: "info.circle").accessibilityHidden(true)
-            }
-            .imageScale(textSize.isAccessibilitySize ? .small : .medium)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(.bar)
     }
 }

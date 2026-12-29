@@ -101,9 +101,13 @@ a `REVIEW:` line for each thing to read (they are also in `figures.json`'s `warn
   volumes' titles, such as "Potsdam Conference". A subject is drawn only while one of its volumes
   leads the month, and reads "led by" unless they print at least half of it. A month with no entry
   is drawn without one, and the run says so. `None` records a month read and left without one.
-- **`HUBS`** in `maps_graph.py` names the most-cited documents, each with the start of the heading
-  it must still carry. The run refuses when a named document is gone or its heading changed. A
-  document cited more than the least of them and not named is reported.
+- **The names** are the app's own: `SeriesDocumentNames.table`, in
+  `FRUSCoreKit/Semantic/SeriesDocumentNames.swift`, which `maps_names.py` reads (row L189; it was
+  `HUBS`, ten lines of `maps_graph.py`, until then). It gives 564 documents the name historians use,
+  each with the start of the heading it must still carry. The image names the ten most cited, as the
+  app's graph does. The run refuses when any named document is gone or its heading changed, since
+  the app would call another document by that name. It reports one of the ten that has no name, and
+  draws it without a label: give it a name in the table, by the rule in the table's own notes.
 
 **A document dated backwards is reported too.** #1326's rule takes each end of a range from its
 own `<date>`, so a start moved to the editors' day can pass an end left on the attribute's −05:00

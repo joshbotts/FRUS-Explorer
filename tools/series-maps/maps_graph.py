@@ -38,34 +38,23 @@ T0 = date(1860, 1, 1).toordinal()
 GAP = math.radians(1.2)                  # a hair of space at 12 o'clock, where the clock starts
 SEED = 18610810
 
-# The most-cited documents, labelled as the semantic map labels its regions: each name with the
-# start of the heading it must still carry, which the run checks before it draws the name. A
-# document cited more than the least of these and not in the table is reported by the run, and
-# belongs here once it has a name. Review this table after a release (tools/series-maps/README.md).
-HUBS = {
-    ("frus1941v01", "d372"): ("Atlantic Charter, 1941", "Joint Statement by President Roosevelt and Prime Minister Churchill"),
-    ("frus1945Berlinv02", "d1384"): ("Potsdam communiqué, 1945", "Communiqu"),
-    ("frus1945Berlinv02", "d1383"): ("Potsdam protocol, 1945", "Protocol of the Proceedings of the Berlin Conference"),
-    ("frus1943v01", "d684"): ("Moscow protocol, 1943", "Protocol, Signed at Moscow, November 1, 1943"),
-    ("frus1922v01", "d84"): ("Nine-Power Treaty, 1922", "Treaty between the United States of America, Belgium, the British Empire, China"),
-    ("frus1923v02", "d28"): ("Treaty with Germany, 1923", "Treaty between the United States of America and Germany"),
-    ("frus1945Malta", "d500"): ("Yalta communiqué, 1945", "Communiqu"),
-    ("frus1922v01", "d77"): ("Five-Power Treaty, 1922", "Treaty between the United States of America, the British Empire, France, Italy, and Japan"),
-    ("frus1942v01", "d18"): ("Declaration by United Nations, 1942", "Declaration by United Nations"),
-    ("frus1901China", "d179"): ("Boxer Protocol, 1901", "PROTOCOLE FINAL"),
-}
+# How many documents the image names, the most cited first: the app's graph's own number
+# (`SeriesGraph.labelledDocumentLimit`), so the two name the same documents. Their names are the app's
+# table's (`maps_names.py`), and a run reports one among them that has none.
+LABELLED = 10
 
 
 def _polar(theta, r):
     return CX + r * np.sin(theta), CY - r * np.cos(theta)
 
 
-def render(series, out_dir, work_dir, icon, stamp_line, volume_count, linked_only=False, jpeg=False):
+def render(series, names, out_dir, work_dir, icon, stamp_line, volume_count, linked_only=False,
+           jpeg=False):
     """Draws and saves one of the two graphs; returns (figures, warnings, written, positions).
 
     `positions` is every document's place in this image's pixels, in `series["docs"]`'s order, with
     the geometry they were placed in: `(X, Y, centre, outer radius)`. The full map's is what the app
-    draws (`maps_export.py`)."""
+    draws (`maps_export.py`). `names` is the table of names (`maps_names.read`)."""
     geo = LINKED if linked_only else FULL
     docs, src, tgt, note = series["docs"], series["src"], series["tgt"], series["note"]
     n = len(docs)
@@ -233,7 +222,7 @@ def render(series, out_dir, work_dir, icon, stamp_line, volume_count, linked_onl
 
     img = style.to_image(canvas)
     d = ImageDraw.Draw(img)
-    hubs, warnings = _draw_hubs(d, docs, X, Y, indeg)
+    hubs, warnings = _draw_hubs(d, docs, X, Y, indeg, names)
     edge = geo["band"][1] + 4 if linked_only else FULL["rim"][1]
     for year in range(1860, date.fromordinal(t1).year, 10):
         th_ = float(angle_of(date(year, 1, 1).toordinal()))
@@ -257,26 +246,22 @@ def render(series, out_dir, work_dir, icon, stamp_line, volume_count, linked_onl
     return figures, warnings, written, (X, Y, (CX, CY), outer)
 
 
-def _draw_hubs(d, docs, X, Y, indeg):
-    """Labels the table's documents; returns their figures and warnings for unlabelled hubs."""
+def _draw_hubs(d, docs, X, Y, indeg, names):
+    """Labels the most-cited documents; returns their figures, and a warning for one with no name."""
     f = font(30, "Medium")
-    where = {(dd["vol"], dd["id"]): i for i, dd in enumerate(docs)}
-    hubs, figures = [], []
-    for (vol, did), (label, head) in HUBS.items():
-        i = where.get((vol, did))
-        if i is None:
-            raise SystemExit(f"series-maps: HUBS names {vol} {did}, which the corpus no longer holds")
-        if not docs[i]["head"].lower().startswith(head.lower()) and head.lower() not in docs[i]["head"].lower():
-            raise SystemExit(f"series-maps: {vol} {did} is labelled {label!r} for a heading starting "
-                             f"{head!r}, and its heading now reads {docs[i]['head'][:80]!r}")
+    # The most cited first, then by the map's row, as the app orders them (`SeriesGraph.mostCited`).
+    most = sorted(range(len(docs)), key=lambda i: (-int(indeg[i]), docs[i]["row"]))[:LABELLED]
+    hubs, figures, warnings = [], [], []
+    for rank, i in enumerate(most, 1):
+        vol, did = docs[i]["vol"], docs[i]["id"]
+        if (vol, did) not in names:
+            warnings.append(f"cross-references: {vol} {did} is number {rank} of the {LABELLED} most cited, "
+                            f"by {indeg[i]} documents, and has no name, so it is drawn without a label: "
+                            f"{docs[i]['head'][:70]!r}")
+            continue
+        label = names[(vol, did)][0]
         hubs.append((int(indeg[i]), float(X[i]), float(Y[i]), f"{label} · {indeg[i]}"))
         figures.append(dict(volume=vol, document=did, label=label, citedBy=int(indeg[i])))
-    least = min(h[0] for h in hubs)
-    warnings = [f"cross-references: {docs[i]['vol']} {docs[i]['id']} is cited by {indeg[i]} documents, "
-                f"more than the least-cited labelled hub ({least}), and has no label: "
-                f"{docs[i]['head'][:70]!r}"
-                for i in np.argsort(-indeg)[:len(HUBS) + 5]
-                if indeg[i] > least and (docs[i]["vol"], docs[i]["id"]) not in HUBS]
     hubs.sort(reverse=True)
     groups = []                                       # hubs on top of one another share a label
     for h in hubs:

@@ -49,6 +49,7 @@ import maps_corpus  # noqa: E402
 import maps_data  # noqa: E402
 import maps_export  # noqa: E402
 import maps_graph  # noqa: E402
+import maps_names  # noqa: E402
 import maps_style  # noqa: E402
 
 KINDS = ("chronology", "cross-references", "linked")
@@ -74,6 +75,7 @@ def main():
     workers = int(os.environ.get("WORKERS", "2"))
     for weight in ("Regular", "Medium", "SemiBold", "Light"):
         maps_style.font_file(weight)                      # refuse before the long part, not after
+    names = maps_names.read(ROOT)
 
     manifest = json.loads((RESOURCES / "manifest.json").read_bytes())
     volume_ids = sorted(v["volumeId"] for v in manifest)
@@ -98,6 +100,11 @@ def main():
         if funnel.get(key) != bundled.get(key):
             refuse(f"this corpus gives {key} = {funnel.get(key):,}, and resolved-edge-index.json counted "
                    f"{bundled.get(key):,}: regenerate it with ResolvedEdgeIndexGenerator first.")
+    # Each name's document must still be what is named, for the app's graph too (`SeriesDocumentNames`).
+    changed = maps_names.changed(names, series["docs"])
+    if changed:
+        refuse(f"{maps_names.SOURCE} names {len(changed)} of its {len(names)} documents for something else: "
+               f"{'; '.join(changed[:5])}{' …' if len(changed) > 5 else ''}. Read each, and mend the table.")
     print(f"  {documents:,} documents and {len(series['src']):,} links, in {time.time() - started:.0f} s; "
           "the map and the edge index agree with the corpus", flush=True)
 
@@ -120,7 +127,7 @@ def main():
             fig, warn, files = maps_chronology.render(series, out_dir, ICON, stamp_line, len(volume_ids), jpeg)
         else:
             fig, warn, files, positions = maps_graph.render(
-                series, out_dir, work_dir, ICON, stamp_line, len(volume_ids),
+                series, names, out_dir, work_dir, ICON, stamp_line, len(volume_ids),
                 linked_only=kind == "linked", jpeg=jpeg)
             if kind == "cross-references":
                 full_positions = positions

@@ -18,6 +18,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L176
+///   1.1 — 2026-12-29: row L189 — the names at a slice's two ends are made in one place, which measures them too
 @Suite("The map says where a page has no point, where a capture stops, and why it can't be drawn (L176)")
 struct SemanticMapCopyTests {
 
@@ -156,8 +157,8 @@ struct SemanticMapCopyTests {
     @Test("A slice on screen names its volumes as the reader does, and the Downloaded lens asks what Open Document asks")
     func sliceNamesAndColors() throws {
         let view = try Self.source(Self.map)
-        #expect(!view.contains("Text(verbatim: \"← \\(slice.negativeLabel)\")"))
-        #expect(view.contains("Text(verbatim: \"← \\(volumeName(slice.negativeLabel))\")"))
+        #expect(!view.contains("← \\(slice.negativeLabel)"))
+        #expect(view.contains("(\"← \\(volumeName(slice.negativeLabel))\", \"\\(volumeName(slice.positiveLabel)) →\")"))
         #expect(view.contains("Text(verbatim: \"\\(volumeName(slice.negativeLabel)) → \\(volumeName(slice.positiveLabel))\")"))
         #expect(view.contains("slice: sliceNames, scale: model.sliceScale)"), "VoiceOver")
         #expect(view.components(separatedBy: "isDownloaded: isReadable,").count - 1 == 3,

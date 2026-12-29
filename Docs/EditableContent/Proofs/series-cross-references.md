@@ -99,7 +99,7 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents most cited in the series, using their short form volume and id.
+> Labels name the 10 documents most cited in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels.whole %@`
 
@@ -202,7 +202,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
+> Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels.ranks %@ %@`
 
@@ -305,7 +305,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 10 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -408,7 +408,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name the 3 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 3 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -462,7 +462,7 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name 3 of the 10 documents most cited in the series: those ranked 2, 3, and 7. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
+> Labels name 3 of the 10 documents most cited in the series: those ranked 2, 3, and 7. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels.whole.ranks %@ %@ %@`
 
@@ -516,7 +516,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name the 2 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 2 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -665,7 +665,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 10 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -768,7 +768,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 10 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 

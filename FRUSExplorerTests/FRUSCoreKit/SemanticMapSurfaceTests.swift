@@ -750,6 +750,38 @@ struct SemanticMapSurfaceTests {
         }
     }
 
+    /// Row L189 (#2380): centers 72 points apart keep two names clear at the standard text size, where a name is about that
+    /// wide. At the first accessibility size a name is about 130, and the names ran together.
+    @Test("Measured names keep clear of one another by their own size, and each is whole inside the view")
+    func measuredNamesKeepClear() {
+        let camera = SemanticMapCamera(centre: SIMD2<Float>(0, 0), halfExtent: 10_000)
+        // Fifty of the map's units to a point: two regions 100 points apart, and one at the view's near edge.
+        let size = CGSize(width: 400, height: 400)
+        let regions = [
+            makeCluster(id: 1, terms: ["berlin"], x: 0, y: 0, documents: 900),
+            makeCluster(id: 2, terms: ["soviet"], x: 5_000, y: 0, documents: 800),
+            makeCluster(id: 3, terms: ["edge"], x: -9_900, y: 8_000, documents: 700),
+        ]
+        func labels(_ width: CGFloat, _ height: CGFloat = 20) -> [SemanticMapLabel] {
+            SemanticMapLabelLayout.labels(for: regions, camera: camera, size: size,
+                                          measure: { _ in CGSize(width: width, height: height) })
+        }
+        // At 96 points each there are 4 between the two, the least there may be. At 97 the larger region keeps its name.
+        #expect(labels(96).map(\.id) == [1, 2, 3])
+        #expect(labels(97).map(\.id) == [1, 3])
+        #expect(labels(130).map(\.id) == [1, 3])
+        for width: CGFloat in [40, 96, 130, 300] {
+            for label in labels(width) {
+                #expect(label.position.x - width / 2 >= 4 && label.position.x + width / 2 <= size.width - 4, "\(width): \(label)")
+                #expect(label.position.y - 10 >= 4 && label.position.y + 10 <= size.height - 4, "\(width): \(label)")
+            }
+        }
+        // One wider than the view stands in its middle, and leaves room for no other on its line.
+        #expect(labels(500).map(\.position.x) == [200, 200])
+        // A host that measures nothing keeps the rule of the centers.
+        #expect(SemanticMapLabelLayout.labels(for: regions, camera: camera, size: size).map(\.id) == [1, 2, 3])
+    }
+
     // MARK: - Picking
 
     /// A tap resolved through a slightly different rule than the one that drew the point would select
@@ -1355,6 +1387,42 @@ struct SemanticMapSurfaceTests {
         model.setScope(documentKeys: ["frus-no-such-volume/d1"])
         model.requestScopeFrame()
         #expect(model.camera == framed)
+    }
+
+    /// L189 (the owner's answer 968): a scope that leaves the camera where it is offers the way in on most of its documents,
+    /// where they lie together (`SemanticMapZoomButton`). A volume has it and so has a subseries, which the page holds as one
+    /// kind of scope with the chip's other sets of volumes. One of the reader's own sets, which is framed whole when it is
+    /// chosen, has none.
+    @MainActor
+    @Test("A volume and a subseries offer the way in on most of their documents, and one of the reader's sets doesn't",
+          .enabled(if: semanticMapHasMetal))
+    func aScopeOfVolumesOffersTheWayIn() async throws {
+        await BundledSemanticMap.prepare()
+        let index = try #require(BundledSemanticVectors.index)
+        let model = SemanticMapModel()
+        await model.prepare(lens: .cluster, eraForVolume: { _ in nil }, isDownloaded: { _ in false })
+        let whole = model.camera
+        #expect(model.gathering == nil && model.showsWholeLayout, "the whole series, whole, has nowhere closer to go")
+
+        let subseries = Set(index.volumes.map(\.volumeID).filter { $0.hasPrefix("frus1981-88v") })
+        try #require(subseries.count > 1)
+        for volumes: Set<String> in [["frus1961-63v11"], subseries] {
+            model.setScope(volumeIDs: volumes)
+            #expect(model.camera == whole, "a scope of volumes never moves the camera by itself")
+            let gathering = try #require(model.gathering, "\(volumes.count) volumes offer no way in")
+            #expect(gathering.scopedDocumentCount == model.scope?.documentCount)
+            model.frameGathering()
+            #expect(model.camera == gathering.camera && model.renderer?.camera == model.camera && !model.showsWholeLayout)
+            model.frameAll()
+            #expect(model.camera == whole && model.showsWholeLayout)
+        }
+
+        model.setScope(volumeIDs: ["frus1950v06"])
+        #expect(model.scope != nil && model.gathering == nil, "two thirds of this volume's documents lie too far apart")
+        model.setScope(documentKeys: try threeDocumentKeys(index))
+        #expect(model.scope != nil && model.gathering == nil, "a set of the reader's own has its own frame")
+        model.setScope(volumeIDs: nil)
+        #expect(model.gathering == nil)
     }
 
     /// L80: a saved search scopes the map to nothing while it runs. The frame its choice owed waits for its results;

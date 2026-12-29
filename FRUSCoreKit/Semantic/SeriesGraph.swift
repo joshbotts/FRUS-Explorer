@@ -270,16 +270,21 @@ extension SeriesGraph {
             public let anchor: CGPoint
             /// Its label's size, in points.
             public let size: CGSize
+            /// Its label's size where one of ``size`` finds no place, in points, or `nil` for a label of one size (row L189): a
+            /// phone draws a name whole where there is room for it, and cuts it rather than leave it out.
+            public let narrower: CGSize?
 
             /// A candidate.
             /// - Parameters:
             ///   - rank: Its rank, from 1.
             ///   - anchor: Where it is drawn.
             ///   - size: Its label's size.
-            public init(rank: Int, anchor: CGPoint, size: CGSize) {
+            ///   - narrower: Its label's size where that finds no place, or `nil`, the default.
+            public init(rank: Int, anchor: CGPoint, size: CGSize, narrower: CGSize? = nil) {
                 self.rank = rank
                 self.anchor = anchor
                 self.size = size
+                self.narrower = narrower
             }
         }
 
@@ -354,11 +359,19 @@ extension SeriesGraph {
             for group in groups {
                 let centre = CGPoint(x: group.map(\.anchor.x).reduce(0, +) / CGFloat(group.count),
                                      y: group.map(\.anchor.y).reduce(0, +) / CGFloat(group.count))
-                let box = CGSize(width: group.map(\.size.width).max() ?? 0,
-                                 height: group.map(\.size.height).reduce(0, +)
-                                    + entrySpacing * CGFloat(group.count - 1))
-                guard let frame = firstFit(box: box, centre: centre, in: size, named: named,
-                                           placed: reserved + placed.map(\.frame), spacing: spacing) else { continue }
+                /// The first place for the group's label, of these sizes.
+                func place(_ sizes: [CGSize]) -> (rect: CGRect, isAbove: Bool)? {
+                    let box = CGSize(width: sizes.map(\.width).max() ?? 0,
+                                     height: sizes.map(\.height).reduce(0, +) + entrySpacing * CGFloat(sizes.count - 1))
+                    return firstFit(box: box, centre: centre, in: size, named: named,
+                                    placed: reserved + placed.map(\.frame), spacing: spacing)
+                }
+                // Whole first, and narrower only where that has no place.
+                var found = place(group.map(\.size))
+                if found == nil, group.contains(where: { $0.narrower != nil }) {
+                    found = place(group.map { $0.narrower ?? $0.size })
+                }
+                guard let frame = found else { continue }
                 placed.append(Placement(ranks: group.map(\.rank), anchors: group.map(\.anchor), frame: frame.rect,
                                         leaderEnd: frame.isAbove ? nil : leaderEnd(of: frame.rect, from: centre)))
             }
