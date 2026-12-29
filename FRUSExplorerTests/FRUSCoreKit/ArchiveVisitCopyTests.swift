@@ -23,6 +23,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L175
+///   1.1 — 2026-12-28: row L182 (the owner's answer 930) — a target's boxes, and a stored target whose documents are in several
+///   1.2 — 2026-12-28: row L182 (the owner's answer 949) — a library's boxes
 @Suite("Archives Visit sentences (L175)")
 struct ArchiveVisitCopyTests {
 
@@ -47,6 +49,26 @@ struct ArchiveVisitCopyTests {
         #expect(ArchiveVisitCopy.coverage(indexed: count, of: count) == nil)
     }
 
+    // MARK: - A target's boxes (row L182)
+
+    /// The first, third and fourth are *Tehran Embassy Files*' in `frus1951-54Iran`; "Box 70" is `frus1969-76v24` d30's.
+    @Test("What a line of boxes says", arguments: [
+        ("1950–1952, classified general records", ["10", "24", "25", "27", "29", "31", "32", "39", "42"],
+         "1950–1952, classified general records: boxes 10, 24, 25, 27, 29, 31, 32, 39, and 42"),
+        ("1953–1955, classified general records", ["9", "39"], "1953–1955, classified general records: boxes 9 and 39"),
+        ("1953–1955, classified general files", ["10"], "1953–1955, classified general files: box 10"),
+        ("general classified records", ["14"], "General classified records: box 14"),
+        ("", ["70"], "Box 70"),
+        ("", ["7", "12"], "Boxes 7 and 12"),
+        ("", ["10", "11A", "719"], "Boxes 10, 11A, and 719"),
+        // Libraries': frus1977-80v13, frus1969-76v28 and frus1969-76v18.
+        ("Brzezinski Material, Subject File", ["8", "34", "38", "50"], "Brzezinski Material, Subject File: boxes 8, 34, 38, and 50"),
+        ("Kissinger Papers", ["CL 344"], "Kissinger Papers: box CL 344"), ("H-Files", ["H–67", "H–68"], "H-Files: boxes H–67 and H–68"),
+    ] as [(String, [String], String)])
+    func boxes(_ words: String, _ boxes: [String], _ expected: String) {
+        #expect(ArchiveVisitCopy.boxes(.init(words: words, boxes: boxes), locale: Locale(identifier: "en_US")) == expected)
+    }
+
     // MARK: - Every document behind a target
 
     /// The plan said "…and 66 more — the export carries the same capped list.", and the packet that the plan lists them.
@@ -55,6 +77,7 @@ struct ArchiveVisitCopyTests {
         #expect(ArchiveVisitCopy.showAllDocuments(74) == "Show all 74 documents")
         #expect(ArchiveVisitCopy.showAllCitations(53) == "Show all 53 citations")
         #expect(ArchiveVisitCopy.showAllDocuments(1_063) == "Show all 1,063 documents")
+        #expect(ArchiveVisitCopy.showAllBoxes == "Show all boxes")
     }
 
     /// The mark is an arrow for the eye, and VoiceOver would read its name aloud.
@@ -85,6 +108,19 @@ struct ArchiveVisitCopyTests {
     ])
     func storedTargetName(_ key: String, _ expected: String) {
         #expect(ArchiveVisitCopy.storedTargetName(forKey: key) == expected)
+    }
+
+    /// "Box 70" held the papers of two accessions (issue 2347), and 1.1.1's shared "National Archives" can hold those of many more.
+    @Test("A stored target whose documents are in several targets now names them, three of them at most where there are more than four", arguments: [
+        (["OSD Files, FRC 330–76–0197, RG 330, National Archives", "OSD Files, FRC 330–79–0049, RG 330, National Archives"],
+         "2 targets: “OSD Files, FRC 330–76–0197, RG 330, National Archives” and “OSD Files, FRC 330–79–0049, RG 330, National Archives.”"),
+        (["A", "B", "C"], "3 targets: “A,” “B,” and “C.”"),
+        (["A", "B", "C", "D"], "4 targets: “A,” “B,” “C,” and “D.”"),
+        (["A", "B", "C", "D", "E"], "5 targets: “A,” “B,” “C,” and 2 more."),
+    ])
+    func dividedTarget(_ names: [String], _ listed: String) {
+        #expect(ArchiveVisitCopy.dividedCaption(into: names, locale: Locale(identifier: "en_US"))
+                == "The documents behind this target are now in \(listed) The app can’t tell which one you meant, so \(names.count == 2 ? "neither" : "none of them") shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it.")
     }
 
     // MARK: - Adding documents to a plan

@@ -680,8 +680,8 @@ struct CountCopySiteTests {
     /// "1 of 1 volumes indexed" and "1 summaries".
     @Test("History, Volume Scopes and Research say one in the singular, and group many (#2229)")
     func theIssuesOwnStrings() {
-        #expect(HistoryView.resultCountLine(1) == "1 result")
-        #expect(HistoryView.resultCountLine(12_067) == "\(Self.big) results")
+        #expect(RecordedSearch.countLine(1, scopeSignature: nil) == "1 result")
+        #expect(RecordedSearch.countLine(12_067, scopeSignature: nil) == "\(Self.big) results")
         #expect(CustomScopeEditorView.footerLine(selected: 1, indexed: 1).hasPrefix("1 volume selected · 1 indexed. "))
         #expect(CustomScopeEditorView.footerLine(selected: 12_067, indexed: 1_204)
                     .hasPrefix("\(Self.big) volumes selected · \(1_204.formatted()) indexed. "))
@@ -846,7 +846,14 @@ struct CountCopyWiringTests {
         // Row L139 (#2229): the issue's own strings and the owner's zeros (answer 669), each driven by its own test above.
         Site(path: "FRUSExplorer/History/HistoryView.swift",
              declaration: "private func searchRow(_ row: HistoryPaneSnapshot.SearchRow) -> some View",
-             needle: "Text(Self.resultCountLine(row.resultCount))"),
+             needle: "Text(RecordedSearch.countLine(row.resultCount, scopeSignature: row.scopeSignature))"),
+        // Row L184 (the owner's answer 940): the other two lists of searches give their counts by the same line.
+        Site(path: "FRUSExplorer/ProjectContext/ProjectHomeView.swift",
+             declaration: "private var recentSection: some View",
+             needle: "Text(RecordedSearch.countLine(search.resultCount, scopeSignature: search.scopeSignature))"),
+        Site(path: "FRUSExplorer/ProjectContext/SessionLogView.swift",
+             declaration: "private var descriptionText: String",
+             needle: "query, RecordedSearch.countLine(count, scopeSignature: scopeSignature))"),
         Site(path: "FRUSExplorer/Research/ResearchView.swift",
              declaration: "private func documentRow(_ entry: ResearchDocumentEntry) -> some View",
              needle: "Label(Self.summaryCountLine(entry.summaryCount),"),

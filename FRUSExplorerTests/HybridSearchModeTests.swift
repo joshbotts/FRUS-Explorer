@@ -179,14 +179,14 @@ struct HybridSearchModeTests {
         var anchor: SearchHistoryWriter.Anchor?
         let outcome = SearchHistoryWriter.record(
             SearchHistoryWriter.Reading(
-                queryText: "why did the marshall plan happen",
+                queryText: "why did the marshall plan happen", engine: .meaning,
                 resultCount: 42, loadedCount: 42, matchCount: nil, fetchLimit: 100,
                 indexedVolumeCount: 12,
                 parameters: SearchParameters(keywords: "why did the marshall plan happen"),
                 appliedCorpusId: nil,
                 renderedExpression: "route=semantic; model=m; top=100",
                 signatureOverride: SearchScopeSignature.semanticRouteSignature,
-                projectId: nil, hasError: false),
+                projectId: nil, ending: .ran),
             anchor: &anchor, in: context, defaults: defaults)
         guard case .inserted(let id) = outcome else {
             Issue.record("expected an insert, got \(outcome)")

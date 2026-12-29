@@ -21,6 +21,10 @@ import SourceNoteKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L175 (the owner's answers 816 to 818)
+///   1.1 — 2026-12-28: row L182 (the owner's answer 930) — a target's boxes, which the packet prints in the same words, and what
+///          is said of a stored target whose documents are now in several; and, of a target that FRUS cites at the Washington
+///          National Records Center, that it does
+///   1.2 — 2026-12-28: row L182 (the owner's answer 949) — how many lines of boxes a plan opens on, and the button for the rest
 public enum ArchiveVisitCopy {
 
     // MARK: - How much of a plan is on this device
@@ -58,6 +62,68 @@ public enum ArchiveVisitCopy {
             many: String(localized: "archiveVisit.editor.coverage.missing.many",
                          defaultValue: "Targets from the other %@ may be missing."))
         return "\(read) \(missing)"
+    }
+
+    // MARK: - A target's boxes (row L182, the owner's answer 930)
+
+    /// Boxes numbered together, under what their notes print before them: "1950–1952, classified general records: boxes 10, 24,
+    /// and 25", or "Box 63" where the notes print nothing. The plan and the packet both say it, so the two can't differ.
+    ///
+    /// - Parameters:
+    ///   - line: The boxes and their words.
+    ///   - locale: The locale that lists them; the packet passes its own.
+    public static func boxes(_ line: TripPacketModel.BoxLine, locale: Locale = .autoupdatingCurrent) -> String {
+        let one = line.boxes.count == 1, numbers = line.boxes.formatted(.list(type: .and).locale(locale))
+        guard !line.words.isEmpty else {
+            return String(format: one ? String(localized: "archiveVisit.boxes.one %@", defaultValue: "Box %@")
+                                      : String(localized: "archiveVisit.boxes.many %@", defaultValue: "Boxes %@"), numbers)
+        }
+        // The notes' words stand in the middle of a citation there, and open a line here.
+        let words: String = line.words.prefix(1).uppercased() + String(line.words.dropFirst())
+        return String(format: one ? String(localized: "archiveVisit.boxes.words.one %@ %@", defaultValue: "%1$@: box %2$@")
+                                  : String(localized: "archiveVisit.boxes.words.many %@ %@", defaultValue: "%1$@: boxes %2$@"),
+                      words, numbers)
+    }
+
+    /// How many of a target's documents have a note that prints no box, where others print one: "FRUS gives no box for 3
+    /// documents." `nil` where every note prints one, or none does, and nothing needs saying.
+    ///
+    /// - Parameters:
+    ///   - target: A derived research target.
+    ///   - locale: The locale that groups the count; the packet passes its own.
+    public static func withoutBox(_ target: TripPacketModel.Target, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard target.listsBoxes, target.documentsWithoutBox > 0 else { return nil }
+        return String(format: String(localized: "archiveVisit.boxes.none %@", defaultValue: "FRUS gives no box for %@."),
+                      CountCopy.documents(target.documentsWithoutBox, locale: locale))
+    }
+
+    /// How many lines of boxes a plan's target opens on (the owner's answer 949): the packet prints them all. In a visit of a whole
+    /// volume, nine in ten of the libraries' collections that list boxes have no more.
+    public static let boxLineLimit = 6
+
+    /// The button under a target's first lines of boxes, which lists the rest. It gives no number: a line can hold one box or many,
+    /// and one box can stand on two lines.
+    public static var showAllBoxes: String { String(localized: "archiveVisit.boxes.showAll", defaultValue: "Show all boxes") }
+
+    // MARK: - Records that FRUS cites in Suitland (row L182)
+
+    /// What is said of a target whose documents' notes put them at the Washington National Records Center, in the plan and in the
+    /// packet; `nil` where none does. A visit lists such records under College Park, where the National Archives' staff can say
+    /// what became of them: a records center passes its boxes on. So the line says where FRUS found them, and asks nothing else.
+    ///
+    /// - Parameters:
+    ///   - target: A derived research target.
+    ///   - locale: The locale that groups the counts; the packet passes its own.
+    public static func recordsCenter(_ target: TripPacketModel.Target, locale: Locale = .autoupdatingCurrent) -> String? {
+        let there = target.documentsAtRecordsCenter, all = target.drawnFrom.count
+        guard there > 0 else { return nil }
+        guard there < all else {
+            return String(localized: "archiveVisit.recordsCenter.all",
+                          defaultValue: "FRUS cites these records at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now.")
+        }
+        return String(format: String(localized: "archiveVisit.recordsCenter.some %@ %@",
+                                     defaultValue: "FRUS cites %1$@ of these %2$@ documents at the Washington National Records Center in Suitland, Maryland. Ask staff where they are now."),
+                      there.formatted(.number.locale(locale)), all.formatted(.number.locale(locale)))
     }
 
     // MARK: - Every document behind a target
@@ -116,6 +182,32 @@ public enum ArchiveVisitCopy {
                 lotFile: nil, seriesName: series.isEmpty ? nil : series, rawText: identity))
         default: return identity
         }
+    }
+
+    /// What is said of a stored target whose documents are now in several targets, as "Box 70"'s are in two accessions: what they
+    /// are, three of them by name where there are more than four, and that they don't show its tier or note, since the app can't tell
+    /// which the reader meant. Of two it says "neither shows".
+    ///
+    /// - Parameters:
+    ///   - names: What the targets are called.
+    ///   - locale: The locale that lists them.
+    public static func dividedCaption(into names: [String], locale: Locale = .autoupdatingCurrent) -> String {
+        var listed = names.prefix(names.count > 4 ? 3 : names.count).map { "“\($0)”" }
+        if listed.count < names.count {
+            listed.append(String(format: String(localized: "archiveVisit.divided.more %@", defaultValue: "%@ more"),
+                                 (names.count - listed.count).formatted(.number.locale(locale))))
+        }
+        let targets = SemanticMapPlateScope.quotedList(listed, locale: locale)
+        if names.count == 2 {
+            return SemanticMapPlateScope.insideQuotes(String(
+                format: String(localized: "archiveVisit.divided.caption.two %@",
+                               defaultValue: "The documents behind this target are now in 2 targets: %@. The app can’t tell which one you meant, so neither shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it."),
+                targets))
+        }
+        return SemanticMapPlateScope.insideQuotes(String(
+            format: String(localized: "archiveVisit.divided.caption %@ %@",
+                           defaultValue: "The documents behind this target are now in %1$@ targets: %2$@. The app can’t tell which one you meant, so none of them shows the tier, note, or exclusion you gave it. The app keeps it here until you remove it."),
+            names.count.formatted(.number.locale(locale)), targets))
     }
 
     /// What removing a stored target deletes, and what stays: the plan may still lead to the target on another device, and one that

@@ -35,6 +35,7 @@ import FTS5Store
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (row L170): initial implementation
+///   1.1 — 2026-12-28 (row L184): a list asks first whether a note holds the words, which reads no document
 @Suite("FRUSCoreKit — a phrase stops at the ends of a document's heading")
 struct PhraseAcrossHeadingTests {
 
@@ -344,7 +345,10 @@ struct PhraseAcrossHeadingTests {
         #expect(whole.asked.count == 1 && whole.rest == word.rest, "a phrase that stands whole is searched as a word is")
         #expect(across.asked.count == 1, "the count, the keys and the rows share one answer")
         #expect(across.rest != word.rest && across.rest.count == word.rest.count)
-        #expect(across.rest.allSatisfy { $0.contains("rowid NOT IN (SELECT value FROM json_each(") }, "\(across.rest)")
+        // All but one read the documents. That one asks whether a note or a summary holds the words (row L184).
+        let overDocuments = across.rest.filter { $0.contains("frus_documents") }
+        #expect(overDocuments.count == across.rest.count - 1)
+        #expect(overDocuments.allSatisfy { $0.contains("rowid NOT IN (SELECT value FROM json_each(") }, "\(overDocuments)")
         #expect(try await ran("\"of the\"").allSatisfy { !$0.contains(PhraseAcrossHeading.functionName) })
     }
 

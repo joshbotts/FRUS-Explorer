@@ -235,6 +235,7 @@ struct ResearchDocumentAggregationTests {
         #expect(vanished.contains("No longer in the volume"))
         #expect(ResearchDocumentAggregation.changeLine(for: rev(nil)) == nil)
         #expect(ResearchDocumentAggregation.changeLine(for: rev("renumbered")) == nil)
+        #expect(ResearchDocumentAggregation.changeLine(for: rev("added")) == nil, "a document an update added hasn't changed (L186)")
     }
 
     /// Design Q-8: a headnote draft is collection-private and excluded from every carousel, so it
@@ -300,6 +301,7 @@ struct ResearchDocumentAggregationTests {
         #expect(ResearchDocumentAggregation.rowDestination(revision: rev("vanished", reviewed: true), isVanished: true) == .reviewSheet)
         #expect(ResearchDocumentAggregation.rowDestination(revision: rev("body"), isVanished: false) == .document)
         #expect(ResearchDocumentAggregation.rowDestination(revision: rev("apparatus"), isVanished: false) == .document)
+        #expect(ResearchDocumentAggregation.rowDestination(revision: rev("added"), isVanished: false) == .document)
         #expect(ResearchDocumentAggregation.rowDestination(revision: nil, isVanished: false) == .document)
     }
 }

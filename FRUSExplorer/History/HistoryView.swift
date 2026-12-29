@@ -49,6 +49,8 @@ import SwiftData
 ///          snapshot is read with the manifest so a stored volume title reads as no title (the
 ///          manifest itself is passed since the review fixes, not a lookup closure)
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.4 — 2026-12-28 (row L184, the owner's answer 940): a question's row counts its closest matches, by the log's one
+///          count line (`RecordedSearch.countLine(_:scopeSignature:locale:)`), which took the place of this view's own
 struct HistoryView: View {
 
     @Environment(AppState.self) private var appState
@@ -388,7 +390,7 @@ struct HistoryView: View {
                     .lineLimit(1)
                     .foregroundStyle(.primary)
                 HStack(spacing: 6) {
-                    Text(Self.resultCountLine(row.resultCount))
+                    Text(RecordedSearch.countLine(row.resultCount, scopeSignature: row.scopeSignature))
                         .font(FRUSTheme.captionFont)
                         .foregroundStyle(.secondary)
                     if let date = row.executedAt {
@@ -545,19 +547,5 @@ struct HistoryView: View {
         if case .project(let id) = scope, !snapshot.projects.contains(where: { $0.id == id }) {
             scope = .all
         }
-    }
-}
-
-// MARK: - Counts
-
-extension HistoryView {
-    /// A search's result count on its row in Searches Executed. It read "1 results" (row L139, #2229).
-    ///
-    /// - Parameter count: The results the search found when it ran.
-    /// - Returns: "1 result" at one, and the count grouped for the locale otherwise.
-    nonisolated static func resultCountLine(_ count: Int) -> String {
-        CountCopy.phrase(count,
-                         one: String(localized: "history.searches.resultCount.one", defaultValue: "%@ result"),
-                         many: String(localized: "history.searches.resultCount.many", defaultValue: "%@ results"))
     }
 }

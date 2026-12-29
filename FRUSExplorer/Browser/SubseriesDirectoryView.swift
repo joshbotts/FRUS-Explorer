@@ -35,6 +35,7 @@ import SwiftData
 ///          so (`EmptyLibraryNotice`), with Download Volumes… and Show All Volumes, where it stood blank
 ///   1.3 — row L103: a row's VoiceOver label says its count through `CountCopy`, "1 volume" at one, where it said
 ///          "1 volumes" on the 40 subseries of one volume (`browser.corpus.subseries.a11y.v2`)
+///   1.4 — 2026-12-28 (row L186, #2421): says at its head that the downloaded-only filter narrows it
 struct SubseriesDirectoryView: View {
 
     let vm: BrowserViewModel
@@ -52,11 +53,17 @@ struct SubseriesDirectoryView: View {
             manifestIds: Set(vm.allVolumes.map(\.volumeId))
         )
         List {
+            let groups = ScopeAxis.scopedGroups(vm.allSubseriesGroups, state: filterState)
             BrowseScopeFilterSection(state: filterState) {
                 appState.browseScopeFilterId = nil
             }
+            if vm.filterDownloadedOnly, !groups.isEmpty {
+                BrowseDownloadedFilterSection(line: DownloadedFilter.subseriesLine) {
+                    appState.filterDownloadedOnly = false
+                }
+            }
             Section {
-                ForEach(ScopeAxis.scopedGroups(vm.allSubseriesGroups, state: filterState)) { group in
+                ForEach(groups) { group in
                     Button {
                         vm.navigationPath.append(.subseries(group))
                         #if DEBUG

@@ -559,6 +559,9 @@ public actor NARACatalogClient {
 
     // MARK: - CIA Research URL (static — no API call)
 
+    /// CREST's front page, for a record whose job number isn't known, and for an Archives Visit's section of the CIA's records (row L182).
+    public static let ciaReadingRoomURL = URL(string: "https://www.cia.gov/readingroom/")!
+
     /// Returns the CIA CREST database URL for the given job number, or the
     /// general CIA reading-room URL when no job number is available.
     ///
@@ -585,10 +588,9 @@ public actor NARACatalogClient {
     public nonisolated func ciaResearchURL(jobNumber: String? = nil) -> URL {
         if let job = jobNumber, !job.isEmpty {
             let encoded = job.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? job
-            return URL(string: "https://www.cia.gov/readingroom/search/site/\(encoded)")
-                ?? URL(string: "https://www.cia.gov/readingroom/")!
+            return URL(string: "https://www.cia.gov/readingroom/search/site/\(encoded)") ?? Self.ciaReadingRoomURL
         }
-        return URL(string: "https://www.cia.gov/readingroom/")!
+        return Self.ciaReadingRoomURL
     }
 
     // MARK: - Structured Queries (v2 API)

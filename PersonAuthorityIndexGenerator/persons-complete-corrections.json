@@ -1,5 +1,5 @@
 {
-  "about" : "Entries of frus-name-authority's persons-complete.xml that merge two people, and what of each belongs to someone other than the person the entry is keyed to. PersonAuthorityIndexGenerator reads this file whenever it applies the overlay: for an entry carrying peopleId, the listed anchors join none of the entry's people-ids, and the listed Wikidata or VIAF id, and the listed role text, are stamped on none of them; the rest of the entry applies as before. Where joins names the other person's registry record, the listed anchors join it wherever no source answers for them. An identifier or role text is listed when it is not the keyed person's: the other person's, or someone else's that the reconciliation matched by name (each read on wikidata.org or viaf.org). A run refuses to write when the registry names peopleId otherwise than registryName or names joins.peopleId otherwise than joins.registryName, or when no entry carrying peopleId lists an anchor, identifier or role text given here. A listed anchor that no source answers and no join places belongs to no reconciled person, and the bundle lists it as apart, so the app never joins it to one by name. A join may name a registry record with no FRUS anchor of its own, which the bundle then keeps for the anchors it receives. assigned names anchors that no source gives to anyone, each with the registry record it belongs to, and each is written there; a run refuses to write when the registry names peopleId otherwise than registryName, when the registry answers for the anchor, or when an overlay entry gives it to another record. standsApart names anchors that no source gives to anyone, that no overlay entry carrying a people-id lists, and whose person has no registry record; the bundle lists each as apart, and a run refuses to write when the registry or an overlay entry answers for one. withheld names an identifier that an entry carrying several people offers, kept off the one record of the entry it is not the person of, where a correction would withhold it from all of them; a run refuses to write when the registry names peopleId otherwise than registryName, when no entry carrying peopleId offers the identifier, or when every entry that does carries no one else. See PersonsCompleteCorrections.swift and Planning/Generators-Runbook.md.",
+  "about" : "Entries of frus-name-authority's persons-complete.xml that merge two people, and what of each belongs to someone other than the person the entry is keyed to. PersonAuthorityIndexGenerator reads this file whenever it applies the overlay: for an entry carrying peopleId, the listed anchors join none of the entry's people-ids, and the listed Wikidata or VIAF id, and the listed role text, are stamped on none of them; the rest of the entry applies as before. Where joins names the other person's registry record, the listed anchors join it wherever no source answers for them. An identifier or role text is listed when it is not the keyed person's: the other person's, or someone else's that the reconciliation matched by name (each read on wikidata.org or viaf.org). A run refuses to write when the registry names peopleId otherwise than registryName or names joins.peopleId otherwise than joins.registryName, or when no entry carrying peopleId lists an anchor, identifier or role text given here. A listed anchor that no source answers and no join places belongs to no reconciled person, and the bundle lists it as apart, so the app never joins it to one by name. A join may name a registry record with no FRUS anchor of its own, which the bundle then keeps for the anchors it receives. assigned names anchors that no source gives to anyone, each with the registry record it belongs to, and each is written there; a run refuses to write when the registry names peopleId otherwise than registryName, when the registry answers for the anchor, or when an overlay entry gives it to another record. standsApart names anchors that no source gives to anyone, that no overlay entry carrying a people-id lists, and whose person has no registry record; the bundle lists each as apart, and a run refuses to write when the registry or an overlay entry answers for one. withheld names an identifier that an entry carrying several people offers, kept off the one record of the entry it is not the person of, where a correction would withhold it from all of them; a run refuses to write when the registry names peopleId otherwise than registryName, when no entry carrying peopleId offers the identifier, or when every entry that does carries no one else. separated names anchors that the registry itself gives to a person they are not, whose record no other list can reach since the registry wins: each leaves that record, no overlay entry gives it back, and it joins the record joins names, or stands apart where the person has none. An entry whose documents name the person it stands under stays, though its list names someone else. A run refuses to write when the registry names peopleId or joins.peopleId otherwise, or no longer gives peopleId an anchor. See PersonsCompleteCorrections.swift and Planning/Generators-Runbook.md.",
   "heldApart" : [
     {
       "peopleId" : "107235",
@@ -939,7 +939,7 @@
       "wikidata" : "Q615453",
       "viaf" : null,
       "role" : null,
-      "reason" : "Entry FRUS-29860 carries people-id 114659, Wilson, Charles Erwin (Secretary of Defense, 1953-1957), and 1977-1980 vol. XXIV's \"Wilson, Charles 'Charlie'\", Representative from Texas. The registry's own 114659 holds one of his anchors (vol. II), which stays. Q615453 is Charles Wilson, mayor of Montreal 1851-1854. The role text is Charles E. Wilson's."
+      "reason" : "Entry FRUS-29860 carries people-id 114659, Wilson, Charles Erwin (Secretary of Defense, 1953-1957), and 1977-1980 vol. XXIV's \"Wilson, Charles 'Charlie'\", Representative from Texas. The registry's own 114659 holds one of his anchors (vol. II), which is separated below (L183). Q615453 is Charles Wilson, mayor of Montreal 1851-1854. The role text is Charles E. Wilson's."
     },
     {
       "peopleId" : "101212",
@@ -1258,6 +1258,55 @@
       "viaf" : null,
       "role" : null,
       "reason" : "Entry FRUS-11306 carries people-id 105525, Haq, Inam-ul, whom 1969-1976 vols. XI and E-7 print as \"Haq, Major General Inam-ul, Director General, Defense Procurement, Pakistan Ministry of Defense\" (1971), with Wikidata Q3149781, a namesake's: Inam-ul-Haq, Pakistani diplomat born in 1940, later Foreign Secretary, read on wikidata.org on 2026-11-01. The identifier rule takes it on the one word the remark and the item share, Pakistan (#1767; the owner chose this correction on 2026-11-01)."
+    },
+    {
+      "peopleId" : "109557",
+      "registryName" : "Murphy, John E.",
+      "otherPerson" : "Murphy, John M., Representative from New York",
+      "anchors" : [
+        "frus1977-80v15/persons#p_MJ_6"
+      ],
+      "joins" : {
+        "peopleId" : "109558",
+        "registryName" : "Murphy, John M."
+      },
+      "wikidata" : null,
+      "viaf" : null,
+      "role" : "member, U.S. House of Representatives (D-New York)",
+      "reason" : "Entry FRUS-19567 carries people-id 109557, Murphy, John E. (1969-1976 vol. E-3's \"Deputy Administrator, U.S. Agency for International Development\"), and adds 1977-1980 vol. XV's \"Murphy, John, member, U.S. House of Representatives (D-New York); Chairman of the House Merchant Marine and Fisheries Committee\". Of the 23 documents that name him there, 22 are about Congressman Murphy and Nicaragua, and the other names Dan Murphy of the Department of Defense. Registry 109558, Murphy, John M., holds vols. III and XXIX's entries for the same congressman. The entry's role text is the congressman's too (L183)."
+    },
+    {
+      "peopleId" : "104173",
+      "registryName" : "Fawzi, Mahmoud",
+      "otherPerson" : "General Mohamed Fawzi (104174), Minister of Defense of Egypt from 1968 to 1971",
+      "anchors" : [],
+      "joins" : null,
+      "wikidata" : null,
+      "viaf" : null,
+      "role" : "Chief of Staff, United Arab Republic armed forces until June 1967; thereafter, Commander in Chief of Joint UAR Forces",
+      "reason" : "Entry FRUS-08537 carries people-id 104173, Fawzi, Mahmoud, the foreign minister, and its first occupation is the General's, the words of his own record, 104174. The one anchor of his that the registry gives 104173 is separated below (L183)."
+    },
+    {
+      "peopleId" : "111330",
+      "registryName" : "Riad, Mahmoud",
+      "otherPerson" : "Mohamed Riad (111331), counselor in the Foreign Ministry",
+      "anchors" : [],
+      "joins" : null,
+      "wikidata" : null,
+      "viaf" : null,
+      "role" : "Counselor, UAR Foreign Ministry",
+      "reason" : "Entry FRUS-23026 carries people-id 111330, Riad, Mahmoud, the foreign minister, and its first occupation is the counselor's, whose own record, 111331, begins with the same words. The one anchor of his that the registry gives 111330 is separated below (L183)."
+    },
+    {
+      "peopleId" : "111580",
+      "registryName" : "Roosevelt, Franklin D., Jr.",
+      "otherPerson" : "Franklin D. Roosevelt (1882-1945), his father, the President (Q8007)",
+      "anchors" : [],
+      "joins" : null,
+      "wikidata" : "Q8007",
+      "viaf" : null,
+      "role" : null,
+      "reason" : "Entry FRUS-23540 carries people-id 111580, Roosevelt, Franklin D., Jr. (the Conferences at Cairo and Tehran's \"Lieutenant, U. S. N. R.; Executive Officer of the U. S. S. Mayrent; son of President Roosevelt.\"), with Q8007, his father's: the committed Wikidata snapshot has the item's holder born in 1882 and dead in 1945, the years the registry gives the President (111579). The identifier rule takes it on the word President in the son's remark, as it took President Truman's for his nephew. The son's record also receives 1964-1968 vol. VIII's entry, separated below (L183)."
     }
   ],
   "assigned" : [
@@ -1302,6 +1351,48 @@
       "peopleId" : "114818",
       "registryName" : "Wright, Jim",
       "reason" : "1981-1988 vol. XLIV Part 1's \"Wright, James, member, U.S. House of Representatives (D–Texas); Speaker of the House from January 6, 1987\". No source gives the anchor to anyone, and the app's rollup joined it by name to Sir Oliver Wright (114825): \"James\" fits his \"J.\", and the role check counted \"from\" as a word this role shares with 1981-1988 vol. XIII's \"Wright, Sir J. Oliver, British Ambassador to the United States from September 1982\". Registry 114818, Wright, Jim, holds 1977-1980 vol. XXI's \"Wright, Jim, member, U.S. House of Representatives (D-Texas); House Majority Leader\", which \"James\" never fits, since the clusterer folds no nickname (#1767)."
+    },
+    {
+      "anchor" : "frus1981-88v24/persons#p_BWJ_1",
+      "peopleId" : "101978",
+      "registryName" : "Burns, William Joseph",
+      "reason" : "1981-1988 vol. XXIV's \"Burns, William J., Special Assistant to the President for National Security Affairs and Senior Director for Near East and South Asian Affairs, National Security Council, from 1986 until 1988\". No source gives the anchor to a record in the bundle, and the app's rollup joined William J. Burns by name to General William F. Burns through 1981-1988 vol. VI's plain \"Burns, William\". Of the 17 documents that name him, 15 are his, one names David Burns and one Major General Burns. Registry 101978, Burns, William Joseph (born 1956), is known from his POCOM page alone, \"Foreign Service Officer\" and later Deputy Secretary of State (L183)."
+    },
+    {
+      "anchor" : "frus1989-92v31/persons#p_BWJ_1",
+      "peopleId" : "101978",
+      "registryName" : "Burns, William Joseph",
+      "reason" : "1989-1992 vol. XXXI's \"Burns, William J., Principal Deputy Director, Policy Planning Staff, Department of State, from 1989\", in whose list General Burns has an entry of his own. No source gives the anchor to a record in the bundle, and the app's rollup joined William J. Burns by name to General William F. Burns through 1981-1988 vol. VI's plain \"Burns, William\". No document names him by this entry (L183)."
+    },
+    {
+      "anchor" : "frus1981-88v06/persons#p_BW_1",
+      "peopleId" : "101977",
+      "registryName" : "Burns, William F.",
+      "reason" : "1981-1988 vol. VI's \"Burns, William, Major General, USA (Ret.); Director, Arms Control and Disarmament Administration from April 1, 1988\", the General, whose plain name fits either man. Registry 101977, Burns, William F. (born 1932), is known from his POCOM page alone, \"Director of the U.S. Arms Control and Disarmament Agency.\" With his record in the bundle his four entries stay together, and apart from 101978 (L183)."
+    },
+    {
+      "anchor" : "frus1981-88v11/persons#p_WFBurns_1",
+      "peopleId" : "101977",
+      "registryName" : "Burns, William F.",
+      "reason" : "1981-1988 vol. XI's \"Burns, William F., General, USA; Joint Chiefs of Staff Representative to the Intermediate-Range Nuclear Forces Negotiations from November 1981 until June 1984\". Entry FRUS-04050 gives the anchor to 101977 too, whose record the bundle lacked, having no anchor in the registry (L183)."
+    },
+    {
+      "anchor" : "frus1981-88v44p1/persons#p_BWF_1",
+      "peopleId" : "101977",
+      "registryName" : "Burns, William F.",
+      "reason" : "1981-1988 vol. XLIV Part 1's \"Burns, William F., Major General, USA (Ret.); Director, Arms Control and Disarmament Agency, from April 1, 1988\". Entry FRUS-04050 gives the anchor to 101977 too (L183)."
+    },
+    {
+      "anchor" : "frus1989-92v31/persons#p_BWF_1",
+      "peopleId" : "101977",
+      "registryName" : "Burns, William F.",
+      "reason" : "1989-1992 vol. XXXI's \"Burns, William F., Gen., USA (Ret.); Director of the Arms Control and Disarmament Agency until March 15, 1989\". Entry FRUS-04050 gives the anchor to 101977 too (L183)."
+    },
+    {
+      "anchor" : "frus1917-72PubDipv07/persons#p_CWR_1",
+      "peopleId" : "102610",
+      "registryName" : "Clark, Ramsey",
+      "reason" : "Public Diplomacy vol. VII's \"Clark, William Ramsey, Deputy Attorney General from January 1965 until March 1967; Attorney General until January 1969\". No source gives the anchor to a people-id (FRUS-05395 carries none), and the app's rollup joined it by name to William P. Clark, Jr. (115318), President Reagan's national security adviser. All three of its documents, of March 1967, name the Attorney General. Registry 102610, Clark, Ramsey, holds 1964-1968 vol. XIV's \"Attorney General from September 1966\" (L183)."
     }
   ],
   "standsApart" : [
@@ -1318,6 +1409,177 @@
       "wikidata" : "Q11613",
       "viaf" : null,
       "reason" : "Entry FRUS-28039 carries people-id 116214, Truman, Harry (\"U. S. A., nephew of the President\", the Berlin (Potsdam) Conference volume II), and 113770, Truman, Harry S., the President, with Q11613, the President's own item (1884-1972), read on wikidata.org on 2026-11-01. The identifier rule gives it to the nephew as well, on the word President in his remark, and a correction would take it from the President too. Kept off the nephew alone (#1767; the owner's decision of 2026-11-01)."
+    }
+  ],
+  "separated" : [
+    {
+      "peopleId" : "114659",
+      "registryName" : "Wilson, Charles Erwin",
+      "otherPerson" : "Charles Edward Wilson, Director of the Office of Defense Mobilization, 1950-1952",
+      "anchors" : [
+        "frus1951v03p1/persons#p_WCE1",
+        "frus1951v03p2/persons#p_WCE1",
+        "frus1951v04p1/persons#p_WCE1",
+        "frus1951v04p2/persons#p_WCE1",
+        "frus1952-54v02p1/persons#p_WILSONCE1",
+        "frus1952-54v04/persons#p_WCE1",
+        "frus1952-54v06p1/persons#p_WILSONCE1"
+      ],
+      "joins" : null,
+      "reason" : "1952-1954 vol. II Part 1 lists \"Wilson, Charles Edward, Director of the Office of Defense Mobilization until January 1953.\" right above \"Wilson, Charles Erwin, Secretary of Defense after January 28, 1953.\", and vols. IV and VI Part 1 list the two the same way; 1951 vols. III and IV print \"Wilson, Charles E., Director of Defense Mobilization\". Every document those lists tag was read: 29 of 33 name him, and the other four name President Wilson and Harold Wilson. The registry gives the Secretary (114659) all of them. The registry has no record of him, among those with no FRUS anchor too. LEFT WITH THE SECRETARY: 1952-1954 vol. II Part 2's and vol. VI Part 2's entries for him, since 7 of the 9 documents tagged with the first and all 6 of the second's, of 1953 and 1954, name the Secretary; and vol. VIII's, whose list joins the two, \"Director of the Office of Defense Mobilization until January 8, 1953; thereafter Secretary of Defense\" (L183)."
+    },
+    {
+      "peopleId" : "114659",
+      "registryName" : "Wilson, Charles Erwin",
+      "otherPerson" : "Wilson, Charles (Charlie), Representative from Texas",
+      "anchors" : [
+        "frus1977-80v02/persons#p_WC_2"
+      ],
+      "joins" : null,
+      "reason" : "1977-1980 vol. II's \"Wilson, Charles (Charlie), member, U.S. House of Representatives (D-Texas)\". Of its five documents three name the congressman and two name Department officials called Wilson; none could name the Secretary, who died in 1961. The registry has no record of him, among those with no FRUS anchor too, and his vol. XXIV entry stands apart by the correction for 114659 (L183)."
+    },
+    {
+      "peopleId" : "111579",
+      "registryName" : "Roosevelt, Franklin D.",
+      "otherPerson" : "Roosevelt, Franklin D., Jr., his son, Under Secretary of Commerce",
+      "anchors" : [
+        "frus1964-68v08/persons#p_RFD1"
+      ],
+      "joins" : {
+        "peopleId" : "111580",
+        "registryName" : "Roosevelt, Franklin D., Jr."
+      },
+      "reason" : "1964-1968 vol. VIII's \"Roosevelt, Franklin D., Under Secretary of Commerce until June 1965\". Seven of its eight documents, of 1964 and 1965, name him, and the eighth names the President. Registry 111580, Roosevelt, Franklin D., Jr., holds the Conferences at Cairo and Tehran's \"son of President Roosevelt\" (L183)."
+    },
+    {
+      "peopleId" : "106325",
+      "registryName" : "Hussein bin Talal",
+      "otherPerson" : "Hassan bin Talal, his brother, Crown Prince of Jordan",
+      "anchors" : [
+        "frus1969-76v23/persons#p_HT_1",
+        "frus1969-76v25/persons#p_HT_1",
+        "frus1977-80v08/persons#p_TH_1"
+      ],
+      "joins" : {
+        "peopleId" : "105656",
+        "registryName" : "Hassan bin Talal"
+      },
+      "reason" : "1969-1976 vol. XXIII's \"Hassan bin Talal, el-, Crown Prince of Jordan and younger brother of King Hussein\", vol. XXV's \"Hassan bin Talal, Crown Prince of Jordan\" and 1977-1980 vol. VIII's \"Talal, Hassan bin, Crown Prince of Jordan\". The King has an entry of his own in vol. XXIII. Two documents of vol. XXIII are tagged with it, one naming the Prince and one the King, who is tagged there himself; the other two entries tag none. Registry 105656, Hassan bin Talal, holds 1964-1968 vol. XX's entry for him, and an overlay entry gives it vol. XXV's (L183)."
+    },
+    {
+      "peopleId" : "110290",
+      "registryName" : "Pahlavi, Mohammad Reza",
+      "otherPerson" : "Reza Shah Pahlavi, his father, Shah of Iran until 1941",
+      "anchors" : [
+        "frus1945Berlinv01/persons#p_PRS1"
+      ],
+      "joins" : null,
+      "reason" : "The Conference of Berlin vol. I's \"Pahlevi, Reza Shah, Shah-in-Shah of Iran, 1925–1941.\" Its one document, No. 628, recalls the Allied demands of 1941 that he expel German agents. The registry has no record of him, among those with no FRUS anchor too. The volumes' \"Iran, The Shah-in-Shah of\", which tags the word Iran, stays (L183)."
+    },
+    {
+      "peopleId" : "105399",
+      "registryName" : "Haldeman, H.R. (“Bob”)",
+      "otherPerson" : "Haldeman, Robert, of the Kennecott Copper Corporation",
+      "anchors" : [
+        "frus1969-76ve16/persons#p_HR_1"
+      ],
+      "joins" : {
+        "peopleId" : "105401",
+        "registryName" : "Haldeman, Robert"
+      },
+      "reason" : "1969-1976 vol. E-16's \"Haldeman, Robert, head of Kennecott Copper Corporation’s Chilean operations\", beside whom the volume lists H.R. Haldeman. Its 12 documents name neither man: the volume tags Richard Helms with it. Registry 105401, Haldeman, Robert, holds vol. XXI's entry for him, and an overlay entry gives it this one (L183)."
+    },
+    {
+      "peopleId" : "104173",
+      "registryName" : "Fawzi, Mahmoud",
+      "otherPerson" : "General Mohamed Fawzi, Minister of Defense of Egypt",
+      "anchors" : [
+        "frus1969-76v23/persons#p_FGM_1"
+      ],
+      "joins" : {
+        "peopleId" : "104174",
+        "registryName" : "Fawzi, Mohammed"
+      },
+      "reason" : "1969-1976 vol. XXIII's \"Fawzi, General Mohamed, Egyptian Minister of Defense from 1968 until 1971\", in whose list Mahmoud Fawzi is \"Prime Minister of Egypt until January 1972\". Both its documents name the General. Registry 104174, Fawzi, Mohammed, holds his entries in 1964-1968 vol. XIX and 1969-1976 vol. XXIV. LEFT WITH 104173: 1964-1968 vols. XVIII and XX, whose lists give one of the two the other's name or office (L183)."
+    },
+    {
+      "peopleId" : "111330",
+      "registryName" : "Riad, Mahmoud",
+      "otherPerson" : "Mohamed Riad, counselor in the Foreign Ministry of Egypt",
+      "anchors" : [
+        "frus1969-76v23/persons#p_RM_2"
+      ],
+      "joins" : {
+        "peopleId" : "111331",
+        "registryName" : "Riad, Mohamed"
+      },
+      "reason" : "1969-1976 vol. XXIII's \"Riad, Mohammed, Counselor, Egyptian Foreign Ministry\", in whose list Mahmoud Riad is \"Foreign Minister of Egypt until 1972\". All seven of its documents name the counselor. Registry 111331, Riad, Mohamed, holds his entries in 1964-1968 vols. XIX and XX (L183)."
+    },
+    {
+      "peopleId" : "107867",
+      "registryName" : "Leroy-Beaulieu, Paul",
+      "otherPerson" : "Michel Leroy-Beaulieu, Economic Adviser to the French High Commissioner for Germany",
+      "anchors" : [
+        "frus1951v03p1/persons#p_LBM1",
+        "frus1951v03p2/persons#p_LBM1",
+        "frus1952-54v07p1/persons#p_LBM1",
+        "frus1952-54v07p2/persons#p_LBM1"
+      ],
+      "joins" : null,
+      "reason" : "1951 vol. III Parts 1 and 2 and 1952-1954 vol. VII Parts 1 and 2 print \"Leroy-Beaulieu, Michel, Economic Adviser to the French High Commissioner for Germany.\", the first two beside Paul Leroy-Beaulieu of NATO. Their seven documents are about Germany, and one calls him the French economic adviser. The registry has no record of him, among those with no FRUS anchor too (L183)."
+    },
+    {
+      "peopleId" : "103051",
+      "registryName" : "Cunha, Paulo Arsenio Virissimo",
+      "otherPerson" : "Vasco da Cunha, of the Foreign Ministry of Portugal",
+      "anchors" : [
+        "frus1951v04p1/persons#p_CVD1",
+        "frus1951v04p2/persons#p_CVD1"
+      ],
+      "joins" : null,
+      "reason" : "1951 vol. IV Parts 1 and 2 list \"Cunha, Vasco da, Director of Political Affairs, Portuguese Foreign Ministry\" right below \"Cunha, Paulo A. V., Portuguese Foreign Minister\". No document is tagged with him. The registry has no record of him, among those with no FRUS anchor too: 107822, Leitão da Cunha, Vasco, is the foreign minister of Brazil (L183)."
+    },
+    {
+      "peopleId" : "102056",
+      "registryName" : "Cabell, Charles Pearre",
+      "otherPerson" : "Lieutenant Colonel John B. Cabell, of the War Department General Staff",
+      "anchors" : [
+        "frus1945Berlinv01/persons#p_CLCJB1"
+      ],
+      "joins" : null,
+      "reason" : "The Conference of Berlin vol. I lists \"*Cabell, Lieutenant Colonel John B., U. S. A., Staff Officer, Current Group, Operations Division, War Department General Staff.\" beside Brigadier General Charles P. Cabell. Its one document, No. 132, names him. The registry has no record of him, among those with no FRUS anchor too (L183)."
+    },
+    {
+      "peopleId" : "114003",
+      "registryName" : "Vardaman, James K., Jr.",
+      "otherPerson" : "First Lieutenant James M. Vardaman, his nephew",
+      "anchors" : [
+        "frus1945Berlinv02/persons#p_VFLJM1"
+      ],
+      "joins" : null,
+      "reason" : "The Conference of Berlin vol. II's \"*Vardaman, First Lieutenant James M., U. S. A., nephew of the Naval Aide to the President.\", the aide being Captain James K. Vardaman, Jr. Its one document, No. 710, names both. The registry has no record of him, among those with no FRUS anchor too (L183)."
+    },
+    {
+      "peopleId" : "106885",
+      "registryName" : "Karim, Muhammad Enayet",
+      "otherPerson" : "S. A. Karim, Foreign Secretary of Bangladesh until August 1972",
+      "anchors" : [
+        "frus1969-76v11/persons#p_KSA1",
+        "frus1969-76ve07/persons#p_KSA1"
+      ],
+      "joins" : null,
+      "reason" : "1969-1976 vols. XI and E-7 list \"Karim, S. A., Foreign Secretary of the Ministry of Foreign Affairs of Bangladesh until August 1972\" right below Muhammad Enayet Karim, who was ambassador in Washington that year and Foreign Secretary after him. No document is tagged with him; vol. E-7's Document 417, of April 1972, names both. The registry has no record of him, among those with no FRUS anchor too (L183)."
+    },
+    {
+      "peopleId" : "100561",
+      "registryName" : "Arif, Abd al-Salam Muhammad",
+      "otherPerson" : "Abdul Rahman Arif, his brother, President of Iraq from 1966 to 1968",
+      "anchors" : [
+        "frus1964-68v21/persons#p_AAGAR1",
+        "frus1964-68v34/persons#p_AAGAR1"
+      ],
+      "joins" : null,
+      "reason" : "1964-1968 vol. XXI's \"Aref, Lieutenant General Abdul Rahman Muhammad, President of Iraq April 1966-July 1968\" and vol. XXXIV's \"Arif [Aref], General Abdul Rahman, President of Iraq beginning April 1966\", each beside his brother, who died that month. The one document tagged with him, vol. XXI's No. 186, is a message to him. The registry has no record of him, among those with no FRUS anchor too (L183)."
     }
   ]
 }

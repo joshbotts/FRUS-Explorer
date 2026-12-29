@@ -3077,7 +3077,7 @@ public struct SourceNoteParser {
 
     /// En/em-dash box designations ("Box H–115", the Nixon H-Files) are as common as hyphens in modern volumes, so the capture
     /// includes them. It ends where a word ends, so "Box 3rd" is no box.
-    private static let boxNumberRegex: NSRegularExpression? = try? NSRegularExpression(
+    static let boxNumberRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"\bBox\s+([\w\-–—./]*\d[A-Za-z]?)(?!\w)"#, options: .caseInsensitive)
 
     /// The first CFPF film number in `text` — a P-, D- or N-Reel number, `P840114–1808`,
@@ -3416,7 +3416,7 @@ public struct SourceNoteParser {
     // MARK: - The note's claim (the owner's answer 796)
 
     /// What a note says of where its own document is, for the rules that look for an archive's name anywhere in a note.
-    private struct ArchiveClaim {
+    struct ArchiveClaim {
         /// The note's opening where that names a place, else the whole note.
         let text: String
         /// ``text`` as those rules search it: an opening without its parentheses, which name copies.
@@ -3433,7 +3433,7 @@ public struct SourceNoteParser {
     /// Library, President’s Appointment File" and was filed in the Department's Central Files. There were 1,487 such
     /// documents, in 198 volumes. The whole note is still read where the opening names no place, since the 1961–63 abstracts
     /// open with a summary and cite their archive at the end (``isAbstract(_:after:)``).
-    private static func archiveClaim(of body: String) -> ArchiveClaim {
+    static func archiveClaim(of body: String) -> ArchiveClaim {
         let opening = self.opening(of: body)
         guard opening.count < body.count, !isAbstract(body, after: opening), namesPlace(withoutSourceLabel(opening)) else {
             return ArchiveClaim(text: body, searched: body, isOpening: false)
@@ -3612,7 +3612,7 @@ public struct SourceNoteParser {
     /// in: "Nixon Presidential Material", "… Files", "Presidental", "President", "NixonPresidential", "Nixon ʼs Presidential".
     /// 20 notes print one, and until index version 81 each was filed under a foreign archive, a record group or a lot (the
     /// owner's answer 796).
-    private static func nixonMaterialsRange(in text: String) -> Range<String.Index>? {
+    static func nixonMaterialsRange(in text: String) -> Range<String.Index>? {
         text.range(of: #"Nixon(?:\s*[’ʼ']s)?\s*President?(?:i?al)?\s+(?:Materials?|Files)\b(?:\s+Project)?"#,
                    options: [.regularExpression, .caseInsensitive])
     }
@@ -4416,21 +4416,37 @@ public struct SourceNoteParser {
     /// summary happens to fit the named-series shape still routes to the concrete
     /// citation in its tail.
     private func tryAbstractCitationTail(_ text: String) -> ParsedSourceNote? {
-        guard let regex = Self.abstractPagesRegex else { return nil }
+        guard let tail = Self.abstractTail(of: text) else { return nil }
+        return parseNarrativeBody(tail)
+            ?? tryLooseLotFile(tail)
+            ?? tryNamedFileSeries(tail)
+    }
+
+    /// An abstract's citation: the text after its last page count, without a classification that opens it, or `nil` where the
+    /// note counts no pages or prints fewer than eight characters after them.
+    private static func abstractTail(of text: String) -> String? {
+        guard let regex = abstractPagesRegex else { return nil }
         let ns = NSRange(text.startIndex..., in: text)
         let matches = regex.matches(in: text, range: ns)
         guard let last = matches.last, let range = Range(last.range, in: text) else { return nil }
         var tail = String(text[range.upperBound...]).trimmingCharacters(in: .whitespaces)
-        if let strip = Self.leadingClassificationRegex {
+        if let strip = leadingClassificationRegex {
             while let m = strip.firstMatch(in: tail, range: NSRange(tail.startIndex..., in: tail)),
                   let r = Range(m.range, in: tail) {
                 tail = String(tail[r.upperBound...]).trimmingCharacters(in: .whitespaces)
             }
         }
-        guard tail.count >= 8 else { return nil }
-        return parseNarrativeBody(tail)
-            ?? tryLooseLotFile(tail)
-            ?? tryNamedFileSeries(tail)
+        return tail.count >= 8 ? tail : nil
+    }
+
+    /// The text that `sourceNote`'s citation is read from, with the parser's own respellings: what follows "Source:", or an
+    /// abstract's citation, or the whole note. A reader that looks for more in a note than ``parse(_:)`` gives starts here,
+    /// so that both read one text (``place(of:parsed:)``).
+    static func citationText(of sourceNote: String) -> String {
+        let trimmed = respellingMisprintedCategory(foldOCRKeywords(
+            sourceNote.trimmingCharacters(in: .whitespacesAndNewlines)))
+        guard trimmed.hasPrefix("Source:") else { return abstractTail(of: trimmed) ?? trimmed }
+        return String(trimmed.dropFirst("Source:".count)).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // MARK: - Department of State Series (#1514)

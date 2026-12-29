@@ -84,7 +84,7 @@ info:
     | `POST /analysis/term-ranking` | S-1 keyness and the word cloud over any scope, including scopes the library does not hold | Scope vectors are bundled at top-50 per scope, and a date-range cloud silently keeps only the earliest 5,000 documents (`WordCloudScopeResolver.dateRangeKeyLimit`) |
     | `POST /analysis/collocates` | S-2 collocation over a whole result set rather than a retained page of it | The scan is capped at 200,000 window tokens (~2.5 s of `NLTagger` work at the measured 80,124 tokens/sec) over a result set itself retained at 15,000; the plan's own scope note concedes "the whole corpus is not" affordable |
     | `GET /analysis/term-distribution` | R-2 occurrence, dispersion and normalised time series | Instance-mode counting is honest for a single-word query only (`OccurrenceAvailability`): exact-word is impossible from a stemmed index, and phrase/prefix/`NEAR`/boolean shapes have no single honest total. A `the`-class term costs 2.03 s and returns 314,609 rows, and the iPhone case was never measured |
-    | `GET /search/concordance` | R-3b KWIC reading across the whole match, sorted on left or right context | `SearchService.concordance` deliberately takes *the displayed page*: the retained set would be tens of megabytes of body text for a view showing twenty lines. Local alignment also uses the Swift `PorterStemmer` where the index used SQLite's, so some matched documents contribute no line at all |
+    | `GET /search/concordance` | R-3b KWIC reading across the whole match, sorted on left or right context | `SearchService.concordance` deliberately takes *the displayed page*: the retained set would be tens of megabytes of body text for a view showing twenty lines |
     | `GET /volumes/{id}/documents/{id}/similar` | The lexical-neighbour axis withdrawn on 2026-08-01 | An all-pairs pass over ~314k documents is not an on-device computation, a top-10-per-document index is ~40–45 MB of JSON, and the thresholded alternative measured 3.9–4.6 MB against a 3.5 MB bar. The fatal objection was coverage, not size: neighbours are reserved ≥80% cross-volume, every local path drops a candidate with no `document_cache` row, and at a 40-volume library that leaves 7.5–13% effective document coverage |
     | `GET /volumes/{id}/documents/{id}/reprints` | The piece of that assessment that survived: "also printed as Doc 412 in vol. VIII" | Same all-pairs cost, and the payoff is precisely the case the device cannot reach — the citation is the deliverable *because* the other volume is not downloaded |
     | `facets` on `GET /search` | R-1 facets over the whole match, and #586's reachability of a slice | Facet counts are computed over the whole local match while the result list is capped at 15,000 — a difference surfaces must state rather than smooth over — and reordering buckets means fetching every bucket and sorting client-side |
@@ -1396,9 +1396,8 @@ paths:
           description: |
             Return the entry for whichever index term this word stems to. The
             server applies the same stemmer that built the index, which is the
-            point: the client's Swift `PorterStemmer` and SQLite's are separate
-            implementations, and Porter is not idempotent, so a client-side
-            round-trip can name a term the index never wrote.
+            point: Porter is not idempotent, so a client-side round-trip can name
+            a term the index never wrote.
         - name: orderBy
           in: query
           required: false
@@ -1838,13 +1837,14 @@ paths:
         covers is a page. Served by the publisher, the same view describes the
         match.
 
-        **One defect disappears with it.** Local alignment re-derives stems with
-        the Swift `PorterStemmer` while the match came from SQLite's, so a matched
-        document can produce no aligned occurrence at all; the shipped result
-        counts them in `documentsWithoutLines` rather than dropping them silently.
-        A server that matched and aligned with one tokenizer has no such
-        divergence — but the field is kept in the response, required, so a client
-        cannot tell the two situations apart by accident.
+        **Every match has a line.** Locally the lines come from
+        `KeywordMatcher`, which finds what the index counts: a phrase whole, the
+        words of a `NEAR` where they stand near one another, and an exact word or
+        a prefix as it was asked for. So a document found by its own words always
+        has a line, and `documentsWithoutLines` counts those that only the
+        reader's own notes or summaries found. A server that searches the
+        published text alone should report `0`; the field is kept in the
+        response, required, so a client never has to infer it.
 
         `sortBy: leftContext` orders on the left context **reversed by
         character**, which groups lines by the word immediately before the match.
@@ -3804,9 +3804,11 @@ components:
           type: string
           description: |
             The query whose matches anchor the windows, in the inline syntax
-            `/search` accepts. For a `NEAR(a b, N)` query **both** operands anchor,
-            so the collocates are of the pair — which is the right reading of
-            "what appears near this query", and worth stating on screen.
+            `/search` accepts. A phrase is one match, and its window is counted
+            from its two ends. For a `NEAR(a b, N)` query **both** operands
+            anchor, each where it stands near the other, so the collocates are of
+            the pair, which is the right reading of "what appears near this
+            query".
         scope:
           $ref: "#/components/schemas/AnalysisScope"
         windowSize:
@@ -4055,11 +4057,10 @@ components:
         documentsWithoutLines:
           type: integer
           description: |
-            Matched documents that produced no line. Locally this is a real
-            possibility because alignment uses the Swift `PorterStemmer` while the
-            match came from SQLite's; a server that matched and aligned with one
-            tokenizer should report `0`, and the field is required so a client
-            cannot mistake one situation for the other.
+            Matched documents that produced no line. Locally those are the ones
+            that only the reader's own notes or summaries found; a server that
+            searches the published text alone should report `0`, and the field is
+            required so a client never has to infer it.
         omittedCount:
           type: integer
           description: Occurrences dropped by `maxLinesPerDocument`.

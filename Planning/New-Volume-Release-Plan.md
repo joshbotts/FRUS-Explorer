@@ -442,8 +442,9 @@ before anything is written.** `pool_docs.py` records the store in the pool's `po
 the store (`store`) and its `layout.bin`'s SHA-256 (`layoutSHA256`) into `layout-meta.json`; and
 the preflight refuses a layout whose store is not `STORE` by its model, weights, width, chunking or
 prefix, a `layout.bin` that is not the file its metadata describes, and a layout that names
-neither. The committed `layout-meta.json` of 2026-10-15 names neither, so the pack refuses it until
-step 11 writes a new one. **And a gitignored `layout.bin` can outlive its `layout-meta.json`**: until
+neither. The committed `layout-meta.json` of 2026-10-15 named neither until 2026-12-28, when L181
+wrote both in, from the store's run manifest and the shipped map, so it packs as a new one does.
+**And a gitignored `layout.bin` can outlive its `layout-meta.json`**: until
 2026-11-26 the root checkout's `Planning/semantic-map/` held the committed `layout-meta.json` of
 EmbeddingGemma 2's layout (2026-10-15) beside a `layout.bin` that was the 300m's (SHA-256
 `80a9af07…`, 2026-10-10), since B4 laid its layout out elsewhere, so a pack run there with the
@@ -1162,7 +1163,11 @@ the Argentina chapter of `frus1981-88v16`, whose 78 numbers the file already res
 
 **What differs from a new volume (§10):**
 - **Readers have the documents at once,** with nothing derived from them. *Check for Corrections*
-  offers the volume's new file, and *Update* indexes it (§1).
+  offers the volume's new file, and *Update* indexes it (§1). From the version after 1.1.1, *After an
+  Update* then names the documents that came, under the chapter's heading (row L186, #2356). In 1.1.1
+  and before, nothing does: the section says *No changes waiting*.
+  An update that finishes downloading while the app is closed is indexed at the next launch, from the
+  same version on. In 1.1.1 and before, an iPhone or an iPad never indexes it.
 - **The volume's shard is replaced, not added.** It goes up the same way, before the build, and the
   versions already out keep their own (step 13, D-c3).
 - **No list of volumes grows.** The manifest changes one entry, and "553 volumes" stands wherever it

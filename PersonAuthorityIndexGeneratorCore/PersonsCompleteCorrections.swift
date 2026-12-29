@@ -129,11 +129,27 @@ import Foundation
 /// record otherwise, when no entry carrying it offers the identifier, or when every entry that does
 /// carries no one else, which a correction is for.
 ///
+/// ## An anchor the registry gives to someone else
+/// ``Separated`` names anchors that the registry itself gives to a person they are not (L183). The
+/// registry wins every disagreement with the overlay, so nothing above reaches one: 1952–1954 vol. II
+/// Part 1 lists Charles Edward Wilson, who ran the Office of Defense Mobilization, right above Charles
+/// Erwin Wilson, the Secretary of Defense, and the registry gives both entries to the Secretary
+/// (114659). A separated anchor leaves the registry's record before the overlay is read, no overlay
+/// entry gives it back, and it joins the record ``Separated/joins`` names, or stands apart when the
+/// person has none. Each was read against its volume first, its list of persons and the documents
+/// that name it. **An entry whose documents name the person it stands under is not separated**,
+/// though its list names someone else, since moving it would take those documents from the person who
+/// is in them: 1961–1963 vol. XXIII lists a Howard D. Jones of the Department, and tags him in 76
+/// documents, 74 of which name Ambassador Howard P. Jones. A run refuses to write when the
+/// registry names the record otherwise, or no longer gives it the anchor, which is what a mend
+/// upstream looks like.
+///
 /// ## The file
 /// `PersonAuthorityIndexGenerator/persons-complete-corrections.json` (``defaultPath``), committed
 /// beside the tool: an object whose `heldApart` lists the corrections and whose `assigned`,
-/// `standsApart` and `withheld`, when present, list the assignments, the anchors that stand apart and
-/// the identifiers kept off one record. Any other key, such as the file's `about`, is for its readers.
+/// `standsApart`, `withheld` and `separated`, when present, list the assignments, the anchors that
+/// stand apart, the identifiers kept off one record, and the anchors taken from a registry record. Any
+/// other key, such as the file's `about`, is for its readers.
 ///
 /// Version history:
 ///   1.0 — #1657: initial implementation
@@ -142,6 +158,7 @@ import Foundation
 ///   1.2 — #1767: assignments (``Assigned``), and a join may name a record with no anchor of its own
 ///   1.3 — #1767's follow-up: anchors that stand apart by name alone (``StandsApart``), and an
 ///         identifier kept off one record of an entry carrying several people (``Withheld``)
+///   1.4 — L183: anchors the registry gives to a person they are not (``Separated``)
 public enum PersonsCompleteCorrections {
 
     /// Where a run reads the corrections, relative to the project root, as the runner's default
@@ -292,6 +309,42 @@ public enum PersonsCompleteCorrections {
         }
     }
 
+    /// Anchors the registry gives to a person they are not, and whose they are (L183).
+    public struct Separated: Codable, Sendable, Equatable {
+        /// The record the registry gives the anchors to, by `people-id`. Several entries can name one
+        /// record, since it can hold more than one other person's.
+        public let peopleId: String
+        /// The registry's preferred name for ``peopleId``, checked at build time as
+        /// ``HeldApart/registryName`` is.
+        public let registryName: String
+        /// Whose the anchors are.
+        public let otherPerson: String
+        /// The anchors, as the overlay writes one (`volume/persons#ref`).
+        public let anchors: [String]
+        /// The registry record the anchors belong to, or `nil` when the person has none, and the anchors
+        /// stand apart. Absent from a file entry, it is `nil`.
+        public let joins: HeldApart.Joins?
+        /// Why: the volumes' entries, and what the documents that name them say.
+        public let reason: String
+
+        /// Creates anchors taken from a registry record.
+        public init(peopleId: String, registryName: String, otherPerson: String, anchors: [String],
+                    joins: HeldApart.Joins? = nil, reason: String) {
+            self.peopleId = peopleId
+            self.registryName = registryName
+            self.otherPerson = otherPerson
+            self.anchors = anchors
+            self.joins = joins
+            self.reason = reason
+        }
+
+        /// ``anchors`` parsed, in the file's order. An anchor that does not parse is left out, and
+        /// ``PersonsCompleteCorrections/loadSeparated(path:)`` refuses a file that holds one.
+        var parsedAnchors: [FRUSAnchor] {
+            anchors.compactMap(PersonsCompleteOverlay.parseFRUSRef)
+        }
+    }
+
     /// The file's shape.
     private struct File: Decodable {
         let heldApart: [HeldApart]
@@ -301,6 +354,8 @@ public enum PersonsCompleteCorrections {
         let standsApart: [StandsApart]?
         /// Absent from a file written before #1767's follow-up.
         let withheld: [Withheld]?
+        /// Absent from a file written before L183.
+        let separated: [Separated]?
     }
 
     /// Why the corrections were not read, or do not fit the registry and overlay they were applied
@@ -368,6 +423,24 @@ public enum PersonsCompleteCorrections {
         case withheldNotOffered(peopleId: String, identifier: String)
         /// Every entry that offers the identifier to the people-id carries no one else the registry knows.
         case withheldNotShared(peopleId: String, identifier: String)
+        /// Anchors taken from a registry record lack its people-id, a name, the other person, the reason,
+        /// or any anchor.
+        case separatedIncomplete(peopleId: String)
+        /// An anchor to take from a registry record is not of the `volume/persons#ref` form.
+        case badSeparatedAnchor(peopleId: String, anchor: String)
+        /// Anchors are to join the record they are taken from.
+        case separatedJoinMisplaced(peopleId: String)
+        /// Two entries take one anchor from a registry record.
+        case duplicateSeparated(anchor: String)
+        /// An anchor to take from a registry record is also a correction's, an assignment's, or one that
+        /// stands apart.
+        case separatedAlsoListed(anchor: String)
+        /// The registry has no record for the people-id anchors are taken from, or names it otherwise.
+        case separatedNameDiffers(peopleId: String, expected: String, found: String?)
+        /// The registry has no record for the people-id separated anchors join, or names it otherwise.
+        case separatedJoinNameDiffers(peopleId: String, joins: String, expected: String, found: String?)
+        /// The registry does not give an anchor to the record it is to be taken from.
+        case separatedNotTheRegistrys(anchor: String, peopleId: String, registry: Int?)
 
         /// What the run prints.
         public var description: String {
@@ -450,6 +523,28 @@ public enum PersonsCompleteCorrections {
             case .withheldNotShared(let peopleId, let identifier):
                 return "\(identifier) is kept off \(peopleId), and the entries that offer it carry no one else: "
                     + "withhold it with a correction instead."
+            case .separatedIncomplete(let peopleId):
+                return "the anchors separated from \"\(peopleId)\" lack a people-id, a name, the other person, "
+                    + "the reason, or an anchor."
+            case .badSeparatedAnchor(let peopleId, let anchor):
+                return "\"\(anchor)\" is separated from \(peopleId), and is not volume/persons#ref."
+            case .separatedJoinMisplaced(let peopleId):
+                return "the anchors separated from \(peopleId) join \(peopleId) itself."
+            case .duplicateSeparated(let anchor):
+                return "\(anchor) is separated twice."
+            case .separatedAlsoListed(let anchor):
+                return "\(anchor) is separated from its registry record, and a correction, an assignment or "
+                    + "standsApart also lists it: keep one of the two."
+            case .separatedNameDiffers(let peopleId, let expected, let found):
+                return "the anchors separated from \(peopleId) expect the registry to name it \"\(expected)\"; "
+                    + "the registry names it \(found.map { "\"\($0)\"" } ?? "nothing")."
+            case .separatedJoinNameDiffers(let peopleId, let joins, let expected, let found):
+                return "the anchors separated from \(peopleId) join \(joins), expecting the registry to name it "
+                    + "\"\(expected)\"; the registry names it \(found.map { "\"\($0)\"" } ?? "nothing")."
+            case .separatedNotTheRegistrys(let anchor, let peopleId, let registry):
+                return "\(anchor) is separated from \(peopleId), and the registry gives it to "
+                    + "\(registry.map(String.init) ?? "no one"): upstream may have mended it. Read the entry, and "
+                    + "remove or update it."
             }
         }
     }
@@ -554,6 +649,70 @@ public enum PersonsCompleteCorrections {
             guard seen.insert(entry.peopleId).inserted else { throw Problem.duplicateWithheld(peopleId: entry.peopleId) }
         }
         return file.withheld ?? []
+    }
+
+    /// Reads and checks the anchors taken from a registry record in the file at `path` (L183).
+    ///
+    /// - Parameter path: The corrections file, ``defaultPath`` for a run from the project root.
+    /// - Returns: The entries, in the file's order; none for a file without a `separated` key.
+    /// - Throws: ``Problem`` when the file cannot be read or is not a list of corrections, or when an
+    ///   entry lacks its people-id, name, other person, reason or an anchor, names an anchor of the wrong
+    ///   form, joins its anchors to the record it takes them from, repeats an anchor, or names one that a
+    ///   correction, an assignment or `standsApart` lists.
+    public static func loadSeparated(path: String) throws -> [Separated] {
+        let file = try read(path: path)
+        let listed = Set(file.heldApart.flatMap(\.parsedAnchors))
+            .union((file.assigned ?? []).compactMap(\.parsedAnchor))
+            .union((file.standsApart ?? []).compactMap(\.parsedAnchor))
+        var seen = Set<FRUSAnchor>()
+        for entry in file.separated ?? [] {
+            let blank = [entry.peopleId, entry.registryName, entry.otherPerson, entry.reason]
+                .contains { $0.trimmingCharacters(in: .whitespaces).isEmpty }
+            if blank || entry.anchors.isEmpty { throw Problem.separatedIncomplete(peopleId: entry.peopleId) }
+            if entry.joins?.peopleId == entry.peopleId { throw Problem.separatedJoinMisplaced(peopleId: entry.peopleId) }
+            for raw in entry.anchors {
+                guard let anchor = PersonsCompleteOverlay.parseFRUSRef(raw) else {
+                    throw Problem.badSeparatedAnchor(peopleId: entry.peopleId, anchor: raw)
+                }
+                if listed.contains(anchor) { throw Problem.separatedAlsoListed(anchor: raw) }
+                guard seen.insert(anchor).inserted else { throw Problem.duplicateSeparated(anchor: raw) }
+            }
+        }
+        return file.separated ?? []
+    }
+
+    /// The first way the anchors taken from registry records do not fit the registry they are taken
+    /// from, or `nil` when every one does (L183).
+    ///
+    /// - Parameters:
+    ///   - separated: The anchors the run takes from a registry record.
+    ///   - registryCrosswalk: The crosswalk the registry alone gave, before the overlay.
+    ///   - keepVolume: Whether the run keeps a volume. An anchor of one it does not keep is not in the
+    ///     crosswalk, and is not looked for.
+    ///   - registryName: The registry's preferred name for a people-id, or `nil` when it has none.
+    public static func misfit(ofSeparated separated: [Separated], registryCrosswalk: [String: [String: Int]],
+                              keepVolume: ((String) -> Bool)? = nil,
+                              registryName: (String) -> String?) -> Problem? {
+        for entry in separated {
+            let found = registryName(entry.peopleId)
+            guard found == entry.registryName else {
+                return .separatedNameDiffers(peopleId: entry.peopleId, expected: entry.registryName, found: found)
+            }
+            if let joins = entry.joins {
+                let joined = registryName(joins.peopleId)
+                guard joined == joins.registryName else {
+                    return .separatedJoinNameDiffers(peopleId: entry.peopleId, joins: joins.peopleId,
+                                                     expected: joins.registryName, found: joined)
+                }
+            }
+            for (raw, anchor) in zip(entry.anchors, entry.parsedAnchors) where keepVolume?(anchor.volumeId) ?? true {
+                let answer = registryCrosswalk[anchor.volumeId]?[anchor.ref]
+                guard answer.map(String.init) == entry.peopleId else {
+                    return .separatedNotTheRegistrys(anchor: raw, peopleId: entry.peopleId, registry: answer)
+                }
+            }
+        }
+        return nil
     }
 
     /// The first way the identifiers kept off one record do not fit the registry and overlay they are

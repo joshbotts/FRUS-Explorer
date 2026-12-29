@@ -41,6 +41,7 @@ import FTS5Store
 ///          (`SearchService.keywordAnchorTiers(_:)`), and a question's terms are read as the tokenizer reads them
 ///   1.2 — row L172: a query's terms are read as the index reads them (`SearchService.keywordAnchors(from:)`), an `=`
 ///          mark, a `*`, an accent, a number and a hyphen among them. `KeywordRowMatchTests` asks an index
+///   1.3 — 2026-12-28 (row L185): a phrase's row shows the phrase, and a `NEAR`'s a place where its words stand near one another
 @Suite("A keyword result's snippet")
 struct KeywordSnippetTests {
 
@@ -50,7 +51,7 @@ struct KeywordSnippetTests {
     }
 
     /// The query `keywords` as `SearchService` reads it for a row's window.
-    private static func anchors(_ keywords: String) -> [SearchService.KeywordAnchor] {
+    private static func anchors(_ keywords: String) -> [KeywordAnchor] {
         SearchService.keywordAnchors(from: SearchParameters(keywords: keywords))
     }
 
@@ -213,10 +214,10 @@ struct KeywordSnippetTests {
             + "if Congress refused. Marshall said that the plan would succeed."
         /// The query's stems as `SearchService.keywordAnchorTiers(_:)` gives them over an index of FRUS:
         /// rarest first, and none of *why*, *did* and *the*, which say nothing on their own.
-        static let tiers: [[SearchService.KeywordAnchor]] = [["marshal"], ["happen"], ["plan"]]
+        static let tiers: [[KeywordAnchor]] = [["marshal"], ["happen"], ["plan"]]
     }
 
-    private static func question(_ tiers: [[SearchService.KeywordAnchor]], prose: String = Question.prose) -> String? {
+    private static func question(_ tiers: [[KeywordAnchor]], prose: String = Question.prose) -> String? {
         SearchService.keywordSnippet(body: Question.header + " " + prose, header: Question.header, dateline: nil,
                                      sourceNote: nil, stemTiers: tiers)
     }
@@ -319,8 +320,7 @@ struct KeywordSnippetTests {
         #expect(Self.anchors("Sino-Soviet U.S.S.R.") == [.sequence(["sino", "soviet"]), .sequence(["u", "s", "s", "r"])])
         // A `*` opens the last word of several, and does nothing inside quotation marks, where the search ignores it.
         #expect(Self.anchors("anti-Amer*") == [.sequence(["anti", "amer"], opens: true)])
-        #expect(Self.anchors("\"the Soviet un* now\" envoy*") == [.stem("the"), .stem("soviet"), .stem("un"), .stem("now"),
-                                                                 .prefix("envoi")])
+        #expect(Self.anchors("\"the Soviet un* now\" envoy*") == [.sequence(["the", "soviet", "un", "now"]), .prefix("envoi")])
         // Each once, as the index reads it, however it was typed; a mark alone is no word.
         #expect(Self.anchors("Soviet soviets SOVIET — &") == [.stem("soviet")])
         // An `=` mark the search ignores leaves its word like any other: a result need not hold it as spelled.
@@ -330,7 +330,44 @@ struct KeywordSnippetTests {
         #expect(Self.anchors("Berlin -blockade NOT airlift") == [.stem("berlin")])
         // The structured fields' words are plain ones, but the prefix field's.
         #expect(SearchService.keywordAnchors(from: SearchParameters(phrase: "cold war", prefixWildcard: "Viet"))
-                == [.stem("cold"), .stem("war"), .prefix("viet")])
+                == [.sequence(["cold", "war"]), .prefix("viet")])
+    }
+
+    // MARK: - A phrase, and words near one another (row L185)
+
+    /// A phrase's row started at whichever of its words was rarest, which could stand anywhere: in a document that holds "missile
+    /// crisis" once, at a *missile* pages before it.
+    @Test("A phrase's row shows the phrase, marked whole, and not one of its words that stands elsewhere")
+    func aPhrasesRowShowsThePhrase() {
+        func row(_ keywords: String, _ prose: String) -> String? {
+            SearchService.keywordSnippet(body: "1. Item " + prose, header: "1. Item", dateline: nil, sourceNote: nil,
+                                         stemTiers: [Self.anchors(keywords)])
+        }
+        #expect(row("\"missile crisis\"", "Each crisis had a missile, but the missile crisis had more.")
+                == "… crisis had a missile, but the <b>missile crisis</b> had more.")
+        // Whatever stands between its words, and its small words with it.
+        #expect(row("\"Secretary of State\"", "The Secretary, for a State, wrote to the Secretary\u{A0}of State.")
+                == "… Secretary, for a State, wrote to the <b>Secretary\u{A0}of State</b>.")
+        // A `NEAR`'s row starts at the first of its words that stands near the others.
+        #expect(row("NEAR(military europe, 2)", "Military men left. Nothing of theirs in Europe was left but military aid to Europe.")
+                == "… theirs in Europe was left but <b>military</b> aid to Europe.")
+        // One word of the phrase alone is no match, nor is the phrase left out.
+        #expect(row("\"missile crisis\"", "Each crisis had a missile.") == nil)
+        #expect(row("blockade -\"naval quarantine\"", "A quarantine, or a blockade.") == "A quarantine, or a <b>blockade</b>.")
+    }
+
+    @Test("A phrase that only the heading holds leaves the row its opening prose, and one that ends in the prose is shown from its start")
+    func aPhraseOutsideTheProse() {
+        func row(_ keywords: String, header: String, dateline: String? = nil, prose: String) -> String? {
+            SearchService.keywordSnippet(body: [header, dateline, prose].compactMap { $0 }.joined(separator: " "), header: header,
+                                         dateline: dateline, sourceNote: nil, stemTiers: [Self.anchors(keywords)])
+        }
+        #expect(row("\"Secretary of State\"", header: "Memorandum by the Secretary of State", prose: "The Secretary spoke.")
+                == "The Secretary spoke.")
+        // The search finds a phrase across a dateline's end, and none across a heading's.
+        #expect(row("\"1962 the president\"", header: "Minutes", dateline: "Washington, May 4, 1962", prose: "The President spoke.")
+                == "<b>1962 The President</b> spoke.")
+        #expect(row("\"minutes the president\"", header: "Minutes", prose: "The President spoke.") == nil)
     }
 
     @Test("The window marks several words side by side whatever stands between them, and none of them apart")
@@ -404,11 +441,10 @@ struct KeywordSnippetTests {
         let service = SearchService(fts5Store: fts5, pipeline: pipeline)
 
         let question = SearchParameters(keywords: "Why did the Marshall Plan happen?")
-        #expect(await service.positiveTerms(from: question) == ["Why", "did", "the", "Marshall", "Plan", "happen"])
-        #expect(await service.positiveTerms(from: SearchParameters(keywords: "\"cold war,\" (Berlin) détente…"))
-                == ["cold", "war", "Berlin", "détente"])
-        // An `=` word keeps its mark, which its stem has never matched (its match is the literal word).
-        #expect(await service.positiveTerms(from: SearchParameters(keywords: "=containment")) == ["=containment"])
+        #expect(SearchService.searchedWords(from: question) == ["why", "did", "the", "marshall", "plan", "happen"])
+        #expect(SearchService.searchedWords(from: SearchParameters(keywords: "\"cold war,\" (Berlin) détente…"))
+                == ["cold", "war", "berlin", "détente"])
+        #expect(Self.anchors("(Berlin) détente… «cold war,»") == [.stem("berlin"), .stem("detent"), .sequence(["cold", "war"])])
         // The expression the Query Inspector shows quotes `happen`, which the search reads, not `happen?`.
         let expression = try #require(try await service.matchExpressions(for: question).corpus)
         #expect(expression == "\"why\" AND \"did\" AND \"the\" AND \"marshall\" AND \"plan\" AND \"happen\"")

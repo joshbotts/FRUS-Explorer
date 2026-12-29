@@ -21,6 +21,7 @@ import Foundation
 ///          `GeneratedSummary.reconcileSummaryText`, which Import from JSON runs too
 ///   1.2 — 2026-12-18 (row L139, #2229): the summary and the volume line agree with each count at one, and the summary
 ///          says none of the reader's documents in words (the owner's answers 668 and 669)
+///   1.3 — 2026-12-28 (row L186, #2356): what an update added is in no count of what changed, and what the section says of it
 @Suite("Volume update review — the hub's per-volume change set")
 struct VolumeUpdateReviewTests {
 
@@ -62,6 +63,29 @@ struct VolumeUpdateReviewTests {
                                                      annotatedKeys: ["v1/d1", "v1/d2", "v2/d1"])
         #expect(summaries.map(\.volumeId) == ["v2"])
         #expect(summaries[0].annotatedDocuments == 1)
+    }
+
+    /// The rows as the table holds them, where the pipeline's own read has left the added ones out already.
+    @Test("A document an update added is counted among no volume's changes, with the reader's research on it or without")
+    func addedDocumentsAreNoChange() {
+        let revisions = [row("v1", "d1", kind: "body"), row("v1", "d2", kind: "added"), row("v1", "d3", kind: "added"),
+                         row("v2", "d1", kind: "added")]
+        #expect(revisions.map(\.recordsAddition) == [false, true, true, true])
+        #expect(!row("v1", "d2", kind: "added", stamped: false).recordsAddition)
+        #expect(row("v1", "d2", kind: "added", reviewed: true).recordsAddition, "a review doesn't take it out of the volume")
+        let summaries = VolumeUpdateReview.summaries(revisions: revisions, annotatedKeys: ["v1/d1", "v1/d2", "v2/d1"])
+        #expect(summaries == [.init(volumeId: "v1", changedDocuments: 1, annotatedDocuments: 1, body: 1, apparatus: 0, vanished: 0)],
+                "v2 only gained a document, so nothing in it changed")
+    }
+
+    @Test("The new documents' lines agree with their count, and group a count past 999")
+    func newDocumentsLines() {
+        #expect(NewDocumentsCopy.count(1) == "1 new document")
+        #expect(NewDocumentsCopy.count(47) == "47 new documents")
+        #expect(NewDocumentsCopy.count(1_078) == "\(1_078.formatted()) new documents")
+        #expect(NewDocumentsCopy.added(1) == "A volume update added this document.")
+        #expect(NewDocumentsCopy.added(47) == "A volume update added these 47 documents.")
+        #expect(NewDocumentsCopy.added(50, by: 2) == "Volume updates added these 50 documents.")
     }
 
     /// The fixture is built so that ONLY the full three-key order yields it: `vA` has the most

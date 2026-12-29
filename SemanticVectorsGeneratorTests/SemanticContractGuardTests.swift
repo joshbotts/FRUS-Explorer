@@ -500,9 +500,9 @@ struct LayoutStoreTests {
 
     /// **What a layout written before the fix gets** (the session's to settle, L61's brief): it is
     /// refused. It cannot say which store's vectors it was laid out over, the committed
-    /// `layout-meta.json` of 2026-10-15 among them, and the scripts that make a new one reproduced
-    /// the shipped layout byte for byte (L28). Taking it would leave the gitignored-`layout.bin`
-    /// road open, since a metadata file that names no layout cannot refuse one.
+    /// `layout-meta.json` of 2026-10-15 among them until L181 wrote both entries in, and the scripts
+    /// that make a new one reproduced the shipped layout byte for byte (L28). Taking it would leave the
+    /// gitignored-`layout.bin` road open, since a metadata file that names no layout cannot refuse one.
     @Test("A layout whose metadata names no store, as every layout before #2023, refuses before any write")
     func aLayoutWrittenBeforeTheFixRefuses() throws {
         let sandbox = try Fixture.makeSandbox()

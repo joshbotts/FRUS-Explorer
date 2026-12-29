@@ -1814,7 +1814,8 @@ struct CollectionTests {
                 await counter.increment()
                 throw URLError(.cancelled)
             },
-            onStateChanged: { _ in }
+            onStateChanged: { _ in },
+            preferences: makeTestUserDefaults()
         )
         appState.downloadManager = dm
 
@@ -12165,7 +12166,7 @@ struct FigureImageExportTests {
         appState.downloadManager = DownloadManager(
             volumesDirectory: library.volumesDirectory,
             downloadTask: { _ in throw URLError(.cancelled) },
-            onStateChanged: { _ in })
+            onStateChanged: { _ in }, preferences: makeTestUserDefaults())
         let resolver = make(appState, context) { status.messages.append($0) }
         resolver.figureImages = FigureImageStore(library: library) { volumeId, fileName in
             await asked.add("\(volumeId)/\(fileName)")

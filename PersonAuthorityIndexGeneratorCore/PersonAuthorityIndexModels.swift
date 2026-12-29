@@ -36,9 +36,9 @@ public struct PersonAuthorityIndex: Codable, Sendable, Equatable {
     public let crosswalk: [String: [String: Int]]
     /// `"canonicalId" → entry` for every canonical person referenced by the crosswalk.
     public let authority: [String: AuthorityEntry]
-    /// `volumeId → [ref]`, refs sorted: the anchors a correction holds apart that no source, join or
-    /// assignment answered (`PersonAuthorityIndexBuilder.apartAnchors`), or `nil` when there are none,
-    /// so that a run without the overlay writes the file it always did.
+    /// `volumeId → [ref]`, refs sorted: the anchors a correction holds apart, or takes from a registry
+    /// record, that no source, join or assignment answered (`PersonAuthorityIndexBuilder.apartAnchors`),
+    /// or `nil` when there are none, so that a run without the overlay writes the file it always did.
     public let apart: [String: [String]]?
 
     public init(version: Int, generated: String, source: String,
@@ -290,11 +290,16 @@ public struct BuildStats: Sendable, Equatable {
     /// them and placed an anchor (#1767).
     public var recordsKeptForAJoin = 0
     /// Held-apart anchors in kept volumes that nothing answered, with the anchors the corrections file
-    /// lists as standing apart, written to the index's `apart`.
+    /// lists as standing apart and those it takes from a registry record that join no other, written to
+    /// the index's `apart`.
     public var anchorsStandingApart = 0
     /// Identifiers an entry offered that the corrections file keeps off one of its records (#1767's
     /// follow-up), counted once a record.
     public var identifiersKeptOffOneRecord = 0
+    /// Anchors the corrections file takes from the record the registry gives them to (L183).
+    public var registryAnchorsSeparated = 0
+    /// Those of them that joined the registry record their entry names. The rest stand apart.
+    public var separatedAnchorsJoined = 0
     public init() {}
 }
 

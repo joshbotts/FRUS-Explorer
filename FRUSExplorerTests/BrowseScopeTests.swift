@@ -243,6 +243,36 @@ struct BrowseScopeTests {
         #expect(!caption.contains("4 volumes"))
     }
 
+    // MARK: The Subseries tile under the downloaded-only filter (L186, #2421)
+
+    /// `frus-b` and `frus-c` are on the device, so the caption counts two of the four volumes and spans their eras alone.
+    private let isDownloaded: (String) -> Bool = { ["frus-b", "frus-c"].contains($0) }
+
+    @Test func tileCaptionCountsTheDownloadedVolumesWhileTheFilterIsOn() {
+        #expect(ScopeAxis.subseriesTileCaption(volumes: tileVolumes, state: .inactive, isDownloaded: isDownloaded)
+                == "2 downloaded volumes by era, 1917–1969")
+        #expect(ScopeAxis.subseriesTileCaption(volumes: tileVolumes, state: .inactive, isDownloaded: { $0 == "frus-c" })
+                == "1 downloaded volume")
+        #expect(ScopeAxis.subseriesTileCaption(volumes: tileVolumes, state: .inactive, isDownloaded: { $0 == "frus-c" || $0 == "frus-d" })
+                == "2 downloaded volumes", "one era has no span")
+        #expect(ScopeAxis.subseriesTileCaption(volumes: tileVolumes, state: .inactive, isDownloaded: { _ in false })
+                == "0 downloaded volumes")
+    }
+
+    @Test func tileCaptionNamesBothFiltersWhereBothNarrowTheList() {
+        let berlin = BrowseScopeFilterState.active(name: "Cold War Berlin", allowed: ["frus-c", "frus-d"])
+        #expect(ScopeAxis.subseriesTileCaption(volumes: tileVolumes, state: berlin, isDownloaded: isDownloaded)
+                == "Browsing within: Cold War Berlin · 1 downloaded volume")
+        let both = BrowseScopeFilterState.active(name: "Cold War Berlin", allowed: ["frus-b", "frus-c", "frus-d"])
+        #expect(ScopeAxis.subseriesTileCaption(volumes: tileVolumes, state: both, isDownloaded: isDownloaded)
+                == "Browsing within: Cold War Berlin · 2 downloaded volumes by era, 1917–1969")
+        // A scope that has gone lists nothing, whatever is downloaded, and the caption says that alone (#258).
+        for state in [BrowseScopeFilterState.empty(name: "Cold War Berlin"), .unavailable] {
+            #expect(ScopeAxis.subseriesTileCaption(volumes: tileVolumes, state: state, isDownloaded: isDownloaded)
+                    == ScopeAxis.subseriesTileCaption(volumes: tileVolumes, state: state))
+        }
+    }
+
     // MARK: Browse Within This Scope (#1364)
     //
     // `ScopeIndexView` offers the filter only where its mount passes `onBrowseWithin`. That is a
