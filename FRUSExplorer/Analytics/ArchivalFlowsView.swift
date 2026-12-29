@@ -212,6 +212,8 @@ struct ArchivalFlowsView: View {
             }
             if data.layer == layer { caveats(data) }
         }
+        // A capsule's ends cut into words that take several lines.
+        .buttonBorderShape(isOneColumn ? .roundedRectangle(radius: 14) : .automatic)
     }
 
     /// Whether the page lists what it would draw, one end of a reference under the other. At the accessibility text sizes a
@@ -300,8 +302,10 @@ struct ArchivalFlowsView: View {
             searchText = ""
         }
 
-        // One row, so that on a narrow screen the button that clears the focus stands beside it.
-        HStack(spacing: 8) {
+        // One row, so that on a narrow screen the button that clears the focus stands beside it. In one column it goes under it,
+        // or a file's number has no room to be whole.
+        let focusRow = isOneColumn ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        focusRow {
             Button {
                 isChoosingFocus = true
             } label: {
