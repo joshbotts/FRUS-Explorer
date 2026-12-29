@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §9, §11, §15, §18.3, §18.9, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 401 blocks · no ⚑ wording issues
+**In this file:** 408 blocks · no ⚑ wording issues
 
 ---
 
@@ -1498,7 +1498,7 @@ A named collection is a body of records with a custodian. A central-file class i
 
 *Shown while the pre-1906 check runs, when it found no roll, and when it resolved. When the check did not run, or does not apply, the left column shows one of the two blocks below instead.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1900–1901 | key: source.explorer.noNote.body -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1902–1903 | key: source.explorer.noNote.body -->
 
 This document has no archival source note. The app looks for its likely filing from the dateline and the FRUS chapter, and shows what it finds on the right.
 
@@ -1506,7 +1506,7 @@ This document has no archival source note. The app looks for its likely filing f
 
 #### The Mac’s Export button — help
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 307–308 | key: source.explorer.toolbar.export.tooltip | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 311–312 | key: source.explorer.toolbar.export.tooltip | shared: macOS only -->
 
 Save the first catalog record as a text file
 
@@ -1514,7 +1514,7 @@ Save the first catalog record as a text file
 
 #### The Mac’s Add to Archives Visit button — help
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 366–367 | key: source.explorer.addVisit.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 370–371 | key: source.explorer.addVisit.help | shared: macOS only -->
 
 Add this document’s archival source, its unprinted references, or both, to an Archives Visit
 
@@ -1522,7 +1522,7 @@ Add this document’s archival source, its unprinted references, or both, to an 
 
 #### The Mac’s Refresh button — help
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 283–284 | key: source.explorer.toolbar.refresh.tooltip | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | MacSourceExplorerView.explorerToolbar | lines: 287–288 | key: source.explorer.toolbar.refresh.tooltip | shared: macOS only -->
 
 Look this document up again, and clear your own search
 
@@ -1534,7 +1534,7 @@ Look this document up again, and clear your own search
 
 *Shown only in that one state. While the check runs, when it could not run, and for a document from 1906 on, the section shows the sentences in the blocks that follow instead — each of which would make this one false.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1869–1870 | key: source.explorer.noNote.detail | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1871–1872 | key: source.explorer.noNote.detail | shared: iOS+macOS (the same key in both views — edit both) -->
 
 This document has no archival source note, and its exact filing couldn’t be predicted from its dateline and FRUS chapter.
 
@@ -1544,7 +1544,7 @@ This document has no archival source note, and its exact filing couldn’t be pr
 
 #### No source note — the left column, when the check did not run (macOS)
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1894–1895 | key: source.explorer.noNote.body.notChecked -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1896–1897 | key: source.explorer.noNote.body.notChecked -->
 
 This document has no archival source note, and its likely filing has not been checked — the right column says why.
 
@@ -1554,7 +1554,7 @@ This document has no archival source note, and its likely filing has not been ch
 
 #### No source note — the left column, for a document from 1906 on (macOS)
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1897–1898 | key: source.explorer.noNote.body.notApplicable -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1899–1900 | key: source.explorer.noNote.body.notApplicable -->
 
 This document has no archival source note. Without one, the app can suggest digitized rolls only for older documents.
 
@@ -1564,7 +1564,7 @@ This document has no archival source note. Without one, the app can suggest digi
 
 #### Pre-1906 check — while it runs
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1371–1372 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1396–1397 | key: source.explorer.countrySeries.state.loading | shared: iOS+macOS (single edit point) -->
 
 Checking the digitized records for this document…
 
@@ -1574,7 +1574,7 @@ Checking the digitized records for this document…
 
 #### Pre-1906 check — a document from 1906 on, where it does not apply
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1377–1378 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1402–1403 | key: source.explorer.countrySeries.state.notApplicable | shared: iOS+macOS (single edit point) -->
 
 This document has no archival source note. Without one, the app can suggest digitized rolls only for documents from before August 15, 1906, when the Department of State changed how it filed its correspondence.
 
@@ -1584,7 +1584,7 @@ This document has no archival source note. Without one, the app can suggest digi
 
 #### Pre-1906 check not run — the search index is still starting
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1322–1323 | key: source.explorer.countrySeries.state.notChecked.indexStarting | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1347–1348 | key: source.explorer.countrySeries.state.notChecked.indexStarting | shared: iOS+macOS (single edit point) -->
 
 Not checked yet — the search index is still starting. This section fills in when it is ready.
 
@@ -1594,7 +1594,7 @@ Not checked yet — the search index is still starting. This section fills in wh
 
 #### Pre-1906 check not run — no document to look up
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1325–1326 | key: source.explorer.countrySeries.state.notChecked.noDocumentIdentity | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1350–1351 | key: source.explorer.countrySeries.state.notChecked.noDocumentIdentity | shared: iOS+macOS (single edit point) -->
 
 Not checked — Source Explorer was opened without a document to look up, so there is no dateline or FRUS chapter to read.
 
@@ -1604,7 +1604,7 @@ Not checked — Source Explorer was opened without a document to look up, so the
 
 #### Pre-1906 check not run — the search index could not be read
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1328–1329 | key: source.explorer.countrySeries.state.notChecked.indexReadFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1353–1354 | key: source.explorer.countrySeries.state.notChecked.indexReadFailed | shared: iOS+macOS (single edit point) -->
 
 Not checked — the search index could not be read. Close Source Explorer and open it again.
 
@@ -1614,7 +1614,7 @@ Not checked — the search index could not be read. Close Source Explorer and op
 
 #### Pre-1906 check not run — the document is not indexed
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1331–1332 | key: source.explorer.countrySeries.state.notChecked.documentNotIndexed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1356–1357 | key: source.explorer.countrySeries.state.notChecked.documentNotIndexed | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document is not in the search index on this device, so its dateline and FRUS chapter could not be read.
 
@@ -1624,7 +1624,7 @@ Not checked — this document is not in the search index on this device, so its 
 
 #### Pre-1906 check not run — no dateline
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1334–1335 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1359–1360 | key: source.explorer.countrySeries.state.notChecked.noDateline | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document prints no dateline, and the app needs one to place the document in a series.
 
@@ -1634,7 +1634,7 @@ Not checked — this document prints no dateline, and the app needs one to place
 
 #### Pre-1906 check not run — no year
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1337–1338 | key: source.explorer.countrySeries.state.notChecked.noYear | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1362–1363 | key: source.explorer.countrySeries.state.notChecked.noYear | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document’s dateline gives no year, so no roll’s dates can be compared.
 
@@ -1644,7 +1644,7 @@ Not checked — this document’s dateline gives no year, so no roll’s dates c
 
 #### Pre-1906 check not run — the roll list did not load
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1340–1341 | key: source.explorer.countrySeries.state.notChecked.centralFilesIndexMissing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1365–1366 | key: source.explorer.countrySeries.state.notChecked.centralFilesIndexMissing | shared: iOS+macOS (single edit point) -->
 
 Not checked — the app’s list of digitized rolls could not be loaded.
 
@@ -1654,7 +1654,7 @@ Not checked — the app’s list of digitized rolls could not be loaded.
 
 #### Pre-1906 check not run — no chapter structure
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1343–1344 | key: source.explorer.countrySeries.state.notChecked.noVolumeStructure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1368–1369 | key: source.explorer.countrySeries.state.notChecked.noVolumeStructure | shared: iOS+macOS (single edit point) -->
 
 Not checked — this volume’s chapters are not in the search index on this device, and the chapter is what names the country.
 
@@ -1664,7 +1664,7 @@ Not checked — this volume’s chapters are not in the search index on this dev
 
 #### Pre-1906 check not run — the document is not in its volume's chapters
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1346–1347 | key: source.explorer.countrySeries.state.notChecked.documentNotInStructure | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1371–1372 | key: source.explorer.countrySeries.state.notChecked.documentNotInStructure | shared: iOS+macOS (single edit point) -->
 
 Not checked — this document was not found among its volume’s chapters, so no chapter names its country.
 
@@ -1674,7 +1674,7 @@ Not checked — this document was not found among its volume’s chapters, so no
 
 #### No source note — the diplomatic series
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 230–231 | key: source.explorer.noNote.series.diplomatic | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 236–237 | key: source.explorer.noNote.series.diplomatic | shared: iOS+macOS (single edit point) -->
 
 Until August 1906, the Department of State filed its diplomatic correspondence by country. Those records are at the National Archives, in Record Group 59.
 
@@ -1684,7 +1684,7 @@ Until August 1906, the Department of State filed its diplomatic correspondence b
 
 #### No source note — the numerical file
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 233–234 | key: source.explorer.noNote.series.numerical | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.likelyFiling | lines: 239–240 | key: source.explorer.noNote.series.numerical | shared: iOS+macOS (single edit point) -->
 
 Until August 1906, the Department of State filed its diplomatic correspondence by country. From then to 1910, its main file was the Numerical File, arranged by case number. Both are at the National Archives, in Record Group 59.
 
@@ -1694,7 +1694,7 @@ Until August 1906, the Department of State filed its diplomatic correspondence b
 
 #### The iPhone and iPad text (`SourceExplorerView.swift`, key `source.explorer.noKey.explanation`)
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.keyNeeded | lines: 293–294 | key: source.explorer.noKey.explanation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.keyNeeded | lines: 328–329 | key: source.explorer.noKey.explanation | shared: iOS+macOS (single edit point) -->
 
 A free API key is required to search the NARA Catalog. Add your key in Settings → Connections.
 
@@ -1704,7 +1704,7 @@ A free API key is required to search the NARA Catalog. Add your key in Settings 
 
 #### The citation form was not recognized
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1271–1272 | key: source.explorer.unrecognized.explanation | shared: iOS+macOS (one text in both views since #1483; SourceExplorerView.swift declares it too — the raw note sits under the Source Note heading in each) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1274–1275 | key: source.explorer.unrecognized.explanation | shared: iOS+macOS (one text in both views since #1483; SourceExplorerView.swift declares it too — the raw note sits under the Source Note heading in each) -->
 
 The source note format was not recognized. Its raw text is shown under Source Note. Automated NARA Catalog resolution is unavailable for this entry.
 
@@ -1728,7 +1728,7 @@ Open a document with a source note, then click Sources in its Research rail. Or 
 
 #### Requesting a decimal-file record from NARA
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 102–103 | key: source.explorer.centralFiles.cite.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 108–109 | key: source.explorer.centralFiles.cite.note | shared: iOS+macOS (single edit point) -->
 
 To request the original record from NARA, give them the file number above. Add any telegram serial number, the from/to information, and the document’s date. Archivists use these details to find the record within the file.
 
@@ -1736,7 +1736,7 @@ To request the original record from NARA, give them the file number above. Add a
 
 #### A central file — what to give NARA, where the app found no number
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 99–100 | key: source.explorer.centralFiles.cite.noNumber | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.centralFilesRequest | lines: 105–106 | key: source.explorer.centralFiles.cite.noNumber | shared: iOS+macOS (single edit point) -->
 
 The app found no file number in this source note. To request the original record from NARA, give them the whole note, the from/to information, and the document’s date.
 
@@ -1746,7 +1746,7 @@ The app found no file number in this source note. To request the original record
 
 #### Which filing period a decimal number belongs to
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 211–212 | key: source.explorer.decimalPeriod.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 217–218 | key: source.explorer.decimalPeriod.hint | shared: iOS+macOS (single edit point) -->
 
 The filing manual for this period is available on the linked NARA page, which also describes the purport indexes. Box lists are available on-site at the National Archives at College Park.
 
@@ -1754,7 +1754,7 @@ The filing manual for this period is available on the linked NARA page, which al
 
 #### NARA Finding Aids by Period — under the link, for 1789–1906 and 1906–1910
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 208–209 | key: source.explorer.decimalPeriod.hint.early | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 214–215 | key: source.explorer.decimalPeriod.hint.early | shared: iOS+macOS (single edit point) -->
 
 The linked NARA page describes the finding aids for this period.
 
@@ -1762,7 +1762,7 @@ The linked NARA page describes the finding aids for this period.
 
 #### NARA Finding Aids by Period — under the link, for 1963–1973
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 214–215 | key: source.explorer.decimalPeriod.hint.subjectNumeric | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 220–221 | key: source.explorer.decimalPeriod.hint.subjectNumeric | shared: iOS+macOS (single edit point) -->
 
 The filing manuals for this period are available on the linked NARA page. Box lists are available on-site at the National Archives at College Park.
 
@@ -1770,14 +1770,14 @@ The filing manuals for this period are available on the linked NARA page. Box li
 
 #### NARA Finding Aids by Period — under the link, for 1973–1979
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 217–218 | key: source.explorer.decimalPeriod.hint.foreignPolicy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.findingAidsNote | lines: 223–224 | key: source.explorer.decimalPeriod.hint.foreignPolicy | shared: iOS+macOS (single edit point) -->
 
 The linked NARA page covers the central files of 1973 to 1979, and says that the Department of State still holds later ones.
 
 <!-- END SOURCE: source.explorer.decimalPeriod.hint.foreignPolicy -->
 
 #### A collection — the volumes that cite it
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 519–522 | keys: source.explorer.collection.cited.one, source.explorer.collection.cited.many | shared: iOS+macOS (the same key in both views; SourceExplorerView.swift declares it too) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 523–526 | keys: source.explorer.collection.cited.one, source.explorer.collection.cited.many | shared: iOS+macOS (the same key in both views; SourceExplorerView.swift declares it too) -->
 
 **One:** Cited in %@ volume across the series
 
@@ -1791,7 +1791,7 @@ The linked NARA page covers the central files of 1973 to 1979, and says that the
 
 *#1543: a Subject-Numeric citation (February 1963–1973) has its own panel in every wording, through the Department or through the National Archives. Its rows are short labels with no block: “State Dept. Subject-Numeric File (February 1963–1973)”, “File Designation”, “File Years” and, for the Filing Period row, “February 1963–1973 (Subject-Numeric File)”.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.subjectNumericRequest | lines: 112–113 | key: source.explorer.subjectNumeric.cite.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.subjectNumericRequest | lines: 118–119 | key: source.explorer.subjectNumeric.cite.note | shared: iOS+macOS (single edit point) -->
 
 To request the original record from NARA, you will need the file designation above and the block of years it was filed in (1963, 1964–66, 1967–69 or 1970–73). Add any telegram or airgram number, the from/to information, and the document’s date. NARA asks that a central-file citation name the file designation, not a folder or a box.
 
@@ -1803,7 +1803,7 @@ To request the original record from NARA, you will need the file designation abo
 
 *The second sentence is yours, from the decimal-file hint above.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 743–744 | key: source.explorer.subjectNumeric.hint | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 747–748 | key: source.explorer.subjectNumeric.hint | shared: iOS+macOS (the same key in both views — edit both) -->
 
 The filing handbooks are on the linked NARA page: the 1963 handbook for 1963 and the 1965 handbook for 1964–1973. Box lists are available on-site at the National Archives at College Park.
 
@@ -1813,7 +1813,7 @@ The filing handbooks are on the linked NARA page: the 1963 handbook for 1963 and
 
 #### The Central Foreign Policy File
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 150–151 | key: source.explorer.cfpf.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 156–157 | key: source.explorer.cfpf.note | shared: iOS+macOS (single edit point) -->
 
 CFPF records are available as printouts from microfilm (P-Reels and N-Reels) at NARA and as P-Reel index descriptions and electronic telegrams in the AAD database. No API key is required for either resource.
 
@@ -1821,7 +1821,7 @@ CFPF records are available as printouts from microfilm (P-Reels and N-Reels) at 
 
 #### The Central Foreign Policy File — under its resources, for a document from 1980 on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 162–163 | key: source.explorer.cfpf.note.from1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 168–169 | key: source.explorer.cfpf.note.from1980 | shared: iOS+macOS (single edit point) -->
 
 NARA’s frequently asked questions say which parts of this file it holds, and where to send a request for the rest.
 
@@ -1829,7 +1829,7 @@ NARA’s frequently asked questions say which parts of this file it holds, and w
 
 #### The Central Foreign Policy File — under its resources, for an earlier document filmed from 1980 on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 174–175 | key: source.explorer.cfpf.note.filmed1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 180–181 | key: source.explorer.cfpf.note.filmed1980 | shared: iOS+macOS (single edit point) -->
 
 The AAD database has index entries for documents dated through 1979, so it may list this one. No API key is required for either resource.
 
@@ -1839,7 +1839,7 @@ The AAD database has index entries for documents dated through 1979, so it may l
 
 #### Requesting a CFPF record from NARA
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 146–147 | key: source.explorer.cfpf.cite.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 152–153 | key: source.explorer.cfpf.cite.note | shared: iOS+macOS (single edit point) -->
 
 To request the original record from NARA, give them the file identifier above. Add any telegram channel and serial numbers, the from/to information, and the document’s date.
 
@@ -1847,7 +1847,7 @@ To request the original record from NARA, give them the file identifier above. A
 
 #### The Central Foreign Policy File — what to give NARA, where the app found no film number
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 148–149 | key: source.explorer.cfpf.cite.noNumber | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 154–155 | key: source.explorer.cfpf.cite.noNumber | shared: iOS+macOS (single edit point) -->
 
 The app found no film number in this source note. To request the original record from NARA, give them the whole note, any telegram number, the from/to information, and the document’s date.
 
@@ -1855,7 +1855,7 @@ The app found no film number in this source note. To request the original record
 
 #### The Central Foreign Policy File — the type
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 139–140 | key: source.explorer.cfpf.typeValue | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 145–146 | key: source.explorer.cfpf.typeValue | shared: iOS+macOS (single edit point) -->
 
 State Dept. Central Foreign Policy File (1973–1979)
 
@@ -1863,7 +1863,7 @@ State Dept. Central Foreign Policy File (1973–1979)
 
 #### The Central Foreign Policy File — the type, for a document from 1980 on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 155–156 | key: source.explorer.cfpf.typeValue.from1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 161–162 | key: source.explorer.cfpf.typeValue.from1980 | shared: iOS+macOS (single edit point) -->
 
 State Dept. Central Foreign Policy File (from 1980 on)
 
@@ -1871,7 +1871,7 @@ State Dept. Central Foreign Policy File (from 1980 on)
 
 #### The Central Foreign Policy File — a document from 1980 on, which the Department of State still holds
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 158–159 | key: source.explorer.cfpf.cite.from1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 164–165 | key: source.explorer.cfpf.cite.from1980 | shared: iOS+macOS (single edit point) -->
 
 NARA says that the Department of State still holds its central files from 1980 on. To see the original record, send the Department a request under the Freedom of Information Act. Give the file identifier above, any telegram number, the from/to information, and the document’s date.
 
@@ -1879,7 +1879,7 @@ NARA says that the Department of State still holds its central files from 1980 o
 
 #### The Central Foreign Policy File — the same, where the app found no film number
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 160–161 | key: source.explorer.cfpf.cite.from1980.noNumber | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 166–167 | key: source.explorer.cfpf.cite.from1980.noNumber | shared: iOS+macOS (single edit point) -->
 
 NARA says that the Department of State still holds its central files from 1980 on. To see the original record, send the Department a request under the Freedom of Information Act. Give the whole note, any telegram number, the from/to information, and the document’s date.
 
@@ -1887,7 +1887,7 @@ NARA says that the Department of State still holds its central files from 1980 o
 
 #### The Central Foreign Policy File — an earlier document, filmed from 1980 on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 169–170 | key: source.explorer.cfpf.cite.filmed1980 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 175–176 | key: source.explorer.cfpf.cite.filmed1980 | shared: iOS+macOS (single edit point) -->
 
 NARA sends requests for film numbers from P80 on to the Department of State. To see the original record, send the Department a request under the Freedom of Information Act. Give the file identifier above, any telegram number, the from/to information, and the document’s date.
 
@@ -1895,7 +1895,7 @@ NARA sends requests for film numbers from P80 on to the Department of State. To 
 
 #### The Central Foreign Policy File — the same, where the film number is misprinted
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 172–173 | key: source.explorer.cfpf.cite.filmed1980.noNumber | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.foreignPolicyFile | lines: 178–179 | key: source.explorer.cfpf.cite.filmed1980.noNumber | shared: iOS+macOS (single edit point) -->
 
 NARA sends requests for film numbers from P80 on to the Department of State. To see the original record, send the Department a request under the Freedom of Information Act. Give the whole note, any telegram number, the from/to information, and the document’s date.
 
@@ -1905,7 +1905,7 @@ NARA sends requests for film numbers from P80 on to the Department of State. To 
 
 #### The Numerical File — over the one roll that holds the file
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 255–256 | key: source.explorer.numericalFile.found.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 290–291 | key: source.explorer.numericalFile.found.one | shared: iOS+macOS (single edit point) -->
 
 This digitized roll holds File No. \(fileIdentifier). Its documents are filed in numeric order by case, so page through the images to find it.
 
@@ -1913,7 +1913,7 @@ This digitized roll holds File No. \(fileIdentifier). Its documents are filed in
 
 #### The Numerical File — over several rolls
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 257–258 | key: source.explorer.numericalFile.found.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.numericalFileRolls | lines: 292–293 | key: source.explorer.numericalFile.found.many | shared: iOS+macOS (single edit point) -->
 
 File No. \(fileIdentifier) is on one of these digitized rolls. Their documents are filed in numeric order by case, so page through the images to find it.
 
@@ -1923,7 +1923,7 @@ File No. \(fileIdentifier) is on one of these digitized rolls. Their documents a
 
 #### The 1906–1910 Numerical File — no roll covers it
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2104–2105 | key: source.explorer.numericalFile.gap | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2106–2107 | key: source.explorer.numericalFile.gap | shared: iOS+macOS (the same key in both views — edit both) -->
 
 No digitized roll directly covers this file number. Use the Card Index to confirm the case number, then browse the Numerical File series.
 
@@ -1935,7 +1935,7 @@ No digitized roll directly covers this file number. Use the Card Index to confir
 
 #### Requesting a lot file from NARA
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.entryNumberNote | lines: 398–399 | key: source.explorer.lotFile.cite.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.entryNumberNote | lines: 433–434 | key: source.explorer.lotFile.cite.note | shared: iOS+macOS (single edit point) -->
 
 When you ask NARA for the original records, give the HMS/MLR entry number with the lot number. NARA’s staff use it to find the series.
 
@@ -1945,7 +1945,7 @@ When you ask NARA for the original records, give the HMS/MLR entry number with t
 
 #### Resolved from the bundled lot index
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.lotSeriesNote | lines: 404–405 | key: source.explorer.lotFile.bundled.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.lotSeriesNote | lines: 439–440 | key: source.explorer.lotFile.bundled.note | shared: iOS+macOS (single edit point) -->
 
 The app found this series by its lot number. NARA’s record describes the series as a whole, and may have no scans of its pages.
 
@@ -1953,7 +1953,7 @@ The app found this series by its lot number. NARA’s record describes the serie
 
 #### Archival Collection — under the match
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.archivalCollectionSection | lines: 396–397 | key: source.explorer.collection.footer | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.archivalCollectionSection | lines: 400–401 | key: source.explorer.collection.footer | shared: iOS only (iPhone and iPad) -->
 
 The app matched this source note to its own list of the collections FRUS cites.
 
@@ -1963,7 +1963,7 @@ The app matched this source note to its own list of the collections FRUS cites.
 
 #### HMS / MLR entry numbers
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1467–1468 | key: source.explorer.lotFile.hmsMlr.series.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1474–1475 | key: source.explorer.lotFile.hmsMlr.series.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 These entry numbers identify the enclosing file series, not this specific file unit.
 
@@ -1973,7 +1973,7 @@ These entry numbers identify the enclosing file series, not this specific file u
 
 #### A possible match, not a confirmed one
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.possibleSeriesNote | lines: 390–391 | key: source.explorer.curatedLot.possible.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.possibleSeriesNote | lines: 425–426 | key: source.explorer.curatedLot.possible.note | shared: iOS+macOS (single edit point) -->
 
 Confirm the lot number with NARA before you cite this series.
 
@@ -1983,7 +1983,7 @@ Confirm the lot number with NARA before you cite this series.
 
 #### Several candidate lots
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1613–1614 | key: source.explorer.curatedLot.candidates.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1620–1621 | key: source.explorer.curatedLot.candidates.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 NARA did not accession this lot as a single series, so no one record is the answer. Review the candidates against the document’s date and type and consult with NARA archivist staff.
 
@@ -2063,7 +2063,7 @@ The collection is identified. The series named in the citation matches \(candida
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 885–892 | key: source.explorer.nara.outsideCustody | shared: macOS (SourceExplorerView.swift declares the same key and wording with its own placeholder — its iOS block follows) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 889–896 | key: source.explorer.nara.outsideCustody | shared: macOS (SourceExplorerView.swift declares the same key and wording with its own placeholder — its iOS block follows) -->
 
 \(library) is not a National Archives repository, so the NARA Catalog has no record of this collection. A search on the collection name alone can return results that look authoritative but are not. None are shown here.
 
@@ -2083,7 +2083,7 @@ The collection is identified. The series named in the citation matches \(candida
 
 #### A foreign archive
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1213–1214 | key: source.explorer.foreignArchive.note | shared: iOS+macOS (the same key in both views — edit both) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1216–1217 | key: source.explorer.foreignArchive.note | shared: iOS+macOS (the same key in both views — edit both) -->
 
 Foreign government archives are not indexed in the NARA Catalog. Consult the archive directly for access.
 
@@ -2161,7 +2161,7 @@ Public Papers of the Presidents
 
 #### Intelligence records
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.ciaNote | lines: 190–191 | key: source.explorer.cia.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.ciaNote | lines: 196–197 | key: source.explorer.cia.note | shared: iOS+macOS (single edit point) -->
 
 The app doesn’t search the NARA Catalog for CIA records. The CREST database (cia.gov/readingroom) holds declassified CIA documents, including released operational files and historical collections.
 
@@ -2173,7 +2173,7 @@ The app doesn’t search the NARA Catalog for CIA records. The CREST database (c
 
 *Mac. Since build 49 this wording and the next block's both live in `NamedFileSeriesRouting.swift`, shared by the two Source Explorer views; the next block shows instead when the series' name opens with the agency holding it.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 346–347 | key: source.explorer.namedSeries.note -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 348–349 | key: source.explorer.namedSeries.note -->
 
 A named file series cited without a lot number. The citation does not state the holding repository, so no automated NARA Catalog query is available.
 
@@ -2185,7 +2185,7 @@ A named file series cited without a lot number. The citation does not state the 
 
 *Mac. New in build 49 (#1514): a Department of State series that is not the central files (the INR/IL, INR–NIE, Bundy and USUN files) and another agency's own series (`National Security Council, Carter Intelligence Files`) name their holder, so "does not state the holding repository" was false for them. Interpolated with the agency — the Department of State, the National Security Council, the Department of Defense. Keep the `\(holder)` placeholder; the sentence supplies "the" before it. Beside this note the provenance column no longer offers the link "Department of State records at the National Archives" (review round 1): the citation places the Department's own series it names with the Department and does not say whether any was accessioned since, and another agency's are not State records.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 343–344 | key: source.explorer.namedSeries.note.held -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 345–346 | key: source.explorer.namedSeries.note.held -->
 
 A file series the citation attributes generally to the \(holder), cited without a lot number, so no automated NARA Catalog query is available.
 
@@ -2197,7 +2197,7 @@ A file series the citation attributes generally to the \(holder), cited without 
 
 *iPhone and iPad.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 336–337 | key: source.explorer.namedSeries.explainer -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 338–339 | key: source.explorer.namedSeries.explainer -->
 
 A named file series cited without a lot number. The repository is not stated in the citation.
 
@@ -2209,7 +2209,7 @@ A named file series cited without a lot number. The repository is not stated in 
 
 *iPhone and iPad. New in build 49 (#1514), the twin of the Mac block above. Keep the `\(holder)` placeholder. Under it the panel no longer offers the link "Department of State records at the National Archives" (review round 1), as on the Mac.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 333–334 | key: source.explorer.namedSeries.explainer.held -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/NamedFileSeriesRouting.swift | lines: 335–336 | key: source.explorer.namedSeries.explainer.held -->
 
 A file series the citation attributes generally to the \(holder), cited without a lot number.
 
@@ -2219,7 +2219,7 @@ A file series the citation attributes generally to the \(holder), cited without 
 
 #### A country series
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.countrySeriesIntro | lines: 242–243 | key: source.explorer.countrySeries.intro | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.countrySeriesIntro | lines: 248–249 | key: source.explorer.countrySeries.intro | shared: iOS+macOS (single edit point) -->
 
 This document is older than the Department’s Numerical File, which began in August 1906. The app matched its dateline and FRUS chapter to the digitized series below, and says how likely each one is. Open a roll and look for the document’s date.
 
@@ -2227,17 +2227,27 @@ This document is older than the Department’s Numerical File, which began in Au
 
 #### The heading over the rolls
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.countrySeriesSection | lines: 1211–1212 | key: source.explorer.countrySeries.header.v2 | shared: iOS+macOS (the same key and text in MacSourceExplorerView.swift) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/SourceExplorerView.swift | SourceExplorerView.countrySeriesSection | lines: 1210–1211 | key: source.explorer.countrySeries.header.v2 | shared: iOS+macOS (the same key and text in MacSourceExplorerView.swift) -->
 
 Digitized Department of State Records (to August 1906)
 
 <!-- END SOURCE: source.explorer.countrySeries.header.v2 -->
 
+#### A country series — under a roll whose title has the wrong year
+
+*Added for L187 (your answer 957). The app shows a roll by its title in the NARA Catalog, and 165 of those titles misprint a year: General Read’s letter from Athens of August 3, 1876, is on a roll titled “Feb. 26-Aug. 19, 1878.” %@ is the days it covers: “February 26 to August 19, 1876,” or, across two years, “April 15, 1890, to March 31, 1891.”*
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.misprintedRollTitle | lines: 269–270 | key: source.explorer.countrySeries.misprintedTitle %@ | shared: iOS+macOS (single edit point) -->
+
+The NARA Catalog’s title for this roll misprints a year. The roll covers %@.
+
+<!-- END SOURCE: source.explorer.countrySeries.misprintedTitle %@ -->
+
 ---
 
 #### A country series — the serial, on a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1264–1265 | key: source.explorer.countrySeries.serial %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1289–1290 | key: source.explorer.countrySeries.serial %@ | shared: iOS+macOS (single edit point) -->
 
 Despatch No. %@
 
@@ -2249,7 +2259,7 @@ Despatch No. %@
 
 #### A country series — the serial's caption, on a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1279–1280 | key: source.explorer.countrySeries.serial.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1304–1305 | key: source.explorer.countrySeries.serial.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document. It’s the post’s own number for its despatch, not the National Archives’, so look for it on the images, beside the date.
 
@@ -2259,7 +2269,7 @@ FRUS prints this number above the document. It’s the post’s own number for i
 
 #### A country series — the serial, on an instruction
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1261–1262 | key: source.explorer.countrySeries.serial.instruction %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1286–1287 | key: source.explorer.countrySeries.serial.instruction %@ | shared: iOS+macOS (single edit point) -->
 
 Instruction No. %@
 
@@ -2269,7 +2279,7 @@ Instruction No. %@
 
 #### A country series — the serial's caption, on an instruction
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1276–1277 | key: source.explorer.countrySeries.serial.instruction.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1301–1302 | key: source.explorer.countrySeries.serial.instruction.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document. It’s the Department’s own number for its instruction, not the National Archives’, so look for it on the images, beside the date.
 
@@ -2279,7 +2289,7 @@ FRUS prints this number above the document. It’s the Department’s own number
 
 #### A country series — the serial, on a note or letter
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1267–1268 | key: source.explorer.countrySeries.serial.neutral %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1292–1293 | key: source.explorer.countrySeries.serial.neutral %@ | shared: iOS+macOS (single edit point) -->
 
 No. %@
 
@@ -2289,7 +2299,7 @@ No. %@
 
 #### A country series — the serial's caption, on a note or letter
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1282–1283 | key: source.explorer.countrySeries.serial.neutral.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1307–1308 | key: source.explorer.countrySeries.serial.neutral.caption | shared: iOS+macOS (single edit point) -->
 
 FRUS prints this number above the document. It’s the sender’s own number, not the National Archives’, so look for it on the images, beside the date.
 
@@ -2299,7 +2309,7 @@ FRUS prints this number above the document. It’s the sender’s own number, no
 
 #### A country series — why an instruction is Likely
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1750–1751 | key: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1804–1805 | key: centralFiles.rationale.instructionToChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction.
 
@@ -2311,7 +2321,7 @@ From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction.
 
 #### A country series — why a minister’s letter is a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1710–1711 | key: centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1742–1743 | key: centralFiles.rationale.despatchFromChiefOfMission %@ %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch.
 
@@ -2323,7 +2333,7 @@ From %1$@, U.S. %2$@ to %3$@ (%4$@), to the Department of State: a despatch.
 
 #### A country series — the U.S. legation to Mexico, writing from the United States
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1717–1718 | key: centralFiles.rationale.legationToMexico | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | lines: 1749–1750 | key: centralFiles.rationale.legationToMexico | shared: iOS+macOS (single edit point) -->
 
 The U.S. legation to Mexico was in the United States when this was written, so this is likely its despatch.
 
@@ -2357,7 +2367,7 @@ Microfilm publication M820 reproduces the series. Most of its 538 file units are
 
 #### Digitized Scans — part of the class is scanned, and not this file
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 283–284 | key: source.explorer.scans.classOnly.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 318–319 | key: source.explorer.scans.classOnly.many | shared: iOS+macOS (single edit point) -->
 
 NARA has scanned %1$@ file ranges in decimal class %2$@, but none covers %3$@. This class is only partly scanned.
 
@@ -2365,7 +2375,7 @@ NARA has scanned %1$@ file ranges in decimal class %2$@, but none covers %3$@. T
 
 #### Digitized Scans — the same, where one range of the class is scanned
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 281–282 | key: source.explorer.scans.classOnly.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.classOnlyPartlyScanned | lines: 316–317 | key: source.explorer.scans.classOnly.one | shared: iOS+macOS (single edit point) -->
 
 NARA has scanned %1$@ file range in decimal class %2$@, but it doesn’t cover %3$@. This class is only partly scanned.
 
@@ -2379,7 +2389,7 @@ NARA has scanned %1$@ file range in decimal class %2$@, but it doesn’t cover %
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.overlappingScans | lines: 268–269 | key: source.explorer.scans.multiple | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.overlappingScans | lines: 303–304 | key: source.explorer.scans.multiple | shared: iOS+macOS (single edit point) -->
 
 NARA’s scans overlap here, and \(ranges) of its scanned file ranges cover \(fileIdentifier). The narrowest comes first, because it’s the most specific.
 
@@ -2421,7 +2431,7 @@ The app searched by the names of the library and the collection alone, so these 
 
 #### An unverified manual search
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1355–1356 | key: source.explorer.manualSearch.unverified.detail -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 1362–1363 | key: source.explorer.manualSearch.unverified.detail -->
 
 From a manual search. Not checked against the cited lot number or record group.
 
@@ -2461,7 +2471,7 @@ No collection’s name, other spellings, or lot number matches your search.
 
 #### No related collections
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 322–323 | key: source.explorer.related.empty.noNeighbors | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 357–358 | key: source.explorer.related.empty.noNeighbors | shared: iOS+macOS (single edit point) -->
 
 No other document in your indexed volumes cites this archival source. You can index more volumes and look again.
 
@@ -2471,7 +2481,7 @@ No other document in your indexed volumes cites this archival source. You can in
 
 #### This citation matched no collection
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 311–312 | key: source.explorer.related.empty.unmatched | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 346–347 | key: source.explorer.related.empty.unmatched | shared: iOS+macOS (single edit point) -->
 
 The app can’t match this source note to other documents. It matches a lot number, a central-files number, a film number, a CIA job number, a series in a record group, or a library’s collection.
 
@@ -2479,7 +2489,7 @@ The app can’t match this source note to other documents. It matches a lot numb
 
 #### Archival Neighbors in Source Explorer — a document with no source note
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 314–315 | key: source.explorer.related.empty.noSourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 349–350 | key: source.explorer.related.empty.noSourceNote | shared: iOS+macOS (single edit point) -->
 
 This document has no source note, so the app can’t match it to other documents.
 
@@ -2487,7 +2497,7 @@ This document has no source note, so the app can’t match it to other documents
 
 #### Archival Neighbors in Source Explorer — the search index didn’t answer
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsUnavailable | lines: 329–330 | key: source.explorer.related.empty.failed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsUnavailable | lines: 364–365 | key: source.explorer.related.empty.failed | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t look for archival neighbors, because the search index didn’t answer. Close Source Explorer and open it again.
 
@@ -2495,7 +2505,7 @@ The app couldn’t look for archival neighbors, because the search index didn’
 
 #### Archival Neighbors — under a list that leaves out one
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 380–381 | key: source.explorer.related.overflow.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 415–416 | key: source.explorer.related.overflow.one | shared: iOS+macOS (single edit point) -->
 
 Not shown: %@ more document that shares this source.
 
@@ -2503,7 +2513,7 @@ Not shown: %@ more document that shares this source.
 
 #### Archival Neighbors — under a list that leaves out several
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 382–383 | key: source.explorer.related.overflow.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.neighborsNotShown | lines: 417–418 | key: source.explorer.related.overflow.many | shared: iOS+macOS (single edit point) -->
 
 Not shown: %@ more documents that share this source.
 
@@ -2515,7 +2525,7 @@ Not shown: %@ more documents that share this source.
 
 *Shown under the Subject-Numeric File panel when the Archival Neighbors list is empty and the citation's file (`POL 27 VIET S`) was searched for: a note worded through the Department whose designation the app stored, or one worded through the National Archives whose designation the app reads as a class.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 305–306 | key: source.explorer.related.empty.subjectNumeric | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 340–341 | key: source.explorer.related.empty.subjectNumeric | shared: iOS+macOS (single edit point) -->
 
 This source note cites the Subject-Numeric File, and no other document in your indexed volumes cites the same file. You can index more volumes and look again.
 
@@ -2527,7 +2537,7 @@ This source note cites the Subject-Numeric File, and no other document in your i
 
 *Shown under the same panel when there was nothing to search for: a designation the app does not read as a class (`POL FR-US`, `ORG 4–COMM`, `AID (US) S VIET`), a citation that gives only its block of years, or a note whose first sentence the app reads another way. Indexing more volumes does not change it.*
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 308–309 | key: source.explorer.related.empty.subjectNumeric.unkeyed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.noNeighbors | lines: 343–344 | key: source.explorer.related.empty.subjectNumeric.unkeyed | shared: iOS+macOS (single edit point) -->
 
 This source note cites the Subject-Numeric File, but not in a form the app can match to other documents.
 
@@ -3265,6 +3275,39 @@ Files with no subject number
 
 <!-- END SOURCE: archival.classLabel.noSubjectNumber -->
 
+#### A file on a country’s export trade
+*Added for L187 (your answers 934 and 957). From 1950 to 1963 the State Department filed a country’s export trade under 400, with the country after the point. The country’s name comes first, as in “United States — Export controls” for `400.119`. Three of the five are the exporter’s own measures, by the filing manuals’ headings, and the last two can stand alone, for a file on every country’s trade.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.gloss | lines: 217–217 | key: archival.classLabel.exportTrade -->
+
+Export trade
+
+<!-- END SOURCE: archival.classLabel.exportTrade -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 293–293 | key: archival.classLabel.exportDuties -->
+
+Export duties and subsidies
+
+<!-- END SOURCE: archival.classLabel.exportDuties -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 294–294 | key: archival.classLabel.armsTraffic -->
+
+Arms traffic
+
+<!-- END SOURCE: archival.classLabel.armsTraffic -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 295–295 | key: archival.classLabel.exportControls -->
+
+Export controls
+
+<!-- END SOURCE: archival.classLabel.exportControls -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 297–297 | key: archival.classLabel.tradeRelations -->
+
+Trade relations
+
+<!-- END SOURCE: archival.classLabel.tradeRelations -->
+
 #### Footnotes in the %1$@ for %2$@ cite unprinted material in…
 <!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 192–193 | key: archival.ranking.caption.pointers.v2 %@ %@ %@ -->
 
@@ -3397,14 +3440,14 @@ shared documents not known
 *Central-file routing rationales (the sentence that says why a document went to the series it did), the NARA lookup's strategy hints and key warnings, and the collection record's timeline narratives and footers. §11 carries the panel prose already mirrored.*
 
 #### No document in your indexed volumes cites this archival…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 369–370 | key: archivalNeighbors.empty.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 404–405 | key: archivalNeighbors.empty.detail | shared: iOS+macOS (single edit point) -->
 
 No document in your indexed volumes cites this archival source. You can index more volumes and look again.
 
 <!-- END SOURCE: archivalNeighbors.empty.detail -->
 
 #### No document in this scope cites this archival source.…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 366–367 | key: archivalNeighbors.empty.detail.scoped | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 401–402 | key: archivalNeighbors.empty.detail.scoped | shared: iOS+macOS (single edit point) -->
 
 No document in this scope cites this archival source. Choose All volumes to search everything you’ve indexed.
 
@@ -3412,7 +3455,7 @@ No document in this scope cites this archival source. Choose All volumes to sear
 
 #### An empty Archival Neighbors list — opened from a document, in one volume or subseries
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 361–362 | key: archivalNeighbors.empty.scoped.document | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 396–397 | key: archivalNeighbors.empty.scoped.document | shared: iOS+macOS (single edit point) -->
 
 No other document in this scope cites this archival source. Choose All volumes to search everything you’ve indexed.
 
@@ -3420,7 +3463,7 @@ No other document in this scope cites this archival source. Choose All volumes t
 
 #### An empty Archival Neighbors list — the document gives nothing to match on
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 355–356 | key: archivalNeighbors.empty.unmatched | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 390–391 | key: archivalNeighbors.empty.unmatched | shared: iOS+macOS (single edit point) -->
 
 The app can’t match this document to others. For that, it needs a source note with a lot number, a central-files number, a film number, a CIA job number, a series in a record group, or a library’s collection.
 
@@ -3428,7 +3471,7 @@ The app can’t match this document to others. For that, it needs a source note 
 
 #### An empty Archival Neighbors list — the search index didn’t answer
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 358–359 | key: archivalNeighbors.empty.failed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/SourceExplorerCopy.swift | SourceExplorerCopy.emptyNeighborsList | lines: 393–394 | key: archivalNeighbors.empty.failed | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t look for archival neighbors, because the search index didn’t answer. Close this list and open it again.
 
@@ -3458,42 +3501,42 @@ An enclosure was often filmed in its own series rather than with the document th
 <!-- END SOURCE: centralFiles.part.enclosureNote.v2 -->
 
 #### This document’s dateline prints no date, so its rolls below…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1468–1469 | key: centralFiles.rolls.indexedNote -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1493–1494 | key: centralFiles.rolls.indexedNote -->
 
 This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.indexedNote -->
 
 #### This document’s dateline misprints its date, so its rolls below…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.correctedNote | lines: 1475–1476 | key: centralFiles.rolls.correctedNote -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.correctedNote | lines: 1500–1501 | key: centralFiles.rolls.correctedNote -->
 
 This document’s dateline misprints its date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.correctedNote -->
 
 #### From the Department of State to a special agent: an…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 284–285 | key: centralFiles.rationale.specialAgentInstruction -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 288–289 | key: centralFiles.rationale.specialAgentInstruction -->
 
 From the Department of State to a special agent: an instruction, in the Special Missions volumes. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.specialAgentInstruction -->
 
 #### From a special agent to the Department of State: a…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 289–290 | key: centralFiles.rationale.specialAgentDespatch -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 293–294 | key: centralFiles.rationale.specialAgentDespatch -->
 
 From a special agent to the Department of State: a despatch, filed with the agent’s mission in Despatches from Special Agents. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.specialAgentDespatch -->
 
 #### The dateline names another executive department, so this…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 302–303 | key: centralFiles.rationale.letterReceived -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 306–307 | key: centralFiles.rationale.letterReceived -->
 
 The dateline names another executive department, so this is a letter to the Department of State. Letters Received is filed by date, and the app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.letterReceived -->
 
 #### The dateline names a foreign consulate in the United…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 313–314 | key: centralFiles.rationale.noteFromConsul -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 317–318 | key: centralFiles.rationale.noteFromConsul -->
 
 The dateline names a foreign consulate in the United States, so this is a note from its consul to the Department of State. That series is filed by date, and the app chose the roll by the document’s date.
 
@@ -3501,7 +3544,7 @@ The dateline names a foreign consulate in the United States, so this is a note f
 
 #### Why this series — a consular despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 324–325 | key: centralFiles.rationale.consular | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 328–329 | key: centralFiles.rationale.consular | shared: iOS+macOS (single edit point) -->
 
 The dateline names a U.S. consulate abroad, so this is a consular despatch to the Department of State.
 
@@ -3509,49 +3552,49 @@ The dateline names a U.S. consulate abroad, so this is a consular despatch to th
 
 #### Why this series — a despatch
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 356–357 | key: centralFiles.rationale.despatch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 363–364 | key: centralFiles.rationale.despatch | shared: iOS+macOS (single edit point) -->
 
 The dateline names a U.S. mission abroad, so this is a despatch to the Department of State.
 
 <!-- END SOURCE: centralFiles.rationale.despatch -->
 
 #### From the Department of State, in FRUS’s correspondence…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 371–372 | key: centralFiles.rationale.legationNoteTo -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 378–379 | key: centralFiles.rationale.legationNoteTo -->
 
 From the Department of State, in FRUS’s correspondence with the foreign legation in Washington: a note to the legation.
 
 <!-- END SOURCE: centralFiles.rationale.legationNoteTo -->
 
 #### From the Department of State. If it went to the U.S.…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 376–377 | key: centralFiles.rationale.instruction -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 383–384 | key: centralFiles.rationale.instruction -->
 
 From the Department of State. If it went to the U.S. minister abroad, it’s an instruction.
 
 <!-- END SOURCE: centralFiles.rationale.instruction -->
 
 #### From the Department of State. If it went to the foreign…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 380–381 | key: centralFiles.rationale.noteTo -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 387–388 | key: centralFiles.rationale.noteTo -->
 
 From the Department of State. If it went to the foreign minister in Washington, it’s a note to the legation.
 
 <!-- END SOURCE: centralFiles.rationale.noteTo -->
 
 #### From the Department of State to a consul. If that’s a U.S.…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 386–387 | key: centralFiles.rationale.consularInstruction -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 393–394 | key: centralFiles.rationale.consularInstruction -->
 
 From the Department of State to a consul. If that’s a U.S. consul abroad, it’s a consular instruction. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.consularInstruction -->
 
 #### From the Department of State to a consul. If that’s a…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 390–391 | key: centralFiles.rationale.noteToConsul -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 397–398 | key: centralFiles.rationale.noteToConsul -->
 
 From the Department of State to a consul. If that’s a foreign consul in the United States, it’s a note to the consul. The app chose the roll by the document’s date.
 
 <!-- END SOURCE: centralFiles.rationale.noteToConsul -->
 
 #### From the Department of State to a U.S. official at home: a…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 400–401 | key: centralFiles.rationale.domesticLetter -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 407–408 | key: centralFiles.rationale.domesticLetter -->
 
 From the Department of State to a U.S. official at home: a letter in Domestic Letters, which is filed by date. The app chose the roll by the document’s date.
 
@@ -3559,28 +3602,37 @@ From the Department of State to a U.S. official at home: a letter in Domestic Le
 
 #### Why this series — a note from a foreign mission
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 412–413 | key: centralFiles.rationale.noteFrom | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 419–420 | key: centralFiles.rationale.noteFrom | shared: iOS+macOS (single edit point) -->
 
 The dateline names a foreign legation in Washington, so this is a note from that mission.
 
 <!-- END SOURCE: centralFiles.rationale.noteFrom -->
 
 #### FRUS prints this in its correspondence with the foreign…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 440–441 | key: centralFiles.rationale.legationNoteFrom -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 447–448 | key: centralFiles.rationale.legationNoteFrom -->
 
 FRUS prints this in its correspondence with the foreign legation in Washington, and the Department of State didn’t write it, so it’s a note from the legation.
 
 <!-- END SOURCE: centralFiles.rationale.legationNoteFrom -->
 
 #### The dateline names a foreign legation or embassy, so this…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 423–424 | key: centralFiles.rationale.noteFromNamedLegation -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 430–431 | key: centralFiles.rationale.noteFromNamedLegation -->
 
 The dateline names a foreign legation or embassy, so this is a note from that mission.
 
 <!-- END SOURCE: centralFiles.rationale.noteFromNamedLegation -->
 
+#### The writer represented a country in Washington at the time, so this…
+*Added for L187 (your answer 957), for a letter whose dateline says only “Washington,” or no place. The app knows the writer for an envoy by the letter’s own heading, or by the volumes’ other notes. %@ is the country, as in “Great Britain,” “the Netherlands” or “Sweden and Norway.”*
+
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.homeByEnvoy | lines: 1777–1778 | key: centralFiles.rationale.noteFromEnvoy %@ | shared: iOS+macOS (single edit point) -->
+
+The writer represented %@ in Washington at the time, so this is a note from that mission.
+
+<!-- END SOURCE: centralFiles.rationale.noteFromEnvoy %@ -->
+
 #### The dateline is abroad, so this is likely a despatch from…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 452–453 | key: centralFiles.rationale.despatchAbroad -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CentralFilesClassifier.classify | lines: 459–460 | key: centralFiles.rationale.despatchAbroad -->
 
 The dateline is abroad, so this is likely a despatch from the U.S. mission, or an enclosure filed with one.
 
@@ -3816,7 +3868,7 @@ The app couldn’t read the NARA Catalog’s answer. Try again later.
 <!-- END SOURCE: nara.error.decoding -->
 
 #### Archival citations found in the selected text and around it —…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateCitationsSection | lines: 278–279 | key: nara.lookup.detected.hint.v2 -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateCitationsSection | lines: 280–281 | key: nara.lookup.detected.hint.v2 -->
 
 *Added by #1380, which changed “tap one” to “select one” (the Mac shows this too) and so took the sentence from 89 characters to 92, past this section's prose rule.*
 
@@ -3825,14 +3877,14 @@ Archival citations found in the selected text and around it — select one to fi
 <!-- END SOURCE: nara.lookup.detected.hint.v2 -->
 
 #### A NARA Catalog API key is required for this strategy. Add…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.strategySection | lines: 386–387 | key: nara.lookup.noKey.warning -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.strategySection | lines: 388–389 | key: nara.lookup.noKey.warning -->
 
 A NARA Catalog API key is required for this strategy. Add your key in Settings → Connections. The “Central files identifier” strategy does not require a key.
 
 <!-- END SOURCE: nara.lookup.noKey.warning -->
 
 #### Select the filing period that matches the document’s date.…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.periodLinksSection | lines: 404–405 | key: nara.lookup.periodLinks.intro -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.periodLinksSection | lines: 406–407 | key: nara.lookup.periodLinks.intro -->
 
 Select the filing period that matches the document’s date. Each link opens NARA’s page for that period or one of its filing manuals.
 
@@ -3840,7 +3892,7 @@ Select the filing period that matches the document’s date. Each link opens NAR
 
 #### Look Up in NARA — under the search text
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView | lines: 260–261 | key: nara.lookup.queryField.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView | lines: 262–263 | key: nara.lookup.queryField.hint | shared: iOS+macOS (single edit point) -->
 
 You can edit this text before you search.
 
@@ -3848,50 +3900,50 @@ You can edit this text before you search.
 
 #### Look Up in NARA — on a record the app already knows
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateLabel | lines: 327–328 | key: nara.lookup.detected.resolved %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/NARACatalogLookupView.swift | NARACatalogLookupView.candidateLabel | lines: 329–330 | key: nara.lookup.detected.resolved %@ | shared: iOS+macOS (single edit point) -->
 
 NAID %@, from the records that come with the app
 
 <!-- END SOURCE: nara.lookup.detected.resolved %@ -->
 
 #### Use for D-designator lot numbers (e.g. “63D135” or “68 D…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 88–89 | key: nara.lookup.strategy.lotFileRG59.hint -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 89–90 | key: nara.lookup.strategy.lotFileRG59.hint -->
 
 Use for D-designator lot numbers (e.g. “63D135” or “68 D 277”). Queries State Dept. lot file series in RG 59.
 
 <!-- END SOURCE: nara.lookup.strategy.lotFileRG59.hint -->
 
 #### Use for F-designator lot numbers (e.g. “55F44” or “56 F…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 91–92 | key: nara.lookup.strategy.lotFileRG84.hint -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 92–93 | key: nara.lookup.strategy.lotFileRG84.hint -->
 
 Use for F-designator lot numbers (e.g. “55F44” or “56 F 28”). Queries diplomatic post record lots in RG 84.
 
 <!-- END SOURCE: nara.lookup.strategy.lotFileRG84.hint -->
 
 #### Use for series names, collection descriptions, or partial…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 94–95 | key: nara.lookup.strategy.keywordRG59.hint -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 95–96 | key: nara.lookup.strategy.keywordRG59.hint -->
 
 Use for series names, collection descriptions, or partial citation text. Restricts results to RG 59 (State Dept.).
 
 <!-- END SOURCE: nara.lookup.strategy.keywordRG59.hint -->
 
 #### Use for series names or collection descriptions. Restricts…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 97–98 | key: nara.lookup.strategy.keywordRG84.hint -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 98–99 | key: nara.lookup.strategy.keywordRG84.hint -->
 
 Use for series names or collection descriptions. Restricts results to RG 84 (State Dept. post records).
 
 <!-- END SOURCE: nara.lookup.strategy.keywordRG84.hint -->
 
 #### Use for a number such as 862S.01/10-1646 from the central…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 100–101 | key: nara.lookup.strategy.centralURL.hint -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 101–102 | key: nara.lookup.strategy.centralURL.hint -->
 
 Use for a number such as 862S.01/10-1646 from the central files. The app doesn’t search the catalog for these numbers. It lists NARA’s finding aids by filing period instead, and you don’t need an API key.
 
 <!-- END SOURCE: nara.lookup.strategy.centralURL.hint -->
 
-#### Searches the whole NARA Catalog and shows the best match.…
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 103–104 | key: nara.lookup.strategy.keyword.hint -->
+#### Searches the whole NARA Catalog and lists up to five records.…
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/LookupStrategy.swift | LookupStrategy.hint | lines: 104–105 | key: nara.lookup.strategy.keyword.hint -->
 
-Searches the whole NARA Catalog and shows the best match. Useful when you don’t know which kind of collection it is.
+Searches the whole NARA Catalog and lists up to five records. Useful when you don’t know which kind of collection it is.
 
 <!-- END SOURCE: nara.lookup.strategy.keyword.hint -->
