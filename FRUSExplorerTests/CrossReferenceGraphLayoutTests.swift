@@ -357,20 +357,19 @@ struct CrossReferenceGraphLayoutTests {
 
     // MARK: The line over the graph
 
-    /// 54 circles have 60 points a side on an iPhone's canvas and 58 once the line takes 36 of its height: by the canvas alone, the
-    /// line would keep the graph in groups that it wasn't in without it.
+    /// 54 circles have 60 points a side on an iPhone's canvas, and 58 where the line takes 36 of its height: by the canvas alone, a
+    /// graph that's in groups would stay in them for the line that says so.
     @Test("The line that says a graph is in groups has no part in whether it is")
     func theLineDecidesNothing() {
-        let graph = Self.graph(direct: 12, farther: 31, heavy: false)
         let whole = Self.phone, under = CGSize(width: Self.phone.width, height: Self.phone.height - 36)
-        let vm = Self.viewModel(graph)
-        #expect(vm.baseDisplayNodes.count == 54 || vm.baseDisplayNodes.count == 55, "precondition: \(vm.baseDisplayNodes.count)")
-        vm.onCanvasSizeChanged(whole, room: whole, reduceMotion: true)
-        let grouping = vm.grouping
+        let vm = Self.viewModel(Self.graph(direct: 12, farther: 30, heavy: false))
+        #expect(vm.baseDisplayNodes.count == 54, "precondition: \(vm.baseDisplayNodes.count)")
+        vm.onCanvasSizeChanged(whole, reduceMotion: true)
+        #expect(vm.grouping == .none)
         vm.onCanvasSizeChanged(under, room: whole, reduceMotion: true)
-        #expect(vm.grouping == grouping)
-        #expect(CrossReferenceGraphDisplay.room(for: 54, canvasWidth: whole.width, canvasHeight: whole.height) >= 60
-                && CrossReferenceGraphDisplay.room(for: 54, canvasWidth: under.width, canvasHeight: under.height) < 60, "precondition")
+        #expect(vm.grouping == .none && vm.groupsNote == nil, "the graph is in groups for want of the line's own height")
+        vm.onCanvasSizeChanged(under, reduceMotion: true)
+        #expect(vm.grouping != .none, "precondition: a canvas of that height, with no line over it, is too low for them")
     }
 
     @Test("When only the line comes or goes, the graph is drawn settled at once, and a real change of size animates it")

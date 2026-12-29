@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 904 blocks · no ⚑ wording issues
+**In this file:** 914 blocks · no ⚑ wording issues
 
 ---
 
@@ -6520,14 +6520,14 @@ Volume identified — downloaded but not yet indexed; look it up again once it i
 <!-- END SOURCE: citation.match.notYetIndexed -->
 
 #### Tooltip — Find other FRUS documents drawn from the same archival…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.nodeContextMenuItems | lines: 1158–1159 | key: graph.contextMenu.archivalNeighbors.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.nodeContextMenuItems | lines: 1177–1178 | key: graph.contextMenu.archivalNeighbors.help -->
 
 Find other FRUS documents drawn from the same archival source — lot file, central file, collection, or library
 
 <!-- END SOURCE: graph.contextMenu.archivalNeighbors.help -->
 
 #### Tooltip — Timeline places each document at its date. Network places documents…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2249–2250 | key: graph.layout.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2144–2145 | key: graph.layout.help -->
 
 Timeline places each document at its date. Network places documents by their connections. Timeline is dimmed when too few documents have dates.
 
@@ -6535,7 +6535,7 @@ Timeline places each document at its date. Network places documents by their con
 
 #### Beside Depth, when the graph opens at two hops by itself
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2297–2298 | key: graph.autoExpanded.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2198–2199 | key: graph.autoExpanded.note | shared: iOS+macOS (single edit point) -->
 
 Few direct references, so this shows 2 hops
 
@@ -6555,7 +6555,7 @@ Few direct references, so this shows 2 hops
 
 #### 1 document in a volume you have not downloaded also cites this one… (L94)
 <!-- L94, new: the banner's form for one document, which a volume not on this device holds. The app ships no localization, so each count has a sentence of its own. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1780–1781 | key: graph.banner.undownloaded.oneVolume.one %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1710–1711 | key: graph.banner.undownloaded.oneVolume.one %@ -->
 
 %@ document in a volume you have not downloaded also cites this one. It is shown without its title until you download the volume. *(%@ is 1.)*
 
@@ -6563,7 +6563,7 @@ Few direct references, so this shows 2 hops
 
 #### %@ documents in a volume you have not downloaded also cite this one… (L94)
 <!-- L94, new: several documents, all in one volume not on this device. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1782–1783 | key: graph.banner.undownloaded.oneVolume.many %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1712–1713 | key: graph.banner.undownloaded.oneVolume.many %@ -->
 
 %@ documents in a volume you have not downloaded also cite this one. They are shown without titles until you download the volume.
 
@@ -6571,14 +6571,14 @@ Few direct references, so this shows 2 hops
 
 #### %1$@ documents in %2$@ volumes you have not downloaded also cite this one… (L94)
 <!-- L94: the retired block's words, its counts grouped (1,204, not 1204). Two volumes or more always hold two documents or more, so it has one form. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1787–1788 | key: graph.banner.undownloaded.volumes %@ %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1717–1718 | key: graph.banner.undownloaded.volumes %@ %@ -->
 
 %1$@ documents in %2$@ volumes you have not downloaded also cite this one. They are shown without titles until you download them.
 
 <!-- END SOURCE: graph.banner.undownloaded.volumes %@ %@ -->
 
 #### Footer — The volumes this one cites, and the volumes you’ve indexed…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 375–376 | key: xref.picker.volumeGraph.footer | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 376–377 | key: xref.picker.volumeGraph.footer | shared: macOS only -->
 
 The volumes this one cites, and the volumes you’ve indexed that cite it.
 
@@ -6586,7 +6586,7 @@ The volumes this one cites, and the volumes you’ve indexed that cite it.
 
 #### The same, to VoiceOver on Volume Connections
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 367–368 | key: xref.picker.volumeGraph.hint | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 368–369 | key: xref.picker.volumeGraph.hint | shared: macOS -->
 
 The volumes this one cites, and the volumes you’ve indexed that cite it.
 
@@ -6594,7 +6594,7 @@ The volumes this one cites, and the volumes you’ve indexed that cite it.
 
 #### The same, when the pointer rests on it
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 371–372 | key: xref.picker.volumeGraph.help | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 372–373 | key: xref.picker.volumeGraph.help | shared: macOS -->
 
 The volumes this one cites, and the volumes you’ve indexed that cite it.
 
@@ -6602,7 +6602,7 @@ The volumes this one cites, and the volumes you’ve indexed that cite it.
 
 #### Footer — Browse Documents
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 405–406 | key: xref.picker.browseDocuments.footer | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 406–407 | key: xref.picker.browseDocuments.footer | shared: macOS -->
 
 Choose a document to see what it cites and what cites it.
 
@@ -6610,7 +6610,7 @@ Choose a document to see what it cites and what cites it.
 
 #### The same, to VoiceOver on Browse Documents
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 397–398 | key: xref.picker.browseDocuments.hint | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 398–399 | key: xref.picker.browseDocuments.hint | shared: macOS -->
 
 Choose a document to see what it cites and what cites it.
 
@@ -6618,14 +6618,14 @@ Choose a document to see what it cites and what cites it.
 
 #### The same, when the pointer rests on it
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 401–402 | key: xref.picker.browseDocuments.help | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 402–403 | key: xref.picker.browseDocuments.help | shared: macOS -->
 
 Choose a document to see what it cites and what cites it.
 
 <!-- END SOURCE: xref.picker.browseDocuments.help -->
 
 #### Tooltip — View cross-volume reference counts for this volume — click…
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphView.nodeHitAreas | lines: 864–865 | key: volumeGraph.node.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphView.nodeHitAreas | lines: 938–939 | key: volumeGraph.node.help -->
 
 View cross-volume reference counts for this volume — click for details and to explore its connections
 
@@ -6635,11 +6635,109 @@ View cross-volume reference counts for this volume — click for details and to 
 
 **Under “No Cross-Volume References”. The app finds what cites this volume by reading the volumes on the device (row L176, the owner’s answer 838).**
 
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphView.body | lines: 634–635 | key: volumeGraph.empty.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphView.body | lines: 694–695 | key: volumeGraph.empty.detail | shared: iOS+macOS (single edit point) -->
 
 This volume cites no other volume, and no volume you’ve indexed cites it.
 
 <!-- END SOURCE: volumeGraph.empty.detail -->
+
+#### A volume’s graph — a volume that the catalog doesn’t list
+
+*In the card, in the place of the volume’s title. Its name is over it, read from its file’s: “FRUS, 1981–1988, vol. XII” (row L190, #2439, your answer 1006).*
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionPanel.notListed | lines: 1136–1137 | key: volumeGraph.panel.notListed | shared: iOS+macOS (single edit point) -->
+
+The app’s catalog doesn’t list this volume, so you can’t download it here.
+
+<!-- END SOURCE: volumeGraph.panel.notListed -->
+
+#### A volume’s graph — the key: blue
+
+*The key is a strip under the graph (row L190, #2438, your answer 1005).*
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1218–1218 | key: volumeGraph.key.cites | shared: iOS+macOS (single edit point) -->
+
+Cites this volume
+
+<!-- END SOURCE: volumeGraph.key.cites -->
+
+#### The same — orange
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1221–1221 | key: volumeGraph.key.citedBy | shared: iOS+macOS (single edit point) -->
+
+Cited by this volume
+
+<!-- END SOURCE: volumeGraph.key.citedBy -->
+
+#### The same — half blue, half orange
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1223–1223 | key: volumeGraph.key.both | shared: iOS+macOS (single edit point) -->
+
+Both
+
+<!-- END SOURCE: volumeGraph.key.both -->
+
+#### The same — the lines, where there’s room to say it
+
+*On the Mac and an iPad.*
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1173–1173 | key: volumeGraph.key.thicker | shared: iOS+macOS (single edit point) -->
+
+Thicker line = more references
+
+<!-- END SOURCE: volumeGraph.key.thicker -->
+
+#### The same — blue, at the largest text sizes
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1217–1217 | key: volumeGraph.key.cites.short | shared: iOS+macOS (single edit point) -->
+
+Cites
+
+<!-- END SOURCE: volumeGraph.key.cites.short -->
+
+#### The same — orange, at the largest text sizes
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1220–1220 | key: volumeGraph.key.citedBy.short | shared: iOS+macOS (single edit point) -->
+
+Cited by
+
+<!-- END SOURCE: volumeGraph.key.citedBy.short -->
+
+#### A volume’s graph — what VoiceOver says of a volume that cites it and is cited by it
+
+*Row L190, #2438, your answer 1007. Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphViewModel.spokenLabel(for:locale:) | lines: 248–249 | keys: volumeGraph.a11y.both.one, volumeGraph.a11y.both.many | shared: iOS+macOS (single edit point) -->
+
+**One:** %2$@. %1$@ reference to this volume, %3$@ from it.
+
+**More:** %2$@. %1$@ references to this volume, %3$@ from it. *(“FRUS, 1961–1963, vol. V. 70 references to this volume, 13 from it.”)*
+
+<!-- END SOURCE: volumeGraph.a11y.both.one/.many -->
+
+#### The same — of one that only cites it
+
+*Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphViewModel.spokenLabel(for:locale:) | lines: 255–256 | keys: volumeGraph.a11y.to.one, volumeGraph.a11y.to.many | shared: iOS+macOS (single edit point) -->
+
+**One:** %2$@. %1$@ reference to this volume.
+
+**More:** %2$@. %1$@ references to this volume. *(“FRUS, 1945, vol. VI. 15 references to this volume.”)*
+
+<!-- END SOURCE: volumeGraph.a11y.to.one/.many -->
+
+#### The same — of one that it only cites
+
+*Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
+
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphViewModel.spokenLabel(for:locale:) | lines: 260–261 | keys: volumeGraph.a11y.from.one, volumeGraph.a11y.from.many | shared: iOS+macOS (single edit point) -->
+
+**One:** %2$@. %1$@ reference from this volume.
+
+**More:** %2$@. %1$@ references from this volume. *(“FRUS, 1906, pt. II. 14 references from this volume.”)*
+
+<!-- END SOURCE: volumeGraph.a11y.from.one/.many -->
 
 #### Empty state — This document is in \(…), which isn’t on this device.…
 <!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.volumeMissingDetail(volume:) | lines: 46–47 | key: document.volumeMissing.detail | shared: iOS only -->
