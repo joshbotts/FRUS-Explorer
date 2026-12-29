@@ -1253,6 +1253,47 @@ struct AnalyticsWordCloudExportTests {
         #expect(!whole.caption.contains("Counts the first"))
     }
 
+    /// Row L188 (#2406). Distinctive counts the documents among those results, so "from 968 documents" stood over "Counts the
+    /// first 1,000 of this search’s 6,987 results."
+    @Test("Under Distinctive the sentence says how many of the results are documents, on screen and in both files")
+    func aSavedSearchUnderDistinctiveSaysHowManyAreDocuments() throws {
+        let english = Locale(identifier: "en_US")
+        let cut = try #require(SavedSearchCut(counted: 1_000, total: 6_987))
+        #expect(cut.sentence(countingDocuments: 968, locale: english)
+                == "Counts the 968 documents among the first 1,000 of this search’s 6,987 results.")
+        #expect(cut.sentence(countingDocuments: 1, locale: english)
+                == "Counts the 1 document among the first 1,000 of this search’s 6,987 results.")
+        // Where every result is a document the two counts agree, and the shorter sentence is enough.
+        #expect(cut.sentence(countingDocuments: 1_000, locale: english) == cut.sentence(locale: english))
+
+        let result = WordCloudResult(terms: [TermCount(term: "armistice", count: 900)], documentCount: 1_000,
+                                     totalTokenCount: 250_000, lens: .allTerms, languageAnalysis: .fullyWorking,
+                                     series: WordCloudResult.Series(terms: [TermCount(term: "armistice", count: 880)],
+                                                                    documentCount: 968, totalTokenCount: 240_000,
+                                                                    holdsWholeSeries: false, holdsNoSeriesDocument: false))
+        let ranking = KeynessCloud.Ranking(
+            scores: [], candidateCount: 1, rankedAmongTopFrequent: false, minimumScopeCount: 3, referenceRetained: 20_000,
+            referenceDistinct: 150_000, referenceTotal: 100_000_000, referenceCutoffCount: 110, generated: "2026-12-22",
+            wordForm: .dictionary)
+        let device = AnalyticsProvenance.IndexedVolumes(
+            indexedVolumeIds: ["frus1951v07p1"],
+            catalog: AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: ["frus1951v07p1", "frus1951v07p2"], listing: nil))
+        let host = AnalyticsProvenance.Host(appVersion: "1.2", locale: english)
+        func files(_ ranking: KeynessCloud.Ranking?) -> (caveats: [String], caption: String) {
+            let statement = WordCloudAnalyticsExport.provenance(
+                title: "Armistice", result: result, lens: .allTerms, lensLabel: "All terms", coverage: nil, searchCut: cut,
+                tuning: .standard, excludeBoilerplate: true, hiddenByHand: 0, globalStops: 0, lensStops: 0, ranking: ranking,
+                indexedVolumes: device, locale: english)
+            return (statement.allCaveats(for: host), WordCloudAnalyticsExport.figureCaption(
+                statement: statement, result: result, lens: .allTerms, lensLabel: "All terms", hiddenByHand: 0, coverage: nil,
+                searchCut: cut, drawnTerms: 1, offeredTerms: 1, ranking: ranking, host: host))
+        }
+        let inAFile = "Counts the 968 documents among the first 1,000 of the saved search’s 6,987 results."
+        #expect(files(ranking).caveats.contains(inAFile))
+        #expect(files(ranking).caption.hasPrefix("968 documents · \(inAFile.dropLast()) · "), "\(files(ranking).caption)")
+        #expect(files(nil).caveats.contains("Counts the first 1,000 of the saved search’s 6,987 results."))
+    }
+
     /// Row L176 (the owner's answer 837). A picture of a scope's nouns had the caption of a picture of all its words, one of
     /// Sentiment gave no reason for its two colors, and a table called every lens a "word list".
     @Test("A saved cloud names its lens, the colors of Sentiment, the words hidden by hand, and who picked the words out")
