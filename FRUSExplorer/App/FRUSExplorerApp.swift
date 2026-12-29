@@ -982,6 +982,8 @@ struct FRUSExplorerApp: App {
         // A UI test's launch opens a volume's page as a new reader's does, its described sections
         // folded, whatever an earlier test opened (L78, #2121). Nothing outside a UI test.
         VolumeSectionFolds.forgetForUITest(environment: ProcessInfo.processInfo.environment)
+        // And one that asks sees the notes in Browse as a new reader does, whatever an earlier run closed (row L205).
+        WhatsNewLedger.forgetForUITest(environment: ProcessInfo.processInfo.environment)
         // One AppState for the scenes and the handler (L11): made here, never read from `appState`.
         let state = AppState()
         _appState = State(initialValue: state)

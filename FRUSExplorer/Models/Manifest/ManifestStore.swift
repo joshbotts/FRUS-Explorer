@@ -390,6 +390,7 @@ public final class ManifestStore {
         newVolumesFile = file
         let kept = NewVolumeCatalog.load(from: file)
         newVolumeCatalog = kept
+        for record in Self.recordsReadBeforeAUITest() { newVolumeCatalog.keep(record) }
         let toIndexAgain = newVolumeCatalog.cover(
             with: Set(bundledEntries.map(\.volumeId)),
             addedFromFiles: LocalVolumeCatalog.load(from: volumesDirectory).map(\.volumeId),
@@ -568,15 +569,38 @@ extension ManifestStore {
     /// `2026-09-18T12:00:00Z`: the day before a volume's day, the day itself, or the day after. The clock stands still at it.
     static let nowKey = "FRUS_UI_TEST_NOW"
 
-    /// `entries` without the volumes ``unlistedVolumesKey`` names; `entries` itself in a build that isn't for debugging.
-    private static func withoutUnlistedVolumes(_ entries: [VolumeManifestEntry]) -> [VolumeManifestEntry] {
+    /// The launch key, read in a debug build only, whose value is the day, such as `2026-09-18`, that the volumes
+    /// ``unlistedVolumesKey`` names have on this device: the app opens as if a launch before had read their files, so a UI test meets
+    /// a new volume with no network. Without it the app reads them itself, as any launch does.
+    static let newVolumeDayKey = "FRUS_UI_TEST_NEW_VOLUME_DAY"
+
+    /// The volumes ``unlistedVolumesKey`` names; none in a build that isn't for debugging.
+    private static var unlistedVolumes: Set<String> {
         #if DEBUG
-        if let named = ProcessInfo.processInfo.environment[unlistedVolumesKey] {
-            let unlisted = Set(named.split(separator: ",").map(String.init))
-            return entries.filter { !unlisted.contains($0.volumeId) }
-        }
+        return Set((ProcessInfo.processInfo.environment[unlistedVolumesKey] ?? "").split(separator: ",").map(String.init))
+        #else
+        return []
         #endif
-        return entries
+    }
+
+    /// `entries` without the volumes ``unlistedVolumesKey`` names.
+    private static func withoutUnlistedVolumes(_ entries: [VolumeManifestEntry]) -> [VolumeManifestEntry] {
+        let unlisted = unlistedVolumes
+        return unlisted.isEmpty ? entries : entries.filter { !unlisted.contains($0.volumeId) }
+    }
+
+    /// What a launch before would have kept of the volumes ``unlistedVolumesKey`` names, by ``newVolumeDayKey``; nothing without it.
+    private static func recordsReadBeforeAUITest() -> [NewVolumeRecord] {
+        #if DEBUG
+        guard let day = ProcessInfo.processInfo.environment[newVolumeDayKey].flatMap({ PublicationDay($0) }),
+              let url = Bundle.main.url(forResource: "manifest", withExtension: "json"), let data = try? Data(contentsOf: url),
+              let entries = try? JSONDecoder().decode([VolumeManifestEntry].self, from: data) else { return [] }
+        let unlisted = unlistedVolumes
+        return entries.filter { unlisted.contains($0.volumeId) }
+            .map { NewVolumeRecord(filename: $0.filename, sha: nil, sizeBytes: $0.sizeBytes, entry: $0, day: day) }
+        #else
+        return []
+        #endif
     }
 
     /// The store's clock: the system's, or in a debug build the moment ``nowKey`` gives.

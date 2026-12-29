@@ -351,6 +351,17 @@ enum WhatsNewLedger {
                             in defaults: UserDefaults = .standard) {
         markDone(notes.map(\.id), in: defaults)
     }
+
+    /// Forgets every note at the launch of a UI test that asks for it, so that a note an earlier run closed shows again. Nothing
+    /// happens outside a UI test (`FRUS_UI_TEST_MODE`), or where the test doesn't ask (`FRUS_UI_TEST_FORGET_WHATS_NEW`).
+    ///
+    /// - Parameters:
+    ///   - environment: The process's environment.
+    ///   - defaults: Where the record is kept.
+    static func forgetForUITest(environment: [String: String], defaults: UserDefaults = .standard) {
+        guard environment["FRUS_UI_TEST_MODE"] == "1", environment["FRUS_UI_TEST_FORGET_WHATS_NEW"] == "1" else { return }
+        defaults.removeObject(forKey: key)
+    }
 }
 
 // MARK: - WhatsNewSwitch
