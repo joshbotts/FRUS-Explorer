@@ -516,6 +516,9 @@ struct CrossReferenceGraphLayoutTests {
         #expect(abs(vm.fitScale * vm.layoutSize.width - canvas.width) < 0.01 && vm.scale == vm.fitScale, "it isn't shown whole")
         let lanes = Self.lanes(of: vm, on: canvas, sheet: vm.layoutSize)
         #expect(Self.dated(vm).allSatisfy { abs((vm.nodePositions[$0.id]?.x ?? 0) - (lanes[$0.id]?.x ?? -1)) < 0.01 }, "a circle left its date")
+        // They gather about the center's line, a third of the way out at the mean, where lanes would have them at half.
+        let middle = try #require(vm.nodePositions[Self.central]?.y), deep = documents.compactMap { vm.nodePositions[$0].map { abs($0.y - middle) } }
+        #expect(deep.reduce(0, +) / CGFloat(deep.count) < 0.42 * middle, "\(deep.reduce(0, +) / CGFloat(deep.count)) of \(middle)")
         vm.closeGroups()
         #expect(vm.nodePositions == closed && vm.layoutSize == canvas && vm.scale == 1)
         // The smallest has room where it is, and its documents are of their own size.
