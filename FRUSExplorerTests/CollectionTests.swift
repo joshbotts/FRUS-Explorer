@@ -16236,7 +16236,8 @@ struct RichTextOwnColorTests {
         textView.selectedRange = NSRange(location: (words as NSString).length, length: 0)
         textView.insertText(" Typed.")
         #expect(reported.plain.last == words + " Typed.")
-        let stored = try #require(ProseRichText.decodedRTF(try #require(reported.rtf.last ?? nil, "nothing was stored")))
+        let rtf = try #require(reported.rtf.last ?? nil, "nothing was stored")
+        let stored = try #require(ProseRichText.decodedRTF(rtf), "what was stored does not decode")
         stored.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: stored.length)) { value, range, _ in
             let part = (stored.string as NSString).substring(with: range)
             #expect((value as? UIColor).map { Self.isFixedBlack($0) } == (isBlack ? true : nil),
@@ -16259,7 +16260,8 @@ struct RichTextOwnColorTests {
         textView.delegate?.textViewDidChange?(textView)
         textView.layoutIfNeeded()
         #expect(textView.textStorage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor == .label)
-        let stored = try #require(ProseRichText.decodedRTF(try #require(reported.rtf.last ?? nil, "nothing was stored")))
+        let rtf = try #require(reported.rtf.last ?? nil, "nothing was stored")
+        let stored = try #require(ProseRichText.decodedRTF(rtf), "what was stored does not decode")
         let color = try #require(stored.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor)
         #expect(Self.isFixedBlack(color), "the pasted words are stored in \(color)")
         #expect(await host.close(), "The hosting controller outlived the test")
