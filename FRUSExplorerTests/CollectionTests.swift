@@ -10479,11 +10479,14 @@ struct CollectionEntryOrderingTests {
         let follows = Self.lines(in: code,
                                  containing: ".modifier(CollectionEntriesModelSync(outline: $sortedEntries, collection: collection))")
         #expect(follows.count == 1, "\(path) follows the model with CollectionEntriesModelSync at \(follows), not once")
-        // The follow never fires for the value it starts on, so the outline must START in the order it follows.
-        let seeds = Self.lines(in: code, containing: "_sortedEntries = State(initialValue: CollectionEntryOrdering.modelOrder(of: ")
+        // The follow never fires for the value it starts on, so the outline must START in the order it follows. The Mac's window
+        // reads it for the pane, and keeps it (L192).
+        let seeds = Self.lines(in: code, containing: "CollectionEntryOrdering.modelOrder(of: c)")
+        let starts = try Self.lines(in: code, matching:
+            #"_sortedEntries = State\(initialValue: (?:CollectionEntryOrdering\.modelOrder\(of: c\)|firstOutline)\)"#)
         let ownSorts = Self.lines(in: code, containing: "documentEntries ?? []).sorted")
-        #expect(seeds.count == 1 && ownSorts.isEmpty,
-                "\(path) seeds its outline from modelOrder at \(seeds) and sorts the model itself at \(ownSorts)")
+        #expect(seeds.count == 1 && starts.count == 1 && ownSorts.isEmpty,
+                "\(path) reads modelOrder at \(seeds), starts its outline at \(starts) and sorts the model itself at \(ownSorts)")
         let blocks = Self.lines(in: code, containing:
             "CollectionEntryOrdering.appendBlock(kind: kind, to: collection, outline: &sortedEntries,")
         #expect(blocks.count == 1, "\(path)'s Add Section Heading / Add Note Block appends through appendBlock at \(blocks)")

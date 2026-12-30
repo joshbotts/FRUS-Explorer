@@ -3165,6 +3165,13 @@ struct MacCollectionsWindowSourceTests {
         let made = try #require(window.code.wordOffsets("CollectionDetailPane", in: windowBody).first
             .flatMap { window.code.call(named: "CollectionDetailPane", at: $0) }, "the window makes no CollectionDetailPane")
         #expect(window.code.modifierChain(after: made.end).first?.name == "equatable", "the window doesn't compare the pane before it's drawn")
+        // It makes a new pane each time it's drawn, so what a new one reads of the entries is kept (`KeptReading`), and the pane's
+        // own initializer reads none of them.
+        let first = made.arguments.flatMap { window.code.topLevelArgument("firstOutline", in: $0) }
+            .map { ArchiveVisitMacToolbarFitTests.collapse(window.code.text($0)) }
+        #expect(first == "firstOutline.value(of: [c]) { CollectionEntryOrdering.modelOrder(of: c) }",
+                "each letter reads every entry for a pane's first outline: «\(first ?? "nothing")»")
+        #expect(code.wordOffsets("modelOrder", in: pane.typeBody).isEmpty, "each letter reads every entry, in the pane's initializer")
         // The type is named where it's kept too, with no arguments.
         let compared = code.wordOffsets("CollectionPaneInputs", in: pane.typeBody)
             .compactMap { code.call(named: "CollectionPaneInputs", at: $0)?.arguments }

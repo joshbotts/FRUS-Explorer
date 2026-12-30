@@ -239,6 +239,9 @@ struct MacCollectionManagerView: View {
     @State private var renameText = ""
     /// The collections Collection ▸ Delete Collection… is asking about; empty while it is not asking (#1823).
     @State private var pendingDeletion: [Collection] = []
+    /// The outline the pane starts from, read again when an entry changes and not each time this window is drawn, which it is
+    /// at each letter typed in Collection settings (L192).
+    @State private var firstOutline = KeptReading<[CollectionEntry]>()
 
     private var filteredCollections: [Collection] {
         Collection.visibleCollections(allCollections,
@@ -381,7 +384,9 @@ struct MacCollectionManagerView: View {
             // under the toolbar, so while the inspector was closed a blank strip the toolbar's height covered
             // the Contents label and the top of the first row, and the banner's gray rose under the toolbar.
             if let c = selectedCollection {
-                CollectionDetailPane(collection: c, allNotes: allNotes, allTags: allTags,
+                CollectionDetailPane(collection: c,
+                                     firstOutline: firstOutline.value(of: [c]) { CollectionEntryOrdering.modelOrder(of: c) },
+                                     allNotes: allNotes, allTags: allTags,
                                      banner: projectFilterBanner, bannerSays: projectFilter,
                                      onSnapshot: { smart in Task { await snapshotSmartCollection(smart) } })
                     // L192: this window is drawn again at each letter typed in Collection settings, and the pane isn't.
@@ -939,7 +944,8 @@ private struct ManageCollectionRow: View {
 /// 2. It holds no `@Query`. SwiftData draws the view that holds one again at every change to any model. The author line's
 ///    prompt and the saved searches are read by views of their own too.
 /// 3. It's compared before it's drawn. The window above it holds queries, so the window is drawn at each letter, and hands
-///    the pane new closures each time (``CollectionPaneInputs``).
+///    the pane new closures each time (``CollectionPaneInputs``). It makes a new pane each time too, so the outline the pane
+///    starts from is read by the window and kept (`firstOutline`).
 /// 4. What the reader types is saved once they pause (``SaveAfterTyping``). A save draws every view that has read a model.
 ///
 /// An entry that iCloud brings, or another window changes, draws it as before: its body reads the entries.
@@ -1065,7 +1071,7 @@ private struct CollectionDetailPane<Banner: View>: View {
     /// does, from the sentence that opens a smart collection's outline.
     let onSnapshot: (Collection) -> Void
 
-    init(collection: Collection, allNotes: [ResearchNote], allTags: [UserTag], banner: Banner,
+    init(collection: Collection, firstOutline: [CollectionEntry], allNotes: [ResearchNote], allTags: [UserTag], banner: Banner,
          bannerSays: MacCollectionManagerView.ProjectFilter?, onSnapshot: @escaping (Collection) -> Void) {
         self.collection = collection
         self.allNotes = allNotes
@@ -1080,9 +1086,10 @@ private struct CollectionDetailPane<Banner: View>: View {
         _includeColophon = State(initialValue: collection.includeColophon)
         _includeProjectProvenance = State(initialValue: collection.includeProjectProvenance)
         _includeMethodAppendix = State(initialValue: collection.includeMethodAppendix)
-        // The follow's own order (#1416): its `onChange` never runs for the value it starts on, so an outline seeded
-        // any other way — an entry deleted but not yet saved, a shared position — would stay until the model moved.
-        _sortedEntries = State(initialValue: CollectionEntryOrdering.modelOrder(of: collection))
+        // The follow's own order (#1416), which the window reads: its `onChange` never runs for the value it starts on, so an
+        // outline seeded any other way — an entry deleted but not yet saved, a shared position — would stay until the model
+        // moved.
+        _sortedEntries = State(initialValue: firstOutline)
     }
 
     // MARK: - Body
