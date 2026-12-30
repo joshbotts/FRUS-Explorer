@@ -562,7 +562,7 @@ struct ArchivalFlowsView: View {
     private func pairEnd(_ endpoint: ArchivalFlowEndpoint, in layer: ArchivalFlowLayer) -> some View {
         let crosses = layer == .betweenCollectionsAndFiles
         return HStack(alignment: .firstTextBaseline, spacing: 7) {
-            if crosses { Circle().fill(endpoint.category.color).frame(width: 7, height: 7) }
+            if crosses { FlowHolderDot(color: endpoint.category.color) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(endpoint.label).font(.callout)
                 if let under = endpoint.file?.name ?? (crosses ? endpoint.repository : nil) {
@@ -1191,7 +1191,7 @@ struct ArchivalFlowsView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 9) {
                             // Its custodian's color, which the diagram will have, and which tells the two kinds apart here.
                             if crosses {
-                                Circle().fill(Self.category(of: choice).color).frame(width: 7, height: 7).accessibilityHidden(true)
+                                FlowHolderDot(color: Self.category(of: choice).color)
                             }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(choice.collection?.name ?? choice.file?.key ?? "").font(.callout)
@@ -1353,5 +1353,26 @@ private struct FlowSides: Layout {
         subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: widths.focus, height: bounds.height))
         subviews[1].place(at: CGPoint(x: bounds.maxX - widths.blocks, y: bounds.midY), anchor: .leading,
                           proposal: ProposedViewSize(width: widths.blocks, height: nil))
+    }
+}
+
+// MARK: - FlowHolderDot
+
+/// The color of who holds a collection or a file, beside its name in a list. It grows with the reader's text and is level with the
+/// middle of the name's first line. A dot of one size on the line itself read as a period at the largest text sizes, where
+/// "740.00119" was ".740.00119" (row L208).
+private struct FlowHolderDot: View {
+
+    /// The holder's color.
+    let color: Color
+
+    /// How wide the dot is, at the size of the name beside it.
+    @ScaledMetric(relativeTo: .callout) private var side: CGFloat = 7
+
+    var body: some View {
+        Circle().fill(color)
+            .frame(width: side, height: side)
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + $0.height * 0.8 }
+            .accessibilityHidden(true)
     }
 }
