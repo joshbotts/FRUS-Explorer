@@ -332,8 +332,9 @@ struct ArchivalCopyRulesTests {
     /// that counts none, and that the references' style "postdates 1945".
     @Test("Each layer and each direction with nothing to draw has a sentence of its own")
     func nothingToDrawSaysWhichWay() {
-        func sentence(_ layer: ArchivalFlowLayer, _ direction: ArchivalFlowDirection, _ focus: String) -> String {
-            ArchivalFlowsView.noFlowsSentence(layer: layer, direction: direction, focus: focus)
+        func sentence(_ layer: ArchivalFlowLayer, _ direction: ArchivalFlowDirection, _ focus: String,
+                      onFile: Bool = false) -> String {
+            ArchivalFlowsView.noFlowsSentence(layer: layer, direction: direction, focus: focus, onFile: onFile)
         }
         // Four real ones in the file made at index version 81.
         #expect(sentence(.betweenPrinted, .outgoing, "Henry Kissinger Papers")
@@ -344,6 +345,15 @@ struct ArchivalCopyRulesTests {
             == "No footnote on a document from President’s Daily Diary names unprinted material in another collection.")
         #expect(sentence(.toUnprinted, .incoming, "Taylor Papers")
             == "No footnote on a document from another collection names unprinted material in Taylor Papers.")
+        // Between collections and central files the focus is either (row L208, the owner's answer 1013). Four real ones again.
+        #expect(sentence(.betweenCollectionsAndFiles, .outgoing, "S/S–NSC Files, Lot 66 D 148")
+            == "No reference runs from S/S–NSC Files, Lot 66 D 148 to a central file.")
+        #expect(sentence(.betweenCollectionsAndFiles, .incoming, "National Security Affairs")
+            == "No reference runs from a central file to National Security Affairs.")
+        #expect(sentence(.betweenCollectionsAndFiles, .outgoing, "860H.01", onFile: true)
+            == "No reference runs from 860H.01 to a collection.")
+        #expect(sentence(.betweenCollectionsAndFiles, .incoming, "762A.5", onFile: true)
+            == "No reference runs from a collection to 762A.5.")
         // A name that ends in an abbreviation's period keeps it inside the sentence, and lends it to the sentence's end.
         let papers = "Papers of Arthur Schlesinger, Jr."
         #expect(sentence(.betweenPrinted, .outgoing, papers) == "No reference runs from Papers of Arthur Schlesinger, Jr. to another collection.")
