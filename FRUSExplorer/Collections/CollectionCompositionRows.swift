@@ -1417,6 +1417,10 @@ struct CollectionApparatusStep: View {
     /// (`CollectionContentAssembly.noteOnTheText(over:collection:options:headnote:)`). The headnotes are looked up only
     /// where nothing else would be said, so the line costs no store read for most collections. A smart collection's
     /// documents come from its saved search, which these settings do not run, so it is not said there.
+    ///
+    /// It reads none of the texts the reader types in Collection settings, so that a letter in one doesn't have the step read
+    /// every row again (L192). Only the author line would be used, to name who wrote a headnote, and the Note says something of
+    /// a headnote whoever wrote it.
     static func wantsNoteOnTheText(_ collection: Collection) -> Bool {
         guard collection.savedSearchId == nil else { return false }
         let models = (collection.documentEntries ?? []).inPositionOrder()
@@ -1425,7 +1429,7 @@ struct CollectionApparatusStep: View {
                 && $0.generatedBlockType == CollectionGeneratedBlockType.noteOnTheText.rawValue
         }) else { return false }
         let values = models.map(CollectionEntryExport.init)
-        let export = CollectionExport(collection, entries: values)
+        let export = CollectionExport(collection, entries: values, typedTexts: false)
         let options = CollectionExportOptions(composing: export)
         let entries = values.map { CollectionContentAssembly.Entry($0, proseParagraphs: nil) }
         if CollectionContentAssembly.noteOnTheText(over: entries, collection: export, options: options,
@@ -1436,7 +1440,7 @@ struct CollectionApparatusStep: View {
         return CollectionContentAssembly.noteOnTheText(over: entries, collection: export, options: options) { entry, promptId in
             NativeCollectionSerializer.headnoteForFile(
                 volumeId: entry.volumeId, documentId: entry.documentId, summaryId: entry.headnoteSummaryId,
-                preferredPromptId: promptId, authorLine: collection.authorLine, in: context)
+                preferredPromptId: promptId, authorLine: nil, in: context)
                 .map { CollectionHeadnoteWriter(authorship: $0.summaryAuthorship ?? .aiGenerated,
                                                 storedName: $0.writerName ?? CollectionHeadnoteWriter.unnamed,
                                                 authorLine: nil) }

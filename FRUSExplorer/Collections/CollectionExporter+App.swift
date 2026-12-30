@@ -24,10 +24,10 @@ extension Collection {
 
     /// The collection's seven step-1 settings (L44), read as its export reads them
     /// (`CollectionDocumentSettings(composing:)`, FRUSCoreKit's): what a template's card is compared with, and what
-    /// step 1's line says changed.
+    /// step 1's line says changed. None of them is a text the reader types, so a letter in one doesn't draw the steps (L192).
     @MainActor
     var documentSettings: CollectionDocumentSettings {
-        CollectionDocumentSettings(composing: CollectionExport(self, entries: []))
+        CollectionDocumentSettings(composing: CollectionExport(self, entries: [], typedTexts: false))
     }
 
     /// Writes step 1's seven settings, which choosing a document template does (the design's §4.3), and nothing else:

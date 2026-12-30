@@ -9711,9 +9711,13 @@ struct SaveAfterTypingTests {
 /// A letter typed in Collection settings reads no entry of the collection, however many there are (#2409).
 ///
 /// The Mac's window is compiled for the Mac alone, where no test target runs. What it draws from the entries is shared with
-/// iPhone and iPad: the live preview, and the steps of Collection settings. They're hosted here under a view that holds
-/// a query and is drawn at each letter, as the Mac's pane was. The readings are counted, and nothing is timed.
-/// `MacCollectionsWindowSourceTests` reads the rest from the Mac's source: a letter doesn't draw the pane at all.
+/// iPhone and iPad: the live preview, and the steps of Collection settings. They're hosted here, both steps open, under a view
+/// that is drawn at each letter, as the Mac's pane was, and holds a query of the collections, as both windows do. The readings
+/// are counted, and nothing is timed. `MacCollectionsWindowSourceTests` reads the rest from the Mac's source: a letter doesn't
+/// draw the pane at all.
+///
+/// **What it found.** In its first run each letter of the name read the entries six times. *Apparatus* worked out whether the
+/// Note on the Text would say anything from a copy of the whole collection, its name included, so what it had read was let go.
 ///
 /// Version history:
 ///   1.0 — L192: initial implementation
@@ -9724,10 +9728,9 @@ struct TypingInALongCollectionTests {
     /// How many documents the collection holds. The readings are counted by it, so no other test's collection has as many.
     private static let documents = 137
 
-    /// How many times a collection of that many has been read, entry by entry.
-    private static var walks: Int {
-        let documents = Self.documents
-        return CollectionEntryOrdering.walks.withLock { $0[documents] ?? 0 }
+    /// How many times a collection of `documents` has been read, entry by entry.
+    private static func walks(of documents: Int = Self.documents) -> Int {
+        CollectionEntryOrdering.walks.withLock { $0[documents] ?? 0 }
     }
 
     /// How often the hosted view has been drawn.
@@ -9736,18 +9739,22 @@ struct TypingInALongCollectionTests {
         var draws = 0
     }
 
-    /// The live preview, and the settings beside it with both steps open, in a view drawn whenever the name changes.
+    /// The live preview, and the settings beside it with both steps open, in a view drawn whenever one of the five texts that
+    /// a reader types there changes.
     private struct Pane: View {
         @Bindable var collection: Collection
         let outline: [CollectionEntry]
         let board: Board
         @State private var place = CollectionPreviewPlace()
-        @Query(sort: \SavedSearch.createdAt) private var searches: [SavedSearch]
+        /// Both windows list the collections. It's what brings in an entry that another context saves, as iCloud's does.
+        @Query(sort: \Collection.createdAt) private var collections: [Collection]
 
         var body: some View {
             let _ = (board.draws += 1)
             VStack {
-                Text(verbatim: "\(collection.name), \(searches.count) searches")
+                Text(verbatim: "\(collection.name), one of \(collections.count)")
+                Text(verbatim: [collection.subtitle, collection.authorLine, collection.note, collection.introductionText]
+                    .compactMap { $0 }.joined(separator: " "))
                 Form {
                     CollectionSettingsSteps(collection: collection, host: host, presentation: .inPlace)
                     CollectionDocumentsStep(collection: collection, host: host, presentation: .inPlace)
@@ -9783,14 +9790,14 @@ struct TypingInALongCollectionTests {
     /// Waits until no reading has been made for `quiet`, and returns how many there have been.
     private static func still(for quiet: Duration) async throws -> Int {
         var seen = -1
-        while seen != walks {
-            seen = walks
+        while seen != walks() {
+            seen = walks()
             try await Task.sleep(for: quiet)
         }
         return seen
     }
 
-    @Test("Twelve letters read no entry; then a change to one is seen, and so is one saved from elsewhere")
+    @Test("Letters in the five texts read no entry; then a change to one is seen, and so is one added from elsewhere")
     func lettersReadNoEntry() async throws {
         let container = try ModelContainer.makeTestContainer()
         let (collection, outline) = try KeptReadingTests.collection(of: Self.documents, in: container)
@@ -9802,36 +9809,48 @@ struct TypingInALongCollectionTests {
                 .environment(AppState()).modelContainer(container))
         window.isHidden = false
         window.layoutIfNeeded()
-        try #require(await Self.settle { Self.walks > 0 }, "the hosted preview and settings read no entry as they opened")
+        try #require(await Self.settle { Self.walks() > 0 }, "the hosted preview and settings read no entry as they opened")
 
-        // The preview draws its page again a second after the last letter, and that reads the entries. On a slow machine a
-        // second can go by between two letters, so there are three tries at twelve of them with no reading in between. Where
-        // a letter reads the entries, each try counts it.
-        var readings: [Int] = []
-        for _ in 1...3 where readings.last != 0 {
-            let before = try await Self.still(for: .seconds(2))
-            for letter in "Vietnamizing" {
-                let drawn = board.draws
-                try #require(CollectionEditorCommit.name(collection.name + String(letter), to: collection))
-                try #require(await Self.settle { board.draws > drawn }, "a letter in the name never drew the pane")
-            }
-            readings.append(Self.walks - before)
+        /// One of the texts: its name, and what adds a letter to it and says whether that changed what is saved.
+        typealias TypedText = (name: String, add: @MainActor (Character) -> Bool)
+        func typed(_ name: String, _ field: ReferenceWritableKeyPath<Collection, String?>) -> TypedText {
+            (name, { CollectionEditorCommit.text((collection[keyPath: field] ?? "") + String($0), to: field, of: collection) })
         }
-        #expect(readings.last == 0, "twelve letters read the collection's \(Self.documents) entries, by the try: \(readings) times")
+        let texts: [TypedText] = [("name", { CollectionEditorCommit.name(collection.name + String($0), to: collection) }),
+                                  typed("subtitle", \.subtitle), typed("author line", \.authorLine), typed("note", \.note),
+                                  typed("introduction", \.introductionText)]
+        // The preview draws its page again a second after the last letter, and that reads the entries. On a slow machine a
+        // second can go by between two letters, so there are three tries at six of them with no reading in between. Where
+        // a letter reads the entries, each try counts it.
+        for text in texts {
+            var readings: [Int] = []
+            for _ in 1...3 where readings.last != 0 {
+                let before = try await Self.still(for: .seconds(2))
+                for letter in "Berlin" {
+                    let drawn = board.draws
+                    try #require(text.add(letter), "a letter in the \(text.name) changed nothing")
+                    try #require(await Self.settle { board.draws > drawn }, "a letter in the \(text.name) never drew the pane")
+                }
+                readings.append(Self.walks() - before)
+            }
+            #expect(readings.last == 0,
+                    "six letters of the \(text.name) read the collection's \(Self.documents) entries, by the try: \(readings) times")
+        }
 
         // An entry changed in this context, as by another window.
         let settled = try await Self.still(for: .seconds(2))
         outline[7].titleOverride = "The eighth"
-        #expect(await Self.settle { Self.walks > settled }, "a change to an entry was not seen")
+        #expect(await Self.settle { Self.walks() > settled }, "a change to an entry was not seen")
 
-        // And in another, as iCloud's.
-        let again = try await Self.still(for: .seconds(2)), id = outline[9].id
-        let other = ModelContext(container)
-        let theirs = try #require(try other.fetch(FetchDescriptor<CollectionEntry>(predicate: #Predicate { $0.id == id })).first)
-        theirs.titleOverride = "The tenth"
+        // And one added in another context, as iCloud brings one.
+        let id = collection.id, other = ModelContext(container)
+        let theirs = try #require(try other.fetch(FetchDescriptor<Collection>(predicate: #Predicate { $0.id == id })).first)
+        let entry = CollectionEntry(collectionId: id, documentId: "d999", volumeId: "frus1961-63v11", sortOrder: Self.documents)
+        other.insert(entry)
+        entry.collection = theirs
         try other.save()
-        #expect(await Self.settle { Self.walks > again }, "a change saved from elsewhere was not seen")
-        #expect(outline[9].titleOverride == "The tenth")
+        #expect(await Self.settle { Self.walks(of: Self.documents + 1) > 0 }, "an entry added elsewhere was not seen")
+        #expect(collection.documentEntries?.count == Self.documents + 1)
 
         window.isHidden = true
         window.rootViewController = nil
