@@ -1731,9 +1731,10 @@ with *Include colophon* in view and still on, Back leads to *Collection settings
 colophon. Then it taps the Chronology, whose switch is in view and still on. **A test taps the words that stand lowest
 on the page, by their frame** (`tapLowest(_:on:)`), once the page has been drawn again with what was typed: the contents
 list prints a heading's words and a list's title too, above them, and the elements' order is not the page's. It drags the
-page to them first where they're out of view. **A drag goes on as a fling:** with the keyboard up, 214 points moved the page
-by 426 to 491, and in one of L198's three runs that left the heading above the page, where the test only ever dragged up.
-Since L192 each drag is half of what the words lack to the page's middle, up or down. *Apparatus*
+page to them first where they're out of view. **A fast drag goes on as a fling,** and its
+length hardly matters: with the keyboard up, 214 points moved the page by 426 to 491 and 98 moved it by 438. In one of L198's
+three runs that left the heading above the page, where the test only ever dragged up. Since L192 each drag is slow, 200 points a
+second, and as long as what the words lack to the page's middle, up or down. *Apparatus*
 has no Done, so `tearDown` goes Back before it closes the sheet; without that it waited 30 s and left *Show Parts* on.
 The code before L191 marked none of the four, so there each tap was the page's own, which was read from the code and not
 run. **On L191's first build** (`7c4ca4a0`, not on the branch; 00:38 to 00:43 UTC on 2026-12-29) 7 of 9 passed: the
@@ -1843,8 +1844,9 @@ test opens it there: `MenuSecondLineAuditTests` (unit) holds its form, and the r
 app's lists are a menu each: *Sort by Date*, under *Actions* at the foot of a collection's outline; *Suggested for…*, the
 first of the shortcuts in step 2 of Collection settings; and *Add Volumes By…*, under the name in a volume scope's editor.
 The suite taps six points of each: its words, beside them, the row's end, and close to its left, top and bottom edges. Each
-has to open the menu, one of whose choices is looked for. A tap at the window's left edge closes it, clear of the menu,
-which opens upward over the bar from *Add Volumes By…*'s margins. The points are taken from the
+has to open the menu, one of whose choices is looked for. A tap just left of the row closes it, clear of the menu, which
+opens upward over the bar from *Add Volumes By…*'s margins, and inside the sheet that holds the row on an iPad, which a tap
+at the window's edge closes. The points are taken from the
 row's cell and not from the menu's own frame, since the margins that the list keeps round a row are outside it. The first
 two are read in the collection of highlights that `UITestProjectSeeder` writes (`FRUS_UI_TEST_SEED_PROJECT=highlights`).
 **An iPad in Full Screen Apps has *Sort* in its bar and no *Sort by Date* row,** so that test skips there. **On the code
