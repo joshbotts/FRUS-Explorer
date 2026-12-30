@@ -3290,3 +3290,26 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 - **The app can come back on the tab where the simulator's last test left it,** whatever tab the launch names, so the second suite selects Browse before it looks for a tile. Under iOS 26.4 it opened on Settings, and both of its tests failed at the tile until it did (2026-12-28).
 - **Drag a settings page at 70% of its width, never at its edge.** At 97% a drag takes hold of the scroll bar, whose strip is 30 points wide. At the top of a long page it then moves nothing, and a walk at the largest text size stood still (measured under iOS 27.0).
 - **Times,** on 2026-12-28 with the Mac busy: on the iPhone 17 under 27.0, After an Update's test took 100 s, Browse's narrowed one 18 s and its search 48 s, on a fresh install; on the iPad Pro 13-inch (M5) under 27.2, 100 s, 19 s and 59 s.
+
+**`NewVolumeNoteTests` (rows L205 and L211, the owner's answers 933, 988, 994 and 1008) runs on an iPhone and an iPad, and nothing skips.** It launches the app as one made before the news that Browse tells: a volume the Office of the Historian has published since, or a chapter added to a volume that comes out in parts. No test waits for the network. Where the simulator has one, the app reads the Office's list as well, and finds the same volume with the same day.
+
+- **What a launch is given.** `FRUS_UI_TEST_UNLISTED_VOLUMES` takes a volume from the bundled list, and `FRUS_UI_TEST_CHAPTERS_TO_COME` takes chapters from those the list calls published. `FRUS_UI_TEST_NEW_VOLUME_DAY` has the device know the day from a launch before, and `FRUS_UI_TEST_NOW` sets the app's clock. `FRUS_UI_TEST_SHOW_WHATS_NEW=1` lets a note show under a UI test, and `FRUS_UI_TEST_FORGET_WHATS_NEW` says whether the launch forgets a note that was closed before.
+- **A volume, on its day.** Browse opens with *New in the series*, which names the volume and the day. **View Volume** opens the volume's page, whose line says what waits for an app update. The note is gone when the reader goes back, and at the next launch.
+- **A volume, the day before.** Browse has no note, and its search doesn't find the volume. The control is the same search on the day.
+- **Two chapters of a volume that isn't on the device.** The note names both and says to download the volume. The page names them too, has no **Update Volume**, and doesn't count the volume's documents, since the app's own count was made before the chapters.
+- **A chapter of a volume whose copy here is older,** `frus1977-80v27` by `FRUS_UI_TEST_SEED_VOLUME`. The note offers **Update**, and the page **Update Volume**. The test presses neither, as that would fetch the volume from the Office's repository.
+- **It needs a simulator without `frus1981-88v16`,** since the notes end in other words where the volume is on the device. The seeded copy of `frus1977-80v27` stays on the simulator, and no other test here speaks of that volume.
+- **The clock stands at noon in Washington on September 17 or 18, 2026,** so a chapter that the Office publishes after that is no news to any of the four.
+
+```bash
+# one build, then the iPhone and the iPad
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```

@@ -72,6 +72,7 @@ is the index, not the entry.
 | `VolumeRemovalTests` | an iPad on iOS 27 and one on iOS 26, full screen | 8 tests, 0 skipped; an iPhone skips the 2 popover-anchor tests |
 | `UpdateReviewNewDocumentsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s |
 | `BrowseFilterWordsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
+| `NewVolumeNoteTests` | iPhone 17 and iPad Pro 13-inch (M5), each without `frus1981-88v16` | 4 tests, 4 passed on each; never skips; allow 600 s a test |
 | `DownloadCancelAllTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `OnboardingBackCancelsDownloadsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `OnboardingTextSizeFitTests` (in `VolumeRemovalTests.swift`) | iPhone SE (3rd generation) and iPhone 17, `OS=27.0` | 5 tests, 5 passed on each; never skips; allow 600 s a test |
