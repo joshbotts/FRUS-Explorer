@@ -2178,7 +2178,7 @@ final class CollectionSettingsColumnTests: XCTestCase {
             let drag = max(-most, min(most, point.y - page.midY))
             origin.withOffset(CGVector(dx: page.midX, dy: page.midY + drag / 2)).press(
                 forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: page.midX, dy: page.midY - drag / 2)),
-                withVelocity: 200, thenHoldForDuration: 0.3)
+                withVelocity: XCUIGestureVelocity(rawValue: 200), thenHoldForDuration: 0.3)
             point = try lowest()
             drags += 1
         }
