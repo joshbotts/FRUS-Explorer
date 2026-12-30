@@ -43,6 +43,7 @@ import Foundation
 ///          holding it is placed nowhere, one fixture per conjunct of the rule
 ///   1.3 — 2026-11-23 (FRUS Explorer Light, S30a): moved into FRUSCoreKit's suites with the packet,
 ///          so the package runs it too
+///   1.4 — 2026-12-30 (row L208, the owner's answer 1066): papers that a library holds are listed there
 @Suite("Research facility derivation (#830 T-1)")
 struct ResearchFacilityTests {
 
@@ -201,6 +202,46 @@ struct ResearchFacilityTests {
             naId: nil, category: category, repository: nil, seriesName: seriesName,
             facts: { _ in nil })
             == .servedAt(facility: ResearchFacilityResolver.collegePark, provenance: "Department of State"))
+    }
+
+    // MARK: - Papers a library holds (row L208, the owner's answer 1066)
+
+    /// `Roosevelt Papers` is a whole source note, and FRUS's editors say in a volume where the papers are. Source Explorer's
+    /// table has it. The visit didn't ask, and listed all of these at College Park, 1,187 documents' in index version 81.
+    @Test("Papers cited by name alone are listed at the library that holds them", arguments: [
+        ("Roosevelt Papers", "Franklin D. Roosevelt Presidential Library"),
+        ("Hopkins Papers", "Franklin D. Roosevelt Presidential Library"),
+        ("Truman Papers", "Harry S. Truman Presidential Library"),
+        ("Truman Papers, President’s Secretary’s File", "Harry S. Truman Presidential Library"),
+        ("Truman Papers, Official File", "Harry S. Truman Presidential Library"),
+        ("Traman Papers", "Harry S. Truman Presidential Library"),
+        // At the Library of Congress and at Yale, neither of which has a row here, so a reader is told to ask first.
+        ("Hull Papers", nil),
+        ("Stimson Papers", nil),
+    ] as [(String, String?)])
+    func papersAreAtTheirLibrary(_ series: String, _ library: String?) {
+        let facility = ResearchFacilityResolver.facility(
+            naId: nil, category: .namedFileSeries, repository: nil, seriesName: series, facts: { _ in nil })
+        #expect(facility == library.map(ResearchFacility.curated(repository:)) ?? .unknown, "\(series) is listed at \(facility)")
+        #expect(facility.chapterHeading == library)
+        if let library {
+            #expect(RepositoryFactTable.current.row(forHeading: library) != nil, "the heading has no page or finding aids")
+        }
+    }
+
+    /// One control for each part of the rule: papers in a record group are the National Archives', a series the table doesn't
+    /// have is unchanged, and a name is a series' only in a citation of that kind.
+    @Test("Only a named series that the table puts in a library leaves College Park", arguments: [
+        (SourceProvenanceCategory.namedFileSeries, "J.C.S. Files"),
+        (.namedFileSeries, "Leahy Papers"),
+        (.namedFileSeries, "Moscow Embassy Files"),
+        (.namedFileSeries, "Clifford Papers"),
+        (.lotFile, "Roosevelt Papers"),
+    ] as [(SourceProvenanceCategory, String)])
+    func otherSeriesStayAtCollegePark(_ category: SourceProvenanceCategory, _ series: String) {
+        let facility = ResearchFacilityResolver.facility(
+            naId: nil, category: category, repository: nil, seriesName: series, facts: { _ in nil })
+        #expect(facility.chapterHeading == ResearchFacilityResolver.collegePark, "\(series) is listed at \(facility)")
     }
 
     // MARK: - The prohibition, and the curated libraries (#1458, #1459)

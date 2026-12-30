@@ -42,6 +42,7 @@ import SourceNoteKit
 ///          records link, driven through the real parser and read in both views
 ///   1.2 — 2026-12-23: row L175 (the owner's answer 807) — the Leahy Papers reach Record Group 218,
 ///          and a quotation names the volumes it is from
+///   1.3 — 2026-12-30: row L208 (the owner's answer 1066) — the Truman Papers reach the Truman Library
 @Suite("Named file series routing")
 struct NamedFileSeriesRoutingTests {
 
@@ -78,6 +79,11 @@ struct NamedFileSeriesRoutingTests {
             ("Leahy Papers", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
             ("Hull Papers", "Library of Congress, Manuscript Division"),
             ("Stimson Papers", "Manuscripts and Archives, Yale University Library"),
+            // The volumes on the Potsdam conference, the 1948 volume, and the slip in three notes of the first two's files.
+            ("Truman Papers", "Harry S. Truman Presidential Library"),
+            ("Truman Papers, President’s Secretary’s File.", "Harry S. Truman Presidential Library"),
+            ("Truman Papers, Official File", "Harry S. Truman Presidential Library"),
+            ("Traman Papers", "Harry S. Truman Presidential Library"),
             ("J.C.S. Files", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
             ("J. C. S. Files", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
             ("JCS Records", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
@@ -228,7 +234,7 @@ struct NamedFileSeriesRoutingTests {
         for entry in NamedFileSeriesRouting.entries where entry.evidence.contains("“") {
             #expect(!entry.evidence.contains("The volume's") && !entry.evidence.contains("The volume’s"),
                     Comment(rawValue: "\(entry.spellings[0]) quotes the open volume: \(entry.evidence)"))
-            #expect(entry.evidence.contains("conferences"),
+            #expect(entry.evidence.contains("conferences") || entry.evidence.hasPrefix("In the 1948 volume on "),
                     Comment(rawValue: "\(entry.spellings[0]) doesn't say which volumes it quotes"))
         }
     }

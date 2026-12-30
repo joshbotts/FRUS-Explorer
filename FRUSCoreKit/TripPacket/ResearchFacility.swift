@@ -139,6 +139,8 @@ public enum ResearchFacility: Equatable, Sendable {
 ///          lookup has no default, which named the app's store, and every caller passed one already
 ///   1.5 — 2026-12-28 (row L182, the owner's answer 950): a citation of the Central Intelligence Agency's resolves to
 ///          ``ResearchFacility/centralIntelligenceAgency``, not College Park
+///   1.6 — 2026-12-30 (row L208, the owner's answer 1066): papers cited by name alone that `NamedFileSeriesRouting` places
+///          in a library are that library's, not College Park's
 public enum ResearchFacilityResolver {
 
     /// The one place a researcher is served for records whose citation names an agency rather than
@@ -179,8 +181,8 @@ public enum ResearchFacilityResolver {
     ///     wanted at all.
     ///   - repository: the repository string from the source note, when one was parsed.
     ///   - seriesName: the stored series name of a ``SourceProvenanceCategory/namedFileSeries``
-    ///     citation, which is where such a citation names its holder (step 5); ignored for every
-    ///     other category.
+    ///     citation, which is where such a citation names its holder (step 5), or the papers a library
+    ///     holds (step 6); ignored for every other category.
     ///   - facts: the series-facts lookup over the host's `series-facts-index.json`, which the model passes
     ///     from its own; injected so tests drive the real rule against fixtures.
     ///   - table: the curated repository rows — the same table `TripPacketModel.build` looks each
@@ -240,16 +242,26 @@ public enum ResearchFacilityResolver {
         //    INR/IL Historical Files as "still under Department of State custody". Whether any was
         //    accessioned since is not something the citation states (#353's own reason for parsing
         //    them as named series), so no building is named: College Park would be a guess the
-        //    packet then printed as a destination, under step 6's "Department of State" provenance. The
+        //    packet then printed as a destination, under step 7's "Department of State" provenance. The
         //    National Archives' own series name none either: it has more than one building, and with no
         //    record group nothing says which.
-        //    A named series that names no holder (`IO Files`, `Roosevelt Papers`) is untouched.
+        //    A named series that names no holder (`IO Files`, `Roosevelt Papers`) goes on to step 6.
         if category == .namedFileSeries, let seriesName,
            SourceNoteParser.namedSeriesHolder(ofSeriesName: seriesName) != nil {
             return .unknown
         }
 
-        // 6. NARA record-group material IS College Park material, whether or not the citation
+        // 6. A named series whose papers a library holds, by the table Source Explorer reads (the owner's answer 1066, row L208).
+        //    `Roosevelt Papers` is a whole source note, and FRUS's editors say in a volume that they're at Hyde Park. Until this
+        //    asked the table, step 7 listed the Roosevelt, Hopkins, Truman, Hull and Stimson Papers at College Park, 1,187
+        //    documents' in index version 81. The Library of Congress and Yale have no row, so the last two are `unknown`, as a
+        //    citation that names either place is. What the table puts in a record group goes on: that is College Park's.
+        if category == .namedFileSeries, let seriesName,
+           case .repository(let library, _)? = NamedFileSeriesRouting.routing(forSeriesName: seriesName)?.destination {
+            return curated(library, in: table) ?? .unknown
+        }
+
+        // 7. NARA record-group material IS College Park material, whether or not the citation
         //    resolved to a series.
         //
         //    **The distinction this encodes is between not knowing the SERIES and not knowing the
@@ -271,7 +283,7 @@ public enum ResearchFacilityResolver {
         }
         if category == .intelligence { return .centralIntelligenceAgency }
 
-        // 7. A citation of no recognised category — an unparsed note, a legacy row with no
+        // 8. A citation of no recognised category — an unparsed note, a legacy row with no
         //    citation era — that nevertheless names a curated repository is filed there. This is the
         //    plan editor's fallback from before #1458 (a section keyed on the target's curated row),
         //    kept at the source so the editor and the packet cannot disagree about it.

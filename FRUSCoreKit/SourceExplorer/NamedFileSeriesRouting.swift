@@ -110,6 +110,9 @@ import SourceNoteKit
 ///          Group 218 and not to the Library of Congress, and each quotation names the volumes it is from
 ///   1.5 — 2026-12-28 (#2390, row L187): `offersStateRecordsLink(seriesName:curated:)` offers the Department's page only
 ///          where neither this table nor the curated one says where the series is
+///   1.6 — 2026-12-30 (row L208, the owner's answer 1066): the Truman Papers, and an Archives Visit reads this table
+///          before it lists a series at College Park (`ResearchFacilityResolver`). It places 1,967 of the 6,542 documents
+///          cited by a series' name alone in index version 81
 public enum NamedFileSeriesRouting {
 
     // MARK: - Destination
@@ -169,6 +172,16 @@ public enum NamedFileSeriesRouting {
                       + "write: “Hopkins Papers — The papers of Harry L. Hopkins, deposited in the "
                       + "Franklin D. Roosevelt Library at Hyde Park.”",
               spellings: ["Hopkins Papers"]),
+
+        // The 1948 volume names two of the papers' files as well. "Traman" is in the volumes' own files and not on their pages:
+        // the two on the Potsdam conference print "Truman Papers" over documents 250, 710a-151 and 755, as their scans show.
+        Entry(destination: .repository(name: "Harry S. Truman Presidential Library",
+                                       url: URL(string: "https://www.trumanlibrary.gov/library/truman-papers")),
+              evidence: "In the 1948 volume on the Near East, South Asia, and Africa, the editors "
+                      + "write: “Truman Papers. The papers of President Harry S. Truman in the Harry S. "
+                      + "Truman Library at Independence, Missouri.”",
+              spellings: ["Truman Papers", "Truman Papers, President’s Secretary’s File",
+                          "Truman Papers, Official File", "Traman Papers"]),
 
         // Not the Library of Congress, where `frus1943` and the 1944 Quebec volume put the admiral's diary:
         // no document in either cites the papers, and the volumes whose documents do say otherwise.
