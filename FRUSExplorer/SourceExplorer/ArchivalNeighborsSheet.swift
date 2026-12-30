@@ -316,6 +316,9 @@ struct ArchivalNeighborsContent: View {
     /// in the window's provenance host; `nil` in the iOS sheet presentations, which
     /// navigate via `pendingBrowseDocument` instead.
     var originRequest: ArchivalNeighborsRequest? = nil
+    /// Told each scope the reader chooses, so that a window can keep it for its return (row L196). `nil` in a sheet, which
+    /// opens afresh.
+    var onScopeChosen: ((NeighborScope) -> Void)? = nil
 
     #if os(macOS)
     /// Mint tail for `AppState.openDocument` — when no document host is live, a row tap
@@ -333,7 +336,7 @@ struct ArchivalNeighborsContent: View {
     /// Why `docs` is empty, once a query has run.
     @State private var whyEmpty: SourceExplorerCopy.EmptyNeighborsList = .source
     @State private var isLoading = true
-    /// The currently selected scope, seeded from `defaultScope`.
+    /// The currently selected scope, seeded from the one the window kept, or from `defaultScope`.
     @State private var scope: NeighborScope
     /// The scope whose result is currently shown. Guards the load task against
     /// duplicate runs for the *same* scope: `.task(id:)` sits above a branch-swapping
@@ -345,15 +348,18 @@ struct ArchivalNeighborsContent: View {
     /// iOS sheet, macOS window, Stage Manager window — carry the control (design §7.7).
     @State private var planPickerRequest: PlanPickerRequest?
 
-    /// Designated initializer — seeds the `@State` scope from the per-trigger default.
+    /// Designated initializer — seeds the `@State` scope from `keptScope`, the one a window that came back had, or from
+    /// the per-trigger default.
     init(appState: AppState,
          defaultScope: NeighborScope = .allIndexed,
+         keptScope: NeighborScope? = nil,
          anchorVolumeId: String? = nil,
          load: @escaping (Set<String>?) async -> ArchivalNeighborsResult,
          onNavigate: (() -> Void)? = nil,
          onOpenInSheet: ((DocumentBrowserEntry) -> Void)? = nil,
          onLoaded: ((ArchivalNeighborsResult) -> Void)? = nil,
-         originRequest: ArchivalNeighborsRequest? = nil) {
+         originRequest: ArchivalNeighborsRequest? = nil,
+         onScopeChosen: ((NeighborScope) -> Void)? = nil) {
         self.appState = appState
         self.defaultScope = defaultScope
         self.anchorVolumeId = anchorVolumeId
@@ -362,7 +368,8 @@ struct ArchivalNeighborsContent: View {
         self.onOpenInSheet = onOpenInSheet
         self.onLoaded = onLoaded
         self.originRequest = originRequest
-        _scope = State(initialValue: defaultScope)
+        self.onScopeChosen = onScopeChosen
+        _scope = State(initialValue: keptScope ?? defaultScope)
     }
 
     /// Whether the live index exists to query. `false` during app boot — a restored
@@ -458,6 +465,7 @@ struct ArchivalNeighborsContent: View {
             isLoading  = false
             onLoaded?(result)
         }
+        .onChange(of: scope) { onScopeChosen?(scope) }
     }
 
     /// Reload identity: the query re-runs when the pipeline becomes ready or the scope
@@ -777,6 +785,8 @@ struct ArchivalNeighborsSheet: View {
 ///   1.2 — #241 Session R: lifted out of `#if os(macOS)` — the same view now backs the
 ///          iPad Stage-Manager window scene. iOS wraps it in a `NavigationStack` for
 ///          nav-bar chrome; the macOS min frame stays macOS-only.
+///   1.3 — 2026-12-30 (row L196, the owner's answer 1036): comes back at the scope the reader chose, where it came back at
+///          the one it had been opened with
 struct ArchivalNeighborsWindowView: View {
 
     /// The restorable query description this window presents.
@@ -785,6 +795,8 @@ struct ArchivalNeighborsWindowView: View {
     @Environment(AppState.self) private var appState
     /// The loaded archival basis, shown as the window subtitle.
     @State private var basis: String? = nil
+    /// The scope, once the reader has chosen one here.
+    @SceneStorage("frus.archivalNeighbors.scope") private var scope: KeptByWindow<NeighborScope>?
 
     var body: some View {
         #if os(iOS)
@@ -802,13 +814,15 @@ struct ArchivalNeighborsWindowView: View {
         ArchivalNeighborsContent(
             appState: appState,
             defaultScope: request.defaultScope,
+            keptScope: scope?.value,
             anchorVolumeId: request.anchorVolumeId,
             load: { scopeVolumeIds in
                 await request.load(appState: appState, scopeVolumeIds: scopeVolumeIds)
             },
             onNavigate: nil,   // the window stays open — that is the point of S6
             onLoaded: { basis = $0.basis },
-            originRequest: request   // row taps route to this window's provenance host
+            originRequest: request,   // row taps route to this window's provenance host
+            onScopeChosen: { scope = KeptByWindow($0) }
         )
         .navigationTitle(String(localized: "archivalNeighbors.title",
                                 defaultValue: "Archival Neighbors"))

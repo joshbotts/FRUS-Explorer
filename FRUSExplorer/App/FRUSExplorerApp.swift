@@ -1621,7 +1621,7 @@ struct FRUSExplorerApp: App {
         // MARK: - Chronology Window
         Window(String(localized: "chronology.window.title", defaultValue: "Chronology"),
                id: "frus.chronology") {
-            ChronologyView()
+            ChronologyWindowContent()
                 .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
@@ -2054,11 +2054,12 @@ struct FRUSExplorerApp: App {
     /// Value-based `WindowGroup(for:)` for Chronology on iOS (UI review F-11).
     ///
     /// `ChronologyParameters` is two optional days (L102), so it keys a window, and a window rebuilt
-    /// from its stored value opens on the same days in any zone. Same iOS-only reasoning as
+    /// from its stored value opens on the same days in any zone, unless the reader has shown others in it
+    /// since (`ChronologyWindowContent`, row L196). Same iOS-only reasoning as
     /// `corpusAnalyticsScene`: macOS has `frus.chronology` already.
     private var chronologyScene: some Scene {
         WindowGroup(id: "frus.chronology", for: ChronologyParameters.self) { $params in
-            ChronologyView(initialParameters: params)
+            ChronologyWindowContent(initialParameters: params)
                 .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)

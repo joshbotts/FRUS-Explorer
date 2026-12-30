@@ -30,6 +30,7 @@ import SwiftUI
 ///   1.4 — 2026-12-22 (plan of record row L165; the owner's answer 732): a row's chips are ``WhyRelatedChips``, on as
 ///          many lines as they need
 ///   1.5 — L173 (the owner's answer 799): an index that would not open is said, where the list prepared one for good
+///   1.6 — 2026-12-30 (row L196): tells its window the weights and the scope as they're settled (`onTuned`)
 struct RelatedDocumentsContent: View {
 
     /// Shared app state — resolves the scope, runs the ranking, and receives the row-tap hand-off.
@@ -44,6 +45,10 @@ struct RelatedDocumentsContent: View {
     /// Browse tab and dismissing (#757 / audit L-41). The window presentation leaves this nil and
     /// keeps its existing routing.
     var onOpenInSheet: ((DocumentBrowserEntry) -> Void)? = nil
+
+    /// Told the weights and the scope each time the reader settles one, so that a window can keep them for its return
+    /// (row L196). `nil` in a sheet, which opens afresh.
+    var onTuned: ((RelatedDocumentsAsLeft) -> Void)? = nil
 
     /// The user's persisted default tuning, updated whenever a slider settles so the *next* fresh
     /// open inherits it. The live per-view tuning is `@State` (seeded from `request.weights`), so a
@@ -85,11 +90,13 @@ struct RelatedDocumentsContent: View {
     /// Designated initializer — seeds the live tuning + scope from the request.
     init(appState: AppState, request: RelatedDocumentsRequest,
          onNavigate: (() -> Void)? = nil,
-         onOpenInSheet: ((DocumentBrowserEntry) -> Void)? = nil) {
+         onOpenInSheet: ((DocumentBrowserEntry) -> Void)? = nil,
+         onTuned: ((RelatedDocumentsAsLeft) -> Void)? = nil) {
         self.appState = appState
         self.request = request
         self.onNavigate = onNavigate
         self.onOpenInSheet = onOpenInSheet
+        self.onTuned = onTuned
         _weights = State(initialValue: request.weights)
         _scope = State(initialValue: request.scope)
     }
@@ -220,6 +227,9 @@ struct RelatedDocumentsContent: View {
             attachSubjectEvidence()
             await attachSemanticEvidence(claimedKey: claimedKey)
         }
+        // Row L196: a scope chosen, and a weight once its slider settles or all of them are set back.
+        .onChange(of: scope) { onTuned?(RelatedDocumentsAsLeft(weights: weights, scope: scope)) }
+        .onChange(of: weightReloadToken) { onTuned?(RelatedDocumentsAsLeft(weights: weights, scope: scope)) }
     }
 
     /// The tester-feedback controls for one semantic row.
@@ -832,10 +842,26 @@ struct RelatedDocumentsSheet: View {
 ///
 /// Version history:
 ///   1.0 — #308 Phase 2b: initial implementation
+///   1.1 — 2026-12-30 (row L196; the owner's answers 946 and 1036): comes back at the scope and the weights the reader left it
+///          with, where it came back at the ones it had been opened with
 struct RelatedDocumentsWindowView: View {
 
     /// The restorable query this window presents.
     let request: RelatedDocumentsRequest
+
+    /// The scope and the weights, once the reader has changed either here.
+    @SceneStorage("frus.relatedDocuments.asLeft") private var asLeft: KeptByWindow<RelatedDocumentsAsLeft>?
+
+    /// The query with what the reader changed in it. The window's own value stays as it was: it's what finds this window when
+    /// the document's Related Documents are asked for again (#357).
+    private var requestAsLeft: RelatedDocumentsRequest {
+        var request = request
+        if let left = asLeft?.value {
+            request.weights = left.weights
+            request.scope = left.scope
+        }
+        return request
+    }
 
     @Environment(AppState.self) private var appState
 
@@ -853,7 +879,8 @@ struct RelatedDocumentsWindowView: View {
     /// The shared content core under its title chrome, container-agnostic. The window stays open on a
     /// row tap (`onNavigate: nil`).
     private var content: some View {
-        RelatedDocumentsContent(appState: appState, request: request, onNavigate: nil)
+        RelatedDocumentsContent(appState: appState, request: requestAsLeft, onNavigate: nil,
+                                onTuned: { asLeft = KeptByWindow($0) })
             .navigationTitle(String(localized: "related.title", defaultValue: "Related Documents"))
             #if os(macOS)
             .frame(minWidth: 480, minHeight: 420)
