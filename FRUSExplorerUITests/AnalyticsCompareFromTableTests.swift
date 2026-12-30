@@ -251,7 +251,11 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the list has no search field: \(buttonsOnScreen)")
         field.tap()
         let clear = field.buttons["Clear text"].firstMatch
-        if clear.exists { clear.tap() }
+        if clear.exists {
+            clear.tap()
+            // An iPad puts the keyboard away with the text (iOS 27.2), and an iPhone keeps it.
+            field.tap()
+        }
         field.typeText(query)
     }
 
