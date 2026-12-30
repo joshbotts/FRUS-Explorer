@@ -320,6 +320,20 @@ struct ArchivalFlowsDataTests {
         #expect(data.endpoints.reduce(0) { $0 + $1.count } == data.totalReferences)
     }
 
+    /// The owner's answer 1071. A block's color still comes from the keyword the authority is built on.
+    @Test("A block says who holds it in full, and so does the label of one whose name another has")
+    func aBlockNamesItsRepositoryInFull() throws {
+        let flows = try #require(ProvenanceFlowIndexStore.shared)
+        let records = try #require(CollectionAuthorityStore.shared)
+        let central = try #require(records.record(id: "txt:department of state|central files 1970-73"))
+        let first = try #require(ArchivalFlowsData.focused(on: central, direction: .outgoing, index: flows, authority: records).endpoints.first)
+        #expect(first.label == "NSC Files" && first.repository == "Nixon Library" && first.category == .presidentialLibrary)
+        let labels = ArchivalFlowsData.focused(on: try #require(records.record(id: "txt:nixon|nsc file")), direction: .outgoing,
+                                               index: flows, authority: records).allEndpoints.map(\.label)
+        #expect(labels.contains("NSC Institutional Files · Nixon Library") && labels.contains("President’s Office Files · Nixon Library"))
+        #expect(!labels.contains { $0.hasSuffix("· Nixon") }, "\(labels.filter { $0.contains(" · ") })")
+    }
+
     @Test("Every shipped focus's blocks carry unique labels")
     func shippedLabelsAreUnique() throws {
         let flows = try #require(ProvenanceFlowIndexStore.shared)
@@ -1131,6 +1145,25 @@ struct ArchivalFlowsCrossingTests {
         #expect(!secretariat.isEmpty && secretariat.allSatisfy { $0.collection?.name.contains("S/S") == true },
                 "\(secretariat.filter { $0.collection?.name.contains("S/S") != true }.prefix(3).map(\.id))")
         #expect(found("zzzz").isEmpty && found(" ").count == choices.count)
+    }
+
+    /// The owner's answer 1071. The authority is built on keywords, and two of them aren't names: "Nixon" and "Naval Historical".
+    @Test("A block has its repository's full name, and the list finds a collection by that name or by its keyword")
+    func aRepositorysFullName() throws {
+        let shipped = try Self.shipped()
+        let berlin = try #require(shipped.file("POL 28 GER B", .incoming).endpoints.first)
+        #expect(berlin.label == "NSC Files" && berlin.repository == "Nixon Library" && berlin.category == .presidentialLibrary)
+        let burke = try #require(shipped.file("511.00", .incoming).endpoints.first { $0.label == "Burke Papers" })
+        #expect(burke.repository == "Naval Historical Center" && burke.category == .otherInstitution)
+
+        let choices = ArchivalFlowsData.crossingChoices(index: shipped.index, authority: shipped.authority, names: shipped.names)
+        for (name, keyword, count) in [("Nixon Library", "nixon", 9), ("Naval Historical Center", "Naval Historical", 1)] {
+            let held = choices.filter { $0.collection?.repositoryName == name }.map(\.id)
+            #expect(held.count == count, "\(held)")
+            #expect(ArchivalFlowChoice.matching(name, among: choices).map(\.id) == held, "by its name")
+            #expect(ArchivalFlowChoice.matching(keyword, among: choices).map(\.id) == held, "by its keyword")
+        }
+        #expect(ArchivalFlowChoice.matching("nixon library nsc files", among: choices).first?.id == "txt:nixon|nsc file")
     }
 
     // MARK: Words

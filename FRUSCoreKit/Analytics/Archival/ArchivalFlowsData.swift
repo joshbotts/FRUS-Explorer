@@ -252,7 +252,7 @@ public struct ArchivalFlowChoice: Identifiable, Equatable, Sendable {
         subject = .collection(collection)
         self.references = references
         number = SearchText(collection.lotFileNorm ?? "").together
-        name = SearchText([collection.name, collection.repository].compactMap(\.self).joined(separator: " "))
+        name = SearchText([collection.name, collection.repositoryName].compactMap(\.self).joined(separator: " "))
         others = []
     }
 
@@ -338,7 +338,7 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
     public let id: String
     /// Display label, disambiguated within the diagram.
     public let label: String
-    /// The collection's repository, for the block's caption. `nil` on the remainder block.
+    /// The name of the collection's repository, for the block's caption. `nil` on the remainder block.
     public let repository: String?
     /// Custodian bucket, which colours the block and its ribbon.
     public let category: ArchivalRepositoryCategory
@@ -411,6 +411,8 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///   1.8 — 2026-12-30 (row L208, the owner's answers 969 and 1003): the layer between collections and central files
 ///          (``corpusWideCrossing(index:authority:names:)``, ``focusedCrossing(on:direction:index:names:)``,
 ///          ``focusedCrossing(onFile:direction:index:authority:names:)``), and the block that folds the rest is named by what it folds
+///   1.9 — 2026-12-30 (row L208, the owner's answer 1071): a block has its repository's name, where two of them had the keyword
+///          the authority is built on ("Nixon", "Naval Historical")
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.
@@ -973,7 +975,7 @@ public struct ArchivalFlowsData: Sendable, Equatable {
 
     private static func endpoint(_ record: AuthorityCollectionRecord,
                                  count: Int) -> ArchivalFlowEndpoint {
-        ArchivalFlowEndpoint(id: record.id, label: record.name, repository: record.repository,
+        ArchivalFlowEndpoint(id: record.id, label: record.name, repository: record.repositoryName,
                              category: ArchivalRepositoryCategory.from(record),
                              count: count, foldedCount: 0)
     }

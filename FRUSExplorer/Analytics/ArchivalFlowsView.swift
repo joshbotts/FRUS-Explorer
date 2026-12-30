@@ -62,6 +62,8 @@ import SwiftUI
 ///   1.7 — 2026-12-30 (row L208, the owner's answers 1003, 1004 and 1011 to 1013): what runs between collections and central
 ///      files, as a fourth entry, whose focus is chosen from one list of both; and the diagram gives its ribbons the width that
 ///      the focus's block had and its names the lines they need, on every layer
+///   1.8 — 2026-12-30 (row L208, the owner's answer 1071): a collection's holder is named in full, "Nixon Library" where it was
+///      "Nixon", and a search finds it by that name
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -1131,7 +1133,7 @@ struct ArchivalFlowsView: View {
                                                               defaultValue: "%2$@ · %1$@ reference"),
                                                   many: String(localized: "archival.flows.picker.caption.many",
                                                                defaultValue: "%2$@ · %1$@ references"),
-                                                  then: [candidate.record.repository ?? ArchivalRepositoryCategory.from(candidate.record).displayName]))
+                                                  then: [candidate.record.repositoryName ?? ArchivalRepositoryCategory.from(candidate.record).displayName]))
                                 .font(.caption2).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1262,7 +1264,7 @@ struct ArchivalFlowsView: View {
     /// Under a file's number: its meaning, with the other name a search found it by, and its references. Under a collection's
     /// name: who holds it, where its volumes say, and its references.
     private static func choiceCaption(_ choice: ArchivalFlowChoice) -> String {
-        guard let name = choice.file?.name ?? choice.collection?.repository else {
+        guard let name = choice.file?.name ?? choice.collection?.repositoryName else {
             return CountCopy.phrase(choice.references,
                                     one: String(localized: "archival.flows.focusBlock.one", defaultValue: "%@ reference"),
                                     many: String(localized: "archival.flows.focusBlock.many", defaultValue: "%@ references"))
@@ -1283,7 +1285,6 @@ struct ArchivalFlowsView: View {
     /// Only collections that actually appear in a between-unit flow are offered — a picker that
     /// listed all 4,432 records would mostly lead to the empty state.
     private var pickerCandidates: [(record: AuthorityCollectionRecord, references: Int)] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let candidates: [(record: AuthorityCollectionRecord, references: Int)]
         if layer == .toUnprinted, let external = externalIndex {
             candidates = ArchivalFlowsData.externalFocusCandidates(index: external,
@@ -1291,12 +1292,7 @@ struct ArchivalFlowsView: View {
         } else {
             candidates = ArchivalFlowsData.focusCandidates(index: index, authority: authority)
         }
-        return candidates
-            .filter {
-                query.isEmpty || $0.record.name.lowercased().contains(query)
-                    || ($0.record.repository?.lowercased().contains(query) ?? false)
-            }
-            .map { $0 }
+        return candidates.filter { $0.record.isFound(by: searchText) }
     }
 
     /// How many collections the picker lists, the ones with the most references first. It ended there without a word until

@@ -66,6 +66,7 @@ import Testing
 ///   1.11 — 2026-12-05 (row Copy-1b): Person Analytics' export statement and decade-share caveat moved into
 ///         FRUSCoreKit's `Analytics/Export/PersonAnalyticsExport.swift`, so `sources` names it
 ///   1.12 — 2026-12-22 (row L171, the owner's answer 798): what Flows says of a collection with nothing to draw
+///   1.13 — 2026-12-30 (row L208, the owner's answer 1071): a repository is drawn by its name, never by its keyword
 @Suite("Archival copy rules (#838)")
 struct ArchivalCopyRulesTests {
 
@@ -391,6 +392,37 @@ struct ArchivalCopyRulesTests {
                 "the mode picker's own compact fallback is the precedent this decision rests on")
         #expect(view.contains("ViewThatFits(in: .horizontal)"),
                 "the row must still fall back to a stack rather than truncating on a narrow width")
+    }
+
+    /// The owner's answer 1071. The authority is built on a keyword for each repository, and two aren't names: "Nixon" stood for
+    /// the Nixon Library in every list, block, label and saved table here, and "Naval Historical" for the Naval Historical Center.
+    @Test("Archival Analytics names a repository in full: its keyword is read only to group, to color and to ask the index")
+    func aRepositoryIsNamedInFull() throws {
+        // Each file that reads a `repository`, and how many times. A block of Flows (`endpoint.repository`) has the name already.
+        let expected = [
+            "../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift": 2,    // the kind of holder, which has a color
+            "../FRUSCoreKit/Analytics/Archival/ArchivalLibraryProfile.swift": 2,   // the index's own column, not a record's
+            "../FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift": 2,        // a block's
+            "Analytics/ArchivalFlowsView.swift": 2,                                // a block's
+            "Analytics/ArchivalAnalyticsView.swift": 1,                            // the query for a collection's documents
+            "../FRUSCoreKit/Analytics/Archival/ArchivalCollectionsData.swift": 0,
+            "../FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift": 0,
+            "../FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift": 0,
+            "../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift": 0,
+            "Analytics/ArchivalNetworkView.swift": 0,
+            "Analytics/ArchivalAllUnitsSheet.swift": 0,
+            "SeriesAnalytics/TopCollectionsCard.swift": 0,
+        ]
+        let read = try Regex(#"\.repository(?![A-Za-z])"#)
+        for (file, count) in expected {
+            let lines = try Self.source(file).components(separatedBy: "\n")
+                .filter { $0.contains(".repository") && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+                    && $0.firstMatch(of: read) != nil }
+            #expect(lines.count == count, """
+                \(file) reads `repository` \(lines.count) times, not \(count). Text a reader sees takes `repositoryName`, and a \
+                list that is searched `isFound(by:)`: \(lines.map { $0.trimmingCharacters(in: .whitespaces) })
+                """)
+        }
     }
 
     /// The `defaultValue:` of a `String(localized:)` whose key is `key`, or `nil`.
