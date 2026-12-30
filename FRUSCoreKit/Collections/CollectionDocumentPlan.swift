@@ -785,10 +785,10 @@ enum CollectionPageText {
     /// A document's nodes with a source note's call that stands on a line of its own put at the heading's end (the owner's
     /// answer 1050), where the volumes from 1955 on call theirs.
     ///
-    /// The archive's file number is a note that stands over the heading, unnumbered, in 189,481 documents of 267 volumes, and
-    /// under it or after the dateline in some 1,400 more (counted in the volumes at `e971439bc`, those that hold words of the
-    /// book's own among them). Its call, a dot, made a line of its own there in Word and the PDF. The web page and the reader
-    /// draw the archive's mark in its place, a button, and that stays where it was.
+    /// The archive's file number is a note that stands over the heading, unnumbered, in 188,958 documents of 267 volumes, and
+    /// under it or after the dateline in 1,411, 305 of them both (counted in the volumes at `e971439bc`, those that hold words
+    /// of the book's own among them). Its call, a dot, made a line of its own there in Word and the PDF. The web page and the
+    /// reader draw the archive's mark in its place, a button, and that stays where it was.
     ///
     /// Any call over the heading moves, a numbered one too (83 documents). **A space parts it from a call that ends the heading
     /// already,** as in 26,076 of these documents, so that the two aren't read as one.
