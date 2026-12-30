@@ -782,16 +782,19 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
 ///   1.0 — L193: initial implementation
 enum CollectionPageText {
 
-    /// A document's nodes with each call that the volume prints over the heading put at the heading's end (the owner's answer
-    /// 1050), where the volumes from 1955 on call their source note.
+    /// A document's nodes with a source note's call that stands on a line of its own put at the heading's end (the owner's
+    /// answer 1050), where the volumes from 1955 on call theirs.
     ///
-    /// In 262 volumes, for some 188,000 documents, the archive's file number is a note that stands over the heading, unnumbered
-    /// (counted over a full index at version 81), and its call, a dot, made a line of its own there in Word and the PDF. The
-    /// web page and the reader draw the archive's mark in its place, a button, and that stays where it was.
+    /// The archive's file number is a note that stands over the heading, unnumbered, in 189,481 documents of 267 volumes, and
+    /// under it or after the dateline in some 1,400 more (counted in the volumes at `e971439bc`, those that hold words of the
+    /// book's own among them). Its call, a dot, made a line of its own there in Word and the PDF. The web page and the reader
+    /// draw the archive's mark in its place, a button, and that stays where it was.
     ///
-    /// No highlight moves: a call is no part of the flat text, and neither is the space put before one that follows a call of
-    /// the heading's own. A document with no heading keeps its calls where they are, and so does one whose calls print nothing
-    /// (`FootnotePrinting.Call.omitted`).
+    /// Any call over the heading moves, a numbered one too (83 documents). **A space parts it from a call that ends the heading
+    /// already,** as in 26,076 of these documents, so that the two aren't read as one.
+    ///
+    /// No highlight moves: a call is no part of the flat text, and neither is that space. A document with no heading keeps its
+    /// calls where they are, and so does one whose calls print nothing (`FootnotePrinting.Call.omitted`).
     ///
     /// - Parameters:
     ///   - nodes: The document's body.
@@ -800,17 +803,22 @@ enum CollectionPageText {
         for (index, node) in nodes.enumerated() {
             switch node {
             case .heading(let words):
-                let calls = nodes[..<index].filter { isDrawnCall($0, notes: notes) }
-                guard !calls.isEmpty else { return nodes }
                 var heading = words
-                for call in calls {
-                    if let last = heading.last, isCall(last) { heading.append(.elementSpace) }
-                    heading.append(call)
+                var result: [FRUSRenderNode] = []
+                var place = 0
+                for (at, other) in nodes.enumerated() where at != index {
+                    if isDrawnCall(other, notes: notes), at < index || isUnnumberedSourceCall(other) {
+                        if endsInACall(heading) { heading.append(.elementSpace) }
+                        heading.append(other)
+                    } else {
+                        if at < index { place += 1 }
+                        result.append(other)
+                    }
                 }
-                return nodes[..<index].filter { !isDrawnCall($0, notes: notes) } + [.heading(heading)]
-                    + nodes[(index + 1)...]
+                result.insert(.heading(heading), at: place)
+                return result
             case .editorialNoteBlock(let children):
-                // An editorial note's heading is inside its wrapper, and so is what the volume prints over it.
+                // An editorial note's heading is inside its wrapper, and so is what the volume prints around it.
                 var result = nodes
                 result[index] = .editorialNoteBlock(callsAtTheHeading(children, notes: notes))
                 return result
@@ -821,9 +829,20 @@ enum CollectionPageText {
         return nodes
     }
 
-    /// Whether `node` is a note's call.
-    private static func isCall(_ node: FRUSRenderNode) -> Bool {
-        if case .footnoteMarker = node { return true }
+    /// Whether the last thing `nodes` draw is a note's call, inside words set in italics as well.
+    private static func endsInACall(_ nodes: [FRUSRenderNode]) -> Bool {
+        switch nodes.last {
+        case .footnoteMarker: return true
+        case .italicText(let children), .boldText(let children), .smallCapsText(let children), .underlineText(let children),
+             .suppliedText(let children), .unknown(_, let children):
+            return endsInACall(children)
+        default: return false
+        }
+    }
+
+    /// Whether `node` is the call of a source note that the volume printed with no number: a dot.
+    private static func isUnnumberedSourceCall(_ node: FRUSRenderNode) -> Bool {
+        if case .footnoteMarker(_, .source, _, nil) = node { return true }
         return false
     }
 
@@ -844,7 +863,8 @@ enum CollectionPageText {
     /// A letter's opening or closing as its lines and its blocks (L193; L191's finding 7), as the web page writes it: what
     /// stands between two blocks is one run of text, a signature with its title under it. Word and the PDF made a paragraph of
     /// each node, so *J. W. G*[*erard*] was three lines, *Secretary of State* stood apart from the name before it, and a line
-    /// break of the volume's was an empty line.
+    /// break of the volume's was an empty line. Of the volumes' 279,852 closings 53,910 are in more than one piece, and of
+    /// their 386,670 openings 13,443 (at `e971439bc`).
     static func letterParts(_ nodes: [FRUSRenderNode]) -> [LetterPart] {
         var parts: [LetterPart] = []
         var line: [FRUSRenderNode] = []
