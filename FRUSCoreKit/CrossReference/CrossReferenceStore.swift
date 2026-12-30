@@ -77,6 +77,8 @@ import FTS5Store
 ///          end and returned what it had read so far
 ///   1.14 — 2026-12-23 (row L176): `referencesToNoDocumentCount(yearRange:volumeIds:)`, how many references the
 ///          document-level figures leave out because they name no one document
+///   1.15 — 2026-12-29 (row L190, #2439): `volumeEgoGraph(forVolumeId:)` counts references to an edition the catalogue
+///          doesn't list with those to the later one it does (``listedEditions``)
 public actor CrossReferenceStore {
 
     // MARK: - SQLite handle
@@ -91,6 +93,11 @@ public actor CrossReferenceStore {
     /// The bundled catalogue's entries by volume id, from which a node the device holds no row for
     /// takes its volume's span and subseries (#1799).
     private let volumesById: [String: VolumeManifestEntry]
+
+    /// Each edition the catalogue leaves out for a later one it lists, with that later one: `frus1977-80v09`, whose second
+    /// edition is `frus1977-80v09Ed2` (row L190). The owner prefers a second edition (2026-11-02, #1845), and eight volumes go on
+    /// citing the first, so a graph of volumes drew the two apart.
+    private let listedEditions: [String: String]
 
     /// The corpus-wide citation index, read where a graph is built (``resolvedEdgeIndex``).
     private let resolvedEdgeIndexProvider: @Sendable () -> ResolvedEdgeIndex?
@@ -171,6 +178,7 @@ public actor CrossReferenceStore {
                  resolvedEdgeIndexProvider: @escaping @Sendable () -> ResolvedEdgeIndex?,
                  citedPageMapProvider: @escaping @Sendable () -> CitedPageMap?) throws {
         volumesById = Dictionary(volumes.map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first })
+        listedEditions = Self.listedEditions(among: Set(volumesById.keys))
         self.resolvedEdgeIndexProvider = resolvedEdgeIndexProvider
         self.citedPageMapProvider = citedPageMapProvider
         isImmutable = immutable
@@ -1079,27 +1087,77 @@ public actor CrossReferenceStore {
     /// - Outbound edges: volumes that documents in `volumeId` reference.
     ///
     /// Same-volume references (NULL `target_volume_id`) and self-loop references are excluded.
+    ///
+    /// **An edition the catalogue leaves out counts as the later one it lists** (row L190): the twelve references to the first
+    /// edition of 1977–1980, volume IX, count with the second's, on both sides, and the second edition's to the first, if it had
+    /// any, would be the volume's own. Each of the twelve names the volume as a whole, so none is moved to a document it doesn't mean. A
+    /// first edition this device has indexed, from a reader's own file, stays a volume of its own.
     public func volumeEgoGraph(forVolumeId volumeId: String) throws -> VolumeEgoGraph {
-        let inbound  = try volumeInboundConnectionEdges(forVolumeId: volumeId)
-        let outbound = try volumeOutboundConnectionEdges(forVolumeId: volumeId)
-        return VolumeEgoGraph(centralVolumeId: volumeId, inboundEdges: inbound, outboundEdges: outbound)
+        let editions = try [volumeId] + listedEditions.filter { try $0.value == volumeId && !holdsDocuments(ofVolume: $0.key) }
+            .map(\.key).sorted()
+        var outbound: [VolumeConnectionEdge] = []
+        for edge in try volumeOutboundConnectionEdges(forVolumeId: volumeId) {
+            let target = try listedEdition(of: edge.targetVolumeId)
+            guard target != volumeId else { continue }
+            let known = outbound.firstIndex { $0.targetVolumeId == target }
+            let count = edge.count + (known.map { outbound[$0].count } ?? 0)
+            let joined = VolumeConnectionEdge(sourceVolumeId: volumeId, targetVolumeId: target, count: count)
+            if let known { outbound[known] = joined } else { outbound.append(joined) }
+        }
+        return VolumeEgoGraph(centralVolumeId: volumeId,
+                              inboundEdges: try volumeInboundConnectionEdges(forVolumeId: volumeId, editions: editions),
+                              outboundEdges: outbound)
     }
 
-    private func volumeInboundConnectionEdges(forVolumeId volumeId: String) throws -> [VolumeConnectionEdge] {
+    /// The edition a reference to `volumeId` counts with: a later one where the catalogue lists that alone and this device
+    /// hasn't indexed `volumeId` itself, else `volumeId`.
+    private func listedEdition(of volumeId: String) throws -> String {
+        guard let listed = listedEditions[volumeId], try !holdsDocuments(ofVolume: volumeId) else { return volumeId }
+        return listed
+    }
+
+    /// Whether this device has indexed `volumeId`.
+    private func holdsDocuments(ofVolume volumeId: String) throws -> Bool {
+        let stmt = try prepare("SELECT 1 FROM document_cache WHERE volume_id = ? LIMIT 1")
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_CR)
+        return try step(stmt)
+    }
+
+    /// Each edition `volumeIds` leaves out for a later one it holds, with the latest it holds: an id that ends in `Ed2`, `Ed3`
+    /// and so on, and whose stem isn't among them.
+    ///
+    /// Pure, so a test reads it over the bundled catalogue.
+    nonisolated static func listedEditions(among volumeIds: Set<String>) -> [String: String] {
+        var latest: [String: (edition: Int, volumeId: String)] = [:]
+        for volumeId in volumeIds {
+            guard let id = volumeId.wholeMatch(of: /(.+)Ed([0-9]+)/), let edition = Int(id.2) else { continue }
+            let stem = String(id.1)
+            guard !volumeIds.contains(stem), edition > latest[stem]?.edition ?? 0 else { continue }
+            latest[stem] = (edition, volumeId)
+        }
+        return latest.mapValues(\.volumeId)
+    }
+
+    /// The volumes that cite `volumeId` or another of `editions`, which is `volumeId` and those that count with it.
+    private func volumeInboundConnectionEdges(forVolumeId volumeId: String, editions: [String]) throws -> [VolumeConnectionEdge] {
         let sql = """
             SELECT source_volume_id, target_volume_id, COUNT(*) AS ref_count
             FROM cross_references
-            WHERE target_volume_id = ?
-              AND source_volume_id != ?
+            WHERE target_volume_id IN (\(Self.placeholders(editions.count)))
+              AND source_volume_id NOT IN (\(Self.placeholders(editions.count)))
               AND is_broken = 0
             GROUP BY source_volume_id
             ORDER BY ref_count DESC
             """
         let stmt = try prepare(sql)
         defer { sqlite3_finalize(stmt) }
-        sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_CR)
-        sqlite3_bind_text(stmt, 2, volumeId, -1, SQLITE_TRANSIENT_CR)
-        return try collectVolumeEdges(stmt)
+        for (index, edition) in (editions + editions).enumerated() {
+            sqlite3_bind_text(stmt, Int32(index + 1), edition, -1, SQLITE_TRANSIENT_CR)
+        }
+        return try collectVolumeEdges(stmt).map {
+            VolumeConnectionEdge(sourceVolumeId: $0.sourceVolumeId, targetVolumeId: volumeId, count: $0.count)
+        }
     }
 
     private func volumeOutboundConnectionEdges(forVolumeId volumeId: String) throws -> [VolumeConnectionEdge] {

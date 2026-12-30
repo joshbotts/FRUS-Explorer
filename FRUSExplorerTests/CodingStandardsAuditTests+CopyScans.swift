@@ -3669,7 +3669,7 @@ extension CodingStandardsAuditTests {
         #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.tier.unnamed %lld"#: .ordinal,
         #"../FRUSCoreKit/CrossReference/CrossReferenceStore.swift | graph.node.pageTitle %@ %lld"#: .page,
         #"../FRUSCoreKit/CrossReference/CrossReferenceStore.swift | graph.node.volumePart %@ %lld"#: .page,
-        #"CrossReference/CrossReferenceGraphView.swift | graph.node.page %lld"#: .page,
+        #"CrossReference/CrossReferenceGraphViewModel.swift | graph.node.page %lld"#: .page,
         #"TEI/FRUSURLSchemeHandler.swift | browser.volume.followedPage %lld"#: .page,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.percent %lld"#: .percentage,
         #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.semantic.row.score %lld"#: .percentage,

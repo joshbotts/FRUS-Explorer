@@ -11015,3 +11015,31 @@ Documents only: `Planning/OH-Note-2026-12-22.md` and its folder. No app code, no
 **Found, for the app.** It takes a paper's pages from the files' page breaks, so it cites wrong pages for the 40 papers of those 20 pairs: `frus1948v04` `d192` begins on page 269, and the app has 268. Nothing is filed.
 
 **Not done:** nobody has read the 191 rows, or the two new items, a second time.
+
+## Session 2026-12-30 — L190: the two cross-reference graphs can be read (#2384, #2427, #2436 to #2439; the owner's answers 1005, 1006, 1007, 1014 and 1020)
+
+Row L190 of the plan of record from 2026-12-26, on `claude/l190-the-two-graphs`, from `v2` at `e7ec4aeee`, in L189's session and worktree. Shared code. No index version, no stored property, no iCloud change.
+
+**Why.** Both graphs drew more circles than their canvas had room for, one on another. In a volume's graph the ones underneath couldn't be seen or tapped. In a document's, at three hops, few had a name, and the document at the center had lost most of its own references, which were drawn a second time with no line to it. Neither graph said what every color meant.
+
+**What it did:** the plan's record has it in full. In short, a volume's graph shows every volume in colors that say which way the references run, and a document's graph is drawn in groups that open where it can't be drawn whole.
+
+**What went wrong on the way:**
+- **The first rule for moving circles apart left them touching where they had little room.** A push straight along the canvas's edge leaves a row pressing on itself for good, so each push leans a little to one side. The first lean was too strong, and 453 pairs stayed touching in the graphs with the least room.
+- **The weights in the drawings the owner saw cost direct references their names** when the real code placed all 173 graphs: 92 in 100, where 97 had one before. 24 sets were compared, and the one taken gives 95, with no circle touching another.
+- **A test I had just written passed for the wrong reason.** It said that the line over the graph has no part in whether the graph's in groups, and it went on passing when the rule was broken, since its graph had one circle too many and was in groups either way. Breaking each rule on purpose found it, with ten other gaps.
+- **I ran that half-hour of compiling outside the Mac's queue,** against the rules for a quick build, until I read them again and moved the rest of it in.
+- **The source scans failed on five things in the row's own code** when they were first compiled, and a type check sees none of them. The volume graph's canvas had moved out of the declaration that three scans read, and a frame stood between the document graph's scale and its offset, so the scan of zooming canvases passed it over. A function named `sheet(for:on:)` read as a presenter of a sheet. A page's name had moved to another file than the list of ungrouped numbers has it in, and a disc in two halves takes two fills. The first three were mended in the code, and the last two in the scans' own lists.
+- **The looks found what the measurements hadn't.** I had measured the network and the volume graphs to the last circle, and never the timeline, which opens first. The first pictures of it had a circle behind the center's name on every size. Measuring it then found that a tap on a large group opened nothing, and that my own first mend bent dates.
+- **An opened timeline was blank on a simulated iPad,** though every circle had a place and every measurement passed. Only a picture could say so.
+- **Each mend was looked at again, and the second round found one more:** on a low canvas, or at the largest text, the lowest group's name stood on the timeline's years.
+- **My walk through the app was wrong twice before the app was.** It never left the timeline when asked for the network, and it tapped 30 points too low on the timeline. The pictures showed both.
+- **The last of the 98 breaks failed nothing.** The test of a one-hop graph's names drew a graph with archives in it, and that was never placed in columns. It has none now, and says so first.
+
+**How it was checked.** The plan's record has it in full: the code that ships over every volume's graph of a full index, 98 documents' graphs and 96 of their timelines; 98 rules broken one at a time; the suites; and pictures of both graphs on an iPhone 17, an iPhone SE, a 13-inch iPad and the Mac.
+
+**Found.** **A rule about what's drawn has to be asked before anything's drawn.** The line that says a graph is in groups takes height from the graph, and by the canvas alone it would have kept itself there. **And a fault can hide behind another:** the center's lost references were in no issue, because nobody could see one line among 1,285 circles.
+
+**Records.** The plan: L190's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 20 blocks added, 53 ranges. The screenshots' README. And the Merged lines of the three pull requests before this one: L192's, the release's and the note's.
+
+**Not done:** a device, and VoiceOver by ear.

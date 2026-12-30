@@ -85,19 +85,12 @@ struct CountsOfOneTests {
                 == "2 shared documents")
     }
 
-    @Test("The cross-reference graph's cluster nodes tell VoiceOver 1 document")
-    func graphClustersAtOne() {
-        let inbound = DisplayNode(id: "cluster/in/frus1961-63v05",
-                                  kind: .clusterInbound(volumeId: "frus1961-63v05", count: 1),
-                                  metadata: nil, isDownloaded: true)
-        let outbound = DisplayNode(id: "cluster/out/frus1961-63v05",
-                                   kind: .clusterOutbound(volumeId: "frus1961-63v05", count: 1),
-                                   metadata: nil, isDownloaded: true)
-        let dated = DisplayNode(id: "date/1962-03",
-                                kind: .dateCluster(label: "March 1962", count: 1, memberKeys: ["frus1961-63v05/d1"]),
-                                metadata: nil, isDownloaded: true)
-        #expect(inbound.accessibilityLabel == "1 inbound document from frus1961-63v05")
-        #expect(outbound.accessibilityLabel == "1 outbound document to frus1961-63v05")
-        #expect(dated.accessibilityLabel == "1 document around March 1962 — expands")
+    @Test("The words over a cross-reference graph in groups count 1 document and 1 page")
+    func graphGroupsAtOne() {
+        #expect(DisplayGroup.countPhrase(documents: 1, pages: 0) == "1 document")
+        #expect(DisplayGroup.countPhrase(documents: 2, pages: 1) == "2 documents and 1 page")
+        #expect(DisplayGroup.countPhrase(documents: 1, pages: 3) == "1 document and 3 pages")
+        #expect(DisplayGroup.countPhrase(documents: 0, pages: 1) == "1 page")
+        #expect(DisplayGroup.note(documents: 40, pages: 1) == "40 documents and 1 page, in groups. Select one to open it.")
     }
 }

@@ -1192,6 +1192,7 @@ public struct FRUSVolumeTitle: Sendable, Equatable {
 ///   1.0 — L49: initial implementation
 ///   1.1 — L104: `appendix(volumeId:)` internal, and `namesMicroficheSupplement(volumeId:)`, which the full
 ///          citation's title reads too (`VolumeManifestEntry.citationTitle`)
+///   1.2 — 2026-12-29 (row L190, #2439): `name(readFrom:)`, for a volume the catalog doesn't list
 public struct FRUSShortCitation: Sendable, Equatable {
 
     /// A number as the volume prints it and in arabic figures: "VI" and "6"; "E–15" and "E–15".
@@ -1340,6 +1341,32 @@ public struct FRUSShortCitation: Sendable, Equatable {
         var text = volume(in: style)
         if let documentNumber { text += ", doc. \(documentNumber)" }
         return text + "."
+    }
+
+    // MARK: A volume the catalog doesn't list
+
+    /// A volume's name read out of its id, for one the catalog doesn't list and so gives no title for: `frus1981-88v12` as
+    /// "FRUS, 1981–1988, vol. XII", the form History at State gives the volumes beside it (#2439, the owner's answer 1006).
+    ///
+    /// It reads years and then, in this order, a volume or a run of them, a part and a microfiche supplement:
+    /// `frus1981-88v47p2`, `frus1958-60v15-16mSupp1`. Those are the shapes of the 57 volumes that others cite and the catalog
+    /// doesn't list, counted 2026-12-29 in a full index at version 81. It reads no other, since an id that names a run, an
+    /// appendix or an edition says less than the volume's title would.
+    ///
+    /// - Parameter volumeId: The volume's id.
+    /// - Returns: The name, or `nil` for an id of another shape.
+    static func name(readFrom volumeId: String) -> String? {
+        guard let id = volumeId.wholeMatch(
+            of: /frus([0-9]{4}(?:-[0-9]{2})?)(?:v([0-9]+)(?:-([0-9]+))?)?(?:p([0-9]+))?(?:(mSupp)([0-9]+)?)?/) else { return nil }
+        var name = ["FRUS", years(fromSubseries: String(id.1))]
+        if let first = id.2.flatMap({ Int($0) }) {
+            let last = id.3.flatMap { Int($0) } ?? first
+            guard first > 0, last >= first, last - first < 20 else { return nil }
+            name.append((last > first ? "vols. " : "vol. ") + (first...last).map(roman).joined(separator: ", "))
+        }
+        if let part = id.4.flatMap({ Int($0) }) { name.append("pt. \(part)") }
+        if id.5 != nil { name.append((["Microfiche Supplement"] + [id.6.flatMap { Int($0) }.map(String.init)].compactMap { $0 }).joined(separator: " ")) }
+        return name.joined(separator: ", ")
     }
 
     // MARK: The forms read
