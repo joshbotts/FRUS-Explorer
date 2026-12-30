@@ -62,15 +62,18 @@ enum ResearchDataImporter {
         do {
             data = try Data(contentsOf: url, options: .mappedIfSafe)
         } catch {
-            throw ReadError.unreadable(error.localizedDescription)
+            FailureWords.note(error, "Opening a file to import")
+            throw ReadError.notOpened
         }
         return try ResearchImportFile(data: data)
     }
 
     /// A file the importer could not read.
-    enum ReadError: Error, Equatable {
-        /// The file could not be opened or read; the system's description.
-        case unreadable(String)
+    enum ReadError: ReadableError, Equatable {
+        /// The file could not be opened or read.
+        case notOpened
+
+        var errorDescription: String? { FailureWords.fileNotOpened }
     }
 
     /// What the library holds, as the plan compares it with a file: every record's id and stamp,

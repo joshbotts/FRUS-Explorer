@@ -993,8 +993,9 @@ struct DocumentView: View {
             ContentUnavailableView(
                 String(localized: "document.error.title", defaultValue: "Failed to Load"),
                 systemImage: "exclamationmark.triangle",
-                description: Text(err.localizedDescription)
+                description: Text(DocumentLoadError.text(of: err))
             )
+            .scrollingWhereShort()
         } else if let model = vm.renderModel {
             documentContent(vm: vm, model: model)
         } else {
@@ -2732,7 +2733,9 @@ struct DocumentShareMenu<LabelContent: View>: View {
             zoteroError = [stopped.errorDescription, record.documentStopSentence]
                 .compactMap { $0 }.joined(separator: " ")
         } catch {
-            zoteroError = (error as? ZoteroAPIError)?.errorDescription ?? error.localizedDescription
+            zoteroError = FailureWords.sentence(for: error, "Sending a document to Zotero") { _ in
+                ZoteroAPIError.network("").errorDescription ?? ""
+            }
         }
     }
 

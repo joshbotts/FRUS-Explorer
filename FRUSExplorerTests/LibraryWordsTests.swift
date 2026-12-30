@@ -57,8 +57,8 @@ struct LibraryWordsTests {
                 == "This file doesn’t appear to be a FRUS volume.", "the first element's name is for a log")
         #expect(SideloadError.duplicateVolume(volumeId: "frus1969-76v19p1").errorDescription
                 == "You already have frus1969-76v19p1. To replace it, remove it first.")
-        struct Full: LocalizedError { var errorDescription: String? { "The disk is full." } }
-        #expect(SideloadError.copyFailed(underlying: Full()).errorDescription == "The app couldn’t copy the file: The disk is full.")
+        #expect(SideloadError.copyFailed(underlying: CocoaError(.fileWriteOutOfSpace)).errorDescription
+                == "The app couldn’t copy the file. Make sure this device has free space, then add it again.")
     }
 
     @Test("The search model's download says how far it got, and the server's error")
@@ -180,7 +180,7 @@ struct IndexHealthRowTests {
             }
             // With no index open there's nothing to check, and the button is dimmed.
             Button { } label: { Text("\(Image(systemName: "stethoscope")) Check Integrity").font(.callout) }
-                .buttonStyle(.bordered).disabled(true)
+                .buttonStyle(.bordered).rowIconDims().disabled(true)
             Button { } label: { Text("\(Image(systemName: "doc.on.clipboard")) Copy Research-State Record").font(.callout) }
                 .buttonStyle(.bordered)
         }

@@ -238,6 +238,7 @@ struct ProjectEditorView: View {
                                      defaultValue: "Merge into Another Project…"),
                               systemImage: "arrow.triangle.merge")
                     }
+                    .rowIconDims()
                     .disabled(peerProjectCount < 2)
                 }
                 if onDeleted != nil {

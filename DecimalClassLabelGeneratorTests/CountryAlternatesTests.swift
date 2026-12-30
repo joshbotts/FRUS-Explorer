@@ -69,6 +69,50 @@ struct CountryAlternatesTests {
         #expect(out.isEmpty)
     }
 
+    /// The table has a row for each island of `51a` and no name for both, and three spellings of what `73` is. A name from the
+    /// filing manual says them all, so listing them beside it would read as other places (row L187).
+    @Test("A name the vended one says already isn't another place")
+    func aNameSaidAlreadyIsNotListed() {
+        let claimants = ["51a": Set(["St. Pierre", "Miquelon"]), "73": Set(["Barca", "Libia", "Libya", "Tripoli"])]
+        let vended = ["51a": "St. Pierre and Miquelon", "73": "Tripoli (Libya or Libia)"]
+        let out = DecimalClassLabelRunner.alternates(
+            claimants: claimants, vended: vended,
+            alreadySaid: ["51a": ["St. Pierre", "Miquelon"], "73": ["Libia", "Libya", "Tripoli"]])
+
+        #expect(out["51a"] == nil, "nothing is left to list, so the number is absent")
+        #expect(out["73"] == ["Barca"])
+        // The control: with nothing said to be the same, every row is another place.
+        let all = DecimalClassLabelRunner.alternates(claimants: claimants, vended: vended)
+        #expect(all["51a"] == ["Miquelon", "St. Pierre"])
+    }
+
+    /// The places named from the filing manuals (``DecimalClassLabelRunner/mainNames``): one name to a number, and a page for it.
+    @Test("A number is named once, from a page of its manual")
+    func mainNamesAreOneToANumber() {
+        var named: [String: String] = [:]
+        for place in DecimalClassLabelRunner.mainNames {
+            #expect(!place.numbers.isEmpty, "\(place.name) has no number")
+            // The Federation of Mali's number is later than the last manual, and the combined table alone has it.
+            #expect(place.evidence.contains("(p. ") || place.numbers == ["1960-1963": "70e"], "\(place.name) names no page")
+            #expect(!place.alreadySaid.contains(place.name), "\(place.name) is its own other name")
+            for (schedule, number) in place.numbers {
+                #expect(["1910-1949", "1950-1959", "1960-1963"].contains(schedule), "\(place.name): \(schedule)")
+                #expect(number == number.lowercased(), "\(place.name): the table's numbers are lower-case")
+                #expect(DecimalClassLabelRunner.corrections[schedule]?[number] == nil,
+                        "\(schedule) \(number) is curated twice")
+                let other = named.updateValue(place.name, forKey: "\(schedule) \(number)")
+                #expect(other == nil, "\(schedule) \(number) is \(other ?? "") and \(place.name)")
+            }
+        }
+        #expect(named.count == 77)
+        // Each schedule's own list has them, beside the ones curated for other reasons.
+        #expect(DecimalClassLabelRunner.corrections(for: "1910-1949")["67n"]?.name == "Palestine")
+        #expect(DecimalClassLabelRunner.corrections(for: "1910-1949")["62"]?.name == "Germany")
+        #expect(DecimalClassLabelRunner.corrections(for: "1950-1959")["67n"] == nil,
+                "Palestine's number is the first schedule's")
+        #expect(DecimalClassLabelRunner.namesAlreadySaid(for: "1950-1959")["73"] == ["Libia", "Libya", "Tripoli"])
+    }
+
     @Test("The list is sorted, so a rebuild that changed nothing is a no-op")
     func sortedForReproducibility() {
         // `claimants` is a Set, whose iteration order is not stable across runs. Unsorted, a

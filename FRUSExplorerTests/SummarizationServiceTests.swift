@@ -1087,19 +1087,19 @@ private actor HeldProvider: SummarizationProvider {
     let heldCall: Int
     /// Whether the held call throws once its task is cancelled, or answers.
     let heedsCancel: Bool
-    /// Whether the held call is refused once it's let go.
-    let refuses: Bool
+    /// What the held call throws once it's let go, or `nil` where it answers.
+    let failure: (any Error)?
     /// Every call's request, in call order.
     private(set) var requests: [SummarizationRequest] = []
     private var held: CheckedContinuation<Void, Never>?
     private var isLetGo = false
     private var waitingForTheCall: [CheckedContinuation<Void, Never>] = []
 
-    init(tokenLimit: Int, heldCall: Int, heedsCancel: Bool = false, refuses: Bool = false) {
+    init(tokenLimit: Int, heldCall: Int, heedsCancel: Bool = false, failure: (any Error)? = nil) {
         self.contextWindowTokenLimit = tokenLimit
         self.heldCall = heldCall
         self.heedsCancel = heedsCancel
-        self.refuses = refuses
+        self.failure = failure
     }
 
     func summarize(request: SummarizationRequest, prompt: SummarizationPromptSnapshot) async throws -> SummarizationResult {
@@ -1110,7 +1110,7 @@ private actor HeldProvider: SummarizationProvider {
             waitingForTheCall = []
             await withCheckedContinuation { held = $0 }
             if heedsCancel { try Task.checkCancellation() }
-            if refuses { throw SummarizationError.contentRefused(structured: false) }
+            if let failure { throw failure }
         }
         return SummarizationResult(text: "Answer \(call).", responseFormat: prompt.responseFormat, wasChunked: false)
     }
@@ -1328,27 +1328,35 @@ struct SummaryRunTests {
     }
 
     /// Without this the line would go from the page with no word of why, since only the page that asked for the summary
-    /// was told that it failed.
+    /// was told that it failed. The run puts the failure into words, once for every page: a failure of the app's own keeps its
+    /// sentence, and any other has the app's, and never the framework's text (row L198).
     @Test("A page opened again while a summary is being made says why there is none, as the page that asked for it does")
     @MainActor
     func aPageOpenedAgainSaysWhyThereIsNone() async throws {
-        let page = try Page(), before = page.opened()
-        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2, refuses: true)
-        let work = Task { await page.summarize(on: before, with: provider) }
-        await provider.hasReachedTheHeldCall()
-        let again = page.opened(), run = try #require(again.summaryRun)
-        let following = Task { await again.follow(run, context: page.context) }
-        await provider.letGo()
-        await work.value
-        await following.value
-        let reason = try #require(again.summarizationError, "the page that came back says nothing of the failure")
-        #expect(reason == before.summarizationError)
-        #expect(!again.isSummarizing && again.activeSummary == nil)
+        let refusal = SummarizationError.contentRefused(structured: false)
+        let failures: [(thrown: any Error, said: String?)] = [
+            (refusal, refusal.errorDescription),
+            (CocoaError(.fileReadUnknown), "Apple Intelligence couldn’t finish this summary. Try again in a moment.")]
+        for (thrown, said) in failures {
+            let page = try Page(), before = page.opened()
+            let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2, failure: thrown)
+            let work = Task { await page.summarize(on: before, with: provider) }
+            await provider.hasReachedTheHeldCall()
+            let again = page.opened(), run = try #require(again.summaryRun)
+            let following = Task { await again.follow(run, context: page.context) }
+            await provider.letGo()
+            await work.value
+            await following.value
+            let reason = try #require(again.summarizationError, "the page that came back says nothing of the failure")
+            #expect(reason == said)
+            #expect(before.summarizationError == said)
+            #expect(!again.isSummarizing && again.activeSummary == nil)
 
-        // A page takes each run once: the reason, once read and put away, doesn't come back.
-        again.summarizationError = nil
-        await again.follow(run, context: page.context)
-        #expect(again.summarizationError == nil)
+            // A page takes each run once: the reason, once read and put away, doesn't come back.
+            again.summarizationError = nil
+            await again.follow(run, context: page.context)
+            #expect(again.summarizationError == nil)
+        }
     }
 
     /// On the Mac a page's model is made as the page is created, and again as it loads.

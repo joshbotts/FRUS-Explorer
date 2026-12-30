@@ -1743,7 +1743,7 @@ private let SQLITE_TRANSIENT_CR = unsafeBitCast(-1, to: sqlite3_destructor_type.
 
 // MARK: - CrossReferenceError
 
-public enum CrossReferenceError: Error, LocalizedError, CustomStringConvertible {
+public enum CrossReferenceError: Error, ReadableError, CustomStringConvertible {
     case databaseOpenFailed(message: String)
     case queryFailed(message: String)
 

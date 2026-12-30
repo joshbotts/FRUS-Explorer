@@ -106,7 +106,8 @@ enum SideloadImport {
             do {
                 volumeId = try validator.validate(url: url, volumesDirectory: volumesDirectory)
             } catch {
-                result.skipped.append("\(url.lastPathComponent): \(error.localizedDescription)")
+                let why = FailureWords.sentence(for: error, "Adding a volume’s file") { _ in FailureWords.fileNotOpened }
+                result.skipped.append("\(url.lastPathComponent): \(why)")
                 continue
             }
             result.added.append(volumeId)

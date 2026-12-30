@@ -8,6 +8,10 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 // MARK: - ResetService
 
@@ -58,6 +62,128 @@ import SwiftData
 ///   1.6 — L173: ``resetSearchIndex(appState:erasing:)``, which also empties an index that would not open at the
 ///          launch, with the words of the reader's notes in it. What Erase Everything deletes besides goes in its closure
 ///   1.7 — L173 (the owner's answer 830): and shrinks its file, which kept its size and those words
+///   1.8 — 2026-12-29 (row L198, issue 2357; the owner's answer 978): says what it couldn't do (`ResetShortfall`), where it
+///          wrote that in the log and ended as if everything were gone
+
+// MARK: - ResetShortfall
+
+/// What a reset couldn't take from the device, and what the app says about it over its welcome (row L198, issue 2357; the
+/// owner's answer 978).
+///
+/// It's kept in `AppState` until the reader has read it, since a reset sends the app back to its welcome, and the page that
+/// asked for it goes with the rest.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L198): initial implementation
+struct ResetShortfall: Equatable, Sendable {
+
+    /// What the reader chose.
+    enum Reset: CaseIterable, Sendable {
+        case eraseEverything, thisDevice
+    }
+
+    /// Something that's still on the device.
+    enum Part: CaseIterable, Sendable {
+        /// Text in the search index: it couldn't be emptied, or its file couldn't be written again without what it held.
+        case index
+        /// The reader's own records.
+        case research
+        /// A volume's file.
+        case volumes
+    }
+
+    let reset: Reset
+    let left: Set<Part>
+
+    /// `nil` where nothing is left, and there's nothing to say.
+    init?(_ reset: Reset, left: Set<Part>) {
+        guard !left.isEmpty else { return nil }
+        self.reset = reset
+        self.left = left
+    }
+
+    /// The alert's title.
+    var title: String {
+        switch reset {
+        case .eraseEverything:
+            String(localized: "reset.shortfall.erase.title", defaultValue: "Not Everything Was Erased")
+        case .thisDevice where left.contains(.index):
+            String(localized: "reset.shortfall.device.title", defaultValue: "The Search Index Wasn’t Cleared")
+        case .thisDevice:
+            String(localized: "reset.shortfall.device.volumes.title", defaultValue: "Some Volumes Weren’t Deleted")
+        }
+    }
+
+    /// What's left, a sentence each, and then what to do.
+    var message: String {
+        var sentences: [String] = []
+        if left.contains(.index) {
+            sentences.append(reset == .eraseEverything
+                ? String(localized: "reset.shortfall.erase.index",
+                         defaultValue: "The app couldn’t clear its search index, so text from your volumes and notes may still be on this device.")
+                : String(localized: "reset.shortfall.device.index",
+                         defaultValue: "Text from your volumes may still be on this device."))
+        }
+        if left.contains(.research) {
+            sentences.append(String(localized: "reset.shortfall.research",
+                                    defaultValue: "The app couldn’t erase all of your research, so some of it may still be on this device and in iCloud."))
+        }
+        if left.contains(.volumes) {
+            sentences.append(String(localized: "reset.shortfall.volumes",
+                                    defaultValue: "The app couldn’t delete all of your volumes."))
+        }
+        sentences.append(reset == .eraseEverything
+            ? String(localized: "reset.shortfall.erase.whatToDo",
+                     defaultValue: "Quit the app and open it again. Then choose Erase Everything again, in Settings → Data & Recovery.")
+            : String(localized: "reset.shortfall.device.whatToDo",
+                     defaultValue: "Quit the app and open it again. Then choose Reset This Device again, in Settings → Data & Recovery."))
+        return sentences.joined(separator: " ")
+    }
+}
+
+extension View {
+
+    /// Says over the app's welcome what a reset couldn't take, until the reader has read it. For a main window's content.
+    ///
+    /// On a Mac the reader is in Settings, a window of its own that stands in front, so the main window comes forward with its
+    /// message. Where no main window is open, the next one has it.
+    func resetShortfallAlert(_ appState: AppState) -> some View {
+        alert(appState.resetShortfall?.title ?? "",
+              isPresented: Binding(get: { appState.resetShortfall != nil },
+                                   set: { if !$0 { appState.resetShortfall = nil } }),
+              presenting: appState.resetShortfall) { _ in
+            Button(String(localized: "common.ok", defaultValue: "OK"), role: .cancel) {}
+        } message: { shortfall in
+            Text(shortfall.message)
+        }
+        #if os(macOS)
+        .modifier(ComesForward(isCalled: appState.resetShortfall != nil))
+        #endif
+    }
+}
+
+#if os(macOS)
+/// Brings the window it's in before the app's others, and out of the Dock, when it's called.
+private struct ComesForward: ViewModifier {
+
+    /// Whether there is something in the window for the reader to see now.
+    let isCalled: Bool
+
+    @State private var window: NSWindow?
+
+    func body(content: Content) -> some View {
+        content
+            .background(HostWindowAccessor(onWindow: { window = $0 }, onWillClose: {}))
+            .onChange(of: isCalled) { _, isCalled in
+                guard isCalled else { return }
+                // A window in the Dock isn't brought out of it by being ordered in front.
+                if window?.isMiniaturized == true { window?.deminiaturize(nil) }
+                window?.makeKeyAndOrderFront(nil)
+            }
+    }
+}
+#endif
+
 // MARK: - ResetInventory
 
 /// Which `@Model` types "Erase Everything" deletes, and which it deliberately keeps (#746).
@@ -143,6 +269,24 @@ enum ResetInventory {
         SyncedPreferences.self,
     ]
 
+    /// Leaves nothing unsaved in `context` before its records are deleted by type: it saves, and where the disk refuses that, it
+    /// discards.
+    static func settle(_ context: ModelContext) {
+        guard (try? context.save()) == nil else { return }
+        context.rollback()
+    }
+
+    /// Whether every record of `type` has gone from the store.
+    ///
+    /// Asked after each delete, because SwiftData doesn't say when one didn't work. Measured on macOS 27.3 with a store on a full
+    /// disk (row L198): `delete(model:)` threw nothing, nor did a save after it, and all 300 records were still in the file.
+    static func isGone<Model: PersistentModel>(_ type: Model.Type, from context: ModelContext) throws -> Bool {
+        try context.fetchCount(FetchDescriptor<Model>()) == 0
+    }
+
+    /// Records of a type stayed after they were deleted.
+    struct StillThere: Error {}
+
     /// Stable identifiers for the two lists, for tests and diagnostics.
     static var erasedNames: [String] { erased.map { String(describing: $0) } }
     /// Stable identifiers for the retained list.
@@ -161,8 +305,11 @@ struct ResetService {
     ///   - appState: The app's state.
     ///   - erase: What else goes: Erase Everything's records, and nothing for Reset This Device. It is given the emptied
     ///     index, where there is one.
+    /// - Returns: What's still on the device all the same: a volume's file, or text in the search index.
     static func resetLocalData(appState: AppState,
-                               erasing erase: @MainActor (IndexingPipeline?) async throws -> Void) async rethrows {
+                               erasing erase: @MainActor (IndexingPipeline?) async throws -> Void) async rethrows
+        -> Set<ResetShortfall.Part> {
+        var left: Set<ResetShortfall.Part> = []
         // L20 (#1920, HCD-2): every download stops and the saved queue empties first. A reset used to
         // leave the queue, which resumed at the next launch online, so neither Reset This Device's
         // nor Erase Everything's "as if newly installed" held; and first, so that no transfer still
@@ -179,6 +326,7 @@ struct ResetService {
             ) {
                 for file in files where file.pathExtension.lowercased() == "xml" {
                     try? FileManager.default.removeItem(at: file)
+                    if FileManager.default.fileExists(atPath: file.path) { left.insert(.volumes) }
                 }
             }
             // #1516: each volume's figure images sit in a folder beside its XML, removed with it
@@ -196,13 +344,15 @@ struct ResetService {
         await appState.semanticShardStore?.removeAllShards()
         appState.semanticShardsDidChange()
 
-        try await resetSearchIndex(appState: appState) { index in
+        let isIndexCleared = try await resetSearchIndex(appState: appState) { index in
             appState.hasCompletedOnboarding = false
             // The empty-library licence is per pass through the wizard: clearing it here means the
             // next finish is judged on its own outcome rather than inheriting an old Skip.
             appState.hasFinishedOnboardingWithoutVolumes = false
             try await erase(index)
         }
+        if !isIndexCleared { left.insert(.index) }
+        return left
     }
 
     /// Empties the search index, runs `erase`, shrinks the index's file, and starts the app's work with an index that would
@@ -215,9 +365,13 @@ struct ResetService {
     /// there, so begun any sooner it could bring back what `erase` deletes.
     ///
     /// Until the file is written again, all that was deleted is still in it, in the pages it freed (the owner's answer 830).
-    /// A reset goes on where that can't be done, on a full disk for one.
+    /// A reset goes on where that can't be done, on a full disk for one, and says so at its end (row L198).
+    ///
+    /// - Returns: Whether nothing of what the index held is left on the device.
+    @discardableResult
     static func resetSearchIndex(appState: AppState,
-                                 erasing erase: @MainActor (IndexingPipeline?) async throws -> Void) async rethrows {
+                                 erasing erase: @MainActor (IndexingPipeline?) async throws -> Void) async rethrows -> Bool {
+        var isCleared = true
         let failure = appState.searchIndexFailure
         var late = try? await failure?.file.openAgainOrReplace()
         var emptied: IndexingPipeline?
@@ -248,21 +402,28 @@ struct ResetService {
             } catch {
                 AppState.searchIndexLog.error("A reset could not empty the index: \(SearchIndexFile.reason(for: error), privacy: .public)")
                 late = nil
+                isCleared = false
             }
         }
         if let failure, late == nil {
-            await failure.file.deleteIndex()
+            // Gone with its files, whether or not it could be emptied.
+            isCleared = await failure.file.deleteIndex()
             appState.clearIndexedVolumeIds()
         }
         try await erase(appState.indexingPipeline ?? late?.pipeline)
         if let emptied {
             do {
-                try await emptied.vacuumIndex()
+                if !(try await emptied.vacuumIndex()) {
+                    AppState.searchIndexLog.error("A reset left what the index held in its file: something was still reading it")
+                    isCleared = false
+                }
             } catch {
                 AppState.searchIndexLog.error("A reset could not shrink the index: \(SearchIndexFile.reason(for: error), privacy: .public)")
+                isCleared = false
             }
             appState.refreshReadOnlyStores()
         }
         if let failure, let late { await appState.startSearchIndex(late, after: failure) }
+        return isCleared
     }
 }

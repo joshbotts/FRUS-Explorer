@@ -432,6 +432,11 @@ struct OneSetOfMatchesTests {
     ]
 
     private static func withService(_ body: (SearchService) async throws -> Void) async throws {
+        try await withIndex { service, _ in try await body(service) }
+    }
+
+    /// The same, with the index's file, for a test that damages it.
+    private static func withIndex(_ body: (SearchService, URL) async throws -> Void) async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("FRUSOneSet-\(UUID().uuidString)", isDirectory: true)
         let volumes = dir.appendingPathComponent("volumes")
@@ -447,7 +452,7 @@ struct OneSetOfMatchesTests {
         let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: database, volumesDirectory: volumes,
                                             resources: .none, defaults: InMemoryIndexingStampStore())
         try await pipeline.indexVolume("vol1")
-        try await body(SearchService(fts5Store: store, pipeline: pipeline))
+        try await body(SearchService(fts5Store: store, pipeline: pipeline), database)
     }
 
     @Test("The concordance has a line for each place, and the passage starts at one of them")
@@ -543,6 +548,26 @@ struct OneSetOfMatchesTests {
             try await service.pipeline.removeVolume("vol1")
             #expect(try await service.concordance(for: results, parameters: parameters)
                     == ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0))
+        }
+    }
+
+    /// Another connection takes the table away, so the pipeline's own finds out at the first step of its next read and not where
+    /// that is prepared. Until row L198 the read ended there as one with no more to give: the concordance came back with no line
+    /// and no failure, and Collocates said that it couldn't find the words in the text of these results.
+    @Test("Text that the index can't give is a failure, and not documents without any")
+    func textThatCannotBeRead() async throws {
+        let parameters = SearchParameters(keywords: "=containment")
+        try await Self.withIndex { service, database in
+            let results = try await service.search(parameters: parameters, limit: 50)
+            try DamagedIndexFile.rows("DROP TABLE document_cache", in: database)
+            await #expect(throws: IndexingError.self) { try await service.concordance(for: results, parameters: parameters) }
+        }
+        try await Self.withIndex { service, database in
+            let results = try await service.search(parameters: parameters, limit: 50)
+            try DamagedIndexFile.rows("DROP TABLE document_cache", in: database)
+            await #expect(throws: IndexingError.self) {
+                try await Self.collocates(of: results, parameters, windowSize: 5, by: service)
+            }
         }
     }
 }

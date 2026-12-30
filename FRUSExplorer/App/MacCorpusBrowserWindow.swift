@@ -1655,18 +1655,6 @@ private struct CorpusVolumeDownloadingView: View {
     }
 }
 
-private extension View {
-    /// The view centered in the room it has, and scrolling where that is too short for it: what stands in the place of a
-    /// volume's contents, under blocks that can be open in a window at its least height (L180).
-    func scrollingWhereShort() -> some View {
-        ViewThatFits(in: .vertical) {
-            self
-            ScrollView(.vertical) { frame(maxWidth: .infinity) }
-        }
-        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-    }
-}
-
 // MARK: - CorpusVolumeDetailView
 
 /// A volume's structural overview (chapters, compilations), pushed into the corpus browser
@@ -1753,7 +1741,24 @@ private struct CorpusVolumeDetailView: View {
     enum Phase {
         case notDownloaded, downloading, indexing, loadingStructure
         case ready(VolumeStructure)
-        case error(String)
+        /// What failed, in a reader's words, and what Retry does again.
+        case error(String, retry: Attempt)
+    }
+
+    /// What the page was doing when it failed, for Retry (row L198, the owner's answer 978).
+    enum Attempt {
+        case indexing, readingContents
+
+        /// The page's title when it failed. A volume that couldn't be indexed was open until then, so it isn't called one that
+        /// wouldn't open (seen in row L198's look at the Mac).
+        var failedTitle: String {
+            switch self {
+            case .indexing:
+                String(localized: "corpus.volume.notIndexed.title", defaultValue: "Couldn’t Index This Volume")
+            case .readingContents:
+                String(localized: "corpus.volume.failed.title", defaultValue: "Couldn’t Open This Volume")
+            }
+        }
     }
 
     @State private var phase: Phase = .notDownloaded
@@ -1974,12 +1979,22 @@ private struct CorpusVolumeDetailView: View {
             ProgressView(String(localized: "corpus.volume.loadingContents", defaultValue: "Loading contents…"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready(let s):     structureView(s)
-        case .error(let msg):
-            ContentUnavailableView(
-                "Error",
-                systemImage: "exclamationmark.triangle",
-                description: Text(msg)
-            )
+        case .error(let said, let attempt):
+            // It read "Error" with no way to try again until row L198 (issue 2403) but to choose another volume and come back.
+            ContentUnavailableView {
+                Label(attempt.failedTitle, systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(said)
+            } actions: {
+                Button(KeepingCurrentCopy.retry) {
+                    switch attempt {
+                    case .indexing: indexVolume()
+                    case .readingContents: Task { await determinePhase() }
+                    }
+                }
+                .accessibilityIdentifier("corpus.volume.failed.retry")
+            }
+            .scrollingWhereShort()
         }
     }
 
@@ -2083,7 +2098,8 @@ private struct CorpusVolumeDetailView: View {
                 isInterrupted = false
                 await loadStructure()
             } catch {
-                phase = .error(error.localizedDescription)
+                FailureWords.note(error, "Indexing a volume")
+                phase = .error(FailureWords.volumeNotIndexed(error), retry: .indexing)
             }
         }
     }
@@ -2104,7 +2120,9 @@ private struct CorpusVolumeDetailView: View {
             let structure = try await parser.parseVolumeStructure(volumeURL: url)
             phase = .ready(structure)
         } catch {
-            phase = .error(error.localizedDescription)
+            FailureWords.note(error, "Reading a volume’s contents")
+            phase = .error((error as? any ReadableError)?.errorDescription ?? FailureWords.volumeFileNotOpened,
+                           retry: .readingContents)
         }
     }
 
@@ -2504,6 +2522,7 @@ private struct DiscoveredMetadataRow: View {
 ///          not indexed
 ///   1.10 — 2026-12-23 (row L175, the owner's answer 820): Persons and Sources wait for the index as a chapter does, and say
 ///          that the volume has the list
+///   1.11 — 2026-12-29 (row L198): a section whose documents the index couldn't be read for says so, with Retry, as Browse does
 private struct CorpusSectionDocumentView: View {
     let volumeId: String
     /// The section as it was when the reader opened it, which is what the window's path keeps.
@@ -2521,6 +2540,8 @@ private struct CorpusSectionDocumentView: View {
     /// The row the index holds for the text this section prints at its own level (#1536), or
     /// `nil`: `VolumeSection.ownTextEntry(among:)`, the rule Browse on iPhone and iPad asks.
     @State private var ownText: DocumentBrowserEntry? = nil
+    /// Why the section's documents couldn't be read from the index, in a reader's words, or `nil` where they were.
+    @State private var unread: String? = nil
     @State private var isLoading = true
     /// Whether this section's volume is indexed. Defaults `true` so an indexed volume never
     /// flashes the prompt; set in `loadDocuments`. When `false`, an empty leaf section shows an
@@ -2819,6 +2840,24 @@ private struct CorpusSectionDocumentView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+            } else if let unread {
+                // The row that iPhone and iPad have (`CompilationView`, #1301). Until row L198 a read that failed said that the
+                // section holds no documents.
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(String(localized: "browser.compilation.loadFailed",
+                                     defaultValue: "Could not load this section’s documents."),
+                              systemImage: "exclamationmark.triangle")
+                            .font(.headline)
+                        Text(unread)
+                            .foregroundStyle(.secondary)
+                        Button(String(localized: "browser.compilation.loadFailed.retry", defaultValue: "Retry")) {
+                            Task { await loadDocuments() }
+                        }
+                        .accessibilityIdentifier("corpus.section.failed.retry")
+                    }
+                    .padding(.vertical, 2)
+                }
             } else if !documents.isEmpty {
                 Section(String(format: String(localized: "corpus.section.documents %lld",
                                               defaultValue: "Documents (%lld)"), Int64(documents.count))) {
@@ -2887,8 +2926,11 @@ private struct CorpusSectionDocumentView: View {
             volumeIndexed = false; isLoading = false; return
         }
         volumeIndexed = (try? pipeline.isVolumeIndexed(volumeId)) == true
-        let all = (try? await pipeline.documents(forVolume: volumeId)) ?? []
+        var all: [DocumentBrowserEntry] = [], failure: (any Error)?
+        do { all = try await pipeline.documents(forVolume: volumeId) } catch { failure = error }
         guard !Task.isCancelled else { return }
+        if let failure { FailureWords.note(failure, "Listing a section’s documents") }
+        unread = failure.map { BrowserDocumentLoadFailure.readable($0) }
         // Direct documents only (`documentIds`, not `allDocumentIds`); subsections list and
         // load their own, so a compilation with chapters isn't flattened into one long list.
         let sectionIds = Set(section.documentIds)

@@ -683,6 +683,28 @@ struct CorrectionUndoneElsewhereTests {
         }
         #expect(second.settings.data(forKey: IndexingPipeline.writtenCorrectionsKey) == nil)
     }
+
+    /// The list is what says that a type in the index is the reader's, so it stays where the index does. The reader is told
+    /// then that not everything was erased (row L198), and those types go back once iCloud has settled.
+    @Test("An index whose files can't be deleted keeps the list of the types the reader gave it")
+    func anIndexThatStaysKeepsItsList() async throws {
+        let (first, second) = try await twoDevices()
+        defer { first.remove(); second.remove() }
+        // A file can't be deleted from a folder that can't be written in.
+        let folder = second.folder.path
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+        let areGone = await SearchIndexFile(databaseURL: second.database,
+                                            volumesDirectory: second.folder.appendingPathComponent("volumes"),
+                                            defaults: second.settings).deleteIndex()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+        try #require(!areGone && FileManager.default.fileExists(atPath: second.database.path), "precondition: the index stays")
+        #expect(second.settings.data(forKey: IndexingPipeline.writtenCorrectionsKey) != nil)
+
+        try second.undo()
+        let pipeline = try await second.launch()
+        await second.importSettles(pipeline)
+        #expect(try await second.editorialNotes(pipeline) == ["d2"], "an erased correction is still in the index")
+    }
 }
 
 // MARK: - The page that's open

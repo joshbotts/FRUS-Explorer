@@ -268,7 +268,7 @@ struct MacDocumentView: View {
                 ContentUnavailableView(
                     "Could not load document",
                     systemImage: "exclamationmark.triangle",
-                    description: Text(error.localizedDescription)
+                    description: Text(DocumentLoadError.text(of: error))
                 )
                 .padding(.top, 40)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as above (answer 621)

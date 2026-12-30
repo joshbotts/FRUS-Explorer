@@ -1684,7 +1684,7 @@ public actor PersonMentionStore {
 ///   1.0 — initial implementation
 ///   1.1 — 2026-12-23 (row L176, the owner's answer 838): `errorDescription`, the reader's words, which the network of
 ///         people shows. Foundation's own printed the type's name and the case's number
-public enum PersonMentionError: Error, Sendable, LocalizedError, CustomStringConvertible {
+public enum PersonMentionError: Error, Sendable, ReadableError, CustomStringConvertible {
     case databaseOpenFailed(message: String)
     case sqliteError(code: Int32, message: String)
     /// The index holds no people: none of its volumes lists any, or the people have not been gathered yet (#2210).

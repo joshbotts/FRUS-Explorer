@@ -278,13 +278,39 @@ struct NamedFileSeriesRoutingTests {
         if let holder {
             #expect(explainer == "A file series the citation attributes generally to the \(holder), cited without a lot number.")
             #expect(macNote == "A file series the citation attributes generally to the \(holder), cited without a lot number, so no automated NARA Catalog query is available.")
-            #expect(!NamedFileSeriesRouting.offersStateRecordsLink(seriesName: series),
+            #expect(!NamedFileSeriesRouting.offersStateRecordsLink(seriesName: series, curated: nil),
                     "\(series) is offered NARA's State records page, though its citation places it with the \(holder)")
         } else {
             #expect(explainer == "A named file series cited without a lot number. The repository is not stated in the citation.")
             #expect(macNote == "A named file series cited without a lot number. The citation does not state the holding repository, so no automated NARA Catalog query is available.")
-            #expect(NamedFileSeriesRouting.offersStateRecordsLink(seriesName: series))
+            #expect(NamedFileSeriesRouting.offersStateRecordsLink(seriesName: series, curated: nil))
         }
+    }
+
+    /// A series that is placed isn't offered the Department's page beside the place (#2390). The Leahy Papers' documents showed it
+    /// right above the card for Record Group 218, the Joint Chiefs' own.
+    ///
+    /// Each note is a whole one, as the volumes print it: `frus1943CairoTehran` d205, `frus1941-43` d399, d12 and d13,
+    /// `frus1945Berlinv02` d751, and `frus1945Malta` d141 for a post's own files. 1,788 documents cite a series this table places.
+    @Test("A series that either table places is not offered the State records link", arguments: [
+        "Leahy Papers", "J.C.S. Files", "Roosevelt Papers", "Hull Papers", "SWNCC Files", "Moscow Embassy Files",
+    ])
+    func placedSeriesHasNoStateRecordsLink(_ note: String) throws {
+        guard case .namedFileSeries(let series, _) = parser.parse(note) else {
+            Issue.record("parsed as \(parser.parse(note)), not a named series")
+            return
+        }
+        #expect(NamedFileSeriesRouting.routing(forSeriesName: series) != nil)
+        #expect(!NamedFileSeriesRouting.offersStateRecordsLink(seriesName: series, curated: nil),
+                "\(series) is offered the Department's page beside the place it is held")
+    }
+
+    @Test("A series that only the curated table places is not offered the State records link either")
+    func curatedSeriesHasNoStateRecordsLink() throws {
+        let curated = try #require(CuratedLotResolutionsStore.shared?.record(forSeriesName: "CFM Files"))
+        #expect(NamedFileSeriesRouting.routing(forSeriesName: "CFM Files") == nil)
+        #expect(!NamedFileSeriesRouting.offersStateRecordsLink(seriesName: "CFM Files", curated: curated))
+        #expect(NamedFileSeriesRouting.offersStateRecordsLink(seriesName: "CFM Files", curated: nil), "the control")
     }
 
     // MARK: - Wiring
@@ -335,10 +361,10 @@ struct NamedFileSeriesRoutingTests {
         let calls = [
             "FRUSExplorer/SourceExplorer/SourceExplorerView.swift":
                 ["NamedFileSeriesRouting.explainer(seriesName: seriesName)",
-                 "NamedFileSeriesRouting.offersStateRecordsLink(seriesName: seriesName)"],
+                 "NamedFileSeriesRouting.offersStateRecordsLink(seriesName: seriesName, curated: curated)"],
             "FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift":
                 ["NamedFileSeriesRouting.macNote(seriesName: series)",
-                 "NamedFileSeriesRouting.offersStateRecordsLink(seriesName: series)"],
+                 "NamedFileSeriesRouting.offersStateRecordsLink("],
         ]
         for path in Self.views {
             let text = try Self.source(path)

@@ -284,6 +284,7 @@ struct DocumentChangeReviewSheet: View {
                     Label(String(localized: "document.review.markReviewed", defaultValue: "Mark Reviewed"),
                           systemImage: "checkmark.circle")
                 }
+                .rowIconDims()
                 .disabled(stamping)
                 .accessibilityIdentifier("document.review.markReviewed")
             }

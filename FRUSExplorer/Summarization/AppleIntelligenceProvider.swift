@@ -242,6 +242,34 @@ actor AppleIntelligenceProvider: SummarizationProvider {
         return error
     }
 
+    // MARK: - What the model lacks (row L198)
+
+    /// What stopped the model for good, in either error family, where trying again in a moment won't do.
+    enum Lack {
+        /// Its files aren't on the device yet.
+        case model
+        /// It doesn't support the document's language, or the device's.
+        case language
+        /// The prompt and the document are over the window they share. A long document is cut into parts that fit beside the
+        /// prompt, so it's the prompt that has to be shorter.
+        case room
+    }
+
+    /// What `error` says the model lacks, or `nil` for one that may pass: too many requests, one already being answered, or a
+    /// wait that ran out.
+    static func lack(in error: any Error) -> Lack? {
+        if isContextOverflow(error) { return .room }
+        if #available(iOS 27.0, macOS 27.0, *) {
+            if let modelError = error as? LanguageModelError, case .unsupportedLanguageOrLocale = modelError { return .language }
+            if let systemError = error as? SystemLanguageModel.Error, case .assetsUnavailable = systemError { return .model }
+        }
+        switch error as? LanguageModelSession.GenerationError {
+        case .unsupportedLanguageOrLocale: return .language
+        case .assetsUnavailable: return .model
+        default: return nil
+        }
+    }
+
     // MARK: - An answer past the window
 
     /// Whether `error` is the model's window overflowing, in either error family: iOS and macOS 27's

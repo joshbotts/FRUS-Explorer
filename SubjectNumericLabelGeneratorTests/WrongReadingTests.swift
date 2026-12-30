@@ -466,7 +466,7 @@ struct SubjectCurationTests {
             }
         }
         #expect(keys > 60, "the maps hold \(keys) keys")
-        #expect(SubjectNumericLabelRunner.refusedAreas == ["EA", "FAA", "IA", "IS"])
+        #expect(SubjectNumericLabelRunner.refusedAreas == ["BER", "EA", "FAA", "IA", "IS", "S AID"])
         #expect(SubjectNumericLabelRunner.misreadAbbreviations == ["FM"])
     }
 }
@@ -570,6 +570,61 @@ struct ShippedLabelTableTests {
             #expect(schedule.areas["IND-US"] == "Indian Ocean and United States", "\(schedule.id)")
             #expect(schedule.areas["INDIA"] == "India", "\(schedule.id)")
             #expect(schedule.areas["INDIA-PAK"] == "India and Pakistan", "\(schedule.id)")
+        }
+    }
+
+    /// The files that only a footnote cites (#2362). Each new name was read against the footnote, and against the words that the
+    /// citing volume's own list of sources has for the file, where it has any: `DEF 19-6 CZECH-CYP` is "Communist bloc
+    /// assistance, Czechoslovakia-Cyprus" there, and `POL 7 LIB` "visits and meetings with Liberian officials".
+    @Test("A file that only a footnote cites has its country's name too (#2362)")
+    func theFootnotesFiles() throws {
+        for schedule in try table().schedules {
+            let areas = schedule.areas
+            #expect(areas["US-CHILE"] == "United States and Chile", "\(schedule.id)")
+            #expect(areas["CZECH-CYP"] == "Czechoslovakia and Cyprus", "\(schedule.id)")
+            #expect(areas["BR GU-VEN"] == "British Guiana and Venezuela", "\(schedule.id)")
+            #expect(areas["IND-UK"] == "Indian Ocean and United Kingdom", "\(schedule.id)")
+            #expect(areas["LIB"] == "Liberia", "\(schedule.id)")
+            #expect(areas["PAR"] == "Paraguay", "\(schedule.id)")
+            #expect(areas["E GERM"] == "East Germany", "\(schedule.id)")
+            #expect(areas["WEU"] == "Western European Union", "\(schedule.id): the scan's small u")
+            #expect(areas["XMB"] == "Export-Import Bank", "\(schedule.id): not \"Sometimes used for\"")
+        }
+    }
+
+    /// Endings that the rules read as another thing's, each settled by the volumes that cite the file (row L187).
+    @Test("A bureau, a conflict and a misprint aren't the countries their first letters spell (#2362)")
+    func theEndingsThatAreOtherThings() throws {
+        for schedule in try table().schedules {
+            let areas = schedule.areas
+            for spelling in ["ARAB-ISR", "ARA-ISR", "ISR-ARAB", "ARAB ISR", "ISR ARAB"] {
+                #expect(areas[spelling] == "Arab–Israeli", "\(schedule.id) \(spelling)")
+            }
+            for spelling in ["TRUCIAL ST", "TRUCIALST"] {
+                #expect(areas[spelling] == "Trucial States", "\(schedule.id) \(spelling): not Trucial Oman and Siam")
+            }
+            #expect(areas["TRUCIAL ST-US"] == "Trucial States and United States", "\(schedule.id)")
+            #expect(areas["ARA"] == "Bureau of Inter-American Affairs", "\(schedule.id): not Arabia")
+            #expect(areas["FE"] == "Bureau of Far Eastern Affairs", "\(schedule.id)")
+            #expect(areas["BER"] == nil, "\(schedule.id): Belgium's foreign minister, not Bermuda")
+            #expect(areas["S AID"] == nil, "\(schedule.id): two files run together")
+        }
+    }
+
+    /// The table's endings come from both files of citations, and a run that can't read one of them stops: with one missing it
+    /// would write a table with fewer countries and say nothing.
+    @Test("The endings are those of the files that source notes and footnotes cite (#2362)")
+    func bothFilesOfCitations() throws {
+        let usage = resource("collection-usage-index.json").path(percentEncoded: false)
+        let footnotes = resource("external-citation-index.json").path(percentEncoded: false)
+        let keys = try SubjectNumericLabelRunner.citedClassKeys(usagePath: usage, footnotesPath: footnotes)
+        #expect(keys.contains("POL 27 VIET S"), "a source note's")
+        #expect(keys.contains("DEF 19-8 US-CHILE"), "a footnote's alone")
+        #expect(throws: GenerationError.self) {
+            _ = try SubjectNumericLabelRunner.citedClassKeys(usagePath: usage, footnotesPath: footnotes + ".missing")
+        }
+        #expect(throws: GenerationError.self) {
+            _ = try SubjectNumericLabelRunner.citedClassKeys(usagePath: footnotes, footnotesPath: footnotes)
         }
     }
 

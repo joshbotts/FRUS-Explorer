@@ -458,11 +458,20 @@ struct SearchIndexFile: Sendable {
 
     /// Deletes the index, and one that was set aside. For a reset, which promises that the index goes, where it can't be
     /// opened to be emptied (`ResetService.resetSearchIndex(appState:erasing:)`). No volume is left cut short by it, as
-    /// where the index is emptied (L167), and no list of the documents whose type the reader corrected (L197).
-    func deleteIndex() async {
-        delete(Self.files(at: databaseURL) + Self.files(at: setAsideURL))
+    /// where the index is emptied (L167).
+    ///
+    /// The list of the documents whose type the reader corrected goes with the files (L197). Where they stay, so does it: it's
+    /// what says which types in them are the reader's (`IndexingPipeline.writtenCorrections`).
+    ///
+    /// - Returns: Whether its files have gone (row L198).
+    @discardableResult
+    func deleteIndex() async -> Bool {
+        let files = Self.files(at: databaseURL) + Self.files(at: setAsideURL)
+        delete(files)
         await stateTracker?.forgetAll()
-        defaults.removeObject(forKey: IndexingPipeline.writtenCorrectionsKey)
+        let areGone = !files.contains { FileManager.default.fileExists(atPath: $0.path) }
+        if areGone { defaults.removeObject(forKey: IndexingPipeline.writtenCorrectionsKey) }
+        return areGone
     }
 
     /// Deletes each of `files` that is there.

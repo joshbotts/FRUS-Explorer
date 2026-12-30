@@ -1325,6 +1325,71 @@ struct IndexDatabaseExporterTests {
             """)
     }
 
+    /// What keeps the index's copy from being made or saved.
+    enum CopyFailure: String, CaseIterable, CustomTestStringConvertible {
+        case noIndex = "the index's file has gone"
+        case damaged = "the index is damaged from its first page"
+        case locked = "the folder can't be written in"
+        case gone = "the folder has gone"
+        case lockedFile = "the file it should replace is locked"
+
+        /// What the page says.
+        var sentence: String {
+            switch self {
+            case .noIndex, .damaged: "The app couldn’t read its search index to copy it. Try again in a moment."
+            case .locked: "The app can’t save in “Research.” Choose another folder."
+            case .gone: "The app couldn’t finish the copy, so nothing was saved. Try again, or choose another folder."
+            case .lockedFile: "“frus-index.sqlite” is locked, so the app can’t replace it. Unlock the file in Finder, or save under another name."
+            }
+        }
+
+        var testDescription: String { rawValue }
+    }
+
+    /// Issue 2403: the page gave SQLite's words, or the system's, which read "“frus-index.sqlite” couldn’t be moved because you
+    /// don’t have permission to access “Research”." over a move the reader never asked for. A full disk is the one failure not
+    /// made here: no test can fill a disk that the others are using.
+    @Test("A copy that fails says why and what to do, and leaves nothing half made", arguments: CopyFailure.allCases)
+    func aFailedCopySaysWhy(_ failure: CopyFailure) async throws {
+        let (dir, live, pipeline) = try await makeIndexed()
+        let manager = FileManager.default
+        let folder = dir.appendingPathComponent("Research", isDirectory: true)
+        let out = folder.appendingPathComponent("frus-index.sqlite")
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+            try? manager.setAttributes([.immutable: false], ofItemAtPath: out.path)
+            try? manager.removeItem(at: dir)
+        }
+        var source = live
+        switch failure {
+        case .noIndex:
+            source = dir.appendingPathComponent("gone.sqlite")
+        case .damaged:
+            // A page ruined further in is copied as it is, and the copy's own check then names it.
+            source = dir.appendingPathComponent("damaged.sqlite")
+            try Data(repeating: 0xA5, count: 8_192).write(to: source)
+        case .locked:
+            try manager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        case .gone:
+            try manager.removeItem(at: folder)
+        case .lockedFile:
+            try Data("an earlier export".utf8).write(to: out)
+            try manager.setAttributes([.immutable: true], ofItemAtPath: out.path)
+        }
+
+        var said = "nothing: the copy was saved"
+        do {
+            _ = try IndexDatabaseExporter.export(from: source, to: out, includeMyWriting: true, stamp: stamp(pipeline))
+        } catch {
+            said = try #require((error as? any ReadableError)?.errorDescription, "the page has no sentence for \(error)")
+        }
+        #expect(said == failure.sentence)
+        let left = (try? manager.contentsOfDirectory(atPath: folder.path)) ?? []
+        #expect(left == (failure == .lockedFile ? ["frus-index.sqlite"] : []), "the failed copy left something")
+        #expect(!manager.fileExists(atPath: dir.appendingPathComponent("gone.sqlite").path), "an empty index was made to be read")
+    }
+
     /// `replaceItemAt` cannot swap across volumes, and the hand-over then falls back to removing
     /// the old file and moving the copy over. The error shape is the one a sandboxed probe received
     /// for a copy staged in its container and a destination on a mounted volume (review round 1);
@@ -2003,9 +2068,9 @@ struct ExportDestinationWriterTests {
                 "a save that failed left something beside the file")
     }
 
-    /// The reason names the reader's own file and folder, and no place of the app's own: staged by hand, as the index's
-    /// copy is, a full disk's named a folder of the system's.
-    @Test("A save the system refuses changes nothing, and its line names the file and the folder", arguments: [true, false])
+    /// The line names the reader's own folder, or the file they chose to replace, and says what to do. It was the system's
+    /// sentence until row L198: "You don’t have permission to save the file “Berlin Crisis.docx” in the folder “Research”."
+    @Test("A save the system refuses changes nothing, and its line says where, and what to do", arguments: [true, false])
     func aRefusedSaveSaysWhere(overALockedFile: Bool) throws {
         let manager = FileManager.default
         let root = try Self.scratch()
@@ -2029,14 +2094,88 @@ struct ExportDestinationWriterTests {
         do {
             try ExportDestinationWriter.save(prepared, to: chosen)
         } catch {
-            line = ExportDestinationWriter.failedLine(error)
+            line = ExportDestinationWriter.failedLine(error, savingIn: research, over: chosen)
         }
 
-        #expect(line.hasPrefix("Couldn’t save the export: ") && line.contains("“Berlin Crisis.docx”") && line.contains("“Research”"),
-                "the line under the export says \(line)")
+        #expect(line == (overALockedFile
+            ? "“Berlin Crisis.docx” is locked, so the app can’t replace it. Unlock the file in Finder, or save under another name."
+            : "The app can’t save in “Research.” Choose another folder."))
         #expect((try? String(contentsOf: chosen, encoding: .utf8)) == (overALockedFile ? "an older export" : nil))
         #expect(try String(contentsOf: prepared, encoding: .utf8) == "the new export",
                 "the prepared file has to stay, so that the reader can save it somewhere else")
+    }
+
+    /// The system calls the file a folder: "The folder “Berlin Crisis.docx” doesn’t exist."
+    @Test("A save into a folder that has gone says so by the folder's name, with its last mark inside the quotation mark")
+    func aFolderThatHasGone() throws {
+        let root = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let prepared = try Self.file("Berlin Crisis.docx", "the new export", in: root)
+        for (name, said) in [("Exports", "The app couldn’t save in “Exports.” Make sure the folder is still there, or choose another one."),
+                             ("Who Lost China?", "The app couldn’t save in “Who Lost China?” Make sure the folder is still there, or choose another one.")] {
+            let folder = root.appendingPathComponent(name, isDirectory: true)
+            var line = "nothing: the save went through"
+            do {
+                try ExportDestinationWriter.save(prepared, to: folder.appendingPathComponent("Berlin Crisis.docx"))
+            } catch {
+                line = ExportDestinationWriter.failedLine(error, savingIn: folder)
+            }
+            #expect(line == said)
+        }
+    }
+
+    /// No test can fill the disk that the others are using, so the error is the one Foundation gives over a disk that has
+    /// none left (measured with a disk image, row L198): what to do is there, and the disk is named, not the folder.
+    @Test("A full disk is named, wherever on it the folder is")
+    func aFullDisk() throws {
+        let root = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let disk = ExportDestinationWriter.name(ofDiskHolding: root)
+        #expect(!disk.isEmpty && disk != root.lastPathComponent)
+        let full = CocoaError(.fileWriteOutOfSpace, userInfo: [NSUnderlyingErrorKey: POSIXError(.ENOSPC)])
+        #expect(ExportDestinationWriter.failedLine(full, savingIn: root)
+                == "There isn’t enough space on “\(disk).” Free up some space there, or choose another folder.")
+    }
+
+    /// macOS clears its temporary folder in time, and the page that prepared the file can stay open longer. The folder the
+    /// reader chose is then said to be at fault, and choosing another doesn't help.
+    @Test("Where the prepared file has gone, the line is about the file, and not about the folder")
+    func thePreparedFileHasGone() throws {
+        let root = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gone = root.appendingPathComponent("frus-research-export.json"), there = try Self.file("frus-query-log.md", "| query |", in: root)
+        let chosen = root.appendingPathComponent("Desktop", isDirectory: true)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        let saves: [() throws -> Void] = [
+            { try ExportDestinationWriter.save(gone, to: chosen.appendingPathComponent("frus-research-export.json")) },
+            { _ = try ExportDestinationWriter.saveFolder(of: [there, gone], named: "FRUS Query Log", in: chosen) },
+        ]
+        for save in saves {
+            var line = "nothing: the save went through", onThePage = line
+            do {
+                try save()
+            } catch {
+                line = ExportDestinationWriter.failedLine(error, savingIn: chosen)
+                onThePage = ExportDestinationWriter.failedLine(error, savingIn: chosen,
+                                                               ifPreparedFileIsGone: DataExportSections.notPrepared(.other))
+            }
+            #expect(line == "The app couldn’t make the file. Try exporting it again.")
+            #expect(onThePage == "The app couldn’t prepare the export. Open this page again to try once more.")
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: chosen.path) == [], "a folder with part of the export in it")
+    }
+
+    /// The app makes the folder and fills it. One left half filled reads as an export.
+    @Test("A folder that can't be filled goes again")
+    func aHalfFilledFolderGoes() throws {
+        let root = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = try Self.file("frus-query-log.md", "| query |", in: root), second = try Self.file("frus-query-log.csv", "query,count", in: root)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: second.path)
+        let chosen = root.appendingPathComponent("Desktop", isDirectory: true)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        #expect(throws: (any Error).self) { try ExportDestinationWriter.saveFolder(of: [first, second], named: "FRUS Query Log", in: chosen) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: chosen.path) == [])
     }
 
     @Test("Several files go into a new folder, and a second export into a folder numbered 2")
@@ -2163,7 +2302,8 @@ struct MacSaveFailureTests {
         let writer = try String(contentsOf: Self.repoRoot.appending(path: "FRUSExplorer/Export/ResearchDataExportView.swift"),
                                 encoding: .utf8)
         #expect(writer.contains(#"alert.messageText = String(localized: "export.save.failed.title", defaultValue: "Couldn’t Save the File")"#))
-        #expect(writer.contains("alert.informativeText = error.localizedDescription"), "the alert doesn't give the Mac's reason")
+        #expect(writer.contains("alert.informativeText = failedLine(error, savingIn: destination.deletingLastPathComponent(), over: destination)"),
+                "the alert doesn't say why and what to do")
     }
 }
 

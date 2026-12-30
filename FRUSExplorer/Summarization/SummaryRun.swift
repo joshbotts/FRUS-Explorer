@@ -42,7 +42,7 @@ final class SummaryRun: Identifiable {
         case finished
         /// The reader stopped it, and nothing of it is kept.
         case stopped
-        /// It failed, for the reason the words give.
+        /// It failed, for the reason the words give, which are the app's own (`SummarizationError.sentence(for:)`, row L198).
         case failed(String)
     }
 
@@ -79,7 +79,7 @@ final class SummaryRun: Identifiable {
                 finish(.finished)
             } catch {
                 // A stop reaches here as whatever error the cancelled call threw, and has ended the run already.
-                finish(Task.isCancelled ? .stopped : .failed(error.localizedDescription))
+                finish(Task.isCancelled ? .stopped : .failed(SummarizationError.sentence(for: error)))
             }
             report.finish()
         }

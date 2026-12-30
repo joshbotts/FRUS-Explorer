@@ -502,7 +502,7 @@ struct SearchView: View {
     @State private var showTimeline = false
     /// Concordance mode (R-3b) — mutually exclusive with the timeline, since both replace the list.
     @State private var showConcordance = false
-    @State private var concordance = ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0)
+    @State private var concordance = ConcordancePage()
     @State private var concordanceSort: KWICSort = .leftContext
     @State private var showCollocates = false
     @State private var showSaveCorpusSheet = false
@@ -2182,6 +2182,7 @@ struct SearchView: View {
                 systemImage: "exclamationmark.triangle",
                 description: Text(err)
             )
+            .scrollingWhereShort()
         } else if let base = vm.pinnedBase, vm.hasSearched, vm.results.isEmpty, !vm.semanticNeedsModel {
             // #1577 lane 4: before both zero-states below, neither of which may show while a base is held (rule 7).
             // With no search model the Meaning empty state's download offer shows, and the base row stays.
@@ -2324,7 +2325,7 @@ struct SearchView: View {
                                set: { collocationOrderRaw = $0.rawValue }),
                 isLoading: isLoadingCollocation)
         } else if showConcordance {
-            ConcordanceView(scope: resultSetScope, result: concordance, searchHasWords: vm.submittedSearchParameters.hasTextTerms, sort: $concordanceSort) { line in
+            ConcordanceView(scope: resultSetScope, page: concordance, searchHasWords: vm.submittedSearchParameters.hasTextTerms, sort: $concordanceSort) { line in
                 // Open the line's document through the same path a list row uses, so a
                 // concordance line and a result row land in exactly the same place.
                 if let result = vm.pagedResults.first(where: {
@@ -2625,16 +2626,11 @@ struct SearchView: View {
     /// `SearchService.concordance(for:parameters:radius:)`.
     private func rebuildConcordance() async {
         guard showConcordance, let service = appState.searchService else { return }
-        let page = vm.pagedResults
-        guard !page.isEmpty else {
-            concordance = ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0)
-            return
-        }
         isLoadingConcordance = true
         defer { isLoadingConcordance = false }
-        concordance = (try? await service.concordance(
-            for: page, parameters: vm.submittedSearchParameters))
-            ?? ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0)
+        guard let read = await ConcordancePage.reading(vm.pagedResults, foundBy: vm.submittedSearchParameters,
+                                                       in: service) else { return }
+        concordance = read
     }
 
     /// Recomputes the collocation over the whole retained result set.

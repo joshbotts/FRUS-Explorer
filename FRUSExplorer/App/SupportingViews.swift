@@ -245,13 +245,13 @@ struct SummaryBlockView: View {
 
             // Error from the most recent generation attempt — visible regardless
             // of whether a previous summary exists below it.
-            if let error = vm.summarizationError {
-                Label(error, systemImage: "exclamationmark.triangle")
+            if let said = vm.summarizationError {
+                Label(said, systemImage: "exclamationmark.triangle")
                     .font(.callout)
                     .foregroundStyle(FRUSTheme.warningText)
                     .accessibilityLabel(String(
                         localized: "summary.error.a11y",
-                        defaultValue: "Summarization failed: \(error)"
+                        defaultValue: "Summarization failed: \(said)"
                     ))
             }
 
@@ -1750,7 +1750,9 @@ struct DocumentSharePopover: View {
             zoteroError = [stopped.errorDescription, record.documentStopSentence]
                 .compactMap { $0 }.joined(separator: " ")
         } catch {
-            zoteroError = (error as? ZoteroAPIError)?.errorDescription ?? error.localizedDescription
+            zoteroError = FailureWords.sentence(for: error, "Sending a document to Zotero") { _ in
+                ZoteroAPIError.network("").errorDescription ?? ""
+            }
         }
     }
 

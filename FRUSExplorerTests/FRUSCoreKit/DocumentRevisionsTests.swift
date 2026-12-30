@@ -1941,12 +1941,43 @@ struct IndexVacuumTests {
         try DamagedIndexFile.rows("DELETE FROM notes WHERE rowid > \(megabytesLeft)", in: index)
         try #require(try onDisk().map(\.count).reduce(0, +) > 10_000_000)
 
-        try await pipeline.vacuumIndex()
+        #expect(try await pipeline.vacuumIndex())
         let left = try onDisk(), size = left.map(\.count).reduce(0, +)
         #expect(size < (megabytesLeft + 1) * 1_000_000, "the file has \(left[0].count) bytes, and the log \(left[1].count)")
         if megabytesLeft == 0 {
             #expect(left.allSatisfy { $0.range(of: Data("quixotic".utf8)) == nil }, "what was deleted is still on the disk")
         }
         #expect(try DamagedIndexFile.rows("SELECT COUNT(*) FROM notes", in: index) == ["\(megabytesLeft)"])
+    }
+
+    /// The log can't be written back over pages that something is still reading, and SQLite says so in an answer and not as an
+    /// error. A reset that took it for done would leave what it deleted in the file, and say nothing (row L198, issue 2357).
+    @Test("While something reads the index, what was deleted stays in its file, and the call says so")
+    func aReaderKeepsWhatWasDeleted() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vacuumed-index-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let index = folder.appendingPathComponent("frus.db")
+        let store = try FTS5Store(databaseURL: index)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: index, volumesDirectory: folder,
+                                            resources: .none, defaults: InMemoryIndexingStampStore())
+        func holdsTheWord() throws -> Bool { try Data(contentsOf: index).range(of: Data("quixotic".utf8)) != nil }
+        try DamagedIndexFile.rows("CREATE TABLE notes (words TEXT)", in: index)
+        try DamagedIndexFile.rows("INSERT INTO notes VALUES (replace(hex(zeroblob(50000)), '00', 'a quixotic proposal '))", in: index)
+        try await pipeline.vacuumIndex()
+        try #require(try holdsTheWord())
+        try DamagedIndexFile.rows("DELETE FROM notes", in: index)
+
+        var reader: OpaquePointer?
+        defer { sqlite3_close(reader) }
+        try #require(sqlite3_open(index.path, &reader) == SQLITE_OK)
+        try #require(sqlite3_exec(reader, "BEGIN; SELECT COUNT(*) FROM notes", nil, nil, nil) == SQLITE_OK)
+        #expect(!(try await pipeline.vacuumIndex()), "the reset would say that the index was cleared")
+        #expect(try holdsTheWord(), "precondition: the reader kept the log from being written back")
+
+        try #require(sqlite3_exec(reader, "COMMIT", nil, nil, nil) == SQLITE_OK)
+        #expect(try await pipeline.vacuumIndex())
+        #expect(!(try holdsTheWord()))
     }
 }

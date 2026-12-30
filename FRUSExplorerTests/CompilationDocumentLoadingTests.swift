@@ -940,7 +940,9 @@ struct SectionOwnTextBrowseTests {
         // row before the sections and the documents.
         let mac = try source("FRUSExplorer/App/MacCorpusBrowserWindow.swift")
         let loader = try slice(mac, from: "private func loadDocuments() async {", to: "isLoading = false\n    }\n}")
-        #expect(loader.contains("let all = (try? await pipeline.documents(forVolume: volumeId)) ?? []"))
+        // Since row L198 the loader keeps a read's failure for the page to say, where `try?` made it a section with no documents.
+        #expect(loader.contains("do { all = try await pipeline.documents(forVolume: volumeId) } catch { failure = error }"))
+        #expect(!loader.contains("try? await pipeline.documents"), "a read that fails is taken for a section with no documents")
         #expect(loader.contains("ownText = section.ownTextEntry(among: all)"),
                 "the Mac's browser no longer finds a section's own row by the rule Browse uses")
         let list = try slice(mac, from: "private var structuralList: some View {", to: "private func documentButton(")

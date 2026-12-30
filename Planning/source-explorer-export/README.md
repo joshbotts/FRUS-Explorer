@@ -1,25 +1,38 @@
-# `source-explorer-export/` — the export of 2026-12-05, at row L105
+# `source-explorer-export/` — the export of 2026-12-28, at row L187
 
 `source-explorer-export-summary.json` and `source-explorer-export-sample.json` are the committed part of a
-`SourceExplorerExportGenerator` run (#335), made for row L105 of the plan of record from 2026-12-05 (#2071)
-with the stamp `GENERATED_DATE=2026-12-05`. They replace L31's export of 2026-11-26 (#1975, #1976, #1974),
-which replaced the snapshot of 2026-07-29, which nothing had kept current and which recorded nothing of the
-indexes it read.
+`SourceExplorerExportGenerator` run (#335), made for row L187 of the plan of record from 2026-12-26 (#2430)
+with the stamp `GENERATED_DATE=2026-12-28`, at `d3880178e`. They replace L105's export of 2026-12-05 (#2071),
+which replaced L31's of 2026-11-26 (#1975, #1976, #1974), which replaced the snapshot of 2026-07-29, which
+nothing had kept current and which recorded nothing of the indexes it read.
 
 **What it read.** The corpus at `~/Development/frus` `e971439bc` (R10c's); the 553 volumes of
 `FRUSExplorer/Resources/manifest.json` (191 files of the corpus are outside it and skipped); and the bundled
-`central-files-index.json`, `volume-sources-index.json` and `collection-authority.json` as `v2` held them at
-`6f075b0a`. L105 also reads the central-files index's country rolls again (#2070), which the export never
-reads: it takes the index's lots and its Numerical File, which that change leaves as they were. 264,736
-records, one for each source note. L31's export read the corpus at `216cdb764` and the indexes as L26's merge
-left them (`bbe6686c`, index version 76).
+`central-files-index.json`, `volume-sources-index.json` and `collection-authority.json`. L187 dates 77 rolls of
+the central-files index's country series again, which the export never reads: it takes the index's lots and its
+Numerical File, which that change leaves as they were. 263,644 records, one for each source note.
+
+**What moved at L187, and why.** A control of the unchanged generator at `873e9ec48` (the rows before L187),
+over the same inputs with the same stamp, came first. Against it, #2430 moves 329 records and nothing else:
+- **327 of 1910 lose `numericalFileCoverageGap`.** Each cites the decimal file (`File No. 835.415A/97.`), but for
+  one whose number is of neither kind (`frus1913` d1524, `File No. 1755.4/22.`). The export asked the year alone, so it
+  reported a gap in the Numerical File's rolls, which never held them. It asks both views' rule now, SourceNoteKit's
+  `NumericalFileCitation.isNumericalFile(year:fileIdentifier:)`. Twelve records keep the field, and none of the sample's does.
+- **2 gain their roll:** `frus1907p1` d406 and d407, of 1904 and 1905, which cite `File No. 2160.`, a case filed later
+  (`resolvedVolumeSources` → `resolvedNumericalFile`).
+
+**The control is not L105's export, and could not be:** rows since changed the parser and the archival indexes (L128,
+L159, L171, L175 and L182 among them), and none made the export again. It has 263,644 records where L105's had
+264,736. Of the 1,092 gone, 1,082 are dated before 1900: a volume of 1906 or earlier prints no source notes (L171).
+`unrecognized` falls from 2,140 to 1,032 and `presidentialLibrary` rises from 29,230 to 30,309, and
+`resolvedAuthorityOnly`, an outcome that L105's had none of, has 342.
 
 **A record's year, since L31,** is the one Source Explorer gives the document (#1976, decision 175): its
 dateline's, by the one rule the app reads a dateline by (#1975), else the document's own date as the index
 stores it. The generator parses each volume with FRUSCoreKit, as the index does, and asks the kit for the
 year (`SourceExplorerDocumentContext.year(of:)`); until L31 it read the first four digits of
-`frus:doc-dateTime-min`. The year opens the 1906–1910 Numerical File's window and files the record under its
-decade. **The Numerical File's case number, since L31,** is read by the kit's rule (SourceNoteKit's
+`frus:doc-dateTime-min`. The year opens the 1906–1910 Numerical File's window, with the form of the number in 1910
+and before 1906 since L187, and files the record under its decade. **The Numerical File's case number, since L31,** is read by the kit's rule (SourceNoteKit's
 `NumericalFileCitation`, #1974), so a citation in the decimal file's form names no case and lists no roll.
 **Since L105** (#2071) the kit reads a dateline's year as misprinted, and gives the Office's, where the Office
 marks the dateline's date as an apparent typo, or where the dateline prints a year ten or more years outside
@@ -59,5 +72,5 @@ measured figures are in `Planning/Generators-Runbook.md`, under `SourceExplorerE
 **The two ranked lists are not the generator's.** `missed-lots-ranked.tsv` (2026-07-29, #563) and
 `library-collections-ranked.tsv` (2026-08-05, #691) are curation worklists that sessions built from the
 export of their day, the first by the `jq` recipe in `Planning/Completed/352-lot-resolution-runbook.md`; no
-recipe for the second was recorded. They rank lot files and library collections, which no change of L31
-or L105 reaches, and they were not rebuilt, so they describe the export of their own dates.
+recipe for the second was recorded. They rank lot files and library collections, which no change of L31,
+L105 or L187 reaches, and they were not rebuilt, so they describe the export of their own dates.

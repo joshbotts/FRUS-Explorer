@@ -548,7 +548,7 @@ struct PeopleTaggingCaption: View {
         guard let index, !index.volumes.isEmpty else { return nil }
         let reach = AnnotationsAxis.reach(of: .people, in: index)
         return String(format: String(localized: "people.tagging.caption",
-                                     defaultValue: "People are tagged in %@, and only those volumes' people appear here. In the others, search for the names."),
+                                     defaultValue: "People are tagged in %@, and only those volumes’ people appear here. In the others, search for the names."),
                       AnnotationsAxis.volumesLine(reach.carrying.count, of: reach.total, locale: locale))
     }
 }

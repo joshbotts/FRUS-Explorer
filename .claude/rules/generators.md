@@ -52,7 +52,7 @@ measured failure).
 | `PresidentialLibraryCatalogGenerator` | `presidential-library-catalog.json` | NARA Catalog (`CATALOG_API_KEY`), or its cache with `PROJECT_ONLY=1` |
 | `RecordGroupCatalogGenerator` | `Planning/nara-record-group-catalog/` | NARA's public S3 export; start with `PROBE=1` |
 | `DecimalClassLabelGenerator` | `decimal-class-labels.json` | the Department's manuals in `SCHEDULE_DIR` |
-| `SubjectNumericLabelGenerator` | `subject-numeric-labels.json` | the handbooks in `SCHEDULE_DIR`, the usage index, `decimal-class-labels.json` |
+| `SubjectNumericLabelGenerator` | `subject-numeric-labels.json` | the handbooks in `SCHEDULE_DIR`, the usage index, `external-citation-index.json`, `decimal-class-labels.json` |
 | `PersonAuthorityIndexGenerator` | `person-authority-index.json` | the people registry, `persons-complete.xml`, the merge audit; then the committed corrections and Wikidata snapshot beside the tool (`tools/person-authority-facts/` refreshes the snapshot) |
 | `POCOMIndexGenerator` | `pocom-index.json` | the POCOM register; run it after `PersonAuthorityIndexGenerator` |
 | `DocumentSubjectIndexGenerator` | `document-subject-index.json` | the corrected subject export only, no TEI |
@@ -103,3 +103,5 @@ Rules that span entries:
   themselves, and a change to either is an index version. A `collection-usage-index.json` that
   counts differently owes a regeneration: `ShippedLabelTableTests`, a package suite, recounts the
   table's `coverage` block over the usage index in the repository and fails when a figure differs.
+  An `external-citation-index.json` with other class keys owes one too, since the endings that only
+  footnotes write are named from it (L187, #2362), and no test says so.

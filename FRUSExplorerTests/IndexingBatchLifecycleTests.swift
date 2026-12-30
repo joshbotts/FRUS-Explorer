@@ -1363,7 +1363,7 @@ struct IndexingQueueCountTests {
             appState.downloadQueue = ["frus1969-76v02"]
             appState.indexingQueueTransferDidFinish(
                 "frus1969-76v03",
-                outcome: .failed(DownloadFailure(urlErrorCode: .timedOut, description: "The request timed out.")))
+                outcome: .failed(DownloadFailure(URLError(.timedOut))))
             #expect(appState.indexingBatch?.total == 2)
             // A download of the volume already indexed in this queue, cancelled: its pass stands.
             appState.indexingQueueTransferDidFinish("frus1969-76v01", outcome: .cancelled)
