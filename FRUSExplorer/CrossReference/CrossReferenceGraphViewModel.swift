@@ -1223,9 +1223,10 @@ final class CrossReferenceGraphViewModel {
         // archival unit or class (#2081), each of which would be invisible without this
         // override. Until L114 a network of 21 nodes or fewer at one hop drew no archival node:
         // `frus1952-54v02p1` d16 drew none of its four units there, where the timeline drew all four.
-        // And when a column would run off the canvas (row L190), as ten references did on an iPhone.
+        // And when a column would run off the canvas (row L190), as ten references did on an iPhone,
+        // or has a group in it, whose name of two or three lines has no room between two circles.
         let hasFarther = nodes.contains(where: Self.isFarther)
-        let useForce = nodes.count > 21 || hasFarther || nodes.contains(where: \.terminatesWalk)
+        let useForce = nodes.count > 21 || hasFarther || nodes.contains { $0.terminatesWalk || $0.group != nil }
             || !Self.columnsFit(nodes, canvasSize: size)
         if !useForce {
             publish(Self.standardLayout(nodes: nodes, centralKey: central, canvasSize: size), of: display)
@@ -1415,8 +1416,8 @@ final class CrossReferenceGraphViewModel {
     /// Inbound nodes fill the left column, outbound the right, central is centred.
     /// Minimum 60 pt vertical separation is enforced between nodes in each column.
     /// It places no other kind of node, so `rerunLayout` takes the force-directed layout for a
-    /// graph that holds an extended node, a unit or a central-file class (#2081), and for one
-    /// whose columns don't fit the canvas (`columnsFit(_:canvasSize:)`).
+    /// graph that holds an extended node, a unit or a central-file class (#2081), and for one in
+    /// groups or whose columns don't fit the canvas (`columnsFit(_:canvasSize:)`).
     static func standardLayout(
         nodes: [DisplayNode],
         centralKey: String,

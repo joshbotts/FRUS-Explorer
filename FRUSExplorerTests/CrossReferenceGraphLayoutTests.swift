@@ -569,6 +569,26 @@ struct CrossReferenceGraphLayoutTests {
         #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
     }
 
+    /// The Atlantic Charter's 163 references on an iPhone stood in one column of ten, seven of them groups, with 60 points from one to
+    /// the next: room for two of the ten names.
+    @Test("At one hop a graph in groups gives its groups their names, which a column of them has no room for")
+    func groupsAtOneHopHaveNames() throws {
+        let vm = Self.laidOut(Self.graph(direct: 120, farther: 0, heavy: false), on: Self.phone), groups = vm.displayNodes.filter { $0.group != nil }
+        #expect(groups.count >= 6 && vm.displayNodes.filter { !$0.terminatesWalk }.count <= 21, "precondition: \(vm.displayNodes.count) circles")
+        var sizes: [String: CGSize] = [:], radii: [String: CGFloat] = [:]
+        for node in vm.displayNodes {
+            radii[node.id] = vm.nodeRadius(for: node)
+            let lines = CrossReferenceGraphViewModel.labelLines(for: node)
+            if !lines.isEmpty { sizes[node.id] = GraphTextMeasure.size(of: lines.map { ($0, CrossReferenceGraphViewModel.labelPointSize(isCentral: node.isCentral), false) }) }
+        }
+        let placed = GraphNodeLabels.place(
+            CrossReferenceGraphViewModel.labelRequests(order: vm.labelPriority(focusKeys: nil), positions: vm.nodePositions, radii: radii, sizes: sizes),
+            within: CGRect(origin: .zero, size: Self.phone))
+        let named = groups.filter { placed[$0.id] != nil && sizes[$0.id] != nil }.count
+        #expect(Double(named) >= 0.8 * Double(groups.count), "\(named) of \(groups.count) groups have a name")
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
+    }
+
     @Test("The circles' own sizes, which come after the graph, don't leave them touching")
     func sizesThatComeLater() {
         let vm = Self.viewModel(Self.graph(direct: 12, farther: 30, heavy: false))
@@ -581,9 +601,71 @@ struct CrossReferenceGraphLayoutTests {
     }
 }
 
+#if os(iOS)
+// MARK: - GraphSheetCanvasTests
+
+/// The drawing of a document's graph, which is the canvas's size whatever its sheet's (row L190).
+///
+/// With a group of dates open on a 13-inch iPad, the canvas was a view of 4,222 by 3,304 points, and it came out blank.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L190): initial implementation
+@MainActor
+@Suite("A graph's drawing is where its touches are, on a sheet of any size (#2427)")
+struct GraphSheetCanvasTests {
+
+    private static let canvas = CGSize(width: 1_055, height: 826), sheet = CGSize(width: 4_220, height: 3_304)
+    /// The middle, two beside it, and two in opposite corners.
+    private static let marks = [CGPoint(x: 2_110, y: 1_652), CGPoint(x: 1_900, y: 1_560), CGPoint(x: 2_300, y: 1_800), CGPoint(x: 40, y: 60),
+                                CGPoint(x: 4_180, y: 3_240)]
+
+    /// Which points of a view, drawn on the canvas, are red.
+    private func red(_ view: some View) throws -> (CGPoint) -> Bool {
+        let renderer = ImageRenderer(content: view.frame(width: Self.canvas.width, height: Self.canvas.height).clipped())
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage), width = image.width, height = image.height
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        let pixels = Array(UnsafeBufferPointer(start: bytes, count: width * height * 4))
+        return { point in
+            let x = Int(point.x), y = Int(point.y)
+            guard (0..<width).contains(x), (0..<height).contains(y) else { return false }
+            return pixels[(y * width + x) * 4] > 150 && pixels[(y * width + x) * 4 + 3] > 150
+        }
+    }
+
+    @Test("A sheet four times as wide as an iPad's canvas is drawn, magnified and moved as the hit areas over it are",
+          arguments: [(0.25, 0, 0), (0.25, 60, -40), (1, 0, 0), (1, 120, 90), (2, -100, 30)])
+    func theDrawingIsWhereTheTouchesAre(scale: Double, right: Double, down: Double) throws {
+        let offset = CGSize(width: right, height: down), sheet = Self.sheet, marks = Self.marks
+        let drawn = try red(GraphSheetCanvas(scale: scale, offset: offset, sheet: sheet) { context, _ in
+            for mark in marks { context.fill(Path(ellipseIn: CGRect(x: mark.x - 24, y: mark.y - 24, width: 48, height: 48)), with: .color(.red)) }
+        })
+        // As the view has its hit areas (`graphContentArea(room:)`).
+        let touched = try red(ZStack(alignment: .topLeading) {
+            ForEach(marks.indices, id: \.self) { Circle().fill(.red).frame(width: 48, height: 48).position(marks[$0]) }
+        }
+        .frame(width: sheet.width, height: sheet.height).frame(width: Self.canvas.width, height: Self.canvas.height)
+        .scaleEffect(scale, anchor: .center).offset(offset))
+        var seen = 0
+        for mark in marks {
+            let at = CGPoint(x: Self.canvas.width / 2 + (mark.x - sheet.width / 2) * scale + right,
+                             y: Self.canvas.height / 2 + (mark.y - sheet.height / 2) * scale + down)
+            guard CGRect(origin: .zero, size: Self.canvas).insetBy(dx: 60, dy: 60).contains(at) || scale == 0.25 else { continue }
+            guard CGRect(origin: .zero, size: Self.canvas).contains(at) else { continue }
+            #expect(drawn(at) && touched(at), "\(mark) isn't at \(at): drawn \(drawn(at)), touched \(touched(at))")
+            let beside = CGPoint(x: at.x + 30 * scale, y: at.y)
+            #expect(!drawn(beside) && !touched(beside), "\(mark) is wider than its circle at \(scale)")
+            seen += 1
+        }
+        #expect(seen >= (scale == 0.25 && right == 0 ? 5 : 1), "\(seen) of the marks are on the canvas")
+    }
+}
+
 // MARK: - GraphKeyTests
 
-#if os(iOS)
 /// The keys under the two graphs, at an iPhone's widths and every text size (row L190, the owner's answers 1005 and 1020).
 ///
 /// A row's words wrap where they don't fit, which makes the key taller than its rows, so each check is of a height.

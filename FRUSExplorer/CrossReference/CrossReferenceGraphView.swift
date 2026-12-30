@@ -656,7 +656,6 @@ struct CrossReferenceGraphView: View {
                 // The layout's own size, which an opened group can make larger than the canvas; its middle is the canvas's.
                 let sheet = vm.layoutSize == .zero ? geo.size : vm.layoutSize
                 ZStack(alignment: .topLeading) {
-                    graphCanvas
                     edgeHitAreas    // invisible hit areas at each edge midpoint
                     nodeHitAreas
                 }
@@ -673,6 +672,8 @@ struct CrossReferenceGraphView: View {
                 .onChange(of: geo.size, initial: true) { _, size in
                     vm.onCanvasSizeChanged(size, room: room, reduceMotion: reduceMotion)
                 }
+                // Under the hit areas, and as large as the canvas whatever the sheet's size.
+                .background { graphCanvas(of: sheet) }
                 #if os(macOS)
                 .background {
                     // Scroll-wheel / trackpad-scroll zoom (spec Section 11:
@@ -873,9 +874,10 @@ struct CrossReferenceGraphView: View {
 
     // MARK: - Canvas
 
-    private var graphCanvas: some View {
+    /// The graph as it's drawn, on a sheet of a size.
+    private func graphCanvas(of sheet: CGSize) -> some View {
         let snapshot = makeRenderSnapshot()
-        return Canvas { context, size in
+        return GraphSheetCanvas(scale: vm.scale, offset: vm.panOffset, sheet: sheet) { context, size in
             // Date axis first so nodes and labels draw above it (timeline mode only).
             if snapshot.isTimeline {
                 drawTimelineAxis(snapshot, in: &context, size: size)
@@ -2614,6 +2616,41 @@ struct GraphSaveMenuItems: View {
         Button(action: actions.addToArchivesVisit) {
             Label(String(localized: "graph.save.visit", defaultValue: "Archives Visit…"),
                   systemImage: "building.columns")
+        }
+    }
+}
+
+// MARK: - GraphSheetCanvas
+
+/// A document's graph, drawn at the scale and offset it's shown at (row L190).
+///
+/// A graph with an opened group can be laid out on a sheet four times as wide as its canvas. Drawn in a view of that size and
+/// then scaled, it came out blank on a 13-inch iPad, whose sheet was past the 8,192 pixels that one surface could have there,
+/// and where it did come out it took sixteen times the memory of what was on the screen. This view is the canvas's size, and
+/// scales what it draws. So a graph is also sharp when the reader zooms in.
+///
+/// The hit areas over it are views, scaled and moved by the same two values with `.scaleEffect` about the middle and `.offset`,
+/// so a point of the sheet is where a touch on it lands. Both values animate, and Reset View moves the drawing with them.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L190): initial implementation
+@Animatable
+struct GraphSheetCanvas: View {
+    /// The magnification, about the middle.
+    var scale: CGFloat
+    /// How far the reader has moved the graph.
+    var offset: CGSize
+    /// The size of the sheet the graph is laid out on, whose middle is the canvas's.
+    @AnimatableIgnored var sheet: CGSize
+    /// Draws the graph in the sheet's own coordinates, given its size.
+    @AnimatableIgnored var draw: (inout GraphicsContext, CGSize) -> Void
+
+    var body: some View {
+        Canvas { context, size in
+            context.translateBy(x: size.width / 2 + offset.width, y: size.height / 2 + offset.height)
+            context.scaleBy(x: scale, y: scale)
+            context.translateBy(x: -sheet.width / 2, y: -sheet.height / 2)
+            draw(&context, sheet)
         }
     }
 }
