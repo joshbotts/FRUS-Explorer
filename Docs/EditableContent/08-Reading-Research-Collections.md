@@ -1304,7 +1304,7 @@ Replace
 *L58 (2026-11-28; the Collections design's §3.6): the Note on the Text, a block of the collection's that says what its documents print beside the volumes' text. Each paragraph prints only where it has something to say, and the Note prints nothing at all where none has. **These are the row's proposal, and the words are yours to choose** (the plan of record's L58): edit any of them here. A document is named by its number in the contents list, `\(Self.documentsPhrase(…))` giving "document 3", "documents 2 and 5" or "documents 1–4 and 7", and a sentence is said for the whole collection where it holds for every document. `_…_` prints in italics.*
 
 #### The Note's row in the outline — the line under its name
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionGeneratedEntryRow.caption | lines: 952–953 | key: collection.entry.generated.noteOnTheText.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionGeneratedEntryRow.caption | lines: 954–955 | key: collection.entry.generated.noteOnTheText.caption | shared: iOS+macOS (single edit point) -->
 
 Written from your overrides on what the collection’s documents print: your titles, dates and headnotes, and what is left out. Prints nothing where there is nothing to say.
 
@@ -7989,7 +7989,7 @@ Its settings in this collection go with it, on your other devices too once they 
 <!-- END SOURCE: collection.entry.delete.confirm.message.settings -->
 
 #### Delete Section — the alert’s message
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionHeadingRow.deleteSectionMessage(entries:) | lines: 1563–1570 | keys: collection.section.delete.confirm.message.none, collection.section.delete.confirm.message.one, collection.section.delete.confirm.message.many -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionHeadingRow.deleteSectionMessage(entries:) | lines: 1565–1572 | keys: collection.section.delete.confirm.message.none, collection.section.delete.confirm.message.one, collection.section.delete.confirm.message.many -->
 
 **None:** Deletes this heading. It contains no entries.
 

@@ -802,8 +802,10 @@ struct CollectionProseRow: View {
                 entry.text = plain
             }
             #if os(macOS)
-            // The words keep the colors the reader gave them, black where none was given. On the blue of a chosen row black
-            // is 3.8 to 1, under the app's 4.5, so there they stand on the ground that a text field has (L192).
+            // The words keep the colors the reader gave them, and the text's own where none was given. On the blue of a chosen
+            // row black is 3.8 to 1, under the app's 4.5, so there they stand on the ground that a text field has (L192). What
+            // stands on it is told that it isn't on the blue, where the formatting bar's buttons would be white.
+            .environment(\.backgroundProminence, .standard)
             .background(backgroundProminence == .increased ? Color(nsColor: .textBackgroundColor) : Color.clear,
                         in: RoundedRectangle(cornerRadius: 5))
             #endif

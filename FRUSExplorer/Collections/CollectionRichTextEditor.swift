@@ -228,6 +228,7 @@ enum ProseRichText {
 ///   1.11 — L191 (#2426): iOS answers ``focusRequest`` too, the caret after the text, so that a tap on a note in the iPad's
 ///          preview opens its block in Contents for editing, as a click does on the Mac
 ///   1.12 — L192 (#2366), iOS: Text Color asks for its picker again where iOS has dropped it (``RemoteSheetAsk``)
+///   1.13 — L192, macOS: words with no color of their own can be read in the dark appearance, where they were black
 struct RichTextEditor: View {
     /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
     let initialRTF: Data?
@@ -1266,6 +1267,9 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         textView.font = .systemFont(ofSize: NSFont.systemFontSize)
         textView.textContainerInset = NSSize(width: 4, height: 6)
         textView.drawsBackground = false
+        // AppKit draws words that carry no color black in either appearance, so on a dark window a note couldn't be read. This
+        // draws each color as the dark appearance needs it, one that the reader gave included, and changes nothing stored (L192).
+        textView.usesAdaptiveColorMappingForDarkAppearance = true
         textView.textStorage?.setAttributedString(initialAttributed())
         // A plain-text view draws all its text in one font; the loaded text carries none of its own.
         if plainText { textView.font = .systemFont(ofSize: NSFont.systemFontSize) }
