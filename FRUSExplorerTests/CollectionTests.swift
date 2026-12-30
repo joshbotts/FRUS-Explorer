@@ -16428,6 +16428,39 @@ struct RichTextOwnColorTests {
         #expect(await editor.host.close(), "The hosting controller outlived the test")
     }
 
+    /// UIKit makes words bold, italic and underlined itself, and could leave out the mark as it does for a typed letter.
+    @Test("Words made bold, italic or underlined, and what's typed after them, are stored in the color they came with, undone too",
+          arguments: [false, true])
+    func formattedWords(isBlack: Bool) async throws {
+        let editor = try Editor(over: [("one two three four", isBlack ? Self.black : nil)]), textView = editor.textView
+        #expect(textView.becomeFirstResponder(), "The hosted editor could not take focus")
+        for (place, format) in [(0, "Bold"), (4, "Italic"), (8, "Underline")] {
+            textView.selectedRange = NSRange(location: place, length: 3)
+            #expect(RestingCapEditorHost.sendFormattingAction(format, of: textView), "The bar has no \(format)")
+            // Past the turn of the run loop, each is an edit of its own to undo.
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        editor.type("*", at: 3)
+        let color = isBlack ? "black" : "no color"
+        let stored = try editor.stored()
+        #expect(stored == ["one* two three four: \(color)"])
+        let rtf = try #require(editor.reported.rtf.last ?? nil, "nothing was stored")
+        let formats = CollectionProse.paragraphs(fromRTF: rtf).joined().map {
+            "\($0.text): \($0.bold ? "bold" : $0.italic ? "italic" : $0.underline ? "underlined" : "plain")"
+        }
+        #expect(formats == ["one*: bold", " : plain", "two: italic", " : plain", "thr: underlined", "ee four: plain"])
+
+        let undo = try #require(textView.undoManager, "The hosted editor has no undo manager to ask")
+        for _ in 0..<10 where undo.canUndo {
+            try await Task.sleep(for: .milliseconds(100))
+            undo.undo()
+        }
+        let undone = Self.colors(of: RichTextOwnColor.takenBack(from: textView.attributedText))
+        #expect(undone == ["one two three four: \(color)"])
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        #expect(await editor.host.close(), "The hosting controller outlived the test")
+    }
+
     /// Black is how a reader takes a color off a word again, since the picker has no other way.
     @Test("A word that's colored black again is shown in the text's own color at once, and stored black")
     func blackChosenAgain() async throws {
@@ -16460,9 +16493,14 @@ struct RichTextOwnColorTests {
     fileprivate static func colors(in rtf: Data?) throws -> [String] {
         let data = try #require(rtf, "nothing was stored")
         let stored = try #require(ProseRichText.decodedRTF(data), "what was stored does not decode")
+        return colors(of: stored)
+    }
+
+    /// The words of `text` that are in one color, and that color, as ``colors(in:)`` names it.
+    private static func colors(of text: NSAttributedString) -> [String] {
         var runs: [String] = []
-        stored.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: stored.length)) { value, range, _ in
-            let words = (stored.string as NSString).substring(with: range)
+        text.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            let words = (text.string as NSString).substring(with: range)
             guard let color = value as? UIColor else { return runs.append("\(words): no color") }
             let light = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
             let dark = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
