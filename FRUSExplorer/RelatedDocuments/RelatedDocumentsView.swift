@@ -87,8 +87,14 @@ struct RelatedDocumentsContent: View {
     /// `nil` when they were compared in dictionary forms, or not compared at all.
     @State private var sharedTermsNote: String?
 
-    /// Designated initializer — seeds the live tuning + scope from the request.
+    /// Designated initializer — seeds the live tuning + scope from `asLeft`, what a window that came back had, or from
+    /// the request.
+    ///
+    /// The request itself stays the one the window was opened with (row L196): on the Mac it's also what the window that
+    /// asked for this list is filed under (`AppState.bindTool(_:to:)`), so with another in its place a row would open its
+    /// document in whichever window was used last.
     init(appState: AppState, request: RelatedDocumentsRequest,
+         asLeft: RelatedDocumentsAsLeft? = nil,
          onNavigate: (() -> Void)? = nil,
          onOpenInSheet: ((DocumentBrowserEntry) -> Void)? = nil,
          onTuned: ((RelatedDocumentsAsLeft) -> Void)? = nil) {
@@ -97,8 +103,8 @@ struct RelatedDocumentsContent: View {
         self.onNavigate = onNavigate
         self.onOpenInSheet = onOpenInSheet
         self.onTuned = onTuned
-        _weights = State(initialValue: request.weights)
-        _scope = State(initialValue: request.scope)
+        _weights = State(initialValue: asLeft?.weights ?? request.weights)
+        _scope = State(initialValue: asLeft?.scope ?? request.scope)
     }
 
     /// Whether the live index exists to query — `false` during app boot. Reading the `@Observable`
@@ -849,19 +855,9 @@ struct RelatedDocumentsWindowView: View {
     /// The restorable query this window presents.
     let request: RelatedDocumentsRequest
 
-    /// The scope and the weights, once the reader has changed either here.
+    /// The scope and the weights, once the reader has changed either here. The window's own value stays as it was: it's what
+    /// finds this window when the document's Related Documents are asked for again (#357).
     @SceneStorage("frus.relatedDocuments.asLeft") private var asLeft: KeptByWindow<RelatedDocumentsAsLeft>?
-
-    /// The query with what the reader changed in it. The window's own value stays as it was: it's what finds this window when
-    /// the document's Related Documents are asked for again (#357).
-    private var requestAsLeft: RelatedDocumentsRequest {
-        var request = request
-        if let left = asLeft?.value {
-            request.weights = left.weights
-            request.scope = left.scope
-        }
-        return request
-    }
 
     @Environment(AppState.self) private var appState
 
@@ -879,7 +875,7 @@ struct RelatedDocumentsWindowView: View {
     /// The shared content core under its title chrome, container-agnostic. The window stays open on a
     /// row tap (`onNavigate: nil`).
     private var content: some View {
-        RelatedDocumentsContent(appState: appState, request: requestAsLeft, onNavigate: nil,
+        RelatedDocumentsContent(appState: appState, request: request, asLeft: asLeft?.value, onNavigate: nil,
                                 onTuned: { asLeft = KeptByWindow($0) })
             .navigationTitle(String(localized: "related.title", defaultValue: "Related Documents"))
             #if os(macOS)

@@ -464,17 +464,23 @@ struct SearchTipsWiringTests {
         #expect(span.contains("appState.openSearchField(from: tabs?.scene)"))
 
         let view = try Self.source(Self.searchView)
-        let consume = try Self.declaration("private func consumePendingSearchField() {", in: view)
+        let consume = try Self.declaration("private func consumePendingSearchField(in window: WindowCover) {", in: view)
         #expect(consume.contains("consumeHandoff(\\.pendingSearchField, for: sceneID, orAnyWindow: true)"))
-        #expect(consume.contains("vm.navigationPath.removeAll()"), "a document over the results has no field to type in")
-        #expect(consume.contains("searchFieldFocused = true"))
+        // Both only while nothing is over the window, asked again each time round: before the tab is drawn it's in no window, and
+        // a note being written in a sheet over a document would go with the document.
+        let uncovered = try Self.block(after: "if !window.isCovered {", in: consume)
+        #expect(uncovered.contains("vm.navigationPath.removeAll()"), "a document over the results has no field to type in")
+        #expect(uncovered.contains("searchFieldFocused = true"))
+        #expect(consume.components(separatedBy: "navigationPath").count == 2 && consume.components(separatedBy: "searchFieldFocused = true").count == 2,
+                "a step is taken under a sheet")
         let body = try Self.declaration("var body: some View {", in: view)
         let arguments = try Self.arguments(of: ".modifier(SearchFieldRequest(", in: body)
         #expect(arguments.contains("pending: appState.pendingSearchField"))
         #expect(arguments.contains("consume: consumePendingSearchField"))
         let reader = try Self.declaration("private struct SearchFieldRequest: ViewModifier {", in: view)
-        #expect(try Self.block(after: ".onAppear {", in: reader).contains("consume()"), "a request made before Search appears is never read")
-        #expect(reader.contains("if request != nil, isOnScreen { consume() }"), "a Search tab that is off the screen must leave it")
+        #expect(try Self.block(after: ".onAppear {", in: reader).contains("consume(window)"), "a request made before Search appears is never read")
+        #expect(reader.contains("if request != nil, isOnScreen { consume(window) }"), "a Search tab that is off the screen must leave it")
+        #expect(reader.contains(".background(WindowCoverReader(cover: window))"), "a window that is never told answers that it's covered")
     }
 
     @Test("iOS: SearchView consumes the request once, on appearing and while on screen, and presents from the stack")

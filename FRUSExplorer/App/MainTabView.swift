@@ -156,9 +156,15 @@ struct MainTabView: View {
     /// This window's scene token: the inherited identity when there is one, else this view's mint.
     private var sceneIDToken: String { inheritedSceneID?.raw ?? mintedSceneIDToken }
 
-    /// This window's tabs, for the menu bar (row L196, #2418).
+    /// This window, which can say whether another screen is over its tabs (row L196).
+    @State private var window = WindowCover()
+
+    /// This window's tabs, for the menu bar (row L196, #2418). A menu's key works under a sheet too, where a tap on the tab bar
+    /// can't reach, so while another screen is over the tabs they stay as they are.
     private var windowTabs: WindowTabs {
-        WindowTabs(scene: SceneID(sceneIDToken), selected: selectedTab, choose: { selectedTab = $0 })
+        WindowTabs(scene: SceneID(sceneIDToken), selected: selectedTab, choose: { tab in
+            if !window.isCovered { selectedTab = tab }
+        })
     }
 
     /// The word cloud this window is presenting, once **consumed** from the shared hand-off slot
@@ -299,6 +305,7 @@ struct MainTabView: View {
         // (the foundation for fixing the pendingX fan-out across open iPad windows).
         .environment(\.sceneID, SceneID(sceneIDToken))
         // Row L196: the menu bar's View and Find menus act on the tabs of the window in front.
+        .background(WindowCoverReader(cover: window))
         .focusedSceneValue(\.windowTabs, windowTabs as WindowTabs?)
         // #1070: the banner yields to the keyboard. Anything drawn at the bottom of the safe area
         // floats up with the keyboard, landing exactly on the accessory row where the #861 Done

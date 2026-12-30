@@ -110,13 +110,17 @@ struct KeptByWindowWiringTests {
         #expect(content.contains("ChronologyView(initialParameters: initialParameters, asLeft: $asLeft)"))
     }
 
-    /// The window's value stays the one it was opened with, since `openWindow(value:)` finds the window by it (#357).
+    /// The window's value stays the one it was opened with. `openWindow(value:)` finds the window by it (#357), and on the Mac so
+    /// does a row that opens a document in the window the list was asked for from.
     @Test("Related Documents' window opens with what was kept over what it was opened with, and is told of each change")
     func relatedDocumentsWindow() throws {
         let views = try Self.code("RelatedDocuments/RelatedDocumentsView.swift")
         #expect(views.contains("@SceneStorage(\"frus.relatedDocuments.asLeft\") private var asLeft: KeptByWindow<RelatedDocumentsAsLeft>?"))
-        #expect(views.contains("request: requestAsLeft, onNavigate: nil, onTuned: { asLeft = KeptByWindow($0) })"))
-        #expect(views.contains("if let left = asLeft?.value { request.weights = left.weights request.scope = left.scope }"))
+        #expect(views.contains("request: request, asLeft: asLeft?.value, onNavigate: nil, onTuned: { asLeft = KeptByWindow($0) })"),
+                "the content is given another request than the window's, so a row can't find the window it was opened from")
+        #expect(views.contains("_weights = State(initialValue: asLeft?.weights ?? request.weights)"))
+        #expect(views.contains("_scope = State(initialValue: asLeft?.scope ?? request.scope)"))
+        #expect(views.contains("appState.openDocument(entry, from: .tool(.relatedDocuments(request)), using: openWindow)"))
         #expect(views.contains(".onChange(of: scope) { onTuned?(RelatedDocumentsAsLeft(weights: weights, scope: scope)) }"))
         #expect(views.contains(".onChange(of: weightReloadToken) { onTuned?(RelatedDocumentsAsLeft(weights: weights, scope: scope)) }"))
         #expect(views.components(separatedBy: "onTuned: {").count == 2, "a sheet opens afresh, so it keeps nothing")
@@ -126,7 +130,7 @@ struct KeptByWindowWiringTests {
     func archivalNeighborsWindow() throws {
         let views = try Self.code("SourceExplorer/ArchivalNeighborsSheet.swift")
         #expect(views.contains("@SceneStorage(\"frus.archivalNeighbors.scope\") private var scope: KeptByWindow<NeighborScope>?"))
-        #expect(views.contains("keptScope: scope?.value,"))
+        #expect(views.contains("keptScope: scope?.value,") && views.contains("originRequest: request,"))
         #expect(views.contains("onScopeChosen: { scope = KeptByWindow($0) }"))
         #expect(views.contains("_scope = State(initialValue: keptScope ?? defaultScope)"))
         #expect(views.contains(".onChange(of: scope) { onScopeChosen?(scope) }"))

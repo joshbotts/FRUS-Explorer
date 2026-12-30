@@ -139,7 +139,9 @@ struct WindowPagesTests {
         #expect(path == ["a"])
         #expect(pages.ahead == ["b", "c"])
         pages.goForward(on: &path)
+        #expect(pages.ahead == ["c"], "the menu would offer the page that is open already")
         pages.goForward(on: &path)
+        #expect(pages.ahead.isEmpty)
         pages.follow(path)
         #expect(path == ["a", "b", "c"])
         #expect(pages.ahead.isEmpty)
@@ -155,11 +157,16 @@ struct WindowPagesTests {
         #expect(pages.ahead == ["b"])
     }
 
-    /// The Corpus Browser's sidebar empties the path, which looks the same as going back to the start of it.
-    @Test("Another choice in the sidebar empties the path, and is no step back")
-    func aSidebarsChoiceStartsOver() {
+    /// The Corpus Browser's sidebar empties the path, which looks the same as going back to the start of it. The reader may have
+    /// gone back before it, which left a page ahead too.
+    @Test("Another choice in the sidebar empties the path, is no step back, and lets go of what was ahead", arguments: [false, true])
+    func aSidebarsChoiceStartsOver(afterGoingBack: Bool) {
         var window = Window()
         window.set(["volume", "chapter"])
+        if afterGoingBack {
+            window.back()
+            #expect(window.pages.ahead == ["chapter"])
+        }
         window.path = []
         window.pages.startOver()
         window.pages.follow(window.path)

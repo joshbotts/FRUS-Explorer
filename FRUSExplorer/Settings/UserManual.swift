@@ -63,7 +63,8 @@ enum UserManual {
     ///
     /// Read from the running app's signature and not from its receipt, which every Mac copy that was ever refused one lacks.
     /// Measured with `codesign` on 2026-12-29: Xcode, which comes from the App Store, meets the requirement, and an app signed
-    /// by its developer and one of the system's don't.
+    /// by its developer and one of the system's don't. With this call on 2026-12-30: five more from the App Store meet it, and
+    /// TestFlight's copy of this app doesn't. It takes one to four milliseconds, once.
     static let isFromTheAppStore: Bool = {
         var code: SecCode?
         var requirement: SecRequirement?

@@ -1404,15 +1404,23 @@ struct SearchView: View {
 
     /// Goes back to the results and puts the cursor in the field, after whatever it holds, for the Find menu's Search (⌥⌘F; row
     /// L196, #2418), once. It's read as a request for the tips is, so of several windows' Search tabs one takes it.
-    private func consumePendingSearchField() {
+    ///
+    /// A menu's key works under a sheet too. So while another screen is over this one, such as a note being written about the
+    /// document beneath it, the document stays, and the note with it.
+    ///
+    /// - Parameter window: The window this view is in.
+    private func consumePendingSearchField(in window: WindowCover) {
         guard let sceneID,
               appState.consumeHandoff(\.pendingSearchField, for: sceneID, orAnyWindow: true) != nil else { return }
-        vm.navigationPath.removeAll()
         Task { @MainActor in
             // The field takes the cursor once it's on the screen, and a tab just chosen or a document just left isn't there at
             // once. SwiftUI sets the state back where the field didn't take it, so it's asked again, for two seconds at most.
-            for _ in 0..<20 where !searchFieldFocused {
-                searchFieldFocused = true
+            for _ in 0..<20 {
+                if !window.isCovered {
+                    vm.navigationPath.removeAll()
+                    if searchFieldFocused { return }
+                    searchFieldFocused = true
+                }
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
@@ -3493,21 +3501,25 @@ private struct SearchFieldRequest: ViewModifier {
     /// `AppState.pendingSearchField`, observed for a request that arrives while the view is alive.
     let pending: Handoff<Bool>?
 
-    /// Consumes the request if it was addressed here — `SearchView.consumePendingSearchField`.
-    let consume: @MainActor () -> Void
+    /// Consumes the request if it was addressed here — `SearchView.consumePendingSearchField(in:)`.
+    let consume: @MainActor (WindowCover) -> Void
 
     /// Whether the host is on screen: set on appear, cleared on disappear.
     @State private var isOnScreen = false
 
+    /// The window, which can say whether another screen is over this one.
+    @State private var window = WindowCover()
+
     func body(content: Content) -> some View {
         content
+            .background(WindowCoverReader(cover: window))
             .onAppear {
                 isOnScreen = true
-                consume()
+                consume(window)
             }
             .onDisappear { isOnScreen = false }
             .onChange(of: pending) { _, request in
-                if request != nil, isOnScreen { consume() }
+                if request != nil, isOnScreen { consume(window) }
             }
     }
 }

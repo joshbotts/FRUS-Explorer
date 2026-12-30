@@ -55,6 +55,15 @@ struct IPadMenuBarTests {
         #expect(try Self.code("App/MainTabView.swift").contains(#".focusedSceneValue(\.windowTabs, windowTabs as WindowTabs?)"#))
     }
 
+    /// A tap can't reach the tab bar under a sheet, and a key can: the reader would close a note onto another tab than the one
+    /// they had left.
+    @Test("A tab's key leaves the tabs alone while another screen is over them")
+    func theTabsUnderASheet() throws {
+        let shell = try Self.code("App/MainTabView.swift")
+        #expect(shell.contains("choose: { tab in if !window.isCovered { selectedTab = tab } })"))
+        #expect(shell.contains(".background(WindowCoverReader(cover: window))"), "a window that is never told answers that it's covered")
+    }
+
     @Test("A menu is drawn again when the window in front or its open tab is another, and not otherwise")
     func equality() {
         let base = WindowTabs(scene: SceneID("front"), selected: .search, choose: { _ in })

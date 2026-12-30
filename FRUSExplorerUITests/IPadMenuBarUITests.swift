@@ -14,6 +14,8 @@ import XCTest
 /// - **Find ▸ Search**, ⌥⌘F: until then it opened the tab and left the cursor out of the field, so a reader with a keyboard had to
 ///   touch the screen before typing. Each test types with no touch between the key and the words, which fails where no field has the
 ///   keyboard.
+/// - **Neither takes a note away.** A menu's key works under a sheet, where a tap can't reach what's beneath it, so a note being
+///   written over a document must keep both.
 /// - **Help ▸ FRUS Research Guide**, from the menu bar that a swipe down from the top edge shows, over the screen the reader is on.
 ///
 /// `IPadMenuBarTests` and `GuideWindowTests` hold what no key can show: which window a request goes to, and the guide over a sheet.
@@ -95,6 +97,39 @@ final class IPadMenuBarUITests: XCTestCase {
         app.typeText("s")
         XCTAssertEqual(field.value as? String, "\(BulkActionsScreen.query)s")
         keepScreenshot(named: "The results, after ⌥⌘F over a document")
+    }
+
+    // MARK: - Under a sheet
+
+    func testANoteBeingWrittenStaysUnderTheKeys() throws {
+        app = BulkActionsScreen.launch()
+        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        screen.runTheSearch()
+        screen.rows.firstMatch.tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: BulkActionsScreen.patience), "The result didn't open.")
+        app.typeKey("n", modifierFlags: [.command, .shift])
+        let editor = app.navigationBars["New Research Note"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 20), "⌘⇧N opened no note over the document.\n\(app.debugDescription)")
+        let named = app.textViews["Research note body"].firstMatch
+        let body = named.waitForExistence(timeout: 10) ? named : app.textViews.firstMatch
+        body.tap()
+        body.typeText("Half a thought")
+
+        app.typeKey("f", modifierFlags: [.command, .option])
+        app.typeKey("1", modifierFlags: .command)
+        // For longer than Search goes on asking for its cursor, which is two seconds.
+        Thread.sleep(forTimeInterval: 4)
+        keepScreenshot(named: "A note, after ⌥⌘F and ⌘1")
+        XCTAssertTrue(editor.exists, "The document went from under the note, and the note with it.\n\(app.debugDescription)")
+        XCTAssertTrue((body.value as? String ?? "").contains("Half a thought"), "The note lost its words: \(body.value ?? "nothing")")
+
+        editor.buttons["Discard"].firstMatch.tap()
+        let discard = app.buttons["Discard Changes"].firstMatch
+        XCTAssertTrue(discard.waitForExistence(timeout: 10), "Discard asked nothing.")
+        discard.tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 20), "The note didn't close.")
+        XCTAssertTrue(navigator.isSelected(.search) && app.webViews.firstMatch.exists,
+                      "The note closed onto another screen than the document it was about.\n\(app.debugDescription)")
     }
 
     // MARK: - Help
