@@ -23,8 +23,9 @@ OH-Note-2026-11-06/papers-filed-inside.csv, whose verdicts on papers filed insid
 
 How the verdicts are held: at the end of this file, one block of text for each kind. A line is the line of
 the date's or the link's own attribute at BASE. The marks are C (confirmed: something else in the files
-settles it), Q (a question: only the page or the Office can say), S (the printed date looks like the slip)
-and N (read, and not an error).
+settles it, or the scanned page bears the printed date out), Q (a question: only the Office can say),
+S (the printed date looks like the slip), M (the file's words are wrong: the page has the date that is
+stored) and N (read, and not an error). The scanned pages were looked at on the Office's own site.
 """
 import argparse, bisect, collections, csv, datetime, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -35,7 +36,7 @@ BASE = "e971439bc93cff20e2e72f7ed8a70118b336b954"      # HistoryAtState/frus, 20
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLANNING = os.path.dirname(HERE)
 PROCESSES = 4
-MARKS = {"C": "confirmed", "Q": "question", "S": "printed date looks like the slip"}
+MARKS = {"C": "confirmed", "Q": "question", "S": "printed date looks like the slip", "M": "the file’s words are wrong"}
 
 # ---------------------------------------------------------------------------------------- reading git
 
@@ -491,7 +492,7 @@ def dated(block, fields):
         right = ""
         if rest.startswith(">"): right, _, rest = rest[1:].partition(" ")
         if key in out: raise SystemExit("two verdicts for %s" % (key,))
-        if mark not in "CQSN": raise SystemExit("no such mark: %s" % l)
+        if mark not in "CQSMN": raise SystemExit("no such mark: %s" % l)
         out[key] = (mark, right, rest)
     return out
 
@@ -524,16 +525,18 @@ IN_TABLES = {("frus1872p2v3", "d29"): "a list of papers in the Counter Case of t
              ("frus1872p2v3", "d25"): "a list of passages in the Cases, Counter Cases and Arguments, by those books’ own pages"}
 
 FILES = collections.OrderedDict([      # kind: (file, what it lists)
-    ("days", ("dates-of-documents.csv", "documents' own dates that are not the date printed")),
+    ("days", ("dates-of-documents.csv", "documents' own dates that are not the date in their words")),
     ("links", ("page-links.csv", "page links that open the wrong page")),
     ("filed", ("papers-filed-inside.csv", "papers filed inside an earlier paper")),
     ("styles", ("dates-in-old-style.csv", "dates printed in the old style, alone or beside the new, and stored as if they were new")),
     ("corrected", ("dates-corrected-in-print.csv", "dates the volume's own editors corrected in brackets, stored uncorrected")),
-    ("times", ("times-of-documents.csv", "clock times that are not the time printed")),
+    ("times", ("times-of-documents.csv", "clock times that are not the time in the document's words")),
     ("zulu", ("times-in-zulu.csv", "times printed in Zulu and stored in another zone")),
-    ("others", ("dates-inside-documents.csv", "dates of enclosures, receipts and closings that are not the date printed")),
+    ("others", ("dates-inside-documents.csv", "dates of enclosures, receipts and closings that are not the date in their words")),
     ("numbers", ("numbers-as-source-notes.csv", "printed numbers stored as source notes")),
-    ("notes", ("single-items.csv", "single items"))])
+    ("notes", ("single-items.csv", "single items")),
+    ("scans", ("page-scans.csv", "page breaks that open another page's scan")),
+    ("order", ("documents-out-of-order.csv", "documents that stand before one the book prints first"))])
 DATE_FIELDS = ["mark", "volume", "document", "line", "page", "date of", "printed", "stored", "should be", "evidence"]
 FIELDS = {k: DATE_FIELDS for k in ("days", "styles", "corrected", "times", "zulu", "others")}
 FIELDS["links"] = ["mark", "volume", "document", "line", "page", "words before", "link words", "words after", "opens", "it cites", "should open"]
@@ -541,6 +544,8 @@ FIELDS["times"] = DATE_FIELDS[:-1] + ["looks like", "evidence"]
 FIELDS["filed"] = ["mark", "volume", "filed inside", "line", "head", "date", "list of papers line", "list of papers date", "list of papers page", "documents after", "evidence"]
 FIELDS["numbers"] = ["mark", "volume", "document", "line", "page", "number", "also a number in the opener"]
 FIELDS["notes"] = ["mark", "volume", "document", "line", "what the file has", "what it should be", "evidence"]
+FIELDS["order"] = ["mark", "volume", "document", "line", "turns to page", "stands before", "which turns to page", "evidence"]
+FIELDS["scans"] = ["mark", "volume", "line", "first page", "last page", "page breaks", "scan of the first page now", "scan it should be", "evidence"]
 
 YEAR_TOO = " The printed year is a slip too. "
 def verdicts():
@@ -557,7 +562,7 @@ def verdicts():
     return V
 
 def date_row(kind, mark, vid, x, should, evidence):
-    if mark == "S" and kind in ("days", "others") and (not should or value(x["a"]).startswith(should)): should = "as stored"
+    if mark in "SM" and kind in ("days", "others") and (not should or value(x["a"]).startswith(should)): should = "as stored"
     return {"kind": kind, "mark": MARKS[mark], "volume": vid, "document": x["doc"], "line": x["line"], "page": (x["page"] or "").replace("pg_", "p. "), "date of": x["place"],
             "printed": x["t"][:140], "stored": value(x["a"]), "should be": should, "evidence": evidence, "x": x}
 
@@ -597,10 +602,10 @@ def judge(vid, D, V, R):
         # the day
         if own and key in V["days"]:
             m, right, why = V["days"][key]; used["days"].add(key)
-            if m != "N": rows.append(date_row("days", m, vid, x, right or ("" if m == "S" else default_right(x)), why))
+            if m != "N": rows.append(date_row("days", m, vid, x, right or ("" if m in "SM" else default_right(x)), why))
         elif not own and k3 in V["others"]:
             m, right, why = V["others"][k3]; used["others"].add(k3)
-            if m != "N": rows.append(date_row("others", m, vid, x, right or ("" if m == "S" else default_right(x)), why))
+            if m != "N": rows.append(date_row("others", m, vid, x, right or ("" if m in "SM" else default_right(x)), why))
         elif day_differs(x) and not cs and not ana and not settled:
             known = key in R["october"] if own else (vid, line) in R["october lines"]
             if not known: open_.append(("the day", k3, x["t"], value(a)))
@@ -617,17 +622,18 @@ def judge(vid, D, V, R):
             if key not in V["zulu other"]: open_.append(("Zulu, another time", k3, x["t"], value(a)))
             else:
                 m, right, why = V["zulu other"][key]; used["zulu other"].add(key)
-                if m != "N": rows.append(dict(date_row("times", m, vid, x, right or ("" if z == "impossible" else "%s:%s" % (ZULU.search(x["t"]).group(1).zfill(4)[:2], ZULU.search(x["t"]).group(1).zfill(4)[2:])), why or "Nothing else in the file settles it."), **{"looks like": "a time that cannot be" if z == "impossible" else "another hour or minute"}))
+                if m != "N": rows.append(dict(date_row("times", m, vid, x, right or ("as stored" if m == "M" else "" if z == "impossible" else "%s:%s" % (ZULU.search(x["t"]).group(1).zfill(4)[:2], ZULU.search(x["t"]).group(1).zfill(4)[2:])), why or "Nothing else in the file settles it."), **{"looks like": "a time that cannot be" if z == "impossible" else "another hour or minute"}))
         c = clock_differs(x)
         if c and own:
             if key not in V["times"]: open_.append(("the time", k3, x["t"], value(a)))
             else:
                 m, right, why = V["times"][key]; used["times"].add(key)
-                if m != "N": rows.append(dict(date_row("times", m, vid, x, right or ("as stored" if m == "S" else "–".join(hhmm(q) for q in ([c[0][0]] + ([c[0][-1]] if len(c[0]) > 1 else [])))), why or "Nothing else in the file settles it."), **{"looks like": slip(*c)}))
+                if m != "N": rows.append(dict(date_row("times", m, vid, x, right or ("as stored" if m in "SM" else "–".join(hhmm(q) for q in ([c[0][0]] + ([c[0][-1]] if len(c[0]) > 1 else [])))), why or "Nothing else in the file settles it."), **{"looks like": slip(*c)}))
         elif c and k3 not in V["others"]: open_.append(("the time, inside a document", k3, x["t"], value(a)))
     # the Office's own rule, over the dates it covers
     held = {(r["document"], r["line"]) for r in rows if r["kind"] in ("days", "times", "zulu", "styles", "corrected")}
     for r in rows:
+        if "undated-inferred" in (r["x"]["a"].get("ana") or ""): count["in a dateline that the file supplies: " + FILES[r["kind"]][0]] += 1
         if r["x"].get("ruled"): count["the Office's rule on %s: %s" % (FILES[r["kind"]][0], {"value": "warns", "pattern": "cannot read the words", None: "says nothing"}[office_warns(r["x"])])] += 1
     for x in D["dates"]:
         if not x["ruled"]: continue
@@ -690,6 +696,7 @@ def default_right(x):
 
 # ------------------------------------------------------------------------------------------ the two runs
 
+NUMBERED = re.compile(rb'<pb\b[^>]*?\bfacs="\d{4}"')
 def chunk(job):
     """one process: the volumes given, read from git and judged"""
     clone, blobs, mode = job; V, R = verdicts(), earlier(); out = []
@@ -702,6 +709,8 @@ def chunk(job):
         for r in notes(vid, D, raw):
             if r["found"] != r["line"]: open_.append(("a single item is not at its line", (vid, r["document"], r["line"]), r["what the file has"], str(r["found"])))
             rows.append(r)
+        rows += scans(vid, raw, open_) + order(vid, D, raw, open_)
+        n.update({"volumes with numbered scans": bool(NUMBERED.search(raw)), "page breaks with a numbered scan": len(NUMBERED.findall(raw))})
         if new: later = blob(new); out.append((vid, compare(vid, rows, D, read(vid, later, context=True), V, R, later), [], {}, n))
         else: out.append((vid, [strip(r) for r in rows], open_, {k: sorted(s) for k, s in used.items()}, n))
     p.stdin.close(); p.wait(); return out
@@ -733,6 +742,56 @@ def notes(vid, D, raw, exact=True, now=lambda d: d):
         out.append({"kind": "notes", "mark": MARKS[mark], "volume": vid, "document": "", "line": L["line"], "what the file has": has.format(**L), "what it should be": should, "evidence": why, "found": L["line"] if (is_ == want if exact else L["links"] == 0 and L["documents"]) else None, "look": "", "x": {"doc": ""}})
     return out
 
+PB = re.compile(r"<pb\b[^>]*>")
+def page_breaks(raw):
+    """(roman or not, page, scan, line) of each page break that has a page number and a numbered scan"""
+    text = raw.decode("utf-8"); nl = [m.start() for m in re.finditer("\n", text)]; out = []
+    for m in PB.finditer(text):
+        n = re.search(r'\bn="\[?([0-9]+|[ivxlcIVXLC]+)\]?"', m.group(0)); f = re.search(r'\bfacs="(\d{4})"', m.group(0))
+        if n and f: p = n.group(1); out.append((not p.isdigit(), int(p) if p.isdigit() else roman(p), int(f.group(1)), bisect.bisect_left(nl, m.start() + f.start()) + 1))
+    return out
+
+DOCUMENT = re.compile(r'<div\b[^>]*\btype="document"[^>]*>')
+def falls(raw):
+    """where a page number does not rise from one page break to the next: the two pages, and the document that holds each. (Page 1 begins a new count.)"""
+    text = raw.decode("utf-8"); docs = [(m.start(), re.search(r'xml:id="([^"]*)"', m.group(0)).group(1)) for m in DOCUMENT.finditer(text)]; starts = [d[0] for d in docs]; out = []; before = None
+    for m in PB.finditer(text):
+        n = re.search(r'\bn="\[?([0-9]+)\]?"', m.group(0))
+        if not n or not re.search(r'\bfacs="\d{4}"', m.group(0)): continue
+        i = bisect.bisect_right(starts, m.start()) - 1; now = (int(n.group(1)), docs[i][1] if i >= 0 else "")
+        if before and now[0] <= before[0] and now[0] != 1: out.append((before, now))
+        before = now
+    return out
+
+def order(vid, D, raw, open_):
+    """two documents where the second holds an earlier page's start than the first: the book has them the other way round"""
+    out = []; want = {}
+    for l in lines_of(ORDER):
+        p = l.split()
+        if "frus" + p[0] == vid: want[p[1], p[2]] = len(p) > 3
+    for (n, a), (m, b) in falls(raw):
+        if a == b and (vid, a) in FALLS_READ: continue
+        if (a, b) not in want: open_.append(("a page number that goes back", (vid, a, 0), "page %d, then page %d in %s" % (n, m, b), "")); continue
+        out.append({"kind": "order", "mark": MARKS["C"], "volume": vid, "document": a, "line": D["docs"][a]["line"], "turns to page": n, "stands before": b, "which turns to page": m, "x": {"doc": a, "other": b},
+                    "evidence": "%s begins before page %d does, and %s after it. So the book has %s first.%s" % (b, m, a, b, " The scanned pages show it." if want.pop((a, b)) else "")})
+    for a, b in want: open_.append(("a pair of documents is not as it was read", (vid, a, 0), b, ""))
+    return out
+
+def stretches(vid):
+    """the stretches of page breaks that open another page's scan: first and last page, the first one's scan as it is and as it should be, why"""
+    for l in lines_of(SCANS):
+        v, a, b, now, right, why = l.split(" ", 5)
+        if "frus" + v == vid: r = not a.isdigit(); yield r, a, b, roman(a) if r else int(a), roman(b) if r else int(b), int(now), None if right == "–" else int(right), why
+
+def scans(vid, raw, open_):
+    out = []; P = None
+    for r, a, b, i, j, now, right, why in stretches(vid):
+        P = P or page_breaks(raw); mine = [p for p in P if p[0] == r and i <= p[1] <= j]
+        if not mine or mine[0][1] != i or [p for p in mine if p[2] - p[1] != now - i]: open_.append(("a stretch of scans is not as it was read", (vid, a, 0), "", ""))
+        out.append({"kind": "scans", "mark": MARKS["C"], "volume": vid, "document": "", "line": mine[0][3] if mine else "", "first page": a, "last page": b, "page breaks": len(mine), "scan of the first page now": "%04d" % now,
+                    "scan it should be": "%04d" % right if right else "none of this volume’s", "evidence": why, "x": {"doc": "", "stretch": (r, i, j, now, right)}})
+    return out
+
 def compare(vid, rows, D, N, V, R, raw):
     """each row looked for in a later copy of the volume, by the words round it"""
     index = {"dates": collections.defaultdict(list), "links": collections.defaultdict(list)}; loose = {"dates": collections.defaultdict(list), "links": collections.defaultdict(list)}
@@ -741,12 +800,16 @@ def compare(vid, rows, D, N, V, R, raw):
             c = x.get("ctx", ""); index[k][c].append(x); b, t, f = (c.split("|") + ["", ""])[:3]; loose[k][b[-25:] + "|" + t].append(x)
     papers = {}; documents_then = collections.Counter(p["print"] for p in D["papers"] if p["document"])
     for p in N["papers"]: papers.setdefault(p["print"], []).append(p)
-    # a document keeps its opening words when its number changes
+    # a document keeps its opening words when its number changes. Two can open with the same words, so its own number is tried first
     byopening = {}
     for d, t in N["flat"].items(): byopening.setdefault(t[:90], d)
-    out, later = [], notes(vid, N, raw, exact=False, now=lambda d: byopening.get(D["flat"].get(d, "")[:90], d))
+    opening = lambda F, d: F["flat"].get(d, "")[:90]
+    out, later = [], notes(vid, N, raw, exact=False, now=lambda d: d if opening(N, d) == opening(D, d) else byopening.get(opening(D, d), d))
     for r in rows:
         x, k, q = r["x"], r["kind"], strip(r); q["line then"] = r["line"]
+        if k == "scans":
+            roman_, i, j, now, right = x["stretch"]; mine = [p for p in page_breaks(raw) if p[0] == roman_ and i <= p[1] <= j]; off = {p[2] - p[1] for p in mine}
+            q["state"] = "not found" if not mine else "stands" if off == {now - i} else "corrected" if right and off == {right - i} else "changed"; q["line"] = mine[0][3] if mine else ""; out.append(q); continue
         if k == "filed":
             m = papers.get(x["print"], []); asdoc = [p for p in m if p["document"]]; asdoc = asdoc if len(asdoc) > documents_then[x["print"]] else []; m = [p for p in m if not p["document"]]
             q["state"] = "corrected" if asdoc else "stands" if m else "not found"; q["line"] = (asdoc or m or [{"line": ""}])[0]["line"]; out.append(q); continue
@@ -756,9 +819,14 @@ def compare(vid, rows, D, N, V, R, raw):
             z = later[len([w for w in rows[:rows.index(r)] if w["kind"] == "notes"])]; at = z["found"]
             if at: q["what the file has"] = z["what the file has"]
             q["state"] = "stands" if at else "corrected" if N["docs"] else "not found"; q["line"] = at or ""; out.append(q); continue
+        if k == "order":
+            ids = list(N["flat"]); at = [next((i for i, d in enumerate(ids) if opening(N, d) == opening(D, e)), None) for e in (x["doc"], x["other"])]
+            q["state"] = "not found" if None in at else "stands" if at[0] < at[1] else "corrected"; q["line"] = "" if at[0] is None else N["docs"][ids[at[0]]]["line"]; q["document"], q["stands before"] = [old if i is None else ids[i] for i, old in zip(at, (x["doc"], x["other"]))]; out.append(q); continue
         kind = "links" if k == "links" else "dates"; c = x.get("ctx", ""); b, t, f = (c.split("|") + ["", ""])[:3]
         m = index[kind].get(c) or loose[kind].get(b[-25:] + "|" + t) or []
-        m = [y for y in m if y["doc"] == x["doc"]] or m
+        m = [y for y in m if y["doc"] == x["doc"]] or m; mended = False
+        # a row whose own words have been changed is found by the words before and after it
+        if not m and k in ("days", "others", "times"): m = [y for y in N["dates"] if b and y.get("ctx", "||").split("|")[0][-25:] == b[-25:] and y["ctx"].split("|")[2][:15] == f[:15]]; mended = bool(m)
         if not m: q["state"] = "corrected" if kind == "links" and any((b[-25:] + t) in s for s in N["flat"].values()) else "not found"; q["line"] = ""; out.append(q); continue
         y = m[0]; q["line"] = y["line"]; q["document"] = y["doc"]
         if kind == "links":
@@ -770,6 +838,8 @@ def compare(vid, rows, D, N, V, R, raw):
             elif k == "zulu": right = zulu(y) is None
             elif k == "times": right = clock_differs(y) is None and zulu(y) is None
             else: right = bool(r["should be"]) and now.startswith(r["should be"][:10]) or bool(re.search("apparent-typo", y["a"].get("ana") or "")) and r["mark"] == MARKS["S"]
+            if mended: off = bool((clock_differs(y) or zulu(y)) if k == "times" else day_differs(y)); same = same and off; right = not off and (right or r["mark"] == MARKS["M"])
+            elif r["mark"] == MARKS["M"]: right = False
         q["state"] = "stands" if same else "corrected" if right else "changed"; out.append(q)
     # what the rules find in the later copy that no verdict covers: matched to the earlier copy by the words round it
     held = lambda x: (x.get("ctx"), value(x["a"]) if "a" in x else x["target"])
@@ -783,7 +853,7 @@ def compare(vid, rows, D, N, V, R, raw):
 
 def rows_in():
     """the volumes that hold a row"""
-    V = verdicts(); out = {r["volume"] for r in earlier()["filed"]} | {s[0] for s in SINGLE} | set(LISTS) | {a[1] for a in V["away"]} | NUMBER_VOLUMES
+    V = verdicts(); out = {r["volume"] for r in earlier()["filed"]} | {s[0] for s in SINGLE} | {"frus" + l.split()[0] for l in lines_of(SCANS) + lines_of(ORDER)} | set(LISTS) | {a[1] for a in V["away"]} | NUMBER_VOLUMES
     for k in ("days", "others", "styles", "old alone", "corrected", "zulu", "zulu other", "times", "links", "numbers"): out |= {key[0] for key in V[k]}
     return out
 
@@ -856,6 +926,7 @@ def table(rows, say, *keys, most=99):
 def report(rows, say):
     for k, (name, what) in FILES.items():
         mine = [r for r in rows if r["kind"] == k]; m = collections.Counter(r["mark"] for r in mine)
+        if k == "scans": say("%s: %s" % (name, what)); say("    %s page breaks in %d volumes, in %d stretches" % ("{:,}".format(sum(r["page breaks"] for r in mine)), len({r["volume"] for r in mine}), len(mine))); continue
         say("%s: %s" % (name, what)); say("    %s rows, %s documents, %d volumes: %s" % ("{:,}".format(len(mine)), "{:,}".format(len({(r["volume"], r["document"]) for r in mine})), len({r["volume"] for r in mine}), ", ".join("%s %s" % ("{:,}".format(n), q) for q, n in m.most_common())))
     q = [r for r in rows if r["kind"] == "filed" and r["mark"] == "confirmed"]; say("papers-filed-inside.csv, the confirmed alone: %d papers in %d volumes, inside %d documents" % (len(q), len({r["volume"] for r in q}), len({(r["volume"], r["document"]) for r in q})))
 
@@ -866,12 +937,13 @@ def part_wrong(r):
     if len(a) < 3 or len(b) < 3: return "the month" if a[:1] == b[:1] else "more than one part"
     d = [n for n, p, q in zip(("the year", "the month", "the day"), a, b) if p != q]; return d[0] if len(d) == 1 else "more than one part"
 
+SCANNED = re.compile("The scanned (?:page|original)")
 def more(rows, n, say):
     """the other figures the note quotes"""
     by = lambda k: [r for r in rows if r["kind"] == k]; num = lambda k: "{:,}".format(n[k])
     say(); say("dates-of-documents.csv, what is wrong"); table([dict(r, part=part_wrong(r)) for r in by("days")], say, "part")
     say("dates-of-documents.csv, the volumes with most"); table(by("days"), say, "volume", most=9)
-    say("dates-of-documents.csv, settled by"); table([dict(r, by="the file number" if r["evidence"].startswith("File number") else "the List of Papers" if "List of Papers gives" in r["evidence"] else "something else") for r in by("days") if r["mark"] == "confirmed"], say, "by")
+    say("dates-of-documents.csv, settled by"); table([dict(r, by="the file number" if r["evidence"].startswith("File number") else "the List of Papers" if "List of Papers gives" in r["evidence"] else "the scanned page" if SCANNED.match(r["evidence"]) else "something else") for r in by("days") if r["mark"] == "confirmed"], say, "by")
     say("%s, documents dated in the first dateline" % EVERY_FIRST[0]); [say("    %6s  %s" % (num(k), k.split(", ", 1)[1])) for k in sorted(n) if k.startswith(EVERY_FIRST[0] + ", printed")]
     say("dates-of-documents.csv, that take the month of their receipt: %d" % sum("month it was received in" in r["evidence"] for r in by("days")))
     say("frus1865p4, letters of June 1865 stored as July: %d" % sum(r["volume"] == "frus1865p4" and r["should be"][:7] == "1865-06" and r["stored"][:7] == "1865-07" for r in by("days")))
@@ -888,6 +960,12 @@ def more(rows, n, say):
     say("dates-corrected-in-print.csv, what was corrected"); table([dict(r, part=r["should be"].split(" ")[0] if not r["should be"].startswith("month and") else "month and day") for r in by("corrected")], say, "part", "mark")
     [say("    %6s  already follow the editors: %s" % (num(k), k.rsplit(": ", 1)[1])) for k in sorted(n) if k.startswith("corrected in print and in the file")]
     say("numbers-as-source-notes.csv, by volume"); table(by("numbers"), say, "volume")
+    say("settled by the scanned page"); table([dict(r, f=FILES[r["kind"]][0]) for r in rows if r["kind"] in ("days", "others", "times", "notes") and r["mark"] in (MARKS["C"], MARKS["M"]) and SCANNED.search(r["evidence"])], say, "f", "mark")
+    say("in a dateline that the file supplies and the book does not print"); [say("    %6s  %s" % (num(k), k.rsplit(": ", 1)[1])) for k in sorted(n) if k.startswith("in a dateline that the file supplies")]
+    say("page-scans.csv, by volume"); c = collections.Counter()
+    for r in by("scans"): c[r["volume"]] += r["page breaks"]
+    [say("    %6s  %s" % ("{:,}".format(q), v)) for v, q in sorted(c.items(), key=lambda q: (-q[1], q[0]))]; say("    %s page breaks in %s volumes have a numbered scan" % (num("page breaks with a numbered scan"), num("volumes with numbered scans")))
+    say("documents-out-of-order.csv, by volume"); table(by("order"), say, "volume")
     say("the Office’s own rule, schema/frus-dates.sch “date-matches-attributes”, transcribed (not run)"); [say("    %6s  %s" % (num(k), k.replace("the Office's rule: ", "").replace("the Office's rule on ", ""))) for k in sorted(n) if "the Office's rule" in k]
 
 # -------------------------------------------------------------------------- the readings
@@ -903,12 +981,91 @@ SINGLE = [
     ('frus1870', 'd230', 34903, 'C', 'Its first source note reads “No. 23.”', '“No. 231.”', 'The List of Papers numbers it 231 (Sept. 26).', 'type="source">No. 23.</note>'),
     ('frus1870', 'd282', 40555, 'C', 'The head of the paper filed inside it reads “Mr. Be Long”', '“Mr. De Long”', 'The writer is the minister to Japan, Mr. De Long: the List of Papers has the despatch as No. 284, of “Jan. 22,” with “do” under his name.', '>Mr. Be Long</persName>'),
     ('frus1871', 'd168', 43186, 'C', 'The five inclosures of paper No. 153 (d167) are documents of their own, d168 to d172', 'Attachments of d167', 'The List of Papers has no row for any of the five. It gives No. 153 as “inclosing correspondence between the diplomatic corps and Count Bismarck, and also other correspondence.”', 'subtype="historical-document" type="document" xml:id="…"> <head><persName type="from">Count de Bismarck'),
+    ('frus1884', 'd11', 11543, 'C', 'The page break for page 13 is numbered 12', '13', 'The scanned page is page 13, and the break’s xml:id is pg_13.', '<pb facs="0113" n="12" xml:id="pg_13"/>'),
     ('frus1888p1', 'd3', 18475, 'C', 'frus:doc-dateTime-min is November 19, 1887', 'November 29, 1887', 'The document’s date is printed and stored as November 29, 1887, and frus:doc-dateTime-max follows it.', 'frus:doc-dateTime-min="1887-11-19T23:16:00-05:00" n="…"'),
+    ('frus1940v02', 'd855', 57794, 'C', 'Its heading reads “Memorandum of Conversation, hy the Assistant Secretary of State”', '“by the Assistant Secretary of State”', 'The scanned page has “by” (p. 733).', 'Memorandum of Conversation, hy the Assistant Secretary of State'),
+    ('frus1945Berlinv01', 'd250', 49520, 'C', 'Its source note reads “Traman Papers”', '“Truman Papers”', 'The scanned page has “Truman Papers” (p. 309).', 'type="source">Traman Papers</note>'),
+    ('frus1945Berlinv02', 'd710a-151', 70446, 'C', 'Its source note reads “Traman Papers”', '“Truman Papers”', 'The scanned page has “Truman Papers” (p. 528).', 'type="source">Traman Papers</note>'),
+    ('frus1945Berlinv02', 'd755', 79314, 'C', 'Its source note reads “Traman Papers”', '“Truman Papers”', 'The scanned page has “Truman Papers” (p. 654).', 'type="source">Traman Papers</note>'),
+    ('frus1952-54v13p1', 'd202', 38281, 'C', 'Its source note reads “Elsenhower Library”', '“Eisenhower Library”', 'The scanned page has “Eisenhower Library” (p. 419).', 'type="source">Elsenhower Library,'),
+    ('frus1952-54v13p1', 'd202', 38284, 'C', 'Its heading reads “Memorandum of Conversation, iy the Secretary of State”', '“by the Secretary of State”', 'The scanned page has “by” (p. 419).', 'Memorandum of Conversation, iy the Secretary of State'),
+    ('frus1952-54v13p1', 'd636', 81988, 'C', 'Its source note reads “Elsenhower Library”', '“Eisenhower Library”', 'The scanned page has “Eisenhower Library” (p. 1150).', 'type="source">Elsenhower Library,'),
+    ('frus1952-54v13p1', 'd785', 95793, 'C', 'Its source note reads “Elsenhower Library”', '“Eisenhower Library”', 'The scanned page has “Eisenhower Library” (p. 1381).', 'type="source">Elsenhower Library,'),
+    ('frus1961-63v10-12mSupp', 'd687', 150068, 'C', 'The page break for page 1704 stands inside page 1761', 'In d665, before “the US, will be careful not to engage in”', 'The scanned page 1704 begins with these words. They are on page 1761 too, and the break was put there.', 'n="1704" type="typeset"'),
+    ('frus1961-63v24', 'd35', 15592, 'C', 'Its source note reads “Kennedy Libary”', '“Kennedy Library”', 'The scanned page has “Kennedy Library” (p. 94).', 'Source: Kennedy Libary,'),
+    ('frus1964-68v12', 'd340', 52320, 'C', 'The page breaks for pages 719 and 718 stand in the wrong places, and in the wrong order', '718 before “The Prime Minister interjected that he was not suggesting,” and 719 before “The President responded that he would consider”', 'The scanned pages begin with these words. The break for 719 stands in the middle of page 718, and the one for 718 at the start of page 719.', 'n="719" xml:id="pg_719"'),
+    ('frus1969-76v17', '', 14526, 'Q', 'In the list of persons, Li Kwoh-ting is Minister of Economic Affairs “from until 1969”', 'The first date, or “until 1969”', 'The first date is missing in print too (p. XLII). The only list that gives one is frus1964-68v30’s, “from February 1956.”', 'Republic of China, from until 1969'),
     ('frus1969-76v22', 'd51', 11854, 'C', 'Note 2: “President Nixon resigned on August 8.”', 'August 9', 'He announced it on August 8, 1974, and resigned on August 9 (frus1969-76v38p1 d37, among others).', 'resigned on August 8.'),
     ('frus1969-76v33', 'd73', 25435, 'C', '“After Richard Nixon resigned on August 8, 1974”', 'August 9', 'He announced it on August 8, 1974, and resigned on August 9 (frus1969-76v38p1 d37, among others).', 'resigned on August 8, 1974'),
-    ('frus1969-76ve11p1', 'd21', 17794, 'C', 'The source note: “President Nixon resigned on August 8.”', 'August 9', 'He announced it on August 8, 1974, and resigned on August 9 (frus1969-76v38p1 d37, among others).', 'President Nixon resigned on August 8.'),
     ('frus1969-76v38p1', 'd84', 29947, 'C', 'Note 2 cites the New York Times of January 20, 1976', 'January 20, 1977', 'The document’s source note dates the same day’s paper, with the interview, January 20, 1977.', 'ibid., January 20, 1976, pp. 1, 16)'),
+    ('frus1969-76ve11p1', 'd21', 17794, 'C', 'The source note: “President Nixon resigned on August 8.”', 'August 9', 'He announced it on August 8, 1974, and resigned on August 9 (frus1969-76v38p1 d37, among others).', 'President Nixon resigned on August 8.'),
+    ('frus1969-76ve12', '', 18332, 'C', 'In the list of persons, William H. Gleysteen, Jr., is Deputy Chief of Mission, Taipei, “from until 1974”', '“from June 1971 until 1974”', 'frus1969-76v19p2’s list has him there “from June 1971.”', 'Taipei, from until 1974'),
+    ('frus1969-76ve12', '', 18885, 'C', 'In the list of persons, Colgate S. Prentice is Deputy Assistant Secretary of State for Congressional Relations “from until June 1973”', '“from October 1969 until June 1973”', 'Three other lists have him there “from October 1969” (frus1969-76v17, frus1969-76v19p2 and frus1969-76ve13).', 'Congressional Relations from until June 1973'),
+    ('frus1969-76ve13', '', 16274, 'Q', 'In the list of persons, Li Kwoh-ting is Minister of Economic Affairs “from until 1969”', 'The first date, or “until 1969”', 'The same entry as in frus1969-76v17.', 'Republic of China, from until 1969'),
+    ('frus1977-80v17p1', '', 4354, 'C', 'In the list of persons, William C. Harrop is Deputy Assistant Secretary of State for African Affairs “from until 1980”', '“from July 1977 until May 1980”', 'The lists of frus1977-80v17p2 and frus1977-80v30 give both dates. The first is missing in print too (p. XXII).', 'African Affairs from until 1980'),
+    ('frus1977-80v17p1', 'd52', 11211, 'C', 'Note 8 reads “For a summary of the finding, see .” The reference is inside a comment', '“see Foreign Relations, 1977–1980, Southern Africa, Document 18”: frus1977-80v16#d18', 'The scanned page has it (p. 115).', 'see <!--<hi rend="italic">Foreign Relations</hi>, 1977–1980, Southern Africa, Document 18-->'),
+    ('frus1977-80v17p1', 'd85', 18328, 'C', 'The source note reads “Document 115, and , SALT II, 1972–1980, Document 204.” The volume’s number is inside a comment', '“and vol. XXXIII, SALT II, 1972–1980, Document 204”: frus1969-76v33#d204', 'The scanned page has it (p. 234). The comment’s own target, frus1977-80v33, is no volume. frus1969-76v33 d204 is of the same meeting, May 27, 1978.', 'and <!--<ref target="frus1977-80v33#d204">vol. XXXIII</ref>-->'),
+    ('frus1977-80v21', 'd116', 30466, 'C', 'Its last paragraph, “There is a limit to what we can do at once in Congress,” is out of its place', 'Before “The Prime Minister summed up his situation”', 'The scanned pages have it there (pp. 363–364). The break for page 364 is inside it, and so stands after those for 365 and 366.', '“There is a limit to what we can do at once in Congress,”'),
+    ('frus1977-80v22', 'd169', 41778, 'C', 'Note 2 reads “see the chapter on intelligence policy and reform in .” The reference is inside a comment', '“in Foreign Relations, 1977–1980, vol. XXVIII, Organization and Management of Foreign Policy”: frus1977-80v28', 'The scanned page has it (p. 593), with XXXVIII, a slip for XXVIII. The comment’s own target, frus1977-80v38, is no volume.', 'reform in <!--<ref target="frus1977-80v38">'),
+    ('frus1977-80v22', 'd268', 57339, 'C', 'Note 7 reads “See .” The reference is inside a comment', '“See Foreign Relations, 1977–1980, vol. I, Foundations of Foreign Policy, Document 29”: frus1977-80v01#d29', 'The scanned page has it (p. 888). The comment’s own target has the volume as frus1977-1980v01.', 'See <!--<ref target="frus1977-1980v01#d29">'),
+    ('frus1977-80v23', 'd29', 16079, 'C', 'Note 2 reads “The memorandum is printed in .” The reference is inside a comment', '“in Foreign Relations, 1977–1980, vol. XVII, The Horn of Africa, Document 77”: frus1977-80v17p1#d77', 'The scanned page has it (p. 70). The comment’s target is right.', 'printed in <!--<ref target="frus1977-80v17p1#d77">'),
+    ('frus1977-80v24', '', 12138, 'C', 'In the list of persons, William Perry Stedman is U.S. Ambassador to Bolivia “from until June 1977”', '“from October 1973 until June 1977”', 'frus1969-76ve11p2’s list has him there “from October 3, 1973.” The first date is missing in print too (p. XLI).', 'Bolivia from until June 1977'),
 ]
+
+# page breaks that open another page's scan (pb/@facs): volume, first and last page of the stretch, the first page's scan as it is and as it should be, why.
+# Read on the Office's image server on December 30, 2026: one page near the end of each volume with numbered scans, the pages on each side of every place
+# where the numbers shift against the pages (51 volumes), and then the edges of each stretch
+SCANS = r"""
+1866p2 630 630 0434 0704 0434 is page 360’s scan.
+1906p2 1181 1181 1339 – Page 1181 has no scan. 1338 is page 1180, and 1339 is page 1182.
+1906p2 1182 1666 1340 1339 Page 1181 has no scan, and the numbers go on as if it had.
+1935v04 409 420 0502 – Pages 409 to 420 have no scans. 0501 is page 408, and 0502 is page 421.
+1935v04 421 988 0514 0502 Pages 409 to 420 have no scans, and the numbers go on as if they had.
+1945v02 1377 1577 1389 – From 1389 on, the scans are pages of Volume III: 1389 is its page 1379. 1388 is this volume’s page 1376.
+1961-63v10-12mSupp 1704 1704 1936 1879 1936 is page 1761’s scan. The break stands inside that page (single-items.csv).
+1961-63v10-12mSupp 1705 1761 1879 1880 1879 is page 1704’s scan, and 1935 is page 1760’s.
+1961-63v13 520 521 0541 – Pages 520 and 521 have no scans. 0540 is page 519, and 0541 is page 522.
+1961-63v13 522 1269 0543 0541 Pages 520 and 521 have no scans, and the numbers go on as if they had.
+1961-63v23 138 1037 0165 0169 0165 is page 134’s scan. Pages 136 and 137 have none.
+1964-68v12 718 718 0755 0754 The break stands at the start of page 719 (single-items.csv).
+1964-68v12 719 719 0754 0755 The break stands in the middle of page 718 (single-items.csv).
+1969-76ve15p2Ed2 II XLII 0002 0003 0004 is page III’s scan, and 0006 is page V’s.
+1969-76ve15p2Ed2 1 1162 0043 0044 0043 is page XLII’s scan.
+1977-80v21 364 364 0399 0397 The break stands after those for pages 365 and 366, with its paragraph (single-items.csv).
+1977-80v21 365 366 0397 0398 0397 is page 364’s scan.
+1977-80v24 II XLI 0002 0003 0004 is page III’s scan, and 0005 is page IV’s.
+1977-80v24 1 1085 0042 0043 0042 is page XLI’s scan, and 0044 is page 2’s.
+1981-88v10 XXXI XXXI 0031 0032 0031 is page XXX’s scan.
+1981-88v10 1 1420 0032 0042 0032 is page XXXI’s scan. The file has no page breaks for the pages between them.
+1981-88v11 348 419 0376 0377 0376 is page 347’s scan. The file has no page break for page 347.
+1981-88v11 421 1582 0448 0450 0448 is page 419’s scan. The file has no page break for page 420 either.
+"""
+
+# documents that stand before one the book prints first: volume, the first in the file, the second, and "page" where the scanned pages were looked at
+ORDER = r"""
+1948v04 d192 d193 page
+1949v03 d253 d254
+1949v04 d411 d412
+1949v05 d11 d12
+1949v05 d142 d143
+1949v05 d161 d162 page
+1949v06 d159 d160
+1949v06 d196 d198
+1949v06 d235 d236
+1949v06 d844 d845 page
+1949v06 d1063 d1065
+1950v02 d464 d465
+1950v04 d283 d284
+1950v04 d577 d578
+1950v05 d650 d651
+1950v05 d847 d848
+1950v07 d640 d641 page
+1951v03p1 d281 d282
+1951v05 d24 d25 page
+1951v05 d66 d67
+"""
+# page numbers that go back inside one document: each is a single item
+FALLS_READ = {("frus1884", "d11"), ("frus1961-63v10-12mSupp", "d687"), ("frus1964-68v12", "d340"), ("frus1977-80v21", "d116")}
 
 # documents' own dates: volume, document, mark, [>the right day], why
 OWN_DAYS = r"""
@@ -950,21 +1107,21 @@ OWN_DAYS = r"""
 1865p3 d567 C The List of Papers gives “Aug. 12.”
 1865p3 d569 C The List of Papers gives “Oct. 10.”
 1865p4 d92 C >1865-05-24 The letter speaks of a session on “the 10th of May instant,” so the lodge’s third month was May.
-1865p4 d93 Q >1865-05-16 Another French lodge’s letter (d92) shows that its third month was May. This one may count the same way.
+1865p4 d93 Q >1865-05-16 Another French lodge’s letter (d92) shows that its third month was May. This one may count the same way. The scanned page has the same words (p. 62).
 1865p4 d235 C The letter reports a meeting held “on the 30th and 31st ultimo”: the month before it had 31 days, so it is of June.
-1865p4 d275 Q Nothing else in the file dates it.
-1865p4 d291 Q Nothing else in the file dates it.
-1865p4 d322 Q Nothing else in the file dates it.
+1865p4 d275 C The scanned page has June 16, 1865 (p. 176).
+1865p4 d291 C The scanned page has June 3, 1865 (p. 184).
+1865p4 d322 C The scanned page has June 13, 1865 (p. 196).
 1865p4 d395 C The news of the murder reached Europe on April 26 (d665, d879), so the letter cannot be of April 25.
 1865p4 d486 C The text: “held on the seventeenth day of April.”
 1865p4 d532 C The text: “on Tuesday, the 2d day of May, 1865.”
 1865p4 d580 C The text: “this 9th day of May, 1865.”
 1865p4 d768 C d767, the letter that sent it: “in its session of the 30th of April last.”
-1865p4 d776 S >1865-06-19 frus1865p3 d250, the reply of June 20, acknowledges “your letter of yesterday.” The letter is of June 19: the print’s June 9 and the file’s July 9 are both wrong.
-1865p4 d795 Q It answers a despatch “of the 18th April, ultimo.” Nothing else in the file dates it.
-1865p4 d830 Q Nothing else in the file dates it.
-1865p4 d833 Q Nothing else in the file dates it.
-1865p4 d834 Q Nothing else in the file dates it.
+1865p4 d776 S >1865-06-19 The scanned page has June 9 too (p. 471). frus1865p3 d250, the reply of June 20, acknowledges “your letter of yesterday.” The letter is of June 19: the print’s June 9 and the file’s July 9 are both wrong.
+1865p4 d795 C The scanned page has June 19, 1865 (p. 487).
+1865p4 d830 C The scanned page has June 23, 1865 (p. 512).
+1865p4 d833 C The scanned page has September 25, 1865 (p. 515).
+1865p4 d834 C The scanned page has June 3, 1865 (p. 515).
 1865p4 d837 C It is No. 311; No. 306 (d836) is of May 26.
 1865p4 d863 C frus1865p2 d673, to the same minister, answers this note and dates it “On the 9th of June last.”
 1865p4 d893 C Mr. Fogg’s despatch of June 20 (d896) sent these addresses to Washington.
@@ -1009,7 +1166,7 @@ OWN_DAYS = r"""
 1875v02 d384 C It sends a decree of March 16.
 1876 d13 C The List of Papers gives “July 22.”
 1876 d250 N Old and new style are both printed; the new-style day is encoded.
-1876 d267 S >1873-11-29 The heading and the List of Papers give November 29, 1873, as the file does. The dateline prints November 11.
+1876 d267 M The scanned page has no dateline (p. 487). Its heading and the List of Papers give November 29, 1873, as stored. The dateline’s November 11 is the file’s own.
 1888p2 d421 C The List of Papers gives “Apr. 16.”
 1894app2 d495 C The List of Papers gives “May 9, 18.”
 1898 d176 C >1897-03-02 President Cleveland signed it, and he left office on March 4, 1897; the next document is of March 3, 1897.
@@ -1039,7 +1196,7 @@ OWN_DAYS = r"""
 1903 d374 C The List of Papers gives “Dec. 10.”
 1905 d796 N Old and new style are both printed; the new-style day is encoded.
 1906p2 d431 C The List of Papers gives “Aug. 27.”
-1914-20v01 d201 Q It stands between letters of November 17 and November 20, and either date fits.
+1914-20v01 d201 C The scanned page has November 20, 1915 (p. 218).
 1914Supp d292 C The List of Papers gives “Aug. 10.”
 1914Supp d359 C List of Papers: “Aug. 19 To the Ambassadors in Great Britain, France, Russia, Germany, and the Minister in Belgium.”
 1914Supp d588 C The List of Papers gives “Oct. 26.”
@@ -1067,9 +1224,9 @@ OWN_DAYS = r"""
 1918Russiav01 d24 N Old and new style are both printed; the new-style day is encoded.
 1918Russiav03 d275 N Old and new style are both printed; the new-style day is encoded.
 1919Parisv04 d16 C The List of Papers gives “March 10, 3.”
-1919Parisv08 d1 S >1919-08-29 The heading reads “Friday, August 29, 1919, at 11 a.m.,” and d2 is of August 30. The print’s August 19 and the file’s August 8 are both wrong.
-1919Parisv10 d20 S >1919-06-02 The heading, the text and the List of Papers give June 2, as the file does. The dateline prints June 6.
-1919v01 d264 S >1918-07-23 The List of Papers gives “July 23,” and it was received on July 24. The file’s July 23 looks right.
+1919Parisv08 d1 C >1919-08-29 The scanned page has no dateline (p. 1). Its heading reads “Friday, August 29, 1919, at 11 a.m.,” and d2 is of August 30. The dateline’s August 19 is the file’s own, and is wrong too.
+1919Parisv10 d20 M The scanned page has no dateline (p. 324). Its heading, the text and the List of Papers give June 2, as stored. The dateline’s June 6 is the file’s own.
+1919v01 d264 M The scanned page has July 23, 1918 (p. 213), as stored and as in the List of Papers.
 1919v02 d609 C The List of Papers gives “Mar. 8.”
 1920v02 d196 C The List of Papers gives “June 27.”
 1921v02 d334 C The List of Papers gives “October 28.”
@@ -1112,7 +1269,7 @@ OWN_DAYS = r"""
 1945v03 d894 C File number 740.00119 EAC/3–2445.
 1945v05 d936 C File number 860h.01/1–1745.
 1945v07 d33 C File number 500.CC/3–245.
-1945v09 d1026 S >1945-06-05 Printed “June 55, 1945.” Its file number, 819.5034/6–545, gives June 5; the file has June 2.
+1945v09 d1026 S >1945-06-05 The scanned page has “June 55, 1945” too (p. 1269). Its file number, 819.5034/6–545, gives June 5; the file has June 2.
 1947v04 d313 C File number 871.00/1–447.
 1947v04 d392 C File number 711.61/6–1047. d426 cites “mytels 2094, June 10.”
 1948v01p1 d124 C File number 501.AA/3–2548. d127 cites “ReDeptel 826, March 25, 2 p. m.”
@@ -1124,7 +1281,7 @@ OWN_DAYS = r"""
 1949v06 d1055 C File number 867N.01/12–549.
 1949v07p2 d214 C File number 895.00/4–949.
 1949v07p2 d253 C File number 740.00119 Control (Korea)/5–2049.
-1949v08 d1375 Q The file has the day it was received, August 19. Sent at 5 p.m. in Nanking and received at 9:54 a.m. in Washington fits one day, so the printed 12 may be the slip.
+1949v08 d1375 M The scanned page has August 19, 1949 (p. 1102), as stored.
 1949v08 d1433 C File number 393.1115/8–1849. d1435 cites “Reurtel 271 Aug 18.”
 1949v08 d1436 C File number 125.455/8–2649.
 1949v08 d1441 C d1443 cites “Reurtel 481, Sept. 7.”
@@ -1194,10 +1351,10 @@ OWN_DAYS = r"""
 1958-60v03mSupp d334 C File number 700.5611/6–658.
 1958-60v03mSupp d387 C frus1958-60v03 d185, a note: “The first meeting was on October 16.”
 1958-60v03mSupp d388 C File number 320.11/10–2758.
-1958-60v03mSupp d466 Q It stands between papers of May 1 and May 14, and either date fits.
+1958-60v03mSupp d466 C The scanned page has May 5, 1959 (p. 1659).
 1958-60v03mSupp d566 C It stands between papers of June 6 (d565) and June 10 (d567).
 1958-60v03mSupp d604 C It speaks of “a new administration,” and comes from the Presidential Transition Series: after the election of November 8.
-1961-63v02 d27 S >1962-01-18 Printed “January 1862, 1962.” Its file number, 751K.5/1–1862, gives January 18, as the file does.
+1961-63v02 d27 M The scanned page has January 18, 1962 (p. 50), as stored. The file’s words are “January 1862, 1962.”
 1961-63v07-09mSupp d57 C File number 700.5611/10–761.
 1961-63v07-09mSupp d172 C The heading: “February 27.” December 20 is the date of the report it adds to.
 1961-63v10-12mSupp d689 C The heading: “June 25.” June 24 is the date of its attachment.
@@ -1208,13 +1365,13 @@ OWN_DAYS = r"""
 1964-68v19 d192 C >1967-06-07 June stands before the date element, and 7 was read as the month; the text cites a telegram “070626Z Jun 67.”
 1964-68v23 d451 C It stands between papers of November 23 (d450) and November 25 (d452).
 1964-68v23 d468 C It stands between papers of March 28 (d467) and May 17 (d469).
-1964-68v23 d501 Q It stands between papers of June 16 and July 3, and either date fits.
+1964-68v23 d501 C The scanned page has June 21, 1967, 4:45 p.m. (p. 730).
 1964-68v28 d227 C It stands between papers of March 23 (d226) and April 4 (d228).
-1964-68v31 d435 S >1967-04-13 The talks were at Punta del Este during the summit of April 12–14, 1967, and the memorandum was approved on April 28. The file’s April 13 looks right.
+1964-68v31 d435 M The scanned page has April 13, 1967 (p. 925), as stored.
 1964-68v32 d32 C It stands between papers of April 28 (d31) and April 28 (d33).
 1964-68v32 d222 C It sends on a memorandum of December 13.
 1964-68v32 d286 C d285: “the Spanish Ambassador (Document 286) and the Canadian Ambassador on September 9.”
-1964-68v34 d283 Q It answers a letter of January 24. Either date fits.
+1964-68v34 d283 C The scanned page has February 21, 1967 (p. 500).
 1969-76v05 d183 C It reports a visit “Aug 2.”
 1969-76v05 d184 C It is telegram 2940; telegram 2722 is of August 3 (d183).
 1969-76v05 d198 C It reports a call “15 Nov.”
@@ -1227,7 +1384,7 @@ OWN_DAYS = r"""
 1969-76v15 d200 C Its source note: “July 10, 1974.”
 1969-76v17 d159 C It speaks of a meeting of October 11 and a talk of October 14 as past (its own notes).
 1969-76v18 d28 C It stands between papers of April 16 (d27) and April 24 (d29).
-1969-76v18 d123 S >1975-10-21 On October 20 the same people met from 4:15 to 6:35 p.m. (d122), so this talk, from 5:07 to 6:08, was not on that day. The file’s October 21 looks right.
+1969-76v18 d123 M The scanned page has October 21, 1975 (p. 778), as stored.
 1969-76v22 d137 N Old and new style are both printed; the new-style day is encoded.
 1969-76v24 d290 N Old and new style are both printed; the new-style day is encoded.
 1969-76v26 d5 C It stands between papers of January 13 (d4) and January 15 (d6).
@@ -1243,7 +1400,7 @@ OWN_DAYS = r"""
 1969-76v42 d46 C Its source note: “January 8–13, 1973.” The year is one too low.
 1969-76ve01 d79 C It stands between papers of October 9 (d78) and October 31 (d80).
 1969-76ve05p1 d73 C The text: “FMG late June 7 issued statement.”
-1969-76ve05p1 d209 Q Its source note says it was drafted on June 21. It may have been sent the next day, as printed.
+1969-76ve05p1 d209 C The scanned original is stamped “JUN 22 4 11 PM ’71.”
 1969-76ve05p2 d116 C Its source note: “Attempted Coup d’état, 10 July 1971.”
 1969-76ve09p2 d34 C It stands between papers of April 5 (d33) and July 30 (d35).
 1969-76ve09p2 d79 C It stands between papers of January 25 (d78) and March 13 (d80).
@@ -1251,10 +1408,10 @@ OWN_DAYS = r"""
 1969-76ve10 d48 C Its source note: “SRG Minutes (Originals), 1971.”
 1969-76ve10 d50 C It is conversation 581–4; conversation 581–2 is of September 30, 1971 (frus1969-76v05, frus1969-76v13).
 1969-76ve10 d138 C d140: the Ambassador’s “June 7 meeting with President Emélio Médici (See Document 138).”
-1969-76ve10 d315 Q It stands between papers of May 18 and August 29, and either date fits.
+1969-76ve10 d315 C The scanned original reads “R 151310Z JUL 72.”
 1969-76ve10 d330 C It is telegram 729; telegram 746 is of March 7 (its own note).
 1969-76ve10 d608 N Marked: the President’s diary gives August 19.
-1969-76ve11p2 d5 Q It stands between papers of June 6 and July 12, and either date fits.
+1969-76ve11p2 d5 C The scanned page has June 21, 1973 (p. 10).
 1969-76ve12 d66 C The heading, and the telegram’s own line: “081150Z MAY 75.”
 1969-76ve12 d135 C The heading, and the telegram’s own line: “201913Z SEP 75.”
 1969-76ve12 d156 C The heading: “May 17, 1976.”
@@ -1333,17 +1490,17 @@ OWN_DAYS = r"""
 1977-80v04 d68 C Weekly report 68; reports 66 and 69 are of Friday, July 7, and Friday, August 4 (frus1977-80v01), and July 28 was a Friday.
 1977-80v04 d220 C It speaks of the committee’s meeting “yesterday,” which was on December 16 (its own note).
 1977-80v11p1 d81 C It stands between papers of December 3 (d80) and December 4 (d82).
-1977-80v11p1 d175 Q It stands between papers of February 3 and February 4, and either date fits.
+1977-80v11p1 d175 C The scanned page has February 3, 1980, 1842Z (p. 459).
 1977-80v11p1 d275 C d271, a note: “The meeting took place on May 2. See Document 275.”
 1977-80v20 d284 C d276, a note: “the final paper, dated March 3.” March 6 is the date of the memorandum that sent it on.
-1977-80v20 d290 Q It reports a meeting of May 7. It may have been sent that day or, as printed, the next.
+1977-80v20 d290 C The scanned page has May 8, 1980, 0855Z (p. 948).
 1977-80v22 d264 C It speaks of a proposal by Mr. Callaghan as Prime Minister, which he was only “until May 1979” (frus1977-80v27, List of Persons).
 1977-80v26 d375 N Two dates are printed; the second is encoded.
 1977-80v30 d28 C It stands between papers of March 24 (d26) and March 25 (d29).
-1977-80v30 d97 Q It stands between papers of October 12 and October 24, and either date fits.
+1977-80v30 d97 C The scanned page has October 13, 1977 (p. 280).
 1981-88v01 d242 C Its source note: “S/P Chrons 5/1–31/85.”
 1981-88v06 d61 C d62: “the July 28 NSPG meeting,” with a link to this paper.
-1981-88v10 d123 Q It speaks of talks of December 17 and 18, and either date fits.
+1981-88v10 d123 C The scanned page has December 29, 1983 (p. 342).
 1981-88v10 d362 C It stands between papers of July 27 (d361) and August 25 (d363).
 1981-88v13 d237 C It stands between papers of May 6 (d236) and May 6 (d238).
 1981-88v24 d74 C >1986-09 Its source note: “Information available as of September 11 was used.”
@@ -1353,13 +1510,13 @@ OWN_DAYS = r"""
 # enclosures, receipts, closings and other dates: volume, document, line, mark, [>the right value], why
 OTHER_DATES = r"""
 1861 d292 29966 C The covering despatch, of July 30, 1861, says the minister presented this draft “yesterday.”
-1863p1 d209 35977 Q A second declaration before the same commissioner is dated June 1. Nothing else in the file dates this one.
+1863p1 d209 35977 C The scanned page has the same words (p. 310).
 1863p2 d257 27928 C >1862-08-18 The consul writes that he addressed the Taoutai “yesterday”; that letter, inclosure E, is dated August 17, 1862.
 1863p2 d393 41213 C >1863-05-08 The month is a lunar one: 21st day of the 3d month, third year of Bunkyū.
 1863p2 d393 41239 C >1863-05-06 The month is a lunar one: 19th day of the 3d month, third year of Bunkyū. The same document stores “the 19th day of the 3d moon” as May 1.
 1863p2 d393 41295 C >1863-05-06 The month is a lunar one: 19th day of the 3d month, third year of Bunkyū. The same document stores “the 19th day of the 3d moon” as May 1.
 1863p2 d398 41987 C >1863-06-06 The month is a lunar one. The order itself equates “the 10th day of the 5th month” with June 25.
-1864p1 d379 75113 S >1863-07-03 It goes with a memorial of July 3, 1863, so the print’s 1862 is probably wrong too. The file has 1816.
+1864p1 d379 75113 S >1863-07-03 It goes with a memorial of July 3, 1863, so the printed 1862 is probably wrong too. The scanned page has 1862 (p. 816), and the file has 1816.
 1864p1 d390 77888 C The same document cites “those of Lord Lyons of the 12th November, 1861.”
 1864p1 d390 78139 C It is printed October 10, 1863, and it goes with other papers of 1863; the file has the year 1816.
 1864p2 d182 41276 C September 18, 1863, was a Friday, as printed; September 16 was a Wednesday.
@@ -1372,19 +1529,19 @@ OTHER_DATES = r"""
 1865p1 d326 55411 C >1865-02-20 It stands between letters of February 20 and February 21, 1865, and these inclosures run by date.
 1865p3 d371 46956 C It answers a speech of “the 9th instant,” and the reply to it (d373) cites “the 12th of this month.”
 1865p3 d373 47172 C It answers a letter written “on the 12th of this month.”
-1865p3 d385 48105 Q Nothing else in the file dates it, but wherever another paper dates a letter of this stretch (d371–d403), the print is right.
+1865p3 d385 48105 C The scanned page has June 4, 1865 (p. 406).
 1865p3 d385 48164 C It answers a note “of this date,” and that note is dated May 31.
 1865p3 d392 48432 C The reply cites “the 26th ultimo.”
-1865p3 d392 48506 Q Nothing else in the file dates it, but wherever another paper dates a letter of this stretch (d371–d403), the print is right.
+1865p3 d392 48506 C The scanned page has August 1, 1865 (p. 410).
 1865p3 d396 48914 C It answers “your esteemed note dated 21st instant.”
 1865p3 d538 63478 C It is a letter in the New York Herald of October 27, 1865: Mr. Romero sends “an extract from the New York Herald, of said date.”
 1865p3 d540 63575 C It is the letter that d538 prints from the New York Herald of October 27, 1865.
 1865p3 d544 63850 C President Juárez signed it at Chihuahua, and he left that city on December 9 (frus1866p3 d29).
 1865p3 d544 63871 C The covering note describes it as “dated El Paso, December 22, 1865.”
-1865p3 d547 64199 Q It was written at Mazatlán and cites a Durango newspaper “of the 8th instant,” so January 10 is probably too early.
+1865p3 d547 64199 C The scanned page has January 24, 1864 (p. 577).
 1865p3 d556 65340 C The note’s own list of its inclosures: “Mexico, December 27, 1864.—Letter of Maximilian.”
 1865p3 d558 66381 C The document that carries it is dated April 7, 1865.
-1865p3 d562 66877 Q Nothing else in the file dates it. It was published at Tampico on June 9, 1864.
+1865p3 d562 66877 C The scanned page has May 19, 1864 (p. 606).
 1865p3 d563 67270 C It is taken from “Le Moniteur Universel, No. 160, June 9, 1865.”
 1865p3 d599 77088 C It speaks of “General McDowell’s order of the 11th of October last.”
 1865p4 d478 36271 C It answers a “note of this day,” printed before it with April 27, and calls a meeting for “Monday next, May 1.”
@@ -1411,8 +1568,8 @@ OTHER_DATES = r"""
 1870 d47 9857 C >1870-07 It prints “July —, 1870,” and the file’s own limits for it are July 17 and July 21; its value is April.
 1870 d131 19088 C >1870-10-01 The month is a lunar one. Mr. De Long says he received it “on the 4th instant,” which was October.
 1870 d215 29448 C The 4th day of the 11th moon was December 17, 1868, as printed.
-1870 d226 33558 S The volume is for 1870; the print has 1670.
-1870 d228 34062 S >1870-07-25 The 27th day of the 6th moon was July 25, 1870. The print’s July 29 and the file’s July 9 are both wrong.
+1870 d226 33558 M The scanned page has August 12, 1870 (p. 375), as stored. The file’s words have 1670.
+1870 d228 34062 S >1870-07-25 The 27th day of the 6th moon was July 25, 1870. The scanned page has July 29 too (p. 381), and the file has July 9: both are wrong.
 1870 d228 34198 C The 14th day of the 7th moon was August 10, 1870, as printed.
 1870 d282 40118 C The 30th day of the 11th month was January 1, 1870, as printed. The file takes 30, the lunar day.
 1870 d282 40169 C The 6th day of the 12th month was January 7, 1870, as printed. The file takes 6, the lunar day.
@@ -1438,19 +1595,19 @@ OTHER_DATES = r"""
 1874 d715 91883 C The document that carries it is dated December 10, 1873.
 1875v01 d147 33929 C The text: “On the 27th of January the signatories.”
 1875v01 d155 36354 C The 29th day of the 12th moon was February 5, 1875, as printed.
-1875v01 d223 48663 Q >1875-02-26T21:30 The print has 9.30 p.m. and the file 9:30 a.m. Nothing else in the file times it.
+1875v01 d223 48663 C >1875-02-26T21:30 The scanned page has 9.30 p.m. (p. 463), and the file has 9:30 a.m.
 1875v02 d128 20822 C The reply cites “a letter of the 8th instant.”
-1875v02 d222 36195 Q >1875-01-09T15:50 The print has 3.50 and the file 3:30 p.m. Nothing else in the file times it.
+1875v02 d222 36195 C >1875-01-09T15:50 The scanned page has 3.50 p.m. (p. 1093), and the file has 3:30 p.m.
 1875v02 d390 59358 C The decree is of “year twelve of the law,” and one of March 16, 1875 (d384), is still of “year 11 of the law.”
-1876 d90 23935 Q The law was signed on July 9, 1873. Nothing else in the file dates its publication.
+1876 d90 23935 C The scanned page has 15th July, 1873 (p. 172).
 1876 d124 27870 C >1876-03-28 It comes from the “Daily News, March 29,” and March 28, 1876, was a Tuesday, as printed.
 1876 d224 41875 C The document that carries it is dated May 4, 1876.
 1877 d322 54291 C The declaration speaks of “the protocol this day signed,” and the protocol is of March 31, 1877.
-1878 d83 18782 Q It was sent on the day the treaty was signed or soon after. Nothing else in the file dates it.
-1878 d155 28957 S The volume is for 1878; the print has 1778.
-1878 d343 53344 Q The clerk’s certificate is printed January 15; the letter it certifies is dated January 14.
+1878 d83 18782 C The scanned page has November 17, 1877 (p. 98).
+1878 d155 28957 S The volume is for 1878. The scanned page has 1778 too (p. 220).
+1878 d343 53344 C The scanned page has January 15, 1878 (p. 543).
 1879 d141 32733 C The next despatch says the arrangement was approved “under date of March 23 last.”
-1879 d172 38004 Q Nothing else in the file dates it.
+1879 d172 38004 C The scanned page has the same words (p. 319).
 1879 d380 78529 C The document that carries it is dated April 14, 1879.
 1879 d390 80061 C A second table, certified by the same clerk, is dated July 26, 1879, and so is the letter that sent both.
 1880 d210 40805 C It approves a convention signed on “this third day of September.”
@@ -1458,13 +1615,13 @@ OTHER_DATES = r"""
 1880 d545 83205 C The heading: “Decree of April 23, 1880.”
 1880 d612 91326 C The meeting it reports was held on March 25, 1880: the despatch of March 26 says “yesterday afternoon.”
 1880 d640 93498 C It was published in the “Phare d’ Alexandrie” of April 6, 1880.
-1881 d74 24965 Q The file has the date of the convention, December 25; the approval printed after it is of December 27.
+1881 d74 24965 C The scanned page has the same words (p. 101).
 1882 d90 20230 C The text speaks of “A decree dated the 6th instant.”
 1883 d464 66818 C The document that carries it is dated January 8, 1883.
 1886 d105 34408 N The date is right.
 1886 d290 65137 C The document that carries it is dated June 23, 1886.
 1886 d311 70677 C The document that carries it is dated May 25, 1886.
-1886 d314 75962 S The volume is for 1886; the print has 1888.
+1886 d314 75962 M The scanned page has April 21, 1886 (p. 665), as stored. The file also has “Herrnosillo” there for “Hermosillo.”
 1886 d314 76165 C It stands between orders of March 24 and March 27, 1886, in one record of proceedings.
 1886 d382 84390 C The document that carries it is dated February 4, 1886.
 1887 d160 29972 C >1887-02-07 The month is a lunar one. The Shanghai Courier printed it on March 11, 1887; the file has March 19 to 21. China kept the lunar calendar until 1912.
@@ -1474,7 +1631,7 @@ OTHER_DATES = r"""
 1887 d615 92460 C The document that carries it is dated March 18, 1887.
 1888p1 d87 26580 C The text speaks of a convention “signed on March 12 last past.”
 1888p1 d117 30168 C The covering despatch says it was “issued on the 6th instant.”
-1888p1 d531 74248 Q The agreement it approves is of May 28, 1888. Nothing else in the file dates it.
+1888p1 d531 74248 C The scanned page has June 5, 1888 (p. 740).
 1888p2 d368 55420 N The date is right.
 1889 d188 51325 C The print adds “eighty-fifth year of the independence,” which is 1888.
 1890 d88 19553 C The despatch speaks of “an interview with Señor Anguiano held on the 20th ultimo,” which was August.
@@ -1497,14 +1654,14 @@ OTHER_DATES = r"""
 1891 d647 63815 C The document that carries it is dated April 28, 1891.
 1891 d647 64062 C The document that carries it is dated April 28, 1891.
 1891 d649 64286 C The document that carries it is dated April 17, 1891.
-1891 d681 68334 S The volume is for 1891; the print has 1801.
+1891 d681 68334 M The scanned page has August 13, 1891 (p. 754), as stored. The file’s words have 1801.
 1892 d83 18807 C The act that amends it calls it “approved May sixth, eighteen hundred and eighty-two.”
-1892 d368 45985 Q Nothing else in the file dates it.
+1892 d368 45985 C The scanned page has October 24th, 1890 (p. 470).
 1892 d442 54074 C >1892-03-12 d447 prints “May 3, 1308 (15, 1892),” so February 29, 1307, old style, was March 12, 1892.
 1892 d447 54321 N The date is right.
 1893 d147 23264 N The day is blank in print.
 1893 d537 54448 C It says the French minister called “yesterday evening” with two notes, and both notes are dated July 10.
-1893 d697 68363 Q Nothing else in the file dates it. A copy was certified on August 29, 1893.
+1893 d697 68363 C The scanned page has the same words (p. 739).
 1893 d697 68433 C The covering despatch: “On August 16 I gave.”
 1894 d197 22685 C The document that carries it is dated January 22, 1894.
 1894 d487 42484 C The file has 22, the day of the month of Rajab; the print gives January 30, 1894.
@@ -1524,7 +1681,7 @@ OTHER_DATES = r"""
 1902app2 d74 35281 C The affidavit it certifies is dated “this thirtieth day of September” and is stored so.
 1904 d100 26302 N a Russian date, stored in the new style
 1904 d397 47059 C >1904-02-10 It is the 10th day of the 2d month, and the despatch that carries it is of February 1904.
-1905 d703 74289 S The print has “twelfth/fifteenth October,” and the two styles were 13 days apart: 12 and 25.
+1905 d703 74289 S The scanned page has “twelfth/fifteenth October” too (p. 690), and the two styles were 13 days apart: 12 and 25.
 1906p1 d27 19250 C The document that carries it is dated August 27, 1906.
 1906p1 d96 23818 C The document that carries it is dated September 12, 1906.
 1912 d1737 139786 N The date is right.
@@ -1537,34 +1694,34 @@ OTHER_DATES = r"""
 1914Supp d209 53464 C The heading says the text was “sent to Paris, August 4, 1914.”
 1915Supp d232 62244 C The decree based on this report, printed after it, is of October 23, 1915.
 1916 d26 24181 N 10.30 to noon
-1917-72PubDipv06 d112 21083 Q The source note says it was “Drafted by Cross on February 5.” Nothing says when it was sent.
+1917-72PubDipv06 d112 21083 C The scanned page has February 5, 1963, 8:04 p.m. (p. 290).
 1919Parisv02 d110 28262 C The heading: “Signed at Belgrade, November 13, 1918.”
-1919Parisv05 d36 28634 Q Two other memoranda for these meetings are dated April 27, 1919 (d27, d29). Nothing else in the file dates this one.
+1919Parisv05 d36 28634 C The scanned page has 27 April, 1919 (p. 401).
 1919Parisv07 d28 36693 C >1919-08-03T15:40 The file has 11:45 p.m., the hour of the telegram after it.
 1919Parisv07 d33 44114 N 19 is the year
 1919Parisv08 d4 11732 N The first day of a range.
-1919Parisv09 d3 11148 S >unknown The letter reports a meeting “on October 15th,” so both the print’s October 7 and the file’s October 14 are too early.
+1919Parisv09 d3 11148 M The scanned page has October 14, 1919 (p. 44), as stored. (The letter speaks of a meeting “on October 15th.”)
 1919Parisv09 d16 27655 N 11/23/19 is a date, and the hour agrees
 1919Parisv10 d26 43143 C frus1919Parisv07 d16 prints the same memorandum, stored there as July 16, 1919.
 1922v02 d110 24407 C The Department’s reply (d111) speaks of “a note of June 29.”
 1925v01 d311 42483 C It answers a note “of the 20th [sic] instant.”
-1927v03 d708 56700 S >1927-06 June has 30 days. Its document is of June 13, 1927; the file has December 31.
-1943 d288 66111 S The volume is for 1943; the print has 1948.
+1927v03 d708 56700 C >1927-06-13 The scanned page has June 13, 1927 (p. 753), the day of its document. The file’s words have June 31, and it stores December 31.
+1943 d288 66111 M The scanned page has August 9, 1943 (p. 577), as stored. The file’s words have 1948.
 1943CairoTehran d507 76668 C The editors’ note to this document: “dated respectively October 26, November 11, and November 12, 1943.”
 1945Malta d124 30243 N the second half of the document's own date, which is listed
 1946v09 d125 28345 N The file follows the bracket.
 1949v06 d243 43564 N the second half of a date; it agrees
 1949v07p1 d43 9675 N the second half of a date; it agrees
 1951v02 d562 72097 N the second half of a date; it agrees
-1952-54v13p2 d1259 55759 Q >1954-10-20T21:57 The receipt prints October 20, 9:57 p.m., for a telegram of October 21, 3 p.m.; the file has 9:57 a.m.
+1952-54v13p2 d1259 55759 C >1954-10-20T21:57 The scanned page has 9:57 p.m. (p. 2147), and the file has 9:57 a.m. The telegram speaks of “dinner tonight,” so it is the 3 p.m. of its dateline that looks like a slip, for 3 a.m.
 1958-60v03mSupp d195 103613 C The document that carries it is dated September 10, 1959.
-1958-60v03mSupp d264 118783 S frus1958-60v03 d120 cites the memorandum of July 14, 1960.
+1958-60v03mSupp d264 118783 S frus1958-60v03 d120 cites the memorandum of July 14, 1960. The scanned page has 1959 too (p. 1103).
 1961-63v07-09mSupp d482 155811 C The covering memorandum speaks of “a November 14 letter.”
 1964-68v04 d216 45783 N The file follows the print, which has 1996.
 1969-76v38p2 d221 52675 C The document that carries it is dated November 24, 1976.
 1969-76v38p2 d221 52849 C The document that carries it is dated November 24, 1976.
 1969-76ve08 d65 24898 C The document that carries it is dated January 17, 1974.
-1977-80v04 d213 59565 Q Nothing else in the file dates it.
+1977-80v04 d213 59565 C The scanned page has August 19, 1980 (p. 890).
 1977-80v18 d14 12951 C It was forwarded with a memorandum of January 23, 1979, and speaks of events of December 1978.
 1981-88v10 d60 25252 C It comments on Document 59, a memorandum of June 23, 1988.
 1981-88v10 d354 77230 C It is telegram 6657 from Budapest: “Telegram 6554 from Budapest, June 24” (d181) and “telegram 6672 from Budapest, June 28” (d180) stand on either side of it.
@@ -1803,154 +1960,154 @@ ZULU_ZONE = r"""
 
 # times printed in Zulu whose hour is not the stored one, or cannot be: volume, document, mark, why
 ZULU_TIMES = r"""
-1951-54Iran d312 Q
-1964-68v05 d360 S “2634Z [sic]” is stored as 23:46; the telegram was received at 1:49 p.m. (17:49Z) the same day, so the stored time is wrong too.
-1964-68v08 d16 S “1980Z” is stored as 19:59.
-1964-68v12 d74 Q
-1964-68v17 d138 S “1579Z” is stored as 15:59.
-1964-68v20 d323 S “1295Z” is stored as 12:55.
-1964-68v21 d301 S “1392Z” is stored as 13:29.
+1951-54Iran d312 C The scanned page has 0815Z (p. 744).
+1964-68v05 d360 S “2634Z [sic]” is stored as 23:46. The telegram was received at 1:49 p.m. (17:49Z) the same day, so the stored time is wrong too. The scanned page has the same words (p. 909).
+1964-68v08 d16 S “1980Z” is stored as 19:59. The scanned page has it too (p. 31).
+1964-68v12 d74 C The scanned page has 1042Z (p. 143).
+1964-68v17 d138 S “1579Z” is stored as 15:59. The scanned page has it too (p. 378).
+1964-68v20 d323 S “1295Z” is stored as 12:55. The scanned page has it too (p. 641).
+1964-68v21 d301 S “1392Z” is stored as 13:29. The scanned page has it too (p. 579).
 1964-68v27 d217 C The text speaks of a conference “this evening”: 0154Z is 8:54 p.m. on December 5 in Washington; 0554Z would be after midnight.
-1964-68v28 d226 S “09095Z” is stored as 09:09:05; its note says the time is an error, and it was received at 5:17 a.m.
-1969-76v05 d184 S “16250Z” is stored as 16:25.
-1969-76v05 d65 Q
-1969-76v21 d262 S “21550Z” is stored as 21:55.
+1964-68v28 d226 S “09095Z” is stored as 09:09:05. Its note says the time is an error, and it was received at 5:17 a.m. The scanned page has it too (p. 449).
+1969-76v05 d184 M The scanned page has 1625Z (p. 340), as stored. The file’s words have “16250Z.”
+1969-76v05 d65 C The scanned page has 1745Z (p. 102).
+1969-76v21 d262 S “21550Z” is stored as 21:55. The scanned page has it too (p. 695).
 1969-76v23 d130 N marked in the file as a typo
 1969-76v25 d405 C It stands between a telegram of 2215Z on December 17 (d404) and one of 0905Z on December 18 (d406).
-1969-76v27 d130 Q
+1969-76v27 d130 C The scanned page has 1205Z (p. 394).
 1969-76v27 d20 N marked in the file as a typo
 1969-76v28 d184 N marked in the file as a typo
-1969-76v41 d41 Q
+1969-76v41 d41 C The scanned page has 1730Z (p. 157).
 1969-76ve02 d226 C State 72644; State 72645 went at 1648Z the same day (d227).
-1969-76ve04 d140 S “8401Z” is stored as 14:01.
+1969-76ve04 d140 S “8401Z” is stored as 14:01. The scanned original reads “R 118401Z AUG 71,” and the Department’s copy is headed 110910Z, so the stored time is wrong too.
 1969-76ve04 d174 N marked in the file as a typo
 1969-76ve08 d204 N marked in the file as a typo
 1969-76ve08 d206 N marked in the file as a typo
 1969-76ve08 d245 N marked in the file as a typo
 1969-76ve08 d85 N marked in the file as a typo
-1969-76ve09p2 d52 Q
-1969-76ve10 d273 Q
-1969-76ve10 d82 Q
-1969-76ve11p1 d269 Q
-1969-76ve15p2Ed2 d106 Q
-1977-80v06 d254 Q
-1977-80v08 d203 S “00006Z” is stored as 00:00:06.
-1977-80v08 d273 Q
-1977-80v16 d332 Q
-1977-80v20 d179 Q
-1977-80v21 d115 S “1280Z” is stored as 12:00.
-1977-80v22 d46 Q
-1977-80v26 d189 Q
+1969-76ve09p2 d52 C The scanned page has 1330Z (p. 226).
+1969-76ve10 d273 C The scanned original reads “R 061745Z DEC 69.”
+1969-76ve10 d82 C The scanned original reads “O R 231605Z OCT 69.”
+1969-76ve11p1 d269 C The scanned page has 2110Z (p. 720).
+1969-76ve15p2Ed2 d106 C The scanned page has 1703Z (p. 387).
+1977-80v06 d254 C The scanned page has 0305Z (p. 732).
+1977-80v08 d203 S “00006Z” is stored as 00:00:06. The scanned page has it too (p. 965).
+1977-80v08 d273 C The scanned page has 1740Z (p. 1234).
+1977-80v16 d332 C The scanned page has 0645Z (p. 1005).
+1977-80v20 d179 C The scanned page has 2321Z (p. 536).
+1977-80v21 d115 S “1280Z” is stored as 12:00. The scanned page has it too (p. 359).
+1977-80v22 d46 C The scanned page has 0548Z (p. 171).
+1977-80v26 d189 C The scanned page has 0910Z (p. 454).
 1977-80v26 d251 N marked in the file as a typo
 1981-88v13 d237 N class A
-1981-88v24 d274 Q
-1981-88v24 d55 Q
+1981-88v24 d274 C The scanned page has 1210Z (p. 570).
+1981-88v24 d55 C The scanned page has 1546Z (p. 120).
 """
 
 # clock times that are not the stored ones: volume, document, mark, why
 CLOCK_TIMES = r"""
-1914 d1084 Q
-1914-20v01 d497 Q
+1914 d1084 C The scanned page has 11 p.m. (p. 679).
+1914-20v01 d497 C The scanned page has 4:22 p.m. (p. 530).
 1914Supp d1265 N agrees
-1914Supp d244 Q
+1914Supp d244 C The scanned page has 10 p.m. (p. 129).
 1914Supp d394 C d397 cites it as “Your October 15, 11 p.m.”
-1914Supp d60 Q
-1916Supp d1055 Q “12 p. m.” is stored as the midnight that opens the day; it may mean noon.
+1914Supp d60 Q The scanned page has 2 a.m. (p. 29), and the file has 2 p.m. It was received at 11:01 p.m. on the same day, and speaks of orders “issued to-night,” so the day may be a slip for August 2.
+1916Supp d1055 Q The scanned page has “12 p. m.” (p. 804). It may mean noon, or the midnight that closes the day. The file has the midnight that opens it.
 1919Parisv05 d24 C The document’s own heading, and the volume’s list: “April 26, 12:15 p.m. (IC–176H).”
-1919Parisv08 d13 S The document’s own heading reads “Monday Afternoon … at 4 p.m.,” as stored.
+1919Parisv08 d13 M The scanned page has no dateline (p. 218). Its heading reads “Monday Afternoon, September 15, 1919, at 4 p.m.,” as stored. The dateline’s 11 a.m. is the file’s own.
 1919Parisv09 d2 C The document’s own heading, and the volume’s list: “November 7, 10:30 a.m. (HD–86).”
 1919Parisv09 d49 C The document’s own heading; the meeting adjourned at 1:15 p.m.
 1919Russia d293 C d322’s note cites it as “July 31, 11 p.m., pp. 396 and 269.”
-1919v02 d101 Q
-1919v02 d245 Q
+1919v02 d101 C The scanned page has 8 a.m. (p. 177).
+1919v02 d245 C The scanned page has 9 a.m. (p. 286).
 1919v02 d248 C Received at 9:45 p.m. the same day.
 1919v02 d249 C Received at 8:34 p.m. the same day.
 1937v01 d946 C Telegram 275; telegram 272 went at 6 p.m. the same day (d945).
-1939v01 d471 Q
+1939v01 d471 C The scanned page has 7 p.m. (p. 458).
 1940v04 d273 C d276 cites it as “My telegram number 55, November 29, 7 p.m.”
 1943 d399 C The heading above it: “Meeting of the Combined Chiefs of Staff, 2:30 p.m.”
 1943 d73 C The heading above it: “Meeting of the Combined Chiefs of Staff, 11:30 a.m.”
-1943v05 d742 Q
-1945Berlinv02 d1232 Q
+1943v05 d742 C The scanned page has noon (p. 789).
+1945Berlinv02 d1232 C The scanned page has 5:56 p.m. (p. 1260).
 1945v03 d1002 C d1014’s note cites it as “Dated September 30, 10 p.m., p. 1320.”
 1945v03 d820 C d821 and d825 cite it as “my 2770, May 18, 10 p.m.”
 1945v03 d992 C Telegram 8387; 8369 went at 4 p.m. (d419) and 8390 at 7 p.m. (d994).
-1945v04 d198 S Received at 9:18 a.m. the same day, so sent at 11 a.m., as stored.
+1945v04 d198 M The scanned page has 11 a.m. (p. 219), as stored. It was received at 9:18 a.m. the same day.
 1945v04 d528 C Telegram 3456; 3454 went at 7 p.m. on October 4 and 3459 at 10 a.m. on October 5.
 1946v05 d498 C Received at 12:04 p.m. the same day.
-1946v05 d675 Q
+1946v05 d675 C The scanned page has 10 a.m. (p. 989).
 1946v05 d738 C Received at 5 a.m. the same day.
-1947v01 d480 Q
-1947v07 d492 Q
-1947v08 d381 Q
-1948v03 d221 Q
-1948v09 d48 Q
-1949v02 d115 Q
-1949v02 d190 Q
-1949v07p2 d374 Q
-1951v01 d276 Q
-1951v01 d630 Q The text asks for delivery “before 9 AM Oct 25.”
+1947v01 d480 C The scanned page has 2 p.m. (p. 954).
+1947v07 d492 C The scanned page has 10 p.m. (p. 580).
+1947v08 d381 C The scanned page has 11 p.m. (p. 429).
+1948v03 d221 C >midnight The scanned page has midnight (p. 373), and the file has 10 a.m.
+1948v09 d48 C The scanned page has 12:10 p.m. (p. 73).
+1949v02 d115 C The scanned page has 11 p.m. (p. 196).
+1949v02 d190 C The scanned page has 12:22 a.m. (p. 275).
+1949v07p2 d374 C The scanned page has noon (p. 1190).
+1951v01 d276 C The scanned page has 7 p.m. (p. 793).
+1951v01 d630 C The scanned page has 10:14 p.m. (p. 1456), and the text asks for delivery “before 9 AM Oct 25.”
 1951v01 d687 C Telegram 580 went at 6 p.m. the same day (d482).
-1951v02 d142 Q
-1951v02 d221 Q
-1951v02 d47 Q
+1951v02 d142 C The scanned page has 6 p.m. (p. 212).
+1951v02 d221 C The scanned page has 3 p.m. (p. 294).
+1951v02 d47 C The scanned page has 8:09 p.m. (p. 91).
 1951v02 d528 C The text prints “December 20, 10:56 p.m.”
-1951v02 d530 Q
-1951v02 d544 Q
+1951v02 d530 C The scanned page has 4:57 p.m. (p. 815).
+1951v02 d544 C The scanned page has 5:21 p.m. (p. 838).
 1951v02 d552 C Delga 567 went at 3 p.m. (d66) and Delga 571 at 6 p.m. (d127) the same day.
 1951v02 d557 C Gadel 442 went at 7:05 p.m. the same day (d556).
 1951v02 d558 C The text prints “12:10 a. m.”
-1951v02 d564 Q
-1951v02 d612 Q
-1951v02 d750 Q
-1951v03p1 d169 Q
-1951v03p1 d430 Q
-1951v03p1 d438 Q
-1951v03p1 d461 Q
-1951v03p1 d482 Q
-1951v03p1 d490 Q
-1951v03p1 d511 Q
-1951v03p1 d515 Q
-1951v03p2 d302 Q
-1951v04p1 d252 Q
+1951v02 d564 C The scanned page has 7:01 p.m. (p. 860).
+1951v02 d612 C The scanned page has 9:35 a.m. (p. 937).
+1951v02 d750 C The scanned page has 12:15 p.m. (p. 1305).
+1951v03p1 d169 M The scanned page has 11 p.m. (p. 307), as stored.
+1951v03p1 d430 C The scanned page has 5 p.m. (p. 782).
+1951v03p1 d438 C The scanned page has 11 a.m. (p. 805).
+1951v03p1 d461 C The scanned page has 2 p.m. (p. 859).
+1951v03p1 d482 C The scanned page has 2 p.m. (p. 897).
+1951v03p1 d490 C The scanned page has 2 p.m. (p. 908).
+1951v03p1 d511 C The scanned page has 11:28 a.m. (p. 947).
+1951v03p1 d515 C The scanned page has 5 p.m. (p. 949).
+1951v03p2 d302 C The scanned page has 11 a.m. (p. 1903).
+1951v04p1 d252 C The scanned page has 9 p.m. (p. 571).
 1951v04p2 d326 C d328 and d334 cite it as “July 23, 1 a.m.”
-1951v05 d503 Q
-1951v06p1 d473 Q
-1951v06p2 d363 Q
-1951v06p2 d474 Q
+1951v05 d503 C The scanned page has 10 p.m. (p. 885).
+1951v06p1 d473 C The scanned page has 10:00–10:30 p.m. (p. 797).
+1951v06p2 d363 S The scanned page has 5 a.m. too (p. 1997), but the text reports a conversation “this morning”: the stored 5 p.m. fits.
+1951v06p2 d474 C The scanned page has 11 p.m. (p. 2162).
 1952-54v03 d728 C The document’s own heading: “October 1, 1954, 9:45 a.m.” The last two figures are exchanged.
-1952-54v05p2 d9 Q
+1952-54v05p2 d9 C The scanned page has 12:13 a.m. (p. 1128).
 1952-54v06p1 d21 C Repto 1372; Repto 1369 went at 8 p.m. the same day (d20).
-1952-54v07p1 d43 Q
-1952-54v09p1 d195 S The text speaks of “this afternoon at 3 p.m.”: the stored 9 p.m. fits.
-1952-54v09p1 d439 Q
-1952-54v09p1 d489 Q
-1952-54v13p2 d1223 Q
-1952-54v13p2 d1224 Q
-1952-54v13p2 d1225 Q
-1952-54v13p2 d1275 Q
+1952-54v07p1 d43 C The scanned page has no dateline (p. 89). Its heading has 2:30 p.m., and the text ends “The meeting adjourned at 4:15 p.m.”
+1952-54v09p1 d195 S The scanned page has 9 a.m. too (p. 486), but the text speaks of “this afternoon at 3 p.m.”: the stored 9 p.m. fits.
+1952-54v09p1 d439 C The scanned page has 2:46 p.m. (p. 936).
+1952-54v09p1 d489 Q The scanned page has “12 a.m.” (p. 1001). It may mean midnight, or noon, as the file has it.
+1952-54v13p2 d1223 C The scanned page has 12:41 a.m. (p. 2098).
+1952-54v13p2 d1224 C The scanned page has 12:43 a.m. (p. 2100).
+1952-54v13p2 d1225 C The scanned page has 12:43 a.m. (p. 2101).
+1952-54v13p2 d1275 C The scanned page has 10:42 p.m. (p. 2171).
 1955-57v02 d13 N agrees: the heading has 5–6 p.m.
 1955-57v12 d182 N agrees: the heading has 2–5:50 p.m.
-1955-57v16 d339 S >10:30–12:30 “10:30–12:30 a.m.” should be 10:30 a.m. to 12:30 p.m.; the file has half past midnight the next day.
+1955-57v16 d339 S >10:30–12:30 “10:30–12:30 a.m.” should be 10:30 a.m. to 12:30 p.m., and the file has half past midnight the next day. The scanned page has the same words in its heading (p. 714), and no dateline.
 1958-60v01 d217 C It stands between d216, received at 9:25 p.m. on November 10, and d218, sent at 3 p.m. on November 11.
 1958-60v03mSupp d361 C It says Macmillan has sent no word; two messages from him had come by 1:25 p.m. that day (d365).
-1958-60v05mSupp ve_d29 Q
-1958-60v08 d236 S >15:00–16:40 The text ends the talk at 4:40 p.m., and frus1958-60v07p2 d360 prints “3–4:40 p.m.”; the file has 3 to 7:30 p.m.
-1961-63v01 d276 Q
-1961-63v02 d226 Q
+1958-60v05mSupp ve_d29 Q The scan of the original is cut off after the date, so the time cannot be read there.
+1958-60v08 d236 C >15:00–16:40 The scanned page has 3–4:40 p.m. (p. 518), as the text and frus1958-60v07p2 d360 do. The file’s words have 6:30–7:30 p.m., and it stores 3 to 7:30 p.m.
+1961-63v01 d276 C The scanned page has 8:22 p.m. (p. 664).
+1961-63v02 d226 C The scanned page has 7 p.m. (p. 468).
 1961-63v04 d267 C The text speaks of the coup of that afternoon.
 1961-63v12 d196 C The end of the meeting is printed 11 a.m.: its minutes stand on the start.
-1961-63v12 d404 Q
-1961-63v20 d167 Q
-1961-63v20 d170 Q
+1961-63v12 d404 C The scanned page has 12:55–1:03 p.m. (p. 828).
+1961-63v20 d167 C The scanned page has 10 p.m. (p. 323).
+1961-63v20 d170 C The scanned page has 12:54 p.m. (p. 327).
 1961-63v20 d175 C It reports the accord reached at 2:30 a.m. that day (d174).
-1961-63v20 d192 Q
-1961-63v20 d223 Q
-1961-63v20 d333 Q
-1961-63v20 d412 Q
+1961-63v20 d192 C The scanned page has 10:20 p.m. (p. 365).
+1961-63v20 d223 C The scanned page has 12:35 p.m. (p. 427).
+1961-63v20 d333 C The scanned page has 8:21 p.m. (p. 669).
+1961-63v20 d412 C The scanned page has 12:15 p.m. (p. 832).
 1961-63v20 d86 C The text speaks of “10:30 this morning.”
 1961-63v22 d181 N agrees
-1961-63v23 d406 Q
+1961-63v23 d406 C The scanned page has 12:07 a.m. (p. 853).
 1961-63v24 d148 C The same meeting is stored rightly in frus1961-63v22 d44.
 1964-68v01 d114 C Its first note: “At 3:30 p.m. on April 12, Quat.”
 1964-68v04 d35 C Only the end of the printed range is stored.
@@ -1959,22 +2116,22 @@ CLOCK_TIMES = r"""
 1964-68v14 d178 C The same meeting is given as 5 p.m. in frus1964-68v11 d157: the end’s minutes stand on the start.
 1964-68v14 d44 C The subject line prints “10:00 to 11:30 a.m.”: the end’s minutes stand on the start.
 1964-68v14 d45 C The same meeting is stored rightly in frus1964-68v30 d54: the end’s minutes stand on the start.
-1964-68v16 d80 Q
-1964-68v22 d22 Q
-1964-68v23 d206 Q
-1964-68v23 d278 Q
+1964-68v16 d80 C The scanned page has 9:17 p.m. (p. 170).
+1964-68v22 d22 C The scanned page has 6:48 p.m. (p. 40).
+1964-68v23 d206 C The scanned page has 12:45 a.m. (p. 296).
+1964-68v23 d278 C The scanned page has 3:52 p.m. (p. 404).
 1964-68v23 d327 C Telegram 1268; telegram 1275 went at 6:05 p.m. the same day (d329).
-1964-68v25 d250 Q
-1964-68v25 d46 Q
+1964-68v25 d250 C The scanned page has 7:59 p.m. (p. 472).
+1964-68v25 d46 C The scanned page has 8:30–9:30 a.m. (p. 106).
 1964-68v29p1 d228 C The meeting would have lasted almost 12 hours: 12:02 p.m. is stored as 11:02 p.m.
 1964-68v29p1 d307 C The same meeting is stored rightly in frus1964-68v20 d176: the end’s minutes stand on the start.
 1964-68v32 d127 C The text prints “10:00 PM tonight.”
-1964-68v32 d35 Q
+1964-68v32 d35 M The scanned page has 7:27–8:10 p.m. (p. 81), as stored.
 1964-68v32 d77 C The text speaks of “tonight.”
 1964-68v32 d91 C Telegram 1208; a draft was read over the telephone at 2:02 p.m. (note), and 1209 went at 5:39 p.m. (d92).
-1969-76v11 d104 S A meeting printed “12:50 a.m.–1:18 p.m.”: the stored 12:50 p.m. fits.
-1969-76v11 d229 S frus1969-76v14 d18 prints 11 a.m., as stored.
-1969-76v11 d327 Q The paper itself gives 1:30 and 2:00.
+1969-76v11 d104 M The scanned page has 12:50–1:18 p.m. (p. 267), as stored.
+1969-76v11 d229 M The scanned page has 11 a.m. (p. 640), as stored and as in frus1969-76v14 d18.
+1969-76v11 d327 C The scanned page has 1:36–2:06 p.m. (p. 856). The paper itself gives 1:30 and 2:00.
 1969-76v12 d168 C The same evening is in frus1969-76v32 d81 and v39 d27: 1 a.m. is stored as 1 p.m.
 1969-76v14 d134 C Only the end of the printed range is stored.
 1969-76v14 d299 C The note gives “10:15 a.m. to 12:16 p.m.”: 12:20 p.m. is stored as 10:20 p.m.
@@ -1987,20 +2144,20 @@ CLOCK_TIMES = r"""
 1969-76v25 d184 C It comes before the 10:08 a.m. meeting (d186).
 1969-76v25 d185 C It comes before the 10:08 a.m. meeting (d186).
 1969-76v25 d229 C The same meeting is stored rightly in frus1969-76v33 d41.
-1969-76v25 d230 Q
-1969-76v26 d6 Q
-1969-76v31 d266 S The note gives 12:30 to 1:30, as stored.
+1969-76v25 d230 C The scanned page has 1:35–2:15 p.m. (p. 654).
+1969-76v26 d6 C The scanned page has 2–3:50 p.m. (p. 38).
+1969-76v31 d266 S The scanned page has 12:15 p.m. too (p. 942), but the note gives 12:30 to 1:30, as stored.
 1969-76v33 d131 C The meeting before it ended at 10:10 a.m. (frus1969-76v16 d262).
-1969-76v33 d14 Q
+1969-76v33 d14 C The scanned page has 10:10–11:30 a.m. (p. 45).
 1969-76v33 d2 C “4:05” is stored as 16:00:05: the minutes stand as seconds.
 1969-76v33 d44 C The same meeting is in frus1969-76v15 d155, v25 d416 and v39 d181.
-1969-76v33 d45 Q
+1969-76v33 d45 Q The scanned page has 10:06–11:41 p.m. (p. 140), late for such a meeting. The file has a.m.
 1969-76v39 d206 C The meeting began at midnight: 12:30 a.m. is stored as 12:30 p.m.
 1969-76v39 d248 C The same meeting is stored rightly in frus1969-76v16 d38: the end’s minutes stand on the start.
 1969-76v39 d335 C The same meeting is in frus1969-76ve15p1 d36: the end’s minutes stand on the start.
 1969-76v40 d115 C The text ends the meeting at 12:30, before a visit at 12:45: 12:30 p.m. is stored as 11:30 p.m.
-1969-76v41 d289 Q
-1969-76v41 d61 Q
+1969-76v41 d289 C The scanned page has 2:50–3:55 p.m. (p. 894).
+1969-76v41 d61 C The scanned page has 3:40–4:25 p.m. (p. 258).
 1969-76v42 d33 C The text speaks of “this afternoon”: 3:50 p.m. is stored as 3:50 a.m.
 1969-76v42 d36 C frus1969-76v09 d151 gives the hours: 3:05 p.m. is stored as 3:05 a.m.
 1969-76ve02 d148 C “10–11 p.m.” is stored as 10:11 p.m.; the same meeting is stored rightly in d26.
@@ -2009,32 +2166,32 @@ CLOCK_TIMES = r"""
 1969-76ve03 d36 C The paper’s own heading prints “1:15–3:30 p.m.”
 1969-76ve05p1 d128 C “1–4 p.m.” is stored as 1:04 p.m.: the hour of the end stands as minutes.
 1969-76ve07 d29 C “3–4:45 p.m.” is stored as starting at 3:45: the end’s minutes stand on the start.
-1969-76ve09p1 d110 Q
+1969-76ve09p1 d110 C The scanned page has 8:05–9:25 a.m. (p. 297).
 1969-76ve11p2 d167 N agrees
 1969-76ve12 d208 C The document’s own heading: “August 5, 1975, 7 p.m.”
 1969-76ve12 d314 C The document’s own heading: “January 5, 1973, 3:30 p.m.”
 1969-76ve15p2Ed2 d130 C The meeting would have lasted ten hours: 11:20 p.m. is stored as 1:20 p.m.
-1969-76ve15p2Ed2 d213 Q
-1969-76ve15p2Ed2 d368 Q
-1969-76ve15p2Ed2 d72 Q
+1969-76ve15p2Ed2 d213 C The scanned page has 11:05–11:58 a.m. (p. 697).
+1969-76ve15p2Ed2 d368 C The scanned page has 2:05–3 p.m. (p. 1123).
+1969-76ve15p2Ed2 d72 C The scanned page has 8:10–9:30 a.m. (p. 280).
 1977-80v01 d149 C The same meeting is in frus1977-80v13 d311.
 1977-80v03 d303 C The same meeting is in frus1969-76v37 d146 and frus1977-80v24 d346.
 1977-80v06 d268 C The same meeting is stored rightly in frus1977-80v12 d235: the end takes the start’s hour.
 1977-80v15 d308 C The text has the President step out at 9:20 a.m.: 10:10 a.m. is stored as 10:10 p.m.
 1977-80v16 d11 C The subject line prints the hours: the end takes the start’s hour.
-1977-80v17p2 d101 Q
+1977-80v17p2 d101 C The scanned page has 12:25 a.m. (p. 284).
 1977-80v17p2 d60 C The text ends the meeting at 2:50 p.m.: both ends are stored as a.m.
-1977-80v18 d188 Q
-1977-80v20 d54 Q
-1977-80v26 d104 Q
+1977-80v18 d188 C The scanned page has 3:30–5:30 p.m. (p. 614).
+1977-80v20 d54 C The scanned page has 7:05–9:15 p.m. (p. 181).
+1977-80v26 d104 C The scanned page has 3:30–5:00 p.m. (p. 227).
 1977-80v26 d206 C The text ends the meeting at 3:30 p.m.: both ends are stored as a.m.
-1981-88v03 d101 S The document’s own subject line prints 2:45 pm, as stored.
-1981-88v03 d89 Q
+1981-88v03 d101 S The scanned page has 2:25 p.m. too (p. 348), but the document’s own subject line prints 2:45 pm, as stored.
+1981-88v03 d89 C The scanned page has 4:50–6:15 p.m. (p. 273).
 1981-88v05 d153 C The meeting before it ended at 3:40 p.m. (d152).
 1981-88v05 d155 C A dinner the note calls “the full evenings entertainment”: the end takes the start’s hour.
 1981-88v05 d289 C The meeting would have lasted 13 hours: 7:30 p.m. is stored as 7:30 a.m.
 1981-88v05 d303 C It has the hours of the meeting before it (d302).
-1981-88v06 d46 Q
+1981-88v06 d46 C The scanned page has 4:05–4:20 p.m. (p. 244).
 1981-88v13 d332 C Only the end of the printed range is stored.
 """
 
