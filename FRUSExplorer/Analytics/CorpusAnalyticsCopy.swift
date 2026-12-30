@@ -183,7 +183,7 @@ enum CorpusAnalyticsCopy {
             counted.formatted(), possessive(kind), total)
     }
 
-    /// In the chart's place, where the set it counts has no document to count: why, and what to do.
+    /// In the chart's place, where the set it counts has no document to count: why (``whyNothing(in:)``), and what to do.
     ///
     /// The chart never goes back to all the indexed volumes by itself. One saved as *Berlin airlift* would then show other
     /// numbers under the same name (the owner's answer 1018).
@@ -192,21 +192,40 @@ enum CorpusAnalyticsCopy {
     /// - Returns: The message, or `nil` for a set with documents, and for a search that looked in none, of which *No Results*
     ///   says as much.
     static func nothingToCount(_ reading: CorpusAnalyticsSetReading) -> Message? {
+        guard let why = whyNothing(in: reading) else { return nil }
+        if case .searchFailed = reading.source {
+            // A chart that didn't load, and not a set with nothing in it.
+            return Message(title: String(localized: "analytics.error.title", defaultValue: "This Chart Didn’t Load"),
+                           detail: why + " " + String(localized: "analytics.set.searchFailed.again",
+                                                      defaultValue: "Close Corpus Analytics and open it again."))
+        }
+        let next = switch reading.total {
+        case 0: String(localized: "analytics.set.chooseAnother", defaultValue: "Choose another scope above the chart.")
+        case 1: String(localized: "analytics.set.indexThat",
+                       defaultValue: "Index that volume, or choose another scope above the chart.")
+        default: String(localized: "analytics.set.indexThose",
+                        defaultValue: "Index those volumes, or choose another scope above the chart.")
+        }
+        return Message(title: String(localized: "analytics.set.nothing.title", defaultValue: "Nothing to Count"),
+                       detail: why + " " + next)
+    }
+
+    /// Why a set has no document on this device to count, or to look in, in a sentence. A word cloud says it too, of a set that
+    /// *Search within…* can't look in (`CloudWordPlace.handover(of:reader:title:)`), and what to do about it is each screen's own.
+    ///
+    /// - Parameter reading: The set, as it was read.
+    /// - Returns: The sentence, or `nil` for a set with documents, and for the documents a search looked in.
+    static func whyNothing(in reading: CorpusAnalyticsSetReading) -> String? {
         guard reading.documents.isEmpty, let kind = reading.kind else { return nil }
-        let title = String(localized: "analytics.set.nothing.title", defaultValue: "Nothing to Count")
-        let why: String
         switch reading.source {
         case .searchFailed:
-            // A chart that didn't load, and not a set with nothing in it.
-            return Message(
-                title: String(localized: "analytics.error.title", defaultValue: "This Chart Didn’t Load"),
-                detail: String(localized: "analytics.set.searchFailed",
-                               defaultValue: "The saved search couldn’t run, because the search index didn’t answer. Close Corpus Analytics and open it again."))
+            return String(localized: "analytics.set.searchFailed",
+                          defaultValue: "The saved search couldn’t run, because the search index didn’t answer.")
         case .linkedSearchGone:
-            why = String(localized: "analytics.set.linkedSearchGone",
-                         defaultValue: "The saved search this collection follows has been deleted.")
+            return String(localized: "analytics.set.linkedSearchGone",
+                          defaultValue: "The saved search this collection follows has been deleted.")
         case .gone:
-            why = switch kind {
+            return switch kind {
             case .workingCorpus: String(localized: "analytics.set.gone.workingCorpus",
                                         defaultValue: "This working corpus has been deleted, here or on another device.")
             case .collection: String(localized: "analytics.set.gone.collection",
@@ -217,8 +236,8 @@ enum CorpusAnalyticsCopy {
                                       defaultValue: "This saved search has been deleted, here or on another device.")
             }
         case .record, .search:
-            guard reading.total == 0 else { return Message(title: title, detail: noneIndexed(kind, total: reading.total)) }
-            why = switch kind {
+            guard reading.total == 0 else { return noneIndexed(kind, total: reading.total) }
+            return switch kind {
             case .workingCorpus: String(localized: "analytics.set.empty.workingCorpus",
                                         defaultValue: "This working corpus has no documents.")
             case .collection: String(localized: "analytics.set.empty.collection", defaultValue: "This collection has no documents.")
@@ -227,12 +246,9 @@ enum CorpusAnalyticsCopy {
                                       defaultValue: "This saved search finds nothing in the volumes you’ve indexed.")
             }
         }
-        return Message(title: title, detail: why + " " + String(localized: "analytics.set.chooseAnother",
-                                                                defaultValue: "Choose another scope above the chart."))
     }
 
-    /// Of a set whose volumes are all missing here: "This collection’s 6 documents are in volumes you haven’t indexed. Index
-    /// those volumes, or choose another scope above the chart."
+    /// Of a set whose volumes are all missing here: "This collection’s 6 documents are in volumes you haven’t indexed."
     private static func noneIndexed(_ kind: ReaderSetRecord.Kind, total: Int) -> String {
         let set = switch kind {
         case .workingCorpus: String(localized: "analytics.set.this.workingCorpus", defaultValue: "This working corpus’s")
@@ -242,9 +258,9 @@ enum CorpusAnalyticsCopy {
         }
         return String(format: total == 1
             ? String(localized: "analytics.set.noneIndexed.one %@ %@",
-                     defaultValue: "%1$@ %2$@ is in a volume you haven’t indexed. Index that volume, or choose another scope above the chart.")
+                     defaultValue: "%1$@ %2$@ is in a volume you haven’t indexed.")
             : String(localized: "analytics.set.noneIndexed %@ %@",
-                     defaultValue: "%1$@ %2$@ are in volumes you haven’t indexed. Index those volumes, or choose another scope above the chart."),
+                     defaultValue: "%1$@ %2$@ are in volumes you haven’t indexed."),
             set, CountCopy.documents(total))
     }
 

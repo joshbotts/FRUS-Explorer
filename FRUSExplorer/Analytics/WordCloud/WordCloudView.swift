@@ -775,6 +775,9 @@ struct WordCloudView: View {
     /// The documents the cloud was made of, which a word's menu can keep a chart and a search to (row L194). Taken when the
     /// cloud is counted and not at each drawing: every word has a menu, and a volume scope's is read from its record.
     @State private var place: CloudWordPlace?
+    /// Why *Search within this corpus* opened no search, which an alert says: the set has gone since the cloud was counted, or
+    /// its saved search couldn't run (row L194).
+    @State private var whyNoSearch: String?
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var placements: [PlacedWord] = []
@@ -885,6 +888,10 @@ struct WordCloudView: View {
             Button(String(localized: "common.ok", defaultValue: "OK"), role: .cancel) { exportError = nil }
         } message: {
             Text(exportError ?? "")
+        }
+        // The sentence is the whole of it, so it's the alert's title. The menu that asked has closed, and Search stays shut.
+        .alert(whyNoSearch ?? "", isPresented: Binding(get: { whyNoSearch != nil }, set: { if !$0 { whyNoSearch = nil } })) {
+            Button(String(localized: "common.ok", defaultValue: "OK"), role: .cancel) { whyNoSearch = nil }
         }
     }
 
@@ -1850,7 +1857,7 @@ struct WordCloudView: View {
             coverage = loadedCoverage
             searchCut = loadedCut
             place = CloudWordPlace(scope, volumeIdsOfSubseries: { subseries in
-                appState.manifestStore.bundledEntries.filter { $0.subseries == subseries }.map(\.volumeId)
+                appState.manifestStore.citableEntries.filter { $0.subseries == subseries }.map(\.volumeId)
             }, in: modelContext, indexedVolumeIds: appState.indexedVolumeIds)
             result = computed
         } catch is CancellationError {
@@ -2036,20 +2043,21 @@ struct WordCloudView: View {
     ///
     /// *Search within this corpus* passes the cloud's `place`. A collection, a working corpus and a saved search are read for
     /// their documents first, whole, as Corpus Analytics reads them, so a cloud of a search's first 1,000 results opens Search
-    /// inside all of them: the set that Search then names.
+    /// inside all of them: the set that Search then names. One that has nothing to look in is said here, and Search isn't opened.
     private func search(for term: String, within place: CloudWordPlace? = nil) {
         let query = query(for: term)
         guard let place else { return openSearch(SearchParameters(keywords: query)) }
-        let parameters = place.search(for: query, indexedVolumeIds: appState.indexedVolumeIds)
-        guard let record = place.setToSearchInside else { return openSearch(parameters) }
         let reader = CorpusAnalyticsSetReader(
             records: SemanticMapScopeReader(modelContext: modelContext, searchService: appState.searchService,
                                             indexedVolumeCount: appState.indexedVolumeIds.count,
                                             personMentionStore: appState.personMentionStore),
             indexedVolumeIds: appState.indexedVolumeIds)
         Task {
-            let keys = (try? await reader.read(.record(record)))?.reading.documentKeys ?? []
-            openSearch(parameters, inside: NamedDocumentSet(record: record, name: reader.name(of: record) ?? title, documentKeys: keys))
+            switch await place.handover(of: query, reader: reader, title: title) {
+            case .search(let parameters, let set)?: openSearch(parameters, inside: set)
+            case .nothing(let why)?: whyNoSearch = why
+            case nil: break
+            }
         }
     }
 

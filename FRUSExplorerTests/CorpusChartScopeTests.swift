@@ -308,6 +308,60 @@ struct CorpusAnalyticsSetReaderTests {
         }
     }
 
+    /// *Search within this corpus* reads its set again when it's chosen (`CloudWordPlace.handover(of:reader:title:)`). Inside a
+    /// set of nothing Search finds nothing, and says only that, as it does of a word that isn't there.
+    @Test("A cloud's word is searched inside its set, and where there's nothing to look in the cloud says why and opens no search")
+    func aCloudsSearch() async throws {
+        try await Self.with { _, context, reader in
+            let corpus = WorkingCorpus(name: "Berlin", documentKeys: ["\(ScopeFixture.first)/d1", "frus9999v01/d1"])
+            let elsewhere = WorkingCorpus(name: "Elsewhere", documentKeys: ["frus9999v01/d1", "frus9999v01/d2"])
+            let embargo = SavedSearch(name: "Embargo", parameters: SearchParameters(keywords: "embargo"))
+            let linked = Collection(name: "Follows it"), empty = Collection(name: "Kennan")
+            linked.savedSearchId = embargo.id
+            for record in [corpus, elsewhere] { context.insert(record) }
+            for record in [linked, empty] { context.insert(record) }
+            context.insert(embargo)
+            try context.save()
+            // Taken before the records go: a deleted one can't be asked for its id.
+            let corpusId = corpus.id, searchId = embargo.id, linkedId = linked.id
+            @MainActor func handover(_ scope: WordCloudScope, by reader: CorpusAnalyticsSetReader) async throws -> CloudWordPlace.Handover {
+                let place = CloudWordPlace(scope, volumeIdsOfSubseries: { _ in [] }, in: context, indexedVolumeIds: Self.indexed)
+                let comesTo = await place?.handover(of: "say OR said", reader: reader, title: "Its title")
+                return try #require(comesTo)
+            }
+
+            // Inside the corpus, by its record and its name, in the documents that are indexed here.
+            let words = SearchParameters(keywords: "say OR said")
+            #expect(try await handover(.workingCorpus(id: corpusId), by: reader) == .search(words, inside: NamedDocumentSet(
+                record: ReaderSetRecord(kind: .workingCorpus, id: corpusId), name: "Berlin", documentKeys: ["\(ScopeFixture.first)/d1"])))
+            guard case .search(words, let whole?) = try await handover(.savedSearch(id: searchId), by: reader) else {
+                Issue.record("no search inside the saved search"); return
+            }
+            #expect(whole.name == "Embargo" && whole.documentKeys.count == 7)
+            // Volumes, days and a tag are among the search's own filters, and there is no set to read.
+            #expect(try await handover(.volume(volumeId: ScopeFixture.first), by: reader)
+                    == .search(SearchParameters(keywords: "say OR said", volumeIds: [ScopeFixture.first]), inside: nil))
+
+            // Nothing in it, nothing of it indexed here, or a search that can't run.
+            #expect(try await handover(.collection(id: empty.id), by: reader) == .nothing("This collection has no documents."))
+            #expect(try await handover(.workingCorpus(id: elsewhere.id), by: reader)
+                    == .nothing("This working corpus’s 2 documents are in volumes you haven’t indexed."))
+            let unanswered = CloudWordPlace.Handover.nothing("The saved search couldn’t run, because the search index didn’t answer.")
+            #expect(try await handover(.savedSearch(id: searchId), by: Self.reader(context, nil)) == unanswered)
+            #expect(try await handover(.collection(id: linkedId), by: Self.reader(context, nil)) == unanswered)
+
+            // Deleted since the cloud was counted.
+            context.delete(corpus); context.delete(embargo)
+            try context.save()
+            #expect(try await handover(.workingCorpus(id: corpusId), by: reader)
+                    == .nothing("This working corpus has been deleted, here or on another device."))
+            #expect(try await handover(.savedSearch(id: searchId), by: reader)
+                    == .nothing("This saved search has been deleted, here or on another device."))
+            #expect(try await handover(.collection(id: linkedId), by: reader)
+                    == .nothing("The saved search this collection follows has been deleted."))
+        }
+    }
+
     /// The owner's answer 1019: whatever narrowed the search, the chart counts the documents it looked in.
     @Test("A search's scope is the documents its filters let through, whatever it searched them for, inside its set as that stands")
     func whatASearchLookedIn() async throws {

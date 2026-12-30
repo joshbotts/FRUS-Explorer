@@ -125,6 +125,35 @@ enum CloudWordPlace: Equatable {
         return record
     }
 
+    /// What *Search within this corpus* comes to, once the cloud's set has been read.
+    enum Handover: Equatable {
+        /// A search for Search to open, and the set it runs inside, where it has one.
+        case search(SearchParameters, inside: NamedDocumentSet?)
+        /// No search, since there's nothing to look in: why, in a sentence.
+        case nothing(String)
+    }
+
+    /// The search that *Search within this corpus* opens, with the set's documents, or the reason that there's none.
+    ///
+    /// The set is read as it stands when the item is chosen, and not as the cloud counted it. It can have been deleted or
+    /// emptied since, and a saved search can fail to run. **Search isn't opened then**: inside a set of nothing it finds
+    /// nothing, and says only that, as it does of a word that isn't there.
+    ///
+    /// - Parameters:
+    ///   - query: The word, as the cloud counts it.
+    ///   - reader: Reads the set, as it reads one for a chart: whole, where the cloud took a search's first 1,000 results.
+    ///   - title: The cloud's title, for a set with no name to give.
+    /// - Returns: What it comes to, or `nil` when the task is cancelled.
+    @MainActor
+    func handover(of query: String, reader: CorpusAnalyticsSetReader, title: String) async -> Handover? {
+        let parameters = search(for: query, indexedVolumeIds: reader.indexedVolumeIds)
+        guard let record = setToSearchInside else { return .search(parameters, inside: nil) }
+        guard let reading = try? await reader.read(.record(record)).reading else { return nil }
+        if let why = CorpusAnalyticsCopy.whyNothing(in: reading) { return .nothing(why) }
+        return .search(parameters, inside: NamedDocumentSet(record: record, name: reader.name(of: record) ?? title,
+                                                            documentKeys: reading.documentKeys))
+    }
+
     // MARK: - The menu's words
 
     /// *Analyze within this corpus*, worded for what the cloud is made of, or `nil` for one that has no such chart.

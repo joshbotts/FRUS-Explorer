@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 641 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 643 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -541,7 +541,7 @@ The meaningful terms in the chosen scope — a document, volume, subseries, coll
 
 <!-- END SOURCE: wordcloud.info.shows.detail.v2 -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | toolbarContent FeatureInfoItem | lines: 1606–1607 | key: wordcloud.info.shows.detail.v3 -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | toolbarContent FeatureInfoItem | lines: 1613–1614 | key: wordcloud.info.shows.detail.v3 -->
 
 The meaningful terms in the chosen scope: a document, volume, subseries, collection, tag, saved search, volume scope, working corpus, subject, date range, or all the volumes you’ve indexed. A cloud counts everything printed with a document, including its source note and footnotes, so some of the words are the editors’. Frequency and Distinctive choose what the sizes mean.
 
@@ -557,7 +557,7 @@ Lenses
 
 <!-- END SOURCE: wordcloud.info.lenses.title -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | toolbarContent FeatureInfoItem | lines: 1623–1624 | key: wordcloud.info.lenses.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | toolbarContent FeatureInfoItem | lines: 1630–1631 | key: wordcloud.info.lenses.detail -->
 
 Each lens narrows the cloud to one kind of word. People, Places, and Organizations show names; Topics, Actions, and Descriptors show nouns, verbs, and adjectives. This device’s language analysis picks those out, and it gets some wrong. Concepts and Sentiment show only the words on the app’s own lists.
 
@@ -571,7 +571,7 @@ What’s filtered out
 
 <!-- END SOURCE: wordcloud.info.filters.title -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | toolbarContent FeatureInfoItem | lines: 1627–1628 | key: wordcloud.info.filters.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | toolbarContent FeatureInfoItem | lines: 1634–1635 | key: wordcloud.info.filters.detail -->
 
 Common words like “the” and “which” are always removed. So are diplomatic words like “telegram,” markings like “secret,” and the names of months and weekdays, unless you turn those filters off in Settings → Word Cloud. A word’s own menu can hide it from this cloud until you next open it; Show hidden words, in the Options menu, brings it back sooner. A word’s menu can also hide it from every cloud, or from one lens. A word hidden that way stays hidden until you remove it from Hidden Words, in the same settings.
 
@@ -606,7 +606,7 @@ Charts how often that term appears across all the volumes you’ve indexed, in C
 
 *(L194; your answers 1016, 1017 and 1023.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | toolbarContent FeatureInfoItem | lines: 1631–1632 | key: wordcloud.info.tap.detail.v3 -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | toolbarContent FeatureInfoItem | lines: 1638–1639 | key: wordcloud.info.tap.detail.v3 -->
 
 Charts how often the word appears in all the volumes you’ve indexed, in Corpus Analytics. The word’s menu can also search those volumes for it, and can chart it or search for it in this cloud’s documents alone. A cloud counts “said” under “say,” so all of these look for every form of the word that the cloud counts. Search’s field then reads: say OR said.
 
@@ -616,7 +616,7 @@ Charts how often the word appears in all the volumes you’ve indexed, in Corpus
 
 *(The last four are new with L194; your answers 751 and 1016. A cloud of every indexed volume has no such item, nor has one of a single document, or of the days of Chronology.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/CloudWordPlace.swift | CloudWordPlace.analyzeLabel | lines: 134–148 | keys: wordcloud.word.analyze.volume, wordcloud.word.analyze.subseries, wordcloud.word.analyze.customScope, wordcloud.word.analyze.subject, wordcloud.word.analyze.workingCorpus, wordcloud.word.analyze.tag, wordcloud.word.analyze.collection, wordcloud.word.analyze.savedSearch -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/CloudWordPlace.swift | CloudWordPlace.analyzeLabel | lines: 163–177 | keys: wordcloud.word.analyze.volume, wordcloud.word.analyze.subseries, wordcloud.word.analyze.customScope, wordcloud.word.analyze.subject, wordcloud.word.analyze.workingCorpus, wordcloud.word.analyze.tag, wordcloud.word.analyze.collection, wordcloud.word.analyze.savedSearch -->
 
 **A volume:** Analyze within this volume
 
@@ -640,7 +640,7 @@ Charts how often the word appears in all the volumes you’ve indexed, in Corpus
 
 *(New with L194; your answers 751 and 1016.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/CloudWordPlace.swift | CloudWordPlace.searchLabel | lines: 158–174 | keys: wordcloud.word.search.volume, wordcloud.word.search.subseries, wordcloud.word.search.customScope, wordcloud.word.search.subject, wordcloud.word.search.workingCorpus, wordcloud.word.search.tag, wordcloud.word.search.collection, wordcloud.word.search.savedSearch, wordcloud.word.search.dates -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/CloudWordPlace.swift | CloudWordPlace.searchLabel | lines: 187–203 | keys: wordcloud.word.search.volume, wordcloud.word.search.subseries, wordcloud.word.search.customScope, wordcloud.word.search.subject, wordcloud.word.search.workingCorpus, wordcloud.word.search.tag, wordcloud.word.search.collection, wordcloud.word.search.savedSearch, wordcloud.word.search.dates -->
 
 **A volume:** Search within this volume
 
@@ -1142,7 +1142,7 @@ Measure works for one word at a time. Values works only in a chart that counts d
 
 *(Reworded with L176, your answer 836. It said that a share was “of your local corpus, not the entire FRUS series,” which isn’t so with every volume indexed.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 335–345 | keys: analytics.normalize.caption, analytics.normalize.caption.scope, analytics.normalize.caption.decade, analytics.normalize.caption.decade.scope | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 351–361 | keys: analytics.normalize.caption, analytics.normalize.caption.scope, analytics.normalize.caption.decade, analytics.normalize.caption.decade.scope | shared: iOS+macOS (single edit point) -->
 
 **By Year:** The chart divides each year’s matches by all of that year’s documents in the volumes you’ve indexed.
 
@@ -1182,7 +1182,7 @@ word never appears" — the opposite of the truth. The distinction it teaches (A
 stem, Search filters to the exact word) must survive editing.*
 
 #### Title
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1824–1825 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1833–1834 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
 
 Exact-Word Charting Isn’t Available
 
@@ -1192,7 +1192,7 @@ Exact-Word Charting Isn’t Available
 <!-- Placeholder note: the leading interpolation renders the refused terms as a list ("=containment
      and =détente"). Keep `\(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and)))`
      intact exactly as written. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1828–1829 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1837–1838 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
 
 \(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and))) can’t be charted: Analytics counts by word stem in the search index, so it cannot tell “containment” from “container.” Remove the = to chart the stem, or use Search, whose exact-word filter re-reads the stored document text to keep only the exact word.
 
@@ -1229,14 +1229,14 @@ Type a keyword and click Search to chart its frequency across the FRUS corpus.
 <!-- END SOURCE: analytics.prompt.detail.mac -->
 
 #### Detail (iPhone and iPad) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2931–2932 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2940–2941 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
 
 Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed.
 
 <!-- END SOURCE: analytics.prompt.detail.v2 -->
 
 #### Detail (macOS) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2928–2929 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2937–2938 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
 
 Type a keyword and click Search to chart its frequency across the volumes you’ve indexed.
 
@@ -1306,7 +1306,7 @@ Type a keyword and click Search to chart its frequency across the volumes you’
 
 *(Under “Export Failed.” Six other places in the app declare the same key with the same text: change them all together.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.exportFigure | lines: 990–991 | key: analytics.export.error.render -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.exportFigure | lines: 997–998 | key: analytics.export.error.render -->
 
 The app couldn’t draw the figure. Try again.
 
@@ -1318,7 +1318,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.wholeDecades | lines: 358–361 | keys: analytics.wholeDecades.chart, analytics.wholeDecades.table -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.wholeDecades | lines: 374–377 | keys: analytics.wholeDecades.chart, analytics.wholeDecades.table -->
 
 **Under the chart:** By Decade counts whole decades, so this chart includes years outside %@.
 
@@ -1332,7 +1332,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 283–286 | keys: analytics.dispersion.volumes.one, analytics.dispersion.volumes.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 299–302 | keys: analytics.dispersion.volumes.one, analytics.dispersion.volumes.many -->
 
 **One:** Found in %2$@ of %1$@ indexed volume.
 
@@ -1346,7 +1346,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 279–280 | key: analytics.dispersion.volumes.scope %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 295–296 | key: analytics.dispersion.volumes.scope %@ %@ -->
 
 Found in %1$@ of the %2$@ indexed volumes in this scope. *(e.g. “Found in 20 of the 23 indexed volumes in this scope.”)*
 
@@ -1358,7 +1358,7 @@ Found in %1$@ of the %2$@ indexed volumes in this scope. *(e.g. “Found in 20 o
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 311–312 | key: analytics.dispersion.concentration -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 327–328 | key: analytics.dispersion.concentration -->
 
 Three of them hold \(dispersion.topThreePercent)% of these documents.
 
@@ -1366,7 +1366,7 @@ Three of them hold \(dispersion.topThreePercent)% of these documents.
 
 #### Under the filters, on By Subseries and By Volume
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.categoricalYearNote | lines: 1709–1710 | key: analytics.yearRange.categoricalNote -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.categoricalYearNote | lines: 1718–1719 | key: analytics.yearRange.categoricalNote -->
 
 By Subseries and By Volume count every year, whatever years you’ve chosen.
 
@@ -1374,7 +1374,7 @@ By Subseries and By Volume count every year, whatever years you’ve chosen.
 
 #### Tooltip — the button that draws the curve
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.curveHelp | lines: 437–440 | keys: analytics.fitLine.help, analytics.fitLine.help.points -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.curveHelp | lines: 453–456 | keys: analytics.fitLine.help, analytics.fitLine.help.points -->
 
 **Over bars:** Draw a curve that joins the bars’ tops. It isn’t a trend line.
 
@@ -1392,7 +1392,7 @@ Show a chart or a table of the same numbers.
 
 #### Tooltip — save a query
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.saveQueryButton | lines: 3307–3308 | key: analytics.saved.star.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.saveQueryButton | lines: 3316–3317 | key: analytics.saved.star.help -->
 
 Save these terms with their grouping, years, and scope, so you can chart them again.
 
@@ -1400,7 +1400,7 @@ Save these terms with their grouping, years, and scope, so you can chart them ag
 
 #### Tooltip — export, in Corpus Analytics
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3244–3245 | key: analytics.export.menu.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3253–3254 | key: analytics.export.menu.help -->
 
 Save this chart or its numbers, with how they were counted.
 
@@ -1416,7 +1416,7 @@ Save this chart or its numbers, with how they were counted.
 
 #### What VoiceOver says of the iPhone’s Options menu
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3123–3124 | key: analytics.options.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3132–3133 | key: analytics.options.help -->
 
 Choose what the chart counts and how it looks, or export it.
 
@@ -1465,7 +1465,7 @@ Count only what you choose: a subseries, a volume, a subject, or one of your vol
 
 ### Corpus Analytics — one of your own sets as the scope (L194)
 
-*(New with L194; your answers 748, 749, 1018, 1019 and 1023. The chart counts the documents of a working corpus, a tag, a collection or a saved search, or those that a search looked in.)*
+*(New with L194; your answers 748, 749, 1018, 1019 and 1023. The chart counts the documents of a working corpus, a tag, a collection or a saved search, or those that a search looked in. Where there's nothing to count, it says why and then what to do. A word cloud says why too, in an alert and by itself, when its “Search within this corpus” has nothing to look in.)*
 
 #### Under the scope's button — how many documents the chart counts
 
@@ -1513,7 +1513,7 @@ Count only what you choose: a subseries, a volume, a subject, or one of your vol
 
 *Search calls the set by it too, in the line over its results: Inside “Your search.”*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/AnalyticsSearchHandoff.swift | AnalyticsSearchHandoff.searchScopeName | lines: 158–158 | key: analytics.scope.search -->
+<!-- SOURCE: FRUSCoreKit/Analytics/AnalyticsSearchHandoff.swift | AnalyticsSearchHandoff.searchScopeName | lines: 159–159 | key: analytics.scope.search -->
 
 Your search
 
@@ -1523,7 +1523,7 @@ Your search
 
 *Beside the link to Search, in the place of the two lines on volumes above; what the top three hold can follow it. A set in one volume gets no line. Interpolated at runtime — keep every `%1$@`, `%2$@` and `%3$@` exactly as written, numbers included.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 302–304 | keys: analytics.dispersion.volumes.set %@ %@ %@, analytics.dispersion.volumes.set.indexed %@ %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 318–320 | keys: analytics.dispersion.volumes.set %@ %@ %@, analytics.dispersion.volumes.set.indexed %@ %@ %@ -->
 
 **All of them indexed:** Found in %1$@ of %2$@ %3$@ volumes. *(“Found in 22 of the working corpus’s 66 volumes.”)*
 
@@ -1533,7 +1533,7 @@ Your search
 
 #### What a share divides by, for one of your sets
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 328–331 | keys: analytics.normalize.caption.set, analytics.normalize.caption.decade.set -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 344–347 | keys: analytics.normalize.caption.set, analytics.normalize.caption.decade.set -->
 
 **By Year:** The chart divides each year’s matches by all of that year’s documents in this scope.
 
@@ -1543,7 +1543,7 @@ Your search
 
 #### In the chart's place — the title, where the set has nothing to count
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 196–196 | key: analytics.set.nothing.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 209–209 | key: analytics.set.nothing.title -->
 
 Nothing to Count
 
@@ -1553,7 +1553,7 @@ Nothing to Count
 
 *A chart never goes back to every indexed volume by itself. Each of these, and of the next two, is followed by “Choose another scope above the chart.”*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 210–217 | keys: analytics.set.gone.workingCorpus, analytics.set.gone.collection, analytics.set.gone.tag, analytics.set.gone.savedSearch -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 229–236 | keys: analytics.set.gone.workingCorpus, analytics.set.gone.collection, analytics.set.gone.tag, analytics.set.gone.savedSearch -->
 
 **A working corpus:** This working corpus has been deleted, here or on another device.
 
@@ -1567,7 +1567,7 @@ Nothing to Count
 
 #### In the chart's place — a set with no documents
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 222–227 | keys: analytics.set.empty.workingCorpus, analytics.set.empty.collection, analytics.set.empty.tag, analytics.set.empty.savedSearch -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 241–246 | keys: analytics.set.empty.workingCorpus, analytics.set.empty.collection, analytics.set.empty.tag, analytics.set.empty.savedSearch -->
 
 **A working corpus:** This working corpus has no documents.
 
@@ -1581,7 +1581,7 @@ Nothing to Count
 
 #### In the chart's place — a smart collection whose saved search is gone
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 206–207 | key: analytics.set.linkedSearchGone -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 225–226 | key: analytics.set.linkedSearchGone -->
 
 The saved search this collection follows has been deleted.
 
@@ -1589,7 +1589,7 @@ The saved search this collection follows has been deleted.
 
 #### What follows each of those
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 230–231 | key: analytics.set.chooseAnother -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 203–203 | key: analytics.set.chooseAnother -->
 
 Choose another scope above the chart.
 
@@ -1599,17 +1599,17 @@ Choose another scope above the chart.
 
 *The set is the next block's, and its count comes with its noun. Interpolated at runtime — keep every `%1$@`, `%2$@` and `%3$@` exactly as written, numbers included.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noneIndexed | lines: 244–247 | keys: analytics.set.noneIndexed.one %@ %@, analytics.set.noneIndexed %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noneIndexed | lines: 260–263 | keys: analytics.set.noneIndexed.one %@ %@, analytics.set.noneIndexed %@ %@ -->
 
-**One:** %1$@ %2$@ is in a volume you haven’t indexed. Index that volume, or choose another scope above the chart. *(“This tag’s 1 document is in a volume you haven’t indexed. …”)*
+**One:** %1$@ %2$@ is in a volume you haven’t indexed. *(“This tag’s 1 document is in a volume you haven’t indexed.”)*
 
-**More:** %1$@ %2$@ are in volumes you haven’t indexed. Index those volumes, or choose another scope above the chart. *(“This collection’s 6 documents are in volumes you haven’t indexed. …”)*
+**More:** %1$@ %2$@ are in volumes you haven’t indexed. *(“This collection’s 6 documents are in volumes you haven’t indexed.”)*
 
 <!-- END SOURCE: analytics.set.noneIndexed.one/.many -->
 
 #### What those two call the set
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noneIndexed | lines: 238–241 | keys: analytics.set.this.workingCorpus, analytics.set.this.collection, analytics.set.this.tag, analytics.set.this.savedSearch -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.noneIndexed | lines: 254–257 | keys: analytics.set.this.workingCorpus, analytics.set.this.collection, analytics.set.this.tag, analytics.set.this.savedSearch -->
 
 **A working corpus:** This working corpus’s
 
@@ -1621,15 +1621,33 @@ Choose another scope above the chart.
 
 <!-- END SOURCE: analytics.set.this.* -->
 
+#### What follows those two
+
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 204–207 | keys: analytics.set.indexThat, analytics.set.indexThose -->
+
+**One:** Index that volume, or choose another scope above the chart.
+
+**More:** Index those volumes, or choose another scope above the chart.
+
+<!-- END SOURCE: analytics.set.indexThat/.indexThose -->
+
 #### In the chart's place — the search index didn't answer the saved search
 
 *Under “This Chart Didn’t Load.” While the search runs, the line under the scope's button is the maps' “Running the saved search…” (`semanticMap.scope.set.searching`, in §13.7).*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 203–204 | key: analytics.set.searchFailed -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.whyNothing | lines: 222–223 | key: analytics.set.searchFailed -->
 
-The saved search couldn’t run, because the search index didn’t answer. Close Corpus Analytics and open it again.
+The saved search couldn’t run, because the search index didn’t answer.
 
 <!-- END SOURCE: analytics.set.searchFailed -->
+
+#### What follows it
+
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.nothingToCount | lines: 199–200 | key: analytics.set.searchFailed.again -->
+
+Close Corpus Analytics and open it again.
+
+<!-- END SOURCE: analytics.set.searchFailed.again -->
 
 ### Person Analytics — Info Popover ("About Person Analytics")
 <!-- Shared static FeatureInfoButton.personAnalytics in FRUSTheme (added in Wave C, Win 7). Source doc comment notes this copy was drafted in Wave C and is pending owner review. Edit once in FRUSTheme.swift to change both platforms. -->
@@ -3026,7 +3044,7 @@ Frequency vs. Distinctive
 
 <!-- END SOURCE: wordcloud.info.measure.title -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1611–1612 | key: wordcloud.info.measure.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1618–1619 | key: wordcloud.info.measure.detail -->
 
 Frequency sizes each word by how often it appears here. That tends to surface the vocabulary every FRUS volume shares. Distinctive compares this scope with bundled reference data for the whole series. It sizes each word by how strong the evidence is that the word is used more here than across the series, measured by log-likelihood keyness, the corpus-linguistics standard. Distinctive lists only words used more here than in the series.
 
@@ -3036,7 +3054,7 @@ Frequency sizes each word by how often it appears here. That tends to surface th
 space. In a volume the app's list of the series' documents doesn't name, such as one the Office publishes after this
 version of the app, the documents are the pages the volume numbers outside its front matter (answer 655).*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1614–1615 | key: wordcloud.info.measure.seriesDocuments -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1621–1622 | key: wordcloud.info.measure.seriesDocuments -->
 
 Distinctive counts the documents alone, as the reference data does. It leaves out each volume’s front matter and the editors’ notes that open its chapters.
 
@@ -3052,7 +3070,7 @@ Reading the Distinctive list
 
 <!-- END SOURCE: wordcloud.info.keyness.numbers.title -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1619–1620 | key: wordcloud.info.keyness.numbers.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1626–1627 | key: wordcloud.info.keyness.numbers.detail -->
 
 Each row shows two numbers, and they answer different questions. The score on the right, log-likelihood (G²), measures how strong the evidence is that the difference is real, and the list is ranked by it. “38× more often here” is the effect size: how much more often the word is used here than across the whole series, per word of text. The score grows with the amount of text, so a long volume scores higher than a short collection for the same effect. When you compare two scopes, compare the multiples. A word marked “unpriced” is too rare across the series to be counted in the reference, so its multiple is an upper bound.
 
@@ -3064,7 +3082,7 @@ Each row shows two numbers, and they answer different questions. The score on th
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1050–1051 | key: wordcloud.keyness.caveat.truncated %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1057–1058 | key: wordcloud.keyness.caveat.truncated %@ -->
 
 *The note under “Size words by” when Distinctive ranked only this scope’s most frequent words. `%@` is how many words it ranked, with its digits grouped (row L131, #2235): “Ranked among this scope’s 1,000 most frequent words.” The words are unchanged; until then the key was `wordcloud.keyness.caveat.truncated %lld`, and the count printed as “1000”.*
 
@@ -3073,7 +3091,7 @@ Ranked among this scope’s %@ most frequent words.
 <!-- END SOURCE: wordcloud.keyness.caveat.truncated %@ -->
 
 #### The floor it ranked over, named on screen
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1056–1059 | keys: wordcloud.keyness.caveat.complete.one, wordcloud.keyness.caveat.complete.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1063–1066 | keys: wordcloud.keyness.caveat.complete.one, wordcloud.keyness.caveat.complete.many -->
 
 *The note under “Size words by” when Distinctive ranked every word in the scope that clears its floor, where the line above is shown when it ranked only the most frequent. `%@` is the floor, which chooses the form.*
 
@@ -3089,7 +3107,7 @@ Ranked among this scope’s %@ most frequent words.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1064–1065 | key: wordcloud.keyness.caveat.reference %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1071–1072 | key: wordcloud.keyness.caveat.reference %@ -->
 
 *Item 50's wording for Collocates' note, given to the Word Cloud's (row 1.1's copy pass, your answer 451). `%@` is the cutoff, grouped. It read “Words occurring fewer than 110 times corpus-wide are unpriced and score as if new.” until then, and a row read “6 here · fewer than 110 corpus-wide (unpriced)”, now “series-wide”, as Collocates' rows read.*
 
@@ -3411,7 +3429,7 @@ Reference coverage: the reference counts only words occurring at least %@ times 
 
 #### Nothing to draw
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1560–1561 | key: wordcloud.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1567–1568 | key: wordcloud.empty.detail -->
 
 This scope has no indexed documents. Either it’s empty, or its volumes aren’t downloaded and indexed on this device yet.
 
@@ -3611,7 +3629,7 @@ Pick a scope above, or open a word cloud from a document, volume, collection, ta
 
 #### The macOS window with no scope (Copy-2a)
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 2281–2282 | key: wordcloud.window.empty.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 2289–2290 | key: wordcloud.window.empty.detail.v2 -->
 
 Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, working corpus, or all the volumes you’ve indexed.
 
@@ -5474,14 +5492,14 @@ The meaningful terms in the chosen scope — a document, volume, subseries, coll
 > Same string also in §5 (Word Cloud) — edit one copy only.
 
 #### Reading every indexed document. On a full library this ta…
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1534–1535 | key: wordcloud.loading.corpus.v2 -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1541–1542 | key: wordcloud.loading.corpus.v2 -->
 
 Processing every indexed document. On a full library this takes about twenty minutes, and longer on an older device; the finished cloud is kept, but closing this screen before then stops it.
 
 <!-- END SOURCE: wordcloud.loading.corpus.v2 -->
 
 #### Processing the documents dated in this range. A range of seve…
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1543–1544 | key: wordcloud.loading.dateRange -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | lines: 1550–1551 | key: wordcloud.loading.dateRange -->
 
 Processing the documents dated in this range. A range of several years can take a few minutes, and longer on an older device. The app keeps the finished cloud, but closing this screen before it’s finished stops the count.
 
@@ -5664,7 +5682,7 @@ Central file, not printed
 #### Tooltip — Open these documents in Search.
 <!-- #1756: re-keyed from analytics.handoff.help.v2. The link prints Search's own count of the search
      it opens. How that count can differ from the chart's is in the ⓘ since L176, on every platform. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.searchHandoffBar | lines: 1432–1433 | key: analytics.handoff.help.v3 -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.searchHandoffBar | lines: 1435–1436 | key: analytics.handoff.help.v3 -->
 
 Open these documents in Search. Search’s count can differ from the chart’s, and the ⓘ says why.
 
@@ -5674,7 +5692,7 @@ Open these documents in Search. Search’s count can differ from the chart’s, 
 
 *(Reworded with L206, your answer 961, to match Person Analytics’ below.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3170–3171 | key: analytics.normalize.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3179–3180 | key: analytics.normalize.help -->
 
 Show how many documents match each term, or what share of the indexed documents do. With shares, you can compare years that have many documents with years that have few.
 

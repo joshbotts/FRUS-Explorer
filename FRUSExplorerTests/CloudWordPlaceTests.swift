@@ -107,5 +107,8 @@ struct CloudWordPlaceTests {
         #expect(view.components(separatedBy: ".accessibilityActions { withinActions(term:").count - 1 == 2, "both lists")
         #expect(view.components(separatedBy: "within: place)").count - 1 == 4, "two in the menu and two for VoiceOver")
         #expect(view.contains("countsBaseForms: (result.languageAnalysis ?? languageHealth)?.lemmatizes ?? true)"))
+        // A set with nothing to look in is said by the cloud, and nothing else opens Search inside one.
+        #expect(view.contains("case .nothing(let why)?: whyNoSearch = why") && view.contains(#".alert(whyNoSearch ?? "", isPresented:"#))
+        #expect(!view.contains("NamedDocumentSet(record:"))
     }
 }
