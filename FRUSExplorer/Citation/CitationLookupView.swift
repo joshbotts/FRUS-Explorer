@@ -499,7 +499,7 @@ struct CitationLookupView: View {
         do {
             matches = try await engine.match(input: input)
         } catch {
-            self.error = error.localizedDescription
+            self.error = FailureWords.sentence(for: error, "Looking up a citation") { _ in FailureWords.citationNotLookedFor }
         }
         // While the spinner is still up, so that no row is drawn under its id first (L173).
         await readHeadings(of: matches)

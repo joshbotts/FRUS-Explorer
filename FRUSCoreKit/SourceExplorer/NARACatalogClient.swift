@@ -68,7 +68,7 @@ public struct NARACatalogResult: Sendable {
 
 // MARK: - NARACatalogError
 
-public enum NARACatalogError: Error, LocalizedError {
+public enum NARACatalogError: Error, ReadableError {
     case missingAPIKey
     case networkError(underlying: Error)
     case unexpectedResponse(statusCode: Int)
@@ -98,6 +98,11 @@ public enum NARACatalogError: Error, LocalizedError {
             return String(localized: "nara.error.decoding",
                           defaultValue: "The app couldn’t read the NARA Catalog’s answer. Try again later.")
         }
+    }
+
+    public var errorBeneath: (any Error)? {
+        if case .networkError(let underlying) = self { return underlying }
+        return nil
     }
 }
 
@@ -159,8 +164,7 @@ extension NARACatalogKeyProvider {
 ///
 /// ## Endpoints used
 /// - v2 Search: `GET https://catalog.archives.gov/api/v2/records/search`
-///   Structured filter: `description.recordGroupNumber`, free-text `q`
-/// - v1 fallback: `GET https://catalog.archives.gov/api/v1/search` (for backward compat)
+///   Structured filter: `recordGroupNumber`, free-text `q`, and `limit` for how many records come back
 ///
 /// ## Query strategy (matched to ParsedSourceNote cases)
 /// | Case | Method | NARA query approach |
@@ -205,6 +209,11 @@ extension NARACatalogKeyProvider {
 ///          `decimalFilePeriodURL`, so that the sentence under the link fits the page it opens; and the errors say what
 ///          happened and what to do, with no status code. `manualSearchURL(query:recordGroup:groups:)`: the manual search looks
 ///          in the note's own record group (the owner's answer 842)
+///   1.11 — 2026-12-28 (row L187, the owner's answer 934): `searchCatalog(query:maxResults:)` asks version 2 for up to five records, where
+///          it asked version 1 for one, so no search asks version 1 any more; every search sends version 2's own names,
+///          `recordGroupNumber` and `limit`, by its documentation (not seen live); and which documents are in the
+///          Numerical File is SourceNoteKit's rule, `NumericalFileCitation.isNumericalFile(year:fileIdentifier:)`, which the export
+///          asks too (#2430)
 public actor NARACatalogClient {
 
     // MARK: - Dependencies
@@ -215,7 +224,6 @@ public actor NARACatalogClient {
     // MARK: - Constants
 
     private static let apiV2Base   = "https://catalog.archives.gov/api/v2"
-    private static let apiV1Base   = "https://catalog.archives.gov/api/v1"
     private static let catalogBase = "https://catalog.archives.gov"
 
     /// naId for the **RG 59 record group** (General Records of the Department of State), which
@@ -341,23 +349,10 @@ public actor NARACatalogClient {
         }
     }
 
-    /// Whether a document's file is the Numerical File, which the Department of State kept from August 1906 to August 1910, when
-    /// the decimal file replaced it.
-    ///
-    /// The form of the number tells in 1910, as it tells the decimal file from the subject-numeric one in 1963, and by the rule
-    /// that reads a case for its rolls (`NumericalFileCitation.caseNumber(fromFileNumber:)`). All 332 documents of 1910 that
-    /// cite a case were given the decimal file's period, page and manual (row L175, the owner's answer 821). A document dated
-    /// before 1906 that cites a case was filed later: *FRUS*, 1907, Part 1 has two.
-    ///
-    /// Both Source Explorer views ask it alone before they offer the file's digitized rolls. They asked the year as well until the
-    /// owner's answer 853, so 326 documents of 1910 that cite the decimal file were told to look their number up in the Numerical
-    /// File's card index.
+    /// Whether a document's file is the Numerical File of 1906–1910: SourceNoteKit's rule, which the Source Explorer export asks too
+    /// (`NumericalFileCitation.isNumericalFile(year:fileIdentifier:)`).
     public nonisolated func isNumericalFile(year: Int, fileIdentifier: String?) -> Bool {
-        switch year {
-        case 1906...1909: return true
-        case ...1910: return fileIdentifier.flatMap(NumericalFileCitation.caseNumber(fromFileNumber:)) != nil
-        default: return false
-        }
+        NumericalFileCitation.isNumericalFile(year: year, fileIdentifier: fileIdentifier)
     }
 
     /// Human-readable label for the central-file period covering `year` (and, at the mid-year
@@ -598,14 +593,19 @@ public actor NARACatalogClient {
     /// Searches for a specific National Archives series using a record group number
     /// and optional keywords derived from the series name or lot file number.
     ///
-    /// This is the primary query path for `.naraCollection` source notes.
-    /// Results are ordered by relevance and filtered to `series` / `recordGroup` level.
+    /// This is the primary query path for `.naraCollection` source notes, and *Keywords in RG 59* and *RG 84* in Look Up in NARA.
+    /// Results are ordered by relevance, at every level of description.
+    ///
+    /// The record group was sent as `description.recordGroupNumber` until row L187, and how many records as `rows`. Version 2's
+    /// documentation has neither name, and it says nothing of a name that it doesn't know (measured by the harvests:
+    /// `CatalogSearchClient.pageURL` and `NARACatalogHarvestClient.resolveRecordGroup`). So by its documentation this looked in every
+    /// record group, and brought back twenty. Nobody has seen either live, since that takes a key.
     ///
     /// - Parameters:
     ///   - recordGroup: e.g. `"59"`, `"330"`, `"306"`.
     ///   - keywords: e.g. `"Central Files"`, `"Lot 64 D 199"`. Passed as free-text `q`.
     ///   - maxResults: Maximum results to return. Default 3 (series-level queries return few useful hits).
-    /// - Returns: Matching catalog descriptions at series level.
+    /// - Returns: Matching catalog descriptions.
     public func searchByRecordGroup(
         _ recordGroup: String,
         keywords: String,
@@ -615,10 +615,9 @@ public actor NARACatalogClient {
         // v2 supports structured filter by record group number alongside free-text query.
         var components = URLComponents(string: "\(Self.apiV2Base)/records/search")!
         components.queryItems = [
-            URLQueryItem(name: "q",                              value: keywords),
-            URLQueryItem(name: "description.recordGroupNumber",  value: recordGroup),
-            URLQueryItem(name: "resultType",                     value: "description"),
-            URLQueryItem(name: "rows",                           value: "\(maxResults)"),
+            URLQueryItem(name: "q",                  value: keywords),
+            URLQueryItem(name: "recordGroupNumber",  value: recordGroup),
+            URLQueryItem(name: "limit",              value: "\(maxResults)"),
         ]
         guard let url = components.url else { throw NARACatalogError.decodingError }
         return try await executeSearch(url: url, apiKey: apiKey)
@@ -713,9 +712,9 @@ public actor NARACatalogClient {
         print("[SourceExplorer] variantControlNumber_is found nothing for '\(lotNumber)' "
               + "(RG \(recordGroup)); falling back to phrase query")
         #endif
-        // #674: the fallback is a FREE-TEXT phrase query, and NARA's record-group filter does
-        // not constrain free-text results — the top hit for a lot string is often a large
-        // wrong-RG series (this is how `90 D 234` reached a Census Bureau record). It is kept
+        // #674: the fallback is a FREE-TEXT phrase query, whose top hit for a lot string was often a
+        // large wrong-RG series (this is how `90 D 234` reached a Census Bureau record). Until row L187 the
+        // record group was sent under a name that NARA's documentation doesn't have. It is kept
         // rather than deleted because it can still find a record the exact query missed: NARA
         // indexes some lots as `"Lot File 74D476"`, which `variantControlNumber_is` cannot
         // match but `foldControlNumber` can. It is only useful *with* the acceptance test —
@@ -773,10 +772,9 @@ public actor NARACatalogClient {
         let apiKey = try await fetchAPIKey()
         var components = URLComponents(string: "\(Self.apiV2Base)/records/search")!
         components.queryItems = [
-            URLQueryItem(name: "variantControlNumber_is",        value: lotNumber),
-            URLQueryItem(name: "description.recordGroupNumber",  value: recordGroup),
-            URLQueryItem(name: "resultType",                     value: "description"),
-            URLQueryItem(name: "rows",                           value: "\(Self.claimantScanRows)"),
+            URLQueryItem(name: "variantControlNumber_is",  value: lotNumber),
+            URLQueryItem(name: "recordGroupNumber",        value: recordGroup),
+            URLQueryItem(name: "limit",                    value: "\(Self.claimantScanRows)"),
         ]
         guard let url = components.url else { throw NARACatalogError.decodingError }
         return try await executeSearch(url: url, apiKey: apiKey)
@@ -800,9 +798,8 @@ public actor NARACatalogClient {
         let q = [library, collection].filter { !$0.isEmpty }.joined(separator: " ")
         var components = URLComponents(string: "\(Self.apiV2Base)/records/search")!
         components.queryItems = [
-            URLQueryItem(name: "q",          value: q),
-            URLQueryItem(name: "resultType", value: "description"),
-            URLQueryItem(name: "rows",       value: "\(maxResults)"),
+            URLQueryItem(name: "q",     value: q),
+            URLQueryItem(name: "limit", value: "\(maxResults)"),
         ]
         guard let url = components.url else { throw NARACatalogError.decodingError }
         return try await executeSearch(url: url, apiKey: apiKey)
@@ -816,22 +813,28 @@ public actor NARACatalogClient {
         try await searchByPresidentialMaterials(library: library, collection: collection, maxResults: 1).first
     }
 
-    // MARK: - Generic Search (v1 fallback)
+    // MARK: - General Search
 
-    /// General-purpose free-text search using the v1 API.
+    /// Searches the whole NARA Catalog for words, in every record group: Look Up in NARA's *General keyword search*, and the Mac's
+    /// manual search field.
     ///
-    /// Used when structured parameters are unavailable. Prefer the structured
-    /// v2 methods (`searchByRecordGroup`, `searchByLotFile`) when possible.
-    public func searchCatalog(query: String) async throws -> NARACatalogResult? {
+    /// It was the last search to ask version 1 of the API, and it gave its best match alone (row L187, the owner's answer 934).
+    /// `limit` is version 2's own name for how many records come back, by its documentation (`/api/v2/swagger.json`, read on 2026-12-28)
+    /// and by the harvests, which page with it (`NARACatalogHarvestClient`). A name that it doesn't know, it ignores and says nothing.
+    ///
+    /// - Parameters:
+    ///   - query: The words to look for.
+    ///   - maxResults: The most records to return.
+    /// - Returns: The records found, best first. Nothing checks them against a citation.
+    public func searchCatalog(query: String, maxResults: Int = 5) async throws -> [NARACatalogResult] {
         let apiKey = try await fetchAPIKey()
-        var components = URLComponents(string: "\(Self.apiV1Base)/search")!
+        var components = URLComponents(string: "\(Self.apiV2Base)/records/search")!
         components.queryItems = [
-            URLQueryItem(name: "q",          value: query),
-            URLQueryItem(name: "resultType", value: "description"),
-            URLQueryItem(name: "rows",       value: "1"),
+            URLQueryItem(name: "q",     value: query),
+            URLQueryItem(name: "limit", value: "\(maxResults)"),
         ]
         guard let url = components.url else { throw NARACatalogError.decodingError }
-        return try await executeSearch(url: url, apiKey: apiKey).first
+        return try await executeSearch(url: url, apiKey: apiKey)
     }
 
     // MARK: - Internal Execution
@@ -871,7 +874,7 @@ public actor NARACatalogClient {
         return results
     }
 
-    // MARK: - JSON Decoding (handles both v1 and v2 response shapes)
+    // MARK: - JSON Decoding
 
     /// The records of a search answer, or `NARACatalogError.decodingError` when the body is not
     /// a JSON object.
@@ -887,13 +890,12 @@ public actor NARACatalogClient {
             throw NARACatalogError.decodingError
         }
 
-        // v2 response: {"opaResponse": {"results": {"result": [...]}}}
-        // v1 response: {"body": {"hits": {"hits": [...]}}}
+        // Version 2 answers {"body": {"hits": {"hits": [{"_source": {"record": {…}}}]}}} (NARA's answer for series 2839192, in
+        // `NARALiveRecordGroupTests`). {"opaResponse": {"results": {"result": [...]}}} was version 1's.
         let records: [[String: Any]]
 
         if let opaResponse = json["opaResponse"] as? [String: Any],
            let results     = opaResponse["results"] as? [String: Any] {
-            // v2 format
             if let resultArray = results["result"] as? [[String: Any]] {
                 records = resultArray
             } else if let single = results["result"] as? [String: Any] {
@@ -904,7 +906,6 @@ public actor NARACatalogClient {
         } else if let body = json["body"] as? [String: Any],
                   let hits = body["hits"] as? [String: Any],
                   let hitArray = hits["hits"] as? [[String: Any]] {
-            // v1 format
             records = hitArray.compactMap { $0["_source"] as? [String: Any] }
                               .compactMap { $0["record"] as? [String: Any] }
         } else {

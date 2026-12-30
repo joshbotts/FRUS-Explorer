@@ -549,8 +549,24 @@ struct ResearchDataImporterTests {
         #expect(unknown.contains("no version of FRUS Explorer"))
         let decoding = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "not JSON"))
         #expect(ResearchImportCopy.problem(decoding).contains("not a research export"))
-        #expect(ResearchImportCopy.problem(ResearchDataImporter.ReadError.unreadable("No such file."))
-                    .contains("No such file."))
+        // Since row L198 (the owner's answer 977) neither gives the system's sentence.
+        #expect(ResearchImportCopy.problem(ResearchDataImporter.ReadError.notOpened)
+                == "The app couldn’t open this file. Make sure it’s still there. If it’s in iCloud, download it first.")
+        #expect(ResearchImportCopy.problem(CocoaError(.fileWriteOutOfSpace))
+                == "The app couldn’t compare this file with your research, so it imported nothing. Make sure this device has free space, then try again.")
+        #expect(ResearchImportCopy.stopped
+                == "The import stopped partway. The app kept what it had saved. Make sure this device has free space, then import the file again to add the rest.")
+    }
+
+    /// One that has gone, and one that the reader may not read, as a file iCloud hasn't brought down is.
+    @Test("A file that can't be opened says so, and not which code the system gave")
+    func aFileThatCannotBeOpened() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("frus-import-\(UUID().uuidString).json")
+        #expect(throws: ResearchDataImporter.ReadError.notOpened) { try ResearchDataImporter.readFile(at: url) }
+        try Data(#"{"formatVersion":7}"#.utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+        #expect(throws: ResearchDataImporter.ReadError.notOpened) { try ResearchDataImporter.readFile(at: url) }
     }
 
     /// Each type's line gives its non-zero parts, and the whole file's every part.

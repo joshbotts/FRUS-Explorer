@@ -198,7 +198,7 @@ struct DocumentHeaderDisplayTests {
               signature: "private func relatedDocumentRow(_ doc: IndexingPipeline.RelatedDocument) -> some View {",
               header: "doc.header", number: "doc.documentNumber"),
         .init(file: "FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift",
-              signature: "private func documentPickerList(_ docs: [DocumentBrowserEntry]) -> some View {",
+              signature: "private func documentPickerList(_ docs: [DocumentBrowserEntry]?) -> some View {",
               header: "doc.header", number: "doc.documentNumber"),
         .init(file: "FRUSExplorer/CrossReference/ReferenceListPanel.swift",
               signature: "private func rowContent(node: DisplayNode, edge: DisplayEdge?) -> some View {",

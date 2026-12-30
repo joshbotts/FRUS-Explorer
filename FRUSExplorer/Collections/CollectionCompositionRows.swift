@@ -861,6 +861,7 @@ struct CollectionDocumentsStep: View {
             draftName = ""
             nameEditor = .new
         }
+        .rowIconDims()
         .disabled(refusal != nil)
         .accessibilityHint(refusal ?? String(localized: "collection.savedTemplate.saveAction.hint",
                                              defaultValue: "Keeps the seven settings below as a template you name."))

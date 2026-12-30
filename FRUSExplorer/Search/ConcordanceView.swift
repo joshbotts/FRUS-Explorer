@@ -8,6 +8,45 @@
 
 import SwiftUI
 
+// MARK: - ConcordancePage
+
+/// What the Concordance has for the page of results on screen: its lines, or that the index couldn't be read for them.
+///
+/// Until row L198 both hosts took a read that failed for a page with nothing to line up, and the Concordance was blank under
+/// "0 occurrences", with nothing to say why. Collocates has always said when its scan failed.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L198): initial implementation
+struct ConcordancePage: Equatable {
+
+    /// The lines. None until they are read, and none where they couldn't be.
+    var result = ConcordanceResult(lines: [], omittedCount: 0, documentsWithoutLines: 0)
+
+    /// Whether the index couldn't be read for them.
+    var failed = false
+
+    /// Reads the lines of `rows`, the page of results on screen.
+    ///
+    /// - Parameters:
+    ///   - rows: The page's results, in the order they stand in.
+    ///   - search: The search that found them, whose words the lines are centered on.
+    ///   - service: What the lines are read through.
+    /// - Returns: The page, or `nil` where the app itself stopped the reading, by turning to another page or closing the
+    ///   Concordance: that says nothing of the index, and leaves the screen as it is.
+    @MainActor
+    static func reading(_ rows: [SearchResult], foundBy search: SearchParameters,
+                        in service: SearchService) async -> ConcordancePage? {
+        guard !rows.isEmpty else { return ConcordancePage() }
+        do {
+            return ConcordancePage(result: try await service.concordance(for: rows, parameters: search))
+        } catch {
+            guard !(error is CancellationError), !Task.isCancelled else { return nil }
+            FailureWords.note(error, "Reading a page for the Concordance")
+            return ConcordancePage(failed: true)
+        }
+    }
+}
+
 // MARK: - ConcordanceView
 
 /// The keyword-in-context reading of a result page: every occurrence on its own line, the search
@@ -37,13 +76,14 @@ import SwiftUI
 ///   1.4 — 2026-12-28 (row L185, the owner's answer 945): it has a line for every place the search found, so an empty page
 ///          and a document with no line say what's left of the reason: the words are in the reader's own notes or summaries
 ///          alone, or the search has none
+///   1.5 — 2026-12-29 (row L198): it says when the index couldn't be read for its lines, and counts nothing there
 struct ConcordanceView: View {
 
     /// Which set the search is showing, so the occurrence count can name its own denominator.
     let scope: ResultSetScope
 
-    /// The lines to show, already built for the page on screen.
-    let result: ConcordanceResult
+    /// The lines to show, already built for the page on screen, or that the index couldn't be read for them.
+    let page: ConcordancePage
     /// Whether the search has words, and not filters alone, as a person's *Find all mentions* has. It has nothing to line up
     /// without any.
     let searchHasWords: Bool
@@ -60,6 +100,9 @@ struct ConcordanceView: View {
     /// layouts mean the tab's width is not the container's.
     @State private var availableWidth: CGFloat = 0
 
+    /// The page's lines.
+    private var result: ConcordanceResult { page.result }
+
     /// Monospaced so the columns line up character-for-character; a proportional face would make
     /// the margins ragged and defeat the scan.
     private let lineFont = Font.system(.caption, design: .monospaced)
@@ -70,7 +113,7 @@ struct ConcordanceView: View {
             Divider()
             if !result.lines.isEmpty {
                 lines
-            } else if result.documentsWithoutLines > 0 || !searchHasWords {
+            } else if page.failed || result.documentsWithoutLines > 0 || !searchHasWords {
                 emptyState
             } else {
                 // Nothing is built yet, so there's nothing to say of it.
@@ -224,11 +267,16 @@ struct ConcordanceView: View {
     ///
     /// Qualified by the set it came from: a bare "214 occurrences" travels out of context
     /// in a screenshot with nothing to say it came from 25 documents rather than a thousand.
+    ///
+    /// Left out where the index couldn't be read: nothing was counted, and "0 occurrences" stood over it (row L198).
+    @ViewBuilder
     private var occurrenceCount: some View {
-        Text(scope.concordanceCountDescription(occurrences: result.lines.count))
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .monospacedDigit()
+        if !page.failed {
+            Text(scope.concordanceCountDescription(occurrences: result.lines.count))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
     }
 
     /// One line of the table. Every line is the same height, which the lazy table's count of the lines it has not
@@ -279,18 +327,22 @@ struct ConcordanceView: View {
         text.isEmpty ? " " : text
     }
 
-    /// A page with no line: a search with no words, or documents that only the reader's own notes or summaries brought.
+    /// A page with no line: a search with no words, documents that only the reader's own notes or summaries brought, or an
+    /// index that couldn't be read.
     private var emptyState: some View {
         ContentUnavailableView(
             String(localized: "search.kwic.empty.title.v2", defaultValue: "No Lines"),
             systemImage: "text.alignleft",
-            description: Text(Self.emptyDetail(searchHasWords: searchHasWords))
+            description: Text(Self.emptyDetail(searchHasWords: searchHasWords, failed: page.failed))
         )
+        // All the room there is, or a Mac's Search window centers its rows around the page (L18).
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// Why a page of results has no line. Not private, so that a test can read the sentences.
-    static func emptyDetail(searchHasWords: Bool) -> String {
-        searchHasWords
+    static func emptyDetail(searchHasWords: Bool, failed: Bool = false) -> String {
+        if failed { return FailureWords.indexNotSearched }
+        return searchHasWords
             ? String(localized: "search.kwic.empty.ownWords",
                      defaultValue: "Your words aren’t in the text of these documents. They’re only in your own notes or summaries, which the Concordance doesn’t read.")
             : String(localized: "search.kwic.empty.noWords",

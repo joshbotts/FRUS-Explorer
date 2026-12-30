@@ -477,7 +477,7 @@ struct CorpusView: View {
                                       defaultValue: "Annotations"),
                         systemImage: "pencil.line",
                         spokenLabel: String(localized: "browser.corpus.tile.annotations.a11y",
-                                            defaultValue: "Browse by editors' annotations"),
+                                            defaultValue: "Browse by editors’ annotations"),
                         accessibilityIdentifier: "browse.root.annotationsTile",
                         isOpen: isOpen(.annotations)
                     ) {

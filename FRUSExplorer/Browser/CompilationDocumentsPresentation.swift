@@ -127,7 +127,7 @@ public enum BrowserDocumentLoadFailure: Equatable, Sendable {
     /// - Returns: The error's own reader-facing description when it has one, else
     ///   ``unreadableIndex``'s sentence. Never a Foundation fallback naming a Swift type.
     public static func readable(_ error: (any Error)?) -> String {
-        if let described = (error as? any LocalizedError)?.errorDescription, !described.isEmpty {
+        if let described = (error as? any ReadableError)?.errorDescription, !described.isEmpty {
             return described
         }
         return BrowserDocumentLoadFailure.unreadableIndex.message

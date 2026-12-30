@@ -80,6 +80,9 @@ enum SummarizationRetryPolicy {
                 return false
             case .synthesisFailed:
                 return true   // unreachable: unwrapped above, but the switch must stay total
+            case .notSaved:
+                // As the save's own error was read until it had a name (row L198): the store may be busy with another write.
+                return true
             }
         }
 

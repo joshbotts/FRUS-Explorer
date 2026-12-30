@@ -1385,7 +1385,6 @@ struct EraseEverythingView: View {
     @State private var showFirstConfirmation  = false
     @State private var showSecondConfirmation = false
     @State private var isResetting = false
-    @State private var resetError: String? = nil
 
     var body: some View {
         Form {
@@ -1467,11 +1466,6 @@ struct EraseEverythingView: View {
                                 defaultValue: "Export your research data first if you might want it back."))
                 }
 
-                if let resetError {
-                    Label(resetError, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                        .font(.callout)
-                }
             } footer: {
                 Text(String(localized: "settings.erase.footer",
                             defaultValue: "The app asks you twice. Afterwards it goes back to its welcome."))
@@ -1528,48 +1522,55 @@ struct EraseEverythingView: View {
 
     private func performReset() {
         isResetting = true
-        resetError = nil
         Task {
-            do {
-                // Delete downloaded volumes and clear the search index.
-                try await ResetService.resetLocalData(appState: appState) { index in
-                    // R-5 P3b-1 (design Q-9 rider): the change records go too — HERE and nowhere else.
-                    // `resetLocalData` is also "Reset This Device", which promises the annotations
-                    // return; only Erase Everything erases what the records describe.
-                    try? await index?.clearDocumentRevisions()
-                    // Delete every SwiftData type `ResetInventory.erased` names, in its order —
-                    // dependents before the records they reference, because this sequence is not
-                    // transactional (an interrupted reset should leave a harmless orphaned child, not
-                    // a dangling reference to a deleted parent). The list moved out of this function
-                    // in #746: spelled out inline it fell behind `frusModelTypes` twice, most
-                    // recently leaving five CloudKit-synced user-data types alive under a screen that
-                    // promises the app "returns to onboarding as if newly installed".
-                    // `ResetInventoryTests` fails the moment a new `@Model` is enrolled without a
-                    // decision recorded here.
+            var isResearchErased = true
+            // Delete downloaded volumes and clear the search index.
+            var left = await ResetService.resetLocalData(appState: appState) { index in
+                // R-5 P3b-1 (design Q-9 rider): the change records go too — HERE and nowhere else.
+                // `resetLocalData` is also "Reset This Device", which promises the annotations
+                // return; only Erase Everything erases what the records describe.
+                try? await index?.clearDocumentRevisions()
+                // Delete every SwiftData type `ResetInventory.erased` names, in its order —
+                // dependents before the records they reference, because this sequence is not
+                // transactional (an interrupted reset should leave a harmless orphaned child, not
+                // a dangling reference to a deleted parent). The list moved out of this function
+                // in #746: spelled out inline it fell behind `frusModelTypes` twice, most
+                // recently leaving five CloudKit-synced user-data types alive under a screen that
+                // promises the app "returns to onboarding as if newly installed".
+                // `ResetInventoryTests` fails the moment a new `@Model` is enrolled without a
+                // decision recorded here.
+                do {
+                    // A delete of a whole type takes what's in the store. A record made a moment ago and not saved yet
+                    // outlived it, and was saved after it (measured, row L198).
+                    ResetInventory.settle(modelContext)
                     for modelType in ResetInventory.erased {
                         try modelContext.delete(model: modelType)
+                        // Counted, since a delete that didn't work says nothing (row L198). It stops there, as it does for an
+                        // error, so that no record goes before the ones that name it.
+                        guard try ResetInventory.isGone(modelType, from: modelContext) else { throw ResetInventory.StillThere() }
                     }
+                } catch {
+                    FailureWords.note(error, "Erasing the reader’s research")
+                    isResearchErased = false
                 }
-                await MainActor.run {
-                    // The queries saved and recently run in Corpus Analytics are the reader's work too, kept in this
-                    // device's settings, which the inventory above doesn't reach (L174).
-                    appState.clearAnalyticsQueries(AnalyticsQueryLists.List.allCases)
-                    appState.activeProjectId = nil
-                    appState.hasCompletedOnboarding = false
-                    appState.hasFinishedOnboardingWithoutVolumes = false
-                }
-
-                #if DEBUG
-                print("[Settings] App reset complete")
-                #endif
-            } catch {
-                await MainActor.run {
-                    resetError = error.localizedDescription
-                    isResetting = false
-                }
-                return
             }
-            await MainActor.run { isResetting = false }
+            if !isResearchErased { left.insert(.research) }
+            await MainActor.run {
+                // The queries saved and recently run in Corpus Analytics are the reader's work too, kept in this
+                // device's settings, which the inventory above doesn't reach (L174).
+                appState.clearAnalyticsQueries(AnalyticsQueryLists.List.allCases)
+                appState.activeProjectId = nil
+                appState.hasCompletedOnboarding = false
+                appState.hasFinishedOnboardingWithoutVolumes = false
+                // Over the welcome on every device. An iPhone and an iPad have left this page by now, and an error kept on it
+                // went with it until row L198 (issue 2357).
+                appState.resetShortfall = ResetShortfall(.eraseEverything, left: left)
+                isResetting = false
+            }
+
+            #if DEBUG
+            print("[Settings] App reset complete")
+            #endif
         }
     }
 }

@@ -622,7 +622,7 @@ struct CollectionPreviewView: View {
             if Task.isCancelled { return }
             missingVolumeIds = missing
             unavailableVolumeIds = unavailable
-            resolveError = error.localizedDescription
+            resolveError = CollectionSearchError.sentence(for: error)
         }
     }
 

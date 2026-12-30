@@ -152,6 +152,8 @@ import SwiftData
 ///          first (`SearchHistoryWriter.Ending`, #2348), and a question whose words were just searched is a row of its own (the
 ///          owner's answer 938); and `coverageAtRest`, what the search covers with no filter set, for the sentence beside
 ///          **+ Filter** (#2385)
+///   1.26 — 2026-12-29 (row L198): `lookedForResults`, for the window's count, which said "No results" of a search that
+///          failed and of a question the Mac had no model to ask
 @Observable
 @MainActor
 final class MacSearchViewModel {
@@ -459,6 +461,13 @@ final class MacSearchViewModel {
     /// submitted search has nothing to run, which empties the rows. A run a later one replaced writes nothing here either.
     private(set) var hasSearched = false
 
+    /// Whether the last search looked for anything, so that the window can say how many it found (row L198). One that
+    /// failed, and a question on a Mac with no search model, looked nowhere, and the page below says why. iPhone and iPad
+    /// have no count to leave out: theirs heads the rows.
+    var lookedForResults: Bool {
+        !semanticNeedsModel && (searchError == nil || !results.isEmpty)
+    }
+
     /// Which set the My Tags counts describe, frozen when a search COMPLETES (#1310).
     ///
     /// The macOS twin of `SearchViewModel.userTagCountScope`, and set at the same points for the
@@ -515,6 +524,15 @@ final class MacSearchViewModel {
     /// ends a selection (#1576 lane 4).
     var searchError: Error? = nil {
         didSet { if searchError != nil { endSelecting() } }
+    }
+
+    /// What *Search Error* says of ``searchError``, for VoiceOver.
+    var searchErrorText: String? { searchError.map(Self.text(of:)) }
+
+    /// What *Search Error* says of `error`: a refusal's own sentence, or that the index couldn't be searched, and what to do
+    /// (row L198, issue 2403; the owner's answer 978).
+    static func text(of error: any Error) -> String {
+        (error as? any ReadableError)?.errorDescription ?? FailureWords.indexNotSearched
     }
 
     /// The searches this window has sent, numbered, so that a run a later one replaced writes
@@ -2220,9 +2238,10 @@ final class MacSearchViewModel {
             guard !(error is CancellationError) else { return false }
             // A run a later one replaced says nothing of its failure either.
             guard searchRuns.isLatest(run) else { return false }
-            // The same mapping as iOS: a query the parse refused becomes a readable message pointing at Search
-            // Tips, and every other failure is stored unchanged (#1299).
+            // The same mapping as iOS: a query the parse refused becomes a readable message, and every other failure is
+            // stored unchanged (#1299), for `searchErrorText` to word.
             searchError = SearchQueryRefusal.readable(error, for: frozenParams)
+            if !(searchError is any ReadableError) { FailureWords.note(error, "Searching the index") }
             firstPage = nil
             results = []
             executedRoute = .keywords
@@ -2566,7 +2585,7 @@ final class MacSearchViewModel {
 /// Version history:
 ///   1.0 — Session 120: added for the empty-scope guard in `performSearch`
 /// The Meaning mode's typed errors, for the window's `Error?`-shaped `searchError`.
-enum SemanticModeError: LocalizedError {
+enum SemanticModeError: ReadableError {
     case unavailable
     case tooLong
     case failed
@@ -2586,7 +2605,7 @@ enum SemanticModeError: LocalizedError {
     }
 }
 
-enum MacSearchError: LocalizedError {
+enum MacSearchError: ReadableError {
     /// All three "Search in" scope flags are disabled — there is nothing to search.
     case emptyScope
 

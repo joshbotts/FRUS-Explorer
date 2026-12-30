@@ -60,6 +60,19 @@ extension SmartCollectionSnapshot {
         return snapshot
     }
 
+    /// A saved search's results at a smart collection's limit (``resultLimit``), for the snapshot and for every resolve
+    /// (`CollectionContentResolver.smartRefs(for:)`).
+    ///
+    /// - Throws: What a reader can be told (``CollectionSearchError/thrown(for:running:)``), or a `CancellationError`.
+    static func resultRefs(of parameters: SearchParameters,
+                           searchService: SearchService) async throws -> [SmartCollectionDocumentRef] {
+        do {
+            return try await documentRefs(parameters: parameters, searchService: searchService, limit: resultLimit)
+        } catch {
+            throw CollectionSearchError.thrown(for: error, running: parameters)
+        }
+    }
+
     /// Runs `smart`'s saved search and inserts its static snapshot (D8) in the active project, then saves: the one
     /// sequence the Collections list, the Mac's Collections window and, since L44, a smart collection's own editor run
     /// (the Collections design's §4.5), each of which opens the result. Non-destructive: the smart collection is
@@ -67,13 +80,14 @@ extension SmartCollectionSnapshot {
     ///
     /// - Throws: `CollectionResolveError.searchServiceUnavailable` where Search is not ready, `.savedSearchMissing`
     ///   where the linked saved search is gone, and `.savedSearchTagDeleted` where a deleted tag left it with nothing
-    ///   (L174), each in the words the export says them in; else the search's or the save's own error.
+    ///   (L174), each in the words the export says them in; ``CollectionSearchError`` where the search didn't run; or
+    ///   `ModelContext.TakenBack` where the snapshot couldn't be saved. ``sentence(for:)`` says each.
     /// - Returns: The snapshot.
     @MainActor
     static func createFromLinkedSearch(of smart: Collection, appState: AppState,
                                        in context: ModelContext) async throws -> Collection {
         guard let searchId = smart.savedSearchId else { throw CollectionResolveError.savedSearchMissing }
-        guard let searchService = appState.searchService else { throw CollectionResolveError.searchServiceUnavailable }
+        guard let searchService = appState.searchService else { throw appState.whyNoSearchService }
         let descriptor = FetchDescriptor<SavedSearch>(predicate: #Predicate { $0.id == searchId })
         guard let savedSearch = try? context.fetch(descriptor).first else {
             throw CollectionResolveError.savedSearchMissing
@@ -81,17 +95,72 @@ extension SmartCollectionSnapshot {
         // The saved search's run is FRUSCoreKit's (FRUS Explorer Light, S18b), at a smart collection's limit. Its person
         // is found in the index as it stands, as Search finds them (#2210).
         let parameters = await savedSearch.searchParameters.findingPerson(using: appState.personMentionStore)
-        let refs = try await documentRefs(parameters: parameters, searchService: searchService,
-                                          limit: resultLimit)
+        let refs = try await resultRefs(of: parameters, searchService: searchService)
             .map { (documentId: $0.documentId, volumeId: $0.volumeId) }
         if refs.isEmpty, appState.filtersByDeletedTag(parameters.userTagIds, in: context) {
             throw CollectionResolveError.savedSearchTagDeleted
         }
-        let snapshot = create(from: smart, results: refs, into: context)
-        if let pid = appState.activeProjectId, !snapshot.projectIds.contains(pid) {
-            snapshot.projectIds.append(pid)
+        // Row L198: all of it, or nothing.
+        return try context.addingAllOrNothing {
+            let snapshot = create(from: smart, results: refs, into: context)
+            if let pid = appState.activeProjectId, !snapshot.projectIds.contains(pid) {
+                snapshot.projectIds.append(pid)
+            }
+            return snapshot
+        } save: {
+            try context.save()
         }
-        try context.save()
-        return snapshot
+    }
+
+    /// What *Couldn’t Create Snapshot* says of `error`: that it couldn't be saved, or why the saved search didn't run (row
+    /// L198, issue 2403; the owner's answer 978).
+    static func sentence(for error: any Error) -> String {
+        guard let failed = error as? ModelContext.TakenBack else { return CollectionSearchError.sentence(for: error) }
+        FailureWords.note(failed.underlying, "Saving a snapshot")
+        return String(localized: "collection.snapshot.error.notSaved",
+                      defaultValue: "The app couldn’t save the snapshot, so nothing was added. Make sure this device has free space, then try again.")
+    }
+}
+
+// MARK: - CollectionSearchError
+
+/// A smart collection's saved search couldn't be run (row L198, issue 2403; the owner's answer 978).
+///
+/// Thrown where the search is run, so that each screen that needs a smart collection's documents says the same: its
+/// preview, its export and what that will print, its snapshot and *Add to Archives Visit…*. They read "The operation
+/// couldn’t be completed. (FRUSExplorer.FTS5Error error 0.)" until then.
+enum CollectionSearchError: ReadableError, Equatable {
+    /// The index couldn't be read.
+    case notRun
+
+    var errorDescription: String? {
+        String(localized: "collection.resolve.error.search",
+               defaultValue: "The app couldn’t run this collection’s saved search. Try again in a moment, or index the volumes again if this keeps happening.")
+    }
+
+    /// What is thrown for `error`, met while a saved search ran: what a search with nothing to look for says in Search
+    /// (`SearchQueryRefusal`), and ``notRun`` for anything of the index's. A cancelled run stays one.
+    static func thrown(for error: any Error, running parameters: SearchParameters) -> any Error {
+        if error is CancellationError { return error }
+        let readable = SearchQueryRefusal.readable(error, for: parameters)
+        if readable is any ReadableError { return readable }
+        FailureWords.note(error, "Running a smart collection’s search")
+        return notRun
+    }
+
+    /// What a reader is told where a collection's documents couldn't be found. Only the search can fail with an error that
+    /// isn't the app's own, so its sentence stands for any other.
+    static func sentence(for error: any Error) -> String {
+        FailureWords.sentence(for: error, "Finding a collection’s documents") { _ in notRun.errorDescription ?? "" }
+    }
+}
+
+extension AppState {
+
+    /// Why there is no search to run a saved search with: the app is still starting, or its index wouldn't open, which
+    /// waiting doesn't mend. A smart collection said "Search is not ready yet. Try again in a moment." of both until row L198
+    /// (issue 2407).
+    var whyNoSearchService: any Error {
+        searchIndexFailure == nil ? CollectionResolveError.searchServiceUnavailable : BrowserIndexingError.pipelineUnavailable
     }
 }

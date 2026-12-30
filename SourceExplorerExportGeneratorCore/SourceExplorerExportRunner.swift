@@ -46,6 +46,8 @@ import VolumeSourcesIndexGeneratorCore
 ///   1.4 — 2026-12-05 (#2071, L105): each volume's years are read with the volume's id
 ///   1.5 — 2026-12-13 (L128): a note's class is read by its volume's year, as the index reads it
 ///         (`DocumentYearExtractor` 2.1), so a misprinted dateline is filed under the Office's year
+///   1.6 — 2026-12-28 (#2430, row L187): whether a document's file is the Numerical File is the views' rule too, so a decimal
+///         number of 1910 is no gap in its rolls, and a case cited before 1906 is looked for in them
 public enum SourceExplorerExportRunner {
 
     /// The export schema version.
@@ -206,14 +208,13 @@ public enum SourceExplorerExportRunner {
             }
         }
 
-        // 1906–1910 Numerical File rolls — the same gate the app applies (a `.centralFiles` file
-        // identifier in the document year's 1906–1910 window), and since #1974 the same reading of its case
-        // number, SourceNoteKit's `NumericalFileCitation`, so a decimal-era citation names no case and lists
-        // no roll, as the views have refused it since #722.
+        // The 1906–1910 Numerical File's rolls, by the two rules the app's views ask, SourceNoteKit's `NumericalFileCitation`: whether
+        // the document's file is the Numerical File (#2430), and which case its number names (#1974). Until #2430 the year alone
+        // decided the first, so a decimal number of 1910 was a gap in rolls that never held it.
         var rolls: [NumericalRollRef]?
         var coverageGap: Bool?
         if case .centralFiles(_, let fileIdentifier?) = parsed,
-           let year = documentYear, (1906...1910).contains(year) {
+           let year = documentYear, NumericalFileCitation.isNumericalFile(year: year, fileIdentifier: fileIdentifier) {
             if let caseNumber = NumericalFileIndex.caseNumber(fromFileNumber: fileIdentifier) {
                 let hits = centralFiles.numericalFile.rolls(containingCaseNumber: caseNumber)
                 rolls = hits.isEmpty ? nil

@@ -97,12 +97,16 @@ public struct CollectionCitationLineResolver: Sendable {
         public let line: String
         /// The bucket the line resolved into.
         public let outcome: Outcome
+        /// Whether the line was looked for. One that wasn't, since the index couldn't be opened or read, is unresolved all
+        /// the same, and its reason says so by itself: "No match" isn't true of it (row L198, issues 2403 and 2407).
+        public let wasLookedUp: Bool
 
         /// One line and its bucket, with a new `id`: what `resolve(text:)` makes for each line,
         /// and what the sheet makes for every line when it has no matcher to ask.
-        public init(line: String, outcome: Outcome) {
+        public init(line: String, outcome: Outcome, wasLookedUp: Bool = true) {
             self.line = line
             self.outcome = outcome
+            self.wasLookedUp = wasLookedUp
         }
     }
 
@@ -177,13 +181,24 @@ public struct CollectionCitationLineResolver: Sendable {
     public func resolve(text: String) async -> [LineResult] {
         var results: [LineResult] = []
         for line in Self.lines(from: text) {
-            results.append(LineResult(line: line, outcome: await resolve(line: line)))
+            do {
+                results.append(LineResult(line: line, outcome: try await classify(line)))
+            } catch {
+                results.append(LineResult(line: line, outcome: .unresolved(reason: BatchCitationRunner.notLookedUp),
+                                          wasLookedUp: false))
+            }
         }
         return results
     }
 
-    /// Classifies a single line (see the type doc comment for the bucketing rules).
+    /// Classifies a single line (see the type doc comment for the bucketing rules). One that couldn't be looked for is
+    /// unresolved, and its reason says so (`BatchCitationRunner.notLookedUp`).
     public func resolve(line: String) async -> Outcome {
+        (try? await classify(line)) ?? .unresolved(reason: BatchCitationRunner.notLookedUp)
+    }
+
+    /// Classifies a single line, or throws what the matcher threw.
+    private func classify(_ line: String) async throws -> Outcome {
         // 1. Parse; a line with no usable fields can't be matched. A history.state.gov link
         //    parses to its exact reference, and the matcher resolves it (#1502).
         let input = parse(line)
@@ -194,12 +209,7 @@ public struct CollectionCitationLineResolver: Sendable {
         }
 
         // 2. Match and bucket the ranked results.
-        let matches: [CitationMatch]
-        do {
-            matches = try await match(input)
-        } catch {
-            return .unresolved(reason: error.localizedDescription)
-        }
+        let matches = try await match(input)
 
         let documentLevel = matches.filter { !$0.documentId.isEmpty }
         if let top = documentLevel.first {

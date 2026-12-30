@@ -658,7 +658,7 @@ public actor ZoteroAPIClient {
         do {
             return try await session.data(for: request)
         } catch {
-            throw ZoteroAPIError.network(error.localizedDescription)
+            throw ZoteroAPIError.network(FailureCause.trace(of: error))
         }
     }
 

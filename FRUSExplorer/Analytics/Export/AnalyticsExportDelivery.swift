@@ -63,6 +63,7 @@ enum AnalyticsExportOutcome {
 ///   1.1 — the 2026-09-28 audit, beside #1498: `filenameStem` cuts a title too long for a file name
 ///   1.2 — 2026-12-13 (row L126): a file is named for the reader's own day, at the moment its statement prints, not
 ///         for the day in UTC
+///   1.3 — 2026-12-29 (row L198, the owner's answer 977): a save that fails says why and what to do in the app's words
 @MainActor
 enum AnalyticsExportDelivery {
 
@@ -100,7 +101,7 @@ enum AnalyticsExportDelivery {
             try data.write(to: url, options: .atomic)
             return .saved(url)
         } catch {
-            return .failed(error.localizedDescription)
+            return .failed(ExportDestinationWriter.failedLine(error, savingIn: url.deletingLastPathComponent(), over: url))
         }
         #else
         // A per-export subdirectory keeps same-named exports from clobbering one another, which the
@@ -114,7 +115,7 @@ enum AnalyticsExportDelivery {
             try data.write(to: url, options: .atomic)
             return .share(AnalyticsExportFile(url: url, filename: filename))
         } catch {
-            return .failed(error.localizedDescription)
+            return .failed(FailureWords.sentence(for: error, "Making a file to share", otherwise: ExportError.fileNotMade))
         }
         #endif
     }

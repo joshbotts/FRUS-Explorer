@@ -755,6 +755,13 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.17 — 2026-12-28 (the same row): a launch indexes a volume whose file was replaced with nothing there to index it, as
 ///         by a download that finished while the app was closed (`markFileReplaced(_:in:)`). Until then it was passed over
 ///         at every launch, since the index held its documents. No index version
+///  5.18 — 2026-12-29 (plan of record row L198, #2357, #2403): `vacuumIndex()` says whether what was deleted has left the
+///         file, and the log and `IndexingEvent.failed` hold an error's domain and code (`FailureCause.trace(of:)`), and not
+///         its text; and a read of documents' text, or of a volume's documents, that stops partway throws
+///         (`documentBodyTextsByKey(forKeys:)`, `documents(forVolume:)`). No index version
+///  5.19 — 2026-12-29 (plan of record row L197, #2375): `writtenCorrections`, the corrected types this index was given,
+///         whichever launch gave them, so that one undone on another device while the app was closed is found. It's kept
+///         with the index's other stamps and not in the index. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -3293,12 +3300,13 @@ public actor IndexingPipeline {
         }
         #endif
 
+        // The folder is private: on a Mac its path has the account's name in it (row L198).
         if readOnly, immutable {
-            logger.info("Initialised read-only. volumesDir=\(volumesDirectory.path, privacy: .public)")
+            logger.info("Initialised read-only. volumesDir=\(volumesDirectory.path, privacy: .private)")
         } else if readOnly {
-            logger.info("Initialised read-only, not immutable. volumesDir=\(volumesDirectory.path, privacy: .public)")
+            logger.info("Initialised read-only, not immutable. volumesDir=\(volumesDirectory.path, privacy: .private)")
         } else {
-            logger.info("Initialised. volumesDir=\(volumesDirectory.path, privacy: .public)")
+            logger.info("Initialised. volumesDir=\(volumesDirectory.path, privacy: .private)")
         }
     }
 
@@ -3547,14 +3555,16 @@ public actor IndexingPipeline {
                         volumeIndexingStartTime = nil
                         volumeDocumentsProcessed = 0
                         failedVolumes += 1
-                        let failMsg = error.localizedDescription
+                        // The system's text can hold a file's name, so the log and the event get its domain and code (row L198).
+                        let failMsg = FailureCause.trace(of: error)
                         emit(.failed(volumeId: data.volumeId, error: failMsg))
                         logger.error("indexAllVolumes: storeIndexData failed for \(data.volumeId, privacy: .public) — \(failMsg, privacy: .public)")
                     }
                 case .failure(let error):
                     failedVolumes += 1
-                    emit(.failed(volumeId: taskVolumeId, error: error.localizedDescription))
-                    logger.error("indexAllVolumes: parseAndExtract failed for \(taskVolumeId, privacy: .public) — \(error.localizedDescription, privacy: .public)")
+                    let failMsg = FailureCause.trace(of: error)
+                    emit(.failed(volumeId: taskVolumeId, error: failMsg))
+                    logger.error("indexAllVolumes: parseAndExtract failed for \(taskVolumeId, privacy: .public) — \(failMsg, privacy: .public)")
                 }
 
                 while parsing < effectiveConcurrencyLimit, let file = iterator.next() {
@@ -3595,7 +3605,7 @@ public actor IndexingPipeline {
             let optElapsed = Date().timeIntervalSince(optStart)
             logger.info("indexAllVolumes: optimize() complete in \(String(format: "%.1f", optElapsed), privacy: .public)s")
         } catch {
-            logger.error("indexAllVolumes: optimize() failed — \(error.localizedDescription, privacy: .public)")
+            logger.error("indexAllVolumes: optimize() failed — \(FailureCause.trace(of: error), privacy: .public)")
         }
 
         // Emit `.complete` on progressStream so AppState.connectIndexingProgress clears
@@ -3896,10 +3906,15 @@ public actor IndexingPipeline {
     ///
     /// Cost, measured on an FTS5 database of the same page size: **0.38 GiB of live data per
     /// second** on an M-series Mac, so about 7 s for a full-corpus store. Slower on device.
-    public func vacuumIndex() async throws {
+    ///
+    /// - Returns: Whether the log was written back. Where it wasn't, all that was deleted is still in the file (row L198).
+    @discardableResult
+    public func vacuumIndex() async throws -> Bool {
         try auxExec("VACUUM")
-        try auxExec("PRAGMA wal_checkpoint(TRUNCATE)")
-        logger.info("vacuumIndex: complete")
+        // Its answer opens with 1 where a reader kept it from finishing, which is no error to SQLite.
+        let isWrittenBack = try auxScalarInt("PRAGMA wal_checkpoint(TRUNCATE)") == 0
+        logger.info("vacuumIndex: complete, and the log \(isWrittenBack ? "written back" : "left for later", privacy: .public)")
+        return isWrittenBack
     }
 
     /// Runs SQLite and FTS5 integrity diagnostics on `frus.db` (Session 154).
@@ -4290,6 +4305,8 @@ public actor IndexingPipeline {
     ///
     /// - Parameter volumeId: The volume to query.
     /// - Returns: `DocumentBrowserEntry` values in the volume's order.
+    /// - Throws: What stopped the read, at its first statement or partway. Until row L198 one that stopped partway gave the
+    ///   rows it had, or none, and a volume whose documents couldn't be read listed as one without any.
     public func documents(forVolume volumeId: String) throws -> [DocumentBrowserEntry] {
         let sql = """
             SELECT document_id, document_number, header, dateline, source_note, is_editorial_note
@@ -4301,7 +4318,7 @@ public actor IndexingPipeline {
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
 
         var entries: [DocumentBrowserEntry] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try auxStep(stmt) {
             entries.append(DocumentBrowserEntry(
                 documentId:     auxColumnString(stmt, 0) ?? "",
                 volumeId:       volumeId,
@@ -4949,7 +4966,7 @@ public actor IndexingPipeline {
                 try await indexVolume(volumeId)
                 indexed.append(volumeId)
             } catch {
-                logger.error("finishIndexing: \(volumeId, privacy: .public) failed — \(error.localizedDescription, privacy: .public)")
+                logger.error("finishIndexing: \(volumeId, privacy: .public) failed — \(FailureCause.trace(of: error), privacy: .public)")
             }
         }
         return indexed
@@ -13716,6 +13733,9 @@ public actor IndexingPipeline {
     ///
     /// Public since FRUS Explorer Light's S18a: the check of a collection's quotations before an export
     /// (`ExcerptVerifier.verify(_:bodyTexts:)`) reads the bodies in the shape this returns.
+    ///
+    /// - Throws: What stopped the read, at its first statement or partway. Until row L198 a read that stopped partway ended as
+    ///   one with no more to give, so the Concordance and Collocates measured what had come and said nothing of the rest.
     public func documentBodyTextsByKey(forKeys keys: [WordCloudDocumentKey]) throws -> [String: String] {
         guard !keys.isEmpty else { return [:] }
         var result: [String: String] = [:]
@@ -13738,7 +13758,7 @@ public actor IndexingPipeline {
                 sqlite3_bind_text(stmt, bind, key.volumeId, -1, SQLITE_TRANSIENT_IP); bind += 1
                 sqlite3_bind_text(stmt, bind, key.documentId, -1, SQLITE_TRANSIENT_IP); bind += 1
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try auxStep(stmt) {
                 guard let volumeId = auxColumnString(stmt, 0),
                       let documentId = auxColumnString(stmt, 1),
                       let text = auxColumnString(stmt, 2), !text.isEmpty else { continue }
@@ -16508,6 +16528,49 @@ public actor IndexingPipeline {
     /// settled, where it waited for the next launch until L173.
     private(set) var classificationOverrides: [DocumentClassificationOverrideData] = []
 
+    /// The stamp that keeps ``writtenCorrections`` from one launch to the next.
+    public static let writtenCorrectionsKey = "frusExplorer.writtenClassificationCorrections"
+
+    /// The corrections this index was given and hasn't had taken back, whichever launch gave them (L197, #2375).
+    ///
+    /// ``classificationOverrides`` is what the reader's store holds now. A correction that was undone on another device can
+    /// be gone from the store before the launch reads it, and then nothing said that the index still had its type: the
+    /// document kept it until its volume was indexed again. A host compares this list with its store, and puts back the type
+    /// FRUS gives a document that is only here (the app's `DocumentClassificationOverrideStore.reconcile`).
+    ///
+    /// **It can only name a document too many.** A correction is listed before it's written and taken off after it's put
+    /// back, and the list can outlive its index, as when the file is replaced by a new one. Each leaves a document listed
+    /// that has the type FRUS gives it, and putting that type back changes nothing. The list begins with the first launch
+    /// that keeps it: a correction that was undone before then isn't in it.
+    ///
+    /// It's kept with the index's other stamps and not in a table, so that a copy of the index that leaves the reader's work
+    /// out has nothing more to leave out (`ResearchDatabaseStrip`), and an index opened only to be read needs none.
+    public var writtenCorrections: [DocumentClassificationOverrideData] {
+        guard let data = defaults.data(forKey: Self.writtenCorrectionsKey) else { return [] }
+        return (try? JSONDecoder().decode([DocumentClassificationOverrideData].self, from: data)) ?? []
+    }
+
+    /// Empties ``writtenCorrections``, for an index that has just been emptied itself: a host that erases the reader's work
+    /// leaves no list of the documents they corrected.
+    public func forgetWrittenCorrections() {
+        defaults.removeObject(forKey: Self.writtenCorrectionsKey)
+    }
+
+    /// Adds corrections to ``writtenCorrections``, or takes documents off it, and saves it where that changed it.
+    private func updateWrittenCorrections(adding added: [DocumentClassificationOverrideData] = [],
+                                          removing removed: [DocumentClassificationOverrideData] = []) {
+        guard !added.isEmpty || !removed.isEmpty else { return }
+        let before = writtenCorrections
+        var byDocument = Dictionary(before.map { ("\($0.volumeId)/\($0.documentId)", $0) }, uniquingKeysWith: { _, last in last })
+        for one in added { byDocument["\(one.volumeId)/\(one.documentId)"] = one }
+        for one in removed { byDocument["\(one.volumeId)/\(one.documentId)"] = nil }
+        let after = byDocument.sorted { $0.key < $1.key }.map(\.value)
+        guard after != before else { return }
+        if after.isEmpty { return forgetWrittenCorrections() }
+        guard let data = try? JSONEncoder().encode(after) else { return }
+        defaults.set(data, forKey: Self.writtenCorrectionsKey)
+    }
+
     /// Applies the user's document-classification overrides into
     /// `document_cache.is_editorial_note` — the ONE seam every consumer reads live (search
     /// and its type filter, facets, browse, chronology, related documents, cross-references,
@@ -16525,17 +16588,35 @@ public actor IndexingPipeline {
     /// `restoreUserContent(inVolume:)` for each volume a pass stores: the upsert writes the type the
     /// parse gives, by design, so that a type FRUS has put right reaches every document with no
     /// correction, and the reader's corrections are written after it.
+    ///
+    /// - Parameters:
+    ///   - overrides: The reader's corrections, all of them; or, with a volume, types to put back.
+    ///   - volumeId: `nil` for the whole set, which the pipeline keeps for ``restoreUserContent(inVolume:)`` and lists in
+    ///     ``writtenCorrections``. With a volume, the call takes corrections back: it writes the type FRUS gives each
+    ///     document, keeps nothing, and takes the document off that list (L197).
     public func applyClassificationOverrides(
         _ overrides: [DocumentClassificationOverrideData],
         volumeId: String? = nil
     ) throws {
-        let relevant: [DocumentClassificationOverrideData]
         if let volumeId {
-            relevant = overrides.filter { $0.volumeId == volumeId }
+            let restored = overrides.filter { $0.volumeId == volumeId }
+            try writeTypes(restored)
+            updateWrittenCorrections(removing: restored)
         } else {
             classificationOverrides = overrides
-            relevant = overrides
+            try writeCorrections(overrides)
         }
+    }
+
+    /// Writes corrections, listing them first (``writtenCorrections``), so that no type is in the index with nothing to say
+    /// that it's the reader's.
+    private func writeCorrections(_ corrections: [DocumentClassificationOverrideData]) throws {
+        updateWrittenCorrections(adding: corrections)
+        try writeTypes(corrections)
+    }
+
+    /// Writes each document's type into its row, where the row has another.
+    private func writeTypes(_ relevant: [DocumentClassificationOverrideData]) throws {
         guard !relevant.isEmpty else { return }
         let sql = """
             UPDATE document_cache SET is_editorial_note = ?
@@ -16605,7 +16686,7 @@ public actor IndexingPipeline {
     /// launch's replay writes what this could not.
     private func restoreUserContent(inVolume volumeId: String) {
         do {
-            try applyClassificationOverrides(classificationOverrides, volumeId: volumeId)
+            try writeCorrections(classificationOverrides.filter { $0.volumeId == volumeId })
         } catch {
             logger.error("restoreUserContent: types failed for \(volumeId, privacy: .public): \(String(describing: error), privacy: .public)")
         }

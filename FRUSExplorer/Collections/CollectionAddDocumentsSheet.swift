@@ -255,6 +255,7 @@ enum CollectionDocumentDiscovery {
 ///          it followed them, and Select All adds them in that order
 ///   1.3 — 2026-12-09 (row Copy-6m): the Add button, the toast and the citations' tally are FRUSCoreKit's
 ///         `CollectionScreenCopy`, word for word
+///   1.4 — 2026-12-29 (row L198, issues 2403 and 2407): each tab says when the index couldn't be opened or read
 struct CollectionAddDocumentsSheet: View {
 
     // MARK: - Inputs
@@ -344,6 +345,8 @@ struct CollectionAddDocumentsSheet: View {
     @State private var isSearching = false
     /// `true` once any search has completed (drives the empty state).
     @State private var hasSearched = false
+    /// Whether the last search couldn't read the index, which "No results" stood for until row L198.
+    @State private var searchFailed = false
 
     // Browse tab
     /// Volume-list filter text (title or id).
@@ -354,6 +357,8 @@ struct CollectionAddDocumentsSheet: View {
     @State private var browseDocuments: [DocumentBrowserEntry] = []
     /// `true` while the volume's document list loads.
     @State private var isLoadingBrowseDocuments = false
+    /// Whether the index couldn't be read for that list, which was blank until row L198.
+    @State private var browseFailed = false
     /// Volume ids whose download was requested from this sheet but hasn't yet reached
     /// the observable download queue. Bridges the tap → queue-callback gap only: once
     /// a volume appears in `appState.downloadQueue`, the queue owns the in-progress
@@ -591,7 +596,11 @@ struct CollectionAddDocumentsSheet: View {
 
             Divider()
 
-            if searchResults.isEmpty {
+            if appState.searchIndexFailure != nil {
+                emptyState(SearchIndexFailureCopy.message)
+            } else if searchFailed && !isSearching {
+                emptyState(FailureWords.indexNotSearched)
+            } else if searchResults.isEmpty {
                 // "No results" only after a search actually completed for the current
                 // text — not while one is in flight, and not after the field was
                 // cleared (runSearch resets `hasSearched` for short/empty queries).
@@ -634,15 +643,26 @@ struct CollectionAddDocumentsSheet: View {
             // Un-latch the empty state: a cleared/too-short field shows the search
             // hint again, not "No results" left over from the previous query.
             hasSearched = false
+            searchFailed = false
             return
         }
         isSearching = true
         defer { isSearching = false }
         var params = SearchParameters()
         params.keywords = query
-        let results = (try? await service.search(parameters: params, limit: 100)) ?? []
+        let results: [SearchResult]
+        var failed = false
+        do {
+            results = try await service.search(parameters: params, limit: 100)
+        } catch {
+            results = []
+            // What the reader typed can hold nothing to search for (`-Berlin`), which finds nothing and is no failure.
+            failed = !(error is CancellationError) && !(SearchQueryRefusal.readable(error, for: params) is any ReadableError)
+            if failed { FailureWords.note(error, "Searching in Add Documents") }
+        }
         if Task.isCancelled { return }
         searchResults = results
+        searchFailed = failed
         hasSearched = true
     }
 
@@ -710,6 +730,7 @@ struct CollectionAddDocumentsSheet: View {
                 Button {
                     browseVolume = volume
                     browseDocuments = []
+                    browseFailed = false
                 } label: {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -795,6 +816,8 @@ struct CollectionAddDocumentsSheet: View {
                 if isLoadingBrowseDocuments {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if browseFailed {
+                    emptyState(FailureWords.volumeDocumentsNotRead)
                 } else {
                     List(browseDocuments) { doc in
                         let pick = pickFrom(doc, volume: volume)
@@ -807,6 +830,8 @@ struct CollectionAddDocumentsSheet: View {
                     }.measuresLastRows()
                     .listStyle(.plain)
                 }
+            } else if appState.searchIndexFailure != nil {
+                emptyState(SearchIndexFailureCopy.message)
             } else if isDownloaded {
                 emptyState(String(localized: "collection.addDocs.browse.notIndexed",
                                   defaultValue: "This volume is downloaded but not yet indexed. Indexing usually starts right after a download; give it a moment, or check Settings if it doesn’t."))
@@ -821,11 +846,17 @@ struct CollectionAddDocumentsSheet: View {
             guard isIndexed else { return }
             isLoadingBrowseDocuments = true
             defer { isLoadingBrowseDocuments = false }
-            // #1690: in the volume's reading order, a section's own text before its documents, as Browse lists it.
-            let docs = (try? await appState.indexingPipeline?
-                .indexedDocumentsInReadingOrder(forVolume: volume.volumeId)) ?? []
+            var docs: [DocumentBrowserEntry] = [], failure: (any Error)?
+            do {
+                // #1690: in the volume's reading order, a section's own text before its documents, as Browse lists it.
+                docs = try await appState.indexingPipeline?.indexedDocumentsInReadingOrder(forVolume: volume.volumeId) ?? []
+            } catch {
+                failure = error
+            }
             if Task.isCancelled { return }
+            if let failure { FailureWords.note(failure, "Listing a volume’s documents to add") }
             browseDocuments = docs
+            browseFailed = failure != nil
         }
     }
 
@@ -1022,8 +1053,10 @@ struct CollectionAddDocumentsSheet: View {
                     Text(result.line)
                         .font(.callout)
                         .lineLimit(2)
-                    Text(String(localized: "collection.addDocs.citations.noMatchPrefix",
-                                defaultValue: "No match — \(reason)"))
+                    Text(result.wasLookedUp
+                         ? String(localized: "collection.addDocs.citations.noMatchPrefix",
+                                  defaultValue: "No match — \(reason)")
+                         : reason)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -1048,10 +1081,15 @@ struct CollectionAddDocumentsSheet: View {
     /// user's review).
     private func resolveCitations() async {
         guard let engine = appState.citationMatchingEngine else {
+            // An index that wouldn't open says so, and none of the lines was looked for (row L198, issue 2407).
+            let failed = appState.searchIndexFailure != nil
+            let reason = failed
+                ? String(localized: "collection.addDocs.citations.indexFailed",
+                         defaultValue: "Not looked up: the app couldn’t open its search index.")
+                : String(localized: "collection.addDocs.citations.noEngine",
+                         defaultValue: "Citation lookup is unavailable")
             citationResults = CollectionCitationLineResolver.lines(from: citationText).map {
-                .init(line: $0, outcome: .unresolved(reason: String(
-                    localized: "collection.addDocs.citations.noEngine",
-                    defaultValue: "Citation lookup is unavailable")))
+                .init(line: $0, outcome: .unresolved(reason: reason), wasLookedUp: !failed)
             }
             return
         }
@@ -1226,16 +1264,13 @@ struct CollectionAddDocumentsSheet: View {
 
     /// A centered, secondary explanatory message filling the tab area.
     private func emptyState(_ message: String) -> some View {
-        VStack {
-            Spacer()
-            Text(message)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Text(message)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 32)
+            .padding(.vertical, 8)
+            .scrollingWhereShort()
     }
 }
 

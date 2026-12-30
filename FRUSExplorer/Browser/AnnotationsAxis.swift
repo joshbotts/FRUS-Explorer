@@ -275,7 +275,7 @@ extension AnnotationLayer {
                           defaultValue: "A source note says where the editors found a document. It was printed first as a file number above the heading, and later as a note that begins “Source:” with the full archival citation. The earliest volumes print none: a despatch there carries its assigned serial number instead.")
         case .classification:
             return String(localized: "browser.annotations.practice.classification",
-                          defaultValue: "The editors printed each document's security classification, first above the dateline and later in the source note.")
+                          defaultValue: "The editors printed each document’s security classification, first above the dateline and later in the source note.")
         case .excisions:
             return String(localized: "browser.annotations.practice.excisions",
                           defaultValue: "The editors mark what declassification review redacted: a gap in the printed text, “[… not declassified]”, or a whole document withheld, listed in its place with its heading, its source note and the number of pages not declassified. From Secretary Kellogg’s 1925 order until the 1991 statute, volumes marked an omission with an ellipsis, whether the editors left the text out or it was not cleared for publication, so declassification redactions cannot be distinguished from editorial omissions. They are not counted here. Volumes published before the 1925 order marked an omission with a row of asterisks, under no written rule and without saying whose cut it was; those are not counted here either.")
@@ -290,16 +290,16 @@ extension AnnotationLayer {
                           defaultValue: "The editors numbered the documents in print, so that each heading opens with its number: “12. Telegram From …”.")
         case .crossReferences:
             return String(localized: "browser.annotations.practice.crossReferences",
-                          defaultValue: "The editors' notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12,” “see p. 123.”")
+                          defaultValue: "The editors’ notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12,” “see p. 123.”")
         case .editorialNotes:
             return String(localized: "browser.annotations.practice.editorialNotes",
                           defaultValue: "Where no single document tells the story, the editors wrote a note of their own, set between the documents.")
         case .footnotes:
             return String(localized: "browser.annotations.practice.footnotes",
-                          defaultValue: "The editors' footnotes usually explain context or reference other documents.")
+                          defaultValue: "The editors’ footnotes usually explain context or reference other documents.")
         case .marginalNotes:
             return String(localized: "browser.annotations.practice.marginalNotes",
-                          defaultValue: "A few volumes print notes written in a document's margin, set off from its text.")
+                          defaultValue: "A few volumes print notes written in a document’s margin, set off from its text.")
         case .printedAids:
             return String(localized: "browser.annotations.practice.printedAids",
                           defaultValue: "Besides its documents, a volume prints front and back matter to help you use it: a preface; lists of sources, abbreviations, and persons; and an index.")
@@ -314,16 +314,16 @@ extension AnnotationLayer {
                           defaultValue: "The People browser and Person analytics read these links. Where a volume does not link its names, rely on keyword search instead.")
         case .abbreviations:
             return String(localized: "browser.annotations.app.abbreviations",
-                          defaultValue: "The reader opens a linked abbreviation's meaning.")
+                          defaultValue: "The reader opens a linked abbreviation’s meaning.")
         case .sourceNotes:
             return String(localized: "browser.annotations.app.sourceNotes",
-                          defaultValue: "Source Explorer and the Archives axis read them, and a chapter's list of documents shows the first line of each note.")
+                          defaultValue: "Source Explorer and the Archives axis read them, and a chapter’s list of documents shows the first line of each note.")
         case .classification:
             return String(localized: "browser.annotations.app.classification",
-                          defaultValue: "Search's results and Source Explorer show a document's marking.")
+                          defaultValue: "Search’s results and Source Explorer show a document’s marking.")
         case .despatch:
             return String(localized: "browser.annotations.app.despatch",
-                          defaultValue: "Source Explorer shows a document's despatch number with its archival series.")
+                          defaultValue: "Source Explorer shows a document’s despatch number with its archival series.")
         case .numbered:
             return String(localized: "browser.annotations.app.numbered",
                           defaultValue: "Document titles and citations give the number the volume prints.")
@@ -517,7 +517,7 @@ enum AnnotationsAxis {
     /// The axis's honesty caption: what a row counts, and what a strip shades.
     static func indexCaption(total: Int, locale: Locale = .autoupdatingCurrent) -> String {
         String(format: String(localized: "browser.annotations.index.caption",
-                              defaultValue: "What the editors of %@ annotated, layer by layer. A layer that runs through a volume, such as people tagged, counts when it reaches at least half the volume's documents. Annotation types found here and there, such as an editorial note, count when one document carries them. Each strip shades the eras, earliest first and the late retrospectives last, by the share of their volumes that carry the layer."),
+                              defaultValue: "What the editors of %@ annotated, layer by layer. A layer that runs through a volume, such as people tagged, counts when it reaches at least half the volume’s documents. Annotation types found here and there, such as an editorial note, count when one document carries them. Each strip shades the eras, earliest first and the late retrospectives last, by the share of their volumes that carry the layer."),
                CountCopy.volumes(total, locale: locale))
     }
 

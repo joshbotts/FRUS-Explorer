@@ -804,14 +804,14 @@ struct ProjectHomeView: View {
     private var reachCaption: String {
         CountCopy.phrase(reach.documentCount,
                          one: String(localized: "project.reach.caption.one",
-                                     defaultValue: "%1$@ document in volumes you have not downloaded reads as close to %2$@ as that document's nearest neighbors already on this device."),
+                                     defaultValue: "%1$@ document in volumes you have not downloaded reads as close to %2$@ as that document’s nearest neighbors already on this device."),
                          many: String(localized: "project.reach.caption.many",
-                                      defaultValue: "%1$@ documents in volumes you have not downloaded read as close to %2$@ as that document's nearest neighbors already on this device."),
+                                      defaultValue: "%1$@ documents in volumes you have not downloaded read as close to %2$@ as that document’s nearest neighbors already on this device."),
                          then: [CountCopy.phrase(reach.seedsProbed,
                                                  one: String(localized: "project.reach.caption.seeds.one",
-                                                             defaultValue: "this project's %@ document"),
+                                                             defaultValue: "this project’s %@ document"),
                                                  many: String(localized: "project.reach.caption.seeds.many",
-                                                              defaultValue: "one of this project's %@ documents"))])
+                                                              defaultValue: "one of this project’s %@ documents"))])
     }
 
     @ViewBuilder

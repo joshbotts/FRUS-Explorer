@@ -1138,9 +1138,12 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
             guard let found = rest.range(of: name) else { break }
             list += rest[..<found.upperBound]
             rest = rest[found.upperBound...]
-            if rest.first == ",", list.hasSuffix("”") {
-                list = String(list.dropLast()) + ",”"
-                rest = rest.dropFirst()
+            // `Foundation` puts a name with a right-to-left letter between two isolates, the second before the comma (issue
+            // 2435, row L198).
+            let isolate = rest.hasPrefix("\u{2069}") ? "\u{2069}" : ""
+            if rest.dropFirst(isolate.count).first == ",", list.hasSuffix("”") {
+                list = String(list.dropLast()) + ",”" + isolate
+                rest = rest.dropFirst(isolate.count + 1)
             }
         }
         return list + rest

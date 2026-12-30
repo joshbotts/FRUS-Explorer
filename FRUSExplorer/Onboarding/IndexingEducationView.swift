@@ -716,7 +716,7 @@ private extension EducationPage {
             ),
             EducationSection(
                 id: "ooh",
-                heading: "Prepared by the Department of State's Office of the Historian",
+                heading: "Prepared by the Department of State’s Office of the Historian",
                 paragraphs: [
                     "FRUS volumes are compiled and edited by professional historians in the Office of the Historian at the Department of State. Historians in the compilation and review team identify the most important documents, provide context through editorial notes and annotations, and review draft volume manuscripts to ensure they provide “thorough, accurate, and reliable” coverage of the assigned topic(s). Historians in the declassification, publishing, and digital initiatives team coordinate the complex and thorough interagency declassification review required before release and then the detailed preparation of the manuscript required for publication."
                 ]
@@ -804,7 +804,7 @@ private extension EducationPage {
 private extension EducationPage {
     static let page3 = EducationPage(
         id: "understanding-documents",
-        title: "Understanding What You're Reading",
+        title: "Understanding What You’re Reading",
         subtitle: "Documents, citations, and the archival record",
         sections: [
             EducationSection(
@@ -905,7 +905,7 @@ private extension EducationPage {
             ),
             EducationSection(
                 id: "omissions",
-                heading: "Don't Forget What You're Not Reading",
+                heading: "Don’t Forget What You’re Not Reading",
                 paragraphs: [
                     "FRUS tells the U.S. side of the history of foreign relations. The counterpart cable from a foreign ministry, the intelligence report shaping the other side’s expectations and strategies, the domestic political pressures driving a foreign leader — these are absent. FRUS is indispensable for illuminating the thinking and actions of U.S. policymakers. As valuable as that often is, international history is an interactive story that requires understanding events from multiple perspectives to truly master. For many types of questions, researchers should treat FRUS as an entry point to a historical or policy question, not its answer."
                 ]

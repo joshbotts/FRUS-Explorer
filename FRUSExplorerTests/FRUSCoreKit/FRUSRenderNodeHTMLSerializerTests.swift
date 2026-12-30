@@ -748,7 +748,7 @@ struct FRUSRenderNodeHTMLSerializerTests {
         // is itself an interpolated literal, so on Linux this checks FRUSCoreKit's stand-in for it.
         #expect(out.contains("aria-label=\"Unresolved cross-reference: the referenced page could not be found. Activate for details.\""),
                 "\(out)")
-        for (reason, detail) in [("unknownVolume", "the referenced volume isn't part of this collection"),
+        for (reason, detail) in [("unknownVolume", "the referenced volume isn’t part of this collection"),
                                  ("emptyTarget", "it has no destination"),
                                  ("unknownAnchor", "the referenced document or section no longer exists")] {
             #expect(FRUSRenderNodeHTMLSerializer.brokenRefAriaLabel(reason: reason)

@@ -11,8 +11,9 @@ import Foundation
 // MARK: - DocumentClassificationOverrideData
 
 /// The `Sendable` value form of an override, for the SwiftData → pipeline-actor crossing.
-/// `public` because `IndexingPipeline`'s (public) apply entry point takes it.
-public struct DocumentClassificationOverrideData: Equatable, Sendable {
+/// `public` because `IndexingPipeline`'s (public) apply entry point takes it, and `Codable` because the pipeline keeps a
+/// list of those it wrote from one launch to the next (`IndexingPipeline.writtenCorrections`).
+public struct DocumentClassificationOverrideData: Equatable, Codable, Sendable {
     /// The document's volume — half of the stable anchor.
     public let volumeId: String
     /// The document's id within it — the other half.

@@ -254,6 +254,8 @@ import Foundation
 ///   1.38 — L191 (#2396): a block of the text that prints nothing makes no paragraph (`paragraphsDocx`'s `printsEmpty`). The
 ///          call of a source note that the volume prints above its document's heading, and that prints once in the *Source:*
 ///          line, left an empty paragraph over the heading
+///   1.39 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote are a bold run, and
+///          none of its marks prints (`summaryRuns(_:isHeadnote:)`)
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -1238,8 +1240,8 @@ public final class DocxCollectionExporter: CollectionExporter {
                         .components(separatedBy: "\n\n")
                         .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                     for para in summaryParas {
-                        body += styledPara(escaped(para.trimmingCharacters(in: .whitespacesAndNewlines)),
-                                           styleId: "Normal")
+                        body += wPara(runs: summaryRuns(para.trimmingCharacters(in: .whitespacesAndNewlines), isHeadnote: false),
+                                      styleId: "Normal")
                     }
                 }
                 // AI attribution (v1.14): generated text is always labeled in exports — a caption
@@ -2783,6 +2785,18 @@ public final class DocxCollectionExporter: CollectionExporter {
         return runs
     }
 
+    /// A plain summary's paragraph as runs: one, or one for each piece where the model set words in bold
+    /// (`StructuredSummaryDisplay.pieces(_:)`, L197). A headnote's are italic, and a line break in one prints as a space, as
+    /// it always has.
+    private func summaryRuns(_ paragraph: String, isHeadnote: Bool) -> String {
+        StructuredSummaryDisplay.pieces(paragraph).map { piece in
+            let weight = (piece.isBold ? "<w:b/>" : "") + (isHeadnote ? "<w:i/>" : "")
+            let properties = weight.isEmpty ? "" : "<w:rPr>\(weight)</w:rPr>"
+            let words = isHeadnote ? piece.text.replacingOccurrences(of: "\n", with: " ") : piece.text
+            return "<w:r>\(properties)<w:t xml:space=\"preserve\">\(escaped(words))</w:t></w:r>"
+        }.joined()
+    }
+
     /// Emits the headnote block (Authoring Phase 5): a small bold "Headnote" label paragraph followed by the
     /// abstract in italic runs, and the caption saying who wrote it. Paragraph breaks in the abstract split
     /// into separate paragraphs; a structured headnote (`format`) prints a paragraph per field, its label
@@ -2801,12 +2815,8 @@ public final class DocxCollectionExporter: CollectionExporter {
                 .components(separatedBy: "\n\n")
                 .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             for para in paragraphs {
-                let flattened = para
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                    .replacingOccurrences(of: "\n", with: " ")
-                xml += wPara(
-                    runs: "<w:r><w:rPr><w:i/></w:rPr><w:t xml:space=\"preserve\">\(escaped(flattened))</w:t></w:r>",
-                    styleId: "Normal")
+                xml += wPara(runs: summaryRuns(para.trimmingCharacters(in: .whitespacesAndNewlines), isHeadnote: true),
+                             styleId: "Normal")
             }
         }
         // Attribution honors the headnote's authorship (Composer redesign): AI keeps the caption,

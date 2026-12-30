@@ -37,6 +37,7 @@ extension SourceExplorerResolution.Dependencies {
              presidentialLibraries: PresidentialLibraryIndexStore.shared,
              curatedLibraries: CuratedLibraryResolutionsStore.shared,
              parsedDocuments: appState.documentASTCache,
-             volumeURL: volumeId.flatMap { appState.downloadManager?.volumeURL(for: $0) })
+             volumeURL: volumeId.flatMap { appState.downloadManager?.volumeURL(for: $0) },
+             indexFailed: appState.searchIndexFailure != nil)
     }
 }

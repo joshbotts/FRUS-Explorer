@@ -75,8 +75,8 @@ public struct GoldenCheck: Sendable, Equatable {
 ///                 country-series roll's dates and places again from the titles the index
 ///                 stores, through today's grammar (`CountryRollReparse`), check the country
 ///                 golden checks, and rewrite the index, then exit. Only the rolls' dates and
-///                 places move (places since L138, #2258); the lot files and the Numerical File
-///                 are written as read.
+///                 places move (places since L138, #2258), with the mark on a roll whose title
+///                 misprints a year (L187); the lot files and the Numerical File are written as read.
 ///
 /// Exit code is non-zero if any golden check fails, so the harvest signals correctness.
 ///
@@ -94,6 +94,8 @@ public struct GoldenCheck: Sendable, Equatable {
 ///         golden check holds Argentina's despatches to the roll of Kirk's of 24 February 1866
 ///   1.8 — 2026-12-22 (L163, the owner's answer 732): a golden check holds Venezuela's notes of 1896
 ///         to 1906 to their roll, whose title has lost the last digit of its first year
+///   1.9 — 2026-12-28 (L187, #2359): five golden checks hold letters from Greece, Turkey, Austria, Great Britain and Chile
+///         to rolls whose titles print the wrong year
 public struct CentralFilesIndexGeneratorRunner {
 
     /// NARA series NAID for the 1906–1910 Numerical File.
@@ -135,6 +137,22 @@ public struct CentralFilesIndexGeneratorRunner {
         // end's year, it held no letter from before April 1906 (L163, the owner's answer 732).
         CountryGoldenCheck(category: .notesFrom, geoKey: "venezuela", dateISO: "1898-04-23",
                            expectedNaId: "188288899", source: "frus1898/d1144"),
+        // Three rolls whose titles print the wrong year, `Feb. 26-Aug. 19, 1878`, `Jan. 12-Oct. 10, 1876` and `Apr. 1,
+        // 1865-Sept. 30, 1666`, each dated by the rolls on either side of it (L187, #2359).
+        CountryGoldenCheck(category: .despatches, geoKey: "greece", dateISO: "1876-08-03",
+                           expectedNaId: "189247067", source: "frus1876/d174"),
+        CountryGoldenCheck(category: .despatches, geoKey: "turkey", dateISO: "1878-03-06",
+                           expectedNaId: "188892181", source: "frus1878/d512"),
+        CountryGoldenCheck(category: .despatches, geoKey: "austria", dateISO: "1885-06-17",
+                           expectedNaId: "189220198", source: "frus1885/d13"),
+        // Two in a row that print 1860 for 1880, `Jan. 2-0ct. 30, 1860` and `Nov. 1, 1860--0ct. 20, 1881`: the second was
+        // given for the letters of the first.
+        CountryGoldenCheck(category: .notesFrom, geoKey: "great britain", dateISO: "1880-01-21",
+                           expectedNaId: "188076705", source: "frus1880/d330"),
+        // Two in a row whose titles run backwards, `Jan. 26, 1887-May 20, 1881` and `June 1. 1881-Dec. 31, 1866`, read by the
+        // rolls on either side of them. The legation's letters of 1867 were given the second.
+        CountryGoldenCheck(category: .notesFrom, geoKey: "chile", dateISO: "1867-06-23",
+                           expectedNaId: "188234458", source: "frus1867p2/d168"),
     ]
 
     private init() {}
@@ -669,7 +687,8 @@ public struct CentralFilesIndexGeneratorRunner {
         let rolls = index.countrySeries.reduce(0) { $0 + $1.rolls.count }
         print("[CentralFilesIndexGenerator] REPARSE_COUNTRY_ROLLS: \(outcome.changes.count) of \(rolls) rolls move "
               + "(dates \(outcome.datesMoved), places \(outcome.placesMoved)); "
-              + "\(outcome.boundedByNeighbours) dated by their neighbours")
+              + "\(outcome.boundedByNeighbours) dated by their neighbours; "
+              + "\(outcome.misprintedTitles) titles misprint a year")
         guard runCountryGoldenChecks(against: outcome.index) else {
             print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: a golden check failed — refusing to write")
             exit(1)

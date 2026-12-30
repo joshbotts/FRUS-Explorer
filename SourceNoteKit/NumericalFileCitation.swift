@@ -24,7 +24,28 @@ import Foundation
 ///   1.0 — 2026-11-26 (#1974, plan of record row L31, decision 176): moved, unchanged, from FRUSCoreKit's
 ///         `CentralFilesIndex.caseNumber(fromFileNumber:)` and `isDecimalFileForm(_:)`, which forward here, as
 ///         `CentralFilesIndexGeneratorCore`'s `NumericalFileIndex.caseNumber(fromFileNumber:)` now does
+///   1.1 — 2026-12-28 (#2430, row L187): ``isNumericalFile(year:fileIdentifier:)``, which was `NARACatalogClient`'s and which the
+///         Source Explorer export now asks too
 public enum NumericalFileCitation {
+
+    /// Whether a document's file is the Numerical File, which the Department of State kept from August 1906 to August 1910, when
+    /// the decimal file replaced it.
+    ///
+    /// The form of the number tells in 1910, as it tells the decimal file from the subject-numeric one in 1963. All 332 documents of
+    /// 1910 that cite a case were given the decimal file's period, page and manual (row L175, the owner's answer 821). A document
+    /// dated before 1906 that cites a case was filed later: *FRUS*, 1907, Part 1 has two.
+    ///
+    /// Both Source Explorer views ask it alone before they offer the file's digitized rolls, through `NARACatalogClient`. They asked
+    /// the year as well until the owner's answer 853, so 326 documents of 1910 that cite the decimal file were told to look their
+    /// number up in the Numerical File's card index. The Source Explorer export asked the year alone until #2430, and counted
+    /// those documents as gaps in the Numerical File's rolls.
+    public static func isNumericalFile(year: Int, fileIdentifier: String?) -> Bool {
+        switch year {
+        case 1906...1909: return true
+        case ...1910: return fileIdentifier.flatMap(caseNumber(fromFileNumber:)) != nil
+        default: return false
+        }
+    }
 
     /// Extracts the integer case number from a FRUS "File No." citation.
     ///

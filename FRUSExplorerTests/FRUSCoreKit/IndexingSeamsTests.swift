@@ -471,3 +471,109 @@ private final class RecordingDonor: IndexedDocumentDonor, @unchecked Sendable {
         lock.withLock { removed.append(volumeId) }
     }
 }
+
+// MARK: - WrittenCorrectionsTests
+
+/// The list of the corrected types an index was given (`IndexingPipeline.writtenCorrections`; L197, #2375), which a host
+/// compares with what its reader's store holds. What the app does with it is `CorrectionUndoneElsewhereTests`'.
+///
+/// Version history:
+///   1.0 — L197 (#2375): initial implementation
+@Suite("FRUSCoreKit — the corrections an index was given")
+struct WrittenCorrectionsTests {
+
+    /// A stamp store that counts what is written to it.
+    private final class CountingStamps: IndexingStampStore, @unchecked Sendable {
+        private let kept = InMemoryIndexingStampStore()
+        private(set) var writes = 0
+        func integer(forKey defaultName: String) -> Int { kept.integer(forKey: defaultName) }
+        func string(forKey defaultName: String) -> String? { kept.string(forKey: defaultName) }
+        func data(forKey defaultName: String) -> Data? { kept.data(forKey: defaultName) }
+        func set(_ value: Any?, forKey defaultName: String) {
+            if defaultName == IndexingPipeline.writtenCorrectionsKey { writes += 1 }
+            kept.set(value, forKey: defaultName)
+        }
+        func removeObject(forKey defaultName: String) { kept.removeObject(forKey: defaultName) }
+    }
+
+    private static func correction(_ documentId: String, isNote: Bool = true) -> DocumentClassificationOverrideData {
+        DocumentClassificationOverrideData(volumeId: "frus-a", documentId: documentId, isEditorialNote: isNote,
+                                           parsedIsEditorialNote: !isNote)
+    }
+
+    /// Runs `body` with a way to open one index again and again, as launches do, over the same stamps.
+    private func withIndex(_ body: (_ open: () throws -> IndexingPipeline, _ stamps: CountingStamps) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("FRUSWritten-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>A</title></titleStmt><publicationStmt><date>1970</date></publicationStmt>
+              <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+              <text><body><div type="compilation" xml:id="comp1">
+                <div type="document" xml:id="d1" n="1"><head>1. Telegram</head><p>One.</p></div>
+                <div type="document" xml:id="d2" n="2"><head>2. Letter</head><p>Two.</p></div>
+              </div></body></text>
+            </TEI>
+            """
+        try Data(xml.utf8).write(to: volumes.appendingPathComponent("frus-a.xml"))
+        let database = dir.appendingPathComponent("written.sqlite"), stamps = CountingStamps()
+        try await body({
+            try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
+                                 volumesDirectory: volumes, resources: .none, defaults: stamps)
+        }, stamps)
+    }
+
+    @Test("The list lasts from one launch to the next, and a document leaves it only when its type is put back")
+    func theListOutlivesTheLaunch() async throws {
+        try await withIndex { open, _ in
+            let first = try open()
+            try await first.indexVolume("frus-a")
+            try await first.applyClassificationOverrides([Self.correction("d1"), Self.correction("d2")])
+            #expect(await first.writtenCorrections == [Self.correction("d1"), Self.correction("d2")])
+
+            // The next launch's store holds one of the two.
+            let second = try open()
+            try await second.applyClassificationOverrides([Self.correction("d2")])
+            #expect(await second.classificationOverrides == [Self.correction("d2")])
+            #expect(await second.writtenCorrections == [Self.correction("d1"), Self.correction("d2")])
+            #expect(try await second.effectiveIsEditorialNote(volumeId: "frus-a", documentId: "d1") == true)
+
+            try await second.applyClassificationOverrides([Self.correction("d1", isNote: false)], volumeId: "frus-a")
+            #expect(try await second.effectiveIsEditorialNote(volumeId: "frus-a", documentId: "d1") == false)
+            #expect(await second.writtenCorrections == [Self.correction("d2")])
+            #expect(try await open().writtenCorrections == [Self.correction("d2")])
+        }
+    }
+
+    /// Every launch gives the index the whole set again.
+    @Test("The same corrections given again store nothing")
+    func givenAgainStoresNothing() async throws {
+        try await withIndex { open, stamps in
+            let pipeline = try open()
+            try await pipeline.applyClassificationOverrides([Self.correction("d1")])
+            #expect(stamps.writes == 1)
+            try await pipeline.applyClassificationOverrides([Self.correction("d1")])
+            try await pipeline.applyClassificationOverrides([])
+            #expect(stamps.writes == 1)
+            #expect(await pipeline.writtenCorrections == [Self.correction("d1")], "an empty set takes nothing back")
+        }
+    }
+
+    /// A reset empties the index and its list, and the reader's store can keep its corrections; a volume that comes back in
+    /// the same session takes them from its own pass.
+    @Test("A volume's pass lists the corrections it puts back")
+    func aPassListsWhatItPutsBack() async throws {
+        try await withIndex { open, _ in
+            let pipeline = try open()
+            try await pipeline.applyClassificationOverrides([Self.correction("d1")])
+            await pipeline.forgetWrittenCorrections()
+            #expect(await pipeline.writtenCorrections.isEmpty)
+            try await pipeline.indexVolume("frus-a")
+            #expect(try await pipeline.effectiveIsEditorialNote(volumeId: "frus-a", documentId: "d1") == true)
+            #expect(await pipeline.writtenCorrections == [Self.correction("d1")])
+        }
+    }
+}

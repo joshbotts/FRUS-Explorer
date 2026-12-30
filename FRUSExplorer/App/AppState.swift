@@ -1892,6 +1892,9 @@ final class AppState {
     /// ``indexingPipeline``, which is missing while the app starts as well.
     var searchIndexFailure: SearchIndexFailure?
 
+    /// What the last reset couldn't take from the device, until the reader has read it (`resetShortfallAlert(_:)`, row L198).
+    var resetShortfall: ResetShortfall?
+
     /// The shared search service. Created at boot alongside `indexingPipeline`;
     /// `nil` if the FTS5 database could not be opened.
     var searchService: SearchService?

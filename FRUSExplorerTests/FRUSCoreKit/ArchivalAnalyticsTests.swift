@@ -1673,9 +1673,10 @@ struct ArchivalCollectionsDataTests {
 
     /// The ranking reads a key through the shipped table over the coverage of the volumes citing it, so under the
     /// later schedules a conference's file and a subject heading rank with no place beside them (plan of record row
-    /// L158): `396.1-GE`, the Geneva Conference of 1954, read as the Philippines, `601.6111`, the Soviet Union's
-    /// diplomatic representation in the United States, as Outer Space, and `400.119`, an export trade's file, as the
-    /// World (the owner's answer 708). The Antarctic's own file keeps its name.
+    /// L158): `396.1-GE`, the Geneva Conference of 1954, read as the Philippines, and `601.6111`, the Soviet Union's
+    /// diplomatic representation in the United States, as Outer Space. The Antarctic's own file keeps its name. An export
+    /// trade's file, `400.119`, read as the World and then had no name (the owner's answer 708), and ranks by the country
+    /// whose exports it's on since row L187 (answer 934).
     @Test("Under the later schedules, a conference's file and a subject heading rank with no place (L158)")
     func laterSchedulesRankAConferencesFileWithNoPlace() throws {
         let root = URL(fileURLWithPath: #filePath)
@@ -1694,12 +1695,15 @@ struct ArchivalCollectionsDataTests {
             labels: labels)
         let rows = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses,
                                 weight: .documents, hidingUmbrella: false).rows
-        for key in ["396.1-GE", "601.6111", "400.119"] {
+        for key in ["396.1-GE", "601.6111"] {
             let row = try #require(rows.first { $0.id == key })
             #expect(row.gloss == nil, "\(key) ranks beside \(row.gloss ?? "nil"), a place its file is not about")
             #expect(row.glossAlternates.isEmpty, "\(key) lists \(row.glossAlternates) beside no name")
         }
         #expect(rows.first { $0.id == "702.022" }?.gloss == "Antarctic")
+        let exports = try #require(rows.first { $0.id == "400.119" })
+        #expect(exports.gloss == "United States — Export controls")
+        #expect(exports.glossAlternates.isEmpty, "400.119 lists \(exports.glossAlternates), and it's on one country's exports")
     }
 
     /// The ranking reads a head of 00 in a relations class as the World alone (plan of record row L158; the owner's

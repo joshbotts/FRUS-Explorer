@@ -48,6 +48,7 @@ import SwiftUI
 ///          moved into FRUSCoreKit unchanged (`FRUSCoreKit/SourceExplorer/LookupStrategy.swift`)
 ///   1.4 — 2026-12-23 (row L175, the owner's answer 821): a record found in the passage has a link that opens it, where
 ///          choosing it only filled in a search that needs a key
+///   1.5 — 2026-12-28 (row L187, #2391): the warning that a strategy needs a key waits until the Keychain has answered
 struct NARACatalogLookupView: View {
 
     let initialText: String
@@ -73,7 +74,8 @@ struct NARACatalogLookupView: View {
     @State private var strategy: LookupStrategy
     @State private var isSearching = false
     @State private var results: [NARACatalogResult] = []
-    @State private var hasAPIKey = false
+    /// Whether a NARA Catalog API key is saved, or `nil` until the Keychain has answered, when the warning under the strategies waits.
+    @State private var hasAPIKey: Bool?
     @State private var searchError: String? = nil
     @State private var hasSearched = false
 
@@ -180,7 +182,7 @@ struct NARACatalogLookupView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(isSearching
                               || queryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                              || !hasAPIKey)
+                              || hasAPIKey != true)
                 }
                 // centralURL: period links are shown inline — no button needed
             }
@@ -224,7 +226,7 @@ struct NARACatalogLookupView: View {
                         }
                         .disabled(isSearching
                                   || queryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                  || !hasAPIKey)
+                                  || hasAPIKey != true)
                     }
                 }
                 // Contextual deep link into the Research Guide's "Using FRUS for Research"
@@ -381,7 +383,7 @@ struct NARACatalogLookupView: View {
                 .foregroundStyle(.secondary)
 
             // API key warning for strategies that need one
-            if strategy != .centralURL && !hasAPIKey {
+            if strategy != .centralURL, hasAPIKey == false {
                 Label(
                     String(localized: "nara.lookup.noKey.warning",
                            defaultValue: "A NARA Catalog API key is required for this strategy. Add your key in Settings → Connections. The “Central files identifier” strategy does not require a key."),
@@ -507,7 +509,9 @@ struct NARACatalogLookupView: View {
         do {
             results = try await strategy.execute(query: q, client: client)
         } catch {
-            searchError = error.localizedDescription
+            searchError = FailureWords.sentence(for: error, "Searching the NARA Catalog") { _ in
+                NARACatalogError.decodingError.errorDescription ?? ""
+            }
         }
         isSearching = false
     }

@@ -647,6 +647,19 @@ stands over and under a map to a line each where a map would have less than a th
   shapes where nothing folds, and the button is only on *Meaning* with a scope. No capture shows a slice, a map at a large text size, or an
   iPhone held sideways.
 
+### Stale since L197 (2026-12-29)
+
+Row L197 gives an iPad a bar under the text while the Research rail stands beside it: *Doc 474*, *Doc 475* and *Doc 476* (#2417, the owner's
+answer 979). It takes 48 points at the foot of the reader's column. It looked at every capture that has the reader in it.
+
+- **In `ipad/`, six:** `research-rail` and `cite-sheet`, in no list above; and `stage-manager`, `document-change-banner`,
+  `document-change-review` and `cite-sheet-actions`, which are stale since L186 already, so one retake answers both rows.
+- **Not `ipad/document`:** its rail is closed, and the arrows at its edges stand.
+- **Nothing on the Mac,** which has had this bar since the first release, and nothing on the iPhone, whose rail is a sheet.
+- **The App Store's iPad frame and the tour's `rail.jpg` stand.** Both are cut from `research-rail` above where the bar is: the tour's ends at
+  line 1,920 of the capture's 2,064, and the bar would begin at 1,917.
+- **No capture shows a summary being made,** so the line and its *Stop* change none.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

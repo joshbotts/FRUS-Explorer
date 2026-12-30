@@ -65,6 +65,10 @@ enum DatelinePlace: Sendable, Equatable {
 ///
 /// Version history:
 ///   1.0 — 2026-12-21 (#2316, plan of record row L163): initial implementation
+///   1.1 — 2026-12-28 (#2358, row L187): a chapter on one of the five Central American states looks up Central America's rolls as
+///         a dateline does (``geoKeys(ofChapter:)``), and both keep the state's own mission's (``centralAmericanRolls(_:ofStates:)``);
+///         and a letter that names no legation is its writer's, where he was a foreign envoy in Washington at the time
+///         (``envoy(writing:dateline:rollDates:)``)
 extension CentralFilesClassifier {
 
     /// The mission a dateline names, or `nil` where it names none, or names no country for the one it has.
@@ -81,7 +85,10 @@ extension CentralFilesClassifier {
         let isUS = isUSMissionDateline(dateline.lowercased())
             || header.hasPrefix("The United States Minister in ")   // frus1865p3/d586, from Paris
         if isUS {
-            guard let named = names(in: words, from: missionPlaces).first else { return nil }
+            let places = names(in: words, from: missionPlaces)
+            guard let first = places.first else { return nil }
+            // `Legation of the United States (Central America), San Jose, Costa Rica` names the region first (frus1898/d725).
+            let named = first.country == "central america" ? places.first { centralAmericanStates.contains($0.country) } ?? first : first
             return DatelineMission(isUS: true, geoKeys: despatchGeoKeys[named.country] ?? [named.country],
                                    isAtRome: ["rome", "borne"].contains(named.name))
         }
@@ -90,9 +97,23 @@ extension CentralFilesClassifier {
         let isAtAnotherCapital = names(in: words, from: missionPlaces).contains { countryNames[$0.name] == nil }
         guard !countries.isEmpty,
               !isAtAnotherCapital || secretaryOfStateAddressee(inHeader: header.lowercased()) else { return nil }
-        return DatelineMission(isUS: false, geoKeys: countries.flatMap {
-            centralAmericanStates.contains($0) ? [$0, "central america"] : [$0]
-        }, isAtRome: false)
+        return DatelineMission(isUS: false, geoKeys: countries.flatMap(withCentralAmerica), isAtRome: false)
+    }
+
+    /// A country's geo key, and Central America's after it where it's one of the five states (#2358).
+    private static func withCentralAmerica(_ country: String) -> [String] {
+        centralAmericanStates.contains(country) ? [country, "central america"] : [country]
+    }
+
+    /// The geo keys a chapter's title is looked up by: those of the countries it names, and then Central America's where it names
+    /// one of the five states and not the region (#2358).
+    ///
+    /// The Archives files our despatches and instructions, and the Department's notes, under Central America, and none under a
+    /// state. So a chapter titled `Guatemala.` found none, and three hundred letters of these chapters had no answer, though a
+    /// dateline that names the state has looked there since #2316. ``centralAmericanRolls(_:ofStates:)`` keeps the state's.
+    static func geoKeys(ofChapter title: String) -> [String] {
+        let keys = GeoKeyNormalizer.keys(from: title)
+        return keys.contains("central america") || centralAmericanStates.isDisjoint(with: keys) ? keys : keys + ["central america"]
     }
 
     /// Where a dateline that names no mission says its letter was written.
@@ -223,25 +244,28 @@ extension CentralFilesClassifier {
         "belgium": ["brussels"],
         "bolivia": ["la paz", "cochabamba", "sucre"],
         "brazil": ["rio de janeiro", "rio janeiro", "petropolis"],
-        "central america": ["san jose", "managua", "mamagua", "managud", "leon", "bluefields", "san salvador",
-                            "san salvadory", "son salvador", "la libertad", "tegucigalpa", "gautemala", "guatqrnola"],
         "chile": ["santiago", "valparaiso"],
         "china": ["peking", "pekin", "pelting", "shanghai"],
         "colombia": ["bogota"],
+        "costa rica": ["san jose"],
         "cuba": ["habana", "havana"],
         "denmark": ["copenhagen"],
         "ecuador": ["quito"],
+        "el salvador": ["san salvador", "san salvadory", "son salvador", "la libertad"],
         "france": ["paris", "versailles"],
         "germany": ["berlin"],
         "great britain": ["london"],
         "greece": ["athens"],
+        "guatemala": ["gautemala", "guatqrnola"],
         "haiti": ["port au prince"],
         "hawaii": ["honolulu"],
+        "honduras": ["tegucigalpa"],
         "italy": ["rome", "borne", "florence", "turin"],
         "japan": ["yokohama", "yedo", "tokei", "tokio", "tokyo"],
         "korea": ["seoul"],
         "liberia": ["monrovia"],
         "netherlands": ["hague"],
+        "nicaragua": ["managua", "mamagua", "managud", "leon", "bluefields"],
         "paraguay": ["asuncion"],
         "persia": ["teheran"],
         "peru": ["lima"],
@@ -276,8 +300,9 @@ extension CentralFilesClassifier {
     /// Archives keeps Italy's with the Italian States', the five Central American republics' together, and a minister
     /// who served several countries on the rolls of each.
     private static let despatchGeoKeys = [
-        "costa rica": ["central america"], "el salvador": ["central america"], "guatemala": ["central america"],
-        "honduras": ["central america"], "nicaragua": ["central america"],
+        "costa rica": ["costa rica", "central america"], "el salvador": ["el salvador", "central america"],
+        "guatemala": ["guatemala", "central america"], "honduras": ["honduras", "central america"],
+        "nicaragua": ["nicaragua", "central america"],
         "dominican republic": ["dominican republic", "haiti"], "haiti": ["haiti", "dominican republic"],
         "greece": ["greece", "rumania", "serbia", "montenegro"], "rumania": ["rumania", "serbia", "greece"],
         "serbia": ["serbia", "rumania", "greece"],
@@ -297,6 +322,30 @@ extension CentralFilesClassifier {
         return rolls.filter { !$0.title.hasPrefix(isToThePope ? "Italy" : "Papal States") }
     }
 
+    /// The Central American rolls that can hold a letter of a state's: those whose title names the state, and those whose title
+    /// names no state (#2358).
+    ///
+    /// The Archives files the despatches from all five states under Central America, but each roll is one mission's. A minister
+    /// served each state until 1873 and one served all five until 1891. After that, one served Guatemala and Honduras, and another
+    /// Nicaragua, Costa Rica and El Salvador. A title says whose it is before its dates: `7/Nicaragua/A. B. Dickinson/…`,
+    /// `12/Central/America/George Williamson/…`, `38/Central America/Guatemala/and/Honduras/…`. What follows them can name
+    /// another (`…/Gautemala, Vol. 6./and/Nicaragua, Vol. 13, Follows`).
+    ///
+    /// The rolls were matched by date alone until row L187. Of the 869 letters given one, 389 had rolls beside their own that
+    /// can't hold them, and 86 had only such rolls: Baker's from Managua in 1896 (frus1896/d357) had Guatemala's. They have none
+    /// now. For 85 of them their own is one of the twelve rolls of this file unit whose title in the Catalog is `No Title`.
+    static func centralAmericanRolls(_ rolls: [CountryRoll], ofStates geoKeys: [String]) -> [CountryRoll] {
+        let states = centralAmericanStates.intersection(geoKeys)
+        guard !states.isEmpty else { return rolls }
+        return rolls.filter { roll in
+            guard roll.geoKeys.contains("central america") else { return true }
+            let words = foldName(roll.title).split(separator: " ").map(String.init)
+            let beforeItsDates = Array(words.prefix { HistoricalMonth.number($0) == nil })
+            let named = centralAmericanStates.intersection(names(in: beforeItsDates, from: countryNames).map(\.country))
+            return named.isEmpty || !named.isDisjoint(with: states)
+        }
+    }
+
     // MARK: Places in the United States
 
     /// How a place in the United States ends in the datelines that no mission's name opens, folded: a state, a town
@@ -311,7 +360,7 @@ extension CentralFilesClassifier {
         "brooklyn", "catskill station", "chicago", "detroit", "front street", "gloucester", "grand street",
         "harrisburg", "key west", "lenox", "mouse river", "new london", "new orleans", "new york city", "newburyport",
         "north hampton", "oakland", "oyster bay", "philadelphia", "portland", "saint louis", "san francisco",
-        "saratoga", "sharon springs", "trenton", "west camp", "west gamp",
+        "saratoga", "sharon springs", "trenton", "west camp", "west gamp", "cape may",
         // Offices.
         "attorney generals office", "bureau of claims", "collectors office", "harvard university",
         "house of representatives", "senate op the united states",
@@ -327,6 +376,132 @@ extension CentralFilesClassifier {
     /// The days of the week, which some datelines print before the date.
     private static let weekdays: Set = [
         "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+    ]
+
+    // MARK: Who wrote it
+
+    /// The foreign envoy who wrote a letter that names no legation: whose he was, and whose films hold his notes (#2358).
+    struct LetterEnvoy: Sendable, Equatable {
+        /// The country he represented, as a sentence names it.
+        let country: String
+        /// The geo keys his notes are looked up by.
+        let geoKeys: [String]
+    }
+
+    /// The foreign envoy in Washington who wrote a letter to the Department whose dateline names no mission, or `nil` where
+    /// neither its header nor ``envoys`` says that one did (#2358).
+    ///
+    /// Many of an envoy's notes say no more than `Washington, October 17, 1861`, and in summer `Newport`. In his legation's own
+    /// chapter the chapter tells whose they are. Elsewhere they had no answer: Lord Lyons's in the chapter on Great Britain
+    /// (frus1861/d100), Van Limburg's from Detroit (frus1862/d537) and Pauncefote's among the papers on fur seals
+    /// (frus1894app1/d120).
+    ///
+    /// **A surname isn't enough,** so three things are asked. The letter goes to the Department, from Washington, elsewhere in the
+    /// United States or no place it says; its dateline names no other office here; and the writer is one country's envoy that
+    /// year, and only one's. The seven letters of `Mr. Herbert` of 1894 to 1896 are the Secretary of the Navy's
+    /// (frus1894Nicaragua/d35), and those of the British chargé of that name are of 1888 to 1893 and 1902 to 1903. The Peruvian
+    /// minister Garcia's (frus1872p2v1/d266) say whose he is in the header, and `Mr. Smith` of New York (frus1863p1/d509) was
+    /// nobody's.
+    static func envoy(writing header: String, dateline: String, rollDates: CountrySeriesRollDates?) -> LetterEnvoy? {
+        guard let sides = parties(inHeader: header), place(inDateline: dateline, header: header) != .abroad,
+              secretaryOfStateAddressee(inHeader: header.lowercased()) || assistantSecretary.contains(where: { sides.addressee.hasPrefix("Mr. \($0)") }),
+              classify(header: header, dateline: dateline, chapterCountry: nil).isEmpty
+        else { return nil }
+        let words = foldName(sides.sender).split(separator: " ").map(String.init)
+        // `The British Ambassador`, `Mr. Garcia, Peruvian minister`: the header says it. Not `The Siamese Minister of Foreign Affairs`,
+        // who is no envoy, nor `Mr. Hauge, late Chargé d'Affaires of Sweden and Norway`, who was one no longer, nor a telegram
+        // `received by the Japanese minister from his Government` (frus1904/d415), which he didn't write.
+        if let title = words.firstIndex(where: envoyTitles.contains), !words.contains("late"), !words.contains("received"),
+           title + 1 == words.count || !["of", "for"].contains(words[title + 1]),
+           let country = names(in: Array(words[..<title]), from: countryNames).last?.country {
+            return LetterEnvoy(country: envoyCountryNames[country] ?? country.capitalized, geoKeys: withCentralAmerica(country))
+        }
+        guard let day = (rollDates ?? .reading(dateline: dateline, indexed: nil)).span?.from, let year = Int(day.prefix(4)) else { return nil }
+        let name = " " + foldName(sides.sender.components(separatedBy: ",")[0])
+        let found = envoys.filter { $0.years.contains { $0.contains(year) } && name.hasSuffix(" " + $0.name) }
+        guard let first = found.first, found.allSatisfy({ $0.geoKey == first.geoKey }) else { return nil }
+        return LetterEnvoy(country: first.country, geoKeys: withCentralAmerica(first.geoKey))
+    }
+
+    /// The Assistant Secretaries of State to whom envoys wrote as they did to the Secretary (`Mr. Assistant Secretary: …`,
+    /// frus1876/d249), and whom ``secretaryOfStateAddressee(inHeader:)`` doesn't read, since other men of these names are in the
+    /// volumes too. A letter to one of them counts here because its writer is known to be an envoy.
+    private static let assistantSecretary = ["Davis", "Cadwalader"]
+
+    /// What makes a sender an envoy, folded, where the country's name comes before it.
+    private static let envoyTitles: Set = ["minister", "ambassador", "charge"]
+
+    /// The countries whose name in a sentence isn't their geo key's, for the headers that say whose envoy wrote.
+    private static let envoyCountryNames = [
+        "austria": "Austria-Hungary", "dominican republic": "the Dominican Republic", "netherlands": "the Netherlands",
+    ]
+
+    /// The foreign envoys in Washington whose letters outside their legations' chapters name no legation, by the end of the name the
+    /// volumes print, folded, with the years of the notes they print of each (#2358). `Mr. West` is Sir Lionel Sackville West, who
+    /// became Lord Sackville in 1888. Two names are here as the volumes misprint them too.
+    ///
+    /// Read from the notes themselves, in index version 81: each letter these find was read, and its writer signs as that
+    /// country's envoy or writes on its behalf. A year here is one in which the volumes print a note of his, or one between two.
+    private static let envoys: [(name: String, country: String, geoKey: String, years: [ClosedRange<Int>])] = [
+        ("lyons", "Great Britain", "great britain", [1861...1864]),
+        ("stuart", "Great Britain", "great britain", [1862...1863]),
+        ("burnley", "Great Britain", "great britain", [1864...1865]),
+        ("thornton", "Great Britain", "great britain", [1868...1881]),
+        ("pakenham", "Great Britain", "great britain", [1871...1871]),
+        ("pahenham", "Great Britain", "great britain", [1871...1871]),
+        ("watson", "Great Britain", "great britain", [1874...1874]),
+        ("drummond", "Great Britain", "great britain", [1879...1881]),
+        ("west", "Great Britain", "great britain", [1882...1888]),
+        ("sackville", "Great Britain", "great britain", [1888...1888]),
+        ("herbert", "Great Britain", "great britain", [1888...1888, 1892...1892, 1902...1903]),
+        ("pauncefote", "Great Britain", "great britain", [1889...1902]),
+        ("pauneefote", "Great Britain", "great britain", [1889...1902]),
+        ("goschen", "Great Britain", "great britain", [1894...1894]),
+        ("tower", "Great Britain", "great britain", [1897...1899]),
+        ("raikes", "Great Britain", "great britain", [1902...1903]),
+        ("berthemy", "France", "france", [1867...1870]),
+        ("thiebaut", "France", "france", [1898...1900]),
+        ("gerolt", "the North German Union", "germany", [1867...1871]),
+        ("arco valley", "Germany", "germany", [1889...1891]),
+        ("thielmann", "Germany", "germany", [1895...1897]),
+        ("wydenbruck", "Austria", "austria", [1865...1867]),
+        ("lederer", "Austria-Hungary", "austria", [1872...1874]),
+        ("von callenberg", "Austria-Hungary", "austria", [1901...1901]),
+        ("wauters", "Belgium", "belgium", [1901...1901]),
+        ("van limburg", "the Netherlands", "netherlands", [1862...1865]),
+        ("westenberg", "the Netherlands", "netherlands", [1873...1874]),
+        ("van swinderen", "the Netherlands", "netherlands", [1904...1904]),
+        ("de wetterstedt", "Sweden and Norway", "sweden", [1865...1865]),
+        ("reventlow", "Denmark", "denmark", [1895...1895]),
+        ("lardy", "Switzerland", "switzerland", [1901...1901]),
+        ("fava", "Italy", "italy", [1885...1900]),
+        ("roberts", "Spain", "spain", [1869...1871]),
+        ("mantilla", "Spain", "spain", [1875...1878]),
+        ("dupuy de lome", "Spain", "spain", [1892...1898]),
+        ("polo de barnabe", "Spain", "spain", [1898...1898]),
+        ("de arcos", "Spain", "spain", [1899...1901]),
+        ("rangabe", "Greece", "greece", [1867...1867]),
+        ("aristarchi bey", "Turkey", "turkey", [1874...1882]),
+        ("mavroyeni bey", "Turkey", "turkey", [1888...1896]),
+        ("shishkin", "Russia", "russia", [1876...1877]),
+        ("cantacuzene", "Russia", "russia", [1893...1895]),
+        ("cassini", "Russia", "russia", [1898...1904]),
+        ("de wollant", "Russia", "russia", [1900...1900]),
+        ("nabeshima", "Japan", "japan", [1900...1900]),
+        ("takahira", "Japan", "japan", [1900...1904]),
+        ("odell", "Hawaii", "hawaii", [1865...1866]),
+        ("romero", "Mexico", "mexico", [1861...1868, 1882...1898]),
+        ("azpiroz", "Mexico", "mexico", [1900...1904]),
+        ("yrisarri", "Guatemala and El Salvador", "guatemala", [1862...1862]),
+        ("rodriguez", "the Greater Republic of Central America", "central america", [1896...1897]),
+        ("bunau varilla", "Panama", "panama", [1903...1904]),
+        ("wos y gil", "the Dominican Republic", "dominican republic", [1894...1898]),
+        ("salgar", "Colombia", "colombia", [1865...1867]),
+        ("hurtado", "Colombia", "colombia", [1890...1893]),
+        ("camacho", "Venezuela", "venezuela", [1881...1881]),
+        ("flores", "Ecuador", "ecuador", [1871...1871, 1885...1886]),
+        ("garcia", "Peru", "peru", [1865...1868]),
+        ("calderon", "Peru", "peru", [1900...1904]),
     ]
 
     // MARK: Reading the words
