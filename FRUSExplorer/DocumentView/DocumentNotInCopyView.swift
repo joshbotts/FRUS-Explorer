@@ -24,6 +24,8 @@ import SwiftUI
 /// Version history:
 ///   1.0 — L133: the reader's sentence for a document the copy doesn't have, with *Update Volume*
 ///   1.1 — 2026-12-29 (row L211): a document of a chapter that came out after the app was made says so too
+///   1.2 — 2026-12-30 (row L210): an update that fails says why, with **Retry**, as the volume's own page does
+///          (`DownloadFailureNotice`). The page had gone back to *Update Volume* without a word
 struct DocumentNotInCopyView: View {
 
     /// The document's volume.
@@ -52,14 +54,15 @@ struct DocumentNotInCopyView: View {
                 } actions: {
                     if isUpdating {
                         ProgressView(DocumentNotInCopyCopy.updating)
+                    } else if let failure = appState.downloadFailures[volumeId] {
+                        DownloadFailureNotice(failure: failure) { update(entry) }
+                            #if os(macOS)
+                            .frame(maxWidth: 320)
+                            #endif
                     } else {
-                        Button(DocumentNotInCopyCopy.update) {
-                            if let downloads = appState.downloadManager {
-                                Task { await downloads.enqueueDownload(entry, force: true) }
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("document.notInCopy.updateButton")
+                        Button(DocumentNotInCopyCopy.update) { update(entry) }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("document.notInCopy.updateButton")
                     }
                 }
             } else {
@@ -71,15 +74,27 @@ struct DocumentNotInCopyView: View {
             }
         }
         // The update has arrived (or stopped): load the document again, from the new copy. The reader may have cached
-        // the old copy's placeholder for it, so the volume's cached parses go first.
+        // the old copy's placeholder for it, so the volume's cached parses go first. An update that failed has brought
+        // no copy to read.
         .onChange(of: isUpdating) { wasUpdating, updating in
-            guard wasUpdating, !updating else { return }
+            guard wasUpdating, !updating, appState.downloadFailures[volumeId] == nil else { return }
             let cache = appState.documentASTCache
             Task {
                 await cache.removeVolume(volumeId)
                 reload()
             }
         }
+        // Said as it arrives, as on the volume's page: nothing else here changes that VoiceOver would hear.
+        .onChange(of: appState.downloadFailures[volumeId]) { previous, failure in
+            guard previous == nil, let failure else { return }
+            AccessibilityNotification.Announcement(DownloadFailureNotice.announcement(for: failure)).post()
+        }
+    }
+
+    /// Asks for the volume's file again, over the copy that's here.
+    private func update(_ volume: VolumeManifestEntry) {
+        guard let downloads = appState.downloadManager else { return }
+        Task { await downloads.enqueueDownload(volume, force: true) }
     }
 }
 
