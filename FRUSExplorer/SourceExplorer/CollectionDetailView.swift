@@ -711,12 +711,17 @@ struct CollectionDetailView: View {
                         ? related
                         : Array(related.prefix(CollectionRelations.previewRowCap))
                     ForEach(shown) { item in
-                        NavigationLink {
-                            CollectionDetailView(record: item.record)
-                                .environment(appState)
-                        } label: {
-                            relatedRow(item)
+                        #if os(macOS)
+                        // In the Corpus Browser the collection is one more page of the window's path, as every page there is, so
+                        // that its volumes open in place and Document ▸ Back takes one step (row L196).
+                        if onOpenVolumeInPlace != nil {
+                            NavigationLink(value: CorpusNavValue.collection(collectionId: item.record.id)) { relatedRow(item) }
+                        } else {
+                            relatedLink(item)
                         }
+                        #else
+                        relatedLink(item)
+                        #endif
                     }
                     if related.count > CollectionRelations.previewRowCap {
                         Button {
@@ -748,6 +753,16 @@ struct CollectionDetailView: View {
         } footer: {
             Text(String(localized: "collection.detail.related.footer",
                         defaultValue: "These collections are cited in the same volumes as this one, in a list of sources or in a document’s source note. Each bar shows what share of the less-cited collection’s volumes cite both, and the largest share comes first. The same volume doesn’t mean the same documents."))
+        }
+    }
+
+    /// A Related Collections row that opens its collection's page over this one, in whatever stack this page is in.
+    private func relatedLink(_ item: RelatedCollection) -> some View {
+        NavigationLink {
+            CollectionDetailView(record: item.record)
+                .environment(appState)
+        } label: {
+            relatedRow(item)
         }
     }
 

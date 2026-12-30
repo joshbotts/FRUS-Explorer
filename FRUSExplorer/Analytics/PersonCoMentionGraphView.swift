@@ -896,6 +896,12 @@ struct PersonCoMentionGraphView: View {
         .task(id: "\(vm.visit)#\(peopleGeneration)#\(volumeIds?.sorted().joined(separator: ",") ?? "*")") {
             await vm.load(from: store, volumeIds: volumeIds)
         }
+        #if os(macOS)
+        // Row L196: Document ▸ Back does what the network's own Back does.
+        .focusedSceneValue(\.windowHistory,
+                           WindowHistoryCommands(of: ObjectIdentifier(vm), canGoBack: vm.canNavigateBack,
+                                                 goBack: { vm.navigateBack() }) as WindowHistoryCommands?)
+        #endif
     }
 
     // MARK: - Graph Content

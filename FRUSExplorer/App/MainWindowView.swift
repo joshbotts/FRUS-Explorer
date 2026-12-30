@@ -76,6 +76,7 @@ import AppKit
 ///          id and no other (`SceneWindowName`), where it took any window whose name began with the id
 ///   1.11 — L165 (the owner's answer 732): the title and the center name the document as it names itself once it's
 ///          read (`shownEntry`), where a cross-reference left `d34`
+///   1.12 — 2026-12-30 (row L196, #2423): gives the Document menu's Back and Forward this window's documents (`WindowPages`)
 @MainActor
 struct MainWindowView: View {
 
@@ -95,6 +96,8 @@ struct MainWindowView: View {
 
     /// The document navigation stack. Empty path = no document loaded (welcome placeholder).
     @State private var navigationPath: [DocumentBrowserEntry] = []
+    /// The documents that Back has left, for Forward (row L196, #2423).
+    @State private var pages = WindowPages<DocumentBrowserEntry>()
     /// Shared research-panel visibility (⌘⇧R) — the C2 titlebar rail toggle writes the same
     /// `@AppStorage` key the mounted rail reads (MacDocumentView / MacDocumentWindowView), so the
     /// toolbar toggle and the rail stay in lock-step.
@@ -137,6 +140,14 @@ struct MainWindowView: View {
     /// and the center draw (L165).
     private var shownEntry: DocumentBrowserEntry? {
         currentEntry.map { documentsRead[$0.id] ?? $0 }
+    }
+
+    /// The Document menu's Back and Forward for this window: back through the documents it has opened to the page it
+    /// opened on, and on again to what Back left (row L196, #2423).
+    private var historyCommands: WindowHistoryCommands {
+        WindowHistoryCommands(of: hostToken,
+                              canGoBack: !navigationPath.isEmpty, goBack: { pages.goBack(on: &navigationPath) },
+                              canGoForward: !pages.ahead.isEmpty, goForward: { pages.goForward(on: &navigationPath) })
     }
 
     /// The window's title (L21, UI review MAC-1): where the open document is, its volume's tag and
@@ -194,6 +205,10 @@ struct MainWindowView: View {
         // open. Set here, outside the stack, as `MacDocumentWindowView` sets its own.
         .navigationTitle(windowTitle)
         .toolbar { mainToolbar }
+        // Row L196: Document ▸ Back and Forward act on the window in front. The path is followed here and not in the menu,
+        // since the toolbar's ‹ changes it too.
+        .onChange(of: navigationPath) { _, path in pages.follow(path) }
+        .focusedSceneValue(\.windowHistory, historyCommands as WindowHistoryCommands?)
         // Provenance plumbing: every launcher mounted in this window (titlebar tools, rail tiles,
         // sheets) reads this window's identity from the environment to stamp tool provenance.
         .environment(\.documentHostID, hostID)

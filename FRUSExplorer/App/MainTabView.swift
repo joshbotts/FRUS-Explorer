@@ -115,6 +115,7 @@ import SwiftData
 ///   1.21 — 2026-12-23 (row L172, the owner's answer 857): the card a queue leaves is about the queue
 ///          (`AppState.finishedIndexing`), its Search → opens the queue's volumes, and it waits while another screen, such
 ///          as the Research Guide, is over it (`FinishedIndexingBanner`, `WindowCover`)
+///   1.22 — 2026-12-30 (row L196, #2418): the menu bar's View and Find menus act on this window's tabs (`WindowTabs`)
 struct MainTabView: View {
 
     @Environment(AppState.self) private var appState
@@ -155,6 +156,11 @@ struct MainTabView: View {
     /// This window's scene token: the inherited identity when there is one, else this view's mint.
     private var sceneIDToken: String { inheritedSceneID?.raw ?? mintedSceneIDToken }
 
+    /// This window's tabs, for the menu bar (row L196, #2418).
+    private var windowTabs: WindowTabs {
+        WindowTabs(scene: SceneID(sceneIDToken), selected: selectedTab, choose: { selectedTab = $0 })
+    }
+
     /// The word cloud this window is presenting, once **consumed** from the shared hand-off slot
     /// (#752). Local state, so another window's producer can no longer dismiss this sheet by
     /// overwriting the slot underneath it.
@@ -182,7 +188,7 @@ struct MainTabView: View {
         @Bindable var appState = appState
         TabView(selection: $selectedTab) {
             Tab(
-                String(localized: "tab.browse", defaultValue: "Browse"),
+                AppTab.browse.title,
                 systemImage: "books.vertical",
                 value: AppTab.browse
             ) {
@@ -190,7 +196,7 @@ struct MainTabView: View {
                     .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             Tab(
-                String(localized: "tab.search", defaultValue: "Search"),
+                AppTab.search.title,
                 systemImage: "magnifyingglass",
                 value: AppTab.search
             ) {
@@ -198,7 +204,7 @@ struct MainTabView: View {
                     .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             Tab(
-                String(localized: "tab.research", defaultValue: "Research"),
+                AppTab.research.title,
                 systemImage: "note.text",
                 value: AppTab.research
             ) {
@@ -206,7 +212,7 @@ struct MainTabView: View {
                     .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             Tab(
-                String(localized: "tab.collections", defaultValue: "Collections"),
+                AppTab.collections.title,
                 systemImage: "tray.2",
                 value: AppTab.collections
             ) {
@@ -214,7 +220,7 @@ struct MainTabView: View {
                     .tabShellBanner(keyboardIsUp: keyboardIsVisible) { indexingBanner }
             }
             Tab(
-                String(localized: "tab.settings", defaultValue: "Settings"),
+                AppTab.settings.title,
                 systemImage: "gear",
                 value: AppTab.settings
             ) {
@@ -292,6 +298,8 @@ struct MainTabView: View {
         // hand-off producer can address its `Handoff` to this scene, and only this scene consumes it
         // (the foundation for fixing the pendingX fan-out across open iPad windows).
         .environment(\.sceneID, SceneID(sceneIDToken))
+        // Row L196: the menu bar's View and Find menus act on the tabs of the window in front.
+        .focusedSceneValue(\.windowTabs, windowTabs as WindowTabs?)
         // #1070: the banner yields to the keyboard. Anything drawn at the bottom of the safe area
         // floats up with the keyboard, landing exactly on the accessory row where the #861 Done
         // bar renders — measured on the Browse root, the bar's Done existed but was not
@@ -544,6 +552,22 @@ struct MainTabView: View {
             }
         case .none:
             EmptyView()
+        }
+    }
+}
+
+// MARK: - The tabs' names
+
+extension AppTab {
+
+    /// The tab's name, in the tab bar, the sidebar and the menu bar's View menu.
+    var title: String {
+        switch self {
+        case .browse: String(localized: "tab.browse", defaultValue: "Browse")
+        case .search: String(localized: "tab.search", defaultValue: "Search")
+        case .research: String(localized: "tab.research", defaultValue: "Research")
+        case .collections: String(localized: "tab.collections", defaultValue: "Collections")
+        case .settings: String(localized: "tab.settings", defaultValue: "Settings")
         }
     }
 }

@@ -884,6 +884,11 @@ struct CollectionPreviewPointing {
         String(localized: "collection.preview.showParts", defaultValue: "Show Parts")
     }
 
+    /// The View menu's name for the switch while it's on (row L196, #2423).
+    static var hidePartsTitle: String {
+        String(localized: "collection.preview.hideParts", defaultValue: "Hide Parts")
+    }
+
     /// What the switch does, as its help tag and VoiceOver's hint. Since L84 it names the collection's own parts with
     /// its documents', and says what selecting any of them does on both platforms.
     static var showPartsHelp: String {

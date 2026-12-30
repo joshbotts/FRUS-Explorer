@@ -24,16 +24,25 @@ enum AboutLinks {
     static let claude            = "https://claude.ai"
     static let frusExplorerRepo  = "https://github.com/joshbotts/FRUS-Explorer"
 
-    // Platform user manuals (rendered Markdown on GitHub; `HEAD` follows the default
-    // branch so the link never goes stale across renames/merges).
-    static let iosManual     = "https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/iOS-User-Manual.md"
-    static let macManual     = "https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/macOS-User-Manual.md"
+    // Platform user manuals (rendered Markdown on GitHub): the version's own in a copy from the
+    // App Store, and the default branch's in any other (`UserManual`, row L196).
+    static let iosManual     = UserManual.address(of: UserManual.iOSFile)
+    static let macManual     = UserManual.address(of: UserManual.macFile)
 
     /// The iPad and iPhone quick start: the website's page `Scripts/build_website_pages.py` writes from
     /// `Docs/iOS-Quick-Start.md`. About's Resources and the Research tab's Quick Start row open it.
     static let iosQuickStart = "https://frusexplorer.app/quick-start-ios"
     /// The Mac quick start, the page written from `Docs/macOS-Quick-Start.md`: About and Help open it.
     static let macQuickStart = "https://frusexplorer.app/quick-start-mac"
+
+    // This platform's own two, for the Help menu, which the Mac and the iPad share (row L196).
+    #if os(macOS)
+    static let quickStart    = macQuickStart
+    static let userManual    = macManual
+    #else
+    static let quickStart    = iosQuickStart
+    static let userManual    = iosManual
+    #endif
 
     // The on-device model's open-source row (B4): Google's model card, which states its licence.
     // The two Gemma Terms links it replaced went with the 300m, whose terms needed them.
@@ -97,6 +106,8 @@ enum AboutLinks {
 ///   1.5 — 2026-11-03: the platform's quick start above its manual in Resources.
 ///   1.6 — L17 (#1917, ASR-2): Legal links the privacy policy and the support page.
 ///   1.7 — 2026-11-20, for 1.0 (1861): the quick starts open the website's pages, not GitHub's.
+///   1.8 — 2026-12-30 (row L196, the owner's answer 1040): a copy from the App Store opens its own version's manual
+///         (`UserManual`), where every copy opened the newest
 struct AboutView: View {
 
     @Environment(AppState.self) private var appState

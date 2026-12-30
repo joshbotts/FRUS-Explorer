@@ -91,12 +91,18 @@ enum CorpusSidebarItem: Hashable {
 /// The detail column hosts a `NavigationStack` (`detailPath`), so selecting a volume — and
 /// then a section within it — **pushes** progressively deeper views that each fill the
 /// resizable window, rather than opening a stack of progressively smaller fixed-size sheets.
-/// The People index and the per-volume connection graph open in their own windows
-/// (`frus.people`, `frus.crossReferenceGraph`) — no sheets remain here.
+/// People, Subjects and the per-volume connection graph open in their own windows
+/// (`frus.people`, `frus.subjects`, `frus.crossReferenceGraph`) — no sheets remain here.
 ///
 /// ## Sidebar controls
+/// *People* and *Subjects* are rows under *Browse*, each with a small arrow that says it opens a window. Two buttons on the
+/// *Subseries* heading change that list, the only one they change (row L196, the owner's answer 1031):
 /// - **Sort**: toggle between newest-first (descending) and oldest-first (ascending)
 /// - **Filter**: hide subseries that have no volumes downloaded to this device
+///
+/// People, the sort and the filter were in the toolbar until then, where the sidebar's first width, 170 points, has no room for
+/// them: they stood behind the » at the far end of the window. A wider first width would reach a new reader alone, since a
+/// saved one outlives it.
 ///
 /// Version history:
 ///   1.0 — initial implementation
@@ -161,6 +167,9 @@ enum CorpusSidebarItem: Hashable {
 ///          the sidebar's three buttons have names, where the toolbar's » menu listed them blank
 ///   1.20 — 2026-12-29 (row L188): consumes `AppState.pendingBrowseArchives` (`consumePendingBrowseArchives`), Archival
 ///          Analytics' Flows opening a central file's page on the Archives axis
+///   1.21 — 2026-12-30 (row L196, the owner's answer 1031): *People* and *Subjects* are rows of the sidebar, and the sort and the
+///          filter stand on the *Subseries* heading; the toolbar's three buttons are gone. The Document menu's Back and Forward
+///          move through this window's pages (`WindowPages`, #2423)
 struct CorpusBrowserWindowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -178,6 +187,9 @@ struct CorpusBrowserWindowView: View {
     /// Drill-down path for the detail column: volume → section → deeper section. Owned by
     /// the window so it survives detail re-renders and is shared by every pushed level.
     @State private var detailPath: [CorpusNavValue] = []
+    /// The pages that Back has left, for Forward (row L196, #2423). Another choice in the sidebar empties the path, which is no
+    /// step back, so it starts these over too.
+    @State private var pages = WindowPages<CorpusNavValue>()
     /// The volume a hand-off opens in another subseries, until its page is pushed (see
     /// `consumePendingVolume`). The push waits for the split view, which pops the detail
     /// stack to its root after the sidebar's selection changes: a path set before AppKit shows
@@ -228,6 +240,13 @@ struct CorpusBrowserWindowView: View {
         allEntries.filter { $0.subseries == sub }
     }
 
+    /// The Document menu's Back and Forward for this window (row L196, #2423).
+    private var historyCommands: WindowHistoryCommands {
+        WindowHistoryCommands(of: "frus.corpusBrowser",
+                              canGoBack: !detailPath.isEmpty, goBack: { pages.goBack(on: &detailPath) },
+                              canGoForward: !pages.ahead.isEmpty, goForward: { pages.goForward(on: &detailPath) })
+    }
+
     /// What the sidebar's sort button does when it's pressed: its tooltip, and its name for VoiceOver.
     private var sortName: String {
         sortDescending
@@ -259,6 +278,14 @@ struct CorpusBrowserWindowView: View {
                     Label(String(localized: "browser.editors.title", defaultValue: "Editors"),
                           systemImage: "person.text.rectangle")
                         .tag(CorpusSidebarItem.editors)
+                    windowRow(String(localized: "people.window.title", defaultValue: "People"), systemImage: "person.2",
+                              help: String(localized: "corpus.sidebar.people.help",
+                                           defaultValue: "Open the People window, with the people named in the volumes you’ve indexed"),
+                              action: openPeople)
+                    windowRow(String(localized: "subjects.window.title", defaultValue: "Subjects"), systemImage: "tag",
+                              help: String(localized: "corpus.sidebar.subjects.help",
+                                           defaultValue: "Open the Subjects window, with the subjects found across the whole series"),
+                              action: openSubjects)
                     Label(String(localized: "browser.archives.title", defaultValue: "Archives"),
                           systemImage: "archivebox")
                         .tag(CorpusSidebarItem.archives)
@@ -284,7 +311,7 @@ struct CorpusBrowserWindowView: View {
                           systemImage: "tray.full")
                         .tag(CorpusSidebarItem.workingCorpora)
                 }
-                Section(String(localized: "corpus.sidebar.subseries", defaultValue: "Subseries")) {
+                Section {
                     // The review's MAC-12, with HCD-4: the downloaded-only filter over a library with nothing
                     // downloaded left this section empty, with no word of why.
                     // Once the download manager can say what is downloaded: before it boots, nothing reads as downloaded.
@@ -294,40 +321,24 @@ struct CorpusBrowserWindowView: View {
                     ForEach(subseries, id: \.self) { sub in
                         subseriesRow(sub).tag(CorpusSidebarItem.subseries(sub))
                     }
+                } header: {
+                    HStack(spacing: 0) {
+                        Text(String(localized: "corpus.sidebar.subseries", defaultValue: "Subseries"))
+                        Spacer(minLength: 4)
+                        headingButton(sortName, systemImage: sortDescending ? "arrow.down" : "arrow.up") {
+                            sortDescending.toggle()
+                        }
+                        .accessibilityIdentifier("corpus.sidebar.sort")
+                        headingButton(downloadedFilterName, systemImage: DownloadedFilter.symbol(isOn: filterDownloaded)) {
+                            filterDownloaded.toggle()
+                        }
+                        .accessibilityIdentifier("corpus.sidebar.filter")
+                    }
                 }
             }.measuresLastRows()
             .listStyle(.sidebar)
             .navigationTitle("Corpus Browser")
             .navigationSplitViewColumnWidth(min: 150, ideal: 170)
-            .toolbar {
-                ToolbarItem(placement: .automatic) {
-                    Button {
-                        // B5: the People index is a window (frus.people), browsable
-                        // alongside documents — not a modal over this browser. It inherits
-                        // this browser's provenance (transitive bind), so its "Find all
-                        // mentions" search lands where the browser's own opens do.
-                        appState.bindTool(.people, to: appState.provenance(of: .corpusBrowser))
-                        openWindow.fronting(id: "frus.people")
-                    } label: {
-                        // Each of the three is a `Label`, so that VoiceOver and the toolbar's » menu, where they stand while
-                        // the sidebar is at its first width, have a name for it. A picture alone is a blank line there.
-                        Label(String(localized: "people.window.title", defaultValue: "People"), systemImage: "person.2")
-                    }
-                    .help("Browse people mentioned in indexed volumes")
-                }
-                ToolbarItem(placement: .automatic) {
-                    Button { sortDescending.toggle() } label: {
-                        Label(sortName, systemImage: sortDescending ? "arrow.down" : "arrow.up")
-                    }
-                    .help(sortName)
-                }
-                ToolbarItem(placement: .automatic) {
-                    Button { filterDownloaded.toggle() } label: {
-                        Label(downloadedFilterName, systemImage: DownloadedFilter.symbol(isOn: filterDownloaded))
-                    }
-                    .help(downloadedFilterName)
-                }
-            }
         } detail: {
             NavigationStack(path: $detailPath) {
                 Group {
@@ -415,6 +426,8 @@ struct CorpusBrowserWindowView: View {
                             ScopeEditorView(scopeId: id, onDone: {
                                 if case .scopeEditor = detailPath.last {
                                     detailPath.removeLast()
+                                    // The reader is done with the editor, so Forward doesn't open it again (row L196).
+                                    pages.startOver(at: detailPath)
                                 }
                             })
                         case .corpusDocuments(let id, _):
@@ -462,7 +475,7 @@ struct CorpusBrowserWindowView: View {
                             }
                         case .annotationCategory(let id, let fromVolume):
                             // A layer's page: its drills push the R-1 list in place, as every axis
-                            // here does; People opens its window, as the toolbar's button does, and
+                            // here does; People opens its window, as the sidebar's row does, and
                             // Archives is the sidebar's own axis.
                             if let layer = AnnotationLayer(rawValue: id) {
                                 AnnotationCategoryView(
@@ -473,8 +486,7 @@ struct CorpusBrowserWindowView: View {
                                     onOpenLink: { link in
                                         switch link {
                                         case .people:
-                                            appState.bindTool(.people, to: appState.provenance(of: .corpusBrowser))
-                                            openWindow.fronting(id: "frus.people")
+                                            openPeople()
                                         case .archives:
                                             selection = .archives
                                         }
@@ -507,6 +519,7 @@ struct CorpusBrowserWindowView: View {
         // list took 350 ms to draw.
         .onChange(of: selection) { _, _ in
             detailPath = []
+            pages.startOver()
             // A layer's page waits for the axis's root as a volume's waits for its subseries'.
             if pendingLayerPush != nil {
                 if selection == .annotations {
@@ -567,7 +580,69 @@ struct CorpusBrowserWindowView: View {
             guard handoff != nil else { return }
             consumePendingBrowseArchives()
         }
+        // Row L196: Document ▸ Back and Forward act on the window in front. The path is followed here and not in the menu, since
+        // the toolbar's ‹ changes it too.
+        .onChange(of: detailPath) { _, path in pages.follow(path) }
+        .focusedSceneValue(\.windowHistory, historyCommands as WindowHistoryCommands?)
         .frame(minWidth: 540, minHeight: 440)
+    }
+
+    // MARK: - The sidebar's rows and buttons
+
+    /// A row of the sidebar that opens a window of its own, which the small arrow at its end says (row L196, the owner's answer
+    /// 1031). A button and no choice of the list's: the page beside the list stays as it is.
+    ///
+    /// - Parameters:
+    ///   - name: The window's name.
+    ///   - systemImage: The row's symbol, the one an iPad's Browse has for the same page.
+    ///   - help: What it opens, at the pointer and for VoiceOver.
+    ///   - action: Opens the window.
+    private func windowRow(_ name: String, systemImage: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Label {
+                    Text(name)
+                } icon: {
+                    // The list draws the symbols of its choices in the accent color, and a button's in the text's.
+                    Image(systemName: systemImage).foregroundStyle(.tint)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "arrow.up.forward.square")
+                    .imageScale(.small)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .selectionDisabled()
+        .help(help)
+    }
+
+    /// One of the two buttons on the *Subseries* heading, by its symbol, with its name at the pointer and for VoiceOver.
+    private func headingButton(_ name: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(name, systemImage: systemImage)
+                .labelStyle(.iconOnly)
+                // The symbols are 12 to 16 points wide; this is what a click finds.
+                .frame(width: 22, height: 19)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help(name)
+    }
+
+    /// Opens People, which is a window (`frus.people`), so that it can be read beside a document. It takes this browser's
+    /// provenance, so that its *Find all mentions* lands where the browser's own documents open.
+    private func openPeople() {
+        appState.bindTool(.people, to: appState.provenance(of: .corpusBrowser))
+        openWindow.fronting(id: "frus.people")
+    }
+
+    /// Opens Subjects, a window as People is, with this browser's provenance too.
+    private func openSubjects() {
+        appState.bindTool(.subjects, to: appState.provenance(of: .corpusBrowser))
+        openWindow.fronting(id: "frus.subjects")
     }
 
     /// Applies (and clears) `AppState.pendingBrowseAnnotationLayer`: selects the Editors’ Annotations

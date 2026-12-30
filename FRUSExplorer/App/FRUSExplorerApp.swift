@@ -2317,10 +2317,13 @@ struct FRUSExplorerApp: App {
             // ten top-level entries and this group was the eleventh — the Mac build fails with
             // "extra argument in call" at the LAST entry, which points nowhere near the cause.
             Group {
+                // View ▸ Show Sidebar or Hide Sidebar (⌃⌘S), the system's own item, for the windows that have one: the Corpus
+                // Browser, Research and Settings (row L196, #2423).
+                SidebarCommands()
                 // View ▸ Show Parts (L45; the Collections design's §5.3): the switch at the foot of the Collections
-                // window's preview, here too, under the toolbar's items. Enabled while that window is key and shows
+                // window's preview, here too, under the sidebar's item. Enabled while that window is key and shows
                 // its preview.
-                CommandGroup(after: .toolbar) {
+                CommandGroup(after: .sidebar) {
                     CollectionViewMenuContent()
                 }
                 CommandGroup(before: .windowArrangement) {
@@ -2333,29 +2336,16 @@ struct FRUSExplorerApp: App {
                         openWindow(value: SourceExplorerRequest.noDocument)
                     }
                 }
-            // The Help menu, after the system search field: the quick start, then the
-            // "FRUS Research Guide" item, so the standalone primer is reachable
+            // The Help menu, after the system search field: the guides to the app and to FRUS
+            // (`HelpMenuContent`), so that the Research Guide is reachable
             // independently of the first-run indexing flow — mirroring the
             // dedicated About Window pattern above, but surfaced from Help
             // rather than the app menu since it's reference content, not
             // settings or app metadata. `replacing:` retires the system's
             // "FRUS Explorer Help" item, which opens a help book and the app
             // has none. ⌘? stays macOS's Show Help menu (2026-11-03, #1848).
-            // Below a divider, the privacy policy and the support page, which App Review
-            // looks for inside the app (#1917, ASR-2); About ▸ Legal links them too.
             CommandGroup(replacing: .help) {
-                QuickStartHelpMenuItem()
-                Button(String(localized: "menu.researchGuide",
-                              defaultValue: "FRUS Research Guide")) {
-                    openWindow(value: ResearchGuideWindowID())   // #363 #7: value-based guide window
-                }
-                Divider()
-                HelpLinkMenuItem(title: String(localized: "menu.help.privacyPolicy",
-                                               defaultValue: "Privacy Policy"),
-                                 urlString: AboutLinks.privacyPolicy)
-                HelpLinkMenuItem(title: String(localized: "menu.help.support",
-                                               defaultValue: "FRUS Explorer Support"),
-                                 urlString: AboutLinks.support)
+                HelpMenuContent(openWindow: openWindow)
             }
             }
 
@@ -2449,13 +2439,22 @@ struct FRUSExplorerApp: App {
         // same verb behind a gate.
         //
         // What IS shared is the part that can be: `DocumentMenuContent` and the whole
-        // `\.documentCommands` value layer, which were already outside every platform gate.
+        // `\.documentCommands` value layer, which were already outside every platform gate, and since
+        // row L196 the Help menu (`HelpMenuContent`).
         .commands {
             CommandMenu(String(localized: "menu.document", defaultValue: "Document")) {
                 DocumentMenuContent()
             }
             CommandMenu(String(localized: "menu.find", defaultValue: "Find")) {
                 IOSFindMenuContent(appState: appState)
+            }
+            // View ▸ the five tabs, ⌘1 to ⌘5 (row L196, #2418).
+            CommandGroup(after: .sidebar) {
+                TabMenuContent()
+            }
+            // Help ▸ the Mac's five items (row L196, the owner's answer 1030).
+            CommandGroup(replacing: .help) {
+                HelpMenuContent(appState: appState, modelContainer: modelContainer)
             }
         }
         #endif
@@ -4265,7 +4264,7 @@ struct DocumentCommandActions: Equatable {
     let canHighlight: Bool
 
     /// Whether the Notes/Tags/Summary research panel is currently shown —
-    /// renders the menu toggle's checkmark.
+    /// names the menu's item *Hide …* or *Show …* (row L196).
     let isResearchPanelVisible: Bool
 
     /// Navigates to the previous document in the volume (the "Previous" button).
@@ -4427,8 +4426,8 @@ struct CollectionDetailCommandActions: Equatable {
     /// selection changes even if the capability flags happen to match.
     let collectionId: UUID
 
-    /// Whether the live preview pane is currently shown — renders the menu
-    /// toggle's checkmark.
+    /// Whether the live preview pane is currently shown — names the menu's
+    /// item *Hide …* or *Show …* (row L196).
     let isPreviewShown: Bool
 
     /// Whether Export is available (entries exist, or the collection is smart —
@@ -4472,8 +4471,8 @@ struct CollectionDetailCommandActions: Equatable {
     /// Toggles the live preview pane (the Preview toolbar button).
     let togglePreview: @MainActor () -> Void
 
-    /// Whether the preview outlines and names each part of a document (L45, *Show Parts*): renders the View menu
-    /// toggle's checkmark.
+    /// Whether the preview outlines and names each part of a document (L45, *Show Parts*): names the View menu's item
+    /// *Hide …* or *Show …* (row L196).
     let isPartsShown: Bool
 
     /// Toggles *Show Parts* (L45), as the switch at the preview's foot does.
@@ -4576,26 +4575,64 @@ struct OpenDocumentInNewWindowMenuItem: View {
     }
 }
 
-/// Help ▸ FRUS Explorer Quick Start: the Mac quick start (`AboutLinks.macQuickStart`,
-/// the website's page) in the default browser. A `View` so it can read
-/// `\.openURL`, whose default opens a link the way the system does.
-struct QuickStartHelpMenuItem: View {
-    @Environment(\.openURL) private var openURL
+#endif // os(macOS) — the Help menu's items are shared; see below
+
+// MARK: - Help Menu Content
+
+/// The Help menu, on the Mac and in an iPad's menu bar: the quick start, the user manual and the FRUS Research Guide, then the
+/// privacy policy and the support page, which App Review looks for inside the app (#1917, ASR-2). About links them all too.
+///
+/// The iPad has the Mac's items in the Mac's words since row L196 (the owner's answer 1030); until then the app put nothing in
+/// its Help menu. The guide is a window on the Mac. On an iPad it opens over the window in front, which the menu knows by the
+/// value that window publishes (`GuideWindow`).
+///
+/// No item has a shortcut: ⌘? (⇧⌘/) is macOS's Show Help menu and never reaches an item (#1848).
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L196): initial implementation, from the Mac's own group, with the user manual added (#2423)
+struct HelpMenuContent: View {
+
+    #if os(macOS)
+    /// The scene's window opener, for the guide's window.
+    let openWindow: OpenWindowAction
+    #else
+    /// The app's state, for the guide.
+    let appState: AppState
+    /// The reader's data, for the guide.
+    let modelContainer: ModelContainer
+    /// The window in front; `nil` dims the guide's item.
+    @FocusedValue(\.guideWindow) private var guideWindow
+    #endif
 
     var body: some View {
-        Button(String(localized: "menu.help.quickStart",
-                      defaultValue: "FRUS Explorer Quick Start")) {
-            if let url = URL(string: AboutLinks.macQuickStart) {
-                openURL(url)
-            }
+        HelpLinkMenuItem(title: String(localized: "menu.help.quickStart",
+                                       defaultValue: "FRUS Explorer Quick Start"),
+                         urlString: AboutLinks.quickStart)
+        HelpLinkMenuItem(title: String(localized: "menu.help.userManual",
+                                       defaultValue: "FRUS Explorer User Manual"),
+                         urlString: AboutLinks.userManual)
+        Button(String(localized: "menu.researchGuide", defaultValue: "FRUS Research Guide")) {
+            #if os(macOS)
+            openWindow(value: ResearchGuideWindowID())   // #363 #7: value-based guide window
+            #else
+            guideWindow?.openGuide(appState: appState, container: modelContainer)
+            #endif
         }
-        // No shortcut: ⌘? (⇧⌘/) is macOS's Show Help menu and never reaches an item (#1848).
+        #if os(iOS)
+        .disabled(guideWindow == nil)
+        #endif
+        Divider()
+        HelpLinkMenuItem(title: String(localized: "menu.help.privacyPolicy",
+                                       defaultValue: "Privacy Policy"),
+                         urlString: AboutLinks.privacyPolicy)
+        HelpLinkMenuItem(title: String(localized: "menu.help.support",
+                                       defaultValue: "FRUS Explorer Support"),
+                         urlString: AboutLinks.support)
     }
 }
 
-/// A Help-menu item that opens one of the app's web pages in the default browser: the privacy
-/// policy and the support page, which App Review looks for inside the app (#1917, ASR-2). A `View`,
-/// as `QuickStartHelpMenuItem` is, so that it reads `\.openURL`.
+/// A Help-menu item that opens one of the app's web pages in the default browser. A `View`, so that
+/// it reads `\.openURL`, whose default opens a link the way the system does.
 struct HelpLinkMenuItem: View {
     /// The item's title, already localized.
     let title: String
@@ -4613,8 +4650,6 @@ struct HelpLinkMenuItem: View {
     }
 }
 
-#endif // os(macOS) — DocumentMenuContent is shared; see below
-
 // MARK: - Document Menu Content
 
 /// Body of the "Document" CommandMenu (UI audit gap 6).
@@ -4630,6 +4665,7 @@ struct HelpLinkMenuItem: View {
 ///   - ⌘⇧H highlight selection (on the Yellow item — the picker's first color;
 ///     the submenu carries all four): free app-wide.
 ///   - ⌘⇧R research panel: free (Research *window* is ⌥⌘R).
+///   - ⌘[ / ⌘] back and forward, on the Mac: free (Format's *Align Left* and *Align Right* are ⇧⌘[ and ⇧⌘]).
 ///
 /// **Shared with iPadOS as of CW-6, and shared rather than copied on purpose.** Every item
 /// here reads its state and its verb from `\.documentCommands`, so the platform difference
@@ -4640,10 +4676,16 @@ struct HelpLinkMenuItem: View {
 /// `FindMenuContent`, which stay behind the fence above because they call macOS-only API.
 struct DocumentMenuContent: View {
 
-    /// The key document window's published actions; nil disables every item.
+    /// The key document window's published actions; nil disables every item but the Mac's Back and Forward, which are the
+    /// window's own.
     @FocusedValue(\.documentCommands) private var commands
 
     var body: some View {
+        #if os(macOS)
+        BackAndForwardMenuItems()
+        Divider()
+        #endif
+
         Button(String(localized: "menu.document.previous",
                       defaultValue: "Previous Document")) {
             commands?.goPrevious()
@@ -4686,12 +4728,12 @@ struct DocumentMenuContent: View {
 
         Divider()
 
-        Toggle(isOn: Binding(
-            get: { commands?.isResearchPanelVisible ?? false },
-            set: { _ in commands?.toggleResearchPanel() }
-        )) {
-            Text(String(localized: "menu.document.researchPanel",
-                        defaultValue: "Show Research Rail"))
+        // Named for what it does next, as the Mac's own items are (row L196, #2423). It kept its name, with a checkmark while the
+        // rail showed.
+        Button(commands?.isResearchPanelVisible == true
+               ? String(localized: "menu.document.researchPanel.hide", defaultValue: "Hide Research Rail")
+               : String(localized: "menu.document.researchPanel", defaultValue: "Show Research Rail")) {
+            commands?.toggleResearchPanel()
         }
         .keyboardShortcut("r", modifiers: [.command, .shift])
         .disabled(commands == nil)
@@ -4938,12 +4980,11 @@ struct CollectionMenuContent: View {
 
         Divider()
 
-        Toggle(isOn: Binding(
-            get: { detail?.isPreviewShown ?? false },
-            set: { _ in detail?.togglePreview() }
-        )) {
-            Text(String(localized: "menu.collection.preview",
-                        defaultValue: "Show Preview"))
+        // Named for what it does next (row L196), as *Show Research Rail* is.
+        Button(detail?.isPreviewShown == true
+               ? String(localized: "menu.collection.preview.hide", defaultValue: "Hide Preview")
+               : String(localized: "menu.collection.preview", defaultValue: "Show Preview")) {
+            detail?.togglePreview()
         }
         .keyboardShortcut("p", modifiers: [.command, .option])
         .disabled(detail == nil)
@@ -5001,11 +5042,10 @@ struct CollectionViewMenuContent: View {
 
     var body: some View {
         Divider()
-        Toggle(isOn: Binding(
-            get: { detail?.isPartsShown ?? false },
-            set: { _ in detail?.toggleParts() }
-        )) {
-            Text(CollectionPreviewPointing.showPartsTitle)
+        // Named for what it does next (row L196): *Hide Parts* only while there is a page on which they show.
+        Button(detail?.isPreviewShown == true && detail?.isPartsShown == true
+               ? CollectionPreviewPointing.hidePartsTitle : CollectionPreviewPointing.showPartsTitle) {
+            detail?.toggleParts()
         }
         .disabled(detail?.isPreviewShown != true)
     }
@@ -5338,6 +5378,9 @@ struct IOSFindMenuContent: View {
     /// The on-screen reader's published actions; nil ⇒ find-in-document is disabled.
     @FocusedValue(\.documentCommands) private var document
 
+    /// The tabs of the window in front (row L196), whose Search tab the two items below open; `nil` in a window with no tabs.
+    @FocusedValue(\.windowTabs) private var tabs
+
     /// Shared app state — used to raise the Search tab.
     let appState: AppState
 
@@ -5350,22 +5393,23 @@ struct IOSFindMenuContent: View {
 
         Divider()
 
-        // ⌥⌘F, matching the Mac's Search shortcut since M-14 moved it off ⌘S. Addressed to
-        // `.anyWindow` because a `.commands` block has no `\.sceneID` to read: on iPhone there
-        // is one window and that is exact; on an iPad with two, this is the first-wins
-        // behaviour `AppState.openTab(_:from:)` already documents for a nil scene.
+        // ⌥⌘F, matching the Mac's Search shortcut since M-14 moved it off ⌘S, and since row L196 ready to type, as
+        // the Mac's is (#2418): the reader asked for Search to write in it. Both hand-offs go to the window in
+        // front. One with no tabs, a document's or a tool's, has no Search of its own, and then the first
+        // main window takes them, as `AppState.openTab(_:from:)` documents for a nil scene.
         Button(String(localized: "menu.find.search", defaultValue: "Search")) {
-            appState.openTab(.search, from: nil)
+            appState.openTab(.search, from: tabs?.scene)
+            appState.openSearchField(from: tabs?.scene)
         }
         .keyboardShortcut("f", modifiers: [.command, .option])
 
         // #1299: the Search tab's tips sheet, for a keyboard user who cannot reach the More menu without the screen.
-        // It lists in the ⌘-hold overlay with no shortcut of its own (owner decision Q2). Two hand-offs, both addressed
-        // to `.anyWindow` for the reason the item above gives: the tab switch, and a one-shot request the Search tab's
+        // It lists in the ⌘-hold overlay with no shortcut of its own (owner decision Q2). Two hand-offs, addressed as
+        // the item above addresses its own: the tab switch, and a one-shot request the Search tab's
         // `SearchView` consumes. A counter would open the sheet in every window's Search tab at once.
         Button(String(localized: "menu.find.searchTips", defaultValue: "Search Tips…")) {
-            appState.openTab(.search, from: nil)
-            appState.openSearchTips(from: nil)
+            appState.openTab(.search, from: tabs?.scene)
+            appState.openSearchTips(from: tabs?.scene)
         }
     }
 }
@@ -5427,6 +5471,8 @@ private struct ContinuationHost: ViewModifier {
     func body(content: Content) -> some View {
         let sceneID = SceneID(sceneIDToken)
         content
+            // Row L196: the Help menu opens the guide over this window.
+            .modifier(OffersResearchGuide())
             .environment(\.sceneID, sceneID)
             .onContinueUserActivity(AppActivityTypes.document) { onDocumentActivity($0, sceneID) }
             .onContinueUserActivity(CSSearchableItemActionType) { onSpotlight($0, sceneID) }

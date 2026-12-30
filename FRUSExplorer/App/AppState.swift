@@ -235,6 +235,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.46 — 2026-12-29 (row L188, the owner's answer 947): `pendingBrowseArchives` and `openBrowseArchives(_:from:)`, a
 ///          central file's page in Browse, from Archival Analytics' Flows
 ///   4.47 — 2026-12-29 (row L205): `newVolumeWatch`, which looks again for what the Office of the Historian has published
+///   4.48 — 2026-12-30 (row L196, #2418): `pendingSearchField` and `openSearchField(from:)`, the Find menu's Search on an iPad
 
 // MARK: - CloudKitSyncState
 
@@ -2150,6 +2151,13 @@ final class AppState {
     /// `pendingSearch` is also read in a first-load `.task`. The payload carries nothing; the request is the message.
     /// Set through ``openSearchTips(from:)``.
     var pendingSearchTips: Handoff<Bool>? = nil
+
+    #if os(iOS)
+    /// A request to put the cursor in Search's field, from the Find menu's Search (⌥⌘F; row L196, #2418). A hand-off, as
+    /// ``pendingSearchTips`` is and for its reasons. The Mac's one Search window follows ``searchQueryFocusToken``.
+    /// Set through ``openSearchField(from:)``.
+    var pendingSearchField: Handoff<Bool>? = nil
+    #endif
 
     /// Cross-view handoff from Search to Corpus Analytics (and vice versa).
     ///
@@ -4715,6 +4723,12 @@ extension AppState {
     }
 
     #if os(iOS)
+    /// Asks Search to go back to its results and put the cursor in its field, ready to type (row L196, #2418), addressed as
+    /// ``openSearchTips(from:)`` addresses its request. Pair it with `openTab(.search, from:)`.
+    func openSearchField(from sceneID: SceneID?) {
+        pendingSearchField = Handoff(target: sceneID ?? .anyWindow, payload: true)
+    }
+
     /// Brings a tab forward as a scene-addressed hand-off (#338 step 5, folding the old shared
     /// `pendingTab`). Addresses the producing window's `\.sceneID` (scene-less producers pass
     /// `.anyWindow`), so the tab switch lands in the SAME window as its content hand-off — the two can
@@ -5021,10 +5035,11 @@ struct AuxWindowOriginModifier: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if republishesSceneID {
-                content
+                // Row L196: the Help menu opens the guide over this window, which has the window's own identity.
+                content.modifier(OffersResearchGuide())
                     .environment(\.sceneID, appState.auxWindowSceneID(forOrigin: originRaw, standingIn: windowToken))
             } else {
-                content
+                content.modifier(OffersResearchGuide())
             }
         }
         .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))

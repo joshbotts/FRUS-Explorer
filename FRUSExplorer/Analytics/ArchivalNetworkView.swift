@@ -62,6 +62,7 @@ import SwiftUI
 ///          partners (`networkNothingToDraw`); and the list to choose from says where it stops
 ///   1.13 — 2026-12-29 (row L188): on the Mac *Link strength* and *Central Files* have one arrow each, and their choices at the
 ///          menu's first level
+///   1.14 — 2026-12-30 (row L196, #2423): the Document menu's Back works here
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -170,6 +171,18 @@ struct ArchivalNetworkView: View {
             }
         }
         .task(id: rebuildToken) { await rebuild() }
+        #if os(macOS)
+        // Row L196: Document ▸ Back does what the network's own Back does.
+        .focusedSceneValue(\.windowHistory, WindowHistoryCommands(of: "frus.archivalAnalytics", canGoBack: !history.isEmpty,
+                                                                 goBack: goBack) as WindowHistoryCommands?)
+        #endif
+    }
+
+    /// Returns to the collection that was at the center before: the Back above the network, and the Document menu's.
+    private func goBack() {
+        guard let previous = history.popLast() else { return }
+        selectedNodeId = nil
+        focus = previous
     }
 
     /// Everything the neighbourhood depends on, as one comparable value.
@@ -278,11 +291,7 @@ struct ArchivalNetworkView: View {
         }
 
         if !history.isEmpty {
-            Button {
-                guard let previous = history.popLast() else { return }
-                selectedNodeId = nil
-                focus = previous
-            } label: {
+            Button(action: goBack) {
                 Label(String(localized: "archival.network.back", defaultValue: "Back"),
                       systemImage: "chevron.backward")
                     .font(.caption)

@@ -452,7 +452,18 @@ struct CrossReferenceGraphView: View {
             .environment(appState)
         }
         .transientToast($saveOutcome)
+        #if os(macOS)
+        // Row L196: Document ▸ Back does what the strip's ‹ does, returning to the document that was at the center before.
+        .focusedSceneValue(\.windowHistory, centerHistory as WindowHistoryCommands?)
+        #endif
     }
+
+    #if os(macOS)
+    /// The Document menu's Back over a graph (row L196, #2423): what the ‹ of ``breadcrumbBar`` does. A graph keeps no way forward.
+    private var centerHistory: WindowHistoryCommands {
+        WindowHistoryCommands(of: ObjectIdentifier(vm), canGoBack: !vm.history.isEmpty, goBack: { vm.navigateBack() })
+    }
+    #endif
 
     // MARK: - Saving the graph (#1990)
 

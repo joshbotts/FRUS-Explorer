@@ -1052,6 +1052,7 @@ struct SearchView: View {
                                       searchMode: vm.searchMode,
                                       pendingRequest: appState.pendingSearchTips,
                                       consume: consumePendingSearchTips))
+        .modifier(SearchFieldRequest(pending: appState.pendingSearchField, consume: consumePendingSearchField))
         #endif
         // Re-apply project context when the active project changes: refresh the date
         // defaults and the engaged-document set that backs the History search scope
@@ -1400,6 +1401,22 @@ struct SearchView: View {
         guard let sceneID,
               appState.consumeHandoff(\.pendingSearchTips, for: sceneID, orAnyWindow: true) != nil else { return }
         showSearchTips = true
+    }
+
+    /// Goes back to the results and puts the cursor in the field, after whatever it holds, for the Find menu's Search (⌥⌘F; row
+    /// L196, #2418), once. It's read as a request for the tips is, so of several windows' Search tabs one takes it.
+    private func consumePendingSearchField() {
+        guard let sceneID,
+              appState.consumeHandoff(\.pendingSearchField, for: sceneID, orAnyWindow: true) != nil else { return }
+        vm.navigationPath.removeAll()
+        Task { @MainActor in
+            // The field takes the cursor once it's on the screen, and a tab just chosen or a document just left isn't there at
+            // once. SwiftUI sets the state back where the field didn't take it, so it's asked again, for two seconds at most.
+            for _ in 0..<20 where !searchFieldFocused {
+                searchFieldFocused = true
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
     }
     #endif
 
@@ -3463,6 +3480,34 @@ private struct SearchTipsPresenter: ViewModifier {
             }
             .onDisappear { isOnScreen = false }
             .onChange(of: pendingRequest) { _, request in
+                if request != nil, isOnScreen { consume() }
+            }
+    }
+}
+
+// MARK: - SearchFieldRequest
+
+/// Reads the Find menu's request for the cursor in Search's field (row L196, #2418), only while `SearchView` is on screen, as
+/// `SearchTipsPresenter` reads the one for the tips and for its reasons.
+private struct SearchFieldRequest: ViewModifier {
+
+    /// `AppState.pendingSearchField`, observed for a request that arrives while the view is alive.
+    let pending: Handoff<Bool>?
+
+    /// Consumes the request if it was addressed here — `SearchView.consumePendingSearchField`.
+    let consume: @MainActor () -> Void
+
+    /// Whether the host is on screen: set on appear, cleared on disappear.
+    @State private var isOnScreen = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                isOnScreen = true
+                consume()
+            }
+            .onDisappear { isOnScreen = false }
+            .onChange(of: pending) { _, request in
                 if request != nil, isOnScreen { consume() }
             }
     }

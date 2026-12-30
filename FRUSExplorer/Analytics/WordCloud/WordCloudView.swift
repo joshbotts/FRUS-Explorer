@@ -841,6 +841,9 @@ struct WordCloudView: View {
         }
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 520)
+        // Row L196: Document ▸ Back closes a comparison, as the toolbar's ‹ does.
+        .focusedSceneValue(\.windowHistory, WindowHistoryCommands(of: scope.signature, canGoBack: comparison != nil,
+                                                                 goBack: { comparison = nil }) as WindowHistoryCommands?)
         #endif
         .task(id: TaskKey(signature: scope.signature, exclude: excludeBoilerplate, lens: lens,
                           settings: settingsToken, language: LanguageAnalysisMonitor.shared.revision)) {
