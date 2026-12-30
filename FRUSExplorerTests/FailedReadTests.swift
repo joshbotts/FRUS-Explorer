@@ -6,14 +6,15 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
-#if canImport(UIKit)
 import Foundation
 import SQLite3
 import SwiftData
 import SwiftUI
 import Testing
+#if canImport(UIKit)
 import UIKit
 import Vision
+#endif
 @testable import FRUSExplorer
 
 // MARK: - AppOverADamagedIndex
@@ -45,6 +46,7 @@ private struct AppOverADamagedIndex {
     func remove() { try? FileManager.default.removeItem(at: dir) }
 }
 
+#if canImport(UIKit)
 // MARK: - DrawnScreen
 
 /// A screen in a window of its own, and the words that are drawn on it, read from its picture.
@@ -254,6 +256,8 @@ struct FailedReadScreenTests {
     }
 }
 
+#endif
+
 // MARK: - FailedReadRuleTests
 
 /// What the app's own rules make of a read that fails, where a screen would take a whole launch to bring up (row L210).
@@ -381,4 +385,3 @@ struct FailedReadRuleTests {
         #expect(stopped == nil)
     }
 }
-#endif
