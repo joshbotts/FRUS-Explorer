@@ -3712,7 +3712,7 @@ struct FRUSExplorerApp: App {
                                     // seconds, not at the next launch.
                                     await DocumentTagAssignment.reconcileTagColumn(
                                         container: modelContainer, pipeline: pipeline,
-                                        sweepingStaleRows: true)
+                                        sweepingStaleRows: DocumentTagAssignment.legacyTagsAreCarriedOver())
                                     // L173: and the other two, which had waited for the next launch.
                                     // A summary written on another device reaches Search here, as a
                                     // note does, and so does the type of a document corrected there,
@@ -4033,46 +4033,18 @@ struct FRUSExplorerApp: App {
         let context = ModelContext(modelContainer)
 
         // MARK: One-time migration: document_cache.user_tag_ids → DocumentTagAssignment
-        let migrationKey = "frus.migration.documentTagAssignment.v1"
-        if !UserDefaults.standard.bool(forKey: migrationKey) {
-            let legacyRows = (try? await store.documentsWithUserTags()) ?? []
-            if !legacyRows.isEmpty {
-                for row in legacyRows {
-                    let vId = row.volumeId
-                    let dId = row.documentId
-                    // Only create records when no assignments already exist for this doc.
-                    let existing = (try? context.fetch(
-                        FetchDescriptor<DocumentTagAssignment>(
-                            predicate: #Predicate<DocumentTagAssignment> { a in
-                                a.volumeId == vId && a.documentId == dId
-                            }
-                        )
-                    )) ?? []
-                    if existing.isEmpty {
-                        for tagId in row.userTagIds {
-                            context.insert(DocumentTagAssignment(
-                                volumeId: vId, documentId: dId, tagId: tagId
-                            ))
-                        }
-                    }
-                }
-                try? context.save()
-                #if DEBUG
-                print("[FRUSExplorer] Migrated \(legacyRows.count) document(s) from document_cache.user_tag_ids to DocumentTagAssignment")
-                #endif
-            }
-            UserDefaults.standard.set(true, forKey: migrationKey)
-        }
+        await DocumentTagAssignment.carryOverLegacyTags(from: store, container: modelContainer)
 
         // MARK: Sync DocumentTagAssignment → document_cache.user_tag_ids
         // #1591: through the shared reconcile. This pass used to group the assignments and write
         // one string per grouped document, so a document that had lost its LAST assignment was
         // never visited and kept its tag in the index for good. The sweep that clears such a row
         // runs here only with iCloud off, as the note sweep does and for its reason: with iCloud
-        // on it waits for a settled import (the debounce in `body`).
+        // on it waits for a settled import (the debounce in `body`). Neither runs until the tags that only
+        // the index held have been carried over (L210).
         let tagOutcome = await DocumentTagAssignment.reconcileTagColumn(
             container: modelContainer, pipeline: pipeline,
-            sweepingStaleRows: !cloudKitEnabled)
+            sweepingStaleRows: !cloudKitEnabled && DocumentTagAssignment.legacyTagsAreCarriedOver())
         // MARK: Mirror tag NAMES into user_tags (W-19 row L-3)
         // The assignments above carry opaque UUIDs; the names live only in the CloudKit-synced
         // `UserTag` model and were invisible to anything reading the index directly. Mirrored
