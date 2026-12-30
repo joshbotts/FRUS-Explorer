@@ -1280,7 +1280,7 @@ struct ArchivalFlowGeometryTests {
     func theBlockIsItsWords() {
         #expect(ArchivalFlowGeometry.focusWidth(forWords: 92, in: 1_068) == 92, "it took 659 points before")
         #expect(ArchivalFlowGeometry.focusWidth(forWords: 12, in: 1_068) == 60)
-        #expect(ArchivalFlowGeometry.focusWidth(forWords: 146, in: 370) == 370 / 3)
+        #expect(ArchivalFlowGeometry.focusWidth(forWords: 146, in: 370) == 370.0 / 3)
         #expect(ArchivalFlowGeometry.destinationWidth(in: 1_068) == 1_068 * 0.34 && ArchivalFlowGeometry.destinationWidth(in: 668) == 260)
         #expect(ArchivalFlowGeometry.destinationWidth(in: 370) == 370 * 0.46)
     }
