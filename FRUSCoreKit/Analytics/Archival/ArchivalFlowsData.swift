@@ -533,8 +533,11 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     /// What the diagram is of: the collection's name, or the file's number and meaning; `nil` for the whole series.
     public var focusTitle: String? { focus?.name ?? focusFile?.title }
 
-    /// Whether the blocks beside the focus are central files, and not collections.
-    public var leadsToFiles: Bool { allEndpoints.first?.file != nil }
+    /// Whether the blocks beside the focus are central files, and not collections: by the layer and the focus, so that a diagram
+    /// with nothing in it answers too.
+    public var leadsToFiles: Bool {
+        layer == .betweenCentralFiles || (layer == .betweenCollectionsAndFiles && focus != nil)
+    }
 
     // MARK: - Building
 

@@ -1052,6 +1052,19 @@ struct ArchivalFlowsCrossingTests {
         #expect(alike.isEmpty, "\(alike.prefix(5))")
     }
 
+    @Test("A focus with nothing to draw one way still says which kind it leads to, so that its saved table has that kind's columns")
+    func nothingOneWay() throws {
+        let shipped = try Self.shipped()
+        // Two of the four on the owner's page: no reference runs from 860H.01 to a collection, nor from S/S–NSC Files to a file.
+        let file = shipped.file("860H.01", .outgoing), intoFile = shipped.file("860H.01", .incoming)
+        let collection = try shipped.collection("lot:66D148", .outgoing), intoCollection = try shipped.collection("lot:66D148", .incoming)
+        #expect(file.isEmpty && !intoFile.isEmpty)
+        #expect(collection.isEmpty && !intoCollection.isEmpty)
+        #expect(!file.leadsToFiles && collection.leadsToFiles)
+        let between = ArchivalFlowsData.focused(onFile: "no such file", direction: .outgoing, index: shipped.index, names: shipped.names)
+        #expect(between.isEmpty && between.leadsToFiles)
+    }
+
     @Test("Each reference is in one collection's diagram and in one file's, whichever of the two the reader chooses")
     func theTwoSidesAgree() throws {
         let shipped = try Self.shipped()

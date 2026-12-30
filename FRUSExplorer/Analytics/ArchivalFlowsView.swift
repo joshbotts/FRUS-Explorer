@@ -28,8 +28,8 @@ import SwiftUI
 /// ## Four layers, never added together (#784, and rows L188 and L208)
 /// The `References` menu says which references are drawn, and between what: references between **printed** documents
 /// (`provenance-flow-index.json`), by the collections the two came from, by the State Department's central files, or from one
-/// of those kinds to the other; and
-/// footnote citations of material FRUS **did not print** (`external-citation-index.json`), by collection. Same claim
+/// of those kinds to the other; and footnote citations of material FRUS **did not print**
+/// (`external-citation-index.json`), by collection. Same claim
 /// shape, different evidence, different disclosures — `caveats(_:)` branches, and so does the
 /// export's methods statement, because the printed layers' "94.6% are footnotes" describes a measurement the unprinted
 /// table is not.
@@ -312,7 +312,7 @@ struct ArchivalFlowsView: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            // "Between collections and central files" is wider than an iPhone SE from the second larger text size on.
+            // At the usual text size "Between collections and central files" just fits an iPhone, and at a larger one it doesn't.
             chipLabel(systemImage: "arrow.triangle.branch",
                       caption: String(localized: "archival.flows.layer", defaultValue: "References"),
                       value: layer.title, lines: 2)
