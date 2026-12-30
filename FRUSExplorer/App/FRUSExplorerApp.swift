@@ -888,7 +888,7 @@ struct FRUSExplorerApp: App {
         // is word-cloud precompute no longer triggers a spurious full
         // reindex (which lit the genuine "Indexing…" banner and looked like
         // an unexplained reindex after a manual rebuild).
-        let unindexed = (try? await pipeline.unindexedDownloadedVolumeIds()) ?? []
+        let unindexed = await FailureWords.passingOver("Finding volumes to index in the background") { try await pipeline.unindexedDownloadedVolumeIds() } ?? []
         for volumeId in unindexed where !interrupted.contains(volumeId) {
             try? await pipeline.indexVolume(volumeId)
         }
@@ -3239,7 +3239,7 @@ struct FRUSExplorerApp: App {
                 // takes one whose file was replaced with nothing there to index it (L186), as an update
                 // is that finishes downloading while the app is closed.
                 let interrupted = appState.interruptedVolumeIds
-                let waiting = (try? pipeline.volumesAwaitingIndex(excluding: interrupted)) ?? []
+                let waiting = await FailureWords.passingOver("Finding volumes to index at launch") { try pipeline.volumesAwaitingIndex(excluding: interrupted) } ?? []
                 if !waiting.isEmpty {
                     #if os(iOS)
                     appState.launchIndexPassWillBegin()

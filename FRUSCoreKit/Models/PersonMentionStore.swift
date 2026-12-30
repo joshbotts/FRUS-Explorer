@@ -365,6 +365,8 @@ public struct PersonMentionRanking: Sendable, Identifiable {
 ///   1.13 — 2026-12-29: L206 (the owner's answer 954) — ``datedDocumentsInTaggedVolumesByYear(volumeIds:)``, what a
 ///          person's share is of, and the years their line is drawn through. It takes the place of
 ///          `datedDocumentTotalsByYear`, which counted every dated document, and `datedYearsInTaggedVolumes`. Read-only
+///   1.14 — 2026-12-30: L210 — a read that fails throws, whatever it reads, where all but the newest gave the people they
+///          had read by then, or no one
 public actor PersonMentionStore {
 
     // nonisolated(unsafe): deinit is nonisolated and must close the handle.
@@ -455,7 +457,7 @@ public actor PersonMentionStore {
         bind(stmt, 1, volumeId)
         bind(stmt, 2, ref)
         var results: [(volumeId: String, documentId: String)] = []
-        while step(stmt) {
+        while try step(stmt) {
             let vid = columnString(stmt, 0) ?? ""
             let did = columnString(stmt, 1) ?? ""
             results.append((volumeId: vid, documentId: did))
@@ -477,7 +479,7 @@ public actor PersonMentionStore {
         bind(stmt, 1, volumeId)
         bind(stmt, 2, documentId)
         var refs: [String] = []
-        while step(stmt) {
+        while try step(stmt) {
             if let ref = columnString(stmt, 0) { refs.append(ref) }
         }
         return refs
@@ -494,7 +496,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         bind(stmt, 1, volumeId)
         bind(stmt, 2, ref)
-        guard step(stmt) else { return 0 }
+        guard try step(stmt) else { return 0 }
         return Int(sqlite3_column_int64(stmt, 0))
     }
 
@@ -515,7 +517,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         bind(stmt, 1, volumeId)
         bind(stmt, 2, ref)
-        guard step(stmt) else { return nil }
+        guard try step(stmt) else { return nil }
         let rid  = Int(sqlite3_column_int64(stmt, 0))
         let name = columnString(stmt, 1) ?? ""
         let desc = columnString(stmt, 2)
@@ -543,7 +545,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_int64(stmt, 1, Int64(rollupId))
         var results: [(volumeId: String, documentId: String)] = []
-        while step(stmt) {
+        while try step(stmt) {
             results.append((volumeId: columnString(stmt, 0) ?? "", documentId: columnString(stmt, 1) ?? ""))
         }
         return results
@@ -568,7 +570,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_int64(stmt, 1, Int64(rollupId))
         var results: [(volumeId: String, documentCount: Int)] = []
-        while step(stmt) {
+        while try step(stmt) {
             results.append((volumeId: columnString(stmt, 0) ?? "",
                             documentCount: Int(sqlite3_column_int64(stmt, 1))))
         }
@@ -637,7 +639,7 @@ public actor PersonMentionStore {
                 bind(stmt, Int32(i * 2 + 1), doc.volumeId)
                 bind(stmt, Int32(i * 2 + 2), doc.documentId)
             }
-            while step(stmt) {
+            while try step(stmt) {
                 results.append(PersonRollupMention(
                     rollupId: Int(sqlite3_column_int64(stmt, 0)),
                     canonicalName: columnString(stmt, 1) ?? "",
@@ -672,7 +674,7 @@ public actor PersonMentionStore {
         sqlite3_bind_int64(stmt, 1, Int64(rollupId))
         sqlite3_bind_int64(stmt, 2, Int64(rollupId))
         var results: [(rollupId: Int, name: String, reason: String?)] = []
-        while step(stmt) {
+        while try step(stmt) {
             results.append((Int(sqlite3_column_int64(stmt, 0)),
                             columnString(stmt, 1) ?? "",
                             columnString(stmt, 2)))
@@ -694,7 +696,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_int64(stmt, 1, Int64(rollupId))
         var results: [PersonRollupMember] = []
-        while step(stmt) {
+        while try step(stmt) {
             let entry = PersonEntry(ref: columnString(stmt, 1) ?? "",
                                     name: columnString(stmt, 2) ?? "",
                                     description: columnString(stmt, 3),
@@ -716,7 +718,7 @@ public actor PersonMentionStore {
         let stmt = try prepare(sql)
         defer { sqlite3_finalize(stmt) }
         var ids = Set<Int>()
-        while step(stmt) { ids.insert(Int(sqlite3_column_int64(stmt, 0))) }
+        while try step(stmt) { ids.insert(Int(sqlite3_column_int64(stmt, 0))) }
         return ids
     }
 
@@ -731,7 +733,7 @@ public actor PersonMentionStore {
         let stmt = try prepare(sql)
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_int64(stmt, 1, Int64(rollupId))
-        guard step(stmt) else { return nil }
+        guard try step(stmt) else { return nil }
         return (columnString(stmt, 0) ?? "", columnString(stmt, 1) ?? "")
     }
 
@@ -815,7 +817,7 @@ public actor PersonMentionStore {
         col = Self.bindVolumeScope(scope, to: stmt, from: col)
         sqlite3_bind_int64(stmt, col, Int64(limit))
         var results: [PersonMentionRanking] = []
-        while step(stmt) {
+        while try step(stmt) {
             results.append(PersonMentionRanking(
                 rollupId: Int(sqlite3_column_int64(stmt, 0)),
                 canonicalName: columnString(stmt, 1) ?? "",
@@ -905,7 +907,7 @@ public actor PersonMentionStore {
             """)
         defer { sqlite3_finalize(stmt) }
         var names: [PersonSpellings.Name] = []
-        while try row(stmt) {
+        while try step(stmt) {
             names.append(.init(person: Int(sqlite3_column_int64(stmt, 0)), name: columnString(stmt, 1) ?? "",
                                printed: columnString(stmt, 2), volumes: Int(sqlite3_column_int64(stmt, 3))))
         }
@@ -1018,7 +1020,7 @@ public actor PersonMentionStore {
     private func hasRow(in table: String) throws -> Bool {
         let stmt = try prepare("SELECT 1 FROM \(table) LIMIT 1")
         defer { sqlite3_finalize(stmt) }
-        return try row(stmt)
+        return try step(stmt)
     }
 
     /// A typed name as the names in an index are compared with it, for ``peopleMatchingName(_:limit:)`` and
@@ -1069,7 +1071,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         binding(stmt)
         var people: [PersonNameMatch] = []
-        while try row(stmt) {
+        while try step(stmt) {
             let entry = PersonEntry(ref: "", name: columnString(stmt, 1) ?? "", description: columnString(stmt, 2),
                                     role: columnString(stmt, 4), startYear: columnIntOptional(stmt, 5),
                                     endYear: columnIntOptional(stmt, 6))
@@ -1081,18 +1083,6 @@ public actor PersonMentionStore {
             people.append(reading(stmt, person, ownEntry))
         }
         return people
-    }
-
-    /// Whether a statement has another row. A step that fails throws, where `step(_:)` would read it as the end of the
-    /// rows, and so as no one.
-    private func row(_ stmt: OpaquePointer) throws -> Bool {
-        switch sqlite3_step(stmt) {
-        case SQLITE_ROW: return true
-        case SQLITE_DONE: return false
-        case let code:
-            throw PersonMentionError.sqliteError(
-                code: code, message: db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown")
-        }
     }
 
     /// `text` as a `LIKE` pattern's literal, under `ESCAPE '\'`: its own `%`, `_` and `\` stand for themselves.
@@ -1176,7 +1166,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         _ = Self.bindVolumeScope(scope, to: stmt, from: 1)
         var documents: [Int: Int] = [:]
-        while step(stmt) {
+        while try step(stmt) {
             let year = Int(sqlite3_column_int64(stmt, 0))
             guard year > 0 else { continue }
             documents[year] = Int(sqlite3_column_int64(stmt, 1))
@@ -1224,7 +1214,7 @@ public actor PersonMentionStore {
         for rid in ids { sqlite3_bind_int64(stmt, col, Int64(rid)); col += 1 }
         col = Self.bindVolumeScope(scope, to: stmt, from: col)
         var result: [Int: [Int: Int]] = [:]
-        while step(stmt) {
+        while try step(stmt) {
             let rid = Int(sqlite3_column_int64(stmt, 0))
             let year = Int(sqlite3_column_int64(stmt, 1))
             let count = Int(sqlite3_column_int64(stmt, 2))
@@ -1294,7 +1284,7 @@ public actor PersonMentionStore {
         sqlite3_bind_int64(stmt, col, Int64(rollupId)); col += 1
         sqlite3_bind_int64(stmt, col, Int64(limit))
         var results: [(rollupId: Int, canonicalName: String, sharedDocuments: Int)] = []
-        while step(stmt) {
+        while try step(stmt) {
             results.append((rollupId: Int(sqlite3_column_int64(stmt, 0)),
                             canonicalName: columnString(stmt, 1) ?? "",
                             sharedDocuments: Int(sqlite3_column_int64(stmt, 2))))
@@ -1350,7 +1340,7 @@ public actor PersonMentionStore {
         for rid in ids { sqlite3_bind_int64(stmt, col, Int64(rid)); col += 1 }
         col = Self.bindVolumeScope(scope, to: stmt, from: col)
         var results: [(a: Int, b: Int, sharedDocuments: Int)] = []
-        while step(stmt) {
+        while try step(stmt) {
             results.append((a: Int(sqlite3_column_int64(stmt, 0)),
                             b: Int(sqlite3_column_int64(stmt, 1)),
                             sharedDocuments: Int(sqlite3_column_int64(stmt, 2))))
@@ -1400,7 +1390,7 @@ public actor PersonMentionStore {
         sqlite3_bind_int64(stmt, col, Int64(rollupB)); col += 1
         col = Self.bindVolumeScope(scope, to: stmt, from: col)
         var result: [Int: Int] = [:]
-        while step(stmt) {
+        while try step(stmt) {
             let year = Int(sqlite3_column_int64(stmt, 0))
             guard year > 0 else { continue }
             result[year] = Int(sqlite3_column_int64(stmt, 1))
@@ -1425,7 +1415,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         bind(stmt, 1, volumeId)
         bind(stmt, 2, ref)
-        guard step(stmt) else { return nil }
+        guard try step(stmt) else { return nil }
         return columnString(stmt, 0)
     }
 
@@ -1442,7 +1432,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         bind(stmt, 1, volumeId)
         bind(stmt, 2, ref)
-        guard step(stmt) else { return nil }
+        guard try step(stmt) else { return nil }
         let r    = columnString(stmt, 0) ?? ref
         let name = columnString(stmt, 1) ?? ""
         let desc = columnString(stmt, 2)
@@ -1465,7 +1455,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         bind(stmt, 1, volumeId)
         var results: [PersonEntry] = []
-        while step(stmt) {
+        while try step(stmt) {
             let ref  = columnString(stmt, 0) ?? ""
             let name = columnString(stmt, 1) ?? ""
             let desc = columnString(stmt, 2)
@@ -1495,7 +1485,7 @@ public actor PersonMentionStore {
         let stmt = try prepare(sql)
         defer { sqlite3_finalize(stmt) }
         var results: [PersonIndexEntry] = []
-        while step(stmt) {
+        while try step(stmt) {
             let rid   = Int(sqlite3_column_int64(stmt, 0))
             let name  = columnString(stmt, 1) ?? ""
             let desc  = columnString(stmt, 2)
@@ -1527,7 +1517,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         bind(stmt, 1, volumeId)
         var results: [GlossEntry] = []
-        while step(stmt) {
+        while try step(stmt) {
             let ref  = columnString(stmt, 0) ?? ""
             let term = columnString(stmt, 1) ?? ""
             let def  = columnString(stmt, 2)
@@ -1548,7 +1538,7 @@ public actor PersonMentionStore {
         defer { sqlite3_finalize(stmt) }
         bind(stmt, 1, volumeId)
         bind(stmt, 2, ref)
-        guard step(stmt) else { return nil }
+        guard try step(stmt) else { return nil }
         let r    = columnString(stmt, 0) ?? ref
         let term = columnString(stmt, 1) ?? ""
         let def  = columnString(stmt, 2)
@@ -1585,7 +1575,7 @@ public actor PersonMentionStore {
         bind(stmt, 1, volumeId)
         bind(stmt, 2, documentId)
         var results: [LinkedTerm] = []
-        while step(stmt) {
+        while try step(stmt) {
             let entry = GlossEntry(ref: columnString(stmt, 0) ?? "",
                                    term: columnString(stmt, 1) ?? "",
                                    definition: columnString(stmt, 2))
@@ -1624,7 +1614,7 @@ public actor PersonMentionStore {
                 bind(stmt, Int32(i * 2 + 1), doc.volumeId)
                 bind(stmt, Int32(i * 2 + 2), doc.documentId)
             }
-            while step(stmt) {
+            while try step(stmt) {
                 let key = "\(columnString(stmt, 0) ?? "")/\(columnString(stmt, 1) ?? "")"
                 let entry = GlossEntry(ref: columnString(stmt, 2) ?? "",
                                        term: columnString(stmt, 3) ?? "",
@@ -1656,9 +1646,19 @@ public actor PersonMentionStore {
         return s
     }
 
-    @discardableResult
-    private func step(_ stmt: OpaquePointer) -> Bool {
-        sqlite3_step(stmt) == SQLITE_ROW
+    /// Steps `stmt` once: `true` for a row, and `false` once there are no more.
+    ///
+    /// Every read of the store steps here. A step that fails throws. Until row L210 all but the newest reads took it for the
+    /// end of the rows, and so for no one: People said that no volume had been indexed, and Person Analytics that two
+    /// people are never mentioned together.
+    private func step(_ stmt: OpaquePointer) throws -> Bool {
+        switch sqlite3_step(stmt) {
+        case SQLITE_ROW: return true
+        case SQLITE_DONE: return false
+        case let code:
+            throw PersonMentionError.sqliteError(
+                code: code, message: db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown")
+        }
     }
 
     private func bind(_ stmt: OpaquePointer, _ col: Int32, _ value: String) {

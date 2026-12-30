@@ -247,13 +247,16 @@ struct ArchiveVisitListView: View {
         guard summaries[key] == nil, !(plan.documents ?? []).isEmpty,
               let pipeline = appState.indexingPipeline else { return }
         let manifest = appState.manifestStore.catalogueEntries
+        let dataSource = TripPacketDataSource(
+            pipeline: pipeline,
+            manifestMap: Dictionary(manifest.map { ($0.volumeId, $0) },
+                                    uniquingKeysWith: { first, _ in first }))
         let derived = await ArchiveVisitDerivation.derive(
             plan: plan,
             indexedVolumeIds: appState.indexedVolumeIds,
-            dataSource: TripPacketDataSource(
-                pipeline: pipeline,
-                manifestMap: Dictionary(manifest.map { ($0.volumeId, $0) },
-                                        uniquingKeysWith: { first, _ in first })))
+            dataSource: dataSource)
+        // One that couldn't be read keeps the row's count of documents, and is derived again when the row is next shown (L210).
+        guard dataSource.reads.failure == nil else { return }
         // #1374: through `CountCopy`, like the editor's summary — this row read
         // "8 targets · 1 repositories" beside a packet that says "1 repository". #1458: the same
         // function counts the repositories the editor's sections draw.

@@ -280,7 +280,7 @@ extension PersonRollupRefresh {
             let found = await bindingToRun(binding, using: store)
             return (found, listed?.people(for: found).isEmpty == false ? listed : nil)
         }
-        let people = (try? await store?.people(withEntry: ref, in: binding.anchor?.volumeId, named: binding.label)) ?? []
+        let people = await FailureWords.passingOver("Finding whom a search is for") { try await store?.people(withEntry: ref, in: binding.anchor?.volumeId, named: binding.label) } ?? []
         if people.count == 1 { return (PersonFilterBinding(people[0]), nil) }
         return (binding, people.isEmpty ? nil : PersonChoices(ref: ref, people: people, savedSearch: savedSearch))
     }

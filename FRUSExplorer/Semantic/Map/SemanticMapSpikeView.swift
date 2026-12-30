@@ -2229,7 +2229,7 @@ struct SemanticMapSpikeView: View {
     /// so an index being written does not hold it.
     private func indexedHeading(volumeID: String, documentID: String) async -> String? {
         guard let store = appState.crossReferenceStore,
-              let headings = try? await store.documentHeaders(for: [(volumeId: volumeID, documentId: documentID)])
+              let headings = await FailureWords.passingOver("Reading a mapped document’s heading", { try await store.documentHeaders(for: [(volumeId: volumeID, documentId: documentID)]) })
         else { return nil }
         return headings["\(volumeID)/\(documentID)"]
     }
@@ -2245,8 +2245,8 @@ struct SemanticMapSpikeView: View {
             var window = whole
             if let pipeline = appState.indexingPipeline {
                 let iso = SeriesSelection.isoDays(whole)
-                if let entries = try? await pipeline.documentDatesInDateRange(
-                    DateRange(earliest: iso.start, latest: iso.end)) {
+                if let entries = await FailureWords.passingOver("Reading the days around one on a map", {
+                    try await pipeline.documentDatesInDateRange(DateRange(earliest: iso.start, latest: iso.end)) }) {
                     let rows = entries.compactMap { entry -> (first: Int32, last: Int32)? in
                         guard let first = SeriesSelection.dayNumber(fromISO: entry.dateISO) else { return nil }
                         return (first, entry.dateISOMax.flatMap(SeriesSelection.dayNumber(fromISO:)) ?? first)

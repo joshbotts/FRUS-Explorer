@@ -69,13 +69,14 @@ extension FTS5Store {
     /// - Parameter stem: An index term, as produced by ``indexStem(of:)``. Passing a
     ///   surface form that the tokenizer would have changed simply misses.
     /// - Returns: `nil` when the index has never seen the term.
+    /// - Throws: What stopped the read, where it answered as for a term the index has never seen (row L210).
     public func vocabularyEntry(stem: String) throws -> (documentFrequency: Int, occurrences: Int)? {
         guard !stem.isEmpty else { return nil }
         let sql = "SELECT doc, cnt FROM \(schema.vocabTableName) WHERE term = ? LIMIT 1"
         let stmt = try connection.prepare(sql)
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, stem, -1, FTS5Store.transientDestructor)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        guard try connection.step(stmt) else { return nil }
         return (Int(sqlite3_column_int64(stmt, 0)), Int(sqlite3_column_int64(stmt, 1)))
     }
 
@@ -130,6 +131,7 @@ extension FTS5Store {
     ///   - limit: Maximum candidate rows to return, best (most negative) first.
     /// - Returns: The scored candidates and the admitted surface terms, in the order
     ///   given. Empty when no term survives admission.
+    /// - Throws: What stopped the read, where it gave the candidates it had read by then (row L210).
     public func lexicalCandidates(
         terms: [String],
         dfCeiling: Int,
@@ -176,7 +178,7 @@ extension FTS5Store {
         sqlite3_bind_int64(stmt, 2, Int64(limit))
 
         var out: [LexicalCandidate] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try connection.step(stmt) {
             guard let vid = stringColumn(stmt, 0), let did = stringColumn(stmt, 1) else { continue }
             out.append(LexicalCandidate(
                 volumeId: vid, documentId: did,
@@ -195,10 +197,12 @@ extension FTS5Store {
     ///
     /// A useful denominator, and the cheapest possible check that the vocab table is
     /// wired up at all.
+    ///
+    /// - Throws: What stopped the read, where it answered 0 (row L210).
     public func vocabularySize() throws -> Int {
         let stmt = try connection.prepare("SELECT count(*) FROM \(schema.vocabTableName)")
         defer { sqlite3_finalize(stmt) }
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return 0 }
+        guard try connection.step(stmt) else { return 0 }
         return Int(sqlite3_column_int64(stmt, 0))
     }
 
@@ -245,6 +249,7 @@ extension FTS5Store {
     ///   tokenizer would have changed simply misses.
     /// - Returns: `(documentRowid, occurrences)` per document containing the term, ascending by
     ///   rowid. Empty when the index has never seen the term.
+    /// - Throws: What stopped the read, where it gave the documents it had read by then (row L210).
     public func termOccurrencesByDocument(stem: String) throws -> [(documentRowid: Int64, occurrences: Int)] {
         guard !stem.isEmpty else { return [] }
         try connection.ensureInstanceVocab(tableName: schema.tableName)
@@ -256,7 +261,7 @@ extension FTS5Store {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, stem, -1, FTS5Store.transientDestructor)
         var result: [(documentRowid: Int64, occurrences: Int)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try connection.step(stmt) {
             result.append((documentRowid: sqlite3_column_int64(stmt, 0),
                            occurrences: Int(sqlite3_column_int64(stmt, 1))))
         }

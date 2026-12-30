@@ -3126,7 +3126,7 @@ final class AppState {
             return
         }
         Task { @MainActor [weak self] in
-            let found = try? await pipeline.unindexedDownloadedVolumeIds()
+            let found = await FailureWords.passingOver("Counting volumes to index") { try await pipeline.unindexedDownloadedVolumeIds() }
             guard let self, let batch = self.indexingBatch else { return }
             guard let found else {
                 // A transient failure: the next volume asks again. With no next volume, nothing
@@ -3424,7 +3424,7 @@ final class AppState {
 
     /// Re-reads ``indexedVolumeIds`` from the index and waits for it to land.
     func reseedIndexedVolumeIds(pipeline: IndexingPipeline) async {
-        await reseedIndexedVolumeIds(reading: { try? pipeline.allIndexedVolumeIds() })
+        await reseedIndexedVolumeIds(reading: { await FailureWords.passingOver("Reading which volumes are indexed") { try pipeline.allIndexedVolumeIds() } })
     }
 
     /// Replaces ``indexedVolumeIds`` with what `read` finds, keeping every change made while it

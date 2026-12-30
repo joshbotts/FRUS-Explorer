@@ -814,7 +814,7 @@ struct SubjectDetailSheet: View {
         var params = SearchParameters()
         params.subjectRef = subject.ref
         params.subjectName = subject.name
-        deviceCount = try? await service.searchCount(parameters: params)
+        deviceCount = await FailureWords.passingOver("Counting a subject’s documents") { try await service.searchCount(parameters: params) }
     }
 
     /// Hands the subject to Search as a filter-only query, carrying BOTH halves of the durable key.

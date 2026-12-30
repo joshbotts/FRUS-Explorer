@@ -243,6 +243,8 @@ struct CollectionDetailLoad {
 ///   1.10 — 2026-12-23 (row L175, the owner's answers 806 to 809): the repository and the lot read as a reader knows them, not as
 ///          the authority's keys; Cited Over Time's caption says what a bar counts; and Pointed At, Not Printed is Unprinted
 ///          Material, as in Source Explorer
+///   1.11 — 2026-12-30 (row L210): where the documents that cite it can't be read, the button that adds them to a visit says so,
+///          where it did nothing
 struct CollectionDetailView: View {
 
     /// Which of the detail's lists the reader has expanded past their preview of
@@ -355,6 +357,8 @@ struct CollectionDetailView: View {
     @State private var planPickerRequest: PlanPickerRequest? = nil
     /// Guards the citing-set fetch against double-taps while it runs.
     @State private var isFetchingPlanSeeds = false
+    /// Whether those documents couldn't be read, which the row under the button says (row L210).
+    @State private var planSeedsAreUnread = false
 
     /// Maximum alias forms shown in the Overview section.
     private static let aliasDisplayCap = 6
@@ -625,6 +629,9 @@ struct CollectionDetailView: View {
                     }
                     .rowIconDims()
                     .disabled(isFetchingPlanSeeds)
+                    if planSeedsAreUnread {
+                        Text(FailureWords.sourceNotesNotRead).font(.callout).foregroundStyle(.secondary)
+                    }
                 } else {
                     Text(String(localized: "collection.detail.local.empty",
                                 defaultValue: "No document in your indexed volumes cites this collection. The volumes that cite it, or list it as a source, are below, under Cited Across the Series."))
@@ -664,13 +671,21 @@ struct CollectionDetailView: View {
     private func fetchCitingDocumentsForPlan(expected: Int) async {
         guard let pipeline = appState.indexingPipeline, !isFetchingPlanSeeds else { return }
         isFetchingPlanSeeds = true
+        planSeedsAreUnread = false
         defer { isFetchingPlanSeeds = false }
-        guard let result = try? await pipeline.collectionNeighbors(
-            lotFileNorm: record.lotFileNorm,
-            repository: record.repository,
-            recordGroup: record.recordGroup,
-            names: [record.name] + record.aliases,
-            limit: Self.planSeedFetchCeiling) else { return }
+        let result: (documents: [IndexingPipeline.RelatedDocument], totalCount: Int, basis: String?)
+        do {
+            result = try await pipeline.collectionNeighbors(
+                lotFileNorm: record.lotFileNorm,
+                repository: record.repository,
+                recordGroup: record.recordGroup,
+                names: [record.name] + record.aliases,
+                limit: Self.planSeedFetchCeiling)
+        } catch {
+            FailureWords.note(error, "Reading the documents that cite a collection, for a visit")
+            planSeedsAreUnread = true
+            return
+        }
         guard !result.documents.isEmpty else { return }
         // The honest-shortfall guard: unreachable while the ceiling clears the corpus
         // maximum, but a capped fetch must never present itself as the whole unit.

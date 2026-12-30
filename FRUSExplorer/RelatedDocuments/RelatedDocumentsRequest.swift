@@ -143,8 +143,8 @@ extension RelatedDocumentsRequest {
     /// - Returns: The year, or `nil` for an anchor that neither the index nor its dateline dates.
     func resolvedAnchorYear(pipeline: IndexingPipeline?) async -> Int? {
         guard let pipeline else { return anchorYear }
-        let dates = (try? await pipeline.documentDates(
-            for: [(volumeId: anchor.volumeId, documentId: anchor.documentId)])) ?? [:]
+        let dates = await FailureWords.passingOver("Reading a document’s year") { try await pipeline.documentDates(
+            for: [(volumeId: anchor.volumeId, documentId: anchor.documentId)]) } ?? [:]
         return Self.anchorYear(indexDate: dates[anchor.compositeString], doorYear: anchorYear)
     }
 

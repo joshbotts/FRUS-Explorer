@@ -238,11 +238,11 @@ enum CollectionEntryData {
         var headers: [String: String] = [:]
         var dates: [String: String] = [:]
         if let store = appState.crossReferenceStore,
-           let h = try? await store.documentHeaders(for: keys) {
+           let h = await FailureWords.passingOver("Reading a collection’s titles", { try await store.documentHeaders(for: keys) }) {
             headers = h
         }
         if let pipeline = appState.indexingPipeline,
-           let d = try? await pipeline.datesByDocumentKey(keys) {
+           let d = await FailureWords.passingOver("Reading a collection’s dates", { try await pipeline.datesByDocumentKey(keys) }) {
             dates = d
         }
         return (headers, dates)
@@ -287,7 +287,7 @@ enum CollectionEntryData {
     ) async -> [String: String] {
         // Every entry, as `load` does: a heading or prose entry's empty ids match no row.
         let keys = entries.map { (volumeId: $0.volumeId, documentId: $0.documentId) }
-        return (try? await appState.indexingPipeline?.documentNumbersByKey(keys)) ?? [:]
+        return await FailureWords.passingOver("Reading a collection’s numbers") { try await appState.indexingPipeline?.documentNumbersByKey(keys) } ?? [:]
     }
 
     /// Returns `entries` with the DOCUMENT entries reordered by date while heading/prose

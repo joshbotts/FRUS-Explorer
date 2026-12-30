@@ -98,6 +98,8 @@ import SwiftData
 ///   1.19 — 2026-12-23 (row L175, the owner's answer 819): a target lists its first eight documents, and its first eight citations,
 ///         and a button lists them all, where a line said that the packet has the same short list; and footnotes are counted,
 ///         not the citations in them
+///   1.20 — 2026-12-30 (row L210, the owner's answer 1069): source notes that can't be read are said, with *Retry*, where each
+///         document was said to have none and each stored target to belong to nothing any more
 ///   1.20 — 2026-12-28 (row L182, the owner's answer 930, "By series"; issues 2347 and 2389): a National Archives series lists its
 ///         boxes, and each of its lots its own; an access line has the warning color only where it asks something of the
 ///         reader, and an unrestricted series' has the other lines'; and a stored target whose documents are now in several
@@ -219,6 +221,9 @@ struct ArchiveVisitEditorView: View {
     /// captions state beside the corpus-wide claim. `nil` until measured.
     @State private var sparsity: (withReferences: Int, indexed: Int)?
     @State private var isDeriving = true
+    /// Whether the last derivation couldn't read the index (L210). Both tabs give way to a page that says so: the targets
+    /// would lack what wasn't read, and a document would be said to have no notes.
+    @State private var isUnread = false
     /// Bumped on the editor's own plan mutations, the tier sheet's dismiss and the index boot. The
     /// derivation task is keyed on it together with the plan's ``ArchiveVisitDerivation/InputSignature``
     /// (``DerivationKey``), because a write from anywhere else never moves it (#1456).
@@ -482,7 +487,9 @@ struct ArchiveVisitEditorView: View {
 
     @ViewBuilder
     private var content: some View {
-        if isDeriving && derived == nil {
+        if isUnread {
+            UnreadListView(sentence: FailureWords.sourceNotesNotRead) { bump() }
+        } else if isDeriving && derived == nil {
             BootPlaceholderView(detail: String(
                 localized: "archiveVisit.editor.deriving",
                 defaultValue: "Deriving research targets from the plan’s documents…"))
@@ -1749,11 +1756,15 @@ struct ArchiveVisitEditorView: View {
             indexedVolumeIds: appState.indexedVolumeIds,
             dataSource: dataSource)
         guard !Task.isCancelled else { return }
+        guard dataSource.reads.failure == nil else {
+            isUnread = true
+            return
+        }
         derived = latest
 
         // Phase 4: the live sparsity measure — one query, refreshed with every derivation
-        // so the caption tracks the index it describes.
-        let measured = try? await pipeline.externalCitationSparsity()
+        // so the caption tracks the index it describes. Without it the caption isn't there.
+        let measured = await FailureWords.passingOver("Counting the notes that cite records") { try await pipeline.externalCitationSparsity() }
         guard !Task.isCancelled else { return }
         sparsity = measured.map { (withReferences: $0.documentsWithReferences, indexed: $0.indexedDocuments) }
 
@@ -1779,6 +1790,8 @@ struct ArchiveVisitEditorView: View {
                 isIndexed: appState.indexedVolumeIds.contains(seed.volumeId) || noteKeys.contains(key) || !relevant.isEmpty)
         }
         guard !Task.isCancelled else { return }
+        isUnread = dataSource.reads.failure != nil
+        guard !isUnread else { return }
         seedFacts = facts
 
         // Filters can go stale between derivations — a deleted tier or a repository that

@@ -525,8 +525,8 @@ final class ChronologyViewModel {
                 // The list is truncated to `loadLimit`, but the distribution chart should
                 // still reflect the whole range. Rebuild it from an aggregate COUNT query
                 // (no row materialisation) and report the true total above the capped list.
-                let counts = (try? await pipeline.dateBucketVolumeCounts(
-                    range, bucket: viewBucket, scopeVolumeIds: nil)) ?? []
+                let counts = await FailureWords.passingOver("Counting a long Chronology’s documents") {
+                    try await pipeline.dateBucketVolumeCounts(range, bucket: viewBucket, scopeVolumeIds: nil) } ?? []
                 if !counts.isEmpty {
                     cachedChartCounts = counts
                     cachedViewBucket = viewBucket
@@ -634,14 +634,14 @@ final class ChronologyViewModel {
     ) async -> [String: [ChronologyMagnifierBar]] {
         switch viewBucket {
         case .year:
-            let months = (try? await pipeline.dateBucketVolumeCounts(
-                range, bucket: .month, scopeVolumeIds: nil)) ?? []
+            let months = await FailureWords.passingOver("Counting a Chronology’s months") {
+                try await pipeline.dateBucketVolumeCounts(range, bucket: .month, scopeVolumeIds: nil) } ?? []
             return Self.magnifierBarsByBucket(counts: months,
                                               parentPrefix: DateBucket.year.prefixLength,
                                               volumeBreakdown: false)
         case .month:
-            let days = (try? await pipeline.dateBucketVolumeCounts(
-                range, bucket: .day, scopeVolumeIds: nil)) ?? []
+            let days = await FailureWords.passingOver("Counting a Chronology’s days") {
+                try await pipeline.dateBucketVolumeCounts(range, bucket: .day, scopeVolumeIds: nil) } ?? []
             return Self.magnifierBarsByBucket(counts: days,
                                               parentPrefix: DateBucket.month.prefixLength,
                                               volumeBreakdown: false)

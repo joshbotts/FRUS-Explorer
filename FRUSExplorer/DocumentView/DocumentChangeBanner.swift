@@ -83,7 +83,7 @@ struct DocumentChangeBanner: View {
     static func revision(volumeId: String, documentId: String,
                          pipeline: IndexingPipeline?) async -> IndexingPipeline.DocumentRevision? {
         guard let pipeline else { return nil }
-        return try? await pipeline.documentRevision(volumeId: volumeId, documentId: documentId)
+        return await FailureWords.passingOver("Reading what an update changed") { try await pipeline.documentRevision(volumeId: volumeId, documentId: documentId) }
     }
 
     /// The sentence for one (change, staleness) pair, or `nil` when there is nothing to say.

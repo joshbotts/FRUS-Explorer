@@ -113,6 +113,12 @@ private let SQLITE_TRANSIENT_PRS = unsafeBitCast(-1, to: sqlite3_destructor_type
 ///          ``holder(ofPageBreak:inVolume:)``, the rows index version 77 stores for a page a division
 ///          prints past its first and for a break a link names by its id, which `PageLink` asks after
 ///          the page index and the divisions that begin on the page
+///   1.14 — 2026-12-30 (row L210): a read that fails throws `IndexingError.sqliteError`, where it gave what it had read by
+///          then, or nothing, and a page link said that nothing is printed on its page. Six functions gained `throws`:
+///          ``citedDocumentFacts(inVolume:)``, ``printedPages(forDocuments:inVolume:)``,
+///          ``divisions(startingOn:inVolume:)``, ``document(forRomanPage:inVolume:)``, ``divisions(printing:inVolume:)``
+///          and ``holder(ofPageBreak:inVolume:)``. An index from before what a read asks for answers with none, as it
+///          did. `PageRangeStoreError.queryFailed` is gone: nothing threw it
 public actor PageRangeStore {
 
     // MARK: - State
@@ -184,8 +190,10 @@ public actor PageRangeStore {
     /// 1), one or many. A microfiche supplement's facsimile page numbers restart with every
     /// document too, but its breaks are not a printed volume's pages, and Citation Lookup does not
     /// ask about one (`CitationMatchingEngine.isMicroficheSupplement`).
+    ///
+    /// - Throws: What stopped the read (row L210).
     public func documents(forPage pageNumber: Int, inVolume volumeId: String) throws -> PageSpanResolver.PageClaimants? {
-        let documents = volumePages(volumeId)
+        let documents = try volumePages(volumeId)
         if documents.isEmpty {
             #if DEBUG
             print("[PageRangeStore] no arabic page data for volume \(volumeId)")
@@ -212,7 +220,7 @@ public actor PageRangeStore {
                          citing: PageCitationHint? = nil) throws -> String? {
         guard let claimants = try documents(forPage: pageNumber, inVolume: volumeId) else { return nil }
         // The facts query reads the whole volume; with one claimant or no hint it cannot change the answer.
-        let facts = claimants.documents.count > 1 && citing != nil ? citedDocumentFacts(inVolume: volumeId) : [:]
+        let facts = claimants.documents.count > 1 && citing != nil ? try citedDocumentFacts(inVolume: volumeId) : [:]
         return PageSpanResolver.citedDocument(among: claimants, facts: facts, citing: citing)
     }
 
@@ -220,12 +228,14 @@ public actor PageRangeStore {
     /// indexer's page resolver runs (`PageSpanResolver.citedDocumentFactsSQL`). Public since A18b:
     /// `ResolvedEdgeIndexGenerator` writes the bundled page map's facts from it, so a device's
     /// tie-break over the map reads what a tap on the page would.
-    public func citedDocumentFacts(inVolume volumeId: String) -> [String: CitedDocumentFacts] {
-        guard let db, let stmt = prepare(PageSpanResolver.citedDocumentFactsSQL, db: db) else { return [:] }
+    ///
+    /// - Throws: What stopped the read (row L210).
+    public func citedDocumentFacts(inVolume volumeId: String) throws -> [String: CitedDocumentFacts] {
+        guard let stmt = try prepare(PageSpanResolver.citedDocumentFactsSQL) else { return [:] }
         defer { sqlite3_finalize(stmt) }
         bind(text: volumeId, at: 1, stmt: stmt)
         var facts: [String: CitedDocumentFacts] = [:]
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             facts[string(at: 0, stmt: stmt)] = CitedDocumentFacts(
                 printedNumber: optionalString(at: 1, stmt: stmt),
                 dateISO: optionalString(at: 2, stmt: stmt),
@@ -255,9 +265,11 @@ public actor PageRangeStore {
     /// pages per document is a property of all of them. Reading the document's alone placed 349
     /// documents with no break of their own in those volumes on the page the one before them ended
     /// on, in its numbering (`rules_f.py` in `tools/page-citations/`) — `ve05p1`'s d239 on d238's p. 2.
+    ///
+    /// - Throws: What stopped the read (row L210).
     public func printedPages(forDocument documentId: String,
                              inVolume volumeId: String) throws -> ClosedRange<Int>? {
-        guard let pages = volumePages(volumeId).first(where: { $0.documentId == documentId })?.possiblePages else {
+        guard let pages = try volumePages(volumeId).first(where: { $0.documentId == documentId })?.possiblePages else {
             #if DEBUG
             print("[PageRangeStore] \(volumeId)/\(documentId) has no arabic page the index can place it on")
             #endif
@@ -274,12 +286,13 @@ public actor PageRangeStore {
     ///   - documentIds: The documents, any number, duplicates allowed.
     ///   - volumeId: Their volume.
     /// - Returns: The pages, keyed by document id.
-    public func printedPages(forDocuments documentIds: [String], inVolume volumeId: String) -> [String: ClosedRange<Int>] {
+    /// - Throws: What stopped the read (row L210).
+    public func printedPages(forDocuments documentIds: [String], inVolume volumeId: String) throws -> [String: ClosedRange<Int>] {
         let wanted = Set(documentIds)
         guard !wanted.isEmpty else { return [:] }
         var pages: [String: ClosedRange<Int>] = [:]
         // The first of a document's entries, as ``printedPages(forDocument:inVolume:)`` reads it.
-        for document in volumePages(volumeId) where wanted.contains(document.documentId)
+        for document in try volumePages(volumeId) where wanted.contains(document.documentId)
             && pages[document.documentId] == nil {
             if let possible = document.possiblePages { pages[document.documentId] = possible }
         }
@@ -289,13 +302,12 @@ public actor PageRangeStore {
     // MARK: - Private Helpers
 
     /// Every document of `volumeId` with an arabic page recorded, in source order.
-    private func volumePages(_ volumeId: String) -> [PageSpanResolver.DocumentPages] {
-        guard let db else { return [] }
-        guard let stmt = prepare(PageSpanResolver.arabicPageRowsSQL, db: db) else { return [] }
+    private func volumePages(_ volumeId: String) throws -> [PageSpanResolver.DocumentPages] {
+        guard let stmt = try prepare(PageSpanResolver.arabicPageRowsSQL) else { return [] }
         defer { sqlite3_finalize(stmt) }
         bind(text: volumeId, at: 1, stmt: stmt)
         var rows: [(documentId: String, isStart: Bool, pageInt: Int)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             rows.append((string(at: 0, stmt: stmt), sqlite3_column_int(stmt, 1) != 0,
                          Int(sqlite3_column_int(stmt, 2))))
         }
@@ -308,10 +320,35 @@ public actor PageRangeStore {
         sqlite3_exec(db, sql, nil, nil, nil)
     }
 
-    private func prepare(_ sql: String, db: OpaquePointer) -> OpaquePointer? {
+    /// Prepares `sql`, or gives `nil` where the index is from before what it reads.
+    ///
+    /// An index that an earlier version of the app made hasn't every table and column that this store reads, and one that's
+    /// opened to be read only is never brought up to date. SQLite says so as it prepares the statement, with its general
+    /// code, and the read then has no answer, as it always had none. Every other code is a file that can't be read, which
+    /// is no answer either, and is thrown (row L210).
+    private func prepare(_ sql: String) throws -> OpaquePointer? {
         var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
+        let code = sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+        guard code == SQLITE_OK else {
+            guard code & 0xFF == SQLITE_ERROR else { throw failure(code) }
+            return nil
+        }
         return stmt
+    }
+
+    /// Steps `stmt` once: `true` for a row, and `false` once there are no more. A step that fails throws, and isn't taken
+    /// for the end of the rows (row L210).
+    private func step(_ stmt: OpaquePointer) throws -> Bool {
+        switch sqlite3_step(stmt) {
+        case SQLITE_ROW: return true
+        case SQLITE_DONE: return false
+        case let code: throw failure(code)
+        }
+    }
+
+    /// The error for SQLite's `code`: the index's own, since this is the index's file.
+    private func failure(_ code: Int32) -> IndexingError {
+        .sqliteError(code: code, message: db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown")
     }
 
     private func bind(text: String, at index: Int32, stmt: OpaquePointer) {
@@ -344,16 +381,18 @@ extension PageRangeStore {
     /// `.unparseable`), and for an index from before version 76, which has no such table, until its
     /// re-index. The page is numbered as the indexer numbers one
     /// (`IndexingPipeline.pageRangeRow(volumeId:documentId:pageNumber:isStart:)`).
-    public func divisions(startingOn page: PageNumber, inVolume volumeId: String) -> [String] {
+    ///
+    /// - Throws: What stopped the read (row L210).
+    public func divisions(startingOn page: PageNumber, inVolume volumeId: String) throws -> [String] {
         let key = IndexingPipeline.pageRangeRow(volumeId: volumeId, documentId: "", pageNumber: page)
-        guard let number = key.pageNumberInt, let db,
-              let stmt = prepare(PageSpanResolver.divisionsStartingOnPageSQL, db: db) else { return [] }
+        guard let number = key.pageNumberInt,
+              let stmt = try prepare(PageSpanResolver.divisionsStartingOnPageSQL) else { return [] }
         defer { sqlite3_finalize(stmt) }
         bind(text: volumeId, at: 1, stmt: stmt)
         bind(text: key.pageNumberType, at: 2, stmt: stmt)
         sqlite3_bind_int64(stmt, 3, Int64(number))
         var ids: [String] = []
-        while sqlite3_step(stmt) == SQLITE_ROW { ids.append(string(at: 0, stmt: stmt)) }
+        while try step(stmt) { ids.append(string(at: 0, stmt: stmt)) }
         return ids
     }
 
@@ -364,18 +403,19 @@ extension PageRangeStore {
     /// the Preface or the List of Sources that does, else the section the page is printed in.
     ///
     /// - Parameter page: The number the page's numeral names (`pg_III` is 3).
-    public func document(forRomanPage page: Int, inVolume volumeId: String) -> String? {
+    /// - Throws: What stopped the read (row L210).
+    public func document(forRomanPage page: Int, inVolume volumeId: String) throws -> String? {
         var rows: [(documentId: String, isStart: Bool)] = []
-        if let db, let stmt = prepare(PageSpanResolver.romanPageRowsSQL, db: db) {
+        if let stmt = try prepare(PageSpanResolver.romanPageRowsSQL) {
             defer { sqlite3_finalize(stmt) }
             bind(text: volumeId, at: 1, stmt: stmt)
             sqlite3_bind_int64(stmt, 2, Int64(page))
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try step(stmt) {
                 rows.append((string(at: 0, stmt: stmt), sqlite3_column_int(stmt, 1) != 0))
             }
         }
         return PageSpanResolver.romanPageDocument(
-            rows: rows, divisions: divisions(startingOn: .roman(page), inVolume: volumeId))
+            rows: rows, divisions: try divisions(startingOn: .roman(page), inVolume: volumeId))
     }
 }
 
@@ -392,16 +432,18 @@ extension PageRangeStore {
     ///
     /// Empty for a page no such break prints, for a page with no number, and for an index from
     /// before version 77, which has no such table, until its re-index.
-    public func divisions(printing page: PageNumber, inVolume volumeId: String) -> [String] {
+    ///
+    /// - Throws: What stopped the read (row L210).
+    public func divisions(printing page: PageNumber, inVolume volumeId: String) throws -> [String] {
         let key = IndexingPipeline.pageRangeRow(volumeId: volumeId, documentId: "", pageNumber: page)
-        guard let number = key.pageNumberInt, let db,
-              let stmt = prepare(PageSpanResolver.divisionsPrintingPageSQL, db: db) else { return [] }
+        guard let number = key.pageNumberInt,
+              let stmt = try prepare(PageSpanResolver.divisionsPrintingPageSQL) else { return [] }
         defer { sqlite3_finalize(stmt) }
         bind(text: volumeId, at: 1, stmt: stmt)
         bind(text: key.pageNumberType, at: 2, stmt: stmt)
         sqlite3_bind_int64(stmt, 3, Int64(number))
         var ids: [String] = []
-        while sqlite3_step(stmt) == SQLITE_ROW { ids.append(string(at: 0, stmt: stmt)) }
+        while try step(stmt) { ids.append(string(at: 0, stmt: stmt)) }
         return ids
     }
 
@@ -409,12 +451,14 @@ extension PageRangeStore {
     /// records none (index version 77, ``PageSpanResolver/pageBreakHolderSQL``): the document a
     /// plate's break is printed in (`frus1943CairoTehran`'s `pg-seq-299-chart-1`, in d225), or the
     /// innermost division with an `xml:id` around a break no document holds.
-    public func holder(ofPageBreak pageId: String, inVolume volumeId: String) -> String? {
-        guard let db, let stmt = prepare(PageSpanResolver.pageBreakHolderSQL, db: db) else { return nil }
+    ///
+    /// - Throws: What stopped the read (row L210).
+    public func holder(ofPageBreak pageId: String, inVolume volumeId: String) throws -> String? {
+        guard let stmt = try prepare(PageSpanResolver.pageBreakHolderSQL) else { return nil }
         defer { sqlite3_finalize(stmt) }
         bind(text: volumeId, at: 1, stmt: stmt)
         bind(text: pageId, at: 2, stmt: stmt)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        guard try step(stmt) else { return nil }
         return string(at: 0, stmt: stmt)
     }
 }
@@ -423,5 +467,4 @@ extension PageRangeStore {
 
 public enum PageRangeStoreError: Error, Sendable {
     case databaseOpenFailed(code: Int32)
-    case queryFailed(description: String)
 }

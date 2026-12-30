@@ -1141,11 +1141,19 @@ public protocol TripPacketReferenceDataSource: CollectionGeneratedBlockDataSourc
 /// The three members the packet never reads return empty rather than trapping: this type conforms
 /// to a protocol written for a richer consumer, and pretending otherwise would invite someone to
 /// wire a packet chapter to a method that has never been exercised.
+///
+/// A read that fails answers as one that found nothing, and ``reads`` keeps it (row L210). **Whoever makes
+/// a packet or a plan's targets through one looks there before showing either.** A plan whose source notes
+/// couldn't be read said of each of its documents that it carries no source note, and listed every stored
+/// target as one that nothing leads to any more, to be removed with its note.
 @MainActor
 public struct TripPacketDataSource: TripPacketReferenceDataSource {
 
     /// The pipeline every method reads through.
     public let pipeline: IndexingPipeline
+
+    /// What has been asked of the index through this source, and the first of it that couldn't be read.
+    let reads = IndexReads()
 
     /// The manifest entries the citation formatter reads — the same
     /// `ManifestStore.catalogueEntries` that `CollectionContentResolver` hands the assembly.
@@ -1181,25 +1189,33 @@ public struct TripPacketDataSource: TripPacketReferenceDataSource {
     public func dateMetadata(
         for documents: [(volumeId: String, documentId: String)]
     ) async -> [String: DocumentDateMetadata] {
-        (try? await pipeline.dateMetadataByDocumentKey(documents)) ?? [:]
+        await reads.answer("Reading the dates of a visit’s documents", else: [:]) {
+            try await pipeline.dateMetadataByDocumentKey(documents)
+        }
     }
 
     public func documentNumbers(
         for documents: [(volumeId: String, documentId: String)]
     ) async -> [String: String] {
-        (try? await pipeline.documentNumbersByKey(documents)) ?? [:]
+        await reads.answer("Reading the numbers of a visit’s documents", else: [:]) {
+            try await pipeline.documentNumbersByKey(documents)
+        }
     }
 
     public func externalCitations(
         for documents: [(volumeId: String, documentId: String)]
     ) async -> [String: [ExternalCitation]] {
-        (try? await pipeline.externalCitationsByKey(documents)) ?? [:]
+        await reads.answer("Reading the archival files a visit’s documents cite", else: [:]) {
+            try await pipeline.externalCitationsByKey(documents)
+        }
     }
 
     public func documentSources(
         for documents: [(volumeId: String, documentId: String)]
     ) async -> [CollectionGeneratedBlocks.SourceRecord] {
-        let rows = (try? await pipeline.documentSourcesByKey(documents)) ?? [:]
+        let rows = await reads.answer("Reading the source notes of a visit’s documents", else: [:]) {
+            try await pipeline.documentSourcesByKey(documents)
+        }
         return rows.values.map {
             CollectionGeneratedBlocks.SourceRecord(
                 volumeId: $0.volumeId, documentId: $0.documentId, repository: $0.repository,
@@ -1211,7 +1227,7 @@ public struct TripPacketDataSource: TripPacketReferenceDataSource {
     /// The document's cached header line, for a row LABEL (the Archive Visit editor's
     /// Documents tab) — where the full publication citation is export-grade verbosity and
     /// its Markdown italics markers would render literally. `nil` when the volume is not
-    /// indexed or the header is empty; callers fall back to the raw key.
+    /// indexed or the header is empty or can't be read; callers fall back to the raw key.
     public func documentHeader(volumeId: String, documentId: String) async -> String? {
         (try? await pipeline.documentHeader(volumeId: volumeId, documentId: documentId)) ?? nil
     }
