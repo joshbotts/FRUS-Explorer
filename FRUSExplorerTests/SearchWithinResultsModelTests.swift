@@ -364,7 +364,8 @@ struct SearchWithinResultsModelTests {
         let (dir, vm, engine) = try await keywordListOnScreen()
         defer { try? FileManager.default.removeItem(at: dir) }
         vm.holdBase(meaningAvailable: true)
-        vm.appliedWorkingCorpusKeys = [LayerFixture.key(2), LayerFixture.key(5), "vol9/d1"]
+        vm.appliedSet = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "Three",
+                                         documentKeys: [LayerFixture.key(2), LayerFixture.key(5), "vol9/d1"])
         vm.keywords = "which talks failed"
         await vm.search()
         #expect(engine.lastRerank?.gate.map(Set.init) == [LayerFixture.key(2), LayerFixture.key(5)],
@@ -1596,8 +1597,8 @@ struct SearchLogKeepsWhatRanTests {
         let (sentWith, chosenSince) = (UUID(), UUID())
         vm.keywords = "containment"
         vm.facetYearKeys = ["1953"]
-        vm.appliedWorkingCorpusKeys = [LayerFixture.key(3), LayerFixture.key(4)]
-        vm.appliedWorkingCorpusId = sentWith
+        vm.appliedSet = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: sentWith), name: "Two",
+                                         documentKeys: [LayerFixture.key(3), LayerFixture.key(4)])
         let hold = WordsHold()
         await vm.searchServiceForTesting.pipeline.setSearchStatementTestHook(hold.hook())
         let running = Task { await vm.search() }
@@ -1606,8 +1607,8 @@ struct SearchLogKeepsWhatRanTests {
         // As Filters leaves them while it is open: its fields are the search's own.
         vm.facetYearKeys = nil
         vm.documentTypeFilter = .documentsOnly
-        vm.appliedWorkingCorpusKeys = nil
-        vm.appliedWorkingCorpusId = chosenSince
+        vm.appliedSet = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: chosenSince), name: "One",
+                                         documentKeys: [LayerFixture.key(5)])
         hold.letGo()
         #expect(await running.value)
         vm.recordSearchHistory(projectId: nil, indexedVolumeCount: 1, in: screen.context, defaults: screen.defaults)
@@ -1702,7 +1703,7 @@ struct SearchLogKeepsWhatRanTests {
         }
         func scope() -> ZeroResultScope {
             ZeroResultScope(parameters: vm.submittedSearchParameters, indexedVolumeIds: [LayerFixture.volume, "vol2"],
-                            workingCorpusName: nil)
+                            set: nil)
         }
         #expect(blamed() == ["zircaloy"] && scope() == .everything)
         // Chosen in Filters, over the state: no search has run under it.

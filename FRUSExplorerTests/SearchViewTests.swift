@@ -2439,8 +2439,9 @@ struct FilterVolumeListReloadTests {
                                 indexedIds: ["frus1969-76v01", "frus1969-76v02", "frus1977-80v01"])
         vm.selectedSubseriesIds = ["1969-76"]
         vm.selectedVolumeIds = ["frus1977-80v01"]
-        vm.appliedWorkingCorpusKeys = ["frus1977-80v01/d1"]
-        vm.appliedWorkingCorpusName = "One"
+        let corpus = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "One",
+                                      documentKeys: ["frus1977-80v01/d1"])
+        vm.appliedSet = corpus
         #expect(vm.effectiveVolumeIds == ["frus1969-76v01", "frus1969-76v02", "frus1977-80v01"])
 
         // A volume finishes indexing, and the list is read again.
@@ -2449,8 +2450,7 @@ struct FilterVolumeListReloadTests {
         #expect(vm.availableVolumes.count == 4, "precondition: the list was read again")
         #expect(vm.selectedSubseriesIds == ["1969-76"])
         #expect(vm.selectedVolumeIds == ["frus1977-80v01"])
-        #expect(vm.appliedWorkingCorpusName == "One")
-        #expect(vm.appliedWorkingCorpusKeys == ["frus1977-80v01/d1"])
+        #expect(vm.appliedSet == corpus)
         #expect(vm.effectiveVolumeIds == ["frus1969-76v01", "frus1969-76v02", "frus1969-76v03", "frus1977-80v01"],
                 "the subseries takes in the volume indexed since")
     }

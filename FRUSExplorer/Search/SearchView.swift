@@ -310,9 +310,8 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///         read, with no count and no page turner, and an order can be chosen over it (`sortOffered`); a page's lines are cut
 ///         when it's shown, their place kept meanwhile (`AwaitedSnippetLines`); and Save as Working Corpus… waits for a
 ///         search under way
-
-
-
+///   1.53 — 2026-12-30 (row L194, the owner's answer 1023): the bar over the results names a collection or a saved search that
+///         a chart or a word cloud opened Search inside, as it names a working corpus
 struct SearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -703,7 +702,7 @@ struct SearchView: View {
                     // volume-scope banner. Both reserve zero height when inactive.
                     VStack(spacing: 0) {
                         WorkingOnBanner()
-                        workingCorpusBanner
+                        appliedSetBanner
                         volumeScopeBanner
                     }
                 }
@@ -1386,7 +1385,7 @@ struct SearchView: View {
         // `SearchParameters.namesASearchToRun`, written out here until #1596 (it was the fifth
         // enumeration of one rule, and missed subject-only hand-offs until #1022). A hand-off it
         // admits also sets the picker to Keywords, since its parameters are the keyword engine's.
-        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch) {
+        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set) {
             Task { await runSearch() }
         }
     }
@@ -2003,9 +2002,10 @@ struct SearchView: View {
 
     // MARK: - Scope Banners
 
-    /// The applied working corpus, named on the screen it governs.
+    /// The set of documents that searches run inside, named on the screen it governs: a working corpus applied in Filters, or
+    /// a set that a chart or a word cloud handed over (row L194).
     ///
-    /// `appliedWorkingCorpusName` has existed since M-1 with a doc comment promising "the
+    /// The applied corpus's name had existed since M-1 with a doc comment promising "the
     /// applied-scope chip", and nothing rendered it — so a researcher searching inside a corpus
     /// saw a bare result count, an unfilled filter glyph (the corpus was absent from
     /// `hasActiveFilters`) and nothing at all naming the scope every row had passed through.
@@ -2013,20 +2013,19 @@ struct SearchView: View {
     /// Deliberately the sibling of ``volumeScopeBanner`` rather than a new idiom: the two are the
     /// same idea at two grains, and a researcher who has learned one should recognise the other.
     @ViewBuilder
-    private var workingCorpusBanner: some View {
-        if let name = vm.appliedWorkingCorpusName {
+    private var appliedSetBanner: some View {
+        if let set = vm.appliedSet {
             HStack(spacing: 8) {
                 Image(systemName: "tray.full.fill")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                Text(String(format: String(localized: "search.corpusScope.label %@",
-                                           defaultValue: "Inside “%@”"), name))
+                Text(DocumentSetCopy.banner(set.name))
                     .font(.footnote)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 8)
                 Button {
-                    vm.clearWorkingCorpus()
+                    vm.leaveAppliedSet()
                     // Only a search that is on screen is run again. With none, the run had nothing
                     // to find and put a Search Error panel where the prompt was.
                     if vm.hasSearched {
@@ -2037,8 +2036,7 @@ struct SearchView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel(String(localized: "search.corpusScope.clear.a11y",
-                                           defaultValue: "Leave this working corpus"))
+                .accessibilityLabel(DocumentSetCopy.leave(set.record?.kind))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -2223,7 +2221,7 @@ struct SearchView: View {
                         // #2223: the last line names what the search that ran was narrowed to.
                         scope: ZeroResultScope(parameters: vm.submittedSearchParameters,
                                                indexedVolumeIds: appState.indexedVolumeIds,
-                                               workingCorpusName: vm.workingCorpusNameAlone),
+                                               set: vm.appliedSetAlone),
                         hasTextTerms: vm.submittedSearchParameters.hasTextTerms,
                         decomposition: inspectorController.zeroResultDecomposition(
                             for: vm.submittedSearchParameters))

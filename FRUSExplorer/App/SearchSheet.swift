@@ -199,6 +199,8 @@ import SwiftUI
 ///         the second named the document type, which that panel lost to the token row
 ///   1.47 — 2026-12-29 (row L198): no "No results" over a search that failed or the search model's offer, since neither
 ///         looked (`MacSearchViewModel.lookedForResults`); and a Concordance the index couldn't be read for says so
+///   1.48 — 2026-12-30 (row L194, the owner's answer 1023): the bar over the results names a collection or a saved search that
+///         a chart or a word cloud opened Search inside, as it names a working corpus
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -392,7 +394,7 @@ struct MacSearchWindowView: View {
 
             // #377 Phase 5: the ambient "Working on: <question>" lens (self-padded; zero height when inactive).
             WorkingOnBanner()
-            workingCorpusBanner
+            appliedSetBanner
             // #1577 lane 5: the held list, named where the corpus is, inside it.
             heldListRow
 
@@ -503,7 +505,7 @@ struct MacSearchWindowView: View {
                             // #2223: the last line names what the search that ran was narrowed to.
                             scope: ZeroResultScope(parameters: searchVM.submittedSearchParameters,
                                                    indexedVolumeIds: appState.indexedVolumeIds,
-                                                   workingCorpusName: searchVM.workingCorpusNameAlone),
+                                                   set: searchVM.appliedSetAlone),
                             hasTextTerms: searchVM.submittedSearchParameters.hasTextTerms,
                             decomposition: inspectorController.zeroResultDecomposition(
                                 for: searchVM.submittedSearchParameters))
@@ -722,7 +724,7 @@ struct MacSearchWindowView: View {
             // initial `pendingSearch` that was already set when the Window scene
             // created a fresh `MacSearchWindowView` instance.
             if let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) {
-                searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)
+                searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set)
             }
             // #1299: Find ▸ Search Tips… usually opens this window as well, so its request is read here too.
             if appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil {
@@ -757,7 +759,7 @@ struct MacSearchWindowView: View {
         }
         .onChange(of: appState.pendingSearch) { _, _ in
             guard let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) else { return }
-            searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)
+            searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set)
         }
         .onChange(of: appState.pendingSearchTips) { _, _ in
             guard appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil else { return }
@@ -1986,9 +1988,10 @@ struct MacSearchWindowView: View {
         .overlay { if isLoadingConcordance { ProgressView() } }
     }
 
-    /// The applied working corpus, named on the window it governs.
+    /// The set of documents that searches run inside, named on the window it governs: a working corpus applied in Filters, or
+    /// a set that a chart or a word cloud handed over (row L194).
     ///
-    /// The macOS half of iOS's `workingCorpusBanner`, which #606 added on one platform only. Until
+    /// The macOS half of iOS's `appliedSetBanner`, which #606 added on one platform only. Until
     /// now the Mac named the corpus nowhere: `activeFilterSummary` contributes the bare token
     /// "corpus" among other filter names, so the only positive signal that a document-grain scope
     /// was in force was the result count changing when it was removed.
@@ -1997,15 +2000,14 @@ struct MacSearchWindowView: View {
     /// about what the window is showing rather than a control — the same reasoning that put it
     /// above the results on iOS.
     @ViewBuilder
-    private var workingCorpusBanner: some View {
-        if let name = searchVM.filterVM?.appliedWorkingCorpusName {
+    private var appliedSetBanner: some View {
+        if let set = searchVM.appliedSet {
             HStack(spacing: 6) {
                 Image(systemName: "tray.full.fill")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                Text(String(format: String(localized: "search.corpusScope.label %@",
-                                           defaultValue: "Inside “%@”"), name))
+                Text(DocumentSetCopy.banner(set.name))
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -2013,17 +2015,15 @@ struct MacSearchWindowView: View {
                 Button {
                     // The document gate alone: re-applying the filter view model undid a facet's
                     // narrowing, which it never sees (#1646).
-                    searchVM.leaveWorkingCorpus()
+                    searchVM.leaveAppliedSet()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help(String(localized: "search.corpusScope.clear.help",
-                             defaultValue: "Leave this working corpus and search the full scope again"))
-                .accessibilityLabel(String(localized: "search.corpusScope.clear.a11y",
-                                           defaultValue: "Leave this working corpus"))
+                .help(DocumentSetCopy.leaveHelp(set.record?.kind))
+                .accessibilityLabel(DocumentSetCopy.leave(set.record?.kind))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 5)

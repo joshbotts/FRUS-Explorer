@@ -4364,11 +4364,16 @@ struct Handoff<Payload: Equatable & Sendable>: Equatable, Sendable, Identifiable
 /// Version history:
 ///   1.0 — 2026-12-12: #2210 (L124) — until then a hand-off carried its parameters alone, so a saved search opened from
 ///          the iPad's sidebar could not keep the person the reader then chose for it
+///   1.1 — 2026-12-30 (row L194): the set of documents the search runs inside
 struct SearchHandoff: Equatable, Sendable {
     /// The search.
     let parameters: SearchParameters
     /// The saved search it is, where it is one (`SavedSearch.id`).
     let savedSearch: UUID?
+    /// The set of documents it runs inside, which Search names over its results: one of the reader's own, or the documents
+    /// another search looked in. It travels beside the parameters and not in them, because an iPhone and an iPad drop a
+    /// document gate that comes with a search: a project's history can be one, and that is never handed on (#377 Phase 2a).
+    var set: NamedDocumentSet? = nil
 }
 
 /// A cluster on Browse's Semantic Clusters axis, as the semantic map's card hands it over (row L79):
@@ -4682,9 +4687,11 @@ extension AppState {
     /// producing window's own `\.sceneID` (so the SAME window switches to Search and runs the query — no
     /// more decoupled winners; nil scene-less producers route to `.anyWindow` first-wins). On macOS it
     /// targets the singleton `frus.search` window (`.macSearch`). On iOS, pair with `openTab(.search, from:)`.
-    /// `savedSearch` is the id of the saved search that `params` are, where it opens one.
-    func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, from sceneID: SceneID?) {
-        let search = SearchHandoff(parameters: params, savedSearch: savedSearch)
+    /// `savedSearch` is the id of the saved search that `params` are, where it opens one, and `set` the set of documents the
+    /// search runs inside, where it has one.
+    func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
+                    from sceneID: SceneID?) {
+        let search = SearchHandoff(parameters: params, savedSearch: savedSearch, set: set)
         #if os(macOS)
         pendingSearch = Handoff(target: .macSearch, payload: search)
         #else

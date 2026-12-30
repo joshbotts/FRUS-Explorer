@@ -457,6 +457,29 @@ struct ChartsLinkTests {
 // MARK: - SavedChartOfASetTests
 
 /// The words of a saved figure and table over a set (the owner's answer 1023), read whole.
+/// The owner's answer 1023: what Search says of the set it runs inside. A working corpus keeps the words it had.
+@Suite("L194: Search names the set it searches inside, by its kind")
+struct DocumentSetCopyTests {
+
+    @Test("Each kind has its words over the results, on the ✕ and in the Mac's help, and another search's documents have a held list's")
+    func words() {
+        #expect(DocumentSetCopy.banner("Berlin airlift") == "Inside “Berlin airlift”")
+        let expected: [(ReaderSetRecord.Kind?, String, String)] = [
+            (.workingCorpus, "Leave this working corpus", "Leave this working corpus and search the full scope again"),
+            (.collection, "Leave this collection", "Leave this collection and search the full scope again"),
+            (.savedSearch, "Leave this saved search", "Leave this saved search and search the full scope again"),
+            (nil, "Stop searching within these results", "Stop searching within these results"),
+        ]
+        for (kind, leave, help) in expected {
+            #expect(DocumentSetCopy.leave(kind) == leave); #expect(DocumentSetCopy.leaveHelp(kind) == help)
+        }
+        #expect(ZeroResultCopy.denominator(for: .collection(name: "Who Lost China?"), hasTextTerms: true, indexedVolumeCount: 553)
+                == "No results here means none in what you searched: the collection “Who Lost China?”")
+        #expect(ZeroResultCopy.denominator(for: .savedSearch(name: "Berlin blockade"), hasTextTerms: true, indexedVolumeCount: 553)
+                == "No results here means none in what you searched: the saved search “Berlin blockade.”")
+    }
+}
+
 @Suite("L194: a saved chart names the set it counts")
 struct SavedChartOfASetTests {
 

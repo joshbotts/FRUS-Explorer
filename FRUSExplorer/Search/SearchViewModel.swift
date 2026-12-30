@@ -152,6 +152,9 @@ import Observation
 ///          chosen since (#2351). A question on a device with no search model is no row of the log
 ///          (`SearchHistoryWriter.Ending`, #2348), and one whose words were just searched is a row of its own (the owner's answer
 ///          938). `listCanHoldFrontMatter(in:)` says where *Include front matter* counts (#2371)
+///   2.28 — 2026-12-30 (row L194): `appliedSet`, a set of documents by its record, its name and its keys, in place of a
+///          working corpus's four fields. A chart or a word cloud hands over a collection or a saved search to search inside
+///          (`take(handedOver:)`), which the next hand-over ends; and a corpus is told from another by its record
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -456,8 +459,10 @@ final class SearchViewModel {
         // the signature is what tells it the filter VM changed — so the corpus was set, shown as
         // applied, and silently ignored by the search. The count is enough to distinguish; the keys
         // themselves can be thousands of strings and this runs on every filter edit.
-        parts.append(appliedWorkingCorpusName ?? "")
-        parts.append(String(appliedWorkingCorpusKeys?.count ?? -1))
+        // The record as well since row L194: of two corpora with one name and one size, applying the second changed nothing.
+        parts.append(appliedSet?.name ?? "")
+        parts.append(appliedSet?.record?.id.uuidString ?? "")
+        parts.append(String(appliedSet?.documentKeys.count ?? -1))
         parts.append(selectedVolumeIds.joined(separator: ","))
         // User-tag filter (188-D): sorted for order-independence so toggling a tag perturbs the
         // signature deterministically, which drives the macOS live-apply observer (#212). iOS
@@ -1680,7 +1685,7 @@ final class SearchViewModel {
     private func keepSentSearch(_ parameters: SearchParameters) {
         var sent = parameters
         sent.keywords = submittedQuery.isEmpty ? nil : submittedQuery
-        sentSearch = SentSearch(parameters: sent, corpusId: appliedWorkingCorpusId)
+        sentSearch = SentSearch(parameters: sent, corpusId: appliedSet?.workingCorpusId)
     }
 
     /// Runs the search the field and the filters describe, through the engine the picker names.
@@ -2174,14 +2179,15 @@ final class SearchViewModel {
     /// - Parameters:
     ///   - params: The hand-off's parameters.
     ///   - savedSearch: The saved search they are, where the hand-off opens one.
+    ///   - set: The set the search runs inside, where the hand-off names one (row L194).
     /// - Returns: `true` when the caller must run the search now, through `SearchView.runSearch()`.
-    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil) -> Bool {
+    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) -> Bool {
         let namesASearch = params.namesASearchToRun
         // A held list's own engine, which comes back with its rows when the hand-off runs nothing (#1577
         // lane 4): the picker then names the engine of the rows it sits over.
         let heldListEngine = pinnedBase?.direction.baseEngine
         if namesASearch { searchMode = .keywords }
-        applyParameters(params, savedSearch: savedSearch)
+        applyParameters(params, savedSearch: savedSearch, inside: set)
         if !namesASearch, let heldListEngine { searchMode = heldListEngine }
         return namesASearch
     }
@@ -2204,7 +2210,7 @@ final class SearchViewModel {
                        totalMatchCount: totalMatchCount,
                        documentsOnPage: pagedResults.count,
                        pageCount: totalPages,
-                       appliedCorpusTruncation: appliedWorkingCorpusTruncation,
+                       appliedCorpusTruncation: appliedSet?.capture,
                        route: executedRoute,
                        // #1758: the filters the rows were found under, not the sheet's, which wait for a search.
                        narrowing: ResultSetScope.narrowing(ofRowsSignedBy: filterSignatureOfTheRows, route: executedRoute,
@@ -2318,7 +2324,7 @@ final class SearchViewModel {
         projectOnlyNew = false
         // Cleared with the rest. Leaving it made Clear Filters a promise it did not keep for the
         // one filter the control could not display either.
-        clearWorkingCorpus()
+        leaveAppliedSet()
     }
 
     /// Replaces every search still under way without starting one, for a list emptied with no search
@@ -2454,36 +2460,25 @@ final class SearchViewModel {
         return ids.sorted()
     }
 
-    /// The applied working corpus, as its **indexed** document keys, or `nil` when none is applied.
+    /// The set of documents that searches run inside, or `nil` for none: a working corpus the reader chose in Filters (M-1),
+    /// or one of their sets that a chart or a word cloud handed over with a search (row L194).
     ///
-    /// Document-grain scope (M-1). Held as resolved keys rather than as the corpus's identifier so
-    /// the search parameters stay a self-contained value — the same reason `documentIds` exists at
-    /// all — and so an applied corpus survives the corpus being renamed mid-session.
-    var appliedWorkingCorpusKeys: [String]?
+    /// Held as its documents and its name rather than as the record's identifier alone, so that the search parameters stay a
+    /// self-contained value, the same reason `documentIds` exists at all, and so that a set in force survives its record being
+    /// renamed or changed mid-session. The banner over the results names it, and Filters, and the last line under *No Results*.
+    var appliedSet: NamedDocumentSet?
 
-    /// The corpus's name, for the applied-scope chip. Cleared with the keys.
-    var appliedWorkingCorpusName: String?
+    /// Whether ``appliedSet`` came with a hand-over, which the next hand-over or recalled search ends. A corpus chosen in
+    /// Filters stays through them (#1646).
+    private(set) var appliedSetWasHandedOver = false
 
-    /// The applied working corpus's name where the corpus is the one thing that gates a search's documents, for the last
-    /// line under *No Results* (`ZeroResultScope`, L129, #2223): `nil` with no corpus applied, and while a project's
-    /// History or Focus scope or a held list gates the documents as well, when the search ran over less than the
-    /// corpus. The Mac's Search window reads its filter view model's.
-    var workingCorpusNameAlone: String? {
-        projectScope == .off && pinnedBase == nil ? appliedWorkingCorpusName : nil
+    /// ``appliedSet`` where it is the one thing that gates a search's documents, for the last line under *No Results*
+    /// (`ZeroResultScope`, L129, #2223): `nil` with none, and while a project's History or Focus scope or a held list gates
+    /// the documents as well, when the search ran over less than the set. The Mac's Search window reads its filter view
+    /// model's.
+    var appliedSetAlone: NamedDocumentSet? {
+        projectScope == .off && pinnedBase == nil ? appliedSet : nil
     }
-
-    /// The applied corpus's id, recorded so a trail entry can resolve its truncation later.
-    /// Names are deliberately not unique, so an entry keyed on the name could resolve the wrong
-    /// corpus's capture and mislabel its own count as partial or complete.
-    var appliedWorkingCorpusId: UUID?
-
-    /// What is known about the applied corpus's own truncation, captured at the moment it is
-    /// applied because that is the only place the `WorkingCorpus` object is in hand.
-    ///
-    /// Carried alongside the keys rather than looked up by name later: names are deliberately not
-    /// unique (`WorkingCorpus` says so — uniqueness cannot be guaranteed across CloudKit devices),
-    /// so a by-name lookup could resolve the wrong corpus's truncation onto the applied one.
-    var appliedWorkingCorpusTruncation: WorkingCorpus.CaptureTruncation?
 
     /// How many documents the next search would run inside, or `nil` when no document set is
     /// applied: the live gate's size, an applied working corpus intersected with the project's
@@ -2514,23 +2509,41 @@ final class SearchViewModel {
     func apply(_ corpus: WorkingCorpus, indexedVolumeIds: Set<String>) -> Bool {
         let resolution = WorkingCorpusResolver(indexedVolumeIds: indexedVolumeIds).resolve(corpus)
         guard !resolution.indexedKeys.isEmpty else { return false }
-        appliedWorkingCorpusKeys = resolution.indexedKeys
-        appliedWorkingCorpusName = corpus.name
-        appliedWorkingCorpusId = corpus.id
-        appliedWorkingCorpusTruncation = corpus.truncationAtCapture
+        // What is known of the corpus's own truncation goes with it, because this is the one place the corpus is in hand.
+        appliedSet = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: corpus.id), name: corpus.name,
+                                      documentKeys: resolution.indexedKeys, capture: corpus.truncationAtCapture)
+        appliedSetWasHandedOver = false
         return true
     }
 
     /// Whether searches run inside `corpus`. The record says so and not the name, since two corpora can have one name: until
     /// row L194 Filters marked both.
-    func isApplied(_ corpus: WorkingCorpus) -> Bool { appliedWorkingCorpusId == corpus.id }
+    func isApplied(_ corpus: WorkingCorpus) -> Bool {
+        appliedSet?.record == ReaderSetRecord(kind: .workingCorpus, id: corpus.id)
+    }
 
-    /// Clears any applied working corpus.
-    func clearWorkingCorpus() {
-        appliedWorkingCorpusKeys = nil
-        appliedWorkingCorpusName = nil
-        appliedWorkingCorpusId = nil
-        appliedWorkingCorpusTruncation = nil
+    /// Takes the set that a search was handed over with (row L194), in the place of any other.
+    ///
+    /// A search handed over with none ends a set that came the same way: *Search for this term*, after *Search within this
+    /// corpus*, is a search of everything. A corpus that the reader chose in Filters stays, and its banner with it (#1646).
+    ///
+    /// - Parameter set: The set, or `nil`.
+    func take(handedOver set: NamedDocumentSet?) {
+        guard let set else {
+            if appliedSetWasHandedOver { leaveAppliedSet() }
+            return
+        }
+        // The corpus the reader chose is still their choice when a chart of it opens Search inside it.
+        let isTheReadersOwn = appliedSet != nil && !appliedSetWasHandedOver && set.record != nil
+            && set.record == appliedSet?.record
+        appliedSet = set
+        appliedSetWasHandedOver = !isTheReadersOwn
+    }
+
+    /// Leaves the set, so that searches run over everything the other filters allow.
+    func leaveAppliedSet() {
+        appliedSet = nil
+        appliedSetWasHandedOver = false
     }
 
     /// The volume scope + History/Focus document gate the active project scope produces
@@ -2633,7 +2646,7 @@ final class SearchViewModel {
             subjectTagIds: [],
             userTagIds: selectedUserTagIds.map(\.uuidString),
             volumeIds: scoped.volumeIds,
-            documentIds: DocumentScopeGate.combine(corpus: appliedWorkingCorpusKeys,
+            documentIds: DocumentScopeGate.combine(corpus: appliedSet?.documentKeys,
                                                    projectGate: scoped.documentIds),
             // Project Focus "only new" (#377 Phase 2b): excludes the engaged set so discovery
             // emphasizes fresh material. Only in `.focus` with the toggle on.
@@ -3150,11 +3163,11 @@ final class SearchViewModel {
         if mode == .keywords, !includeDocumentText || !includeSummaries || !includeNotes { return true }
         if listCanHoldFrontMatter(in: mode), !includeFrontMatter { return true }
         if projectScope != .off { return true }
-        // An applied working corpus gates every row, so the filter glyph must say so. It was
+        // A set gates every row, so the filter glyph must say so. It was
         // missing here because a corpus is applied through its own field rather than through the
         // volume-checkbox field a custom volume scope writes — so it inherited none of the filter
         // vocabulary that field carries for free.
-        if appliedWorkingCorpusKeys != nil { return true }
+        if appliedSet != nil { return true }
         switch booleanMode {
         case .or: return true
         case .and: return false
@@ -3182,10 +3195,12 @@ final class SearchViewModel {
     /// - Parameters:
     ///   - params: The snapshot.
     ///   - savedSearch: The saved search it is, which keeps the reader's choice where it can't tell whom it is for (#2210).
-    func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil) {
+    ///   - set: The set it was handed over with, or `nil` (``take(handedOver:)``).
+    func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) {
         // Every hand-off and saved-search recall leaves a held base (#1577 lane 4, rule 3): the base it
         // would otherwise run inside is no part of what it hands over.
         leaveBaseForHandoff()
+        take(handedOver: set)
         // The snapshot's filters are its own, whichever screen made them (#1758).
         facetNarrowings = [:]
         // The people listed in Filters are the last search's (#2210).
@@ -3236,7 +3251,8 @@ final class SearchViewModel {
         // indexing banners). Without this reset a History scope selected earlier in the
         // session would silently keep gating unrelated hand-off searches (#377 Phase 2a).
         // `params.documentIds` is deliberately dropped: `searchParameters` re-derives
-        // `documentIds` from `projectScope`, so clearing the scope fully clears the gate.
+        // `documentIds` from `projectScope`, so clearing the scope fully clears the gate. A
+        // hand-off that means a set of documents names it, in `set`.
         projectScope          = .off
         projectOnlyNew        = false
     }

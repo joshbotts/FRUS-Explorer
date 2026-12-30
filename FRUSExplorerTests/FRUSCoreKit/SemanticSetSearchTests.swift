@@ -612,7 +612,8 @@ struct SemanticSetBackendTests {
         let (backend, service) = try await makeBackend(in: directory)
         let viewModel = SearchViewModel(searchService: service)
         viewModel.semanticBackend = backend
-        viewModel.appliedWorkingCorpusKeys = SemanticSetFixture.documentSet
+        viewModel.appliedSet = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "The set",
+                                                documentKeys: SemanticSetFixture.documentSet)
         viewModel.searchMode = .meaning
         viewModel.keywords = "how did the mission report"
         #expect(viewModel.documentSetSize == SemanticSetFixture.documentSet.count)
@@ -652,11 +653,11 @@ struct SemanticSetBackendTests {
         let (_, service) = try await makeBackend(in: directory)
         let viewModel = SearchViewModel(searchService: service)
         #expect(viewModel.documentSetSize == nil)
-        viewModel.appliedWorkingCorpusKeys = []
+        viewModel.appliedSet = NamedDocumentSet(record: nil, name: "Your search", documentKeys: [])
         #expect(viewModel.documentSetSize == 0)
-        viewModel.appliedWorkingCorpusKeys = ["v/d1", "v/d2", "v/d3"]
+        viewModel.appliedSet = NamedDocumentSet(record: nil, name: "Your search", documentKeys: ["v/d1", "v/d2", "v/d3"])
         #expect(viewModel.documentSetSize == 3)
-        viewModel.clearWorkingCorpus()
+        viewModel.leaveAppliedSet()
         #expect(viewModel.documentSetSize == nil)
     }
     #endif

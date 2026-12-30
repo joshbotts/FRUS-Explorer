@@ -41,6 +41,9 @@ public struct NamedDocumentSet: Equatable, Sendable {
     /// Its documents, as `"volumeId/documentId"`: those that this device has indexed. None is a set that holds nothing, and
     /// a search inside it finds nothing.
     public let documentKeys: [String]
+    /// What is known of whether a working corpus was cut short when it was saved, which the results' header says. `nil` for
+    /// any other set.
+    public var capture: CorpusCaptureTruncation?
 
     /// Creates a set.
     ///
@@ -48,10 +51,12 @@ public struct NamedDocumentSet: Equatable, Sendable {
     ///   - record: The reader's set it is, or `nil`.
     ///   - name: Its name.
     ///   - documentKeys: Its documents.
-    public init(record: ReaderSetRecord?, name: String, documentKeys: [String]) {
+    ///   - capture: For a working corpus, whether it was cut short when it was saved.
+    public init(record: ReaderSetRecord?, name: String, documentKeys: [String], capture: CorpusCaptureTruncation? = nil) {
         self.record = record
         self.name = name
         self.documentKeys = documentKeys
+        self.capture = capture
     }
 
     /// The working corpus's id, where the set is one, which the search log records.

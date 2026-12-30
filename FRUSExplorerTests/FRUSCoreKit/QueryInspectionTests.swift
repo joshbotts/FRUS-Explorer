@@ -1743,8 +1743,7 @@ struct QueryInspectionTests {
         // The host passes the indexed volumes; two more than the fixture holds, so that one volume is some of them.
         let indexed: Set<String> = ["vol1", "vol2", "vol3"]
         func scope() -> ZeroResultScope {
-            ZeroResultScope(parameters: vm.submittedSearchParameters, indexedVolumeIds: indexed,
-                            workingCorpusName: vm.workingCorpusNameAlone)
+            ZeroResultScope(parameters: vm.submittedSearchParameters, indexedVolumeIds: indexed, set: vm.appliedSetAlone)
         }
 
         vm.keywords = "formosa"
@@ -1759,11 +1758,12 @@ struct QueryInspectionTests {
         #expect(scope() == .volumes(searched: 1, indexed: 3))
 
         vm.selectedVolumeIds = []
-        vm.appliedWorkingCorpusKeys = ["vol1/d1", "vol1/d3"]
-        vm.appliedWorkingCorpusName = "Who Lost China?"
+        let corpus = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "Who Lost China?",
+                                      documentKeys: ["vol1/d1", "vol1/d3"])
+        vm.appliedSet = corpus
         await vm.search()
         #expect(vm.results.isEmpty, "precondition: still empty")
-        #expect(vm.workingCorpusNameAlone == "Who Lost China?")
+        #expect(vm.appliedSetAlone == corpus)
         #expect(scope() == .workingCorpus(name: "Who Lost China?"))
         #expect(ZeroResultCopy.denominator(for: scope(), hasTextTerms: vm.submittedSearchParameters.hasTextTerms,
                                            indexedVolumeCount: indexed.count, locale: Locale(identifier: "en_US"))
@@ -1773,7 +1773,7 @@ struct QueryInspectionTests {
         vm.projectScope = .history
         await vm.search()
         #expect(vm.results.isEmpty, "precondition: still empty")
-        #expect(vm.workingCorpusNameAlone == nil, "the corpus is not all that gated the search")
+        #expect(vm.appliedSetAlone == nil, "the corpus is not all that gated the search")
         #expect(scope() == .filters)
     }
 
@@ -1784,27 +1784,24 @@ struct QueryInspectionTests {
     func hostsNameTheScopeOfTheSubmittedSearch() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
-        for (host, model, corpus) in [
-            ("FRUSExplorer/Search/SearchView.swift", "vm", "vm.workingCorpusNameAlone"),
-            ("FRUSExplorer/App/SearchSheet.swift", "searchVM", "searchVM.workingCorpusNameAlone"),
-        ] {
+        for (host, model) in [("FRUSExplorer/Search/SearchView.swift", "vm"), ("FRUSExplorer/App/SearchSheet.swift", "searchVM")] {
             let source = try String(contentsOf: root.appendingPathComponent(host), encoding: .utf8)
             let squeezed = source.components(separatedBy: .whitespacesAndNewlines).joined()
             #expect(squeezed.contains(
                 "scope:ZeroResultScope(parameters:\(model).submittedSearchParameters,indexedVolumeIds:"
-                    + "appState.indexedVolumeIds,workingCorpusName:\(corpus)),"
+                    + "appState.indexedVolumeIds,set:\(model).appliedSetAlone),"
                     + "hasTextTerms:\(model).submittedSearchParameters.hasTextTerms,"),
                     "\(host) must name the scope of the search that ran")
             #expect(source.components(separatedBy: "ZeroResultScope(").count == 2, "\(host): and build it once")
         }
         let model = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/Search/SearchViewModel.swift"),
                                encoding: .utf8)
-        #expect(model.contains("projectScope == .off && pinnedBase == nil ? appliedWorkingCorpusName : nil"),
+        #expect(model.contains("projectScope == .off && pinnedBase == nil ? appliedSet : nil"),
                 "the corpus is named only while no project scope and no held list gate the documents as well")
         // The Mac holds its list on its own view model, and its project scope on the filter view model, so it asks both.
         let mac = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/App/MacSearchViewModel.swift"),
                              encoding: .utf8)
-        #expect(mac.contains("pinnedBase == nil ? filterVM?.workingCorpusNameAlone : nil"),
+        #expect(mac.contains("guard pinnedBase == nil else { return nil }\n        if let filterVM { return filterVM.appliedSetAlone }"),
                 "the Mac names the corpus only while it holds no list, and as the filter view model does")
     }
     #endif
@@ -1916,7 +1913,7 @@ struct QueryInspectionTests {
         let indexed: Set<String> = ["vol1", "vol2", "vol3"]
         let plain = SearchParameters(keywords: "zog")
         func scope(_ parameters: SearchParameters) -> ZeroResultScope {
-            ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed, workingCorpusName: nil)
+            ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed, set: nil)
         }
         #expect(scope(plain) == .everything, "precondition: a search of words alone ran over everything")
 
@@ -1976,10 +1973,13 @@ struct QueryInspectionTests {
     @Test("The zero-result scope: the volumes searched of those indexed, a working corpus by name, or the filters")
     func zeroResultScopeCases() {
         let indexed: Set<String> = ["vol1", "vol2", "vol3"]
-        func scope(corpus: String? = nil, _ change: (inout SearchParameters) -> Void) -> ZeroResultScope {
+        func scope(corpus: String? = nil, _ kind: ReaderSetRecord.Kind? = .workingCorpus,
+                   _ change: (inout SearchParameters) -> Void) -> ZeroResultScope {
             var parameters = SearchParameters(keywords: "zog")
             change(&parameters)
-            return ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed, workingCorpusName: corpus)
+            let record = kind.map { ReaderSetRecord(kind: $0, id: UUID()) }
+            return ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed,
+                                   set: corpus.map { NamedDocumentSet(record: record, name: $0, documentKeys: ["vol1/d1"]) })
         }
         let early1960s = DateRange(earliest: "1961-01-01", latest: "1963-12-31")
 
@@ -2001,6 +2001,13 @@ struct QueryInspectionTests {
         #expect(scope { $0.documentIds = ["vol1/d1"] } == .filters,
                 "documents gated with no corpus named: a project's History scope, or a corpus beside one")
         #expect(scope(corpus: "Who Lost China?") { _ in } == .everything, "a name with no gate: nothing narrowed the search")
+
+        // Since row L194, a collection and a saved search as well, which a chart or a word cloud opens Search inside. The
+        // documents another search looked in have no record to name, and are filters.
+        #expect(scope(corpus: "The Long Telegram", .collection) { $0.documentIds = ["vol1/d1"] } == .collection(name: "The Long Telegram"))
+        #expect(scope(corpus: "Blockade", .savedSearch) { $0.documentIds = ["vol1/d1"] } == .savedSearch(name: "Blockade"))
+        #expect(scope(corpus: "Your search", nil) { $0.documentIds = ["vol1/d1"] } == .filters)
+        #expect(scope(corpus: "Blockade", .savedSearch) { $0.documentIds = ["vol1/d1"]; $0.dateRange = early1960s } == .filters)
 
         // Two at once.
         #expect(scope(corpus: "Who Lost China?") { $0.volumeIds = ["vol1"]; $0.documentIds = ["vol1/d1"] } == .filters)
