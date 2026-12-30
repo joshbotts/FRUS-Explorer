@@ -1073,6 +1073,7 @@ struct VolumeConnectionGraphView: View {
 ///   1.0 — 2026-12-23 (row L176): out of `VolumeConnectionGraphView`, so that a test can measure it
 ///   1.1 — 2026-12-29 (row L190, #2438, #2439): the counts are in the text's own color, beside arrows in the graph's: green words
 ///          were too pale to read; and a volume the catalog doesn't list says so in place of a title
+///   1.2 — 2026-12-30 (row L190): on the Mac it stands on a ground of its own, since circles fill the canvas under it now
 struct VolumeConnectionPanel: View {
     /// The volume's name, "FRUS, 1943, vol. I".
     let name: String
@@ -1124,6 +1125,10 @@ struct VolumeConnectionPanel: View {
         }
         // The height at this width, and not the height of single lines: the order matters.
         .fixedSize(horizontal: false, vertical: true)
+        #if os(macOS)
+        // The Mac's box is a faint tint, and the circles behind it showed through the panel's words.
+        .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        #endif
         .frame(maxWidth: Self.width)
     }
 
