@@ -468,6 +468,32 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1697. **An enclosure's rolls are those of the day its own dateline prints.** One that prints no full date (*French Consulate, Ningpo, August, 1862*) keeps the day it was given before, the last printed under its number, which puts the three of that kind on their right rolls.
 
+### L198's, 2026-12-29
+
+*Answers 977, 978, 980, 983, 984 and 1067 are the owner's. The rest are L198's own.*
+
+1698. **The app's own error keeps its sentence, and for any other the caller gives one.** `ReadableError` marks the first kind, since the system's errors are `LocalizedError`s as well. The other way was a table that turns each of the system's errors into a sentence, in one place. It can say that a disk is full, but not what the reader was doing, which is the half they need.
+
+1699. **A cause is read from an error's codes, down to the error beneath it, and never from its text.** A failed save says only that a file couldn't be saved. The error inside it says that the disk is full.
+
+1700. **A sentence is split by cause only where the reader would do something else.** So a full disk has its own, and a file that's missing and one that's locked share theirs. Four causes are told apart, and everything else is one.
+
+1701. **A reset goes on, and says at its end what is left.** Stopping where the index failed would have left the rest of the reader's research in place. A shrink that didn't finish is said like an index that wasn't cleared: either way the words are still in the file, and the same step takes them.
+
+1702. **What couldn't be saved is taken out of memory,** in one place (`addingAllOrNothing`). Leaving it there was worse than losing it, since it came back later, by itself.
+
+1703. **A volume's file that can't be read is a failure at every read.** An empty one counts as damaged: it opens, and there's no volume in it.
+
+1704. **The scan lists the places that may read an error's text,** exactly, and fails when one goes as well as when one comes. A rule in the guide alone would have let the next one in.
+
+1705. **Where a Concordance can't be read, it says so under its own title,** *No Lines*, as Collocates does under *No Collocates*, and counts nothing.
+
+1706. **The Mac counts results only for a search that looked.** One that failed is left out along with the model's offer.
+
+1707. **A path in a log is private, and not dropped.** A developer with Xcode attached still reads it, and so does the admin of a server that runs the same code, whose log ignores the mark. Dropping it would have left a line that says only that something opened.
+
+1708. **The list that *Check Integrity* makes stays SQLite's own, under what to do about it.** The owner's page says that it stays, for a report. So it's one text that can be copied, and it isn't the first thing a reader meets.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1102,6 +1128,8 @@ The small ones, and the index's own rule, were shown by switches that put the ol
     - **The twelve untitled rolls of Central America stand in order,** so each has its place: 51 to 53 for Guatemala from October 1904, 61 to 68 for Nicaragua, Costa Rica and El Salvador from 1896 to 1900, and 70 up to July 1902. A letter could be sent to its group, *one of eight rolls that the Catalog hasn't titled*. It would take a new sentence, and help 88 letters.
     - Fourteen memoranda whose headings name a legation have no roll, and the Hanseatic cities' two letters have none.
     - Thirteen towns share a name with another that had a consulate, such as London, England, and London, Canada. Four letters and three enclosures are offered both.
+- **Merged** as #2451, `e7ec4aee`, a squash onto `c8f97eed` (#2450) at 21:16:52 UTC on 2026-12-29, by the orchestrator, from its head `8185b38e`, whose tree, `4bf0d6590`, it keeps; auto-merge was off, and it closed #2358, #2359, #2362, #2390, #2391 and #2430. A passed on that head. GitHub had no machine for B, and dropped it at 21:13:30 UTC with no step run, so it merged on the Mac's landing set at `847e98ca` (answer 648) and its 209 text scans on that head. Recorded by L198, at its head.
+- **Two of the orchestrator's merged after it,** both by the owner's answer 1040. #2452, `87c03903`, at 23:20:47 UTC on 2026-12-29: both user manuals say at their top that they're the next version's, and link to 1.1.1's own. It's documents alone, and A and B passed. #2453, `7a9af69b`, at 23:38:51 UTC: the website's links to the manuals open 1.1.1's own. It's documents and the script that writes the website's pages, `Scripts/build_website_pages.py`. A passed, GitHub had no machine for B, and B has passed since on `v2`, at that commit. Recorded by L198, at its head.
 
 **L188. Analytics and word clouds** (#2354, #2369, #2382, #2383, #2394, #2400, #2401, #2406, #2431). Medium; shared code.
 - **#2401 is heard first,** by the owner on an iPhone. If VoiceOver says the comma, the years become dates on every such chart.
@@ -1409,6 +1437,57 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - One rule for all of them: the app's sentence first, and the system's in the log.
 - **#2435** is a comma outside its quotation mark, new in 1.1.1. The issue has the mend, tried on 60,000 lists.
 - **Asks the owner:** every new sentence, on one paper, each read with a real failure.
+
+**L198's record, 2026-12-29.** Built on `claude/l198-when-something-fails` from L206's tested head, `aed8b1e81`, with L188's, `0ecaaebf8`, and L187's, `847e98ca7`, merged on December 29. Issues 2357, 2403, 2404, 2407, 2408 and 2435, and two screens the orchestrator added. Shared code, both apps' screens, both manuals. No index version, bundled file, stored property or iCloud schema changes.
+
+- **Every sentence is the owner's:** 56 of them, by answers 977, 978 and 980 ("Yes to all" each time), 983 ("Yes, as written") and 1067 ("Yes"). They're on `L198-page.md`, `L198-page-2.md`, `L198-page-3.md` and `L198-page-4.md`, and in EditableContent's §18.16.
+- **One rule for every failure (#2403).** An error of the app's own keeps its sentence. For any other, the screen says what failed and what to do, and the log gets the error's domain and code, and not its text. Where two causes need two answers, the app tells them apart by code: no space, not allowed, a dropped connection, no answer.
+    - **What a reader read until then:** *The operation couldn’t be completed. (FRUSExplorer.IndexingError error 2.)* where Search couldn't read its index, *You can’t save the file “frus-research-export.json” because the volume “Stick” is out of space* for the folder's name and the file's at once, *XML parsing error: The operation couldn’t be completed. (NSXMLParserErrorDomain error 5.)* over a volume cut short.
+    - **It ends the *Couldn’t save the export:* lead,** which stood before a sentence that said so again.
+- **Something that couldn't be saved is not there later (#2403).** A collection, a snapshot or a scope that failed to save stayed in memory, and the app's next save stored it, after telling the reader that nothing was added. Trying again then stored two. Now it's all or nothing. An import from JSON keeps what it had saved, as before, and says so.
+- **Both resets say what they couldn't take (#2357):** the search index, which holds the words of the reader's notes; the volumes; and, after *Erase Everything*, their research. The erase itself goes on, as it did. It's said over the welcome: *seen* for both resets on an iPhone 17 and an iPad Pro, and for *Erase Everything* on the Mac. A shrink that didn't finish counts, since what was deleted stays in the file until it's written again.
+    - **On the Mac the welcome is in the main window, behind Settings,** where the reader is. The hidden look has that window in front with its message, and in the earlier app last, with none. It has the same order with the app's own lines for it taken out: the alert brings its window forward by itself. The lines stay for a main window in the Dock, *which wasn't tried*, since that would have put one in the owner's.
+    - SwiftData gave no sign that an erase had failed: over a full disk `delete(model:)` throws nothing, nor does the save after it, and the records stay. So the app counts them again.
+- **A volume's file that is missing, locked or empty is a failure,** and it wasn't. The system's parser says nothing of any of them, so the app took each for a volume with no documents, and told the reader that their document isn't in the volume. *Found by the row's own tests.* Every one of the corpus's 744 files still reads (22,450,863 elements, each file read twice; none refused). A document that stands whole before the cut in a damaged file still opens.
+- **Four screens say when the index can't be opened (#2407),** and *Free Up Space* no longer promises the index's share of a volume that isn't in one.
+- **Five texts (#2404):** a batch's *It already had the other 6*, the export's table of distinctive words (six sentences and a heading), a smart collection's explanation, Zotero's *Connected to your library*, and 31 texts whose straight apostrophe is curly now.
+- **A dimmed row's icon dims with its words (#2408),** by one modifier on seventeen buttons, on iPhone and iPad. Two of them are bordered, **Check Integrity** and **Index Now**, and it took the walk's pictures to find them. **The words didn't dim either:** iOS 27 turns them black at full strength and leaves the icon blue, so such a button looked ready to be touched. Both are 7F7F7F on white now, as the app's other dimmed rows are.
+- **What the hidden look at the Mac found:** a title that isn't true, and the 56th text in its place (answer 1067). After **Index** failed on a volume that was open, its page said *Couldn’t Open This Volume*. It says *Couldn’t Index This Volume* there. And the page's message stood at its left, where a number had stood before it. It's in the middle now.
+- **What the walk on the iPhone found besides, none of it with a new text:**
+    - **A prominent button in a list had no icon to see.** iOS draws it in the button's own blue, so **Retry** and **Download Volume**, on a volume's page, and a section's **Read…** began with an empty place. The place measured one color in all its 8,125 pixels. In 1.1.1 too.
+    - **What to do about a damaged index stood under up to a hundred red lines** in SQLite's words. It comes first now. The list stays, as the owner agreed, since it's there for a report. It couldn't be selected, so it couldn't be copied into one, and now it can.
+    - **"Measuring…" went on** under *Could not measure storage*, with its spinner. It's left out then.
+    - **At the largest text sizes *Add Documents* cut its message,** and the end is the part that says what to do: on an iPhone SE, *The app couldn’t read this volume’s documents f…*. It scrolls now, by the helper that the Mac's Corpus Browser had for itself.
+    - **Four other pages needed nothing, and the row first said that they did.** The reader's page, a collection's preview, a search that failed and a Concordance draw the system's own page, which ran past the screen in the walk's pictures. A picture can't tell a page that is cut from one that can be dragged. The control in the row's own test failed, and a small app then measured it on iOS 26.3 and 27.0: the system's page leaves its icon out where it's short of room, and scrolls to its last word. So the four are as they were, and `PageMessageRoomTests` holds both kinds of page.
+    - Where a page's own controls leave it no room, a message still can't be read: on an SE at that size, Search's leave a **Concordance** none at all. That's L200's.
+- **The comma goes inside the mark after a name in Arabic or Hebrew (#2435),** as the issue has it.
+- **Two more screens (the orchestrator, 14:31 UTC).** A Concordance that the index can't be read for says so, where it was blank under *0 occurrences*. Collocates already did, but for the first read after the damage, which told the reader that their words aren't in these results: one read beneath both took an error for the end of the list. And on the Mac, *No results* is gone from over the offer to download the search model. **It's gone from over a search that failed as well,** where it was just as wrong.
+- **Six log lines gave a folder's path in public (the orchestrator, 15:03 UTC),** and on a Mac that has the account's name in it. They're private now, and `LoggedPathTests` reads every log line of the app and its shared code for the next one.
+- **Three lists of a volume's documents, and a volume's page (the orchestrator, 14:54 UTC).** Each looked like a list with nothing in it when the index couldn't be read:
+    - *Add Documents* ▸ **Browse** was blank. The Mac's Cross-Reference Graph ▸ **Browse Documents** said *No Documents. No documents were found for this volume in the index.* Both have a sentence of their own now, the 55th, and the graph's page has a title for it, *Couldn’t Read the Documents* (answer 983).
+    - A section's page in the Mac's Corpus Browser said *This volume isn’t indexed yet.* It has the row that iPhone and iPad have had since #1301, with **Retry**.
+    - On iPhone and iPad, a volume's page said *Failed to load volume structure.* over a damaged file. It says what the reader's page says, 20 or 21.
+- **A volume that's on its way is not one that can't be opened.** Every page asks whether the volume is on the device before it reads its file, and keeps its own words for one that's downloading. A finished download is moved into its place whole, so no half of a file stands there.
+- **Shown first** (decision 183). Each failure was made to happen on an iPhone 17 in the app before this and in this one, and the Mac's own in hidden copies there, and the screens were read side by side. An iPad Pro 13-inch had each of them in this app, and five in the one before it. An iPhone SE had the longest messages, at the usual and the largest text size. And 17 of the mends were switched off one at a time in one program on the Mac: with none off its 180 tests pass, and with any one off a test fails. The comma's test (#2435) was in a suite that this run had left out, so it was run by itself: it passes, and fails with the comma's mend off.
+- **A scan fails on the next system sentence.** `SystemErrorTextTests` lists the 15 places that may read an error's own text, each with its reason, and holds every `LocalizedError` of the app's to be a `ReadableError`. `StraightApostropheTests` does the same for apostrophes, and found the last one itself.
+- **Checked before the landing set:**
+    - Every suite of the kit, in one program on the Mac: 4,528 tests in 537 suites. Two failed, in a suite that still expected an error's own text on the page. It's mended, with a test for the other case.
+    - The iPhone 17's unit suites, by the types and files the row touches: 6,477 tests, of which two failed. One was the scrolling's control. The other was the rule for a kit suite's header, which one of the row's own suites lacked. Both are mended. **That list was made partly by hand, and it had holes,** so a second was made from the changed files' own types: 107 more of the app's suites, and 91 of the kit's that have parts only Xcode compiles. Of their 1,287 tests one is skipped, and the rest passed. So did the 166 tests about what changed after that.
+    - The text and source scans, 227 tests with the kit's boundary rules among them.
+    - UI suites, on the code that lands: 46 tests in 13 suites on an iPhone 17 under iOS 27.0, of which 44 passed, one is for an iPad alone and one failed; and 46 in 12 on an iPad Pro 13-inch under iPadOS 27.2, of which 45 passed and one failed. **Neither failure is this row's:**
+        - `AnnotationsAxisBrowseTests.testAVolumeRowOpensItsLayerWithTheVolumeFirst`, on the iPhone, was the first test of a new installation. Its recording shows the Research Guide opening over its walk, which L186 found and L200 mends. It passed once another test had gone first.
+        - `CollectionSettingsColumnTests.testATapOnANoteOrAHeadingOpensItsRowForTyping`, on the iPad, drags the preview once, and the drag ends as a fling. This time it moved the page by 491 points, and the heading passed the top. In L191's own runs, from the same place to a tenth of a point, it moved by 426 to 434, which leaves 14 to 22 points to spare. It passed twice by itself.
+- **The landing set,** at `103c5901b` (tree `349213aff`) over `847e98ca7`, on December 30 from 03:53 to 04:26 UTC, all passing: `swift test`, 6,923 tests in 805 suites, and no proof written again; the unit target on an iPhone 17 under iOS 27.0, 10,962 tests in 1,391 suites, of which 10,945 passed, 17 were skipped and none failed; both apps built, with no warning but the two known ones; the eight hygiene checks; and 1.1.1 (1867) read back from the iPhone and iPad app, its widgets and the Mac app.
+- **Not run:** a physical device, iOS 26, and VoiceOver by ear.
+- **Not seen:** a reset's message on an iPhone SE, or at the largest text size on any iPhone; *Reset This Device*'s on the Mac; at the largest text size, *Check Integrity*'s list.
+- **For the TestFlight notes:** *When something fails, such as a full disk or a dropped download, the app says what happened and what to do, in plain words.* And: *Erase Everything tells you if anything was left behind.*
+- **For the owner's device pass:** on the phone, rename a small text file in Files so that it ends in `.fruscollection`, and open it: *This file isn’t a FRUS Explorer collection, or it’s damaged.* On the Mac, export research as JSON to `/System`: *The app can’t save in “System.” Choose another folder.* Most of the others need a full disk or a damaged index, and the looks have them.
+- **Pictures it makes stale:** none to take again. `ipad/browse-annotations` has one apostrophe that is curly now.
+
+**Found on the way, and row L210 takes both.** The owner's answer 984: "Yes, in this version / A piece of work of its own, right after L198 and in its session." No issue covers them. The places are in `L198-findings.md`.
+
+1. **66 more reads in the index take an error for the end of the list,** or for *none*, in 59 functions of `IndexingPipeline.swift`. It's the fault #2083 mended in the cross-references' store, by one function that all its reads go through. The search itself is safe. *Read in the code.* Two of them were the Concordance's and the volumes' lists', and are mended here.
+2. **43 reads in the app drop their error and go on with nothing.** Some are right. Others stand behind a page that a reader takes at its word: People, two of the analytics, Chronology, a volume's Sources, what an update left to review. *Read in the code, and not gone through one by one.*
 
 **L199. A search right after indexing** (#2410). Medium; shared code.
 - **Searches get a connection of their own,** as the MATCH strip's counts have (`FTS5Store`'s). The handler that stops a cancelled search sits on today's (`SearchStatementStop`), and a connection has only one, so it moves with them.
