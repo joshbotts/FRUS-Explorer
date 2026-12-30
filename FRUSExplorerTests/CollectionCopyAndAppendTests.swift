@@ -232,6 +232,8 @@ struct CollectionDuplicateSettingsTests {
         // L48: the page's two choices the collection keeps.
         collection.documentBreak = CollectionDocumentBreak.runOn.rawValue
         collection.pageNumbersInWord = true
+        // L193: whether it numbers its documents.
+        collection.numbersDocuments = true
         context.insert(collection)
         let kinds: [CollectionEntryKind] = [.heading, .document, .prose, .excerpt, .generated]
         for (index, kind) in kinds.enumerated() {

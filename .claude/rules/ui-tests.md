@@ -51,7 +51,7 @@ is the index, not the entry.
 | `CollectionInspectorOpenDocumentTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips |
 | `CollectionHeadnoteWriterChipTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s |
 | `CollectionHeadnoteWriteYourOwnTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17, and iPad Pro 13-inch (M5) under `OS=27.2`, each booted first | 3 tests, 3 passed on each; never skips; needs Apple Intelligence on the simulator's Mac; pass both allowance flags at 900 |
-| `CollectionSettingsColumnTests` (in `CollectionEditorTitleTests.swift`) | iPad Pro 13-inch (M5), in Full Screen Apps | 9 tests, 9 passed; an iPhone skips; boot the iPad first; allow 900 s a test |
+| `CollectionSettingsColumnTests` (in `CollectionEditorTitleTests.swift`) | iPad Pro 13-inch (M5), in Full Screen Apps | 10 tests, 10 passed; an iPhone skips; boot the iPad first; allow 900 s a test |
 | `CollectionOpeningCardTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5), in portrait | 3 tests, 3 passed on each; never skips; allow 900 s a test |
 | `CollectionListExportTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `CollectionExportSheetFitTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 3 tests, 3 passed on each; iPhone-only, self-skips at iPad width; allow 600 s a test |

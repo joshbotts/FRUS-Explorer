@@ -31,6 +31,7 @@ import SwiftData
 /// Version history:
 ///   1.0 — #1915 (L24): initial implementation
 ///   1.1 — L47: version 8's saved template, written as a `CollectionTemplate`
+///   1.2 — L193: version 9's file, and the report's sentence over a file of version 8
 @MainActor
 @Suite("Import from JSON: the plan written into the app's store")
 struct ResearchDataImporterTests {
@@ -39,7 +40,7 @@ struct ResearchDataImporterTests {
 
     /// The fixture of `version`.
     private static func json(version: Int) throws -> String {
-        if version == ResearchDataEnvelope.currentFormatVersion { return ResearchDataFixtures.version8 }
+        if version == ResearchDataEnvelope.currentFormatVersion { return ResearchDataFixtures.version9 }
         return try #require(ResearchDataFixtures.earlierVersions.first { $0.version == version }?.json)
     }
 
@@ -177,7 +178,7 @@ struct ResearchDataImporterTests {
     /// plan resolved, field for field: what the file's version carries as the file has it, and the
     /// rest as the app's defaults.
     @Test("A file of each format version imports into an empty library as the plan resolves it",
-          arguments: 1...8)
+          arguments: 1...9)
     func eachVersionImportsAsThePlanResolvesIt(version: Int) async throws {
         let container = try ModelContainer.makeTestContainer()
         let file = try Self.file(version: version)
@@ -247,7 +248,7 @@ struct ResearchDataImporterTests {
     // MARK: - A second import
 
     /// Imported twice, a file plans nothing the second time: every record is as new as its own.
-    @Test("A second import of the same file plans nothing", arguments: 1...8)
+    @Test("A second import of the same file plans nothing", arguments: 1...9)
     func aSecondImportPlansNothing(version: Int) async throws {
         let container = try ModelContainer.makeTestContainer()
         let file = try Self.file(version: version)
@@ -543,8 +544,8 @@ struct ResearchDataImporterTests {
     /// export, each in its own words.
     @Test("Each file the import cannot read is named for what it is")
     func eachProblemIsNamed() {
-        let newer = ResearchImportCopy.problem(ResearchImportFile.FormatError.newerFormatVersion(9))
-        #expect(newer.contains("9") && newer.contains("Update the app"))
+        let newer = ResearchImportCopy.problem(ResearchImportFile.FormatError.newerFormatVersion(10))
+        #expect(newer.contains("10") && newer.contains("Update the app"))
         let unknown = ResearchImportCopy.problem(ResearchImportFile.FormatError.unknownFormatVersion(0))
         #expect(unknown.contains("no version of FRUS Explorer"))
         let decoding = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "not JSON"))
@@ -572,12 +573,17 @@ struct ResearchDataImporterTests {
     /// Each type's line gives its non-zero parts, and the whole file's every part.
     @Test("The report's counts read as the plan's")
     func theCountsReadAsThePlans() throws {
-        let plan = ResearchImportPlan(file: try Self.file(version: 8), library: ResearchLibrarySnapshot())
+        let plan = ResearchImportPlan(file: try Self.file(version: 9), library: ResearchLibrarySnapshot())
         let notes = plan.report.count(of: .researchNote)
         #expect(ResearchImportCopy.counts(notes) == "1 to add")
         #expect(ResearchImportCopy.counts(added: 3, replaced: 0, kept: 2)
                     == "3 to add, 0 to replace, and 2 already here")
-        #expect(ResearchImportCopy.olderFileFooter(plan.report) == nil, "a version-8 file carries all")
+        #expect(ResearchImportCopy.olderFileFooter(plan.report) == nil, "a version-9 file carries all")
+        // A file 1.1 or 1.1.1 wrote names the one thing it can't say, and the sentence after reads of one thing as of several.
+        let eight = ResearchImportPlan(file: try Self.file(version: 8), library: ResearchLibrarySnapshot())
+        #expect(ResearchImportCopy.olderFileFooter(eight.report)
+                == "This file is from an earlier version of the export, which cannot carry whether a collection numbers its "
+                    + "documents. A record the import replaces keeps what it has here, and a new record takes the app’s defaults.")
         // A version-7 file names what L43 added, and nothing earlier.
         let seven = ResearchImportPlan(file: try Self.file(version: 7), library: ResearchLibrarySnapshot())
         #expect(ResearchImportCopy.olderFileFooter(seven.report)?.contains("a collection’s citation style") == true)

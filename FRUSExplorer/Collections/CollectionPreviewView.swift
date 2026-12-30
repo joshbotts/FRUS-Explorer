@@ -1007,8 +1007,8 @@ enum CollectionFrontMatterSection: String, Hashable, Sendable, CaseIterable {
 
 /// A part that a click or a tap in the preview pointed at, whose control the collection's settings bring into view as they
 /// open: a part of the collection's own, by its field (L84), something that Apparatus prints, by its switch in the second
-/// step (L191), or a document's number, by *Number the documents* (L193). With it the pointing's number, so that pointing at the same part again brings its control back into view.
-/// The settings opened any other way have none.
+/// step (L191), or a document's number, by *Number the documents* (L193). With it which pointing it was, so that pointing at
+/// the same part again brings its control back into view. The settings opened any other way have none.
 struct CollectionSettingsReveal: Equatable, Sendable {
     /// What was pointed at, which says where in the settings its control is.
     enum Target: Equatable, Sendable {

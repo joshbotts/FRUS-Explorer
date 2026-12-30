@@ -1137,6 +1137,7 @@ private actor HeldProvider: SummarizationProvider {
 ///
 /// Version history:
 ///   1.0 — L197 (#2422): initial implementation
+///   1.1 — L193: a collection's headnote being drafted is a run too
 @Suite("A summary being made says its part, and can be stopped (#2422)")
 struct SummaryRunTests {
 
@@ -1484,6 +1485,80 @@ struct SummaryRunTests {
     }
     #endif
 
+    // MARK: A headnote's draft (L193)
+
+    /// What a draft's `save` was given, in order.
+    @MainActor
+    private final class Drafts {
+        /// The texts saved.
+        var texts: [String] = []
+    }
+
+    /// The owner's answer 981: a collection's headnote was drafted beside a spinner for as long as it took, and nothing could
+    /// stop it.
+    @Test("A headnote's draft says which part it's on, belongs to its entry, and is saved once, when it's done")
+    @MainActor
+    func aHeadnotesDraft() async throws {
+        let page = try Page(), entry = UUID(), drafts = Drafts()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        func start() -> SummaryRun {
+            SummaryRuns.shared.startHeadnote(of: entry, volumeId: page.volumeId, documentId: "d1", documentText: Self.threeParts,
+                                             prompt: makePromptSnapshot(), provider: provider, service: page.service) {
+                drafts.texts.append($0)
+            }
+        }
+        let run = start()
+        await provider.hasReachedTheHeldCall()
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { run.step == part }
+        #expect(isThere && SummaryRunCopy.line(for: run.step) == "Summarizing part 2 of 3…")
+        // The settings opened again find it, and a second press starts nothing.
+        #expect(SummaryRuns.shared.headnoteRun(of: entry) === run && start() === run)
+        // It's the entry's: the document's own page is free to summarize it, and another entry of the document's shows nothing.
+        #expect(SummaryRuns.shared.run(volumeId: page.volumeId, documentId: "d1") == nil)
+        #expect(SummaryRuns.shared.headnoteRun(of: UUID()) == nil)
+        #expect(drafts.texts.isEmpty)
+        await provider.letGo()
+        let end = await run.ended()
+        #expect(end == .finished && drafts.texts == ["Answer 4."], "\(drafts.texts)")
+        #expect(SummaryRuns.shared.headnoteRun(of: entry) == nil)
+        // The draft is its collection's: the document has no summary for it.
+        #expect(try page.context.fetchCount(FetchDescriptor<GeneratedSummary>()) == 0)
+    }
+
+    @Test("A headnote's draft that was stopped frees the card at once and saves nothing, though the model answers later",
+          arguments: [2, 4])
+    @MainActor
+    func aStoppedDraftSavesNothing(heldCall: Int) async throws {
+        let page = try Page(), entry = UUID(), drafts = Drafts()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: heldCall)
+        let run = SummaryRuns.shared.startHeadnote(of: entry, volumeId: page.volumeId, documentId: "d1",
+                                                   documentText: Self.threeParts, prompt: makePromptSnapshot(),
+                                                   provider: provider, service: page.service) { drafts.texts.append($0) }
+        await provider.hasReachedTheHeldCall()
+        run.stop()
+        #expect(run.end == .stopped && SummaryRuns.shared.headnoteRun(of: entry) == nil, "the card still waits for the model")
+        await provider.letGo()
+        await run.work?.value
+        #expect(drafts.texts.isEmpty, "a stopped draft was saved: \(drafts.texts)")
+        #expect(run.end == .stopped)
+    }
+
+    @Test("A headnote's draft that can't be kept ends as a failure, in the words of what stopped it")
+    @MainActor
+    func aDraftThatCannotBeKept() async throws {
+        struct NoWords: ReadableError {
+            var errorDescription: String? { "The summarizer returned no text. Try again." }
+        }
+        let page = try Page()
+        let provider = HeldProvider(tokenLimit: 3_072, heldCall: 2)
+        let run = SummaryRuns.shared.startHeadnote(of: UUID(), volumeId: page.volumeId, documentId: "d1",
+                                                   documentText: "A short telegram.", prompt: makePromptSnapshot(),
+                                                   provider: provider, service: page.service) { _ in throw NoWords() }
+        let end = await run.ended()
+        #expect(end == .failed("The summarizer returned no text. Try again."), "\(end)")
+    }
+
     // MARK: The words
 
     @Test("The line's words, for a document of one part and of many")
@@ -1508,16 +1583,22 @@ struct SummaryRunTests {
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
     }
 
-    /// A summary that some view asks the service for by itself has no line and no *Stop*, which is where #2422 began.
-    @Test("One document's summary is asked for by its run alone, and each place that shows it shows the run")
+    /// A summary that some view asks the service for by itself has no line and no *Stop*, which is where #2422 began, and
+    /// where a headnote's draft stayed until L193.
+    @Test("One document's summary, or a headnote's draft, is asked for by its run alone, and each place that shows it shows the run")
     func everyPlaceShowsTheRun() throws {
         let callers = try AppSourceTree.swiftFiles(in: Self.repository)
             .map { String($0.path.dropFirst(Self.repository.path.count + 1)) }
             .filter { try code($0).contains(".summarizeDiscarding(") }
         #expect(callers == ["FRUSExplorer/Summarization/BackgroundSummarizationService.swift",
                             "FRUSExplorer/Summarization/SummaryRun.swift"])
+        let drafters = try AppSourceTree.swiftFiles(in: Self.repository)
+            .map { String($0.path.dropFirst(Self.repository.path.count + 1)) }
+            .filter { try code($0).contains(".generateSummaryText(") }
+        #expect(drafters == ["FRUSExplorer/Summarization/SummaryRun.swift"])
         for (path, count) in [("DocumentView/ResearchRailView.swift", 1), ("DocumentView/DocumentView.swift", 2),
-                              ("DocumentView/DocumentChangeReviewSheet.swift", 1), ("App/SupportingViews.swift", 1)] {
+                              ("DocumentView/DocumentChangeReviewSheet.swift", 1), ("App/SupportingViews.swift", 1),
+                              ("Collections/CollectionEntryInspector.swift", 1)] {
             #expect(try code("FRUSExplorer/\(path)").ranges(of: "SummaryRunRow(run: run)").count == count, "\(path)")
         }
     }

@@ -477,7 +477,7 @@ enum ResearchImportCopy {
         if !fields.isEmpty {
             let list = fields.map(fieldsName).formatted(.list(type: .and))
             lines.append(String(localized: "settings.import.fieldsNotCarried",
-                                defaultValue: "This file is from an earlier version of the export, which cannot carry \(list). A record the import replaces keeps them as they are here, and a new record takes the app’s defaults."))
+                                defaultValue: "This file is from an earlier version of the export, which cannot carry \(list). A record the import replaces keeps what it has here, and a new record takes the app’s defaults."))
         }
         let types = report.types.filter { !$0.carried }.map { typeName($0.model) }
         if !types.isEmpty {

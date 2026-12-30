@@ -1567,7 +1567,7 @@ struct CollectionCitationsRows: View {
             Toggle(isOn: $collection.numbersDocuments) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "composition.numbersDocuments", defaultValue: "Number the documents"))
-                    Text(numberingSubtitle)
+                    Text(Self.numberingSubtitle(labelsJSON: collection.labelsJSON))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1629,8 +1629,8 @@ struct CollectionCitationsRows: View {
     }
 
     /// What *Number the documents* prints, in the collection's own word for a number: "Item 1, Item 2, and so on, …".
-    private var numberingSubtitle: String {
-        let wording = CollectionWording(json: collection.labelsJSON)
+    nonisolated static func numberingSubtitle(labelsJSON: String?) -> String {
+        let wording = CollectionWording(json: labelsJSON)
         let first = CollectionDocumentNumbering.name(of: 1, wording: wording)
         let second = CollectionDocumentNumbering.name(of: 2, wording: wording)
         return String(localized: "composition.numbersDocuments.subtitle",
@@ -1750,17 +1750,17 @@ struct CollectionWordingFields: View {
 
     /// The labels whose fields show: every one but the two before a number, which print only where the collection numbers its
     /// documents.
-    private var labels: [CollectionWording.Label] {
-        CollectionWording.Label.allCases.filter { collection.numbersDocuments || !$0.isDocumentNumbers }
+    nonisolated static func labels(numbersDocuments: Bool) -> [CollectionWording.Label] {
+        CollectionWording.Label.allCases.filter { numbersDocuments || !$0.isDocumentNumbers }
     }
 
     var body: some View {
-        ForEach(labels, id: \.self) { label in
+        ForEach(Self.labels(numbersDocuments: collection.numbersDocuments), id: \.self) { label in
             HStack {
                 Text(label.appWord)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField(text: wording(label), prompt: Text(prompt(for: label))) {
+                TextField(text: wording(label), prompt: Text(Self.prompt(for: label, labelsJSON: collection.labelsJSON))) {
                     Text(label.appWord)
                 }
                 .labelsHidden()
@@ -1774,14 +1774,14 @@ struct CollectionWordingFields: View {
         }
     }
 
-    /// One label's word (L43): the collection's own, or empty, which the field shows as the app's word. Writing the
-    /// stored map keeps every other pair, a later build's among them.
     /// What an empty field shows: the word that prints while it is empty, the app's, or for several numbers the collection's
     /// own word for one.
-    private func prompt(for label: CollectionWording.Label) -> String {
-        label == .items ? CollectionWording(json: collection.labelsJSON).text(for: label) : label.appWord
+    nonisolated static func prompt(for label: CollectionWording.Label, labelsJSON: String?) -> String {
+        label == .items ? CollectionWording(json: labelsJSON).text(for: label) : label.appWord
     }
 
+    /// One label's word (L43): the collection's own, or empty, which the field shows as the app's word. Writing the
+    /// stored map keeps every other pair, a later build's among them.
     private func wording(_ label: CollectionWording.Label) -> Binding<String> {
         Binding(get: { CollectionWording(json: collection.labelsJSON).ownWord(for: label) ?? "" },
                 set: { collection.labelsJSON = CollectionWording.updating(collection.labelsJSON, label: label, with: $0) })
