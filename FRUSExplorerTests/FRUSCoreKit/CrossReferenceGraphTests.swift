@@ -2104,7 +2104,10 @@ struct NetworkAtThreeHopsTests {
     func theAnimatedBatchesEndAtTheReduceMotionLayout() async throws {
         let canvas = D16ThreeHopFixture.wideCanvas
         let still = D16ThreeHopFixture.viewModel(on: canvas)
-        let moving = D16ThreeHopFixture.viewModel(on: CGSize(width: 800, height: 600))
+        // From a canvas that draws it whole as well: the fixture gives the drawn nodes alone, with no graph as built behind them,
+        // so one that had been drawn in groups would be laid out from its groups.
+        let moving = D16ThreeHopFixture.viewModel(on: CGSize(width: 1_500, height: 900))
+        #expect(moving.grouping == .none && moving.nodePositions != still.nodePositions, "precondition")
         moving.onCanvasSizeChanged(canvas, reduceMotion: false)
         #expect(moving.isAnimatingLayout, "precondition: the layout animates")
         for _ in 0..<400 where moving.isAnimatingLayout { try await Task.sleep(for: .milliseconds(10)) }

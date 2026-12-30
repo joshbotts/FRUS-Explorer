@@ -265,6 +265,17 @@ struct CrossReferenceGraphLayoutTests {
 
     // MARK: Opening and closing
 
+    @Test("The line counts the same documents and pages whatever is open, a page that stands by itself among them")
+    func theLineCountsTheSameWhateverIsOpen() throws {
+        let vm = Self.laidOut(Self.graph(), on: Self.phone)
+        let note = try #require(vm.groupsNote)
+        for key in ["years/extended/1945", "volume/extended/frus1945v01"] {
+            vm.openGroup(key)
+            #expect(vm.groupsNote == note, "with \(key) open: \(vm.groupsNote ?? "no line")")
+        }
+        #expect(vm.displayNodes.count(where: \.isPageNode) == 5, "precondition: the volume's five pages are drawn one by one")
+    }
+
     @Test("A tap opens years into volumes and a volume into its documents, the graph grows past the canvas and is shown whole, and Close Groups puts all back")
     func openingAndClosing() throws {
         let vm = Self.laidOut(Self.graph(), on: Self.phone)
@@ -338,6 +349,12 @@ struct CrossReferenceGraphLayoutTests {
         let alone = try #require(vm.displayNodes.first { CrossReferenceGraphViewModel.isDirect($0) && $0.group == nil })
         vm.showInGraph(alone.id)
         #expect(!isDrawn(second))
+        // Close Groups closes the one that the list opened too.
+        vm.selectedNodeKey = second
+        vm.showInGraph(second)
+        #expect(isDrawn(second), "precondition")
+        vm.closeGroups()
+        #expect(!isDrawn(second) && !vm.hasOpenGroups && vm.selectedNodeKey == nil)
     }
 
     @Test("VoiceOver chooses a document that stands in a group, and one chosen before the graph is up is drawn when it is")
