@@ -588,14 +588,14 @@ enum ResearchImportCopy {
 
     static var nothingToDo: String {
         String(localized: "settings.import.nothingToDo",
-               defaultValue: "This library already holds every record in the file, as new or newer, so importing it would change nothing.")
+               defaultValue: "This library already has everything in the file, as new or newer, so importing it would change nothing.")
     }
 
     /// Under the records: newer wins, nothing is deleted and a deleted record comes back, and, when
     /// the import writes synced settings, when this device takes them.
     static func recordsFooter(settings: String?) -> String {
         let rule = String(localized: "settings.import.records.footer",
-                          defaultValue: "A record already here is replaced only by a newer copy, and only in what this file’s version can carry. Nothing here is deleted, so a record you have deleted since this file was made comes back.")
+                          defaultValue: "Anything already here is replaced only by a newer copy, and only in what this file’s version includes. Nothing here is deleted, so anything you’ve deleted since this file was made comes back.")
         guard let settings else { return rule }
         return "\(rule) \(settings)"
     }
@@ -747,14 +747,14 @@ enum ResearchImportCopy {
 
     // MARK: Importing and done
 
-    /// The progress line, its noun agreeing with the records to write (`CountCopy`).
+    /// The progress line, its noun agreeing with the number of items to write (`CountCopy`).
     static func progress(written: Int, total: Int) -> String {
         CountCopy.phrase(
             total,
             one: String(localized: "settings.import.progress.one %@ %@",
-                        defaultValue: "Importing %2$@ of %1$@ record…"),
+                        defaultValue: "Importing %2$@ of %1$@ item…"),
             many: String(localized: "settings.import.progress.many %@ %@",
-                         defaultValue: "Importing %2$@ of %1$@ records…"),
+                         defaultValue: "Importing %2$@ of %1$@ items…"),
             then: [written.formatted(.number)])
     }
 
@@ -791,7 +791,7 @@ enum ResearchImportCopy {
         }
         if syncsToICloud {
             lines.append(String(localized: "settings.import.done.sync",
-                                defaultValue: "The imported records reach your other devices through iCloud, as your own changes do."))
+                                defaultValue: "What you imported reaches your other devices through iCloud, as your own changes do."))
         }
         return lines.joined(separator: " ")
     }

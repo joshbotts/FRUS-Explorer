@@ -31,7 +31,7 @@ import SwiftData
 /// Version history:
 ///   1.0 — #1915 (L24): initial implementation
 ///   1.1 — L47: version 8's saved template, written as a `CollectionTemplate`
-///   1.2 — L193: version 9's file, and the report's sentence over a file of version 8
+///   1.2 — L193: version 9's file, the report's sentence over a file of version 8, and the progress line
 @MainActor
 @Suite("Import from JSON: the plan written into the app's store")
 struct ResearchDataImporterTests {
@@ -578,6 +578,9 @@ struct ResearchDataImporterTests {
         #expect(ResearchImportCopy.counts(notes) == "1 to add")
         #expect(ResearchImportCopy.counts(added: 3, replaced: 0, kept: 2)
                     == "3 to add, 0 to replace, and 2 already here")
+        // While it writes: what's written, then the total, whose noun it is (the owner's words, answer 1075).
+        #expect(ResearchImportCopy.progress(written: 5, total: 20) == "Importing 5 of 20 items…")
+        #expect(ResearchImportCopy.progress(written: 0, total: 1) == "Importing 0 of 1 item…")
         #expect(ResearchImportCopy.olderFileFooter(plan.report) == nil, "a version-9 file carries all")
         // A file 1.1 or 1.1.1 wrote names the one thing it doesn't include, in the owner's words (answer 1074).
         let eight = ResearchImportPlan(file: try Self.file(version: 8), library: ResearchLibrarySnapshot())

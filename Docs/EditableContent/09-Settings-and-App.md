@@ -1143,17 +1143,17 @@ In all
 
 <!-- END SOURCE: settings.import.total -->
 
-#### Import from JSON — This library already holds every record in the file, as new…
+#### Import from JSON — This library already has everything in the file, as new or…
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.nothingToDo | lines: 590–591 | key: settings.import.nothingToDo | shared: iOS+macOS (single edit point) -->
 
-This library already holds every record in the file, as new or newer, so importing it would change nothing.
+This library already has everything in the file, as new or newer, so importing it would change nothing.
 
 <!-- END SOURCE: settings.import.nothingToDo -->
 
-#### Import from JSON — A record already here is replaced only by a newer copy, and…
+#### Import from JSON — Anything already here is replaced only by a newer copy, and…
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.recordsFooter | lines: 597–598 | key: settings.import.records.footer | shared: iOS+macOS (single edit point) -->
 
-A record already here is replaced only by a newer copy, and only in what this file’s version can carry. Nothing here is deleted, so a record you have deleted since this file was made comes back.
+Anything already here is replaced only by a newer copy, and only in what this file’s version includes. Nothing here is deleted, so anything you’ve deleted since this file was made comes back.
 
 <!-- END SOURCE: settings.import.records.footer -->
 
@@ -1438,17 +1438,17 @@ A collection keeps its link to a saved search this library does not hold, and sh
 
 <!-- END SOURCE: settings.import.unlinked.detail -->
 
-#### Import from JSON — Importing %2$@ of %1$@ record…
+#### Import from JSON — Importing %2$@ of %1$@ item…
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 754–755 | key: settings.import.progress.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
-Importing %2$@ of %1$@ record…
+Importing %2$@ of %1$@ item…
 
 <!-- END SOURCE: settings.import.progress.one %@ %@ -->
 
-#### Import from JSON — Importing %2$@ of %1$@ records…
+#### Import from JSON — Importing %2$@ of %1$@ items…
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 756–757 | key: settings.import.progress.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
-Importing %2$@ of %1$@ records…
+Importing %2$@ of %1$@ items…
 
 <!-- END SOURCE: settings.import.progress.many %@ %@ -->
 
@@ -1501,10 +1501,10 @@ An earlier export cannot carry a note’s formatting or say who wrote a summary,
 
 <!-- END SOURCE: settings.import.done.textChanged -->
 
-#### Import from JSON — The imported records reach your other devices through…
+#### Import from JSON — What you imported reaches your other devices through…
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 793–794 | key: settings.import.done.sync | shared: iOS+macOS (single edit point) -->
 
-The imported records reach your other devices through iCloud, as your own changes do.
+What you imported reaches your other devices through iCloud, as your own changes do.
 
 <!-- END SOURCE: settings.import.done.sync -->
 
