@@ -119,14 +119,14 @@ struct GraphDiscsTests {
     func circlesStackAtTheirDates() {
         // The center with its name under it, a circle in the lane behind the name, one in the lane below that, one that stands
         // free, and two at nearly one place.
-        let center = CGPoint(x: 200, y: 180), bounds = canvas.insetBy(dx: 26, dy: 26)
+        let center = CGPoint(x: 200, y: 180), heights = CGFloat(26)...334
         let plate = GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: GraphLabelRequest(
             id: "c", center: center, radius: 24, size: CGSize(width: 60, height: 22))))
         let centers = [center, CGPoint(x: 206, y: 238), CGPoint(x: 212, y: 296), CGPoint(x: 300, y: 180), CGPoint(x: 60, y: 122),
                        CGPoint(x: 66, y: 122)]
         let radii: [CGFloat] = [24, 20, 24, 14, 18, 18]
         #expect(!GraphDiscs.areClear(centers, radii: radii, pinned: 0, plate: plate), "precondition")
-        let (stacked, isClear) = GraphDiscs.stacked(centers, radii: radii, pinned: 0, within: bounds, clearOf: plate)
+        let (stacked, isClear) = GraphDiscs.stacked(centers, radii: radii, pinned: 0, between: heights, clearOf: plate)
         #expect(isClear && GraphDiscs.areClear(stacked, radii: radii, pinned: 0, plate: plate), "\(stacked)")
         #expect(stacked.map(\.x) == centers.map(\.x), "a circle left its date")
         #expect(stacked[0] == center && stacked[3] == centers[3] && stacked[4] == centers[4], "one that stood free moved: \(stacked)")
@@ -135,42 +135,45 @@ struct GraphDiscsTests {
         #expect(stacked[2].y > 296 && stacked[2].y < 300, "\(stacked[2])")
         #expect(abs(abs(stacked[5].y - 122) - (38 * 38 - 6 * 6).squareRoot()) < 0.01, "\(stacked[5])")
         // And it comes out the same again, and stays as it is.
-        #expect(GraphDiscs.stacked(centers, radii: radii, pinned: 0, within: bounds, clearOf: plate).centers == stacked)
-        #expect(GraphDiscs.stacked(stacked, radii: radii, pinned: 0, within: bounds, clearOf: plate).centers == stacked)
+        #expect(GraphDiscs.stacked(centers, radii: radii, pinned: 0, between: heights, clearOf: plate).centers == stacked)
+        #expect(GraphDiscs.stacked(stacked, radii: radii, pinned: 0, between: heights, clearOf: plate).centers == stacked)
     }
 
     @Test("An opened group's documents gather about the middle, and move nothing that stood there")
     func aCrowdGathersAboutTheMiddle() {
         // Sixty documents over 90 points of dates, beside the center, with a circle of the graph's own in the lane above.
-        let center = CGPoint(x: 200, y: 400), own = CGPoint(x: 300, y: 342), bounds = CGRect(x: 26, y: 26, width: 748, height: 748)
+        let center = CGPoint(x: 200, y: 400), own = CGPoint(x: 300, y: 342)
         let centers = [center, own] + (0..<60).map { CGPoint(x: 250 + CGFloat($0) * 1.5, y: $0.isMultiple(of: 2) ? 60 : 740) }
         let radii = [CGFloat(24), 20] + Array(repeating: 14, count: 60)
-        let (stacked, isClear) = GraphDiscs.stacked(centers, radii: radii, pinned: 0, crowd: Set(2..<62), within: bounds)
+        let (stacked, isClear) = GraphDiscs.stacked(centers, radii: radii, pinned: 0, crowd: Set(2..<62), between: 26...774)
         #expect(isClear && GraphDiscs.areClear(stacked, radii: radii, pinned: 0))
         #expect(stacked.map(\.x) == centers.map(\.x))
         #expect(stacked[0] == center && stacked[1] == own, "the opened group moved another circle")
-        // Four to a row of 30 points, so sixteen rows or so, as many above as below.
+        // Twenty rows of 30 points, a little short of three to a row, and as many above the middle as below.
         let depths = stacked.dropFirst(2).map { $0.y - 400 }
-        #expect(depths.allSatisfy { abs($0) < 300 }, "\(depths.max() ?? 0), \(depths.min() ?? 0)")
-        #expect(abs(depths.count { $0 < 0 } - depths.count { $0 > 0 }) < 16)
+        #expect(depths.allSatisfy { abs($0) < 310 }, "\(depths.max() ?? 0), \(depths.min() ?? 0)")
+        #expect(abs(depths.count { $0 < 0 } - depths.count { $0 > 0 }) < 8)
     }
 
-    @Test("Where a date has no height left it says so, and the last step parts what's left to the sides")
+    @Test("Where a date has no height left it says so, no circle leaves its date for it, and a higher canvas has room for all")
     func aDateWithNoRoom() {
-        // An iPhone SE's canvas with the sheet at half height, 145 points: the center, and four groups within 28 points of dates.
-        let bounds = CGRect(x: 26, y: 26, width: 300, height: 57), center = CGPoint(x: 90, y: 64.5)
+        // An iPhone SE's canvas with the sheet at half height, 145 points to an axis at 111: the center, and four groups within 28
+        // points of dates. The lanes had two past its top and two on its axis.
+        let center = CGPoint(x: 90, y: 64.5)
         let plate = GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: GraphLabelRequest(
             id: "c", center: center, radius: 24, size: CGSize(width: 60, height: 22))))
         let centers = [center, CGPoint(x: 80, y: 6.5), CGPoint(x: 96, y: 122.5), CGPoint(x: 104, y: 6.5), CGPoint(x: 108, y: 122.5)]
         let radii = Array(repeating: CGFloat(24), count: 5)
-        let (stacked, isClear) = GraphDiscs.stacked(centers, radii: radii, pinned: 0, within: bounds, clearOf: plate)
-        #expect(!isClear)
-        #expect(stacked.allSatisfy { $0.y >= bounds.minY && $0.y <= bounds.maxY }, "one is off the canvas: \(stacked)")
-        let parted = GraphDiscs.parted(stacked, radii: radii, pinned: 0, within: bounds, clearOf: plate)
-        #expect(GraphDiscs.areClear(parted, radii: radii, pinned: 0, plate: plate), "\(parted)")
-        #expect(parted[0] == center && parted.allSatisfy { $0.x >= 26 && $0.x <= 326 && $0.y >= 26 && $0.y <= 83 }, "\(parted)")
+        let low = GraphDiscs.stacked(centers, radii: radii, pinned: 0, between: 26...83, clearOf: plate)
+        #expect(!low.isClear && !GraphDiscs.areClear(low.centers, radii: radii, pinned: 0, plate: plate))
+        #expect(low.centers.map(\.x) == centers.map(\.x) && low.centers.map(\.y) == [64.5, 26, 83, 26, 83], "\(low.centers)")
+        // An opened group's documents with no height left stand in their lanes too, and not all on the middle.
+        #expect(GraphDiscs.stacked(centers, radii: radii, pinned: 0, crowd: [1, 2, 3, 4], between: 26...83, clearOf: plate) == low)
+        let high = GraphDiscs.stacked(centers, radii: radii, pinned: 0, between: 26...300, clearOf: plate)
+        #expect(high.isClear && GraphDiscs.areClear(high.centers, radii: radii, pinned: 0, plate: plate), "\(high.centers)")
+        #expect(high.centers.map(\.x) == centers.map(\.x))
         // One circle has nothing to stand on.
-        #expect(GraphDiscs.stacked([center], radii: [24], pinned: nil, within: bounds) == ([center], true))
+        #expect(GraphDiscs.stacked([center], radii: [24], pinned: nil, between: 26...83) == ([center], true))
     }
 
     // MARK: The labels

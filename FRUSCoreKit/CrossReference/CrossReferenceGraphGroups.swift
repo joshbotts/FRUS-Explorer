@@ -436,7 +436,8 @@ extension CrossReferenceGraphDisplay {
     /// same span of dates, over a plot that ends short of the Undated band. The band holds what's left in it, so its width
     /// depends on the groups and theirs on it: the sweep runs again until the band stays as wide.
     ///
-    /// Groups in `openKeys` are left open. The output is the same for the same input.
+    /// Groups in `openKeys` are left open, and the others are as they are with none open. The output is the same for the same
+    /// input.
     ///
     /// - Parameters:
     ///   - nodes: The graph's nodes as built, with their archival nodes.
@@ -481,12 +482,11 @@ extension CrossReferenceGraphDisplay {
         var margin = undatedBand(count: undatedNodes(nodes: nodes.filter { !$0.terminatesWalk }, edges: [], dateValues: dateValues,
                                                      domain: domain).count,
                                  canvasWidth: canvasWidth, canvasHeight: canvasHeight).trailingMargin
-        var display = whole, values: [String: TimeInterval] = [:]
+        var groups: [(key: String, group: DisplayGroup, members: [DisplayNode], date: TimeInterval)] = []
         for _ in 0..<4 {
             let plotWidth = max(canvasWidth - padLeading - margin, 1)
             func x(_ date: TimeInterval) -> Double { (date - first) / (last - first) * plotWidth }
-            var groups: [(key: String, group: DisplayGroup, members: [DisplayNode])] = [], open = Set<String>(), opened = Set<String>()
-            values = [:]
+            groups = []
             for (relation, documents) in dated {
                 var start = 0
                 while start < documents.count {
@@ -495,26 +495,25 @@ extension CrossReferenceGraphDisplay {
                     let swept = documents[start..<end], members = swept.map { $0.node }
                     start = end
                     guard members.count >= leastInDateGroup, let earliest = swept.first, let latest = swept.last else { continue }
-                    let key = "dates/\(relation.rawValue)/\(earliest.node.id)"
-                    guard !openKeys.contains(key) else {
-                        open.insert(key)
-                        opened.formUnion(members.map(\.id))
-                        continue
-                    }
                     let group = DisplayGroup(relation: relation, basis: .dates(spans.name(from: earliest.date, to: latest.date)), members: members)
-                    groups.append((key, group, members))
-                    values[key] = swept.reduce(0) { $0 + $1.date } / Double(swept.count)
+                    groups.append(("dates/\(relation.rawValue)/\(earliest.node.id)", group, members,
+                                   swept.reduce(0) { $0 + $1.date } / Double(swept.count)))
                 }
             }
-            let drawn = drawing(groups, over: nodes, edges: edges, keepingText: true)
-            display = GroupedDisplay(nodes: drawn.nodes, edges: drawn.edges, openGroups: open, openedDocuments: opened)
-            let parked = undatedNodes(nodes: drawn.nodes, edges: drawn.edges,
-                                      dateValues: dateValues.merging(values) { date, _ in date }, domain: domain)
+            let drawn = drawing(groups.map { (key: $0.key, group: $0.group, members: $0.members) }, over: nodes, edges: edges, keepingText: true)
+            let dates = dateValues.merging(groups.map { ($0.key, $0.date) }) { date, _ in date }
+            let parked = undatedNodes(nodes: drawn.nodes, edges: drawn.edges, dateValues: dates, domain: domain)
             let next = undatedBand(count: parked.count, canvasWidth: canvasWidth, canvasHeight: canvasHeight).trailingMargin
             if next == margin { break }
             margin = next
         }
-        return (display, values)
+        // The groups are settled closed, as the reader sees them, and then those they opened are open. An opened group's archival
+        // nodes can widen the band, and a sweep over what it left would gather other documents and close the group again.
+        let open = groups.filter { openKeys.contains($0.key) }, closed = groups.filter { !openKeys.contains($0.key) }
+        let drawn = drawing(closed.map { (key: $0.key, group: $0.group, members: $0.members) }, over: nodes, edges: edges, keepingText: true)
+        return (GroupedDisplay(nodes: drawn.nodes, edges: drawn.edges, openGroups: Set(open.map(\.key)),
+                               openedDocuments: Set(open.flatMap { $0.members.map(\.id) })),
+                Dictionary(closed.map { ($0.key, $0.date) }, uniquingKeysWith: { first, _ in first }))
     }
 
     /// A document and its date on the timeline.

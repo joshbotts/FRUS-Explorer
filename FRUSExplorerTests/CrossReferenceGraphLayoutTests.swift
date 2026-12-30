@@ -460,60 +460,85 @@ struct CrossReferenceGraphLayoutTests {
             extendedEdges: far.enumerated().map { edge($0.element, near[$0.offset % near.count]) }, fetchedDegree: 3)
     }
 
-    /// Where the kit's lanes have each circle of a closed timeline, before the last step.
-    private static func lanes(of vm: CrossReferenceGraphViewModel, on canvas: CGSize) -> [String: CGPoint] {
-        let own = CrossReferenceGraphDisplay.buildDateValues(for: vm.baseDisplayNodes), (width, height) = (Double(canvas.width), Double(canvas.height))
+    /// Where the kit's lanes have each circle of a timeline on a sheet, before the last step. A canvas decides what's in groups.
+    private static func lanes(of vm: CrossReferenceGraphViewModel, on canvas: CGSize, sheet: CGSize) -> [String: CGPoint] {
+        let own = CrossReferenceGraphDisplay.buildDateValues(for: vm.baseDisplayNodes)
         let (display, groups) = CrossReferenceGraphDisplay.dateGroupedDisplay(
-            nodes: vm.baseDisplayNodes, edges: vm.baseDisplayEdges, dateValues: own, canvasWidth: width, canvasHeight: height, openKeys: [])
+            nodes: vm.baseDisplayNodes, edges: vm.baseDisplayEdges, dateValues: own, canvasWidth: Double(canvas.width),
+            canvasHeight: Double(canvas.height), openKeys: vm.openGroupKeys)
         return CrossReferenceGraphDisplay.timelineLayout(
             nodes: display.nodes, edges: display.edges, dateValues: own.merging(groups) { first, _ in first }, centralKey: central,
-            canvasWidth: width, canvasHeight: height).positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
+            canvasWidth: Double(sheet.width), canvasHeight: Double(sheet.height)).positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
     }
 
-    @Test("On the timeline no circle lies on another, behind the center's name, past the canvas's edge or on the axis", arguments: timelines)
+    /// The circles that have a date, the center's among them, which the Undated column doesn't hold.
+    private static func dated(_ vm: CrossReferenceGraphViewModel) -> [DisplayNode] {
+        vm.displayNodes.filter { $0.group != nil || vm.nodeDateLabels[$0.id] != nil }
+    }
+
+    @Test("On the timeline no circle lies on another, behind the center's name, past the top or on the axis, and each is at its date",
+          arguments: timelines)
     func theTimelineStandsClear(canvas: CGSize) throws {
-        let vm = Self.laidOut(Self.datedGraph(), on: canvas), lanes = Self.lanes(of: vm, on: canvas)
+        let vm = Self.laidOut(Self.datedGraph(), on: canvas), circles = Self.dated(vm), radii = circles.map(vm.nodeRadius(for:))
         #expect(vm.layoutMode == .timeline && vm.groupsNote == "352 documents, in groups. Select one to open it.", "precondition: \(vm.groupsNote ?? "no line")")
-        let circles = vm.displayNodes.filter { $0.group != nil || vm.nodeDateLabels[$0.id] != nil }, radii = circles.map(vm.nodeRadius(for:))
-        #expect(circles.count >= 6 && Set(circles.map(\.id)).isSubset(of: lanes.keys), "precondition: \(circles.count) with a date")
-        let center = try #require(circles.firstIndex { $0.isCentral }), at = circles.map { vm.nodePositions[$0.id] ?? .zero }
-        let label = GraphLabelRequest(id: Self.central, center: at[center], radius: 24, size: GraphTextMeasure.size(of: [
-            ("Doc. 85", 10, false), (vm.nodeDateLabels[Self.central] ?? "", 9, false)]))
-        let plate = GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: label))
-        #expect(!GraphDiscs.areClear(circles.map { lanes[$0.id] ?? .zero }, radii: radii, pinned: center, plate: plate), "precondition: the lanes alone are clear")
-        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
-        #expect(GraphDiscs.areClear(at, radii: radii, pinned: center, plate: plate), "one stands behind the center's name")
-        for (circle, (place, radius)) in zip(circles, zip(at, radii)) {
-            #expect(place.y >= radius && place.y + radius <= vm.timelineAxisY && place.x >= radius && place.x + radius <= canvas.width, "\(circle.id) at \(place)")
+        let center = try #require(circles.firstIndex { $0.isCentral })
+        func isClear(_ places: [String: CGPoint]) -> Bool {
+            let label = GraphLabelRequest(id: Self.central, center: places[Self.central] ?? .zero, radius: 24, size: GraphTextMeasure.size(of: [
+                ("Doc. 85", 10, false), (vm.nodeDateLabels[Self.central] ?? "", 9, false)]))
+            return GraphDiscs.areClear(circles.map { places[$0.id] ?? .zero }, radii: radii, pinned: center,
+                                       plate: GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: label)))
         }
-        #expect(at[center] == lanes[Self.central] && vm.layoutSize == canvas)
-        // Where the canvas has the height, each stands at its own date still.
-        if canvas.height > 500 {
-            #expect(circles.allSatisfy { abs((vm.nodePositions[$0.id]?.x ?? 0) - (lanes[$0.id]?.x ?? 0)) < 0.01 }, "a circle left its date")
+        #expect(circles.count >= 6 && !isClear(Self.lanes(of: vm, on: canvas, sheet: canvas)), "precondition: the lanes alone are clear")
+        #expect(isClear(vm.nodePositions), "\(vm.touchingPairs)")
+        let lanes = Self.lanes(of: vm, on: canvas, sheet: vm.layoutSize)
+        for (circle, radius) in zip(circles, radii) {
+            let place = try #require(vm.nodePositions[circle.id]), lane = try #require(lanes[circle.id])
+            #expect(place.y >= radius && place.y + radius <= vm.timelineAxisY, "\(circle.id) at \(place)")
+            #expect(abs(place.x - lane.x) < 0.01, "\(circle.id) left its date by \(place.x - lane.x)")
         }
+        // On all but the lowest the canvas itself has room. There the timeline is on a larger sheet, shown whole.
+        #expect((vm.layoutSize == canvas) == (canvas.height > 200), "\(vm.layoutSize)")
+        #expect(abs(vm.fitScale * vm.layoutSize.width - canvas.width) < 0.01 && vm.scale == vm.fitScale)
     }
 
     @Test("A span of dates opens into its documents, each at its date and none on another, on a larger timeline where they need one")
     func openingASpanOfDates() throws {
-        let vm = Self.laidOut(Self.datedGraph(), on: Self.timelines[0]), canvas = Self.timelines[0], closed = vm.nodePositions
+        let canvas = Self.timelines[0], vm = Self.laidOut(Self.datedGraph(), on: canvas), closed = vm.nodePositions
         let groups = vm.displayNodes.filter { $0.group != nil }.sorted { ($0.group?.count ?? 0) > ($1.group?.count ?? 0) }
         let largest = try #require(groups.first), documents = try #require(largest.group?.memberKeys)
-        #expect(documents.count > 200, "precondition: \(documents.count)")
+        #expect(documents.count > 150, "precondition: \(documents.count)")
         vm.tapNode(largest.id, reduceMotion: true)
         #expect(Set(documents).isSubset(of: vm.displayNodes.map(\.id)) && vm.hasOpenGroups)
+        #expect(Set(vm.displayNodes.filter { $0.group != nil }.map(\.id)) == Set(groups.map(\.id)).subtracting([largest.id]), "another group changed")
         #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs.count): \(vm.touchingPairs.prefix(5))")
         #expect(vm.layoutSize.width > canvas.width && vm.layoutSize.width <= canvas.width * 4)
         #expect(abs(vm.layoutSize.width / vm.layoutSize.height - canvas.width / canvas.height) < 0.001)
         #expect(abs(vm.fitScale * vm.layoutSize.width - canvas.width) < 0.01 && vm.scale == vm.fitScale, "it isn't shown whole")
-        // The members are in the order of their dates, and so are their places along the axis.
-        let along = documents.compactMap { vm.nodePositions[$0]?.x }
-        #expect(along.count == documents.count && zip(along, along.dropFirst()).allSatisfy { $0 <= $1 + 0.01 }, "a document left its date")
+        let lanes = Self.lanes(of: vm, on: canvas, sheet: vm.layoutSize)
+        #expect(Self.dated(vm).allSatisfy { abs((vm.nodePositions[$0.id]?.x ?? 0) - (lanes[$0.id]?.x ?? -1)) < 0.01 }, "a circle left its date")
         vm.closeGroups()
         #expect(vm.nodePositions == closed && vm.layoutSize == canvas && vm.scale == 1)
-        // The smallest has room where it is.
-        let small = try #require(groups.last)
+        // The smallest has room where it is, and its documents are of their own size.
+        let small = try #require(groups.last), key = try #require(small.group?.memberKeys.first)
         vm.openGroup(small.id)
         #expect(vm.layoutSize == canvas && vm.touchingPairs.isEmpty, "\(small.group?.count ?? 0) documents: \(vm.touchingPairs)")
+        let document = try #require(vm.displayNodes.first { $0.id == key })
+        #expect(vm.nodeRadius(for: document) == CrossReferenceGraphViewModel.radius(for: document.kind, connectionCount: vm.nodeConnectionCounts[key] ?? 1))
+    }
+
+    @Test("Where not even the largest timeline has room for an opened group, its documents are drawn smaller, and only while it's open")
+    func anOpenedSpanDrawnSmaller() throws {
+        // The lowest canvas, four times as large at most, and the largest group on it.
+        let vm = Self.laidOut(Self.datedGraph(), on: Self.timelines[2])
+        let largest = try #require(vm.displayNodes.filter { $0.group != nil }.max { ($0.group?.count ?? 0) < ($1.group?.count ?? 0) })
+        let documents = try #require(largest.group?.memberKeys)
+        vm.openGroup(largest.id)
+        #expect(vm.layoutSize.width == Self.timelines[2].width * 4, "precondition: \(vm.layoutSize)")
+        let opened = vm.displayNodes.filter { documents.contains($0.id) }.map(vm.nodeRadius(for:))
+        #expect(opened.count == documents.count && opened.allSatisfy { $0 <= 15 && $0 >= 9 }, "\(Set(opened))")
+        #expect(vm.displayNodes.first { $0.isCentral }.map(vm.nodeRadius(for:)) == 24, "the center shrank too")
+        vm.setLayoutMode(.network, reduceMotion: true)
+        #expect(documents.allSatisfy { key in vm.baseDisplayNodes.first { $0.id == key }.map(vm.nodeRadius(for:)) ?? 0 >= 12 }, "they stayed small on the network")
     }
 
     // MARK: One hop
