@@ -1316,7 +1316,7 @@ struct HeadnoteButtonsTests {
 
     /// Every button the card can show, with nothing for them to do.
     private var buttons: HeadnoteButtons {
-        HeadnoteButtons(hasHeadnote: true, offersBlankStart: true, offersDraft: true, canDraft: true, isDrafting: false,
+        HeadnoteButtons(hasHeadnote: true, offersBlankStart: true, offersDraft: true, canDraft: true,
                         edit: {}, writeYourOwn: {}, draft: {})
     }
 

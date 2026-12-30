@@ -128,7 +128,8 @@ import SwiftData
 ///   1.25 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.26 — L170 (the owner's answer 860): the headnote card's buttons are ``HeadnoteButtons``, and on an iPhone they stand one
 ///          under another where they don't fit on one line, where they stayed on it and broke their words
-///   1.28 — L193: the drawn opening has the collection's own number over it, where the collection numbers its documents
+///   1.28 — L193: the drawn opening has the collection's own number over it, where the collection numbers its documents. A
+///          headnote's draft says which part of the document it's on, and can be stopped (the owner's answer 981)
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -249,8 +250,9 @@ struct CollectionEntryInspector: View {
     @FocusState private var isHeadnoteEditorFocused: Bool
     /// Whether Regenerate is asking before it replaces a headnote the reader wrote or edited (L94; D5, answer 148).
     @State private var isAskingToReplaceHeadnote = false
-    /// Drives the Regenerate control's in-progress spinner + re-entrancy guard, and surfaces a
-    /// user-facing failure inline in the card (Composer redesign 2c-2c Regenerate).
+    /// Whether *Generate* or *Regenerate* has been pressed and its draft hasn't come, so that a second press starts nothing
+    /// while the document's text is being read. The card shows the draft's own run once there is one (L193;
+    /// `SummaryRuns.headnoteRun(of:)`), and what stopped it, beside it (Composer redesign 2c-2c Regenerate).
     @State private var isRegenerating = false
     @State private var regenError: String?
     @State private var noteTexts: [String] = []
@@ -1372,26 +1374,32 @@ struct CollectionEntryInspector: View {
     /// button, with an inline error or a "download the volume" hint when the document's text isn't
     /// available locally. (Composer redesign 2c-2c Regenerate.) Where they do not fit on one line, as at
     /// a large text size, they stand one under another.
+    ///
+    /// While a draft is being written its line and *Stop* stand in their place (L193; the owner's answer 981), as in the
+    /// reader's rail: "Summarizing part 2 of 3…". Until then all three waited beside a spinner, for as long as it took.
     @ViewBuilder private func headnoteActionRow(summary: GeneratedSummary?) -> some View {
-        HeadnoteButtons(
-            hasHeadnote: summary != nil,
-            // L83: offered where Edit's save keeps Apple Intelligence's part, so a headnote of the compiler's own can be begun
-            // over the model's text; over a person's headnote, or none, Edit's save is already theirs.
-            offersBlankStart: Self.headnoteSaveAuthorship(seedAuthorship: Self.headnoteSeedAuthorship(summary),
-                                                          startedBlank: false) == .aiEdited,
-            offersDraft: aiSummarizationAvailable,
-            canDraft: documentTextAvailableLocally,
-            isDrafting: isRegenerating,
-            edit: { openHeadnoteEditor(on: summary, blank: false) },
-            writeYourOwn: { openHeadnoteEditor(on: summary, blank: true) },
-            draft: {
-                // L94 (D5): over a headnote the reader wrote or edited, ask first; an untouched draft regenerates at once.
-                if Self.regenerateAsksFirst(seedAuthorship: Self.headnoteSeedAuthorship(summary)) {
-                    isAskingToReplaceHeadnote = true
-                } else {
-                    Task { await regenerateHeadnote() }
-                }
-            })
+        if let run = SummaryRuns.shared.headnoteRun(of: entry.id) {
+            SummaryRunRow(run: run)
+        } else {
+            HeadnoteButtons(
+                hasHeadnote: summary != nil,
+                // L83: offered where Edit's save keeps Apple Intelligence's part, so a headnote of the compiler's own can be begun
+                // over the model's text; over a person's headnote, or none, Edit's save is already theirs.
+                offersBlankStart: Self.headnoteSaveAuthorship(seedAuthorship: Self.headnoteSeedAuthorship(summary),
+                                                              startedBlank: false) == .aiEdited,
+                offersDraft: aiSummarizationAvailable,
+                canDraft: documentTextAvailableLocally,
+                edit: { openHeadnoteEditor(on: summary, blank: false) },
+                writeYourOwn: { openHeadnoteEditor(on: summary, blank: true) },
+                draft: {
+                    // L94 (D5): over a headnote the reader wrote or edited, ask first; an untouched draft regenerates at once.
+                    if Self.regenerateAsksFirst(seedAuthorship: Self.headnoteSeedAuthorship(summary)) {
+                        isAskingToReplaceHeadnote = true
+                    } else {
+                        Task { await regenerateHeadnote() }
+                    }
+                })
+        }
 
         if let regenError {
             Label(regenError, systemImage: "exclamationmark.triangle")
@@ -1550,6 +1558,9 @@ struct CollectionEntryInspector: View {
     /// the entry's effective prompt over the document's text, then swaps in a dedicated
     /// `.aiGenerated` headnote draft — the same collection-private draft mechanism as Edit, so it
     /// never pollutes the document's summary carousel. Failures surface inline via `regenError`.
+    ///
+    /// The draft is a run of `SummaryRuns` (L193), which says its part and can be stopped, and which goes on if these settings
+    /// close: opened again, they find it. A draft for an entry that has been removed meanwhile is dropped.
     private func regenerateHeadnote() async {
         guard !isRegenerating else { return }
         let availability = AppleIntelligenceAvailability.current
@@ -1579,25 +1590,26 @@ struct CollectionEntryInspector: View {
         }
         // Build the Sendable snapshot on the main actor before crossing the summarizer's actor boundary.
         let snapshot = SummarizationPromptSnapshot(from: prompt)
-        do {
-            let (text, _) = try await service.generateSummaryText(
-                documentText: bodyText,
-                prompt: snapshot,
-                provider: AppleIntelligenceProvider.shared,
-                documentId: entry.documentId,
-                volumeId: entry.volumeId)
-            guard !Task.isCancelled else { return }
-            let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !clean.isEmpty else {
-                regenError = String(localized: "collection.inspector.headnote.regen.empty",
-                                    defaultValue: "The summarizer returned no text. Try again.")
-                return
+        let (entry, context) = (entry, modelContext)
+        let run = SummaryRuns.shared.startHeadnote(
+            of: entry.id, volumeId: entry.volumeId, documentId: entry.documentId, documentText: bodyText,
+            prompt: snapshot, provider: AppleIntelligenceProvider.shared, service: service) { text in
+                let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !clean.isEmpty else { throw EmptyHeadnoteDraft() }
+                guard !entry.isDeleted, entry.modelContext != nil else { return }
+                // The prompt's format, so a structured answer (its JSON) shows and exports as its fields.
+                Self.swapHeadnoteDraft(text: clean, authorship: .aiGenerated, format: snapshot.responseFormat,
+                                       for: entry, in: context)
             }
-            // The prompt's format, so a structured answer (its JSON) shows and exports as its fields.
-            Self.swapHeadnoteDraft(text: clean, authorship: .aiGenerated, format: snapshot.responseFormat,
-                                   for: entry, in: modelContext)
-        } catch {
-            regenError = SummarizationError.sentence(for: error)
+        if case .failed(let sentence) = await run.ended() { regenError = sentence }
+    }
+
+    /// A draft that came back with no words in it, which the card says as it says any other failure.
+    private struct EmptyHeadnoteDraft: ReadableError {
+        /// What the card says.
+        var errorDescription: String? {
+            String(localized: "collection.inspector.headnote.regen.empty",
+                   defaultValue: "The summarizer returned no text. Try again.")
         }
     }
 
@@ -2028,6 +2040,7 @@ enum CollectionOpeningDrawing {
 ///
 /// Version history:
 ///   1.0 — L170: moved out of ``CollectionEntryInspector``, which still decides what they offer and do
+///   1.1 — L193: nothing here waits on a draft, whose line and *Stop* stand in the buttons' place (`SummaryRunRow`)
 struct HeadnoteButtons: View {
 
     /// Whether the card shows a headnote, which a new draft would replace: the last button is *Regenerate* then, and *Generate*
@@ -2039,8 +2052,6 @@ struct HeadnoteButtons: View {
     let offersDraft: Bool
     /// Whether the document's text is on the device to write one from.
     let canDraft: Bool
-    /// Whether a draft is being written, when all three wait.
-    let isDrafting: Bool
     /// Opens the card's editor on the text it shows.
     let edit: () -> Void
     /// Opens the card's editor blank.
@@ -2055,7 +2066,6 @@ struct HeadnoteButtons: View {
                             systemImage: "pencil")
             }
             .buttonStyle(.borderless)
-            .disabled(isDrafting)
             .accessibilityIdentifier("collection.inspector.headnote.edit")
 
             if offersBlankStart {
@@ -2064,29 +2074,20 @@ struct HeadnoteButtons: View {
                                 systemImage: "square.and.pencil")
                 }
                 .buttonStyle(.borderless)
-                .disabled(isDrafting)
                 .accessibilityIdentifier("collection.inspector.headnote.blankStart")
             }
 
             if offersDraft {
                 Button(action: draft) {
-                    if isDrafting {
-                        HStack(spacing: 5) {
-                            ProgressView().controlSize(.small)
-                            Text(String(localized: "collection.inspector.headnote.regenerating",
-                                        defaultValue: "Generating…"))
-                        }
-                    } else {
-                        ButtonWords(hasHeadnote
-                                    ? String(localized: "collection.inspector.headnote.regenerate",
-                                             defaultValue: "Regenerate")
-                                    : String(localized: "collection.inspector.headnote.generate",
-                                             defaultValue: "Generate"),
-                                    systemImage: "sparkles")
-                    }
+                    ButtonWords(hasHeadnote
+                                ? String(localized: "collection.inspector.headnote.regenerate",
+                                         defaultValue: "Regenerate")
+                                : String(localized: "collection.inspector.headnote.generate",
+                                         defaultValue: "Generate"),
+                                systemImage: "sparkles")
                 }
                 .buttonStyle(.borderless)
-                .disabled(isDrafting || !canDraft)
+                .disabled(!canDraft)
                 .accessibilityIdentifier("collection.inspector.headnote.regenerate")
             }
         }

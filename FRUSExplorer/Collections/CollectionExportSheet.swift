@@ -68,6 +68,8 @@ import UIKit
 ///   1.15 — L191: before Export the sheet says that no summary prompt is chosen, where the collection prints summaries and
 ///          has none (#2373; FRUSCoreKit's `CollectionMissingPrompts`); and on the Mac *Cancel* in the save panel keeps the
 ///          finished export (#2374)
+///   1.16 — L193 (L191's finding 11): at the accessibility text sizes the mark before what this device lacks is part of its
+///          words, where it ran into the line under it
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -177,18 +179,35 @@ struct ExportSheetView: View {
                 .accessibilityIdentifier("collection.export.sentence.counting")
         }
         if let deviceLacks {
+            deviceLacksLine(deviceLacks)
+                .accessibilityIdentifier("collection.export.lacks")
+        }
+    }
+
+    /// `words`, what this device lacks, behind a warning mark. The mark carries the colour; the words keep the text's, which
+    /// orange on white would not keep legible.
+    ///
+    /// At the accessibility text sizes the mark is part of the words (L193; L191's finding 11), as a button's icon is
+    /// (`ButtonWords`). A list draws a `Label`'s icon at the reader's own size there, and these words are held to a smaller
+    /// one (``textSizeLimit``), so the mark ran into the line under it. The size is read here, outside that limit.
+    @ViewBuilder
+    private func deviceLacksLine(_ words: String) -> some View {
+        let mark = Image(systemName: "exclamationmark.triangle.fill")
+        if dynamicTypeSize.isAccessibilitySize {
+            Text("\(Text(mark).foregroundStyle(FRUSTheme.warningText)) \(words)")
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(words)
+        } else {
             Label {
-                Text(deviceLacks)
+                Text(words)
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
-                // The icon carries the colour; the words keep the text's, which orange on white would not keep legible.
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(FRUSTheme.warningText)
+                mark.foregroundStyle(FRUSTheme.warningText)
             }
             // One element, the icon's and the words' frame: the identifier fell to the icon alone without it.
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("collection.export.lacks")
         }
     }
 
