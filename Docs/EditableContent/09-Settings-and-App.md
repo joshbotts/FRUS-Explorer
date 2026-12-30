@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 532 blocks · no ⚑ wording issues
+**In this file:** 533 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -957,7 +957,7 @@ Exported under the project
 #### Import from JSON — This file is from an earlier version of the export, which…
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.olderFileFooter | lines: 479–480 | key: settings.import.fieldsNotCarried | shared: iOS+macOS (single edit point) -->
 
-This file is from an earlier version of the export, which cannot carry \(list). A record the import replaces keeps them as they are here, and a new record takes the app’s defaults.
+This file is from an earlier version of the export, which cannot carry \(list). A record the import replaces keeps what it has here, and a new record takes the app’s defaults.
 
 <!-- END SOURCE: settings.import.fieldsNotCarried -->
 
@@ -1073,288 +1073,295 @@ whether a collection’s Word file numbers its pages
 
 <!-- END SOURCE: settings.import.field.collectionWordPageNumbers -->
 
+#### Import from JSON — whether a collection numbers its documents (L193)
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.fieldsName | lines: 543–543 | key: settings.import.field.collectionDocumentNumbers | shared: iOS+macOS (single edit point) -->
+
+whether a collection numbers its documents
+
+<!-- END SOURCE: settings.import.field.collectionDocumentNumbers -->
+
 #### Import from JSON — Made by FRUS Explorer Light
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webHeader | lines: 547–547 | key: settings.import.web.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webHeader | lines: 551–551 | key: settings.import.web.header | shared: iOS+macOS (single edit point) -->
 
 Made by FRUS Explorer Light
 
 <!-- END SOURCE: settings.import.web.header -->
 
 #### Import from JSON — Summaries
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webSummariesLabel | lines: 551–551 | key: settings.import.web.summaries | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webSummariesLabel | lines: 555–555 | key: settings.import.web.summaries | shared: iOS+macOS (single edit point) -->
 
 Summaries
 
 <!-- END SOURCE: settings.import.web.summaries -->
 
 #### Import from JSON — Corrections
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webCorrectionsLabel | lines: 555–555 | key: settings.import.web.corrections | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webCorrectionsLabel | lines: 559–559 | key: settings.import.web.corrections | shared: iOS+macOS (single edit point) -->
 
 Corrections
 
 <!-- END SOURCE: settings.import.web.corrections -->
 
 #### Import from JSON — Included
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webValue | lines: 562–562 | key: settings.import.web.included | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webValue | lines: 566–566 | key: settings.import.web.included | shared: iOS+macOS (single edit point) -->
 
 Included
 
 <!-- END SOURCE: settings.import.web.included -->
 
 #### Import from JSON — Left out
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webValue | lines: 564–564 | key: settings.import.web.leftOut | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webValue | lines: 568–568 | key: settings.import.web.leftOut | shared: iOS+macOS (single edit point) -->
 
 Left out
 
 <!-- END SOURCE: settings.import.web.leftOut -->
 
 #### Import from JSON — Not said
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webValue | lines: 566–566 | key: settings.import.web.unsaid | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webValue | lines: 570–570 | key: settings.import.web.unsaid | shared: iOS+macOS (single edit point) -->
 
 Not said
 
 <!-- END SOURCE: settings.import.web.unsaid -->
 
 #### Import from JSON — FRUS Explorer Light says what its export leaves out by…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webFooter | lines: 571–572 | key: settings.import.web.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.webFooter | lines: 575–576 | key: settings.import.web.footer | shared: iOS+macOS (single edit point) -->
 
 FRUS Explorer Light says what its export leaves out by choice. Its corrections come only in a curator’s export.
 
 <!-- END SOURCE: settings.import.web.footer -->
 
 #### Import from JSON — What the Import Does
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.recordsHeader | lines: 578–578 | key: settings.import.records.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.recordsHeader | lines: 582–582 | key: settings.import.records.header | shared: iOS+macOS (single edit point) -->
 
 What the Import Does
 
 <!-- END SOURCE: settings.import.records.header -->
 
 #### Import from JSON — In all
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.totalLabel | lines: 582–582 | key: settings.import.total | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.totalLabel | lines: 586–586 | key: settings.import.total | shared: iOS+macOS (single edit point) -->
 
 In all
 
 <!-- END SOURCE: settings.import.total -->
 
 #### Import from JSON — This library already holds every record in the file, as new…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.nothingToDo | lines: 586–587 | key: settings.import.nothingToDo | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.nothingToDo | lines: 590–591 | key: settings.import.nothingToDo | shared: iOS+macOS (single edit point) -->
 
 This library already holds every record in the file, as new or newer, so importing it would change nothing.
 
 <!-- END SOURCE: settings.import.nothingToDo -->
 
 #### Import from JSON — A record already here is replaced only by a newer copy, and…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.recordsFooter | lines: 593–594 | key: settings.import.records.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.recordsFooter | lines: 597–598 | key: settings.import.records.footer | shared: iOS+macOS (single edit point) -->
 
 A record already here is replaced only by a newer copy, and only in what this file’s version can carry. Nothing here is deleted, so a record you have deleted since this file was made comes back.
 
 <!-- END SOURCE: settings.import.records.footer -->
 
 #### Import from JSON — This device takes the file’s synced settings as they are…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.settingsApplied | lines: 601–602 | key: settings.import.settings.applied | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.settingsApplied | lines: 605–606 | key: settings.import.settings.applied | shared: iOS+macOS (single edit point) -->
 
 This device takes the file’s synced settings as they are imported, since Sync Settings Across Devices is on.
 
 <!-- END SOURCE: settings.import.settings.applied -->
 
 #### Import from JSON — The file’s synced settings are kept with your library. This…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.settingsKept | lines: 607–608 | key: settings.import.settings.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.settingsKept | lines: 611–612 | key: settings.import.settings.kept | shared: iOS+macOS (single edit point) -->
 
 The file’s synced settings are kept with your library. This device takes them when Sync Settings Across Devices is turned on.
 
 <!-- END SOURCE: settings.import.settings.kept -->
 
 #### Import from JSON — \(…) set aside
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.counts | lines: 618–619 | key: settings.import.count.setAside | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.counts | lines: 622–623 | key: settings.import.count.setAside | shared: iOS+macOS (single edit point) -->
 
 \(count.setAside) set aside
 
 <!-- END SOURCE: settings.import.count.setAside -->
 
 #### Import from JSON — \(…) repeated
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.counts | lines: 622–623 | key: settings.import.count.repeated | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.counts | lines: 626–627 | key: settings.import.count.repeated | shared: iOS+macOS (single edit point) -->
 
 \(count.repeated) repeated
 
 <!-- END SOURCE: settings.import.count.repeated -->
 
 #### Import from JSON — \(…) to add
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.added | lines: 634–634 | key: settings.import.count.add | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.added | lines: 638–638 | key: settings.import.count.add | shared: iOS+macOS (single edit point) -->
 
 \(count) to add
 
 <!-- END SOURCE: settings.import.count.add -->
 
 #### Import from JSON — \(…) to replace
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.replaced | lines: 638–638 | key: settings.import.count.replace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.replaced | lines: 642–642 | key: settings.import.count.replace | shared: iOS+macOS (single edit point) -->
 
 \(count) to replace
 
 <!-- END SOURCE: settings.import.count.replace -->
 
 #### Import from JSON — \(…) already here
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.kept | lines: 642–642 | key: settings.import.count.keep | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.kept | lines: 646–646 | key: settings.import.count.keep | shared: iOS+macOS (single edit point) -->
 
 \(count) already here
 
 <!-- END SOURCE: settings.import.count.keep -->
 
 #### Import from JSON — Research Notes
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 650–650 | key: settings.import.type.researchNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 654–654 | key: settings.import.type.researchNote | shared: iOS+macOS (single edit point) -->
 
 Research Notes
 
 <!-- END SOURCE: settings.import.type.researchNote -->
 
 #### Import from JSON — Tags
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 652–652 | key: settings.import.type.userTag | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 656–656 | key: settings.import.type.userTag | shared: iOS+macOS (single edit point) -->
 
 Tags
 
 <!-- END SOURCE: settings.import.type.userTag -->
 
 #### Import from JSON — Tag Assignments
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 654–654 | key: settings.import.type.documentTagAssignment | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 658–658 | key: settings.import.type.documentTagAssignment | shared: iOS+macOS (single edit point) -->
 
 Tag Assignments
 
 <!-- END SOURCE: settings.import.type.documentTagAssignment -->
 
 #### Import from JSON — Highlights
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 656–656 | key: settings.import.type.documentHighlight | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 660–660 | key: settings.import.type.documentHighlight | shared: iOS+macOS (single edit point) -->
 
 Highlights
 
 <!-- END SOURCE: settings.import.type.documentHighlight -->
 
 #### Import from JSON — Collections
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 658–658 | key: settings.import.type.collection | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 662–662 | key: settings.import.type.collection | shared: iOS+macOS (single edit point) -->
 
 Collections
 
 <!-- END SOURCE: settings.import.type.collection -->
 
 #### Import from JSON — Collection Entries
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 660–660 | key: settings.import.type.collectionEntry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 664–664 | key: settings.import.type.collectionEntry | shared: iOS+macOS (single edit point) -->
 
 Collection Entries
 
 <!-- END SOURCE: settings.import.type.collectionEntry -->
 
 #### Import from JSON — Custom Prompts
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 662–662 | key: settings.import.type.summarizationPrompt | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 666–666 | key: settings.import.type.summarizationPrompt | shared: iOS+macOS (single edit point) -->
 
 Custom Prompts
 
 <!-- END SOURCE: settings.import.type.summarizationPrompt -->
 
 #### Import from JSON — Projects
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 664–664 | key: settings.import.type.project | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 668–668 | key: settings.import.type.project | shared: iOS+macOS (single edit point) -->
 
 Projects
 
 <!-- END SOURCE: settings.import.type.project -->
 
 #### Import from JSON — Summaries
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 666–666 | key: settings.import.type.generatedSummary | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 670–670 | key: settings.import.type.generatedSummary | shared: iOS+macOS (single edit point) -->
 
 Summaries
 
 <!-- END SOURCE: settings.import.type.generatedSummary -->
 
 #### Import from JSON — Documents Visited
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 668–668 | key: settings.import.type.readingHistoryEntry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 672–672 | key: settings.import.type.readingHistoryEntry | shared: iOS+macOS (single edit point) -->
 
 Documents Visited
 
 <!-- END SOURCE: settings.import.type.readingHistoryEntry -->
 
 #### Import from JSON — Searches Executed
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 670–670 | key: settings.import.type.searchHistoryEntry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 674–674 | key: settings.import.type.searchHistoryEntry | shared: iOS+macOS (single edit point) -->
 
 Searches Executed
 
 <!-- END SOURCE: settings.import.type.searchHistoryEntry -->
 
 #### Import from JSON — Collections Exported
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 672–672 | key: settings.import.type.exportHistoryEntry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 676–676 | key: settings.import.type.exportHistoryEntry | shared: iOS+macOS (single edit point) -->
 
 Collections Exported
 
 <!-- END SOURCE: settings.import.type.exportHistoryEntry -->
 
 #### Import from JSON — Archives Visits
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 674–674 | key: settings.import.type.archiveVisitPlan | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 678–678 | key: settings.import.type.archiveVisitPlan | shared: iOS+macOS (single edit point) -->
 
 Archives Visits
 
 <!-- END SOURCE: settings.import.type.archiveVisitPlan -->
 
 #### Import from JSON — Archives Visit Documents
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 676–676 | key: settings.import.type.archiveVisitDocument | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 680–680 | key: settings.import.type.archiveVisitDocument | shared: iOS+macOS (single edit point) -->
 
 Archives Visit Documents
 
 <!-- END SOURCE: settings.import.type.archiveVisitDocument -->
 
 #### Import from JSON — Archives Visit Targets
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 678–678 | key: settings.import.type.archiveVisitTarget | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 682–682 | key: settings.import.type.archiveVisitTarget | shared: iOS+macOS (single edit point) -->
 
 Archives Visit Targets
 
 <!-- END SOURCE: settings.import.type.archiveVisitTarget -->
 
 #### Import from JSON — Saved Searches
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 680–680 | key: settings.import.type.savedSearch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 684–684 | key: settings.import.type.savedSearch | shared: iOS+macOS (single edit point) -->
 
 Saved Searches
 
 <!-- END SOURCE: settings.import.type.savedSearch -->
 
 #### Import from JSON — Working Corpora
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 682–682 | key: settings.import.type.workingCorpus | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 686–686 | key: settings.import.type.workingCorpus | shared: iOS+macOS (single edit point) -->
 
 Working Corpora
 
 <!-- END SOURCE: settings.import.type.workingCorpus -->
 
 #### Import from JSON — Volume Scopes
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 684–684 | key: settings.import.type.customVolumeScope | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 688–688 | key: settings.import.type.customVolumeScope | shared: iOS+macOS (single edit point) -->
 
 Volume Scopes
 
 <!-- END SOURCE: settings.import.type.customVolumeScope -->
 
 #### Import from JSON — Classification Corrections
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 686–686 | key: settings.import.type.documentClassificationOverride | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 690–690 | key: settings.import.type.documentClassificationOverride | shared: iOS+macOS (single edit point) -->
 
 Classification Corrections
 
 <!-- END SOURCE: settings.import.type.documentClassificationOverride -->
 
 #### Import from JSON — Person Corrections
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 688–688 | key: settings.import.type.personClusterOverride | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 692–692 | key: settings.import.type.personClusterOverride | shared: iOS+macOS (single edit point) -->
 
 Person Corrections
 
 <!-- END SOURCE: settings.import.type.personClusterOverride -->
 
 #### Import from JSON — Reviewed Changes
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 690–690 | key: settings.import.type.annotationReview | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 694–694 | key: settings.import.type.annotationReview | shared: iOS+macOS (single edit point) -->
 
 Reviewed Changes
 
 <!-- END SOURCE: settings.import.type.annotationReview -->
 
 #### Import from JSON — Suggested Next Leads
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 692–692 | key: settings.import.type.projectLeadEntry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 696–696 | key: settings.import.type.projectLeadEntry | shared: iOS+macOS (single edit point) -->
 
 Suggested Next Leads
 
 <!-- END SOURCE: settings.import.type.projectLeadEntry -->
 
 #### Import from JSON — Synced Settings
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 694–694 | key: settings.import.type.syncedPreferences | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 698–698 | key: settings.import.type.syncedPreferences | shared: iOS+macOS (single edit point) -->
 
 Synced Settings
 
@@ -1362,182 +1369,182 @@ Synced Settings
 
 #### Import from JSON — Collection Templates
 <!-- L47, NEW key: the type of record format version 8 adds, the templates saved with Save as Template…, named as Data & Recovery's Contents names them. -->
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 696–696 | key: settings.import.type.collectionTemplate | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 700–700 | key: settings.import.type.collectionTemplate | shared: iOS+macOS (single edit point) -->
 
 Collection Templates
 
 <!-- END SOURCE: settings.import.type.collectionTemplate -->
 
 #### Import from JSON — From an Earlier Export
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsHeader | lines: 703–703 | key: settings.import.readings.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsHeader | lines: 707–707 | key: settings.import.readings.header | shared: iOS+macOS (single edit point) -->
 
 From an Earlier Export
 
 <!-- END SOURCE: settings.import.readings.header -->
 
 #### Import from JSON — Collection entries with no document
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.inertLabel | lines: 707–707 | key: settings.import.inert | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.inertLabel | lines: 711–711 | key: settings.import.inert | shared: iOS+macOS (single edit point) -->
 
 Collection entries with no document
 
 <!-- END SOURCE: settings.import.inert -->
 
 #### Import from JSON — Summaries that name no author
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.noAuthorshipLabel | lines: 711–711 | key: settings.import.noAuthorship | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.noAuthorshipLabel | lines: 715–715 | key: settings.import.noAuthorship | shared: iOS+macOS (single edit point) -->
 
 Summaries that name no author
 
 <!-- END SOURCE: settings.import.noAuthorship -->
 
 #### Import from JSON — Headnote drafts
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.headnotesLabel | lines: 715–715 | key: settings.import.headnotes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.headnotesLabel | lines: 719–719 | key: settings.import.headnotes | shared: iOS+macOS (single edit point) -->
 
 Headnote drafts
 
 <!-- END SOURCE: settings.import.headnotes -->
 
 #### Import from JSON — Collections whose saved search is not here
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.unlinkedLabel | lines: 719–719 | key: settings.import.unlinked | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.unlinkedLabel | lines: 723–723 | key: settings.import.unlinked | shared: iOS+macOS (single edit point) -->
 
 Collections whose saved search is not here
 
 <!-- END SOURCE: settings.import.unlinked -->
 
 #### Import from JSON — An earlier export wrote a heading, a prose block, and a…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 726–727 | key: settings.import.inert.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 730–731 | key: settings.import.inert.detail | shared: iOS+macOS (single edit point) -->
 
 An earlier export wrote a heading, a prose block, and a section block alike, without saying which, so these come in as entries the collection editor leaves untouched and no export prints.
 
 <!-- END SOURCE: settings.import.inert.detail -->
 
 #### Import from JSON — A summary that names no author comes in as AI-generated, as…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 730–731 | key: settings.import.noAuthorship.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 734–735 | key: settings.import.noAuthorship.detail | shared: iOS+macOS (single edit point) -->
 
 A summary that names no author comes in as AI-generated, as the app reads any such summary.
 
 <!-- END SOURCE: settings.import.noAuthorship.detail -->
 
 #### Import from JSON — A headnote draft is a summary a collection keeps for a…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 734–735 | key: settings.import.headnotes.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 738–739 | key: settings.import.headnotes.detail | shared: iOS+macOS (single edit point) -->
 
 A headnote draft is a summary a collection keeps for a headnote, which no list or search shows; an earlier export marks it by its prompt.
 
 <!-- END SOURCE: settings.import.headnotes.detail -->
 
 #### Import from JSON — A collection keeps its link to a saved search this library…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 738–739 | key: settings.import.unlinked.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 742–743 | key: settings.import.unlinked.detail | shared: iOS+macOS (single edit point) -->
 
 A collection keeps its link to a saved search this library does not hold, and shows it as it shows a link to a deleted search.
 
 <!-- END SOURCE: settings.import.unlinked.detail -->
 
 #### Import from JSON — Importing %2$@ of %1$@ record…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 750–751 | key: settings.import.progress.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 754–755 | key: settings.import.progress.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Importing %2$@ of %1$@ record…
 
 <!-- END SOURCE: settings.import.progress.one %@ %@ -->
 
 #### Import from JSON — Importing %2$@ of %1$@ records…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 752–753 | key: settings.import.progress.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 756–757 | key: settings.import.progress.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Importing %2$@ of %1$@ records…
 
 <!-- END SOURCE: settings.import.progress.many %@ %@ -->
 
 #### Import from JSON — Imported
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneHeader | lines: 758–758 | key: settings.import.done.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneHeader | lines: 762–762 | key: settings.import.done.header | shared: iOS+macOS (single edit point) -->
 
 Imported
 
 <!-- END SOURCE: settings.import.done.header -->
 
 #### Import from JSON — Added
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.addedLabel | lines: 762–762 | key: settings.import.done.added | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.addedLabel | lines: 766–766 | key: settings.import.done.added | shared: iOS+macOS (single edit point) -->
 
 Added
 
 <!-- END SOURCE: settings.import.done.added -->
 
 #### Import from JSON — Replaced
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.replacedLabel | lines: 766–766 | key: settings.import.done.replaced | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.replacedLabel | lines: 770–770 | key: settings.import.done.replaced | shared: iOS+macOS (single edit point) -->
 
 Replaced
 
 <!-- END SOURCE: settings.import.done.replaced -->
 
 #### Import from JSON — Already here
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.keptLabel | lines: 770–770 | key: settings.import.done.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.keptLabel | lines: 774–774 | key: settings.import.done.kept | shared: iOS+macOS (single edit point) -->
 
 Already here
 
 <!-- END SOURCE: settings.import.done.kept -->
 
 #### Import from JSON — Notes now in plain text
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.plainNotesLabel | lines: 774–774 | key: settings.import.done.plainNotes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.plainNotesLabel | lines: 778–778 | key: settings.import.done.plainNotes | shared: iOS+macOS (single edit point) -->
 
 Notes now in plain text
 
 <!-- END SOURCE: settings.import.done.plainNotes -->
 
 #### Import from JSON — Summaries now AI-generated
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.aiSummariesLabel | lines: 778–778 | key: settings.import.done.aiSummaries | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.aiSummariesLabel | lines: 782–782 | key: settings.import.done.aiSummaries | shared: iOS+macOS (single edit point) -->
 
 Summaries now AI-generated
 
 <!-- END SOURCE: settings.import.done.aiSummaries -->
 
 #### Import from JSON — An earlier export cannot carry a note’s formatting or say…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 785–786 | key: settings.import.done.textChanged | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 789–790 | key: settings.import.done.textChanged | shared: iOS+macOS (single edit point) -->
 
 An earlier export cannot carry a note’s formatting or say who wrote a summary, so a note or summary whose text it replaced reads as plain text or as AI-generated.
 
 <!-- END SOURCE: settings.import.done.textChanged -->
 
 #### Import from JSON — The imported records reach your other devices through…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 789–790 | key: settings.import.done.sync | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 793–794 | key: settings.import.done.sync | shared: iOS+macOS (single edit point) -->
 
 The imported records reach your other devices through iCloud, as your own changes do.
 
 <!-- END SOURCE: settings.import.done.sync -->
 
 #### Import from JSON — Can’t Import This File
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.failedHeader | lines: 798–798 | key: settings.import.failed.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.failedHeader | lines: 802–802 | key: settings.import.failed.header | shared: iOS+macOS (single edit point) -->
 
 Can’t Import This File
 
 <!-- END SOURCE: settings.import.failed.header -->
 
 #### Import from JSON — Import Stopped
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stoppedHeader | lines: 802–802 | key: settings.import.stopped.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stoppedHeader | lines: 806–806 | key: settings.import.stopped.header | shared: iOS+macOS (single edit point) -->
 
 Import Stopped
 
 <!-- END SOURCE: settings.import.stopped.header -->
 
 #### Import from JSON — This file was exported by a newer version of FRUS Explorer,…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 809–810 | key: settings.import.error.newer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 813–814 | key: settings.import.error.newer | shared: iOS+macOS (single edit point) -->
 
 This file was exported by a newer version of FRUS Explorer, at format version \(version). Update the app to import it.
 
 <!-- END SOURCE: settings.import.error.newer -->
 
 #### Import from JSON — This file names format version \(…), which no version…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 812–813 | key: settings.import.error.unknownVersion | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 816–817 | key: settings.import.error.unknownVersion | shared: iOS+macOS (single edit point) -->
 
 This file names format version \(version), which no version of FRUS Explorer has written.
 
 <!-- END SOURCE: settings.import.error.unknownVersion -->
 
 #### Import from JSON — This file is not a research export from Export as JSON, or…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 815–816 | key: settings.import.error.notAnExport | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 819–820 | key: settings.import.error.notAnExport | shared: iOS+macOS (single edit point) -->
 
 This file is not a research export from Export as JSON, or it is damaged.
 
 <!-- END SOURCE: settings.import.error.notAnExport -->
 
 #### Import from JSON — The app couldn’t compare this file with your research…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 820–821 | key: settings.import.error.notCompared | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 824–825 | key: settings.import.error.notCompared | shared: iOS+macOS (single edit point) -->
 
 *Where the file was read, and what the library holds couldn’t be. A file that can’t be opened says `failure.file.open`, in *When something fails*, below.*
 
@@ -1546,7 +1553,7 @@ The app couldn’t compare this file with your research, so it imported nothing.
 <!-- END SOURCE: settings.import.error.notCompared -->
 
 #### Import from JSON — The import stopped partway. The app kept what it had saved…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stopped | lines: 828–829 | key: settings.import.error.stopped.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stopped | lines: 832–833 | key: settings.import.error.stopped.v2 | shared: iOS+macOS (single edit point) -->
 
 The import stopped partway. The app kept what it had saved. Make sure this device has free space, then import the file again to add the rest.
 
@@ -4190,14 +4197,14 @@ The app couldn’t finish the copy, so nothing was saved. Try again, or choose a
 #### An export — the file couldn’t be made, on a full device
 *A collection’s export, a chart’s, a map’s and a word cloud’s.*
 
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2840–2841 | key: export.error.write.noSpace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2881–2882 | key: export.error.write.noSpace | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t make the file, because there isn’t enough space on this device. Free up some space, then export again.
 
 <!-- END SOURCE: export.error.write.noSpace -->
 
 #### An export — the file couldn’t be made
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2842–2843 | key: export.error.write.other | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2883–2884 | key: export.error.write.other | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t make the file. Try exporting it again.
 
@@ -4335,7 +4342,7 @@ Connected to
 #### A smart collection — where its documents come from
 *Not a failure: under a smart collection’s link to its saved search, in its settings.*
 
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.explanation | lines: 2864–2865 | key: collection.editor.smart.explanation.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.explanation | lines: 2874–2875 | key: collection.editor.smart.explanation.v2 | shared: iOS+macOS (single edit point) -->
 
 This collection takes its documents from the saved search each time you preview or export it. It leaves out any documents, headings, notes, and passages you added before you linked it.
 

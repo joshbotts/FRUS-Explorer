@@ -735,7 +735,7 @@ public enum CollectionGeneratedBlocks {
         } else {
             switch style {
             case .historyAtState:
-                name = String(localized: "collection.generated.documentRef", defaultValue: "Document \(token.text)")
+                name = documentRef(token.text)
             case .chicago, .turabian:
                 name = String(localized: "collection.generated.bibliography.doc", defaultValue: "doc. \(token.text)")
             }
@@ -2205,8 +2205,12 @@ public enum CollectionGeneratedBlocks {
         let token = referenceToken(doc, numbers: numbers, volumeName: volume)
         guard token.isNumber else { return token.text }
         let qualified = volume.map { "\(token.text) \(CollectionDocumentNumbering.inParentheses($0))" } ?? token.text
-        return String(localized: "collection.generated.documentRef",
-                      defaultValue: "Document \(qualified)")
+        return documentRef(qualified)
+    }
+
+    /// "Document 12": a document by its number, with its volume after it where the caller gives one.
+    private static func documentRef(_ number: String) -> String {
+        String(localized: "collection.generated.documentRef", defaultValue: "Document \(number)")
     }
 
     /// An inline list of documents — a Persons index entry's: "Document 12" or "Documents 12, 373a", in the
