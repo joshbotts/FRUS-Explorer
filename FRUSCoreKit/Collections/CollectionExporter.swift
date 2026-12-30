@@ -2496,13 +2496,31 @@ public struct ProseFormattedSpan: Sendable {
 ///   1.5 — 2026-10-25 (FRUS Explorer Light, S18a): the span rules, `append(text:bold:italic:
 ///          underline:colorHex:linkURL:to:)` and `hex(r:g:b:)`, are FRUSCoreKit's and public; decoding
 ///          a stored block stays in the app, whose resolver now decodes it when it builds the item
+///   1.6 — L193 (L192's finding 9): a blank line whose two breaks are in two runs starts a paragraph too, where the text's
+///          formatting changes between them
 public enum CollectionProse {
     /// Splits one formatted run on blank lines (`"\n\n"`) and appends the resulting spans,
     /// starting a new paragraph at each blank line — the single splitting rule both decode
     /// paths share.
+    ///
+    /// **A blank line can be split between two runs** (L193; L192's finding 9): a bold title, a Return, Bold turned off, and
+    /// another Return is a run ending in a break and a run beginning with one. Neither holds the blank line, so the title and
+    /// the paragraph under it were one paragraph with two breaks in it. The two breaks are taken together here, so a text's
+    /// paragraphs don't depend on where its formatting changes.
     public static func append(text: String, bold: Bool, italic: Bool, underline: Bool,
                               colorHex: String?, linkURL: String?,
                               to paragraphs: inout [[ProseFormattedSpan]]) {
+        var text = text
+        if text.hasPrefix("\n"), let last = paragraphs.last?.last, last.text.hasSuffix("\n") {
+            paragraphs[paragraphs.count - 1].removeLast()
+            if last.text.count > 1 {
+                paragraphs[paragraphs.count - 1].append(
+                    ProseFormattedSpan(text: String(last.text.dropLast()), bold: last.bold, italic: last.italic,
+                                       underline: last.underline, colorHex: last.colorHex, linkURL: last.linkURL))
+            }
+            paragraphs.append([])
+            text.removeFirst()
+        }
         let parts = text.components(separatedBy: "\n\n")
         for (index, part) in parts.enumerated() {
             if index > 0 { paragraphs.append([]) }   // a blank line starts a new paragraph

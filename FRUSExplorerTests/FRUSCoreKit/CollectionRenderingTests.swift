@@ -876,6 +876,35 @@ struct CollectionProseSpanTests {
         #expect(paragraphs[1][1].bold && paragraphs[1][1].colorHex == "CC1919")
     }
 
+    /// L192's finding 9: a bold title, a Return, Bold turned off, and another Return is a run that ends in a break and a run
+    /// that begins with one, and the export made one paragraph of the title and the text under it.
+    @Test("A blank line whose two breaks are in two runs starts a paragraph, wherever the formatting changes")
+    func aBlankLineBetweenRuns() {
+        /// The paragraphs of `text`, its runs split at `cuts`, each run bold or not in turn.
+        func paragraphs(_ text: String, cutAt cuts: [Int]) -> [String] {
+            var paragraphs: [[ProseFormattedSpan]] = [[]]
+            let characters = Array(text), edges = [0] + cuts + [characters.count]
+            for (index, (start, end)) in zip(edges, edges.dropFirst()).enumerated() {
+                CollectionProse.append(text: String(characters[start..<end]), bold: index.isMultiple(of: 2), italic: false,
+                                       underline: false, colorHex: nil, linkURL: nil, to: &paragraphs)
+            }
+            #expect(paragraphs.joined().allSatisfy { !$0.text.isEmpty }, "an empty span")
+            return paragraphs.map { $0.map(\.text).joined() }
+        }
+        #expect(paragraphs("A title\n\nIts text.", cutAt: [8]) == ["A title", "Its text."])
+        // A text's paragraphs are its own, whatever runs it's in: every cut of every one of these gives what no cut gives.
+        for text in ["A\n\nB", "A\n\n\nB", "A\n\n\n\nB", "\n\nA\n", "A\nB\n\nC\n\n", "\n\n\n"] {
+            let whole = paragraphs(text, cutAt: [])
+            for first in 1..<text.count {
+                #expect(paragraphs(text, cutAt: [first]) == whole, "\(text.debugDescription) cut at \(first)")
+                for second in (first + 1)..<max(text.count, first + 1) {
+                    #expect(paragraphs(text, cutAt: [first, second]) == whole,
+                            "\(text.debugDescription) cut at \(first) and \(second)")
+                }
+            }
+        }
+    }
+
     @Test("A colour is uppercase RRGGBB, and near-black is none")
     func hex() {
         #expect(CollectionProse.hex(r: 0.079, g: 0.0, b: 0.07) == nil)
