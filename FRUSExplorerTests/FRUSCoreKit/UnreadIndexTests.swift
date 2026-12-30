@@ -422,9 +422,10 @@ struct UnreadIndexTests {
 /// pages for good.
 ///
 /// ## How the read is made to fail
-/// The pass writes the pages before it reads them, so a ruined table would stop the write. The table is put behind a view
-/// instead, which passes each write on to it and whose page numbers can't be computed. SQLite prepares the read and fails at its
-/// first row, as it does at a page it can't read.
+/// The pass clears the volume's pages and writes them before it reads them, so a ruined table would stop it there. The table is
+/// put behind a view instead, which passes both on to it and whose page numbers can't be computed. SQLite prepares the read and
+/// fails at its first row, as it does at a page it can't read. The test looks at what stopped the pass, since a view that refused
+/// the delete or the write would stop it too, and prove nothing.
 ///
 /// Version history:
 ///   1.0 — 2026-12-30 (row L210): initial implementation
@@ -449,7 +450,7 @@ struct UnreadIndexPassTests {
         </TEI>
         """
 
-    /// Puts `page_ranges` behind a view whose page numbers can't be computed. What is written goes through to the table.
+    /// Puts `page_ranges` behind a view whose page numbers can't be computed. What is cleared or written goes through to the table.
     private static let hidePages = """
         ALTER TABLE page_ranges RENAME TO page_ranges_kept;
         CREATE VIEW page_ranges AS
@@ -459,6 +460,9 @@ struct UnreadIndexPassTests {
         CREATE TRIGGER page_ranges_written INSTEAD OF INSERT ON page_ranges BEGIN
             INSERT INTO page_ranges_kept (volume_id, document_id, section_id, page_number_type, page_number_int, page_number_raw, is_start)
             VALUES (NEW.volume_id, NEW.document_id, NEW.section_id, NEW.page_number_type, NEW.page_number_int, NEW.page_number_raw, NEW.is_start);
+        END;
+        CREATE TRIGGER page_ranges_cleared INSTEAD OF DELETE ON page_ranges BEGIN
+            DELETE FROM page_ranges_kept WHERE id = OLD.id;
         END;
         """
 
@@ -481,7 +485,8 @@ struct UnreadIndexPassTests {
             try await pipeline.indexVolume(Self.volumeId)
             Issue.record("the pass says that it finished, and the link to page 2 names \(try links(in: index))")
         } catch {
-            #expect(FailureCause.trace(of: error).hasPrefix("SQLite "), "\(error)")
+            #expect(FailureCause.trace(of: error).hasPrefix("SQLite ") && "\(error)".contains("integer overflow"),
+                    "the pass was stopped by something else than the read: \(error)")
         }
         #expect(try pipeline.isVolumeIndexed(Self.volumeId), "precondition: the volume's documents were stored before the read")
         #expect(try pipeline.isStoreUnfinished(Self.volumeId), "the volume is marked as finished")

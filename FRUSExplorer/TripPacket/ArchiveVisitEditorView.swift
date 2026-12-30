@@ -98,8 +98,6 @@ import SwiftData
 ///   1.19 — 2026-12-23 (row L175, the owner's answer 819): a target lists its first eight documents, and its first eight citations,
 ///         and a button lists them all, where a line said that the packet has the same short list; and footnotes are counted,
 ///         not the citations in them
-///   1.20 — 2026-12-30 (row L210, the owner's answer 1069): source notes that can't be read are said, with *Retry*, where each
-///         document was said to have none and each stored target to belong to nothing any more
 ///   1.20 — 2026-12-28 (row L182, the owner's answer 930, "By series"; issues 2347 and 2389): a National Archives series lists its
 ///         boxes, and each of its lots its own; an access line has the warning color only where it asks something of the
 ///         reader, and an unrestricted series' has the other lines'; and a stored target whose documents are now in several
@@ -109,6 +107,8 @@ import SwiftData
 ///         and a button for the rest; and so do a lot cited through the Department of State and an agency's own files
 ///   1.23 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records have a section of their own, which
 ///         says where they are and how to ask for them, with a link to CREST, and a target for each job number
+///   1.24 — 2026-12-30 (row L210, the owner's answer 1069): source notes that can't be read are said, with *Retry*, where each
+///         document was said to have none and each stored target to belong to nothing any more
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
