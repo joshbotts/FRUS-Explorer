@@ -45,6 +45,9 @@ final class NewVolumeNoteTests: XCTestCase {
     /// The volume the app is launched without, its title as the note gives it, and its day.
     private static let volumeId = "frus1981-88v16", volumeTitle = "1981–1988, Volume XVI, South America", day = "2026-09-18"
 
+    /// Words of its title that no other volume's has, so that a search lists it alone: a list builds no row below the screen's foot.
+    private static let titleWords = "XVI, South America"
+
     /// The note's title.
     private static let noteTitle = "New in the series"
 
@@ -75,6 +78,8 @@ final class NewVolumeNoteTests: XCTestCase {
         ].merging(before) { _, given in given }
         app.launchArguments = UITestLaunch.arguments() + ["-frus.filterDownloadedOnly", "NO"]
         app.launch()
+        // A copy that a launch seeds is indexed at once, and at a device's first index the app opens its guide over the screen.
+        DownloadSeamWalk.settleAfterLaunch(in: app)
         _ = navigator.select(.browse).tapped
         XCTAssertTrue(app.buttons["browse.root.subseriesTile"].firstMatch.waitForExistence(timeout: 30), "Browse's root didn't open.")
     }
@@ -121,13 +126,13 @@ final class NewVolumeNoteTests: XCTestCase {
     func testTheDayBeforeNothingIsSaid() throws {
         launch(today: "2026-09-17", forgetting: true)
         XCTAssertFalse(note.waitForExistence(timeout: 5), "Browse tells of the volume before the Office publishes it.")
-        search(for: "South America")
+        search(for: Self.titleWords)
         XCTAssertFalse(result().waitForExistence(timeout: 5), "Browse's search finds the volume before the Office publishes it.")
         app.terminate()
 
         // The control: on the day the same search finds it.
         launch(today: Self.day, forgetting: true)
-        search(for: "South America")
+        search(for: Self.titleWords)
         XCTAssertTrue(result().waitForExistence(timeout: 15), "Browse's search doesn't find the volume on its day.")
     }
 
@@ -179,7 +184,7 @@ final class NewVolumeNoteTests: XCTestCase {
         XCTAssertEqual(app.buttons["browse.whatsNew.offer"].firstMatch.label, "Update")
         keepScreenshot(named: "The note over an older copy")
 
-        search(for: "Western Europe")
+        search(for: "XXVII, Western Europe")
         XCTAssertTrue(result(volumeId).waitForExistence(timeout: 15), "Browse's search doesn't find the volume.")
         result(volumeId).tap()
         let line = app.descendants(matching: .any)["volume.newVolume.line"].firstMatch
@@ -203,6 +208,7 @@ final class NewVolumeNoteTests: XCTestCase {
         let field = app.textFields["browse.root.searchField"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "Browse's root has no search field.")
         for _ in 0..<3 {
+            WindowedAppsGrip.closeTheGuideIfPresent(in: app)
             field.tap()
             Thread.sleep(forTimeInterval: 1.5)
             if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { break }
