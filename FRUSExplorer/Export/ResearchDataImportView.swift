@@ -469,7 +469,7 @@ enum ResearchImportCopy {
         String(localized: "settings.import.file.project", defaultValue: "Exported under the project")
     }
 
-    /// Under the file, for a file of an earlier format version: what it cannot carry, of the fields
+    /// Under the file, for a file of an earlier format version: what it doesn't include, of the fields
     /// and of the types, and what the import does about it. `nil` for a file of the current version.
     static func olderFileFooter(_ report: ResearchImportPlan.Report) -> String? {
         var lines: [String] = []
@@ -477,7 +477,7 @@ enum ResearchImportCopy {
         if !fields.isEmpty {
             let list = fields.map(fieldsName).formatted(.list(type: .and))
             lines.append(String(localized: "settings.import.fieldsNotCarried",
-                                defaultValue: "This file is from an earlier version of the export, which cannot carry \(list). A record the import replaces keeps what it has here, and a new record takes the app’s defaults."))
+                                defaultValue: "This file is from an earlier version of the export, which doesn’t include \(list). Anything the import replaces keeps what it has here, and anything new takes the app’s defaults."))
         }
         let types = report.types.filter { !$0.carried }.map { typeName($0.model) }
         if !types.isEmpty {

@@ -957,7 +957,7 @@ Exported under the project
 #### Import from JSON — This file is from an earlier version of the export, which…
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.olderFileFooter | lines: 479–480 | key: settings.import.fieldsNotCarried | shared: iOS+macOS (single edit point) -->
 
-This file is from an earlier version of the export, which cannot carry \(list). A record the import replaces keeps what it has here, and a new record takes the app’s defaults.
+This file is from an earlier version of the export, which doesn’t include \(list). Anything the import replaces keeps what it has here, and anything new takes the app’s defaults.
 
 <!-- END SOURCE: settings.import.fieldsNotCarried -->
 

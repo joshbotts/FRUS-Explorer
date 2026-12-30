@@ -579,11 +579,11 @@ struct ResearchDataImporterTests {
         #expect(ResearchImportCopy.counts(added: 3, replaced: 0, kept: 2)
                     == "3 to add, 0 to replace, and 2 already here")
         #expect(ResearchImportCopy.olderFileFooter(plan.report) == nil, "a version-9 file carries all")
-        // A file 1.1 or 1.1.1 wrote names the one thing it can't say, and the sentence after reads of one thing as of several.
+        // A file 1.1 or 1.1.1 wrote names the one thing it doesn't include, in the owner's words (answer 1074).
         let eight = ResearchImportPlan(file: try Self.file(version: 8), library: ResearchLibrarySnapshot())
         #expect(ResearchImportCopy.olderFileFooter(eight.report)
-                == "This file is from an earlier version of the export, which cannot carry whether a collection numbers its "
-                    + "documents. A record the import replaces keeps what it has here, and a new record takes the app’s defaults.")
+                == "This file is from an earlier version of the export, which doesn’t include whether a collection numbers its "
+                    + "documents. Anything the import replaces keeps what it has here, and anything new takes the app’s defaults.")
         // A version-7 file names what L43 added, and nothing earlier.
         let seven = ResearchImportPlan(file: try Self.file(version: 7), library: ResearchLibrarySnapshot())
         #expect(ResearchImportCopy.olderFileFooter(seven.report)?.contains("a collection’s citation style") == true)
