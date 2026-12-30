@@ -453,6 +453,16 @@ public actor SearchService {
         return try await pipeline.documentKeysMatchingFilters(makeFilters(from: filtersOnly))
     }
 
+    /// Every document that the filters of `parameters` let a search look in, keyed `"volumeId/documentId"`: what a chart of
+    /// the search counts (`AnalyticsSearchScope`, row L194). Without a filter that is every indexed document.
+    ///
+    /// - Parameter parameters: The search. Its words aren't read (``filterKeySet(parameters:)``).
+    /// - Returns: The keys, each once, in no particular order.
+    public func documentKeysAllowed(by parameters: SearchParameters) async throws -> [String] {
+        if let keys = try await filterKeySet(parameters: parameters) { return Array(keys) }
+        return try await pipeline.allDocumentKeys().map { "\($0.volumeId)/\($0.documentId)" }
+    }
+
     /// Every document `parameters` match, keyed `"volumeId/documentId"`: the whole match, where
     /// ``search(parameters:limit:offset:)`` returns a window of it (#1577 lane 6).
     ///

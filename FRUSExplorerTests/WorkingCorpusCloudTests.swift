@@ -727,7 +727,7 @@ struct CorpusAnalyticsMemoryAfterRemovalTests {
     private func counts(_ term: String, _ state: AppState,
                         in volumeIds: Set<String>? = nil) async throws -> [String: Int] {
         let service = try #require(state.analyticsService)
-        let rows = try await service.termFrequencyByVolume(term: term, volumeIds: volumeIds)
+        let rows = try await service.termFrequencyByVolume(term: term, scope: .init(volumeIds: volumeIds ?? []))
         return Dictionary(uniqueKeysWithValues: rows.map { ($0.volumeId, $0.count) })
     }
 

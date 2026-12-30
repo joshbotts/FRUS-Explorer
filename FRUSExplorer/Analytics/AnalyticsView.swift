@@ -3297,9 +3297,8 @@ struct AnalyticsView: View {
         documentTotalsByYear = [:]; documentTotalsByDecade = [:]
         datedPeriods = CorpusAnalyticsService.DatedPeriods()
         occurrenceYearDataByTerm = [:]
-        // Restrict every axis to the active volume-ID scope (Word Cloud → Analytics handoff);
-        // `nil`/empty means the whole corpus, the default presentation.
-        let scope: Set<String>? = scopeVolumeIds.map(Set.init)
+        // Restrict every axis to the active scope; no volumes chosen means the whole corpus, the default presentation.
+        let scope = CorpusAnalyticsScope(volumeIds: scopeVolumeIds)
         let singleTerm = terms.count == 1
         // Read once, here: `storedValueUnit` can change mid-fetch, and a task that decided to skip
         // the occurrence query must not later be treated as though it had run it.
@@ -3309,14 +3308,14 @@ struct AnalyticsView: View {
                 // Term-independent corpus document totals (the % of documents denominator, CA-4),
                 // fetched once with the same scope as the numerator so a scoped share is a correct
                 // within-scope proportion.
-                async let totalsYear   = service.documentTotalsByYear(volumeIds: scope)
-                async let totalsDecade = service.documentTotalsByDecade(volumeIds: scope)
+                async let totalsYear   = service.documentTotalsByYear(scope: scope)
+                async let totalsDecade = service.documentTotalsByDecade(scope: scope)
                 // The months and days with any document, so that a line knows a zero from a gap (row L176).
-                async let periods = service.datedPeriods(volumeIds: scope)
+                async let periods = service.datedPeriods(scope: scope)
                 // Per-volume source-color breakdown drives single-term coloring only (dropped while
                 // comparing), so fetch it only for a lone committed term.
                 let yearVolumes = singleTerm
-                    ? try await service.termFrequencyByYearAndVolume(term: terms[0], volumeIds: scope)
+                    ? try await service.termFrequencyByYearAndVolume(term: terms[0], scope: scope)
                     : []
                 // Per-term axis data. The service methods are already single-term and per-term
                 // cached, so re-running after adding a term only re-hits the DB for the new term.
@@ -3348,17 +3347,17 @@ struct AnalyticsView: View {
                     // series, so the second call is a cache hit and the two cannot disagree
                     // (#1305).
                     occurrenceYearVolumes = try await service.termOccurrencesByYearAndVolume(
-                        term: terms[0], volumeIds: scope)
+                        term: terms[0], scope: scope)
                     occurrenceYears[terms[0]] = try await service.termOccurrencesByYear(
-                        term: terms[0], volumeIds: scope)
+                        term: terms[0], scope: scope)
                 }
                 for term in terms {
-                    async let y  = service.termFrequencyByYear(term: term, volumeIds: scope)
-                    async let d  = service.termFrequencyByDecade(term: term, volumeIds: scope)
-                    async let m  = service.termFrequencyByMonth(term: term, volumeIds: scope)
-                    async let dd = service.termFrequencyByDay(term: term, volumeIds: scope)
-                    async let s  = service.termFrequencyBySubseries(term: term, volumeIds: scope)
-                    async let v  = service.termFrequencyByVolume(term: term, volumeIds: scope)
+                    async let y  = service.termFrequencyByYear(term: term, scope: scope)
+                    async let d  = service.termFrequencyByDecade(term: term, scope: scope)
+                    async let m  = service.termFrequencyByMonth(term: term, scope: scope)
+                    async let dd = service.termFrequencyByDay(term: term, scope: scope)
+                    async let s  = service.termFrequencyBySubseries(term: term, scope: scope)
+                    async let v  = service.termFrequencyByVolume(term: term, scope: scope)
                     years[term]     = try await y
                     decades[term]   = try await d
                     months[term]    = try await m
