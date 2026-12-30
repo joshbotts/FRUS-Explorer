@@ -27,6 +27,7 @@ import Foundation
 ///   1.1 — 2026-12-21 (row L169): the three facet enumerations take the serial comma, and none says the facets describe the
 ///         whole match before any narrowing, which narrowing by a facet makes untrue (the owner's answer 728); and two empty
 ///         screens name commands the reader can find (answer 738)
+///   1.2 — 2026-12-29 (row L205): Refresh Available List says that it adds new volumes, which it does now
 @Suite("Claims the code stopped supporting")
 struct CorrectedClaimsTests {
 
@@ -79,14 +80,16 @@ struct CorrectedClaimsTests {
 
     // MARK: - The catalogue refresh
 
-    /// Both platforms promised that refreshing surfaces newly published volumes. It cannot: every
-    /// download surface reads `diffResult.known`, which filters the BUNDLED manifest and so can
-    /// only shrink. Decision D-1 left that gap silent; the copy went on claiming it was closed.
+    /// Both platforms promised that refreshing surfaces newly published volumes while every download surface
+    /// read a filter over the bundled manifest, which can only shrink. Decision D-1 left that gap silent, and the
+    /// copy went on claiming it was closed until it was cut. Row L205 closed the gap (the owner's answer 933), so
+    /// the two texts say so again, and this holds what makes them true: a read of the list goes on to read the new
+    /// volumes, and the lists the screens read have them. `NewVolumeStoreTests` runs it.
     ///
     /// Since #1660 both platforms' Keeping Current is one shared view, `KeepingCurrentSection`, so
     /// the iOS detail and the Mac help are read there; the hubs are still read for the old text.
-    @Test("Refresh Available List no longer promises newly published volumes")
-    func catalogRefreshDoesNotPromiseNewVolumes() throws {
+    @Test("Refresh Available List says that it adds new volumes, and a read of the list does")
+    func catalogRefreshAddsNewVolumes() throws {
         for file in ["FRUSExplorer/Settings/VolumesStorageHubView.swift",
                      "FRUSExplorer/Settings/MacVolumesStorageHub.swift",
                      "FRUSExplorer/Settings/KeepingCurrentSection.swift"] {
@@ -96,8 +99,12 @@ struct CorrectedClaimsTests {
                     "\(file)")
         }
         let shared = try Self.code("FRUSExplorer/Settings/KeepingCurrentSection.swift")
-        #expect(shared.contains("settings.hub.catalog.detail.v2"))
-        #expect(shared.contains("settings.hub.catalog.help.v2"))
+        #expect(shared.contains("Re-read the published list for new volumes, and to refresh sizes and download links."))
+        #expect(shared.contains("adding any volume the Office of the Historian has published since"))
+        let store = try Self.code("FRUSExplorer/Models/Manifest/ManifestStore.swift")
+        let fetch = try #require(store.range(of: "private func performLiveFetch(session: URLSession) async {"))
+        #expect(store[fetch.upperBound...].prefix(1_200).contains("await readNewVolumes(session: session)"))
+        #expect(store.contains("var catalogueEntries: [VolumeManifestEntry] { diffResult?.known ?? offeredEntries }"))
     }
 
     // MARK: - Commands named on empty screens

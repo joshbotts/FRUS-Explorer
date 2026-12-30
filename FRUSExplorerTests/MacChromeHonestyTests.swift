@@ -298,7 +298,8 @@ struct MacChromeHonestyTests {
         let flat = reader.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         #expect(flat.contains("ResearchRailView( entry: shown,"), "the rail, and its Cite and Share panels, take the entry as passed")
         // Between the load and the word to the window, the page notes that the volume isn't here, if it isn't (L173).
-        #expect(flat.contains("await vm.load(volumeURL: volumeURL) if vm.renderModel == nil, "
+        #expect(flat.contains("await vm.load(volumeURL: volumeURL, "
+                              + "chaptersMissing: appState.chapterState(of: entry.volumeId).missingIds) if vm.renderModel == nil, "
                               + "!dm.isVolumeDownloaded(entry.volumeId) { loadGate = .volumeMissing } } "
                               + "if vm.renderModel != nil { documentsRead[entry.id] = shown }"),
                 "the window isn't told what was read, or is told after a load that read nothing")

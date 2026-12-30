@@ -14,7 +14,8 @@ import Foundation
 /// (#1523): the published catalogue's own records of each volume's subseries, numbering and title,
 /// and never a volume side-loaded from the reader's own file.
 ///
-/// The app's catalogue is `ManifestStore`, whose `citableEntries` are its bundled entries; its
+/// The app's catalogue is `ManifestStore`, whose `citableEntries` are its bundled entries and the volumes
+/// the Office of the Historian has published since the app was made (row L205); its
 /// conformance is empty, in the app, beside it. The kit never names `ManifestStore` itself
 /// (FRUSCoreKitBoundaryTests): it is the app's `@Observable` store, which reads the app's bundle and
 /// the live listing. A host without one, such as FRUS Explorer Light's server or a package test,

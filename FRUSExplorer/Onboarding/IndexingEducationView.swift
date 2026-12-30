@@ -141,9 +141,9 @@ struct IndexingEducationView: View {
         case standalone
     }
 
-    /// The bundled manifest's volume count, for the `{{volumes}}` token in the prose (R-3).
+    /// The catalogue's volume count, for the `{{volumes}}` token in the prose (R-3).
     @Environment(AppState.self) private var appState
-    private var volumeCount: Int { appState.manifestStore.bundledEntries.count }
+    private var volumeCount: Int { appState.manifestStore.catalogueEntries.count }
 
     /// Replaces `{{volumes}}` with the live count, and nothing else.
     ///
@@ -409,11 +409,11 @@ struct IndexingEducationView: View {
 
 #if os(macOS)
 private struct MacSectionView: View {
-    /// The bundled manifest's volume count, for the `{{volumes}}` token (R-3). This struct is
+    /// The catalogue's volume count, for the `{{volumes}}` token (R-3). This struct is
     /// macOS-only, so the iOS build never compiled its render twin — the Mac build is the only
     /// thing that reaches this line, which is why it is the twin that was missed.
     @Environment(AppState.self) private var appState
-    private var volumeCount: Int { appState.manifestStore.bundledEntries.count }
+    private var volumeCount: Int { appState.manifestStore.catalogueEntries.count }
 
     let section: EducationSection
 
@@ -504,11 +504,11 @@ private struct iOSPageView: View {
 }
 
 private struct iOSSectionView: View {
-    /// The bundled manifest's volume count, for the `{{volumes}}` token (R-3) — the same
+    /// The catalogue's volume count, for the `{{volumes}}` token (R-3) — the same
     /// environment the outer view reads; this section view is a separate struct, so it must
     /// read it itself.
     @Environment(AppState.self) private var appState
-    private var volumeCount: Int { appState.manifestStore.bundledEntries.count }
+    private var volumeCount: Int { appState.manifestStore.catalogueEntries.count }
 
     let section: EducationSection
 

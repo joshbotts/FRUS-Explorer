@@ -2100,8 +2100,7 @@ private struct CollectionDetailPane<Banner: View>: View {
     }
 
     private func volumeTitle(for entry: CollectionEntry) -> String {
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         return manifest.first(where: { $0.volumeId == entry.volumeId })?.displayTitle ?? entry.volumeId
     }
 
@@ -2225,8 +2224,7 @@ private struct CollectionDetailPane<Banner: View>: View {
     ///    those from an earlier volume.
     /// 3. `"9999"` sentinel — documents with no date information sort to the end.
     private func sortByDate(_ scope: CollectionDateSortScope) {
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         dateSort = CollectionDateSort.apply(scope, to: &sortedEntries, in: collection,
                                             documentDates: documentDates, manifest: manifest, after: dateSort)
         try? modelContext.save()

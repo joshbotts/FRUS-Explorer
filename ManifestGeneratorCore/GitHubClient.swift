@@ -10,6 +10,7 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
+import TEIHeaderKit
 
 /// Errors thrown by `GitHubClient`.
 public enum GitHubClientError: Error, Sendable {
@@ -41,6 +42,7 @@ public enum GitHubClientError: Error, Sendable {
 ///   1.0 — Session 02: initial implementation
 ///   1.1 — Session 2026-10-04: imports `FoundationNetworking` where it exists (Linux), which holds
 ///          `URLSession` there
+///   1.2 — 2026-12-29 (row L211): `fetchVolumeFile(at:)`, for the volumes whose chapters the manifest gives
 public actor GitHubClient {
 
     public static let volumesEndpoint = "https://api.github.com/repos/HistoryAtState/frus/contents/volumes"
@@ -109,5 +111,21 @@ public actor GitHubClient {
         #endif
 
         return filtered
+    }
+
+    /// Reads the whole of a volume's file: 1 to 9 MB for the three volumes that come out in parts, the only ones asked for.
+    ///
+    /// A failure is `TEIHeaderFetcherError`'s, as the header's is, so the run tries a 429 or a 5xx again for the one as for the
+    /// other (`ManifestGeneratorRunner.retryPauses`).
+    ///
+    /// - Parameter url: The volume's download URL.
+    /// - Returns: The file.
+    func fetchVolumeFile(at url: URL) async throws -> Data {
+        var request = URLRequest(url: url)
+        request.setValue(TEIHeaderFetcher.generatorUserAgent, forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw TEIHeaderFetcherError.unexpectedResponseType }
+        guard (200..<300).contains(http.statusCode) else { throw TEIHeaderFetcherError.badHTTPStatus(http.statusCode) }
+        return data
     }
 }

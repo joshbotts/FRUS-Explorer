@@ -110,7 +110,7 @@ public actor CrossReferenceStore {
     ///
     /// - Parameters:
     ///   - databaseURL: The search index's database.
-    ///   - volumes: The bundled catalogue (`ManifestStore.bundledEntries`). A graph node the device
+    ///   - volumes: The host's catalogue (`ManifestStore.citableEntries`). A graph node the device
     ///     holds no row for is dated by its volume's span where nothing nearer dates it, and a page
     ///     node is titled by its volume (#1799); with none, such a node stays undated and untitled.
     ///   - resolvedEdgeIndex: The bundled corpus-wide citation index (`resolved-edge-index.json`), or

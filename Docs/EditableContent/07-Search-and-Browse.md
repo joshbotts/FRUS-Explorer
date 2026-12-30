@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 717 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 735 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -279,7 +279,7 @@ The volumes you’re downloading appear here as each one arrives.
 
 *Source: `FRUSExplorer/Search/SearchView.swift, SearchSheet.swift`*
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | lines: 1546–1547 | key: search.mode.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | lines: 1545–1546 | key: search.mode.help.v2 -->
 
 Read your results as a timeline, as your search term in context, or as the words that occur near it, or break them down by year, volume, person, document type, archival provenance, and subject.
 
@@ -322,7 +322,7 @@ Show every occurrence of your term on its own line, aligned — for the document
 <!-- END SOURCE: search.cap.tooltip.unknownTotal.one/.many -->
 
 #### Search on the Mac — the count over a list cut short
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2231–2240 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | lines: 2230–2239 | keys: search.overCap.loaded.one, search.overCap.loaded.many, search.overCap.firstLoaded.one, search.overCap.firstLoaded.many -->
 
 *Interpolated with the matches, which choose the form, and the number loaded; or, where the total could not be counted, with the number loaded.*
 
@@ -1988,7 +1988,7 @@ Quitting FRUS Explorer stops the run. Summaries already written are kept.
 
 #### New Batch Run — the run has just started
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 715–716 | key: bg.summarizer.progress.enumerating | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 714–715 | key: bg.summarizer.progress.enumerating | shared: iOS+macOS (single edit point) -->
 
 Finding the documents…
 
@@ -1996,7 +1996,7 @@ Finding the documents…
 
 #### New Batch Run — how far it has got
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 718–719 | key: bg.summarizer.progress.count %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 717–718 | key: bg.summarizer.progress.count %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ of %2$@ summarized
 
@@ -2004,7 +2004,7 @@ Finding the documents…
 
 #### New Batch Run — after it, where some failed
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 722–723 | key: bg.summarizer.progress.failedSuffix %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 721–722 | key: bg.summarizer.progress.failedSuffix %@ | shared: iOS+macOS (single edit point) -->
 
  · %@ failed
 
@@ -2012,7 +2012,7 @@ Finding the documents…
 
 #### New Batch Run — after it, where some had a summary already
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 727–728 | key: bg.summarizer.progress.skippedSuffix %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.progressLabel | lines: 726–727 | key: bg.summarizer.progress.skippedSuffix %@ | shared: iOS+macOS (single edit point) -->
 
  · %@ already had one
 
@@ -2675,7 +2675,7 @@ Enter a keyword, phrase, or prefix to search.
 
 #### The title above every search error
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.resultsSection | lines: 2181–2181 | key: search.error.title | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.resultsSection | lines: 2180–2180 | key: search.error.title | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *The heading over each message above, on both platforms. The key is declared twice with the same text — in `SearchView.swift` on iOS and in `SearchSheet.swift`'s `searchErrorView` on the Mac, which adopted it in #1299 — so keep the two the same.*
 
@@ -2688,28 +2688,28 @@ Search Error
 *The chrome around the rows above. On iOS and iPadOS the rows open in a sheet, from four places the owner chose (2026-09-17): the More menu, a link on the Search screen before a search in Keywords mode, a link under the Query Inspector when a query cannot run or runs narrower than typed, and the Find menu. On the Mac they open in a panel under the results, from the Tips button and the Find menu. No keyboard shortcut and no new actions-bar icon (Q2).*
 
 ##### Sheet title (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3370–3370 | key: search.tips.title -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3369–3369 | key: search.tips.title -->
 
 Search Tips
 
 <!-- END SOURCE: search.tips.title -->
 
 ##### Sheet section: the syntax rows (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3359–3359 | key: search.tips.section.syntax -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3358–3358 | key: search.tips.section.syntax -->
 
 Typing a search
 
 <!-- END SOURCE: search.tips.section.syntax -->
 
 ##### Sheet section: the notes (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3366–3366 | key: search.tips.section.filters -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3365–3365 | key: search.tips.section.filters -->
 
 Filters and scope
 
 <!-- END SOURCE: search.tips.section.filters -->
 
 ##### More menu item (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenuItems | lines: 1702–1702 | key: search.tips.open -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenuItems | lines: 1701–1701 | key: search.tips.open -->
 
 *After Look up an abbreviation, and never between the two save items. The menu is labelled More search actions.*
 
@@ -2718,7 +2718,7 @@ Search Tips
 <!-- END SOURCE: search.tips.open -->
 
 ##### More menu hint (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1736–1737 | key: search.moreActions.help.v4 -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchView.moreMenu .controlHelp detail | lines: 1735–1736 | key: search.moreActions.help.v4 -->
 
 *The VoiceOver hint and Large Content Viewer detail for the More menu. It lists the menu's contents, so it is re-keyed whenever an item joins: `.v2` named the abbreviation lookup and the tips, `.v3` added Select Results (#1576), and `.v4` adds Search Within These Results (#1577 lane 4).*
 
@@ -2937,7 +2937,7 @@ Leave selection and clear the checkboxes
 <!-- END SOURCE: search.selection.toggle.off.help -->
 
 ##### Link to the sheet (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3343–3343 | key: search.tips.link -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3342–3342 | key: search.tips.link -->
 
 *One string for both links: under the prompt on the Search screen before a search (Keywords mode only), and under the Query Inspector when a query cannot run or runs narrower than typed.*
 
@@ -2946,7 +2946,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4753–4753, 5356–5356| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4763–4763, 5366–5366| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -2971,7 +2971,7 @@ Show or hide the search tips: phrases, OR and NOT, exclusions, groups, prefixes,
 <!-- END SOURCE: search.tips.help.v2 -->
 
 ##### Panel heading (macOS)
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2728–2728 | key: search.tips.header -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.tipsPanel | lines: 2727–2727 | key: search.tips.header -->
 
 *Shown in capitals above the rows.*
 
@@ -3563,15 +3563,16 @@ Experimental subject data from the Office of the Historian, not published on his
 <!-- END SOURCE: subjects.caption -->
 
 #### The coverage statement
-<!-- The count of subjects first (decision 135), then the disclosure that counts describe all 553
-     volumes while search reaches only this device's index. The app shows the caption after it. -->
-<!-- SOURCE: FRUSExplorer/Browser/SubjectIndexView.swift | lines: 491–494 | keys: subjects.index.coverage.v2.one, subjects.index.coverage.v2.many -->
+<!-- The count of subjects first (decision 135), then the disclosure that counts describe the volumes the
+     subject data was made from, and not one published since (L205), while search reaches only this device's
+     index. The app shows the caption after it. -->
+<!-- SOURCE: FRUSExplorer/Browser/SubjectIndexView.swift | lines: 492–495 | keys: subjects.index.coverage.v3.one, subjects.index.coverage.v3.many -->
 
-**One:** %2$@ across the whole series. Counts describe the %1$@ cataloged volume, not the volumes you have indexed — a search reaches only what is on this device.
+**One:** %2$@ across the whole series. Counts describe the %1$@ volume this version of the app was made with, not the volumes you have indexed — a search reaches only what is on this device.
 
-**More:** %2$@ across the whole series. Counts describe all %1$@ cataloged volumes, not the volumes you have indexed — a search reaches only what is on this device.
+**More:** %2$@ across the whole series. Counts describe the %1$@ volumes this version of the app was made with, not the volumes you have indexed — a search reaches only what is on this device.
 
-<!-- END SOURCE: subjects.index.coverage.v2.one/.many -->
+<!-- END SOURCE: subjects.index.coverage.v3.one/.many -->
 
 #### The subject-area chip (#1365)
 <!-- Shown above the index when it is narrowed to one subject area ("All Cold War subjects" on a
@@ -3746,7 +3747,7 @@ How to read these results. The concordance covers %@; the others cover the whole
 <!-- END SOURCE: search.reading.help %@ -->
 
 #### Tooltip — Filter by date, subject, volume, or person, or by the…
-<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1696–1697 | key: search.filter.advanced.help.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.advancedFiltersButton | lines: 1695–1696 | key: search.filter.advanced.help.v2 | shared: macOS only -->
 
 Filter by date, subject, volume, or person, or by the tags and working corpora you’ve made. Changes apply immediately.
 
@@ -3832,7 +3833,7 @@ How many lines of a document’s text each result on this screen shows.
 
 #### Filters and Add Documents — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3266–3266 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3265–3265 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 
@@ -3840,7 +3841,7 @@ Preview length
 
 #### Filters and Add Documents — the preview length’s first choice
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3268–3269 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3267–3268 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
 
 Same as Settings
 
@@ -4013,14 +4014,14 @@ The model could not be downloaded. You can try again from the button above, or f
 *Coverage captions and empty states on the Browse axes that §16 does not carry, and the Browse root's tile tooltips.*
 
 #### You can browse this volume’s contents now. Re-index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2224–2225 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2231–2232 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Re-index it to restore full search coverage and document text.
 
 <!-- END SOURCE: corpus.volume.indexInterrupted.detail -->
 
 #### You can browse this volume’s contents now. Index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2226–2227 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 2233–2234 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Index it to search inside it and open its documents.
 
@@ -4063,19 +4064,19 @@ This volume lists its sources. Index the volume from its page to see them here.
 <!-- END SOURCE: corpus.section.needsIndex.sources -->
 
 #### Indexing will begin automatically when the download completes.
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1644–1644 | key: corpus.volume.downloading | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1641–1641 | key: corpus.volume.downloading | shared: macOS only -->
 
 Downloading…
 
 <!-- END SOURCE: corpus.volume.downloading -->
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1647–1648 | key: corpus.volume.downloading.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDownloadingView.body | lines: 1644–1645 | key: corpus.volume.downloading.detail | shared: macOS only -->
 
 Indexing will begin automatically when the download completes.
 
 <!-- END SOURCE: corpus.volume.downloading.detail -->
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1979–1979 | key: corpus.volume.loadingContents | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1986–1986 | key: corpus.volume.loadingContents | shared: macOS only -->
 
 Loading contents…
 
@@ -4263,7 +4264,7 @@ Made from a capture whose completeness is not recorded
 <!-- END SOURCE: browser.corpora.derived.unrecorded -->
 
 #### Tooltip — Browse an alphabetical index of all people mentioned across…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 348–349 | key: browser.corpus.people.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 347–348 | key: browser.corpus.people.help -->
 
 Browse an alphabetical index of all people mentioned across your indexed volumes — tap a name to search for every document where they appear
 
@@ -4279,21 +4280,21 @@ Browse an alphabetical index of all people mentioned across your indexed volumes
 <!-- END SOURCE: browser.corpus.search.prompt.one/.many -->
 
 #### Tooltip — Browse an index of the subjects across the whole series…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 379–380 | key: browser.corpus.subjects.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 378–379 | key: browser.corpus.subjects.help -->
 
 Browse an index of the subjects across the whole series — including volumes you have not downloaded. Tap one to see its reach and find documents on it
 
 <!-- END SOURCE: browser.corpus.subjects.help -->
 
 #### Tooltip — One catalog of every volume — search it, or arrange it by…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 433–434 | key: browser.corpus.tile.catalogue.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 432–433 | key: browser.corpus.tile.catalogue.help -->
 
 One catalog of every volume: search it, or arrange it by title, publication year, era, or length.
 
 <!-- END SOURCE: browser.corpus.tile.catalogue.help -->
 
 #### Tooltip — the Archives tile
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 507–508 | key: browser.corpus.tile.archives.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 506–507 | key: browser.corpus.tile.archives.help -->
 
 Volumes filed by the type of source their documents cite, and the archival collections and central-file classes that FRUS drew on
 
@@ -4308,14 +4309,14 @@ Show the volumes whose source notes cite this type of source
 <!-- END SOURCE: browser.archives.door.help -->
 
 #### Tooltip — Documents grouped by the language they share, computed from…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 524–525 | key: browser.corpus.tile.clusters.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.browseBySection | lines: 523–524 | key: browser.corpus.tile.clusters.help -->
 
 Documents grouped by the language they share, computed from the text — labels are sampled terms, not subject headings
 
 <!-- END SOURCE: browser.corpus.tile.clusters.help -->
 
 #### Tooltip — Fixed document sets captured from Search results or the…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 603–604 | key: browser.corpus.corpora.help -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 602–603 | key: browser.corpus.corpora.help -->
 
 Fixed document sets captured from Search results or the semantic map — browse each one’s documents, grouped by volume
 
@@ -4354,7 +4355,7 @@ Volume sets you assemble yourself, most recently edited first. Scopes also narro
 <!-- END SOURCE: browser.scopes.row.caption.v2 -->
 
 #### Empty state — The subject index did not load, so subjects cannot be…
-<!-- SOURCE: FRUSExplorer/Browser/SubjectIndexView.swift | SubjectIndexView.unavailableSection | lines: 531–532 | key: subjects.index.unavailable.message -->
+<!-- SOURCE: FRUSExplorer/Browser/SubjectIndexView.swift | SubjectIndexView.unavailableSection | lines: 532–533 | key: subjects.index.unavailable.message -->
 
 The subject index did not load, so subjects cannot be browsed. Everything else in the app is unaffected.
 
@@ -4362,14 +4363,14 @@ The subject index did not load, so subjects cannot be browsed. Everything else i
 
 #### Footer — The first three figures describe the whole series…
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) after this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Browser/SubjectIndexView.swift | SubjectDetailSheet.body | lines: 634–635 | key: subjects.detail.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/SubjectIndexView.swift | SubjectDetailSheet.body | lines: 635–636 | key: subjects.detail.footer -->
 
 The first three figures describe the whole series, including volumes you have not downloaded. Only the last one is what a search here can return.
 
 <!-- END SOURCE: subjects.detail.footer -->
 
 #### Tooltip — Filter volumes by research topic — select one or more tags…
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.addButton | lines: 405–406 | key: browser.filter.addTag.help -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.addButton | lines: 404–405 | key: browser.filter.addTag.help -->
 
 Filter volumes by research topic — select one or more tags to narrow the list to volumes covering those themes
 
@@ -4401,7 +4402,7 @@ Shows the volumes whose Sources have this heading
 
 #### The Mac’s window of volumes with one heading — with no heading chosen
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp | lines: 1498–1499 | key: browser.sources.crossVolume.window.empty.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp | lines: 1500–1501 | key: browser.sources.crossVolume.window.empty.detail | shared: iOS+macOS (single edit point) -->
 
 To list volumes here, open a volume’s Sources. Under a heading, choose the button that says how many volumes list it.
 
@@ -5571,11 +5572,11 @@ On an iPad's regular width and on the Mac, the axis's strips stack into a matrix
 
 <!-- END SOURCE: browser.annotations.cell.spoken -->
 
-<!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | key: people.tagging.caption -->
+<!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | key: people.tagging.caption.v2 -->
 
-People are tagged in %@, and only those volumes’ people appear here. In the others, search for the names.
+People are tagged in %@. You’ll find a volume’s people here only if its editors tagged them. For the others, search for the names.
 
-<!-- END SOURCE: people.tagging.caption -->
+<!-- END SOURCE: people.tagging.caption.v2 -->
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | key: people.tagging.link -->
 
@@ -5599,10 +5600,10 @@ The app is indexing your volumes. When it has finished, it lists the people in t
 
 ## 21. Browse — what a new version brings (L133)
 
-*A row beside Continue reading: at the top of Browse on iPhone and iPad, and in the Mac's main window while no document is open. It shows the note bundled with the app for each version that brings a new volume, or chapters added to a published one (decisions 848 and 849 of the plan of record from 2026-12-12). On each device, it goes for good once the reader dismisses it there or takes what it offers, and a new reader never sees it. The row joins its two sentences with a space: what the Office published, then what the copy on this device needs. `\(volume)` is the volume's short citation, such as “FRUS, 1981–1988, vol. XVI”, and `\(names)` the chapters' titles as the volume prints them, joined as a list (“Argentina and Venezuela”).*
+*A row beside Continue reading: at the top of Browse on iPhone and iPad, and in the Mac's main window while no document is open. It shows the note bundled with the app for each version that brings a new volume, or chapters added to a published one (decisions 848 and 849 of the plan of record from 2026-12-12). A volume that the Office publishes after the app was made has a note of its own, on its own day (§24), and so do the chapters it adds to one (§25), whose notes end with the same sentences as the ones here on what your copy needs. On each device, it goes for good once the reader dismisses it there or takes what it offers, and a new reader never sees it. The row joins its two sentences with a space: what the Office published, then what the copy on this device needs. `\(volume)` is the volume's short citation, such as “FRUS, 1981–1988, vol. XVI”, and `\(names)` the chapters' titles as the volume prints them, joined as a list (“Argentina and Venezuela”).*
 
 #### Title — New in FRUS Explorer \(…)
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.title(version:) | lines: 166–167 | key: browser.whatsNew.title | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.title(version:) | lines: 194–195 | key: browser.whatsNew.title | shared: iOS+macOS -->
 
 *`\(version)` is the version that brought the note, such as “1.1.1”. A reader who skipped a version sees its notes after the newer version's, so the title names it rather than saying “this version”.*
 
@@ -5611,14 +5612,14 @@ New in FRUS Explorer \(version)
 <!-- END SOURCE: browser.whatsNew.title -->
 
 #### What the Office published — one chapter
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 227–228 | key: browser.whatsNew.chapter.published | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 287–288 | key: browser.whatsNew.chapter.published | shared: iOS+macOS -->
 
 The Office of the Historian has published the \(names) chapter of \(volume).
 
 <!-- END SOURCE: browser.whatsNew.chapter.published -->
 
 #### What the Office published — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 229–230 | key: browser.whatsNew.chapters.published | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 289–290 | key: browser.whatsNew.chapters.published | shared: iOS+macOS -->
 
 The Office of the Historian has published the \(names) chapters of \(volume).
 
@@ -5626,14 +5627,14 @@ The Office of the Historian has published the \(names) chapters of \(volume).
 
 #### After it, where the copy on this device isn't the catalogue's file — one chapter
 <!-- The row offers Update beside this sentence. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 235–236 | key: browser.whatsNew.chapter.update | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.needs(_:isOne:) | lines: 256–257 | key: browser.whatsNew.chapter.update | shared: iOS+macOS -->
 
 Update the volume to read the chapter.
 
 <!-- END SOURCE: browser.whatsNew.chapter.update -->
 
 #### After it, where the copy on this device isn't the catalogue's file — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 237–238 | key: browser.whatsNew.chapters.update | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.needs(_:isOne:) | lines: 258–259 | key: browser.whatsNew.chapters.update | shared: iOS+macOS -->
 
 Update the volume to read the chapters.
 
@@ -5641,28 +5642,28 @@ Update the volume to read the chapters.
 
 #### After it, where the volume isn't on this device — one chapter
 <!-- The row offers View Volume beside this sentence: the volume's page, where it downloads. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 241–242 | key: browser.whatsNew.chapter.download | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.needs(_:isOne:) | lines: 261–262 | key: browser.whatsNew.chapter.download | shared: iOS+macOS -->
 
 Download the volume to read the chapter.
 
 <!-- END SOURCE: browser.whatsNew.chapter.download -->
 
 #### After it, where the volume isn't on this device — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 243–244 | key: browser.whatsNew.chapters.download | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.needs(_:isOne:) | lines: 263–264 | key: browser.whatsNew.chapters.download | shared: iOS+macOS -->
 
 Download the volume to read the chapters.
 
 <!-- END SOURCE: browser.whatsNew.chapters.download -->
 
 #### After it, where the copy on this device is the catalogue's file — one chapter
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 247–248 | key: browser.whatsNew.chapter.current | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.needs(_:isOne:) | lines: 266–267 | key: browser.whatsNew.chapter.current | shared: iOS+macOS -->
 
 Your copy already has the chapter.
 
 <!-- END SOURCE: browser.whatsNew.chapter.current -->
 
 #### After it, where the copy on this device is the catalogue's file — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 249–250 | key: browser.whatsNew.chapters.current | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.needs(_:isOne:) | lines: 268–269 | key: browser.whatsNew.chapters.current | shared: iOS+macOS -->
 
 Your copy already has the chapters.
 
@@ -5670,14 +5671,15 @@ Your copy already has the chapters.
 
 #### What the Office published — a new volume
 <!-- Where the volume is on this device already, this sentence stands alone. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 254–255 | key: browser.whatsNew.volume.published | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 293–294 | key: browser.whatsNew.volume.published | shared: iOS+macOS -->
 
 The Office of the Historian has published \(volume).
 
 <!-- END SOURCE: browser.whatsNew.volume.published -->
 
 #### After it, where the new volume isn't on this device
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:volume:copy:) | lines: 257–258 | key: browser.whatsNew.volume.download | shared: iOS+macOS -->
+<!-- The note of a volume published since the app was made ends with it too (§24). -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.downloadToRead | lines: 219–219 | key: browser.whatsNew.volume.download | shared: iOS+macOS -->
 
 Download the volume to read it.
 
@@ -5685,7 +5687,7 @@ Download the volume to read it.
 
 #### A feature's note — the longer lists
 <!-- 1.1.1's one note of its own, for the whole update (the owner's answers 899 and 900, 2026-12-25), in place of the Person filter's (613 and 617), which build 1866 showed its testers. Its one sentence stands alone, and its button is Open Search. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:) | lines: 208–209 | key: browser.whatsNew.feature.longerLists | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.sentence(for:) | lines: 241–242 | key: browser.whatsNew.feature.longerLists | shared: iOS+macOS -->
 
 A search now lists up to 15,000 results, and a working corpus can hold them all.
 
@@ -5693,25 +5695,25 @@ A search now lists up to 15,000 results, and a working corpus can hold them all.
 
 #### Buttons — Update · View Volume · Open Search · Dismiss
 <!-- Update downloads the volume's newest file and indexes it, as Update in Settings does. View Volume opens the volume's page in Browse, or in the Mac's Corpus Browser. Open Search opens the Search tab on iPhone and iPad, and the Search window on the Mac. Dismiss is the close button's name, and on iPhone and iPad the swipe's. -->
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.update | lines: 171–171 | key: browser.whatsNew.update | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.update | lines: 199–199 | key: browser.whatsNew.update | shared: iOS+macOS -->
 
 Update
 
 <!-- END SOURCE: browser.whatsNew.update -->
 
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.showVolume | lines: 176–176 | key: browser.whatsNew.showVolume | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.showVolume | lines: 204–204 | key: browser.whatsNew.showVolume | shared: iOS+macOS -->
 
 View Volume
 
 <!-- END SOURCE: browser.whatsNew.showVolume -->
 
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.openSearch | lines: 181–181 | key: browser.whatsNew.openSearch | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.openSearch | lines: 209–209 | key: browser.whatsNew.openSearch | shared: iOS+macOS -->
 
 Open Search
 
 <!-- END SOURCE: browser.whatsNew.openSearch -->
 
-<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.dismiss | lines: 186–186 | key: browser.whatsNew.dismiss | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/WhatsNewRow.swift | WhatsNewCopy.dismiss | lines: 214–214 | key: browser.whatsNew.dismiss | shared: iOS+macOS -->
 
 Dismiss
 
@@ -5740,7 +5742,7 @@ You added this volume from your own file, so the app can’t download it. To rea
 *What a subseries's page on iPhone and iPad says under **No Matching Volumes** (the owner's answer 790, 2026-12-22). Three filters narrow its list: **Show downloaded volumes only**, the tags chosen on the page, and a scope being browsed within. Before L162 the page said “No volumes match the selected tags.”, whichever of them had emptied it and with no tag chosen too. Since L180 the Mac's Corpus Browser says the second, under the same heading, where its tags or its search field leave a list of volumes with none.*
 
 #### The heading over a subseries's volumes
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesVolumesHeader.text | lines: 176–176 | key: browser.subseries.volumes.count -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesVolumesHeader.text | lines: 175–175 | key: browser.subseries.volumes.count -->
 
 *Interpolated with how many volumes the list shows: “Volumes (19)”. Keep the placeholder. On iPhone and iPad always; on the Mac while a tag narrows the list.*
 
@@ -5778,7 +5780,7 @@ This list shows downloaded volumes only.
 <!-- END SOURCE: browser.corpus.tile.subseries.downloaded -->
 
 #### Emptied by Show downloaded volumes only
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 198–199 | key: browser.subseries.empty.downloadedOnly | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 197–198 | key: browser.subseries.empty.downloadedOnly | shared: iOS only -->
 
 *Said where turning that filter off would list a volume. **Show All Volumes**, under it, turns it off.*
 
@@ -5787,8 +5789,151 @@ This list shows downloaded volumes only, and none of these is downloaded.
 <!-- END SOURCE: browser.subseries.empty.downloadedOnly -->
 
 #### Emptied by the tags, the scope, or the Mac's search field
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 201–202 | key: browser.subseries.empty.filters -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | EmptySubseriesReason.sentence | lines: 200–201 | key: browser.subseries.empty.filters -->
 
 No volumes match the current filters.
 
 <!-- END SOURCE: browser.subseries.empty.filters -->
+
+## 24. Browse — a volume published since the app was made (L205)
+
+*From the day the Office of the Historian publishes a volume, the app lists it, and Browse says so: at the top of Browse on iPhone and iPad, and in the Mac's main window while no document is open, where a version's own notes stand (§21). It comes before any of them, goes for good on a device once the reader closes it or chooses **View Volume** there, and offers nothing else. The day is the Office's own, as the volume's file gives it. The volume goes by its title without the series' name, as its page's bar has it: `%1$@` is such as “1981–1988, Volume XVI, South America”, and `%2$@` the day, “September 18, 2026”. The note is the owner's answer 988 (2026-12-29), and the line on the volume's page their answer 989. Keep every placeholder exactly as written, including the positional numbers.*
+
+#### Title — New in the series
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.title | lines: 39–39 | key: browser.newVolume.title | shared: iOS+macOS -->
+
+New in the series
+
+<!-- END SOURCE: browser.newVolume.title -->
+
+#### What the Office published — a whole volume
+<!-- Where the volume isn't on this device, "Download the volume to read it." (§21) follows, after a space. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.sentence(for:day:isHere:locale:) | lines: 61–62 | key: browser.newVolume.published %@ %@ | shared: iOS+macOS -->
+
+The Office of the Historian published “%1$@” on %2$@.
+
+<!-- END SOURCE: browser.newVolume.published %@ %@ -->
+
+#### What the Office published — a volume that comes out in parts
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.sentence(for:day:isHere:locale:) | lines: 59–60 | key: browser.newVolume.published.part %@ %@ | shared: iOS+macOS -->
+
+The Office of the Historian published part of “%1$@” on %2$@.
+
+<!-- END SOURCE: browser.newVolume.published.part %@ %@ -->
+
+#### What the Office published — an older volume, whose file gives a year and no day
+<!-- The app moves the period inside the closing quotation mark as it builds the sentence, so the reader sees “1989–1992, Volume XXXI, START I, 1989–1991.” It adds none after a title that ends in one. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.sentence(for:day:isHere:locale:) | lines: 66–67 | key: browser.newVolume.published.noDay %@ | shared: iOS+macOS -->
+
+The Office of the Historian has published “%@”.
+
+<!-- END SOURCE: browser.newVolume.published.noDay %@ -->
+
+#### The line on the volume's page
+<!-- Under the volume's details on iPhone and iPad, and under its title in the Mac's Corpus Browser, until an update of the app covers the volume. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.pageLine(day:locale:) | lines: 89–90 | key: browser.newVolume.line %@ | shared: iOS+macOS -->
+
+This volume came out on %@, after your version of the app. You can read it, search it by keyword, and cite it now. Meaning searches, Series Maps, and Subjects will include it after an app update.
+
+<!-- END SOURCE: browser.newVolume.line %@ -->
+
+#### The same — where the file gives a year and no day
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.pageLine(day:locale:) | lines: 86–87 | key: browser.newVolume.line.noDay | shared: iOS+macOS -->
+
+This volume is newer than your version of the app. You can read it, search it by keyword, and cite it now. Meaning searches, Series Maps, and Subjects will include it after an app update.
+
+<!-- END SOURCE: browser.newVolume.line.noDay -->
+
+## 25. Browse — a chapter added to a volume since the app was made (L211)
+
+*Three volumes come out in parts, a chapter at a time: 1981–1988, Volume XVI, 1977–1980, Volume XXVII, and 1969–1976, Volume E–10. From the day the Office of the Historian publishes a chapter of one, Browse says so in the place where it tells of a new volume (§24), and so does the volume's page. Each sentence names the chapters by one of the four phrases that come first here: `%1$@` in the sentences is such as “the Argentina chapter”, or “The Argentina chapter” where it begins one. The note joins two sentences with a space, and its second is one of §21's six, by what the copy on this device needs. So the whole of it reads “The Office of the Historian published the Argentina chapter of “1981–1988, Volume XVI, South America” on March 3, 2027. Update the volume to read the chapter.” The note is the owner's answer 1008 (2026-12-29). Keep every placeholder exactly as written, including the positional numbers.*
+
+#### The chapters — one
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.named(_:locale:) | lines: 48–49 | key: browser.newChapter.named.one %@ | shared: iOS+macOS -->
+
+the %@ chapter
+
+<!-- END SOURCE: browser.newChapter.named.one %@ -->
+
+#### The chapters — two or more
+<!-- `%@` is their titles, joined as a list: “Argentina and Brazil”, or “Argentina, Brazil, and Chile”. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.named(_:locale:) | lines: 49–50 | key: browser.newChapter.named.several %@ | shared: iOS+macOS -->
+
+the %@ chapters
+
+<!-- END SOURCE: browser.newChapter.named.several %@ -->
+
+#### The chapters — one whose title the app doesn't have
+<!-- Of a volume published since the app was made. The three volumes' own chapters all have their titles. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.named(_:locale:) | lines: 44–45 | key: browser.newChapter.unnamed.one | shared: iOS+macOS -->
+
+another chapter
+
+<!-- END SOURCE: browser.newChapter.unnamed.one -->
+
+#### The chapters — two or more, where the app lacks a title
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.named(_:locale:) | lines: 45–46 | key: browser.newChapter.unnamed.several | shared: iOS+macOS -->
+
+more chapters
+
+<!-- END SOURCE: browser.newChapter.unnamed.several -->
+
+#### What the Office published
+<!-- `%2$@` is the volume's title without the series' name, and `%3$@` the day. One of §21's six sentences follows, after a space. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.sentence(for:of:copy:locale:) | lines: 75–76 | key: browser.newChapter.published %@ %@ %@ | shared: iOS+macOS -->
+
+The Office of the Historian published %1$@ of “%2$@” on %3$@.
+
+<!-- END SOURCE: browser.newChapter.published %@ %@ %@ -->
+
+#### What the Office published — chapters of different days, or a file that gives a year alone
+<!-- The app moves the period inside the closing quotation mark as it builds the sentence, so the reader sees “1981–1988, Volume XVI, South America.” It adds none after a title that ends in one. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.sentence(for:of:copy:locale:) | lines: 79–80 | key: browser.newChapter.published.noDay %@ %@ | shared: iOS+macOS -->
+
+The Office of the Historian has published %1$@ of “%2$@”.
+
+<!-- END SOURCE: browser.newChapter.published.noDay %@ %@ -->
+
+#### The volume's page, while your copy lacks the chapter
+<!-- “Update the volume to read the chapter.” (§21) follows, after a space, over the button Update Volume, which is the reader's own (`document.notInCopy.update`). -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.missingLine(_:locale:) | lines: 96–97 | key: browser.newChapter.line.missing %@ %@ | shared: iOS+macOS -->
+
+%1$@ came out on %2$@.
+
+<!-- END SOURCE: browser.newChapter.line.missing %@ %@ -->
+
+#### The same — chapters of different days
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.missingLine(_:locale:) | lines: 99–100 | key: browser.newChapter.line.missing.noDay %@ | shared: iOS+macOS -->
+
+%@ came out after you downloaded the volume.
+
+<!-- END SOURCE: browser.newChapter.line.missing.noDay %@ -->
+
+#### The volume's page, once your copy has the chapter
+<!-- And on the page of a volume that isn't on this device, until an update of the app covers the chapter. One of the two blocks after the next follows, after a space. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 116–117 | key: browser.newChapter.line %@ %@ | shared: iOS+macOS -->
+
+%1$@ came out on %2$@, after your version of the app.
+
+<!-- END SOURCE: browser.newChapter.line %@ %@ -->
+
+#### The same — chapters of different days
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 119–120 | key: browser.newChapter.line.noDay %@ | shared: iOS+macOS -->
+
+%@ came out after your version of the app.
+
+<!-- END SOURCE: browser.newChapter.line.noDay %@ -->
+
+#### After it — one chapter
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 123–124 | key: browser.newChapter.line.now.one | shared: iOS+macOS -->
+
+You can read it, search it by keyword, and cite it now. Meaning searches, Series Maps, and Subjects will include it after an app update.
+
+<!-- END SOURCE: browser.newChapter.line.now.one -->
+
+#### After it — two chapters or more
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 125–126 | key: browser.newChapter.line.now.several | shared: iOS+macOS -->
+
+You can read them, search them by keyword, and cite them now. Meaning searches, Series Maps, and Subjects will include them after an app update.
+
+<!-- END SOURCE: browser.newChapter.line.now.several -->

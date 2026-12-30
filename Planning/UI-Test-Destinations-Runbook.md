@@ -3026,8 +3026,10 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 
 Lane D added three, so the suite holds five, and one skips on an iPhone:
 - `testAMatrixCellOpensItsErasVolumes`, on an iPad only (it skips on an iPhone, naming why: an iPhone's axis draws no matrix), requires the cell `annotations.cell.people.1955-1968` to read "People tagged, 1955–1968: 114 of 114 volumes" and to open a list whose caption begins "1955–1968: 114 of 114 volumes. A volume counts when".
-- `testThePeopleBrowserSaysWhichVolumesTagPeople` opens the root's People row and requires the caption "People are tagged in 288 of 553 volumes, and only those volumes' people appear here. In the others, search for the names.", over the list or in its empty state, and its "Volumes that tag people" to open People tagged's page.
+- `testThePeopleBrowserSaysWhichVolumesTagPeople` opens the root's People row and requires the caption "People are tagged in 288 of 553 volumes. You’ll find a volume’s people here only if its editors tagged them. For the others, search for the names." (its words since row L205), over the list or in its empty state, and its "Volumes that tag people" to open People tagged's page.
 - `testPersonAnalyticsSaysWhichVolumesTagPeople` opens Person Analytics from Browse's Analysis Tools menu and requires the same line. On an iPhone, where it is a sheet, its link must close the sheet and open People tagged's page in Browse; on an iPad it opens as its own window (Trends), where Browse is in another window, and the line must offer no link (the Topic-index door's rule). The test closes the iPad's window with Done, and `tearDown` dismisses any sheet left open.
+
+**Each launch waits out the app's guide** (row L205). On a fresh install the first launch indexes the fixture, and the app opens its guide over the screen then. On 2026-12-30 it took the first test's taps on both devices, and that test failed on each.
 
 The tests keep screenshots of the axis, People tagged's page and both lists, the only way a run shows the era strips. The Mac's half, the Corpus Browser's sidebar item and pushed page, has no UI test; it was walked in the check copy. Run it with `VolumeAnnotationsSectionTests`, whose rows lane C turned into buttons.
 
@@ -3295,3 +3297,30 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 - **The app can come back on the tab where the simulator's last test left it,** whatever tab the launch names, so the second suite selects Browse before it looks for a tile. Under iOS 26.4 it opened on Settings, and both of its tests failed at the tile until it did (2026-12-28).
 - **Drag a settings page at 70% of its width, never at its edge.** At 97% a drag takes hold of the scroll bar, whose strip is 30 points wide. At the top of a long page it then moves nothing, and a walk at the largest text size stood still (measured under iOS 27.0).
 - **Times,** on 2026-12-28 with the Mac busy: on the iPhone 17 under 27.0, After an Update's test took 100 s, Browse's narrowed one 18 s and its search 48 s, on a fresh install; on the iPad Pro 13-inch (M5) under 27.2, 100 s, 19 s and 59 s.
+
+**`NewVolumeNoteTests` (rows L205 and L211, the owner's answers 933, 988, 994 and 1008) runs on an iPhone and an iPad, and nothing skips.** It launches the app as one made before the news that Browse tells: a volume the Office of the Historian has published since, or a chapter added to a volume that comes out in parts. No test waits for the network. Where the simulator has one, the app reads the Office's list as well, and finds the same volume with the same day.
+
+- **What a launch is given.** `FRUS_UI_TEST_UNLISTED_VOLUMES` takes a volume from the bundled list, and `FRUS_UI_TEST_CHAPTERS_TO_COME` takes chapters from those the list calls published. `FRUS_UI_TEST_NEW_VOLUME_DAY` has the device know the day from a launch before, and `FRUS_UI_TEST_NOW` sets the app's clock. `FRUS_UI_TEST_SHOW_WHATS_NEW=1` lets a note show under a UI test, and `FRUS_UI_TEST_FORGET_WHATS_NEW` says whether the launch forgets a note that was closed before.
+- **A volume, on its day.** Browse opens with *New in the series*, which names the volume and the day. **View Volume** opens the volume's page, whose line says what waits for an app update. The note is gone when the reader goes back, and at the next launch.
+- **A volume, the day before.** Browse has no note, and its search doesn't find the volume. The control is the same search on the day.
+- **Two chapters of a volume that isn't on the device.** The note names both and says to download the volume. The page names them too, has no **Update Volume**, and doesn't count the volume's documents, since the app's own count was made before the chapters.
+- **A chapter of a volume whose copy here is older,** `frus1977-80v27` by `FRUS_UI_TEST_SEED_VOLUME`. The note offers **Update**, and the page **Update Volume**. The test presses neither, as that would fetch the volume from the Office's repository.
+- **It needs a simulator without `frus1981-88v16`,** since the notes end in other words where the volume is on the device. The seeded copy of `frus1977-80v27` stays on the simulator, and no other test here speaks of that volume.
+- **The clock stands at noon in Washington on September 17 or 18, 2026,** so a chapter that the Office publishes after that is no news to any of the four.
+- **Each launch waits out the app's guide.** A seeded copy is indexed at once, and at a device's first index the app opens its guide over the screen. In the suite's first run on an iPhone it took the taps on Browse's search field.
+- **Each search uses words that one title alone has.** Browse's search is a list, which builds no row below the screen's foot. *Western Europe* finds 18 volumes, and the one the test wants is the last of them.
+
+**Measured on 2026-12-30,** each time after the app was removed. On an iPhone 17 under iOS 27.0, 4 tests, 4 passed, in 62, 45, 37 and 37 s. On an iPad Pro 13-inch (M5) under iOS 27.2, 4 of 4, in 65, 47, 41 and 41 s.
+
+```bash
+# one build, then the iPhone and the iPad
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```

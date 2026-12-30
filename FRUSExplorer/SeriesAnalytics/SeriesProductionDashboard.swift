@@ -99,7 +99,7 @@ struct SeriesProductionDashboard: View {
     /// `AppState` absent). The full set drives the scope bar's menu and the empty check.
     private var entries: [VolumeManifestEntry] {
         guard let store = appState?.manifestStore else { return [] }
-        return store.diffResult?.known ?? store.bundledEntries
+        return store.catalogueEntries
     }
 
     /// The volumes these charts count, and the live listing as FRUS Explorer last read it: what an export's

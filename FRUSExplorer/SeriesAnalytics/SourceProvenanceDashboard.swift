@@ -152,7 +152,7 @@ struct SourceProvenanceDashboard: View {
     /// when a live refresh has happened, else the bundled set, else empty.
     private var entries: [VolumeManifestEntry] {
         guard let store = appState?.manifestStore else { return [] }
-        return store.diffResult?.known ?? store.bundledEntries
+        return store.catalogueEntries
     }
 
     /// The pure derivation driving every chart, over the in-scope volumes (empty/zeroed when

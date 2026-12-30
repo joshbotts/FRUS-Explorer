@@ -15,7 +15,7 @@ extension NeighborScope {
     /// Resolves this scope to the `volumeId` set a find-related query filters on (`nil` = all
     /// indexed volumes). Mirrors `ArchivalNeighborsContent`'s per-surface scope resolution: a
     /// subseries scope expands to its known member volumes (the app-wide
-    /// `diffResult?.known ?? bundledEntries` set), collapsing to `nil` when it has none.
+    /// `ManifestStore.catalogueEntries`), collapsing to `nil` when it has none.
     @MainActor
     func resolveVolumeIds(appState: AppState) -> Set<String>? {
         switch self {
@@ -24,7 +24,7 @@ extension NeighborScope {
         case .volume(let volumeId):
             return [volumeId]
         case .subseries(let key, _):
-            let entries = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+            let entries = appState.manifestStore.catalogueEntries
             let members = entries.filter { $0.subseries == key }.map(\.volumeId)
             return members.isEmpty ? nil : Set(members)
         }

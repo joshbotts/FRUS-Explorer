@@ -120,7 +120,7 @@ Meaning Search
 
 #### The search model’s download stopped early
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1671–1672 | key: settings.model.error.length %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1672–1673 | key: settings.model.error.length %@ %@ | shared: iOS+macOS (single edit point) -->
 
 The download stopped early, at %1$@ of %2$@. Try again.
 
@@ -128,7 +128,7 @@ The download stopped early, at %1$@ of %2$@. Try again.
 
 #### The search model’s download was refused
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1680–1681 | key: settings.model.error.http %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.describeModelError | lines: 1681–1682 | key: settings.model.error.http %lld | shared: iOS+macOS (single edit point) -->
 
 The server refused the download (error %lld).
 

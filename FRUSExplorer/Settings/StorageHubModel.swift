@@ -748,6 +748,6 @@ final class DownloadedVolumesListModel {
     /// was side-loaded, and removing it cannot be undone (#777). Both hubs and both lists read
     /// this one definition.
     static func redownloadableVolumeIds(in manifestStore: ManifestStore) -> Set<String> {
-        Set((manifestStore.diffResult?.known ?? manifestStore.bundledEntries).map(\.volumeId))
+        Set(manifestStore.catalogueEntries.map(\.volumeId))
     }
 }

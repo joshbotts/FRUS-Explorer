@@ -30,21 +30,20 @@ import Foundation
 ///          that makes it, `diff(bundled:live:)`, unchanged
 ///   1.3 — 2026-12-06 (row L118, the owner's answer 263): ``listedVolumeIds``, the published volumes the
 ///          listing named, which an export's whole-series claim is checked against
+///   1.4 — 2026-12-29 (row L205): what is new to the app is read (`NewVolumeCatalog`), so ``newlyAvailable`` holds what isn't out
 public struct ManifestDiffResult: Sendable {
-    /// Volumes present in both manifests (use bundled rich metadata).
+    /// Volumes present in both manifests (use bundled rich metadata), with the ones published since the app was made,
+    /// once their day has come (row L205).
     public let known: [VolumeManifestEntry]
 
-    /// Volumes present in the live listing only (newly released; no rich metadata yet).
+    /// Files present in the live listing only: volumes in the Office's repository that `bundled` doesn't have.
     ///
-    /// **Rendered NOWHERE**, by decision D-1 in `New-Volume-Release-Plan.md`, which left the
-    /// publication-to-release gap silent. This comment used to claim a "newly available" badge in
-    /// the Browser and download views; there is no such badge, and neither surface reads this
-    /// property. Nor could a badge alone fix it: every consumer of a `ManifestDiffResult` reads
-    /// ``known``, which is a filter OVER the bundled manifest and so can only shrink — a volume
-    /// published since this build shipped is not in `bundled`, has no rich metadata and no download
-    /// URL these surfaces read. Surfacing this bucket means growing a consumer. Since row L118 it is
-    /// read by ``listedVolumeIds`` alone: an export claims the whole series only when it covers these
-    /// volumes too.
+    /// No screen shows them from here, since the listing gives a name and a size and no more. The app reads the beginning
+    /// of each file for the volume's title and its day (`NewVolumeCatalog`), and from that day hands the volume to
+    /// ``diff(bundled:live:)`` among the bundled ones, which moves it from this list to ``known`` (row L205, the owner's
+    /// answer 933). Until then nothing was read of them, and the days from the Office's publication to the app's update stayed
+    /// silent (D-1 in `New-Volume-Release-Plan.md`). So what is left here is a volume waiting for its day, one whose file gives
+    /// none, and one that couldn't be read. ``listedVolumeIds`` counts them (row L118).
     public let newlyAvailable: [NewlyAvailableVolume]
 
     /// Volumes in the bundled manifest but absent from the live listing.
@@ -80,15 +79,25 @@ public struct LiveVolumeInfo: Sendable, Equatable {
 }
 
 /// Minimal metadata for a volume that appears in the live GitHub listing but not the
-/// bundled manifest. No title, tags, or other rich metadata is available yet.
+/// bundled manifest. No title, tags, or other rich metadata is available from the listing; the beginning
+/// of the volume's file has them (`NewVolumeRecord`).
+///
+/// Version history:
+///   1.0 — Session 02: initial implementation
+///   1.1 — 2026-12-29 (row L205): `sha`, which says whether the file is the one read before, and `volumeId`
 public struct NewlyAvailableVolume: Sendable, Identifiable {
     public let filename: String
     public let sizeBytes: Int
     public let downloadUrl: String
     /// Best-effort subseries parsed from the filename alone.
     public let subseries: String?
+    /// The git blob SHA-1 of the file's current contents, where the listing gives one.
+    public var sha: String? = nil
 
     public var id: String { filename }
+
+    /// The volume's identifier: its file's name without `.xml`, as a `VolumeManifestEntry`'s is.
+    public var volumeId: String { filename.hasSuffix(".xml") ? String(filename.dropLast(4)) : filename }
 }
 
 // MARK: - Live Entry Type
@@ -141,11 +150,7 @@ extension ManifestDiffResult {
     /// cover every one of these (`AnalyticsProvenance.SeriesCatalog`). A volume's identifier is its
     /// file's name without `.xml`, as a `VolumeManifestEntry`'s is.
     public var listedVolumeIds: Set<String> {
-        var ids = Set(known.map(\.volumeId))
-        for volume in newlyAvailable {
-            ids.insert(volume.filename.hasSuffix(".xml") ? String(volume.filename.dropLast(4)) : volume.filename)
-        }
-        return ids
+        Set(known.map(\.volumeId)).union(newlyAvailable.map(\.volumeId))
     }
 
     /// Diffs the bundled manifest against the live GitHub listing.
@@ -164,7 +169,8 @@ extension ManifestDiffResult {
                     filename: liveEntry.name,
                     sizeBytes: liveEntry.size,
                     downloadUrl: liveEntry.downloadUrl,
-                    subseries: subseries
+                    subseries: subseries,
+                    sha: liveEntry.sha
                 )
             }
 

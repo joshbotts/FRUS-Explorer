@@ -27,6 +27,8 @@ import Foundation
 ///   1.2 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): `AppState.seriesListing` and
 ///          `AppState.seriesCatalog`, the live listing's published volumes and when FRUS Explorer read them, so
 ///          an export claims the whole series only with the day it checked online
+///   1.3 — 2026-12-29 (row L205): the catalogue has the volumes published since this version was made, and a file that waits for
+///          its day isn't a published volume
 extension AnalyticsProvenance.Host {
 
     /// The app's host: its bundle's short version string and the reader's locale, calendar and time
@@ -71,23 +73,23 @@ extension AppState {
 
     /// The volumes the app catalogs: the ones the download browser offers (row L118).
     ///
-    /// The live listing's known volumes, or the bundled manifest's until the listing is read, each of
-    /// 20,000 bytes or more: the rule Volumes & Storage's hero counts its denominator by
+    /// The catalogue's volumes (`ManifestStore.catalogueEntries`), the ones published since this version was made among them
+    /// (row L205), each of 20,000 bytes or more: the rule Volumes & Storage's hero counts its denominator by
     /// (`VolumesStorageHubView.catalogCount`, `MacVolumesStorageHub.catalogCount`), so an export that says
     /// "all 553 volumes this version of FRUS Explorer offers" names the number the hero shows. Measured
     /// against the bundled manifest, the floor excludes none of its 553 volumes.
     var catalogedVolumeIds: Set<String> {
-        let source = manifestStore.diffResult?.known ?? manifestStore.bundledEntries
+        let source = manifestStore.catalogueEntries
         return Set(source.filter { $0.sizeBytes >= 20_000 }.map(\.volumeId))
     }
 
     /// The live listing of published volumes as FRUS Explorer last read it, or `nil` until a read
-    /// succeeds (row L118, the owner's answer 263): its files of 20,000 bytes or more
-    /// (`ManifestDiffResult.listedVolumeIds`), and when it was read (`ManifestStore.listingReadAt`), in
-    /// memory only.
+    /// succeeds (row L118, the owner's answer 263): its files of 20,000 bytes or more but for one that waits for the
+    /// day the Office publishes it (`ManifestStore.publishedVolumeIds`, row L205), and when it was read
+    /// (`ManifestStore.listingReadAt`), in memory only.
     var seriesListing: AnalyticsProvenance.SeriesCatalog.Listing? {
-        guard let diff = manifestStore.diffResult, let readAt = manifestStore.listingReadAt else { return nil }
-        return AnalyticsProvenance.SeriesCatalog.Listing(publishedVolumeIds: diff.listedVolumeIds, readAt: readAt)
+        guard let published = manifestStore.publishedVolumeIds, let readAt = manifestStore.listingReadAt else { return nil }
+        return AnalyticsProvenance.SeriesCatalog.Listing(publishedVolumeIds: published, readAt: readAt)
     }
 
     /// The volumes the app catalogs, and the live listing as it last read it: what an analytics export's

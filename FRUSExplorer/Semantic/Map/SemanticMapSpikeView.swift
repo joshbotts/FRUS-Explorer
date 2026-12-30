@@ -2290,7 +2290,7 @@ struct SemanticMapSpikeView: View {
     /// The volumes whose files are on this device, which the graph's sheet draws as readable, read as the
     /// graph's window reads them (`CrossReferenceGraphWindowView`).
     private var downloadedVolumeIDs: Set<String> {
-        let entries = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let entries = appState.manifestStore.catalogueEntries
         return Set(entries.compactMap { entry in isReadable(entry.volumeId) ? entry.volumeId : nil })
     }
     #endif

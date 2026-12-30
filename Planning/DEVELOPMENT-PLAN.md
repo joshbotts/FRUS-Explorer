@@ -10884,3 +10884,55 @@ Row L197 of the plan of record from 2026-12-26, for issues 2370, 2375, 2417 and 
 **Records.** The plan: L197's record and its fifteen decisions. The kit's runbook: an entry. EditableContent: five blocks added, with the Amendment-Log's line. Both manuals. `.claude/rules/ui-tests.md` and the runbook: `RailAtCompactWidthTests` has five tests. The web edition's note, after the merge.
 
 **Not done:** a device, iOS 26, VoiceOver by ear, two devices on one iCloud account, and a summary stopped on an iPhone or an iPad with its own model.
+
+## Session 2026-12-29 — L205, a new volume on the day the Office publishes it (the owner's answers 933, 988 to 993, 1001 and 1002)
+
+the plan of record from 2026-12-26, for the owner's answer 933 ("List and announce it"), from L188's tested head, in its own session and worktree. It goes in with row L211, by one pull request. Shared code. No index version, no stored property, no iCloud change, and no bundled file changes for this row.
+
+**Why.** The app's list of volumes is built in. In 1.1.1 a volume that the Office of the Historian publishes is in no list until an update of the app brings it. A reader who hears of it has to find its file and add it by hand, and then it's *Side-loaded*, and its citations have no link.
+
+**What it did:**
+- **The app reads the beginning of each file that the Office has added since the app was made,** once for each copy of it, and lists the volume from midnight in Washington on the day the file gives. What it read is kept on the device, and read first at the next launch.
+- **One answer to which volumes the app offers.** 51 places had each written it out for themselves. They read `ManifestStore.catalogueEntries` now, and a test fails where another place writes its own.
+- **Browse says it** (*New in the series*), and the volume's page says what waits for an update of the app.
+- **An update that brings the volume's data** takes the place of what the device kept, and has the volume indexed once more, once.
+
+**What went wrong on the way:**
+- **Three walks ran nothing and ended 0.** Their parts were given as `${@:-walk added looks}`, which is three words in bash and one in zsh, so no part matched and no test ran. The exit status was that of a success. The log had no test in it, which is what I read. A walk now counts the tests it ran against those it was asked for.
+- **A negative can be true for a reason of its own.** The suite searched Browse for *South America* on the day before, and required that the volume isn't found. On a small screen the list builds no row below the keyboard, so the volume could have been listed and not found. Each search now uses words that one title alone has, and the control is the same search on the day.
+- **A modifier on a button did nothing.** The mend for a label of two lines was one line of code, and it compiled, and the next pictures showed no change: the button's style sets its label's alignment itself. It's on the text now.
+- **One regex literal put two source scans out of step.** It had three quotation marks in it, and the scans read the rest of the file as strings. They said so of a hover closure and of British spelling, neither of which was there. The scans take a minute by themselves, and nothing had run them since the code was written.
+- **An allowance can empty the test beside it.** `SharedKitsBoundaryTests` shows that a dependency's guarded modules reach the suites of the kits that use it, by the manifest generator's core, which had none of its own. This work gave it one, and the test would have gone on passing for the wrong reason. It uses a core made up for it now.
+
+**How it was checked.** The walk ran against the Office's own repository, with the clock set to the day before the volume's day, to the day and after it, on an iPad and an iPhone. The plan's record has what it showed. Then the landing set passed whole at `48f7f25b7`, over L197's tested `59a3e0f53`: 6,984 package tests in 811 suites, 11,081 unit tests in 1,402 suites (11,064 passed, 17 skipped, none failed), both builds with the two known warnings alone, and the hygiene check's eight parts.
+
+**Found.** The Office's files land early: one, two and nine days before the day they give. **An export's claim to the whole series was wrong for those days,** in 1.1 and 1.1.1: it stopped when a file landed, not when the volume came out. And with no network a cross-reference graph took every volume for one that isn't downloaded, since two of the 51 places fell back to an empty list.
+
+**Records.** The plan: L205's record and its eleven decisions, with the list of texts that change on this version's release day. The kit's runbook: an entry. EditableContent: ten blocks, with the Amendment-Log's line. Both manuals, the release plan, `.claude/rules/ui-tests.md` and the UI runbook. The web edition's note, after the merge.
+
+**Not done:** a device, iOS 26, VoiceOver by ear, and a real new volume, since the Office has published none since September 18.
+
+## Session 2026-12-29 — L211, a new chapter on the Office's own day (the owner's answers 994 and 1008 to 1010)
+
+the plan of record from 2026-12-26, for the owner's answer 994 ("Yes, in this version"), over L205's branch and in its session. The two go in by one pull request. Shared code. No index version, no stored property, no iCloud change. One bundled file gains a field: `manifest.json` gives the chapters of the three volumes that come out in parts.
+
+**Why.** Three volumes come out a chapter at a time, and 14 of their 41 chapters are still to come. When one does, nothing in 1.1.1 tells a reader. *Check for Corrections* offers the file as an update like any other, to those who press it.
+
+**What it did:**
+- **The app knows each volume's chapters,** with their titles and days, and reads the beginning of a file again only when GitHub's list gives it another size. A chapter that the file calls published, and the app's list doesn't, is new from midnight in Washington on its day.
+- **Browse names the chapter and offers the update.** The volume's page does too, until the copy has it, whatever version the app is.
+- **A document of the chapter, opened in an older copy,** says that the copy is older and offers the update, where 1.1.1 goes on saying that the document will be published.
+- **A count that is no longer true isn't shown.** From the chapter's day a volume's documents aren't counted, until an update of the app. The volume's page gives the copy's own count once it has the chapter.
+
+**What went wrong on the way:**
+- **The Office's header can leave a chapter out.** `frus1977-80v27` has a ninth chapter still to come, *United Kingdom*, in its text and not in its header. So the list of volumes takes the chapters from the text, and only their days from the header.
+- **A walk meets the version it runs.** The key that hides a chapter changes the app's list, and not the data files beside it, so a document of the chapter was known to the walk's app the day before. What an app made earlier shows is a unit test's to hold.
+- **On the Mac, a window that's off the screen builds no rows in its sidebar,** so the walk couldn't open a volume by the list. The note of a new volume opened the page instead.
+
+**How it was checked.** As L205 was, with a copy of the volume from before the chapter. The plan's record has what the walk showed. The two rows had one landing set, whose counts are in L205's entry.
+
+**Found.** A chapter takes the place of a short notice in the file, so it can't leave the file's size as it was. And the numbers of the documents to come are in the files already, 696 in the two recent volumes, so a new chapter changes no other document's number.
+
+**Records.** The plan: L211's record and its eight decisions. The kit's runbook: an entry. The generators' runbook and its index: the manifest generator reads the whole file of a volume that comes out in parts. EditableContent: twelve blocks. Both manuals. The release plan: §10b, and a list of what the release that covers a volume or a chapter owes the readers who have it already.
+
+**Not done:** a device, iOS 26, VoiceOver by ear, and a real new chapter, since the Office has published none since the corpus of December 4.

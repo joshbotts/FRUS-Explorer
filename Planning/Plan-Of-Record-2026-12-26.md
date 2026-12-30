@@ -526,6 +526,48 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1723. **The list of corrected types goes when the index is emptied or its files are deleted, and stays where they stay.** Without it, a type of the reader's would be left in the index with nothing to say so. *Rejected:* dropping it at every reset, which is what this row did until L198 could tell whether the files had gone.
 
+### L205's, 2026-12-29
+
+1724. **A volume's day begins at midnight in Washington,** wherever the reader is. A year or a month alone has come once it's over, and a file that gives neither isn't listed. *Rejected:* the reader's own midnight, since a reader in Tokyo would be told 13 hours before the Office publishes.
+
+1725. **A file has to be the volume it's named for, with a title.** Otherwise it isn't listed, and it's asked for again only when it changes.
+
+1726. **What the app reads is kept on the device,** in `new-volumes.json` beside the index, out of backups and out of iCloud, and is read before the files on disk are matched. *Rejected:* iCloud, since each device can read it for itself, and a stored property would need a schema change.
+
+1727. **A later copy of a file can move the day, or take back one that hasn't come.** It takes nothing away when it can't be read, or when it drops a day that has come: a reader may have the volume by then.
+
+1728. **The store has one answer to which volumes the app offers,** `catalogueEntries`, and a test fails where another place writes its own.
+
+1729. **A count of the volumes a reader can open goes up with a new volume, and one that comes from data made with the app doesn't** (the owner's answer 990). Two sentences say more exactly what they count, so that they stay true beside it: on People and Person Analytics, and on Subjects.
+
+1730. **A file that waits for its day is not a published volume** for an export's claim. One that gives no day, or can't be read, counts as one, since the claim must never be wrong the other way.
+
+1731. **When an update covers the volume, the bundled entry stands, what was kept goes, and the volume is indexed once more,** once, by L186's mark. Its references to printed pages of other volumes were settled without the pages it alone cites.
+
+1732. **The note comes before what a version itself brings, the newest day first,** and it's told once: not again on that device, nor by a later version's note of the same volume. A new reader's first run marks the volumes then listed.
+
+1733. **The app looks again when the reader comes back to it and as a day begins.** That asks nothing of the network. It asks for the list again at most once a day (the owner's answer 991).
+
+1734. **The release runbook begins with a reading of the file on the day it lands** (step 0), since readers can now open a volume before anyone here has.
+
+### L211's, 2026-12-29
+
+1735. **A chapter is new when its line in the Office's file says published and our own list doesn't,** from midnight in Washington on the day the line gives. *Rejected:* telling a chapter by its documents, since the app would have to read the whole file, up to 9 MB, to know.
+
+1736. **Our list of volumes carries the chapters,** so that a chapter that came out between our build and a device's first reading isn't missed. *Rejected:* comparing with what the device read last, which a new device hasn't.
+
+1737. **A file is read again only when its size isn't our list's.** A chapter takes the place of a short notice, so it can't leave the size as it was.
+
+1738. **Several chapters of one volume are one piece of news.** The days are left out where they differ.
+
+1739. **A chapter that came with its volume isn't news,** where the volume itself is newer than the app: only one with a later day is.
+
+1740. **The copy itself says which chapters it holds,** by its own beginning. Its size can't: a correction changes that too. A copy that says nothing of chapters is taken to lack the new ones alone.
+
+1741. **A volume's count of documents is left out from the chapter's day,** in every row, until an app update. The volume's page gives the copy's own once it has the chapter. A subseries' total stays as it was.
+
+1742. **"Another chapter"** is for one whose title the app doesn't have, which can only be in a volume newer than the app. *Rejected:* reading the title from the reader's copy, since three sentences more would serve a case that may never come.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1345,6 +1387,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - L188 draws references between collections, and between central files, and none that cross. 9,053 do, over 3,100 pairs, by index version 81.
 - **It counts first.** From 1950 on, many notes name the Central Files and a file's number both. A reference to one of those is drawn between collections today, as a reference to the Central Files whole, and the number is lost.
 - `provenance-flow-index.json` doesn't hold the references that cross, so its generator runs again. No National Archives quota, and no index version.
+- **It also mends where an Archives Visit sends a reader for papers that a note names without a library** (answers 1066 and 1070). A visit lists them at the National Archives in College Park, though Source Explorer says where they are, in the editors' own words. 1,203 documents: the Roosevelt, Hopkins, Truman, Hull, Clifford, Forrestal, Stimson and Elsey Papers. Papers at a place that has no page in a visit stand under *Confirm before you travel*. 1.1.1 has it too.
 - **Asks the owner:** what it counts, from both counts; the choice's name; the page, on each device; and its words.
 
 **L209. What a central file on two countries, on a war, or on a claim is called** (answers 971 and 976). Medium; shared code.
@@ -1522,6 +1565,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **For the owner's device pass:** on two devices, correct a document's type on one, and close the app there. Restore the type on the other, wait a minute, and open the first: the document is what FRUS says again within about ten seconds. And stop a long summary on an iPhone, to feel how soon the page is free.
 - **Pictures it makes stale:** six on iPad, which each show the rail beside a document: `research-rail`, `cite-sheet`, `stage-manager`, `document-change-banner`, `document-change-review` and `cite-sheet-actions`. The last four are stale since L186 already. The App Store's iPad frame and the tour's `rail.jpg` are cut above where the bar stands, so they hold. `Docs/screenshots/README.md` says so, in the branch.
 - **Owed:** the web edition's note, after the merge. And for this version's release day, with L186's: the iPhone's and iPad's Quick Start, under *Open a Document*, says how to turn the page with the rail hidden, and nothing of the rail open. The Mac's has a sentence for it already, and the iPad's would be the same: "On an iPad with the rail open, a bar under the text names the neighbors instead (*Doc 474*, *Doc 476*)." It changes the website's page and the paste kit, so the owner approves it with that day's text.
+- **Merged** as #2455, `99b7fc60`, a squash onto `a02a0f30` (#2454) at 07:47:04 UTC on 2026-12-30, by the orchestrator, from its head `640609a7`, whose tree, `64e6b45a9`, it keeps; auto-merge was off, and it closed #2370, #2375, #2417 and #2422. A and B passed on that head. Its landing set ran at `59a3e0f5`. Recorded by L205, at its head.
 
 **L198. What the app says when something fails** (#2357, #2403, #2404, #2407, #2408, #2435). Medium, by its words; shared code.
 - **It starts with a list.** #2403 names ten places in Settings, and says that more than fifteen outside it print an error's own words, which nobody has sorted.
@@ -1598,6 +1642,57 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **When it lands, §2's row for a new volume and §3's path B change with it.**
 - **Asks the owner:** the note in Browse, the line on the page, the counts, the Privacy Policy's clause, and what the website's Support page tells readers of the versions before.
 
+**L205's record, 2026-12-29.** Built on `claude/l205-a-new-volume-on-its-day` from L188's tested head, `0ecaaebf8`, in its own session. It goes in with L211, in one pull request, from `claude/l211-a-new-chapter-on-its-day`, after L197's tested head, `59a3e0f53`, was merged into that branch on December 30 (`c72077572`). The owner's answer 933, "List and announce it", and 988 to 994. Shared code. No index version, no stored property and no iCloud change, and no bundled file changes.
+
+**What a reader meets, with Volume XVI of 1981–1988,** which the Office published on September 18, 2026, in an app made before it:
+
+| | 1.1.1 | This version |
+|---|---|---|
+| The day before | Nothing | Nothing, though the file has been there for eight days |
+| The day | Nothing | *New in the series* in Browse, with the volume's title and its day, and **View Volume** |
+| The volume | In no list, until an update of the app | In every list and count, from midnight in Washington. It's downloaded, searched, cited and exported as any volume is |
+| Its page | | A line says what waits for an update: meaning searches, Series Maps and Subjects |
+| The next launch, with no network | | The same. The app keeps what it read |
+| A reader who had added the file by hand | *Side-loaded*, and its citations have no link | It's the Office's volume. Their copy and their work stay |
+| An update that brings the volume's data | It's a volume like the others | The same, and it's indexed once more by itself, once |
+
+- **How many places ask which volumes there are:** outside the store, 51 had each written `diffResult?.known ?? bundledEntries`, in 35 files, and twelve more read the bundled list alone. All but three now read one of the store's lists: `catalogueEntries` for what the app offers, `citableEntries` for what a citation can name, `browsableEntries` for those with the reader's own files. The three that keep the bundled list speak of data that ships with the app, and a test names each with its reason.
+- **What the app asks for:** GitHub's list, as before, and the beginning of each new file, once for each copy of it: about 8 KB for half of the 553 files, 441 KB at most. A file that names another volume, has no title, gives no day or can't be read is not listed, and isn't asked for again until it changes. Where the network or the host fails, the next read of the list asks again.
+- **The day,** counted over the 553 files (`e971439bc`): 86 give a day, 466 a year alone, and one nothing. The three volumes since August 2025 each gave their day from the first complete file, which landed one, two and nine days ahead of it.
+- **What a new volume doesn't have yet costs no failed request.** The app asks for a volume's match file only where its own list of them has one.
+- **An export's claim to the whole series** was wrong for days in 1.1 and 1.1.1: it stopped when a file landed, not when the volume came out. A file that waits for its day isn't a published volume now.
+- **Found on the way, and mended here,** since the lines were this row's to change: with no network, a cross-reference graph took every volume for one that isn't downloaded. Two places had fallen back to an empty list where the other 49 had the bundled one (`DocumentView.downloadedVolumeIds`, and the iPad's graph window).
+- **A reader who had added a volume's file by hand before any version knew it** gets it indexed once more too, when a version covers it. The file's own record, beside it, is what says so.
+- **Volume XVI's own people are linked by name today,** since the Office's register has no list of them yet. So nothing on that count changes for it.
+- **Asked of the owner:** part 1 (988) and part 2 (989) of `L205-page.md`, both as drawn, part 3 (990), "Yes to all", part 4 (991), "Yes to both", part 5 (992), "Yes, put it up now", and the two sentences for a file with no day (993), "Yes". Announcing chapters (994) is "Yes, in this version": it's row L211, in the same session. The second page: the manuals' text (1001), with one sentence in the owner's own words, and the watch's two sentences, on release day (1002), "Yes".
+- **Shown running, against the Office's own repository,** in simulators whose clock the walk set, with Volume XVI taken out of the bundled list. On an iPad Pro 13 (iOS 27.2) and an iPhone 17 (iOS 27.0): the day before, the day, a download, the index, a document read and cited, a keyword search, a collection, a launch with no network, a version that has the volume, and a copy the reader had added by hand. The collection was exported as a web page on the iPad alone. The web page carries the volume's citation and its documents' links to history.state.gov. On the Mac, in a hidden copy: the note, and the volume's page with and without the file. The note and the page were read at four text sizes, on an iPhone SE, an iPhone 17 and an iPad.
+- **Checked, while developing, both rows together:** 6,984 package tests, all passed. 7,782 unit tests in the 918 suites that the change can reach: 7,770 passed, 12 skipped, none failed. `NewVolumeNoteTests`, four UI tests, on an iPhone and an iPad. Eight suites of Browse beside it on each device, nine in all: every test passed in the end (the next point).
+- **The landing set, both rows together,** passed whole at `48f7f25b7`, over L197's tested `59a3e0f53` (10:17 UTC on December 30): 6,984 package tests in 811 suites, 11,081 unit tests in 1,402 suites (11,064 passed, 17 skipped, none failed), both builds, hygiene 8 of 8.
+- **What the runs found:**
+  - **Two sentences could have shown two periods,** where a volume's title ends in one. No title that ships does. They set their mark as every other sentence that quotes a name does now.
+  - **At the largest text size, *View Volume* took two centered lines** under text that starts at the left, on an iPhone SE. So did *Open Search* on an iPad, in 1.1.1's own note. Both start at the left now.
+  - **The app's guide opens over the screen at a device's first index,** and took the taps of the new suite, and of `AnnotationsAxisBrowseTests` on a fresh install. Both wait it out.
+  - **One lookup had a regex literal with three quotation marks in it,** which put two source scans out of step for the rest of the file. It's written without one. Nothing else in the app's code had to change.
+- **What the walk can't show:** an app that really is older. It takes the volume out of the bundled list alone, so the data files of the version it runs still have its 88 documents and its annotations. A reader's older app shows no count and no *Editors’ Annotations* for it.
+- **For testers:** "When the Office of the Historian publishes a volume, the app lists it that day, and Browse tells you. You don't have to wait for an update."
+- **For the owner's device pass:** nothing to try by hand until the Office publishes a volume. On that day, open the app and look at the top of Browse.
+- **Pictures it makes stale, for T5:** seven, each by one line at its top. `people-list` and `person-analytics-network` in `ipad/` and `macos/`, and `person-analytics-trends` in `macos/`, by the sentence on how many volumes tag their people. `topic-index` in `ipad/` and `macos/`, by the one on what the subject counts describe. None is on the website or among the App Store's uploaded pictures. The ledger has them.
+- **Owed:** the web edition's note, after the merge.
+- **Found, and row L210 takes both** (the orchestrator, 2026-12-30): the reader's *Not in Your Copy* page (row L133) goes back to **Update Volume** when an update fails, and doesn't say why. The volume's page says why, with **Retry** (L198, and L211 for a chapter). It was so before this row. And between a failed attempt and the next one (5 seconds, then 10) no screen says that a download goes on: its button comes back for that long.
+- **For this version's submission:** a sentence for Apple's reviewers, in both platforms' notes, after the one that names where the volumes come from: "When that repository's list names a volume newer than this version of the app, or shows a change in one that comes out in parts, the app reads the beginning of its file, and tells the reader from the day the Office publishes the volume or the chapter." `python3 ~/Library/Caches/FRUS-Explorer/l205/tools/listing.py <worktree>` puts it in and makes the paste files. The iPhone's and iPad's notes come to 3,740 of Apple's 4,000 bytes with it, and the Mac's to 3,849.
+- **For this version's release day, with the owner's word:** four texts change together, each approved word for word on 2026-12-29. The four scripts below were run on a copy of `v2` at `99b7fc60` with these rows in it, and each did what it says. Copies are in the orchestrator's shared notes, in `tools/L205-release-day`.
+  1. **The Privacy Policy's two sentences, and its date** (answer 991; L211 makes the second true). They wait in the header comment of `Docs/Privacy-Policy.md`, which the website's page leaves out.
+     - At the end of *The list of published volumes*: "If the app stays open, or opened offline, it asks again later, at most once a day."
+     - At the end of *Volumes*: "It reads the beginning of a file by itself when the list names a volume newer than your version of the app, or when a volume that comes out in parts has changed. That gives it the title, the editors, and the day the Office publishes the volume or its new chapter."
+     - `python3 ~/Library/Caches/FRUS-Explorer/l205/tools/privacy.py <worktree> "Month D, YYYY"` puts them in with the day, adds what each rests on to the table in `Docs/Website/README.md`, and makes the website's page and its paste file. Then the live page.
+  2. **The Support page's first sentence on a new volume** (answer 992), in both copies: "The app lists it on the day the Office publishes it, and Browse tells you. In version 1.1.1 or earlier, a new volume comes with an update of the app." `python3 ~/Library/Caches/FRUS-Explorer/l205/tools/support.py <worktree> release` changes it in both, and makes the paste file. Then the live page.
+  3. **The corpus watch's two sentences on a new volume** (answer 1002), and 4. below: `python3 ~/Library/Caches/FRUS-Explorer/l205/tools/watch.py <worktree>` changes both in `tools/corpus-watch/wording.py`, with a check of each case in `selftest.py`, and runs it: 4,069 checks passed on a copy.
+     - For a reader of the app, today: "nothing yet. The app’s list of volumes is built in, so a new volume waits for the app’s next version." Then: "the app lists it from the Office’s date, with no match by meaning, no place on the maps, and no subjects until the app’s next version. Readers of 1.1.1 or earlier see it once they update."
+     - What the app owes, today: "a release that adds it, starting now, by path B of …" Then: "first, a reading of the file as readers’ apps will show it, before the Office’s date. Then a release that adds its data, by path B of …"
+  4. **Its two sentences on a new chapter** (row L211, answer 1010), only where a chapter came out in a volume the Office publishes in parts. Documents added any other way keep today's words.
+     - For a reader of the app, today: "*Check for Corrections* offers the new file. Once they update the volume, …" Then: "Browse names the chapter from the Office’s date, and offers the update. In 1.1.1 or earlier, *Check for Corrections* offers it. Once they update the volume, …" The rest is as today.
+     - What the app owes, today: "a release that takes them in, starting now, by path A of …" Then: "first, a reading of the file as readers’ apps will show it, before the Office’s date. Then a release that takes them in, by path A of …"
+
 **L207. Seven highlight colors, and a name for each** (answer 963, on the owner's own request of December 28). Medium; shared code.
 - Purple, teal and gray join yellow, green, blue and pink, and a reader can name each color.
 - **It stores the names in one new field that syncs,** which goes in L193's iCloud deploy.
@@ -1607,7 +1702,9 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 **L210. A read of the index that fails says so** (answer 984). Medium; shared code.
 - L198 read in the code that a failed read often looks like one that found nothing: 66 reads in the index take an error for the end of the list, and 43 in the app's pages drop it. It takes a damaged index or a failing disk, so it's rare. 1.1.1 has it too.
 - **The worst run inside a volume's store pass.** If one stops early, some of the volume's cross-references stay unresolved, and the volume is marked finished.
-- It mends the 66, and those of the 43 that would tell the reader something untrue. A cancelled search says nothing, as now.
+- It mends the 66, fifteen more of the kind in the files beside them, and those of the 43 that would tell the reader something untrue. A cancelled search says nothing, as now.
+- **No file is made of a collection that the app couldn't read whole** (answer 1069, with nine new texts). Today one is made with parts missing, and it says that the collection has nothing there.
+- **A project no longer forgets the suggestions its reader dismissed** (answer 1068, "Mend both"). Opening it makes *Suggested Next* again from this device's index, and deletes what isn't found there this time, dismissed ones too. The deletion syncs. It takes a failed read, or only a device that hasn't indexed the project's volumes. A suggestion goes only when the documents that led to it could be looked at again, and a dismissal is never forgotten.
 - Built by L198's session, which has the harness that damages an index on purpose. Before L204, which opens the same file. No index version.
 - **Asks the owner:** its sentences, in the form they've approved.
 
@@ -1616,6 +1713,36 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - When the Office's list says that one of the three has changed, the app reads its beginning, which has a line for each chapter with its state and its day. A correction changes none of those lines.
 - The same note in Browse tells the reader, with **Update**. Built by L205's session, right after it. No index version, and nothing new in iCloud.
 - **Asks the owner:** the note's words, for a reader who has the volume and for one who doesn't.
+
+**L211's record, 2026-12-29.** Built on `claude/l211-a-new-chapter-on-its-day` over L205's branch. The owner's answers 994 and 1008 to 1010. Shared code. No index version, no stored property and no iCloud change. One bundled file gains a field: `manifest.json` gives the chapters of the three volumes that come out in parts.
+
+**What a reader meets, with Volume XVI's Venezuela chapter,** in an app made before it. (The Office published it with the volume, so the "before" is a copy made without it, as the release plan's rehearsal did.)
+
+| | 1.1.1 | This version |
+|---|---|---|
+| The day before | Nothing | Nothing |
+| The day, with an older copy of the volume | Nothing, unless they press *Check for Corrections*, which says only that there's an update | *New in the series* in Browse names the chapter and the day, with **Update** |
+| The day, without the volume | Nothing | The same row, with **View Volume** |
+| The volume's page | "88 documents", whatever the volume holds by then | The chapter and its day, with **Update Volume** while the copy lacks it. Then what waits for an app update, and the copy's own count of documents |
+| A link to one of the chapter's documents, in the older copy | The Office's notice that it "will be published" | *Not in Your Copy*, with **Update Volume** |
+| An app update that brings the chapter's data | A note of it | None for a reader who has been told, and the volume is indexed once more by itself |
+
+- **How the app knows.** `manifest.json` gives every chapter of the three volumes, with its title and the day it came out: 41 chapters, 14 of them still to come (`e971439bc`). When GitHub's list gives another size for one of those three files, the app reads the file's beginning once. A chapter that it calls published, and the list doesn't, is new. With no change to the three files, a launch reads nothing more than before.
+- **A correction is no news.** Of the Office's 15 corrections to the two volumes begun since August 2025, none changed a chapter's line. The tests hold the four forms those lines have had, and one more thing the third volume's file once did: a year on a chapter that was still being cleared.
+- **The list of volumes takes the titles from the volume's text.** A file's beginning names a chapter by its number alone, and can leave one out: `frus1977-80v27`'s text has a ninth chapter still to come, *United Kingdom*, that its header doesn't.
+- **No document's number changes.** The Office's files hold the numbers of the chapters to come, 696 in the two recent volumes. So a reader's notes, highlights and citations stay where they are.
+- **What shows first** where there's more than one piece of news: the newest day. A volume's chapters are told together, and only those the copy lacks, where it lacks any.
+- **A copy can hold a chapter before its day,** by *Check for Corrections*, since the Office puts the file in place early. The row still waits for the day, and then says that the copy has it.
+- **The page's button outlasts the app update,** since the app updates itself and a volume waits for the reader.
+- **Asked of the owner:** the note (1008), "Yes, as drawn", ending "Update the volume to read the chapter."; the volume's page (1009), "Yes, as drawn", with the button; the manuals' words and the watch's (1010), "Yes to both".
+- **Shown running, against the Office's own repository,** with an app that takes Volume XVI's Venezuela chapter for one still to come, over a copy of the volume from before it. On an iPad Pro 13 (iOS 27.2) and an iPhone 17 (iOS 27.0): the day before, the day, the note's **Update**, the page and its contents after it, document 460 before and after, the 26 new documents under *Venezuela* in Settings, a launch with no network, a version that has the chapter, that version over the older copy, and a device without the volume. On the Mac, in a hidden copy: the note, the page and the document, over an older copy and over one that has the chapter.
+- **Checked, while developing, and the landing set:** with L205, in its record. The generator makes the branch's `manifest.json` again from the 553 files at `e971439bc`, byte for byte: 197 lines added, none taken away.
+- **What the walk can't show:** the day before, a document of the chapter reads *Not in Your Copy*, and an app that really was made before the chapter shows the Office's own notice that it will be published. The walk's app has the chapter's data and knows better. `NewChapterNoticeTests` holds the notice.
+- **For testers:** "Some volumes come out a chapter at a time. When a new chapter does, Browse names it that day and offers to update your copy."
+- **For the owner's device pass:** nothing to try by hand until the Office publishes a chapter.
+- **Pictures it makes stale:** none.
+- **Owed:** the web edition's note, after the merge. The corpus watch's two sentences on release day, in L205's list for it.
+- **What the next release has to do** when it takes a chapter in: `manifest.json` gives the chapter its day (the generator does), and one test, `VolumeChapterParserTests.theShippedManifest`, is changed to say so. The release plan's §8 and §10b have both.
 
 ### Wave 6: sweeps, last because they open many files
 
@@ -1646,7 +1773,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 
 ### What has changed since the approval
 
-As of December 29. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L186, L189, L191 and L206 so far.
+As of December 30. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L189, L191, L197, L198, L205, L206 and L211 so far.
 
 - **L188** draws a file that was cited both before and after 1950 by what its manuals agree on, in *Flows* and in the ranking (answer 970).
 - **L190** starts once L188 has landed, as before.
@@ -1656,11 +1783,12 @@ As of December 29. The orchestrator placed each of these with the row that has i
 - **L197** gains answer 982: bold that Apple's model marks with asterisks in a summary shows as bold.
 - **L198** gains, from L184 and L185: a concordance that can't be read shows a blank page; and on the Mac the window says *No results* over the offer to download the search model. By its own finds, three lists of a volume's documents say so when they can't be read (answer 983).
 - **L199** looks at words sent in a launch's first moment on the Mac, before the index opens. L184 read in the code that they may never run. It also takes a small mend from L186: a volume whose file is a symbolic link is indexed again at every launch, since the app reads the link's size.
-- **L200** gains, from L181, L182 and L184: a list in *Edit* loses its taps while the app is indexing; front matter left out has no chip in *Narrowed by*; and the Research Guide opens over the first test of about 25 UI suites on a new simulator.
+- **L200** gains, from L181, L182 and L184: a list in *Edit* loses its taps while the app is indexing; front matter left out has no chip in *Narrowed by*; and the Research Guide opens over the first test of about 25 UI suites on a new simulator. From L198: the Mac's rows of controls in Search sink by about 50 points when *Collocates* has nothing to show, and at the largest text size on an iPhone SE those controls leave a message almost no room.
 - **L201** listens first to a Collocates row, whose place in the ranking VoiceOver doesn't read (L185).
-- **L202** gains what the other rows saw at the largest text sizes: the Concordance and Collocates (L185); *Preview length* in Filters (L184); Browse's tiles and *Already downloading…* (L186); Person Analytics' heading, which leaves the charts no room on an iPhone SE (L206); the graph of cross-references' names (L189); and the Research rail's tiles, which break their words (L197). And *Network* in Person Analytics can stay where the reader took it when a volume comes or goes (L206). From L183: an iPhone's keyboard covers the people found in People and in Person Analytics, *Network*'s empty panel runs under it, and two lists cut the line under a name.
+- **L202** gains what the other rows saw at the largest text sizes: the Concordance and Collocates (L185); *Preview length* in Filters (L184); Browse's tiles and *Already downloading…* (L186); Person Analytics' heading, which leaves the charts no room on an iPhone SE (L206); the graph of cross-references' names (L189); and the Research rail's tiles, which break their words (L197). And *Network* in Person Analytics can stay where the reader took it when a volume comes or goes (L206). From L183: an iPhone's keyboard covers the people found in People and in Person Analytics, *Network*'s empty panel runs under it, and two lists cut the line under a name. From L198, three to look at on an SE at the largest size: the end of a collection's preview that failed, the reset's message over the welcome, and *Check Integrity*'s list.
 - **L203** gains `accession-series-index.json`, 619 KB that the app ships and never reads (L182).
-- **L204** gains 19 documents at the Nixon materials whose notes print the box before the file's name, if it's small beside the rest (L182).
+- **L204** gains 19 documents at the Nixon materials whose notes print the box before the file's name, if it's small beside the rest (L182). And the bundled lists of collections gain the holders of the papers that L208 places, so that the analytics and Browse say the same (L208).
+- **L210** also shows a spinner in *Match Files* until the app has loaded its files, where it says for some seconds after an install that this version can't match documents by subject (L198).
 - **A find with no row** (L187): 1,146 of the Secretary's own notes to a legation, in 22 volumes, are offered as an instruction as well as a note. Both are marked *Possible*, and both manuals say a note. If the version has room once L187 has landed, its session can take it. If not, it's an issue for after the submission.
 - **Five more finds with no row,** for the owner after the submission. From L183: a person's page offers to merge back eight pairs that the app's data holds apart, and a merge that a reader makes names each person by their first record and not their main one. From L182: one series under two names, 37 times in 24 volumes. From L185: a long phrase takes its room from the far ends of a concordance's lines. From L191: a • stands alone over a document's heading where a volume's notes print.
 - **For this version's release day:** the Quick Start's sentence on Browse's filter (L186), and its "four color dots" (L207), with the owner's word on each.
@@ -1683,13 +1811,13 @@ As of December 29. The orchestrator placed each of these with the row that has i
 |---|---|---|---|
 | Text, notes or markup in a published volume, with the same documents | *Check for Corrections* offers the volume. Updating it replaces the text and keeps their notes, highlights and tags, and *After an Update* lists what to review. | The volume's old and new files parsed and compared, row by row (the runbook's D-c0). Then its bundled files. | Read within a day. Taken in at the next release. |
 | The same, but the app reads the new file wrongly | The update, shown wrongly | A fix, as a row at the head of the queue | At once |
-| Documents added to a published volume | The same offer. The new documents can be read, searched by word, cited and collected at once. They have no place on the maps, no match by meaning and no subjects. Until L186 is out, nothing names them. | R15, path A | The trigger |
+| Documents added to a published volume | The same offer. The new documents can be read, searched by word, cited and collected at once. They have no place on the maps, no match by meaning and no subjects. In 1.1.1 nothing names them. From the version after it, Browse names a chapter of a volume that comes out in parts on the Office's own day, with the update (L211), and *After an Update* names the documents (L186). | R15, path A | The trigger |
 | Documents removed | The update. *After an Update* counts the ones that carry their research as no longer in the volume, and keeps what they wrote. | Path A, at the next release | Read within a day |
 | Documents renumbered | The update. Research is kept by a document's number, so a note would stay on the number while its document moved. | A reading of how many notes could be caught, put to the owner, then path A | At once |
-| A new volume (its file passes 20,000 bytes) | Nothing. The app's list of volumes is built in. The file can be side-loaded, with nothing derived from it. | R15, path B | The trigger |
+| A new volume (its file passes 20,000 bytes) | In 1.1.1 and before, nothing: the app's list of volumes is built in, and the file can be side-loaded. From the version after it, the volume is in every list from midnight in Washington on the day its file gives, and Browse says so (L205). It can be read, searched by word, cited and collected at once. It has no place on the maps, no match by meaning and no subjects, and its page says so. | R15, path B | The trigger |
 | A planned volume's placeholder, or nothing under `volumes/` | Nothing | Nothing | — |
 
-**A file can land before the Office's date for it, and can be taken out again.** `frus1981-88v16`'s came nine days before its date, and `frus1981-88v38`'s was taken out for two weeks. So R15 starts when the file lands, and the version that takes it in is released no earlier than the Office's date.
+**A file can land before the Office's date for it, and can be taken out again.** `frus1981-88v16`'s came nine days before its date, and `frus1981-88v38`'s was taken out for two weeks. So R15 starts when the file lands, with a reading of the file as readers' apps will show it on the day (L205, L211), and the version that takes it in is released no earlier than the Office's date.
 
 ---
 
@@ -1714,7 +1842,7 @@ It starts when L204 has merged, or when the owner has left it out and every othe
 
 ### R19. The submission
 
-The owner's, as R13 and R17 were: *What's New*, the listing where a row changed what it says, the release settings asked again, the tag, and the website's pages. The Privacy Policy's date is set on release day.
+The owner's, as R13 and R17 were: *What's New*, the listing where a row changed what it says, the release settings asked again, the tag, and the website's pages. The Privacy Policy's date is set on release day, and L205's record has the texts that change with it.
 
 ### When the Office publishes
 
@@ -1722,8 +1850,8 @@ The owner's, as R13 and R17 were: *What's New*, the listing where a row changed 
 
 | | Path A: documents added to a published volume | Path B: a new volume |
 |---|---|---|
-| **Readers until that version** | They have the documents as soon as they update the volume, with nothing derived | They don't have the volume |
-| **First** | The old and new files parsed and compared: every older document unchanged, and the new ones whole | The file parsed, and its structure swept for anything the parser doesn't know |
+| **Readers until that version** | They have the documents as soon as they update the volume, with nothing derived. Browse names a chapter on the Office's day (L211) | They have the volume from the Office's day, with nothing derived (L205). Readers of 1.1.1 and before don't |
+| **First** | The file read as readers' apps will show it, on the day it lands (the runbook's A0). Then the old and new files parsed and compared: every older document unchanged, and the new ones whole | The file read as readers' apps will show it, on the day it lands (the runbook's step 0). Then parsed, and its structure swept for anything the parser doesn't know |
 | **Bundled files** | All 25 that follow the corpus, in 14 runs. Each is compared with a control run on the old corpus, so that every difference is the Office's. The runbook was last rehearsed at index version 78, so the control run is also what shows that the chain is whole at 81. | The same |
 | **Vectors** | The volume's entry moved aside, and the whole volume embedded again. Its shard is replaced. | The new volume embedded. Its shard is added. |
 | **The shard push (the owner's)** | Before R15's landing set, under a tag, and never to `main` (answer 570) | The same |
@@ -1731,7 +1859,8 @@ The owner's, as R13 and R17 were: *What's New*, the listing where a row changed 
 | **Series maps** | Drawn again, after the map | The same |
 | **Counts in text** | The documents' count, wherever the manuals, the guide and the website state it | Those, and "553 volumes" in the listing and on the website |
 | **Subjects and people** | Taken if the Office's exports have them, and left to a later version if not (D-4, #1696) | The same |
-| **What the reader is told** | The app's note names the chapter and offers the update, and *After an Update* names the documents (L186) | The note names the volume, and offers the download |
+| **What the reader is told** | The version's own note names the chapter and offers the update, to those whose app hadn't told them already, and *After an Update* names the documents (L186) | The version's own note names the volume and offers the download, to those whose app hadn't told them already |
+| **What the version owes those who have it already** | The runbook's list at the end of its §10: what their app's page promised them, and what they no longer need to be told | The same |
 
 - **Tests' figures are measured again, never loosened** (the runbook's §8). **No index version is owed,** by either path.
 
@@ -1888,7 +2017,7 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 - **For 1.1.1:** releasing each platform once Apple approves it, and the website's pages (R17).
 - **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, if 1.1.1 came out before that day (answers 512 and 903).
-- **Once 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it.
+- **Once 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it. A third could join them: three documents of the two volumes on the Potsdam conference (250, 710a-151 and 755) have "Traman Papers" in their source notes, where the printed pages have "Truman Papers" (L208, read from the scans).
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
 - **For L193:** the iCloud schema deploy, with L207's field in it.

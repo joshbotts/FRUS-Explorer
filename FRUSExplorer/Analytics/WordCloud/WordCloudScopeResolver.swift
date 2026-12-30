@@ -92,7 +92,7 @@ struct WordCloudScopeResolver {
                             keys: try await keys(forVolume: volumeId), isCorpus: false)
 
         case let .subseries(subseriesId):
-            let volumeIds = manifestStore.bundledEntries
+            let volumeIds = manifestStore.citableEntries
                 .filter { $0.subseries == subseriesId }
                 .map(\.volumeId)
             var keys: [WordCloudDocumentKey] = []
