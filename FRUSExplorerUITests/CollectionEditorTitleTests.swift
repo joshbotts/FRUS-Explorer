@@ -3346,7 +3346,7 @@ final class CollectionHighlightChoiceTests: XCTestCase {
         XCTAssertTrue(item.waitForExistence(timeout: CollectionSettingsDriver.patience), "The Add menu has no Add Highlighted Passages…")
         item.tap()
         XCTAssertTrue(app.navigationBars[Self.title].waitForExistence(timeout: CollectionSettingsDriver.patience), "The sheet did not open")
-        XCTAssertTrue(insert.waitForExistence(timeout: CollectionSettingsDriver.patience), "The sheet has no Insert button")
+        XCTAssertTrue(color("yellow").waitForExistence(timeout: CollectionSettingsDriver.patience), "The sheet offers no color to choose by")
     }
 
     private var insert: XCUIElement { driver.element("collection.addHighlights.insert") }
