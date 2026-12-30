@@ -1,5 +1,7 @@
 # FRUS Explorer for macOS — User Manual
 
+> **This manual is for the next version of FRUS Explorer, which isn’t out yet.** It describes some things that your app doesn’t do. If you have version 1.1.1 or earlier, read [the manual for 1.1.1](https://github.com/joshbotts/FRUS-Explorer/blob/1.1.1-release/Docs/macOS-User-Manual.md).
+
 > **AI Generated.** This manual was brought up to date for build 49 by an AI assistant (Claude) and has not yet been reviewed by the author.
 
 > **Foreign Relations of the United States Explorer** — *Research the official record of U.S. foreign policy since 1861*
