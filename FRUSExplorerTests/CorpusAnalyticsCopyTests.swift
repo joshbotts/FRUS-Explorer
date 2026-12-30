@@ -128,6 +128,18 @@ struct CorpusAnalyticsCopyTests {
             == "The chart divides each decade’s matches by all of that decade’s documents in this scope’s indexed volumes.")
     }
 
+    /// The owner's answer 1023: *3 volumes*, over a chart opened from a search in several.
+    @Test("A chart opened from a search in volumes is named by the volume, by the subseries they all are, or by how many")
+    func volumesOfASearch() {
+        let indexed: Set<String> = ["frus1948v02", "frus1948v03", "frus1949v03"]
+        func name(_ ids: String...) -> String { CorpusAnalyticsCopy.scopeName(ofVolumes: ids, indexed: indexed) { "Title of \($0)" } }
+        #expect(name("frus1948v02") == "Title of frus1948v02")
+        #expect(name("frus1948v03", "frus1948v02") == "1948", "every volume of it that's indexed, as the menu's own item takes")
+        #expect(name("frus1948v02", "frus1949v03") == "2 volumes")
+        #expect(name("frus1948v02", "frus1948v03", "frus1949v03") == "3 volumes")
+        #expect(name("frus1948v02", "frus1948v04") == "2 volumes", "one of them isn't indexed here")
+    }
+
     // MARK: - A chart of a set (L194)
 
     /// `count` documents in as many volumes, the first `indexed` of them in volumes this device has indexed.

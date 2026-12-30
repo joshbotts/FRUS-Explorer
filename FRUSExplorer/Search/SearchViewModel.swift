@@ -154,7 +154,8 @@ import Observation
 ///          938). `listCanHoldFrontMatter(in:)` says where *Include front matter* counts (#2371)
 ///   2.28 — 2026-12-30 (row L194): `appliedSet`, a set of documents by its record, its name and its keys, in place of a
 ///          working corpus's four fields. A chart or a word cloud hands over a collection or a saved search to search inside
-///          (`take(handedOver:)`), which the next hand-over ends; and a corpus is told from another by its record
+///          (`take(handedOver:)`), which the next hand-over ends; and a corpus is told from another by its record.
+///          `chartOfTheSearch(tagName:volumesName:)` took the place of `dateRangeYears`
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -215,7 +216,7 @@ final class SearchViewModel {
     var facetYearKeys: [String]? = nil
 
     /// The date filter's From, as a `yyyy-MM-dd` day: what the filter holds, and what the *Narrowed by* chip, the search
-    /// (``dateRangeDays``), a search saved from it and Visualize in Corpus Analytics (``dateRangeYears``) read.
+    /// (``dateRangeDays``), a search saved from it and Visualize in Corpus Analytics read.
     ///
     /// Until #2160 the filter held two dates and read each one's day in the device's zone at the time of the read, so a
     /// change of zone between a pick and a read moved the day: 22 October 1962 picked on Tokyo's time read as the 21st on
@@ -265,16 +266,6 @@ final class SearchViewModel {
     /// to change it under a live view model; nothing else does. The Mac's Search window reads and writes its popover's
     /// days through this view model too (``applyDateRange(_:)``, ``dateRangeDays``, #2033).
     @ObservationIgnored var dateRangeTimeZone: TimeZone = .autoupdatingCurrent
-
-    /// The years of the date filter's two days, or `nil` while it is off: what Visualize in Corpus Analytics opens its
-    /// chart on (`SearchView.openSearchInAnalytics()`), so a chart of 1961 to 1963 followed to Search comes back as 1961
-    /// to 1963, in any zone and after a change of zone (#2013, #2160).
-    var dateRangeYears: (start: Int, end: Int)? {
-        guard dateRangeEnabled, let start = Int(dateRangeStartDay.prefix(4)), let end = Int(dateRangeEndDay.prefix(4)) else {
-            return nil
-        }
-        return (start, end)
-    }
 
     // MARK: - Tag Filter Parameters
 
@@ -1662,12 +1653,12 @@ final class SearchViewModel {
     /// *earlier* search. Named for its macOS counterpart, `MacSearchViewModel.submittedQuery`.
     private var submittedQuery: String = ""
 
-    /// A search as it was sent: what it runs with, words and filters alike, and the working corpus applied to it.
+    /// A search as it was sent: what it runs with, words and filters alike, and the set it runs inside.
     private struct SentSearch {
         /// The parameters it runs with, its words as ``submittedQuery`` holds them.
         let parameters: SearchParameters
-        /// The working corpus among its filters, by the id that the log's row names it by.
-        let corpusId: UUID?
+        /// The set of documents among its filters, as Search names it: a working corpus by the id that the log's row has.
+        let set: NamedDocumentSet?
     }
 
     /// The search last sent, or `nil` before the first. A held list's own once the list's rows are put back (#2351).
@@ -1685,7 +1676,7 @@ final class SearchViewModel {
     private func keepSentSearch(_ parameters: SearchParameters) {
         var sent = parameters
         sent.keywords = submittedQuery.isEmpty ? nil : submittedQuery
-        sentSearch = SentSearch(parameters: sent, corpusId: appliedSet?.workingCorpusId)
+        sentSearch = SentSearch(parameters: sent, set: appliedSet)
     }
 
     /// Runs the search the field and the filters describe, through the engine the picker names.
@@ -2273,7 +2264,7 @@ final class SearchViewModel {
                 // The parameters the search was sent with, and the corpus among them. The filters may have moved since:
                 // until #2351 these were read as the row was written, whatever this comment said.
                 parameters: submittedSearchParameters,
-                appliedCorpusId: sentSearch?.corpusId,
+                appliedCorpusId: sentSearch?.set?.workingCorpusId,
                 // Rendered in `search()` against these parameters. Deliberately NOT the Query
                 // Inspector, which is debounced view state keyed on the live text.
                 renderedExpression: lastRenderedExpression,
@@ -2591,6 +2582,30 @@ final class SearchViewModel {
         params.keywords = nil
         return params
     }
+
+    /// The set of documents that the search on screen ran inside, or `nil`: what ``appliedSet`` was when it was sent.
+    private var submittedSet: NamedDocumentSet? {
+        guard let sentSearch else { return appliedSet }
+        return sentSearch.set
+    }
+
+    /// The chart that *Visualize in Corpus Analytics* opens over the results on screen: the search's words, in the documents
+    /// that it looked in (row L194, the owner's answer 1019, `AnalyticsSearchHandoff.chart(of:inside:tagName:volumesName:)`).
+    ///
+    /// Of the search that **ran**, and not of the field and the filters as they stand, which the reader may be changing: the
+    /// chart stands beside its results. `nil` over a question's results, whose words aren't terms.
+    ///
+    /// - Parameters:
+    ///   - tagName: A tag's name by its id.
+    ///   - volumesName: What to call a choice of volumes.
+    /// - Returns: The chart, or `nil` where there is none to offer.
+    func chartOfTheSearch(tagName: (UUID) -> String?, volumesName: ([String]) -> String) -> AnalyticsParameters? {
+        guard executedRoute.offersReadings else { return nil }
+        return AnalyticsSearchHandoff.chart(of: submittedSearchParameters, inside: submittedSet, tagName: tagName, volumesName: volumesName)
+    }
+
+    /// Whether the results on screen have a chart to open, which is when they're those of words.
+    var offersAChart: Bool { executedRoute.offersReadings && submittedSearchParameters.hasTextTerms }
 
     /// What the iOS Query Inspector refreshes on: the parts of the live parameter set the inspection reads,
     /// `QueryInspector.Inputs` of `searchParameters`.

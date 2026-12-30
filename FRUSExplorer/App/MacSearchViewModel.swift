@@ -381,6 +381,21 @@ final class MacSearchViewModel {
         return params
     }
 
+    /// The chart that *Visualize in Corpus Analytics* opens over the results on screen, by iPhone and iPad's rule
+    /// (`SearchViewModel.chartOfTheSearch(tagName:volumesName:)`, row L194).
+    ///
+    /// - Parameters:
+    ///   - tagName: A tag's name by its id.
+    ///   - volumesName: What to call a choice of volumes.
+    /// - Returns: The chart, or `nil` where there is none to offer.
+    func chartOfTheSearch(tagName: (UUID) -> String?, volumesName: ([String]) -> String) -> AnalyticsParameters? {
+        guard executedRoute.offersReadings else { return nil }
+        return AnalyticsSearchHandoff.chart(of: submittedSearchParameters, inside: appliedSet, tagName: tagName, volumesName: volumesName)
+    }
+
+    /// Whether the results on screen have a chart to open, which is when they're those of words.
+    var offersAChart: Bool { executedRoute.offersReadings && submittedSearchParameters.hasTextTerms }
+
     /// The parameters the facet panel aggregates a keyword match under: the submitted ones, except while a held
     /// list's own rows are on screen, whose match is the one they were found by (#1577 lane 5, lane 4's finding).
     /// The submitted ones then hold the emptied field and the list as the gate, which would aggregate a keyword

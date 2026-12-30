@@ -310,8 +310,9 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///         read, with no count and no page turner, and an order can be chosen over it (`sortOffered`); a page's lines are cut
 ///         when it's shown, their place kept meanwhile (`AwaitedSnippetLines`); and Save as Working Corpus… waits for a
 ///         search under way
-///   1.53 — 2026-12-30 (row L194, the owner's answer 1023): the bar over the results names a collection or a saved search that
-///         a chart or a word cloud opened Search inside, as it names a working corpus
+///   1.53 — 2026-12-30 (row L194, the owner's answers 1019 and 1023): the bar over the results names a collection or a saved
+///         search that a chart or a word cloud opened Search inside, as it names a working corpus; and Visualize in Corpus
+///         Analytics charts the documents that the search looked in
 struct SearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -2500,9 +2501,8 @@ struct SearchView: View {
             // When the result set is capped, it also helps find a date range that
             // narrows the match set. Keyword mode only: the chart plots LEXICAL term
             // frequency, and a Meaning query is not a term — plotting it would be a
-            // category error wearing a chart.
-            if vm.searchMode == .keywords,
-               !vm.keywords.trimmingCharacters(in: .whitespaces).isEmpty {
+            // category error wearing a chart. And over the results of words, which the chart is of (row L194).
+            if vm.searchMode == .keywords, vm.offersAChart {
                 Button {
                     openSearchInAnalytics()
                 } label: {
@@ -2564,27 +2564,17 @@ struct SearchView: View {
         .buttonStyle(.borderless)
     }
 
-    /// Builds an `AnalyticsParameters` snapshot from the current search and hands off
-    /// to Corpus Analytics via `AppState.pendingAnalytics`. Available for any keyword
-    /// search (not only over-cap ones).
+    /// Opens the chart of the search on screen: its words, in the documents that it looked in
+    /// (`SearchViewModel.chartOfTheSearch(tagName:volumesName:)`). Available for any keyword search (not only over-cap ones).
     ///
-    /// Carries the submitted keywords as the chart term, and — when an explicit
-    /// date filter is active — the filter's start/end years as the chart's
-    /// year-range bounds, so the chart opens already focused on the same window
-    /// the search was scoped to. `phrase`/`prefixWildcard` are intentionally not
-    /// folded in: `CorpusAnalyticsService` charts a single plain-text term, and
-    /// `keywords` is the field most search sessions actually populate.
+    /// Until row L194 it took the words and the years of the date filter, and dropped every other filter without a word: a
+    /// search inside a working corpus of 282 documents opened the chart of all 321,000 (the owner's answer 1019).
     private func openSearchInAnalytics() {
-        let term = vm.keywords.trimmingCharacters(in: .whitespaces)
-        guard !term.isEmpty else { return }
-        // The years of the days the search runs on, in the zone they are read and written in (#2013): a chart of 1961
-        // to 1963 followed to Search comes back as 1961 to 1963, where it came back from 1960 west of UTC.
-        let years = vm.dateRangeYears
-        let params = AnalyticsParameters(
-            term: term,
-            yearRangeStart: years?.start,
-            yearRangeEnd: years?.end
-        )
+        guard let params = vm.chartOfTheSearch(
+            tagName: { id in vm.availableUserTags.first { $0.id == id }?.name },
+            volumesName: { CorpusAnalyticsCopy.scopeName(ofVolumes: $0, indexed: appState.indexedVolumeIds) {
+                appState.manifestStore.entry(forVolumeId: $0)?.displayTitle ?? $0
+            } }) else { return }
 
         // UI review F-13, fixed by CW-9b's `corpusAnalyticsScene`. Where a window is available the
         // chart opens as its own scene and **the reader stays in Search** — no hand-off, and
@@ -2606,7 +2596,7 @@ struct SearchView: View {
         appState.openTab(.browse, from: sceneID)
         #endif
         #if DEBUG
-        print("[SearchView] Over-cap handoff to Analytics — term: \"\(term)\", years: \(String(describing: years?.start))–\(String(describing: years?.end))")
+        print("[SearchView] Handoff to Analytics — term: \"\(params.term)\", years: \(String(describing: params.yearRangeStart))–\(String(describing: params.yearRangeEnd)), scope: \(params.scopeLabel ?? "corpus")")
         #endif
     }
 

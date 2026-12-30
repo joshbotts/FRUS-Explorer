@@ -122,6 +122,24 @@ enum CorpusAnalyticsCopy {
 
     // MARK: - A set of documents (row L194)
 
+    /// What the scope's button reads for volumes that a search was limited to: the volume's title, the subseries whose volumes
+    /// on this device they all are, or how many there are. They have no name of their own, as one of the menu's scopes does.
+    ///
+    /// - Parameters:
+    ///   - volumeIds: The volumes.
+    ///   - indexed: The volumes this device has indexed.
+    ///   - title: A volume's title.
+    /// - Returns: The name.
+    static func scopeName(ofVolumes volumeIds: [String], indexed: Set<String>, title: (String) -> String) -> String {
+        if volumeIds.count == 1, let only = volumeIds.first { return title(only) }
+        let subseries = Set(volumeIds.map { CorpusAnalyticsService.subseries(fromVolumeId: $0) })
+        if subseries.count == 1, let name = subseries.first ?? nil,
+           Set(volumeIds) == indexed.filter({ CorpusAnalyticsService.subseries(fromVolumeId: $0) == name }) {
+            return name
+        }
+        return CountCopy.volumes(Set(volumeIds).count)
+    }
+
     /// What a sentence calls a set whose documents or volumes it counts: "the working corpus’s". It joins ``countedSet(_:)``,
     /// "Counts … 282 documents.", and ``volumesLine(_:of:)``, "Found in 22 of … 66 volumes."
     ///

@@ -676,6 +676,15 @@ struct SearchDateFilterZoneTests {
         return (dir, vm)
     }
 
+    /// The years that *Visualize in Corpus Analytics* opens its chart on, for a search under the date filter as it stands. The
+    /// chart takes them from the search since row L194 (`AnalyticsSearchHandoff.chart(of:inside:tagName:volumesName:)`).
+    private func chartsYears(_ vm: SearchViewModel) -> (start: Int?, end: Int?) {
+        var search = vm.searchParameters
+        search.keywords = "missile"
+        let chart = AnalyticsSearchHandoff.chart(of: search, inside: nil, tagName: { _ in nil }, volumesName: { "\($0.count)" })
+        return (chart?.yearRangeStart, chart?.yearRangeEnd)
+    }
+
     /// The *Narrowed by* chip's label for the date filter, or `nil` when it is off.
     private func dateChip(_ vm: SearchViewModel) -> String? {
         vm.activeNarrowings.first { $0.id == "date" }?.label
@@ -796,8 +805,8 @@ struct SearchDateFilterZoneTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         vm.applyParameters(AnalyticsSearchHandoff.parameters(term: "missile", axis: .byYear, startYear: 1961,
                                                              endYear: 1963, yearsNarrowed: true, scopeVolumeIds: nil))
-        let start = vm.dateRangeYears?.start
-        let end = vm.dateRangeYears?.end
+        let start = chartsYears(vm).start
+        let end = chartsYears(vm).end
         #expect(start == 1961, "the chart comes back from \(String(describing: start)) in \(zoneID)")
         #expect(end == 1963, "the chart comes back to \(String(describing: end)) in \(zoneID)")
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1961-01-01", latest: "1963-12-31"))
@@ -826,8 +835,8 @@ struct SearchDateFilterZoneTests {
         #expect(Self.shownDay(vm.dateRangeStart, in: zone) == "1948-01-01", "From shows another day in \(zoneID)")
         #expect(Self.shownDay(vm.dateRangeEnd, in: zone) == "1948-12-31", "To shows another day in \(zoneID)")
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1948-01-01", latest: "1948-12-31"))
-        #expect(vm.dateRangeYears?.start == 1948)
-        #expect(vm.dateRangeYears?.end == 1948)
+        #expect(chartsYears(vm).start == 1948)
+        #expect(chartsYears(vm).end == 1948)
     }
 
     /// Onboarding makes a project's range in the device's zone (`ManifestStore.corpusYearStart(_:)` and
@@ -944,7 +953,7 @@ struct SearchDateFilterZoneTests {
         vm.applyFacetNarrowing(.year("1914"))
         #expect(Self.shownDay(vm.dateRangeStart, in: zone) == "1914-01-01")
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1914-01-01", latest: "1914-12-31"))
-        #expect(vm.dateRangeYears?.start == 1914)
+        #expect(chartsYears(vm).start == 1914)
     }
 
     // MARK: A change of the device's zone under a live view model (#2160, L99)
@@ -1014,8 +1023,8 @@ struct SearchDateFilterZoneTests {
         vm.dateRangeTimeZone = to
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1961-01-01", latest: "1961-12-31"),
                 "a facet's year in \(fromID), searched in \(toID)")
-        #expect(vm.dateRangeYears?.start == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
-        #expect(vm.dateRangeYears?.end == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
+        #expect(chartsYears(vm).start == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
+        #expect(chartsYears(vm).end == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
     }
 
     /// The issue's other symptom: a From of 1 January read as 31 December moves the years Visualize in Corpus Analytics
@@ -1034,8 +1043,8 @@ struct SearchDateFilterZoneTests {
             vm.dateRangeEnd = try Self.date(1963, 12, 31, at: hour, minute, in: from)
             vm.dateRangeTimeZone = to
             let pick = "picked at \(hour):\(minute) in \(fromID), read in \(toID)"
-            #expect(vm.dateRangeYears?.start == 1961, "From's year, \(pick)")
-            #expect(vm.dateRangeYears?.end == 1963, "To's year, \(pick)")
+            #expect(chartsYears(vm).start == 1961, "From's year, \(pick)")
+            #expect(chartsYears(vm).end == 1963, "To's year, \(pick)")
         }
     }
 
