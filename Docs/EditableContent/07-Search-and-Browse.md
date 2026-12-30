@@ -2335,7 +2335,7 @@ About Meaning search
 <!-- What the ⓘ does: VoiceOver's hint, read after its name. -->
 <!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 202–203 | key: search.meaning.strip.more.help -->
 
-Shows the strip's whole text at your text size
+Shows the strip’s whole text at your text size
 
 <!-- END SOURCE: search.meaning.strip.more.help -->
 
@@ -2688,21 +2688,21 @@ Search Error
 *The chrome around the rows above. On iOS and iPadOS the rows open in a sheet, from four places the owner chose (2026-09-17): the More menu, a link on the Search screen before a search in Keywords mode, a link under the Query Inspector when a query cannot run or runs narrower than typed, and the Find menu. On the Mac they open in a panel under the results, from the Tips button and the Find menu. No keyboard shortcut and no new actions-bar icon (Q2).*
 
 ##### Sheet title (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3371–3371 | key: search.tips.title -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3370–3370 | key: search.tips.title -->
 
 Search Tips
 
 <!-- END SOURCE: search.tips.title -->
 
 ##### Sheet section: the syntax rows (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3360–3360 | key: search.tips.section.syntax -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3359–3359 | key: search.tips.section.syntax -->
 
 Typing a search
 
 <!-- END SOURCE: search.tips.section.syntax -->
 
 ##### Sheet section: the notes (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3367–3367 | key: search.tips.section.filters -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.body | lines: 3366–3366 | key: search.tips.section.filters -->
 
 Filters and scope
 
@@ -2937,7 +2937,7 @@ Leave selection and clear the checkboxes
 <!-- END SOURCE: search.selection.toggle.off.help -->
 
 ##### Link to the sheet (iOS)
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3344–3344 | key: search.tips.link -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SearchTipsSheet.linkTitle | lines: 3343–3343 | key: search.tips.link -->
 
 *One string for both links: under the prompt on the Search screen before a search (Keywords mode only), and under the Query Inspector when a query cannot run or runs narrower than typed.*
 
@@ -3832,7 +3832,7 @@ How many lines of a document’s text each result on this screen shows.
 
 #### Filters and Add Documents — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3267–3267 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3266–3266 | key: search.snippet.override.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 
@@ -3840,7 +3840,7 @@ Preview length
 
 #### Filters and Add Documents — the preview length’s first choice
 
-<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3269–3270 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Search/SearchView.swift | SnippetLengthOverridePicker.body | lines: 3268–3269 | key: search.snippet.override.followGlobal | shared: iOS+macOS (single edit point) -->
 
 Same as Settings
 
@@ -5045,7 +5045,7 @@ What each volume's editors annotated, era by era
 
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | key: browser.corpus.tile.annotations.a11y -->
 
-Browse by editors' annotations
+Browse by editors’ annotations
 
 <!-- END SOURCE: browser.corpus.tile.annotations.a11y -->
 
@@ -5057,7 +5057,7 @@ Volumes categorized by what their editors annotated — people tagged, source no
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.index.caption -->
 
-What the editors of %@ annotated, layer by layer. A layer that runs through a volume, such as people tagged, counts when it reaches at least half the volume's documents. Annotation types found here and there, such as an editorial note, count when one document carries them. Each strip shades the eras, earliest first and the late retrospectives last, by the share of their volumes that carry the layer.
+What the editors of %@ annotated, layer by layer. A layer that runs through a volume, such as people tagged, counts when it reaches at least half the volume’s documents. Annotation types found here and there, such as an editorial note, count when one document carries them. Each strip shades the eras, earliest first and the late retrospectives last, by the share of their volumes that carry the layer.
 
 <!-- END SOURCE: browser.annotations.index.caption -->
 
@@ -5253,7 +5253,7 @@ A volume counts when at least half its documents link a term to its List of Abbr
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.abbreviations -->
 
-The reader opens a linked abbreviation's meaning.
+The reader opens a linked abbreviation’s meaning.
 
 <!-- END SOURCE: browser.annotations.app.abbreviations -->
 
@@ -5307,13 +5307,13 @@ A volume counts when at least half its documents carry a source note, of either 
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.sourceNotes -->
 
-Source Explorer and the Archives axis read them, and a chapter's list of documents shows the first line of each note.
+Source Explorer and the Archives axis read them, and a chapter’s list of documents shows the first line of each note.
 
 <!-- END SOURCE: browser.annotations.app.sourceNotes -->
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.classification -->
 
-The editors printed each document's security classification, first above the dateline and later in the source note.
+The editors printed each document’s security classification, first above the dateline and later in the source note.
 
 <!-- END SOURCE: browser.annotations.practice.classification -->
 
@@ -5325,7 +5325,7 @@ A volume counts when at least half its documents carry a classification marking,
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.classification -->
 
-Search's results and Source Explorer show a document's marking.
+Search’s results and Source Explorer show a document’s marking.
 
 <!-- END SOURCE: browser.annotations.app.classification -->
 
@@ -5367,7 +5367,7 @@ A volume counts when at least a tenth of its documents carry a despatch number.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.despatch -->
 
-Source Explorer shows a document's despatch number with its archival series.
+Source Explorer shows a document’s despatch number with its archival series.
 
 <!-- END SOURCE: browser.annotations.app.despatch -->
 
@@ -5391,7 +5391,7 @@ Document titles and citations give the number the volume prints.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.crossReferences -->
 
-The editors' notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12,” “see p. 123.”
+The editors’ notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12,” “see p. 123.”
 
 <!-- END SOURCE: browser.annotations.practice.crossReferences -->
 
@@ -5427,7 +5427,7 @@ Search can limit its results to editorial notes.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.footnotes -->
 
-The editors' footnotes usually explain context or reference other documents.
+The editors’ footnotes usually explain context or reference other documents.
 
 <!-- END SOURCE: browser.annotations.practice.footnotes -->
 
@@ -5445,7 +5445,7 @@ The reader shows each footnote with its document.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.marginalNotes -->
 
-A few volumes print notes written in a document's margin, set off from its text.
+A few volumes print notes written in a document’s margin, set off from its text.
 
 <!-- END SOURCE: browser.annotations.practice.marginalNotes -->
 
@@ -5573,7 +5573,7 @@ On an iPad's regular width and on the Mac, the axis's strips stack into a matrix
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | key: people.tagging.caption -->
 
-People are tagged in %@, and only those volumes' people appear here. In the others, search for the names.
+People are tagged in %@, and only those volumes’ people appear here. In the others, search for the names.
 
 <!-- END SOURCE: people.tagging.caption -->
 

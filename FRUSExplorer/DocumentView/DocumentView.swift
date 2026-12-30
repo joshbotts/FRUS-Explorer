@@ -995,7 +995,6 @@ struct DocumentView: View {
                 systemImage: "exclamationmark.triangle",
                 description: Text(DocumentLoadError.text(of: err))
             )
-            .scrollingWhereShort()
         } else if let model = vm.renderModel {
             documentContent(vm: vm, model: model)
         } else {

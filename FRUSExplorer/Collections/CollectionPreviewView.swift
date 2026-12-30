@@ -415,7 +415,6 @@ struct CollectionPreviewView: View {
                 } description: {
                     Text(error)
                 }
-                .scrollingWhereShort()
             } else if let html {
                 CollectionPreviewWebView(html: html, collectionId: collection.id, reveal: reveal, place: place,
                                          parts: pointing.map { CollectionPreviewParts(shown: $0.showsParts.wrappedValue) },
