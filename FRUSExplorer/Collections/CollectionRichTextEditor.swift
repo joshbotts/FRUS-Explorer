@@ -498,10 +498,10 @@ enum RichTextRestingText {
 /// appearance and white in the dark one (L192).
 ///
 /// Letters typed in the editor carry that color by name, `textColor` on the Mac and `labelColor` on iPhone and iPad. Other
-/// words don't. Those from a file, a script or a version before formatting carry no color, and neither does the ⚙ popover's
-/// Note, which is stored as plain text. And a note typed on a Mac carries a fixed black once an iPhone has stored it again:
-/// UIKit doesn't know the Mac's name, and reads the black beside it. AppKit and UIKit draw both kinds black whatever the
-/// appearance, so on a dark window they stood black on near-black, 1.3 to 1.
+/// words don't. Those from a file or a script carry no color, and neither does a text stored without its formatting, as the ⚙
+/// popover's Note is. And UIKit doesn't know the Mac's name: it reads the black beside it, so on an iPhone every word typed on
+/// a Mac is a fixed black, and is stored as one once the note is changed there. AppKit and UIKit draw both kinds black whatever
+/// the appearance, so on a dark window they stood black on near-black, 1.2 to 1.4 to 1.
 ///
 /// **What's stored doesn't change.** The words are marked with ``replaced``, which holds the color they came with, and the
 /// editor reports ``takenBack(from:)``: each word with that color again, unless the reader has given it another since. It's

@@ -16166,8 +16166,8 @@ struct RemoteSheetAskTests {
 ///
 /// ## The defect it stops
 /// On `48f7f25b7` such words were drawn black in the dark appearance too, 1.3 to 1 on a Mac's window. They were each
-/// collection's Note in the ⚙ popover, text from a file or a script, and a note typed on a Mac that an iPhone had stored
-/// again. Letters typed in the editor carry the text's own color by name, so nobody saw it by typing.
+/// collection's Note in the ⚙ popover, text from a file or a script, and on an iPhone or an iPad every word typed on a Mac.
+/// Letters typed in the editor carry the text's own color by name, so nobody saw it by typing.
 ///
 /// ## Where it can fail
 /// It runs on iOS. The Mac's half is the same code but for the types of its colors, and it's read from the source
