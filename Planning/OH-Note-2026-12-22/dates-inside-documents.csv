@@ -1,12 +1,12 @@
 mark,volume,document,line,page,date of,printed,stored,should be,evidence
 confirmed,frus1861,d292,29966,p. 410,an enclosure,"July 29, 1861.",1861-07-09,1861-07-29,"The covering despatch, of July 30, 1861, says the minister presented this draft “yesterday.”"
-question,frus1863p1,d209,35977,p. 310,an enclosure,"the 1st day of June, 1863",1863-06-02,1863-06-01,A second declaration before the same commissioner is dated June 1. Nothing else in the file dates this one.
+confirmed,frus1863p1,d209,35977,p. 310,an enclosure,"the 1st day of June, 1863",1863-06-02,1863-06-01,The scanned page has the same words (p. 310).
 confirmed,frus1863p2,d257,27928,p. 930,an enclosure,"August, 1862",1862-07,1862-08-18,"The consul writes that he addressed the Taoutai “yesterday”; that letter, inclosure E, is dated August 17, 1862."
 confirmed,frus1863p2,d393,41213,p. 1113,an enclosure,"3d Month, 21st Day",1863-03-21,1863-05-08,"The month is a lunar one: 21st day of the 3d month, third year of Bunkyū."
 confirmed,frus1863p2,d393,41239,p. 1114,an enclosure,"3d Month, 19th Day",1863-03-19,1863-05-06,"The month is a lunar one: 19th day of the 3d month, third year of Bunkyū. The same document stores “the 19th day of the 3d moon” as May 1."
 confirmed,frus1863p2,d393,41295,p. 1114,an enclosure,"3d month, 19th day,",1863-03-19,1863-05-06,"The month is a lunar one: 19th day of the 3d month, third year of Bunkyū. The same document stores “the 19th day of the 3d moon” as May 1."
 confirmed,frus1863p2,d398,41987,p. 1124,an enclosure,"the 4th month, 20th day",1863-04-20,1863-06-06,The month is a lunar one. The order itself equates “the 10th day of the 5th month” with June 25.
-printed date looks like the slip,frus1864p1,d379,75113,p. 816,an enclosure,"July 3, 1862.",1816-07-03,1863-07-03,"It goes with a memorial of July 3, 1863, so the print’s 1862 is probably wrong too. The file has 1816."
+printed date looks like the slip,frus1864p1,d379,75113,p. 816,an enclosure,"July 3, 1862.",1816-07-03,1863-07-03,"It goes with a memorial of July 3, 1863, so the printed 1862 is probably wrong too. The scanned page has 1862 (p. 816), and the file has 1816."
 confirmed,frus1864p1,d390,77888,p. 857,an enclosure,"November 12, 1861",1861-12-12,1861-11-12,"The same document cites “those of Lord Lyons of the 12th November, 1861.”"
 confirmed,frus1864p1,d390,78139,p. 860,an enclosure,"October 10, 1863.",1816-10-10,1863-10-10,"It is printed October 10, 1863, and it goes with other papers of 1863; the file has the year 1816."
 confirmed,frus1864p2,d182,41276,p. 378,an enclosure,"Friday Morning, September 18",1863-09-16,1863-09-18,"September 18, 1863, was a Friday, as printed; September 16 was a Wednesday."
@@ -19,19 +19,19 @@ confirmed,frus1865p1,d326,55391,p. 488,an enclosure,"February 20, 1865",1865-01-
 confirmed,frus1865p1,d326,55411,p. 488,an enclosure,"Febuary 20, 1865",1865-01-20,1865-02-20,"It stands between letters of February 20 and February 21, 1865, and these inclosures run by date."
 confirmed,frus1865p3,d371,46956,p. 394,an enclosure,"June 12, 1865.",1865-06-02,1865-06-12,"It answers a speech of “the 9th instant,” and the reply to it (d373) cites “the 12th of this month.”"
 confirmed,frus1865p3,d373,47172,p. 397,an enclosure,"June 17, 1865.",1865-06-05,1865-06-17,It answers a letter written “on the 12th of this month.”
-question,frus1865p3,d385,48105,p. 406,an enclosure,"June 4, 1865.",1865-06-07,1865-06-04,"Nothing else in the file dates it, but wherever another paper dates a letter of this stretch (d371–d403), the print is right."
+confirmed,frus1865p3,d385,48105,p. 406,an enclosure,"June 4, 1865.",1865-06-07,1865-06-04,"The scanned page has June 4, 1865 (p. 406)."
 confirmed,frus1865p3,d385,48164,p. 407,an enclosure,"May 31, 1865.",1865-05-02,1865-05-31,"It answers a note “of this date,” and that note is dated May 31."
 confirmed,frus1865p3,d392,48432,p. 410,an enclosure,"July 26, 1865.",1865-07-02,1865-07-26,The reply cites “the 26th ultimo.”
-question,frus1865p3,d392,48506,p. 410,an enclosure,"August 1, 1865.",1865-08-02,1865-08-01,"Nothing else in the file dates it, but wherever another paper dates a letter of this stretch (d371–d403), the print is right."
+confirmed,frus1865p3,d392,48506,p. 410,an enclosure,"August 1, 1865.",1865-08-02,1865-08-01,"The scanned page has August 1, 1865 (p. 410)."
 confirmed,frus1865p3,d396,48914,p. 415,an enclosure,"June 23, 1865.",1865-06-05,1865-06-23,It answers “your esteemed note dated 21st instant.”
 confirmed,frus1865p3,d538,63478,p. 569,an enclosure,"October 26, 1865.",1865-10-02,1865-10-26,"It is a letter in the New York Herald of October 27, 1865: Mr. Romero sends “an extract from the New York Herald, of said date.”"
 confirmed,frus1865p3,d540,63575,p. 571,an enclosure,"October 26, 1865.",1865-10-02,1865-10-26,"It is the letter that d538 prints from the New York Herald of October 27, 1865."
 confirmed,frus1865p3,d544,63850,p. 574,an enclosure,"December 1, 1865.",1865-12-10,1865-12-01,"President Juárez signed it at Chihuahua, and he left that city on December 9 (frus1866p3 d29)."
 confirmed,frus1865p3,d544,63871,p. 574,an enclosure,"December 22, 1865.",1865-12-10,1865-12-22,"The covering note describes it as “dated El Paso, December 22, 1865.”"
-question,frus1865p3,d547,64199,p. 577,an enclosure,"January 24, 1864.",1864-01-10,1864-01-24,"It was written at Mazatlán and cites a Durango newspaper “of the 8th instant,” so January 10 is probably too early."
+confirmed,frus1865p3,d547,64199,p. 577,an enclosure,"January 24, 1864.",1864-01-10,1864-01-24,"The scanned page has January 24, 1864 (p. 577)."
 confirmed,frus1865p3,d556,65340,p. 590,an enclosure,"December 27, 1864.",1864-12-02,1864-12-27,"The note’s own list of its inclosures: “Mexico, December 27, 1864.—Letter of Maximilian.”"
 confirmed,frus1865p3,d558,66381,p. 601,an enclosure,"25th day of August, 1864",1865-08-25,1864-08-25,"The document that carries it is dated April 7, 1865."
-question,frus1865p3,d562,66877,p. 606,an enclosure,"May 19, 1864.",1864-05-03,1864-05-19,"Nothing else in the file dates it. It was published at Tampico on June 9, 1864."
+confirmed,frus1865p3,d562,66877,p. 606,an enclosure,"May 19, 1864.",1864-05-03,1864-05-19,"The scanned page has May 19, 1864 (p. 606)."
 confirmed,frus1865p3,d563,67270,p. 611,an enclosure,"Session of Thursday, June 8, 1865.",1865-06-17,1865-06-08,"It is taken from “Le Moniteur Universel, No. 160, June 9, 1865.”"
 confirmed,frus1865p3,d599,77088,p. 713,an enclosure,"October 21, 1865.",1865-08-17,1865-10-21,It speaks of “General McDowell’s order of the 11th of October last.”
 confirmed,frus1865p4,d478,36271,p. 275,an enclosure,"April 27, 1865",1865-05-27,1865-04-27,"It answers a “note of this day,” printed before it with April 27, and calls a meeting for “Monday next, May 1.”"
@@ -58,8 +58,8 @@ confirmed,frus1868p2,d303,53096,p. 488,an enclosure,"March 6, 1868",1868-05-06,1
 confirmed,frus1870,d47,9857,p. 75,an enclosure,"July —, 1870",1870-04,1870-07,"It prints “July —, 1870,” and the file’s own limits for it are July 17 and July 21; its value is April."
 confirmed,frus1870,d131,19088,p. 188,an enclosure,the 7th of the 9th month.,1870-09-07,1870-10-01,"The month is a lunar one. Mr. De Long says he received it “on the 4th instant,” which was October."
 confirmed,frus1870,d215,29448,p. 321,an enclosure,"7th Year, 11th Moon, 4th Day. (December 17, 1868.)",1868-12-07,1868-12-17,"The 4th day of the 11th moon was December 17, 1868, as printed."
-printed date looks like the slip,frus1870,d226,33558,p. 375,an enclosure,August 12. 1670.,1870-08-12,as stored,The volume is for 1870; the print has 1670.
-printed date looks like the slip,frus1870,d228,34062,p. 381,an enclosure,"9th Year, 6th Moon, 27th Day, (July 29, 1870.)",1870-07-09,1870-07-25,"The 27th day of the 6th moon was July 25, 1870. The print’s July 29 and the file’s July 9 are both wrong."
+the file’s words are wrong,frus1870,d226,33558,p. 375,an enclosure,August 12. 1670.,1870-08-12,as stored,"The scanned page has August 12, 1870 (p. 375), as stored. The file’s words have 1670."
+printed date looks like the slip,frus1870,d228,34062,p. 381,an enclosure,"9th Year, 6th Moon, 27th Day, (July 29, 1870.)",1870-07-09,1870-07-25,"The 27th day of the 6th moon was July 25, 1870. The scanned page has July 29 too (p. 381), and the file has July 9: both are wrong."
 confirmed,frus1870,d228,34198,p. 383,an enclosure,"9th Year, 7th Moon, 14th Day, (August 10, 1870.)",1870-08-09,1870-08-10,"The 14th day of the 7th moon was August 10, 1870, as printed."
 confirmed,frus1870,d282,40118,p. 455,an enclosure,"the 30th of the 11th Month, (January 1, 1870.)",1870-01-30,1870-01-01,"The 30th day of the 11th month was January 1, 1870, as printed. The file takes 30, the lunar day."
 confirmed,frus1870,d282,40169,p. 456,an enclosure,"6th of the 12th Month, 2 year, Meije, (7th January, 1870.)",1870-01-06,1870-01-07,"The 6th day of the 12th month was January 7, 1870, as printed. The file takes 6, the lunar day."
@@ -83,19 +83,19 @@ confirmed,frus1873p1v1,d263,60683,p. 605,an enclosure,the 29th day of the 7th mo
 confirmed,frus1874,d715,91883,p. 1004,an enclosure,"this 18th day of November, 1873",1874-11-18,1873-11-18,"The document that carries it is dated December 10, 1873."
 confirmed,frus1875v01,d147,33929,p. 264,an enclosure,"the 27th of January, 1875",1875-01-25,1875-01-27,The text: “On the 27th of January the signatories.”
 confirmed,frus1875v01,d155,36354,p. 298,an enclosure,"Tungchi, 13th year, 12th moon, 29th day, (February 5, 1875.)",1875-02-15,1875-02-05,"The 29th day of the 12th moon was February 5, 1875, as printed."
-question,frus1875v01,d223,48663,p. 463,an enclosure,"Friday, February 26, 1875—9.30 p.m",1875-02-26T09:30:00+00:09,1875-02-26T21:30,The print has 9.30 p.m. and the file 9:30 a.m. Nothing else in the file times it.
+confirmed,frus1875v01,d223,48663,p. 463,an enclosure,"Friday, February 26, 1875—9.30 p.m",1875-02-26T09:30:00+00:09,1875-02-26T21:30,"The scanned page has 9.30 p.m. (p. 463), and the file has 9:30 a.m."
 confirmed,frus1875v02,d128,20822,p. 895,an enclosure,"April 8, 1875",1875-04-09,1875-04-08,The reply cites “a letter of the 8th instant.”
-question,frus1875v02,d222,36195,p. 1093,an enclosure,January 9—3.50 p.m.,1875-01-09T15:30:00-00:14,1875-01-09T15:50,The print has 3.50 and the file 3:30 p.m. Nothing else in the file times it.
+confirmed,frus1875v02,d222,36195,p. 1093,an enclosure,January 9—3.50 p.m.,1875-01-09T15:30:00-00:14,1875-01-09T15:50,"The scanned page has 3.50 p.m. (p. 1093), and the file has 3:30 p.m."
 confirmed,frus1875v02,d390,59358,p. 1373,an enclosure,"May 3, 1875, year twelve of the law and seventeen of the federation",1875-03-03,1875-05-03,"The decree is of “year twelve of the law,” and one of March 16, 1875 (d384), is still of “year 11 of the law.”"
-question,frus1876,d90,23935,p. 172,an enclosure,"15th July, 1873",1873-07-12,1873-07-15,"The law was signed on July 9, 1873. Nothing else in the file dates its publication."
+confirmed,frus1876,d90,23935,p. 172,an enclosure,"15th July, 1873",1873-07-12,1873-07-15,"The scanned page has 15th July, 1873 (p. 172)."
 confirmed,frus1876,d124,27870,p. 221,an enclosure,"Tuesday, 28th",1876-04-28,1876-03-28,"It comes from the “Daily News, March 29,” and March 28, 1876, was a Tuesday, as printed."
 confirmed,frus1876,d224,41875,p. 400,an enclosure,"April 30, 1876",1876-05-30,1876-04-30,"The document that carries it is dated May 4, 1876."
 confirmed,frus1877,d322,54291,p. 573,an enclosure,"March 31, 1877",1877-03-21,1877-03-31,"The declaration speaks of “the protocol this day signed,” and the protocol is of March 31, 1877."
-question,frus1878,d83,18782,p. 98,an enclosure,"November 17, 1877",1877-11-18,1877-11-17,It was sent on the day the treaty was signed or soon after. Nothing else in the file dates it.
-printed date looks like the slip,frus1878,d155,28957,p. 220,an enclosure,"June 11, 1778",1878-06-11,as stored,The volume is for 1878; the print has 1778.
-question,frus1878,d343,53344,p. 543,an enclosure,"January 15, 1878",1878-01-14,1878-01-15,The clerk’s certificate is printed January 15; the letter it certifies is dated January 14.
+confirmed,frus1878,d83,18782,p. 98,an enclosure,"November 17, 1877",1877-11-18,1877-11-17,"The scanned page has November 17, 1877 (p. 98)."
+printed date looks like the slip,frus1878,d155,28957,p. 220,an enclosure,"June 11, 1778",1878-06-11,as stored,The volume is for 1878. The scanned page has 1778 too (p. 220).
+confirmed,frus1878,d343,53344,p. 543,an enclosure,"January 15, 1878",1878-01-14,1878-01-15,"The scanned page has January 15, 1878 (p. 543)."
 confirmed,frus1879,d141,32733,p. 248,another date,"March 23, 1878",1878-03-20,1878-03-23,The next despatch says the arrangement was approved “under date of March 23 last.”
-question,frus1879,d172,38004,p. 319,an enclosure,"the 28th day of August, 1878",1878-07-28,1878-08-28,Nothing else in the file dates it.
+confirmed,frus1879,d172,38004,p. 319,an enclosure,"the 28th day of August, 1878",1878-07-28,1878-08-28,The scanned page has the same words (p. 319).
 confirmed,frus1879,d380,78529,p. 804,an enclosure,"April 9, 1879",1879-05-09,1879-04-09,"The document that carries it is dated April 14, 1879."
 confirmed,frus1879,d390,80061,p. 823,an enclosure,"July 26, 1879",1879-06-26,1879-07-26,"A second table, certified by the same clerk, is dated July 26, 1879, and so is the letter that sent both."
 confirmed,frus1880,d210,40805,p. 332,an enclosure,"September 3, 1880",1880-09-01,1880-09-03,It approves a convention signed on “this third day of September.”
@@ -103,12 +103,12 @@ confirmed,frus1880,d430,69345,p. 680,an enclosure,"The 15th, the 12th month, the
 confirmed,frus1880,d545,83205,p. 865,an enclosure,"this April 23, 1880",1880-01-14,1880-04-23,"The heading: “Decree of April 23, 1880.”"
 confirmed,frus1880,d612,91326,p. 976,an enclosure,"March 25, 1880",1880-03-24,1880-03-25,"The meeting it reports was held on March 25, 1880: the despatch of March 26 says “yesterday afternoon.”"
 confirmed,frus1880,d640,93498,p. 1006,an enclosure,"this 5th day of April, 1880 (25th Rabi-el-Akher, 1297.)",1880-03-05,1880-04-05,"It was published in the “Phare d’ Alexandrie” of April 6, 1880."
-question,frus1881,d74,24965,p. 101,an enclosure,"twenty-seventh of December, one thousand eight hundred and eighty",1880-12-25,1880-12-27,"The file has the date of the convention, December 25; the approval printed after it is of December 27."
+confirmed,frus1881,d74,24965,p. 101,an enclosure,"twenty-seventh of December, one thousand eight hundred and eighty",1880-12-25,1880-12-27,The scanned page has the same words (p. 101).
 confirmed,frus1882,d90,20230,p. 156,an enclosure,"August 6, 1882",1882-07-06,1882-08-06,The text speaks of “A decree dated the 6th instant.”
 confirmed,frus1883,d464,66818,p. 734,an enclosure,"December 30, 1882",1883-12-30,1882-12-30,"The document that carries it is dated January 8, 1883."
 confirmed,frus1886,d290,65137,p. 544,an enclosure,"October 26, 1885, the 82d year of the independence",1886-10-26,1885-10-26,"The document that carries it is dated June 23, 1886."
 confirmed,frus1886,d311,70677,p. 610,an enclosure,"October 30, 1885",1886-10-30,1885-10-30,"The document that carries it is dated May 25, 1886."
-printed date looks like the slip,frus1886,d314,75962,p. 665,an enclosure,"April 21, 1888",1886-04-21,as stored,The volume is for 1886; the print has 1888.
+the file’s words are wrong,frus1886,d314,75962,p. 665,an enclosure,"April 21, 1888",1886-04-21,as stored,"The scanned page has April 21, 1886 (p. 665), as stored. The file also has “Herrnosillo” there for “Hermosillo.”"
 confirmed,frus1886,d314,76165,p. 667,an enclosure,"March 25, 1886",1886-03-05,1886-03-25,"It stands between orders of March 24 and March 27, 1886, in one record of proceedings."
 confirmed,frus1886,d382,84390,p. 777,an enclosure,"October 22, 1885",1886-10-22,1885-10-22,"The document that carries it is dated February 4, 1886."
 confirmed,frus1887,d160,29972,p. 203,an enclosure,"the 15th day of the first moon, thirteenth year of Kwong-Hsu",1887-03,1887-02-07,"The month is a lunar one. The Shanghai Courier printed it on March 11, 1887; the file has March 19 to 21. China kept the lunar calendar until 1912."
@@ -118,7 +118,7 @@ confirmed,frus1887,d612,91968,p. 984,an enclosure,"June 4, 1868",1868-07-04,1868
 confirmed,frus1887,d615,92460,p. 989,an enclosure,"July 29, 1886",1887-07-29,1886-07-29,"The document that carries it is dated March 18, 1887."
 confirmed,frus1888p1,d87,26580,p. 114,an enclosure,"the 12th of March, 1881",1881-05-12,1881-03-12,The text speaks of a convention “signed on March 12 last past.”
 confirmed,frus1888p1,d117,30168,p. 161,an enclosure,"the 6th day of July, 1888",1888-06-06,1888-07-06,The covering despatch says it was “issued on the 6th instant.”
-question,frus1888p1,d531,74248,p. 740,an enclosure,"June 5, 1888",1888-06-25,1888-06-05,"The agreement it approves is of May 28, 1888. Nothing else in the file dates it."
+confirmed,frus1888p1,d531,74248,p. 740,an enclosure,"June 5, 1888",1888-06-25,1888-06-05,"The scanned page has June 5, 1888 (p. 740)."
 confirmed,frus1889,d188,51325,p. 490,an enclosure,"the 11th of December, 1888, eighty-fifth year of the independence",1885-12-11,1888-12-11,"The print adds “eighty-fifth year of the independence,” which is 1888."
 confirmed,frus1890,d88,19553,p. 99,an enclosure,"August 20, 1890",1890-07-20,1890-08-20,"The despatch speaks of “an interview with Señor Anguiano held on the 20th ultimo,” which was August."
 confirmed,frus1890,d105,20779,p. 115,an enclosure,"August 2, 1890",1890-07-02,1890-08-02,"The telegram reports events “on 31st” and that the consul would “leave for Washington on 5th.” The assault was on July 30, 1890."
@@ -136,12 +136,12 @@ confirmed,frus1891,d647,63774,p. 691,an enclosure,"December 22, 1890",1892-12-22
 confirmed,frus1891,d647,63815,p. 691,an enclosure,"October 10, 1887",1891-10-10,1887-10-10,"The document that carries it is dated April 28, 1891."
 confirmed,frus1891,d647,64062,p. 694,an enclosure,"October 13, 1890",1891-10-13,1890-10-13,"The document that carries it is dated April 28, 1891."
 confirmed,frus1891,d649,64286,p. 699,an enclosure,"September 24, 1886",1891-09-24,1886-09-24,"The document that carries it is dated April 17, 1891."
-printed date looks like the slip,frus1891,d681,68334,p. 754,an enclosure,"August 13, 1801",1891-08-13,as stored,The volume is for 1891; the print has 1801.
+the file’s words are wrong,frus1891,d681,68334,p. 754,an enclosure,"August 13, 1801",1891-08-13,as stored,"The scanned page has August 13, 1891 (p. 754), as stored. The file’s words have 1801."
 confirmed,frus1892,d83,18807,p. 110,an enclosure,"May 6, 1882",1892-05-06,1882-05-06,"The act that amends it calls it “approved May sixth, eighteen hundred and eighty-two.”"
-question,frus1892,d368,45985,p. 470,an enclosure,"October 24th, 1890",1890-10-23,1890-10-24,Nothing else in the file dates it.
+confirmed,frus1892,d368,45985,p. 470,an enclosure,"October 24th, 1890",1890-10-23,1890-10-24,"The scanned page has October 24th, 1890 (p. 470)."
 confirmed,frus1892,d442,54074,p. 574,an enclosure,"12 Chaban, 29 February, 1307 (old style)",1890-04-02,1892-03-12,"d447 prints “May 3, 1308 (15, 1892),” so February 29, 1307, old style, was March 12, 1892."
 confirmed,frus1893,d537,54448,p. 552,an enclosure,"11th July, 1893. (11:30 a.m.)",1893-07-12T11:30:00+06:42,1893-07-11,"It says the French minister called “yesterday evening” with two notes, and both notes are dated July 10."
-question,frus1893,d697,68363,p. 739,an enclosure,"the 10th day of August, in the year one thousand eight hundred and ninety-three",1893-07-10,1893-08-10,"Nothing else in the file dates it. A copy was certified on August 29, 1893."
+confirmed,frus1893,d697,68363,p. 739,an enclosure,"the 10th day of August, in the year one thousand eight hundred and ninety-three",1893-07-10,1893-08-10,The scanned page has the same words (p. 739).
 confirmed,frus1893,d697,68433,p. 739,an enclosure,"August 16, 1893",1893-07-16,1893-08-16,The covering despatch: “On August 16 I gave.”
 confirmed,frus1894,d197,22685,p. 212,an enclosure,"December 26, 1893",1894-12-26,1893-12-26,"The document that carries it is dated January 22, 1894."
 confirmed,frus1894,d487,42484,p. 488,an enclosure,"the 22d of the month Rajah, 1311, the 30th of January, 1894",1894-01-22,1894-01-30,"The file has 22, the day of the month of Rajab; the print gives January 30, 1894."
@@ -160,7 +160,7 @@ confirmed,frus1902,d640,68329,p. 648,an enclosure,"August 5, 1902, ninety-ninth 
 confirmed,frus1902app1,d142,35606,p. 302,an enclosure,"August 12, 1891",1891-09-12,1891-08-12,"d59 prints the same protest: “Copy of protest given to the commander of the man-of-war Aleut, 12th of August, 1891.”"
 confirmed,frus1902app2,d74,35281,p. 435,an enclosure,"this thirtieth day of September, A. D. 1902",1902-09-13,1902-09-30,The affidavit it certifies is dated “this thirtieth day of September” and is stored so.
 confirmed,frus1904,d397,47059,p. 416,an enclosure,the 10th day of the 2nd month of the 37th year of Meiji (1904),1904-10-02,1904-02-10,"It is the 10th day of the 2d month, and the despatch that carries it is of February 1904."
-printed date looks like the slip,frus1905,d703,74289,p. 690,an enclosure,"the twelfth/fifteenth October, one thousand nine hundred and three",1903-10-25,as stored,"The print has “twelfth/fifteenth October,” and the two styles were 13 days apart: 12 and 25."
+printed date looks like the slip,frus1905,d703,74289,p. 690,an enclosure,"the twelfth/fifteenth October, one thousand nine hundred and three",1903-10-25,as stored,"The scanned page has “twelfth/fifteenth October” too (p. 690), and the two styles were 13 days apart: 12 and 25."
 confirmed,frus1906p1,d27,19250,p. 45,an enclosure,"August 7, 1906",1906-09-07,1906-08-07,"The document that carries it is dated August 27, 1906."
 confirmed,frus1906p1,d96,23818,p. 107,an enclosure,"August 24, 1906",1906-09-24,1906-08-24,"The document that carries it is dated September 12, 1906."
 confirmed,frus1912,d1749,140812,p. 1302,an enclosure,"May 29, 1911.",1913-06-11,1911-06-11,"The despatch that carried it is of July 21, 1911. The file follows a slip in the note, “June 11, 1913, new style.”"
@@ -171,25 +171,25 @@ confirmed,frus1914,d639,68514,p. 437,an enclosure,"October 2, 1913",1914-10-02,1
 confirmed,frus1914-20v01,d547,51696,p. 576,an enclosure,"December 8, 1916.",1917-12-08,1916-12-08,"It goes with a letter of December 8, 1916, which calls it “a letter dated today.”"
 confirmed,frus1914Supp,d209,53464,p. 113,a closing,"August 4, 1914",1914-09-01,1914-08-04,"The heading says the text was “sent to Paris, August 4, 1914.”"
 confirmed,frus1915Supp,d232,62244,p. 180,an enclosure,"October 23, 1915.",1915-09-23,1915-10-23,"The decree based on this report, printed after it, is of October 23, 1915."
-question,frus1917-72PubDipv06,d112,21083,p. 290,an enclosure,"February 5, 1963, 8:04 p.m.",1963-02-06T20:04:00-05:00,1963-02-05,The source note says it was “Drafted by Cross on February 5.” Nothing says when it was sent.
+confirmed,frus1917-72PubDipv06,d112,21083,p. 290,an enclosure,"February 5, 1963, 8:04 p.m.",1963-02-06T20:04:00-05:00,1963-02-05,"The scanned page has February 5, 1963, 8:04 p.m. (p. 290)."
 confirmed,frus1919Parisv02,d110,28262,p. 185,an enclosure,"November 13, 1918, at 11.15 p.m.",1918-11-03T23:15:00+01:00,1918-11-13,"The heading: “Signed at Belgrade, November 13, 1918.”"
-question,frus1919Parisv05,d36,28634,p. 401,an enclosure,"27 April, 1919",1919-04-17,1919-04-27,"Two other memoranda for these meetings are dated April 27, 1919 (d27, d29). Nothing else in the file dates this one."
+confirmed,frus1919Parisv05,d36,28634,p. 401,an enclosure,"27 April, 1919",1919-04-17,1919-04-27,"The scanned page has 27 April, 1919 (p. 401)."
 confirmed,frus1919Parisv07,d28,36693,p. 516,an enclosure,"August 3, 1919, 3:40 p.m.",1919-08-03T23:45:00+01:00,1919-08-03T15:40,"The file has 11:45 p.m., the hour of the telegram after it."
-printed date looks like the slip,frus1919Parisv09,d3,11148,p. 44,an enclosure,"October 7, 1919",1919-10-14,unknown,"The letter reports a meeting “on October 15th,” so both the print’s October 7 and the file’s October 14 are too early."
+the file’s words are wrong,frus1919Parisv09,d3,11148,p. 44,an enclosure,"October 7, 1919",1919-10-14,as stored,"The scanned page has October 14, 1919 (p. 44), as stored. (The letter speaks of a meeting “on October 15th.”)"
 confirmed,frus1919Parisv10,d26,43143,p. 483,an enclosure,"July 16, 1919",1919-07-06,1919-07-16,"frus1919Parisv07 d16 prints the same memorandum, stored there as July 16, 1919."
 confirmed,frus1922v02,d110,24407,p. 120,an enclosure,"June 29, 1922",1922-06-09,1922-06-29,The Department’s reply (d111) speaks of “a note of June 29.”
 confirmed,frus1925v01,d311,42483,p. 472,an enclosure,"January 29, 1925.",1925-01-09,1925-01-29,It answers a note “of the 20th [sic] instant.”
-printed date looks like the slip,frus1927v03,d708,56700,p. 753,an enclosure,"June 31, 1927",1927-12-31,1927-06,"June has 30 days. Its document is of June 13, 1927; the file has December 31."
-printed date looks like the slip,frus1943,d288,66111,p. 577,an enclosure,"August 9, 1948",1943-08-09,as stored,The volume is for 1943; the print has 1948.
+confirmed,frus1927v03,d708,56700,p. 753,an enclosure,"June 31, 1927",1927-12-31,1927-06-13,"The scanned page has June 13, 1927 (p. 753), the day of its document. The file’s words have June 31, and it stores December 31."
+the file’s words are wrong,frus1943,d288,66111,p. 577,an enclosure,"August 9, 1948",1943-08-09,as stored,"The scanned page has August 9, 1943 (p. 577), as stored. The file’s words have 1948."
 confirmed,frus1943CairoTehran,d507,76668,p. 828,an enclosure,"12th November, 1943",1942-11-12,1943-11-12,"The editors’ note to this document: “dated respectively October 26, November 11, and November 12, 1943.”"
-question,frus1952-54v13p2,d1259,55759,p. 2147,a receipt,October 20—9:57 p.m.,1954-10-20T09:57:00+01:00,1954-10-20T21:57,"The receipt prints October 20, 9:57 p.m., for a telegram of October 21, 3 p.m.; the file has 9:57 a.m."
+confirmed,frus1952-54v13p2,d1259,55759,p. 2147,a receipt,October 20—9:57 p.m.,1954-10-20T09:57:00+01:00,1954-10-20T21:57,"The scanned page has 9:57 p.m. (p. 2147), and the file has 9:57 a.m. The telegram speaks of “dinner tonight,” so it is the 3 p.m. of its dateline that looks like a slip, for 3 a.m."
 confirmed,frus1958-60v03mSupp,d195,103613,d195-1,an enclosure,"September 10, 1959",1959-09-30,1959-09-10,"The document that carries it is dated September 10, 1959."
-printed date looks like the slip,frus1958-60v03mSupp,d264,118783,p. 1103,an enclosure,"July 14, 1959",1960-07-14,as stored,"frus1958-60v03 d120 cites the memorandum of July 14, 1960."
+printed date looks like the slip,frus1958-60v03mSupp,d264,118783,p. 1103,an enclosure,"July 14, 1959",1960-07-14,as stored,"frus1958-60v03 d120 cites the memorandum of July 14, 1960. The scanned page has 1959 too (p. 1103)."
 confirmed,frus1961-63v07-09mSupp,d482,155811,d482-6,an enclosure,"November 14, 1963",1963-12-14,1963-11-14,The covering memorandum speaks of “a November 14 letter.”
 confirmed,frus1969-76v38p2,d221,52675,p. 745,an enclosure,"November 24, 1976",1976-12-24,1976-11-24,"The document that carries it is dated November 24, 1976."
 confirmed,frus1969-76v38p2,d221,52849,p. 747,an enclosure,"November 24, 1976",1976-12-24,1976-11-24,"The document that carries it is dated November 24, 1976."
 confirmed,frus1969-76ve08,d65,24898,d65-03,an enclosure,"January 17, 1974",1975-01-17,1974-01-17,"The document that carries it is dated January 17, 1974."
-question,frus1977-80v04,d213,59565,p. 890,an enclosure,"August 19, 1980",1980-09-19,1980-08-19,Nothing else in the file dates it.
+confirmed,frus1977-80v04,d213,59565,p. 890,an enclosure,"August 19, 1980",1980-09-19,1980-08-19,"The scanned page has August 19, 1980 (p. 890)."
 confirmed,frus1977-80v18,d14,12951,p. 34,an enclosure,"January 18, 1979",1978-01-18,1979-01-18,"It was forwarded with a memorandum of January 23, 1979, and speaks of events of December 1978."
 confirmed,frus1981-88v10,d60,25252,p. 199,an enclosure,"June 28, 1988",1988-06-01,1988-06-28,"It comments on Document 59, a memorandum of June 23, 1988."
 confirmed,frus1981-88v10,d354,77230,p. 1133,an enclosure,"June 28, 1988, 1401Z",1988-06-12,1988-06-28,"It is telegram 6657 from Budapest: “Telegram 6554 from Budapest, June 24” (d181) and “telegram 6672 from Budapest, June 28” (d180) stand on either side of it."
