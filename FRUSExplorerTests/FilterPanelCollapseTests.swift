@@ -137,7 +137,7 @@ struct FilterPanelCollapseTests {
         // The force rule covers both a refusal and an incompletely-reachable applied corpus.
         let rule = try #require(text.range(of: "private var workingCorpusNeedsAttention"))
         let ruleBody = text[rule.upperBound...].prefix(600)
-        #expect(ruleBody.contains("corpusWarningName != nil"))
+        #expect(ruleBody.contains("refusedCorpusId != nil"))
         #expect(ruleBody.contains("!resolution.isComplete"))
 
         // And the collapsed label states what the set IS, not just how many there are.

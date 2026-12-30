@@ -87,6 +87,38 @@ struct WorkingCorpusVisibilityTests {
         #expect(vm.appliedWorkingCorpusKeys == nil)
     }
 
+    // MARK: - Two corpora of one name (row L194)
+
+    /// Names aren't unique: a corpus made again from the same search has the first one's name. Filters went by the name, so it
+    /// marked both as applied, in 1.1.1 too, and gave the first one's source and coverage for the second.
+    @Test("Of two corpora with one name, only the one applied is marked")
+    @MainActor
+    func twoCorporaOfOneName() throws {
+        let (vm, cleanup) = try viewModel()
+        defer { cleanup() }
+        let first = WorkingCorpus(name: "Berlin", documentKeys: ["v1/d1", "v1/d2"])
+        let second = WorkingCorpus(name: "Berlin", documentKeys: ["v1/d3"], sourceDescription: "Made again")
+        #expect(vm.apply(second, indexedVolumeIds: ["v1"]))
+        #expect(vm.isApplied(second)); #expect(!vm.isApplied(first))
+        #expect([first, second].first(where: vm.isApplied)?.sourceDescription == "Made again")
+        #expect(vm.searchParameters.documentIds == ["v1/d3"])
+        // One with nothing indexed here is refused, and the one applied before it stays.
+        let elsewhere = WorkingCorpus(name: "Berlin", documentKeys: ["v9/d1"])
+        #expect(!vm.apply(elsewhere, indexedVolumeIds: ["v1"]))
+        #expect(vm.isApplied(second)); #expect(!vm.isApplied(elsewhere))
+        vm.clearWorkingCorpus()
+        #expect(!vm.isApplied(second)); #expect(vm.searchParameters.documentIds == nil)
+    }
+
+    /// The three places in Filters that say which corpus is applied ask the record.
+    @Test("Filters asks which corpus is applied by its record, and nowhere by its name")
+    func filtersGoesByTheRecord() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let view = try String(contentsOf: root.appending(path: "FRUSExplorer/Search/SearchFilterView.swift"), encoding: .utf8)
+        #expect(view.components(separatedBy: "vm.isApplied").count - 1 == 3)
+        #expect(!view.contains("== corpus.name")); #expect(!view.contains("$0.name == name"))
+    }
+
     // MARK: - The provenance that was written and never read
 
     /// `captureProvenanceDescription` is stored on every capture. Until now nothing rendered it,

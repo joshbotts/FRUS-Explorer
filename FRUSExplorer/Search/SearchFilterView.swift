@@ -87,6 +87,8 @@ import SwiftData
 ///         where three segments cut *Editorial notes only* short, and a list of its three names there at the largest text sizes
 ///   1.18 — 2026-12-28 (row L184, #2371): a question asked of a held list that words found has *Include front matter*, under
 ///         *Search Scope*'s heading, and what *Documents only* leaves out. Since 1.14 it had neither, though both change that list
+///   1.19 — 2026-12-30 (row L194): a working corpus is told from another by its record, so of two with one name only the one
+///         applied has the check mark, its source and the warning
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -134,8 +136,8 @@ struct SearchFilterView: View {
     /// re-renders the MENU only — an applied scope is a seeded snapshot.)
     @Query(sort: \CustomVolumeScope.name) private var customScopes: [CustomVolumeScope]
     @Query(sort: \WorkingCorpus.name) private var workingCorpora: [WorkingCorpus]
-    /// Names the corpus that refused to apply, so the refusal is visible rather than a dead tap.
-    @State private var corpusWarningName: String?
+    /// The corpus that refused to apply, so the refusal is visible rather than a dead tap.
+    @State private var refusedCorpusId: UUID?
     /// Name of the scope whose apply attempt found no indexed members (the inline warning),
     /// or `nil`. Cleared on a successful apply. Shared by the custom-scope and subject-facet
     /// rows — both seed the volume picker through the same #258 indexed-resolution guard.
@@ -882,7 +884,7 @@ struct SearchFilterView: View {
         }
         let applied = String(localized: "search.corpus.summary.applied %@",
                              defaultValue: "Inside “\(name)”")
-        guard let corpus = workingCorpora.first(where: { $0.name == name }),
+        guard let corpus = workingCorpora.first(where: vm.isApplied),
               let source = corpus.sourceDescription, !source.isEmpty else { return applied }
         return "\(applied) · \(source)"
     }
@@ -890,9 +892,8 @@ struct SearchFilterView: View {
     /// `true` when the working-corpus group holds something the user must not have to click for:
     /// a refusal warning, or an applied corpus this device can only partly reach.
     private var workingCorpusNeedsAttention: Bool {
-        if corpusWarningName != nil { return true }
-        guard let name = vm.appliedWorkingCorpusName,
-              let corpus = workingCorpora.first(where: { $0.name == name }) else { return false }
+        if refusedCorpusId != nil { return true }
+        guard let corpus = workingCorpora.first(where: vm.isApplied) else { return false }
         let resolution = WorkingCorpusResolver(
             indexedVolumeIds: Set(vm.availableVolumes.map(\.volumeId))).resolve(corpus)
         return !resolution.isComplete
@@ -964,23 +965,12 @@ struct SearchFilterView: View {
     /// One corpus row: name, and how much of it this device can actually reach.
     @ViewBuilder
     private func workingCorpusRow(_ corpus: WorkingCorpus) -> some View {
-        let resolution = WorkingCorpusResolver(
-            indexedVolumeIds: Set(vm.availableVolumes.map(\.volumeId))).resolve(corpus)
-        let isApplied = vm.appliedWorkingCorpusName == corpus.name
+        let indexed = Set(vm.availableVolumes.map(\.volumeId))
+        let resolution = WorkingCorpusResolver(indexedVolumeIds: indexed).resolve(corpus)
+        let isApplied = vm.isApplied(corpus)
         Button {
-            // Refuses rather than degrading, exactly as an unindexed volume scope does: applying a
-            // corpus none of whose documents are indexed would otherwise set an empty gate and
-            // return nothing, which reads as "no matches for your query" rather than "you have not
-            // indexed this corpus".
-            guard !resolution.indexedKeys.isEmpty else {
-                corpusWarningName = corpus.name
-                return
-            }
-            vm.appliedWorkingCorpusKeys = resolution.indexedKeys
-            vm.appliedWorkingCorpusName = corpus.name
-            vm.appliedWorkingCorpusId = corpus.id
-            vm.appliedWorkingCorpusTruncation = corpus.truncationAtCapture
-            corpusWarningName = nil
+            // Refuses rather than degrading, exactly as an unindexed volume scope does.
+            refusedCorpusId = vm.apply(corpus, indexedVolumeIds: indexed) ? nil : corpus.id
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1010,7 +1000,7 @@ struct SearchFilterView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isApplied ? [.isSelected] : [])
-        if corpusWarningName == corpus.name {
+        if refusedCorpusId == corpus.id {
             Label(String(format: String(
                 localized: "search.corpus.noneIndexed %@",
                 defaultValue: "None of “%@” is indexed on this device yet — download and index its volumes first."),

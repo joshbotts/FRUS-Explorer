@@ -2502,6 +2502,29 @@ final class SearchViewModel {
         return searchParameters.documentIds?.count
     }
 
+    /// Runs searches inside `corpus`, as a tap on its row in Filters asks.
+    ///
+    /// A corpus with no document in a volume this device has indexed is refused. It would set an empty gate and find nothing,
+    /// which reads as "no matches for your query" rather than "you have not indexed this corpus".
+    ///
+    /// - Parameters:
+    ///   - corpus: The corpus.
+    ///   - indexedVolumeIds: The volumes this device has indexed.
+    /// - Returns: Whether it was applied.
+    func apply(_ corpus: WorkingCorpus, indexedVolumeIds: Set<String>) -> Bool {
+        let resolution = WorkingCorpusResolver(indexedVolumeIds: indexedVolumeIds).resolve(corpus)
+        guard !resolution.indexedKeys.isEmpty else { return false }
+        appliedWorkingCorpusKeys = resolution.indexedKeys
+        appliedWorkingCorpusName = corpus.name
+        appliedWorkingCorpusId = corpus.id
+        appliedWorkingCorpusTruncation = corpus.truncationAtCapture
+        return true
+    }
+
+    /// Whether searches run inside `corpus`. The record says so and not the name, since two corpora can have one name: until
+    /// row L194 Filters marked both.
+    func isApplied(_ corpus: WorkingCorpus) -> Bool { appliedWorkingCorpusId == corpus.id }
+
     /// Clears any applied working corpus.
     func clearWorkingCorpus() {
         appliedWorkingCorpusKeys = nil
