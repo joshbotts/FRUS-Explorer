@@ -228,7 +228,7 @@ enum ProseRichText {
 ///   1.11 — L191 (#2426): iOS answers ``focusRequest`` too, the caret after the text, so that a tap on a note in the iPad's
 ///          preview opens its block in Contents for editing, as a click does on the Mac
 ///   1.12 — L192 (#2366), iOS: Text Color asks for its picker again where iOS has dropped it (``RemoteSheetAsk``)
-///   1.13 — L192, macOS: words with no color of their own can be read in the dark appearance, where they were black
+///   1.13 — L192: words with no color of their own, or a fixed black, can be read in the dark appearance (``RichTextOwnColor``)
 struct RichTextEditor: View {
     /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
     let initialRTF: Data?
@@ -488,6 +488,104 @@ enum RichTextRestingText {
         guard swapped else { return text }
         let copy = NSMutableAttributedString(attributedString: text)
         restoreBreaks(in: copy)
+        return copy
+    }
+}
+
+// MARK: - RichTextOwnColor
+
+/// The color a note's words are shown in where the reader gave them none: the text's own, which is black in the light
+/// appearance and white in the dark one (L192).
+///
+/// Letters typed in the editor carry that color by name, `textColor` on the Mac and `labelColor` on iPhone and iPad. Other
+/// words don't. Those from a file, a script or a version before formatting carry no color, and neither does the ⚙ popover's
+/// Note, which is stored as plain text. And a note typed on a Mac carries a fixed black once an iPhone has stored it again:
+/// UIKit doesn't know the Mac's name, and reads the black beside it. AppKit and UIKit draw both kinds black whatever the
+/// appearance, so on a dark window they stood black on near-black, 1.3 to 1.
+///
+/// **What's stored doesn't change.** The words are marked with ``replaced``, which holds the color they came with, and the
+/// editor reports ``takenBack(from:)``: each word with that color again, unless the reader has given it another since. It's
+/// how a resting block reports its paragraph breaks (``RichTextRestingText``). Black is what the exports take for no color
+/// (`CollectionProse.hexColor(_:)`), so the editor and an export agree on which words have one.
+///
+/// **Why not AppKit's own way.** `usesAdaptiveColorMappingForDarkAppearance` turns the brightness of every color around, the
+/// reader's own too. A pink that can be read on a dark window (11 to 1) came out at 2.3 to 1, and a color picked there wasn't
+/// the one shown. Apple's header says that it may not suit an editor of rich text.
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+enum RichTextOwnColor {
+    /// Marks words shown in the text's own color. Its value is the color they're stored with, or `NSNull` for none.
+    static let replaced = NSAttributedString.Key("FRUSReplacedTextColor")
+
+    #if os(macOS)
+    /// The text's own color.
+    static var own: NSColor { .textColor }
+
+    /// Whether `color` is a black that stays black in the dark appearance. A color known by its name follows it.
+    private static func isFixedBlack(_ color: NSColor) -> Bool {
+        color.type == .componentBased && CollectionProse.hexColor(color) == nil
+    }
+    #else
+    /// The text's own color.
+    static var own: UIColor { .label }
+
+    /// Whether `color` is a black that stays black in the dark appearance.
+    private static func isFixedBlack(_ color: UIColor) -> Bool {
+        let light = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        let dark = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        return light == dark && CollectionProse.hexColor(color) == nil
+    }
+    #endif
+
+    /// Shows the words of `text` that have no color, or a fixed black, in the text's own, in place. A text already shown so
+    /// is left as it is.
+    static func give(in text: NSMutableAttributedString) {
+        var words: [(range: NSRange, stored: Any)] = []
+        text.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            #if os(macOS)
+            let color = value as? NSColor
+            #else
+            let color = value as? UIColor
+            #endif
+            if color.map(isFixedBlack) ?? true { words.append((range, color ?? NSNull())) }
+        }
+        guard !words.isEmpty else { return }
+        text.beginEditing()
+        for (range, stored) in words {
+            text.addAttribute(.foregroundColor, value: own, range: range)
+            text.addAttribute(replaced, value: stored, range: range)
+        }
+        text.endEditing()
+    }
+
+    /// A copy of `text` as the editor shows it (``give(in:)``).
+    static func given(to text: NSAttributedString) -> NSAttributedString {
+        let copy = NSMutableAttributedString(attributedString: text)
+        give(in: copy)
+        return copy
+    }
+
+    /// `text` as it's stored: a copy in which each word that ``give(in:)`` marked has the color it came with, or none. A
+    /// color given since stays. It's `text` itself where no word is marked.
+    static func takenBack(from text: NSAttributedString) -> NSAttributedString {
+        var words: [(range: NSRange, stored: Any)] = []
+        text.enumerateAttribute(replaced, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            if let value { words.append((range, value)) }
+        }
+        guard !words.isEmpty else { return text }
+        let copy = NSMutableAttributedString(attributedString: text)
+        for (range, stored) in words {
+            copy.removeAttribute(replaced, range: range)
+            text.enumerateAttribute(.foregroundColor, in: range) { value, part, _ in
+                guard (value as? NSObject) == own else { return }
+                if stored is NSNull {
+                    copy.removeAttribute(.foregroundColor, range: part)
+                } else {
+                    copy.addAttribute(.foregroundColor, value: stored, range: part)
+                }
+            }
+        }
         return copy
     }
 }
@@ -859,6 +957,8 @@ private struct RichTextPlatformEditor {
     /// its own, so without this step existing prose ignores the reader's text-size setting. The
     /// scaling is display-only — ``report(_:)`` normalises fonts back to their base size before
     /// serialising, so stored RTF stays independent of the content-size category.
+    ///
+    /// Words with no color of their own are shown in the text's (``RichTextOwnColor``, L192), for display only as well.
     fileprivate func initialAttributed() -> NSAttributedString {
         let base: NSAttributedString = {
             if let stored = initialRTF {
@@ -867,10 +967,11 @@ private struct RichTextPlatformEditor {
             }
             return NSAttributedString(string: plainFallback)
         }()
+        let shown = RichTextOwnColor.given(to: base)
         #if os(iOS)
-        return Self.displayScaledForDynamicType(base)
+        return Self.displayScaledForDynamicType(shown)
         #else
-        return base
+        return shown
         #endif
     }
 
@@ -887,7 +988,7 @@ private struct RichTextPlatformEditor {
     /// link — everything the exporters and the plain projection read — is preserved, so exports
     /// and `CollectionProse` are unaffected by the display scaling.
     fileprivate func report(_ storage: NSAttributedString) {
-        let stored = RichTextRestingText.withBreaksRestored(storage)
+        let stored = RichTextOwnColor.takenBack(from: RichTextRestingText.withBreaksRestored(storage))
         #if os(iOS)
         let toStore = Self.baseNormalizedForStorage(stored)
         #else
@@ -1267,9 +1368,6 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         textView.font = .systemFont(ofSize: NSFont.systemFontSize)
         textView.textContainerInset = NSSize(width: 4, height: 6)
         textView.drawsBackground = false
-        // AppKit draws words that carry no color black in either appearance, so on a dark window a note couldn't be read. This
-        // draws each color as the dark appearance needs it, one that the reader gave included, and changes nothing stored (L192).
-        textView.usesAdaptiveColorMappingForDarkAppearance = true
         textView.textStorage?.setAttributedString(initialAttributed())
         // A plain-text view draws all its text in one font; the loaded text carries none of its own.
         if plainText { textView.font = .systemFont(ofSize: NSFont.systemFontSize) }
@@ -1480,6 +1578,8 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         private func textChanged(_ textView: NSTextView) {
             guard let storage = textView.textStorage else { return }
             textChangedByUndo = false
+            // Words pasted with no color, or in black, are shown in the text's own (L192).
+            RichTextOwnColor.give(in: storage)
             report(storage)
             controller.refreshSelectionState()
             // A capped editor follows its text's height — up to the editing height while it is edited (#1360).
@@ -1659,6 +1759,8 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         }
 
         func textViewDidChange(_ textView: UITextView) {
+            // Words pasted with no color, or in black, are shown in the text's own (L192).
+            RichTextOwnColor.give(in: textView.textStorage)
             report(textView.attributedText ?? NSAttributedString())
             // A capped editor follows its text's height — up to the editing height while it is edited (#1360).
             guard let restingCap else { return }

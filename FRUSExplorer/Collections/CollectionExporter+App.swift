@@ -450,8 +450,8 @@ extension CollectionProse {
     /// default text. `usingColorSpace(_:)` resolves a catalog colour under the current
     /// drawing appearance, so it is resolved under Aqua here, whatever appearance the export
     /// runs under (see the type doc). The call puts back the appearance it found, as a view's
-    /// drawing does.
-    private static func hexColor(_ color: NSColor) -> String? {
+    /// drawing does. The note editor asks it too which words are in black (``RichTextOwnColor``, L192).
+    static func hexColor(_ color: NSColor) -> String? {
         var light: NSColor?
         NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
             light = color.usingColorSpace(.sRGB)
@@ -463,8 +463,9 @@ extension CollectionProse {
     /// `RRGGBB` for a colour as the light appearance draws it, or `nil` for (near-)black
     /// default text. `getRed(_:green:blue:alpha:)` resolves a dynamic colour with the current
     /// trait collection, so it is resolved for the light style here, whatever appearance the
-    /// export runs under (see the type doc).
-    private static func hexColor(_ color: UIColor) -> String? {
+    /// export runs under (see the type doc). The note editor asks it too which words are in black
+    /// (``RichTextOwnColor``, L192).
+    static func hexColor(_ color: UIColor) -> String? {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
             .getRed(&r, green: &g, blue: &b, alpha: &a)
