@@ -8110,11 +8110,13 @@ struct CollectionEditorNamingTests {
                 "CollectionDetailPane's title is not drawn from the name the reader types")
 
         // Since MACCOL the pane follows its name — and its other six fields — through the iOS editor's own follow,
-        // `FrontMatterModelSync`, whose name follow compares through `fieldAgrees` (hosted and driven in this suite).
-        // `MacCollectionsWindowSourceTests.thePaneFollowsEveryField` reads all seven of its bindings.
-        let sync = try #require(code.firstIndex(of: ".modifier(FrontMatterModelSync("),
+        // `FrontMatterModelSync`, whose name follow compares through `fieldAgrees` (hosted and driven in this suite), and
+        // since L192 from a modifier of its own, for the title's reason. `MacCollectionsWindowSourceTests.thePaneFollowsEveryField`
+        // reads all seven of its bindings.
+        let sync = try #require(code.firstIndex(of: "content.modifier(FrontMatterModelSync("),
                                 "CollectionDetailPane no longer follows its fields through FrontMatterModelSync")
-        #expect(code.filter { $0.hasPrefix(".modifier(FrontMatterModelSync(") }.count == 1,
+        #expect(code.filter { $0.contains("FrontMatterModelSync(") }.count == 1
+                    && code.filter { $0.contains(".modifier(CollectionPaneFollow(") }.count == 1,
                 "CollectionDetailPane applies FrontMatterModelSync more than once")
         #expect(code[sync + 1] == "collectionName: $texts.name,",
                 "CollectionDetailPane's name is not the copy FrontMatterModelSync follows: \(code[sync + 1])")

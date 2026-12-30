@@ -3146,7 +3146,8 @@ func documentRowText(in app: XCUIApplication) -> XCUIElement {
 /// ## What it taps
 /// Six points of each row, by the frame of its cell: the words, beside them, the row's end, and close to its left, top and
 /// bottom edges, which are the list's margins and not the label. Each has to open the menu, one of whose choices is looked
-/// for. The menu is then closed by a tap on the bar, which chooses nothing.
+/// for. The menu is then closed by a tap at the window's left edge, which is clear of it whichever way it opened: from the
+/// margins *Add Volumes By…* opens upward, over the bar.
 ///
 /// ## Devices
 /// **iPhone 17** and **iPad Pro 13-inch (M5)**, both `OS=27.0`. *Sort by Date* is a row of the narrow editor's. An iPad in Full
@@ -3184,7 +3185,7 @@ final class MenuRowTouchTests: XCTestCase {
         driver.reveal(app.buttons["Sort by Date"].firstMatch, what: "Sort by Date", under: bar)
         // The export row under it comes up with it, so the whole of this one is on the screen.
         driver.reveal(app.buttons["Export…"].firstMatch, what: "Export…", under: bar)
-        try tapAcross("Sort by Date", opening: "Within Each Section", under: bar)
+        try tapAcross("Sort by Date", opening: "Within Each Section")
     }
 
     func testTheWholeSuggestedForRowOpensItsMenu() throws {
@@ -3193,7 +3194,7 @@ final class MenuRowTouchTests: XCTestCase {
         driver.openSettings()
         driver.openStep("collection.settings.apparatus.row", title: CollectionSettingsDriver.apparatusTitle)
         // Every choice begins with the row's own words, and goes on to name a template.
-        try tapAcross("Suggested for…", opening: "Suggested for ", under: CollectionSettingsDriver.apparatusTitle)
+        try tapAcross("Suggested for…", opening: "Suggested for ")
     }
 
     func testTheWholeAddVolumesByRowOpensItsMenu() throws {
@@ -3212,16 +3213,14 @@ final class MenuRowTouchTests: XCTestCase {
         new.tap()
         XCTAssertTrue(app.buttons["Add Volumes By…"].firstMatch.waitForExistence(timeout: CollectionSettingsDriver.patience),
                       "The scope's editor has no Add Volumes By…")
-        // The editor's own bar, which holds its Save.
-        let bar = app.navigationBars.containing(.button, identifier: "Save").firstMatch
-        try tapAcross("Add Volumes By…", opening: "Coverage Years", under: bar.identifier)
+        try tapAcross("Add Volumes By…", opening: "Coverage Years")
     }
 
     /// Taps six points of the row that holds `label`, and requires a menu with a choice that begins with `choice` at each.
-    private func tapAcross(_ label: String, opening choice: String, under bar: String, line: UInt = #line) throws {
+    private func tapAcross(_ label: String, opening choice: String, line: UInt = #line) throws {
         let cell = app.collectionViews.cells.containing(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: CollectionSettingsDriver.patience), "\(label) is in no row", line: line)
-        let row = cell.frame, words = app.buttons[label].firstMatch.frame, top = app.navigationBars[bar].frame
+        let row = cell.frame, words = app.buttons[label].firstMatch.frame, window = app.windows.firstMatch.frame
         print("[L192 row] \(label): row \(row), what answers \(words)")
         let points: [(String, CGPoint)] = [
             ("its words", CGPoint(x: row.minX + 60, y: row.midY)),
@@ -3236,8 +3235,9 @@ final class MenuRowTouchTests: XCTestCase {
             origin.withOffset(CGVector(dx: point.x, dy: point.y)).tap()
             let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label != %@", choice, label)).firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 5), "A tap on \(place) opened no menu: \(label), at \(point) in \(row)", line: line)
-            origin.withOffset(CGVector(dx: top.midX, dy: top.midY)).tap()
+            origin.withOffset(CGVector(dx: 6, dy: window.midY)).tap()
             XCTAssertTrue(item.waitForNonExistence(timeout: CollectionSettingsDriver.patience), "\(label)'s menu did not close", line: line)
+            XCTAssertTrue(app.buttons[label].firstMatch.isHittable, "The tap that closed \(label)'s menu did something else", line: line)
         }
     }
 }

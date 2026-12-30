@@ -1843,7 +1843,8 @@ test opens it there: `MenuSecondLineAuditTests` (unit) holds its form, and the r
 app's lists are a menu each: *Sort by Date*, under *Actions* at the foot of a collection's outline; *Suggested for…*, the
 first of the shortcuts in step 2 of Collection settings; and *Add Volumes By…*, under the name in a volume scope's editor.
 The suite taps six points of each: its words, beside them, the row's end, and close to its left, top and bottom edges. Each
-has to open the menu, one of whose choices is looked for, and a tap on the bar closes it. The points are taken from the
+has to open the menu, one of whose choices is looked for. A tap at the window's left edge closes it, clear of the menu,
+which opens upward over the bar from *Add Volumes By…*'s margins. The points are taken from the
 row's cell and not from the menu's own frame, since the margins that the list keeps round a row are outside it. The first
 two are read in the collection of highlights that `UITestProjectSeeder` writes (`FRUS_UI_TEST_SEED_PROJECT=highlights`).
 **An iPad in Full Screen Apps has *Sort* in its bar and no *Sort by Date* row,** so that test skips there. **On the code

@@ -3097,13 +3097,27 @@ struct MacCollectionsWindowSourceTests {
     /// writes nothing (the modifier has no way to). The Note is the exception while the ⚙ popover is open: its editor
     /// reads its text once, when the popover opens, so the copy follows and the editor on screen does not (the pane's
     /// own comment says so).
+    ///
+    /// Since L192 the modifier is applied by one of the pane's own, `CollectionPaneFollow`, which the pane hands its texts whole
+    /// and its three switches (``aLetterDoesNotDrawThePane()``).
     @Test("The detail pane follows every field another writer changes")
     func thePaneFollowsEveryField() throws {
-        let reading = try Self.read("CollectionDetailPane")
+        let pane = try Self.read("CollectionDetailPane")
+        let applied = pane.code.wordOffsets("CollectionPaneFollow", in: pane.typeBody)
+            .compactMap { pane.code.call(named: "CollectionPaneFollow", at: $0)?.arguments }
+        try #require(applied.count == 1, "the pane applies CollectionPaneFollow \(applied.count) times, expected once")
+        for (label, handed) in [("texts", "texts"), ("includeColophon", "$includeColophon"),
+                                ("includeProjectProvenance", "$includeProjectProvenance"),
+                                ("includeMethodAppendix", "$includeMethodAppendix"), ("collection", "collection")] {
+            let given = pane.code.topLevelArgument(label, in: applied[0]).map { ArchiveVisitMacToolbarFitTests.collapse(pane.code.text($0)) }
+            #expect(given == handed, "the pane hands CollectionPaneFollow «\(given ?? "nothing")» as its \(label), not \(handed)")
+        }
+
+        let reading = try Self.read("CollectionPaneFollow")
         let code = reading.code
         let syncs = code.wordOffsets("FrontMatterModelSync", in: reading.typeBody)
             .compactMap { code.call(named: "FrontMatterModelSync", at: $0) }
-        try #require(syncs.count == 1, "the pane applies FrontMatterModelSync \(syncs.count) times, expected once")
+        try #require(syncs.count == 1, "CollectionPaneFollow applies FrontMatterModelSync \(syncs.count) times, expected once")
         let arguments = try #require(syncs[0].arguments)
         let labels = ["collectionName", "collectionNote", "collectionSubtitle", "collectionAuthorLine",
                       "includeColophon", "includeProjectProvenance", "includeMethodAppendix"]
@@ -3127,11 +3141,12 @@ struct MacCollectionsWindowSourceTests {
         #expect(code.wordOffsets("Query", in: pane.typeBody).isEmpty,
                 "the pane holds a query, and SwiftData draws what holds one at every change to any stored model")
 
-        // Its body hands the four texts on, whole or as bindings, and reads none of them.
+        // Its body hands the four texts on whole. It makes no binding to one either: a binding reads the text as it's made, and
+        // four of them had each letter draw the pane (L192's walk of the Mac app, 2026-12-30).
         let body = try #require(pane.members["body"], "CollectionDetailPane has no body")
         let texts = code.wordOffsets("texts", in: body)
-        #expect(texts.count >= 5, "the pane's body names its texts \(texts.count) times, so this looks in the wrong place")
-        let read = texts.filter { code.text($0..<$0 + 6) == "texts." && code.text($0 - 1..<$0) != "$" }
+        #expect(texts.count >= 2, "the pane's body names its texts \(texts.count) times, so this looks in the wrong place")
+        let read = texts.filter { code.text($0..<$0 + 6) == "texts." }
         #expect(read.isEmpty, "the pane's body reads a text the reader types, at lines \(read.map { code.line(at: $0) })")
 
         // Each of the popover's fields is drawn apart from the form, whose steps read the entries.

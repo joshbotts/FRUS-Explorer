@@ -933,8 +933,9 @@ private struct ManageCollectionRow: View {
 /// **A letter typed in Collection settings doesn't draw it** (L192, #2409). It drew nearly three times for each, and each
 /// time sorted the collection's entries, read every one for the preview and built the toolbar and the rows on the screen, so
 /// a quick typist got ahead of it in a collection of 307 documents. Four things keep it still:
-/// 1. What the reader types is held in ``CollectionPaneTexts``, which the pane's body never reads. The fields and the
-///    window's title read it in views of their own (``DrawnApart``, ``CollectionPaneTitle``).
+/// 1. What the reader types is held in ``CollectionPaneTexts``, which the pane's body only hands on. The fields, the window's
+///    title and what follows another writer read it in views of their own (``DrawnApart``, ``CollectionPaneTitle``,
+///    ``CollectionPaneFollow``). A binding to one of the texts reads the text as it's made, so the body makes none either.
 /// 2. It holds no `@Query`. SwiftData draws the view that holds one again at every change to any model. The author line's
 ///    prompt and the saved searches are read by views of their own too.
 /// 3. It's compared before it's drawn. The window above it holds queries, so the window is drawn at each letter, and hands
@@ -1133,11 +1134,9 @@ private struct CollectionDetailPane<Banner: View>: View {
         // popover opens, so a change from another device reaches `note` (the Introduction has no copy here) and not the
         // editor on screen, and the reader's next keystroke there writes the editor's text back over it. (Before MACCOL
         // nothing followed the Note at all.)
-        .modifier(FrontMatterModelSync(
-            collectionName: $texts.name,
-            collectionNote: $texts.note,
-            collectionSubtitle: $texts.subtitle,
-            collectionAuthorLine: $texts.authorLine,
+        // L192: in a modifier of its own, since a binding to a text reads it.
+        .modifier(CollectionPaneFollow(
+            texts: texts,
             includeColophon: $includeColophon,
             includeProjectProvenance: $includeProjectProvenance,
             includeMethodAppendix: $includeMethodAppendix,
@@ -2358,6 +2357,35 @@ private struct CollectionPaneTitle: ViewModifier {
         let name = texts.name
         content
             .navigationTitle(CollectionEditorNaming.navigationTitle(savedName: name, isNewCollection: false))
+    }
+}
+
+/// Follows what another writer changes in the collection's own fields (`FrontMatterModelSync`), with the bindings to the pane's
+/// texts made here (L192). A binding reads the text as it's made, so made in the pane's body the four had each letter draw the
+/// pane.
+private struct CollectionPaneFollow: ViewModifier {
+    /// The pane's texts.
+    @Bindable var texts: CollectionPaneTexts
+    /// Whether exports end with the colophon.
+    @Binding var includeColophon: Bool
+    /// Whether exports stamp the active project on the title page.
+    @Binding var includeProjectProvenance: Bool
+    /// Whether exports end with the query log.
+    @Binding var includeMethodAppendix: Bool
+    /// The collection followed.
+    let collection: Collection
+
+    /// `content`, with the pane's copies following the collection.
+    func body(content: Content) -> some View {
+        content.modifier(FrontMatterModelSync(
+            collectionName: $texts.name,
+            collectionNote: $texts.note,
+            collectionSubtitle: $texts.subtitle,
+            collectionAuthorLine: $texts.authorLine,
+            includeColophon: $includeColophon,
+            includeProjectProvenance: $includeProjectProvenance,
+            includeMethodAppendix: $includeMethodAppendix,
+            collection: collection))
     }
 }
 
