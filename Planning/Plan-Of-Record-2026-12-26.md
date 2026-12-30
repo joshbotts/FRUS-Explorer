@@ -2092,7 +2092,7 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 - **For 1.1.1:** done. iPhone and iPad's went out on 2026-12-29 and the Mac's on 2026-12-30, and the website has 1.1.1's words, but for Home (R17's record of the release, §9).
 - **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, `8e109010` (answers 512 and 903).
-- **Now that 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it. A third could join them: three documents of the two volumes on the Potsdam conference (250, 710a-151 and 755) have "Traman Papers" in their source notes, where the printed pages have "Truman Papers" (L208, read from the scans).
+- **Now that 1.1.1 is out:** filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`). It was finished on December 30, 2026. The errors found since December 22 are in it, and its open rows were read on the scanned pages (answers 997 and 998).
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
 - **For L193:** the iCloud schema deploy, with L207's field in it.
