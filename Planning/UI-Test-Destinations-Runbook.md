@@ -3302,6 +3302,10 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 - **A chapter of a volume whose copy here is older,** `frus1977-80v27` by `FRUS_UI_TEST_SEED_VOLUME`. The note offers **Update**, and the page **Update Volume**. The test presses neither, as that would fetch the volume from the Office's repository.
 - **It needs a simulator without `frus1981-88v16`,** since the notes end in other words where the volume is on the device. The seeded copy of `frus1977-80v27` stays on the simulator, and no other test here speaks of that volume.
 - **The clock stands at noon in Washington on September 17 or 18, 2026,** so a chapter that the Office publishes after that is no news to any of the four.
+- **Each launch waits out the app's guide.** A seeded copy is indexed at once, and at a device's first index the app opens its guide over the screen. In the suite's first run on an iPhone it took the taps on Browse's search field.
+- **Each search uses words that one title alone has.** Browse's search is a list, which builds no row below the screen's foot. *Western Europe* finds 18 volumes, and the one the test wants is the last of them.
+
+**Measured on 2026-12-30,** each time after the app was removed. On an iPhone 17 under iOS 27.0, 4 tests, 4 passed, in 62, 45, 37 and 37 s. On an iPad Pro 13-inch (M5) under iOS 27.2, 4 of 4, in 65, 47, 41 and 41 s.
 
 ```bash
 # one build, then the iPhone and the iPad
