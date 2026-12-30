@@ -637,6 +637,7 @@ struct ClusterDocumentsView: View {
                              defaultValue: "Save as Working Corpus"),
                       systemImage: "tray.and.arrow.down")
             }
+            .rowIconDims()
             .disabled(keys.isEmpty)
         } footer: {
             if let savedCorpusName, let savedCapture {

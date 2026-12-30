@@ -1327,6 +1327,8 @@ public enum CountrySeriesOutcome: Sendable, Equatable {
     public enum NotCheckedReason: Sendable, Equatable, CaseIterable {
         /// The search index has not been created yet.
         case indexStarting
+        /// The host couldn't open its search index, so waiting won't bring it (row L198, issue 2407).
+        case indexFailed
         /// The host passed no volume or document id.
         case noDocumentIdentity
         /// Reading the document's row from the index threw.
@@ -1350,6 +1352,9 @@ public enum CountrySeriesOutcome: Sendable, Equatable {
             case .indexStarting:
                 return String(localized: "source.explorer.countrySeries.state.notChecked.indexStarting",
                               defaultValue: "Not checked yet — the search index is still starting. This section fills in when it is ready.")
+            case .indexFailed:
+                return String(localized: "source.explorer.countrySeries.state.notChecked.indexFailed",
+                              defaultValue: "Not checked — the app couldn’t open its search index. Quit the app and open it again. If that doesn’t help, choose Rebuild From Scratch in Settings → Volumes & Storage.")
             case .noDocumentIdentity:
                 return String(localized: "source.explorer.countrySeries.state.notChecked.noDocumentIdentity",
                               defaultValue: "Not checked — Source Explorer was opened without a document to look up, so there is no dateline or FRUS chapter to read.")
@@ -1566,6 +1571,8 @@ struct CountrySeriesGateInput: Sendable, Equatable {
     var sectionPath: CountrySeriesSectionPathRead
     /// Whether the document prints a source note, which says where a document of 1906 is.
     var hasSourceNote = false
+    /// Whether the host couldn't open its search index, where there is no pipeline.
+    var indexFailed = false
 }
 
 extension CentralFilesClassifier {
@@ -1603,7 +1610,7 @@ extension CentralFilesClassifier {
     static func gate(_ input: CountrySeriesGateInput) -> CountrySeriesOutcome? {
         if let year = input.routeYear, year > 1906 { return .notApplicable }
         guard input.volumeId != nil, input.documentId != nil else { return .notChecked(.noDocumentIdentity) }
-        guard input.pipelineAvailable else { return .notChecked(.indexStarting) }
+        guard input.pipelineAvailable else { return .notChecked(input.indexFailed ? .indexFailed : .indexStarting) }
         let indexed = input.facts.facts
         let lastDay = input.context.rollDates.span?.through ?? indexed?.dateISOMax ?? indexed?.dateISO
         if let year = input.context.year, !isFiledByCountry(year: year, lastDay: lastDay, hasSourceNote: input.hasSourceNote) {
@@ -1905,7 +1912,9 @@ extension CentralFilesClassifier {
     ///   register (`ChiefsOfMissionRoster.bundled`). An autoclosure, read here, after both gates,
     ///   rather than by the caller: `.bundled` decodes `pocom-index.json` on first use, and a view
     ///   passing its value would do that on the main actor — for a document the rule never reads, too.
-    static func evaluate(route: CountrySeriesRoute, hasSourceNote: Bool = false, pipeline: IndexingPipeline?, index: CentralFilesIndex?,
+    /// - Parameter indexFailed: Whether the host couldn't open its search index, which the section then says.
+    static func evaluate(route: CountrySeriesRoute, hasSourceNote: Bool = false, pipeline: IndexingPipeline?,
+                         indexFailed: Bool = false, index: CentralFilesIndex?,
                          roster: @autoclosure @Sendable () -> ChiefsOfMissionRoster, astCache: any DocumentASTSource,
                          volumeURL: URL?) async -> (context: SourceExplorerDocumentContext, outcome: CountrySeriesOutcome) {
         if let year = route.year, year > 1906 {
@@ -1934,7 +1943,8 @@ extension CentralFilesClassifier {
         var input = CountrySeriesGateInput(
             routeYear: route.year, volumeId: route.volumeId, documentId: route.documentId,
             pipelineAvailable: pipeline != nil, facts: lookup, context: context,
-            centralFilesIndexAvailable: index != nil, sectionPath: .unread, hasSourceNote: hasSourceNote)
+            centralFilesIndexAvailable: index != nil, sectionPath: .unread, hasSourceNote: hasSourceNote,
+            indexFailed: indexFailed)
         if let refused = gate(input) { return (context, refused) }
         // The gate has refused each of these already; the fallback is unreachable.
         guard let pipeline, let volumeId = route.volumeId, let documentId = route.documentId,

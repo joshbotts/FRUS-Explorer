@@ -575,10 +575,9 @@ enum SearchTipNote: String, CaseIterable, Identifiable, Sendable {
 ///   every content scope is off, which iOS's Filters sheet allows. A conformance cannot see the parameters, so it would
 ///   tell that reader their query only excludes words. This reads the parse the service and the Query Inspector read,
 ///   `SearchService.parsedQuery(for:)`, and tells the two causes apart.
-/// - Nothing else changes. `FacetPanelView` matches `case FTS5Error.emptyQuery` and describes other failures with
-///   `String(describing:)`, `IndexingPipeline` throws `emptyQuery` internally, and every other site that shows an
-///   error's `localizedDescription` keeps the text it had; a conformance would have changed it for every `FTS5Error`
-///   case at every such site.
+/// - Nothing else changes. `FacetPanelView` matches `case FTS5Error.emptyQuery`, and `IndexingPipeline` throws
+///   `emptyQuery` internally. A conformance would have changed what every site says of every `FTS5Error` case. Since row
+///   L198 each site gives its own sentence for one (`FailureWords`).
 ///
 /// **Each refusal has a sentence of its own**, and says what to change. Until row L169 (the owner's answer 728) one
 /// sentence gave two reasons "for example", of which at most one was the reader's:
@@ -599,7 +598,9 @@ enum SearchTipNote: String, CaseIterable, Identifiable, Sendable {
 ///   1.3 — 2026-12-21 (row L169, the owner's answer 728): `nestedTooDeeply`, for parentheses past the parser's limit
 ///         (`QueryInspector.refusesNesting(_:)`); `nothingToSearch` says what a search needs, for what is left, and no
 ///         longer points at Search Tips
-enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
+///   1.4 — 2026-12-29 (row L198, issue 2403; the owner's answer 978): `sentence(for:searching:)`, what both platforms' Search
+///         Error says of any failure, where one that wasn't a refusal had the system's sentence
+enum SearchQueryRefusal: ReadableError, Equatable, Sendable {
     /// The query's parse rendered no expression, so there is nothing to search for: text with nothing searchable in it. A
     /// query of exclusions alone is ``exclusionsOnly``, and one of parentheses past the limit ``nestedTooDeeply``.
     case nothingToSearch
@@ -639,6 +640,14 @@ enum SearchQueryRefusal: LocalizedError, Equatable, Sendable {
                 defaultValue: "%@ cannot be searched as written: a NEAR(…) holds only words, phrases and prefixes, with an optional distance. OR, NOT, AND, a minus sign and parentheses cannot go inside one. Nothing was searched, because dropping the NEAR would run a different search."),
                 text)
         }
+    }
+
+    /// What *Search Error* says of `error`: the refusal's own sentence (``readable(_:for:)``), or that the index couldn't be
+    /// searched, and what to do.
+    static func sentence(for error: any Error, searching parameters: SearchParameters) -> String {
+        // A refusal is no failure, and stays out of the log.
+        if let refused = readable(error, for: parameters) as? any ReadableError, let said = refused.errorDescription { return said }
+        return FailureWords.sentence(for: error, "Searching the index") { _ in FailureWords.indexNotSearched }
     }
 
     /// What a keyword-search failure shows the reader, in place of `FTS5Error.emptyQuery`: when the query's own parse

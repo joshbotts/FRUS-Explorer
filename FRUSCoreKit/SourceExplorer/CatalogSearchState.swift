@@ -117,7 +117,8 @@ struct CatalogSearchState {
             hasAnswered = true
             isAutomatic = pendingIsAutomatic
         case .failure(let failure):
-            error = failure.localizedDescription
+            // The client throws the app's own errors. Were another to come, its text would be the system's (row L198).
+            error = ((failure as? any ReadableError) ?? NARACatalogError.decodingError).errorDescription
         }
     }
 

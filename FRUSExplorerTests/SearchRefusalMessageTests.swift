@@ -331,8 +331,13 @@ struct SearchRefusalMessageTests {
         #expect(sortBar.contains("} else if searchVM.hasSearched || searchVM.pinnedBase != nil {"),
                 "the count must show for any search that ran, and for a held list's rows")
         #expect(!sortBar.contains("queryText"), "the count still asks for words in the field")
+        // Row L198: "No results" stood over a search that failed, and over the search model's offer.
+        #expect(sortBar.contains("if searchVM.lookedForResults { resultCountLabel }"),
+                "the window counts the results of a search that never looked")
 
         let model = try Self.macViewModelSource()
+        #expect(try Self.declaration("var lookedForResults: Bool {", in: model)
+                    .contains("!semanticNeedsModel && (searchError == nil || !results.isEmpty)"))
         // Cleared where a submitted search has nothing to run, in both engines, and where the window empties the rows
         // for a rebuilt index.
         let keyword = try Self.declaration("private func performSearch(run: Int, service: SearchService?) async -> Bool {",

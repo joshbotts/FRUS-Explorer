@@ -184,7 +184,11 @@ a few of these rules' mechanics, and each failure says what to do:
   quantity (rule 19); and a string of six words or more with neither an EditableContent block nor
   a place in a proof (decision 636): give it a block with its key and its text;
 - since L169, a period or a comma after a closing curly quotation mark, but for seven strings listed
-  by key, each quoting something with a mark of its own.
+  by key, each quoting something with a mark of its own;
+- since L198, a straight apostrophe in text the reader is shown, and an error's own text on a screen
+  (`SystemErrorTextTests.swift`). An error of the app's own is a `ReadableError`, whose sentence says
+  what failed and what to do. For any other, the screen gives such a sentence through
+  `FailureWords`, and the log gets the error's domain and code.
 
 None of them reads the voice itself. `Planning/app-copy-strategy/proof_metrics.py` reports each
 proof's plate against its budget, with its sentences, and fails nothing.

@@ -630,7 +630,10 @@ struct CustomScopeEditorView: View {
             // Never dismiss over a failed save (#366). Dismissing returns the user to a list
             // that does not contain their work and says nothing about why — the same silent
             // shape as #862, arrived at from the other direction.
-            saveError = error.localizedDescription
+            saveError = FailureWords.sentence(for: error, "Saving a volume scope") { _ in
+                String(localized: "settings.scopes.save.failed.detail",
+                       defaultValue: "The volumes you chose are still selected here. Make sure this device has free space, then save the scope again.")
+            }
             #if DEBUG
             print("[CustomScopeEditorView] save failed: \(error)")
             #endif

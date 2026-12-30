@@ -27,6 +27,8 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-12-23: row L175
 ///   1.1 — 2026-12-28 (row L187, #2391): what the page says before the key is known and before the catalog has answered
+///   1.2 — 2026-12-30 (row L198, #2403): the stand-in is an error of the app's own, as the client throws, and one that isn't has
+///         the app's sentence
 @Suite("NARA Catalog answers (L175)")
 struct CatalogSearchStateTests {
 
@@ -35,7 +37,8 @@ struct CatalogSearchStateTests {
                           scopeNote: nil, recordGroupNumber: "59", seriesTitle: nil, dateRange: nil)
     }
 
-    private struct Cancelled: LocalizedError { var errorDescription: String? { "cancelled" } }
+    /// An error of the app's own, as the client throws: the page says its sentence.
+    private struct Cancelled: ReadableError { var errorDescription: String? { "cancelled" } }
 
     @Test("An answer that comes after another document is opened is dropped")
     func lateAnswerIsDropped() {
@@ -70,6 +73,19 @@ struct CatalogSearchStateTests {
         #expect(state.error == "cancelled" && !state.isSearching)
         _ = state.beginRequest()
         #expect(state.error == nil && state.isSearching)
+    }
+
+    /// The page said any error's own text until row L198 (#2403), and the text of an error that isn't the app's is the system's.
+    @Test("An error that isn't the app's own has the app's sentence, and never its own text")
+    func anErrorOfTheSystemsHasTheAppsSentence() {
+        struct Systems: LocalizedError {
+            var errorDescription: String? { "The operation couldn’t be completed. (NSURLErrorDomain error -1005.)" }
+        }
+        var state = CatalogSearchState()
+        state.beginLoad()
+        state.finish(state.beginRequest(), with: .failure(Systems()))
+        #expect(state.content(hasKey: true)
+                == .failed("The app couldn’t read the NARA Catalog’s answer. Try again later."))
     }
 
     /// The reader's own search runs in a task that nothing cancels, and it can also be started while the app's lookup is out.

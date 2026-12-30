@@ -42,7 +42,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -128,7 +128,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -261,7 +261,7 @@ The Word Cloud of the saved search “Armistice,” which finds 6,987 documents.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters are left out, and plurals are counted with their singulars.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```

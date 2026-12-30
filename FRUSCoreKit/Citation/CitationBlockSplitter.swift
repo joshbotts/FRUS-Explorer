@@ -350,7 +350,15 @@ public struct BatchCitationRow: Identifiable, Sendable {
 ///   1.0 — Session 2026-08-10: #263 (F-10)
 ///   1.1 — #1474: hands the engine the parse whole, so a footnote's part and link reach it
 ///   1.2 — Session 2026-10-24 (FRUS Explorer Light, S15a): public, for the web edition's Batch mode
+///   1.3 — 2026-12-29 (row L198, issue 2403; the owner's answer 978): a row that threw says that it wasn't looked up
+///          (``notLookedUp``), where it gave the error's own text
 public enum BatchCitationRunner {
+
+    /// What stands beside a citation that couldn't be looked for, in a pasted block and in a collection's Add Documents.
+    public static var notLookedUp: String {
+        String(localized: "citation.notLookedUp",
+               defaultValue: "Not looked up: the app couldn’t read its index.")
+    }
 
     /// Looks up every citation in `entries`.
     ///
@@ -381,7 +389,7 @@ public enum BatchCitationRunner {
                                        matches: matches)
             } catch {
                 row = BatchCitationRow(entry: entry,
-                                       outcome: .failed(reason: error.localizedDescription),
+                                       outcome: .failed(reason: (error as? any ReadableError)?.errorDescription ?? notLookedUp),
                                        matches: [])
             }
             let completed = row

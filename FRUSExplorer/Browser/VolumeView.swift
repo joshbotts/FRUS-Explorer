@@ -370,11 +370,12 @@ struct VolumeView: View {
                     }
                 }
             }
-        } else if vm.structureError != nil {
+        } else if let error = vm.structureError {
             Section {
+                // That the volume's file is damaged or can't be opened, and what to do, as its documents' own page says it. It read
+                // "Failed to load volume structure." until row L198 (issue 2403).
                 Label(
-                    String(localized: "browser.volume.structureError",
-                           defaultValue: "Failed to load volume structure."),
+                    (error as? any ReadableError)?.errorDescription ?? FailureWords.volumeFileNotOpened,
                     systemImage: "exclamationmark.triangle"
                 )
                 .foregroundStyle(.secondary)
@@ -778,11 +779,12 @@ struct VolumeDownloadSection: View {
                 Button {
                     requestDownload()
                 } label: {
-                    Label(
-                        String(localized: "browser.volume.downloadAction",
-                               defaultValue: "Download Volume"),
-                        systemImage: "arrow.down.circle"
-                    )
+                    Label {
+                        Text(String(localized: "browser.volume.downloadAction",
+                                    defaultValue: "Download Volume"))
+                    } icon: {
+                        Image(systemName: "arrow.down.circle").prominentRowIcon()
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(vm.downloadManager == nil)
@@ -839,7 +841,11 @@ struct DownloadFailureNotice: View {
             .accessibilityIdentifier("volume.download.failure")
 
             Button(action: onRetry) {
-                Label(KeepingCurrentCopy.retry, systemImage: "arrow.clockwise")
+                Label {
+                    Text(KeepingCurrentCopy.retry)
+                } icon: {
+                    Image(systemName: "arrow.clockwise").prominentRowIcon()
+                }
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("volume.download.retry")

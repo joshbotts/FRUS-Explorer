@@ -236,6 +236,26 @@ struct BrowseLoadKeyTests {
         #expect(detail.localStats(for: "a") == nil, "…with A's figures gone rather than lingering")
     }
 
+    /// Counts that couldn't be read said "No document in your indexed volumes cites this collection" (row L198, issue 2407).
+    @Test("Counts that couldn't be read are kept as that, for their own record, until they can be")
+    func collectionDetailLoadTellsUnreadFromNone() {
+        var detail = CollectionDetailLoad(for: "")
+        let a = detail.open(for: "a")
+        #expect(!detail.isLocalStatsUnread(for: "a"), "still loading")
+        detail.recordUnreadLocalStats(with: a)
+        #expect(detail.isLocalStatsUnread(for: "a") && detail.localStats(for: "a") == nil)
+        #expect(!detail.isLocalStatsUnread(for: "b"), "another collection is said to be unread")
+
+        // Back on the page, the counts are read.
+        detail.record(localStats: IndexingPipeline.CollectionLocalStats(documentCount: 0, volumeCount: 0), with: detail.open(for: "a"))
+        #expect(!detail.isLocalStatsUnread(for: "a") && detail.localStats(for: "a")?.documentCount == 0)
+
+        // A's answer comes late, over B.
+        _ = detail.open(for: "b")
+        detail.recordUnreadLocalStats(with: a)
+        #expect(!detail.isLocalStatsUnread(for: "b"))
+    }
+
     @Test("Re-opening the value for the record it holds keeps what it holds")
     func collectionDetailLoadKeepsItsRecordWhenReopened() {
         var detail = CollectionDetailLoad(for: "")

@@ -195,7 +195,8 @@ extension ZoteroSendProgress {
 ///
 /// Version history:
 ///   1.0 — L64 of the plan of record from 2026-11-25 (#1923)
-public struct ZoteroSendStopped: Error, LocalizedError {
+///   1.1 — 2026-12-29 (row L198, issue 2403): a cancelled send has no sentence, where it gave the system's
+public struct ZoteroSendStopped: Error, ReadableError {
 
     /// What stopped the send: a `ZoteroAPIError`, or a `CancellationError`.
     public let cause: any Error
@@ -209,8 +210,9 @@ public struct ZoteroSendStopped: Error, LocalizedError {
         self.progress = progress
     }
 
-    /// The cause's description, so a host that shows a send's error shows the same sentence as before.
-    public var errorDescription: String? {
-        (cause as? LocalizedError)?.errorDescription ?? cause.localizedDescription
-    }
+    /// The cause's sentence, so a host that shows a send's error shows the same sentence as before. A send that was
+    /// cancelled has none: nothing failed, and the host's record of it says that it can be finished.
+    public var errorDescription: String? { (cause as? any ReadableError)?.errorDescription }
+
+    public var errorBeneath: (any Error)? { cause }
 }

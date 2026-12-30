@@ -62,7 +62,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -137,7 +137,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -212,7 +212,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -287,7 +287,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Era, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -362,7 +362,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```

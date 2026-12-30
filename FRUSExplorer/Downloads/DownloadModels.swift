@@ -80,28 +80,23 @@ public enum DownloadTransferOutcome: Sendable, Equatable {
     case cancelled
 }
 
-/// Why a transfer failed, kept as the error's `URLError` code so a screen can word the common
-/// causes itself, with the system's description for the rest (#1660).
+/// Why a transfer failed, kept as the error's `URLError` code and its cause, so that a screen words every one itself (#1660).
 ///
 /// Version history:
 ///   1.0 — #1660: initial implementation
+///   1.1 — 2026-12-29 (row L198, the owner's answer 977): ``cause`` in place of the system's sentence, which a screen printed
+///         after "The download failed:"
 public struct DownloadFailure: Sendable, Equatable {
     /// The failure's `URLError` code, or `nil` when the error was not a `URLError` (a file that
     /// could not be moved into place, for one).
     public let urlErrorCode: URLError.Code?
-    /// The error's own description, for a cause no screen words itself.
-    public let description: String
+    /// What stopped it, read from the error and from those beneath it: a device with no space for the file says so there.
+    public let cause: FailureCause
 
-    /// Reads `error`'s code and description.
+    /// Reads `error`'s code and its cause.
     public init(_ error: any Error) {
-        self.urlErrorCode = (error as? URLError)?.code
-        self.description = error.localizedDescription
-    }
-
-    /// A failure with the given parts, for tests.
-    public init(urlErrorCode: URLError.Code?, description: String) {
-        self.urlErrorCode = urlErrorCode
-        self.description = description
+        urlErrorCode = (error as? URLError)?.code
+        cause = FailureCause(error)
     }
 }
 

@@ -3461,6 +3461,35 @@ struct CitationLookupIndexedTests {
             #expect(held.map(\.documentId) == ["d1190b"], "\(described(held))")
         }
     }
+
+    /// Issues 2403 and 2407. A pasted block gave the error's own text beside the citation, "The operation couldn’t be completed.
+    /// (FRUSCoreKit.IndexingError error 0.)", and Add Documents put "No match —" before it, which isn't so.
+    @Test("A citation that the index couldn't answer for says that it wasn't looked up, in a block and in Add Documents")
+    func aCitationThatWasNotLookedUp() async throws {
+        try await withIndex(linkedVolumes) { engine, index in
+            let parser = CitationParser(), cited = "FRUS, 1961–1963, vol. V, doc. 84"
+            let resolver = CollectionCitationLineResolver(parse: { parser.parse($0) }, match: { try await engine.match(input: $0) })
+            let before = await resolver.resolve(text: cited)
+            #expect(before.map(\.outcome) == [.resolved(volumeId: "frus1961-63v05", documentId: "d84", note: nil)])
+            #expect(before.map(\.wasLookedUp) == [true])
+
+            try DamagedIndexFile.rows("DROP TABLE document_cache", in: index.databaseURL)
+            // The first read after it can end as if nothing were there, and the next one fails.
+            _ = await resolver.resolve(text: cited)
+            let reason = "Not looked up: the app couldn’t read its index."
+            let collector = BatchRowCollector()
+            await BatchCitationRunner.run(entries: CitationBlockSplitter.split("1. \(cited)."), engine: engine, parser: parser) { row in
+                collector.rows.append(row)
+            }
+            #expect(await collector.rows.map(\.outcome) == [.failed(reason: reason)])
+            let after = await resolver.resolve(text: cited)
+            #expect(after.map(\.outcome) == [.unresolved(reason: reason)])
+            #expect(after.map(\.wasLookedUp) == [false], "the sheet puts “No match —” before the reason")
+            #expect(await resolver.resolve(line: cited) == .unresolved(reason: reason))
+            // A line with nothing to look for is answered without the index, and was.
+            #expect(await resolver.resolve(text: "ibid.").map(\.wasLookedUp) == [true])
+        }
+    }
 }
 
 /// Collects batch rows on the main actor, where `BatchCitationRunner` delivers them.

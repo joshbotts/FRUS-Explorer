@@ -139,6 +139,8 @@ enum HubCopy {
 ///          only a download to restore; a side-loaded volume costs the user their only copy.
 ///   1.2 — #1356 review, round 2: ``volumeIds(in:)``, what Remove takes, and
 ///          ``keeping(_:over:)``, what a sheet lists while its own removal runs
+///   1.3 — 2026-12-29 (row L198, issue 2407): the index's share is counted for a volume that's in the index, and no other.
+///          With an index that wouldn't open, nothing is taken out of it, and the estimate promised 86% more
 struct StorageRemovalPlan: Equatable, Sendable {
 
     /// One removable volume.
@@ -151,17 +153,20 @@ struct StorageRemovalPlan: Equatable, Sendable {
         var figureBytes: Int = 0
         /// When the volume was last opened, or `nil` if never.
         let lastOpened: Date?
+        /// Whether the volume is in the search index, so that removing it takes its rows out.
+        var isIndexed = true
 
         var id: String { volumeId }
 
-        /// XML plus its estimated search-index contribution, plus its figure images.
+        /// XML plus its estimated search-index contribution where it's in the index, plus its figure images.
         ///
         /// The index factor is `StorageReport.indexOverheadFactor` (0.86×), the index in use against
         /// the XML in a full 553-volume library (measured 2026-11-16; it was 2.8× until L20). Always
         /// present this prefixed with "~".
         /// It multiplies the XML alone: an image is not indexed, so its bytes are counted once.
         var estimatedBytes: Int {
-            volumeFileBytes + Int(Double(volumeFileBytes) * StorageReport.indexOverheadFactor) + figureBytes
+            volumeFileBytes + figureBytes
+                + (isIndexed ? Int(Double(volumeFileBytes) * StorageReport.indexOverheadFactor) : 0)
         }
     }
 
@@ -182,6 +187,8 @@ struct StorageRemovalPlan: Equatable, Sendable {
     ///     one is irreversible, so it is never a candidate. Passing an empty set therefore offers
     ///     nothing, which is the safe direction for a caller that has not loaded its catalogue yet.
     ///   - lastOpenedByVolumeId: Most recent reading-history timestamp per volume.
+    ///   - indexedVolumeIds: The volumes in the search index, whose share of it goes with them. `nil` takes every volume for
+    ///     one, for a test of something else.
     ///
     /// The exclusion matters more than it looks: candidates are sorted **never-opened first**, and
     /// a freshly side-loaded volume is by definition never opened and carries no notes — so before
@@ -190,14 +197,16 @@ struct StorageRemovalPlan: Equatable, Sendable {
     static func make(entries: [VolumeStorageEntry],
                      protectedVolumeIds: Set<String>,
                      redownloadableVolumeIds: Set<String>,
-                     lastOpenedByVolumeId: [String: Date]) -> StorageRemovalPlan {
+                     lastOpenedByVolumeId: [String: Date],
+                     indexedVolumeIds: Set<String>? = nil) -> StorageRemovalPlan {
         let candidates = entries
             .filter { !protectedVolumeIds.contains($0.volumeId) }
             .filter { redownloadableVolumeIds.contains($0.volumeId) }
             .map { entry in
                 Candidate(volumeId: entry.volumeId,
                           volumeFileBytes: entry.volumeFileBytes, figureBytes: entry.figureBytes,
-                          lastOpened: lastOpenedByVolumeId[entry.volumeId])
+                          lastOpened: lastOpenedByVolumeId[entry.volumeId],
+                          isIndexed: indexedVolumeIds?.contains(entry.volumeId) ?? true)
             }
             .sorted { a, b in
                 switch (a.lastOpened, b.lastOpened) {
@@ -485,7 +494,10 @@ final class DownloadedVolumesListModel {
             report = try await measurement()
             loadError = nil
         } catch {
-            loadError = error.localizedDescription
+            loadError = FailureWords.sentence(for: error, "Measuring storage") { _ in
+                String(localized: "settings.hub.measureFailed.detail",
+                       defaultValue: "The app couldn’t read the folder that holds your volumes. It tries again each time you open this page.")
+            }
         }
     }
 
@@ -636,7 +648,8 @@ final class DownloadedVolumesListModel {
         StorageRemovalPlan.make(entries: entries.filter { !removingVolumeIds.contains($0.volumeId) },
                                 protectedVolumeIds: protectedVolumeIds,
                                 redownloadableVolumeIds: redownloadableVolumeIds,
-                                lastOpenedByVolumeId: lastOpenedByVolumeId)
+                                lastOpenedByVolumeId: lastOpenedByVolumeId,
+                                indexedVolumeIds: indexedVolumeIds)
     }
 
     /// Removes volumes: for each, its index rows and then its file; then one re-measure.
@@ -723,7 +736,7 @@ final class DownloadedVolumesListModel {
             },
             remeasure: {
                 if volumeIds.count > 1 {
-                    try? await pipeline?.vacuumIndex()
+                    _ = try? await pipeline?.vacuumIndex()
                 }
                 appState.refreshAfterCorpusChange(context: context)
                 await remeasure()

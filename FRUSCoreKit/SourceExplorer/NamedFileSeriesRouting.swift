@@ -185,7 +185,7 @@ public enum NamedFileSeriesRouting {
                 title: "Records of Interdepartmental and Intradepartmental Committees "
                      + "(State Department)"),
               evidence: "SWNCC is the State-War-Navy Coordinating Committee, and Record Group "
-                      + "353 is the State Department's interdepartmental committee records.",
+                      + "353 is the State Department’s interdepartmental committee records.",
               spellings: ["SWNCC Files", "S.W.N.C.C. Files"]),
 
         Entry(destination: .repository(name: "Library of Congress, Manuscript Division",
@@ -228,7 +228,7 @@ public enum NamedFileSeriesRouting {
             number: "84", naId: "413",
             title: "Records of the Foreign Service Posts of the Department of State"),
         evidence: "The series name states a Foreign Service post, and Record Group 84 is the "
-                + "posts' own records. The individual post's files are a series within it.",
+                + "posts’ own records. The individual post’s files are a series within it.",
         spellings: [])
 
     // MARK: - Lookup

@@ -143,7 +143,7 @@ enum PendingStoreReset {
                     try fileManager.removeItem(at: path)
                     outcome.removed.append(path.lastPathComponent)
                 } catch {
-                    outcome.failed.append("\(path.lastPathComponent) (\(error.localizedDescription))")
+                    outcome.failed.append("\(path.lastPathComponent) (\(FailureCause.trace(of: error)))")
                 }
             }
         }

@@ -1221,6 +1221,274 @@ struct DestructiveRowColorTests {
                 "the next .destructiveRowColor() after \(key) in \(path) is another button's")
     }
 }
+
+/// A button in a list's row that's off is gray, its icon as well as its words, on iPhone and iPad (row L198, issue 2408).
+///
+/// ## The defect it stops
+/// SwiftUI turns the words of such a button black, at full strength, and leaves a `Label`'s icon in the accent color. So *Copy to
+/// Clipboard* in an empty Sync Log, *Find all mentions* for a person with none and a dozen others each had a bright blue picture
+/// beside black words, and looked ready to be touched.
+///
+/// ## What it measures
+/// Such a button in a form, on and off, in both appearances and at both contrasts. On, the icon and the words are the color of a
+/// button that nothing was done to. Off, they're one gray: the one that the system gives a label with a color of its own, and
+/// the app's other dimmed rows have. And that each of the app's buttons asks for it.
+///
+/// A prominent button's icon had the button's own color, so there was an empty place before the words: it's as white as they are.
+///
+/// ## Where it can fail
+/// A new button of this shape that doesn't ask is not found.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L198): initial implementation
+@Suite("A row's button that's off draws its icon as dim as its words", .serialized)
+@MainActor
+struct DimmedRowIconTests {
+
+    typealias Setting = WarningColorContrastTests.Setting
+
+    /// A button whose icon and words are both solid, named for the samples, and in a color of the label's own where `color` says so,
+    /// as the batch's Start and Stop have theirs.
+    private static func button(_ name: String, _ frames: SampleFrames, color: AnyShapeStyle? = nil) -> some View {
+        Button {} label: {
+            let label = Label {
+                SampleText(name: "\(name) words", frames: frames) { $0 }
+            } icon: {
+                Image(systemName: "square.fill")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["\(name) icon"] = $0 }
+            }
+            if let color { label.foregroundStyle(color) } else { label }
+        }
+    }
+
+    @Test("The icon and the words are one color: the system's own when the button is on, and gray when it's off", arguments: Setting.all)
+    func theIconFollowsTheWords(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let picture = try await DrawnView(Form {
+            Self.button("plain", frames)
+            Self.button("plain off", frames).disabled(true)
+            Self.button("row", frames).rowIconDims()
+            Self.button("row off", frames).rowIconDims().disabled(true)
+            Self.button("start", frames, color: AnyShapeStyle(.foreground)).rowIconDims()
+            Self.button("start off", frames, color: AnyShapeStyle(.foreground)).rowIconDims().disabled(true)
+        }, in: setting)
+        func color(_ name: String) throws -> UInt32 {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return try picture.color(at: CGPoint(x: frame.midX, y: frame.midY))
+        }
+        /// Whether every sample named is `wanted`, but for the last two steps of a channel, which the drawing rounds.
+        func all(_ names: String..., are wanted: UInt32) throws -> Bool {
+            try names.allSatisfy { name in
+                let drawn = try color(name)
+                return [16, 8, 0].allSatisfy { abs(Int(drawn >> $0 & 0xFF) - Int(wanted >> $0 & 0xFF)) <= 2 }
+            }
+        }
+        let on = try color("plain words"), text = try color("start words"), gray = try color("start off words")
+        let colors = "\(setting.testDescription): on \(String(on, radix: 16)), text \(String(text, radix: 16)), gray \(String(gray, radix: 16))"
+        // The defect, as the system draws such a button. Were this to fail, it would dim by itself, and `rowIconDims()` could go.
+        #expect(try all("plain off icon", are: on) && all("plain off words", are: text), "\(colors), a button left as it is")
+        #expect(try !all("start off words", are: text) && !all("start off words", are: on), "\(colors), and gray is neither")
+        #expect(try all("row icon", "row words", are: on), "\(colors), a button that's on")
+        #expect(try all("start icon", are: text), "\(colors), one with a color of its own")
+        #expect(try all("row off icon", "row off words", "start off icon", are: gray), "\(colors), buttons that are off")
+    }
+
+    /// Such a button with its icon as SwiftUI draws it, or as `prominentRowIcon()` does.
+    private static func prominent(_ name: String, _ frames: SampleFrames, asks: Bool) -> some View {
+        Button {} label: {
+            Label {
+                SampleText(name: "\(name) words", frames: frames) { $0 }
+            } icon: {
+                let icon = Image(systemName: "square.fill")
+                Group { if asks { icon.prominentRowIcon() } else { icon } }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.frames["\(name) icon"] = $0 }
+            }
+        }
+        .buttonStyle(.borderedProminent)
+    }
+
+    @Test("A bordered button's icon and words are one color, and a prominent button's icon can be seen", arguments: Setting.all)
+    func theButtonsWithABackground(_ setting: Setting) async throws {
+        let frames = SampleFrames()
+        let picture = try await DrawnView(Form {
+            Self.button("row", frames).buttonStyle(.bordered).rowIconDims()
+            Self.button("row off", frames).buttonStyle(.bordered).rowIconDims().disabled(true)
+            Self.prominent("bare", frames, asks: false)
+            Self.prominent("shown", frames, asks: true)
+            Self.prominent("shown off", frames, asks: true).disabled(true)
+        }, in: setting)
+        func color(_ name: String) throws -> String {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return String(format: "%06X", try picture.color(at: CGPoint(x: frame.midX, y: frame.midY)))
+        }
+        /// The button's own color, beside the icon.
+        func ground(_ name: String) throws -> String {
+            let frame = try #require(frames.frames[name], "\(name) was not drawn")
+            return String(format: "%06X", try picture.color(at: CGPoint(x: frame.minX - 3, y: frame.midY)))
+        }
+        let on = (try color("row icon"), try color("row words")), off = (try color("row off icon"), try color("row off words"))
+        #expect(on.0 == on.1, "\(setting.testDescription), a bordered button that's on: \(on)")
+        #expect(off.0 == off.1 && off.0 != on.0, "\(setting.testDescription), a bordered button that's off: \(off)")
+        #expect(try color("shown icon") == color("shown words"), "\(setting.testDescription), a prominent button")
+        #expect(try color("shown off icon") != ground("shown off icon"), "\(setting.testDescription), a prominent button that's off")
+        // Were this to fail, the system would show the icon by itself, and `prominentRowIcon()` could go.
+        #expect(try color("bare icon") == ground("bare icon"), "\(setting.testDescription), a prominent button left as it is")
+    }
+
+    /// The three prominent buttons of a list's row, each a file under the app's source root and a text of its own there.
+    nonisolated static let prominentButtons: [(path: String, key: String)] = [
+        ("Browser/VolumeView.swift", "browser.volume.downloadAction"),
+        ("Browser/VolumeView.swift", "KeepingCurrentCopy.retry"),
+        ("Browser/CompilationView.swift", "browser.compilation.readSection"),
+    ]
+
+    @Test("Each of the prominent buttons asks for its icon", arguments: prominentButtons.indices)
+    func eachProminentButtonAsks(_ index: Int) throws {
+        let (path, key) = Self.prominentButtons[index]
+        let source = try ArchiveVisitMacToolbarFitTests.source(path), asks = ".prominentRowIcon()"
+        let own = source.ranges(of: key).contains { text in
+            source.range(of: asks, range: text.upperBound..<source.endIndex).map {
+                !source[text.upperBound..<$0.lowerBound].contains("Button")
+            } ?? false
+        }
+        #expect(own, "\(key)'s button in \(path) has an empty place where its icon is")
+        let listed = Self.prominentButtons.filter { $0.path == path }.count
+        #expect(source.components(separatedBy: asks).count - 1 == listed, "\(path) has another such button than the list says")
+    }
+
+    /// The buttons, each a file under the app's source root and a text of its own there.
+    nonisolated static let buttons: [(path: String, key: String)] = [
+        ("Settings/SyncDiagnosticsView.swift", "settings.syncDiag.copy"),
+        ("Settings/SyncDiagnosticsView.swift", "settings.syncDiag.export"),
+        ("Settings/SemanticFeedbackView.swift", "settings.semanticFeedback.export"),
+        ("Settings/TagEditorView.swift", "tag.editor.merge"),
+        ("ProjectContext/ProjectEditorView.swift", "project.editor.merge"),
+        ("Summarization/BackgroundSummarizationSettingsView.swift", "bg.summarizer.control.start"),
+        ("Browser/SubjectIndexView.swift", "subjects.detail.findDocuments"),
+        ("Browser/ClustersBrowseView.swift", "browser.clusters.saveCorpus"),
+        ("Browser/PersonIndexView.swift", "people.detail.findMentions"),
+        ("Browser/PersonIndexView.swift", "people.detail.mergeManual"),
+        ("SourceExplorer/CollectionDetailView.swift", "collection.detail.addToVisit.many"),
+        ("Collections/CollectionEditorView.swift", "collection.editor.smart.link"),
+        ("Collections/CollectionCompositionRows.swift", "collection.savedTemplate.saveAction.hint"),
+        ("DocumentView/DocumentChangeReviewSheet.swift", "document.review.markReviewed"),
+        ("DocumentView/DocumentChangeReviewSheet.swift", "document.review.other.summarizeAgain"),
+        ("Settings/IndexHealthView.swift", "indexHealth.integrity.button"),
+        ("Browser/CompilationView.swift", "browser.compilation.indexNow"),
+    ]
+
+    @Test("Each of the buttons asks for it, before it's dimmed", arguments: buttons.indices)
+    func eachButtonAsksForIt(_ index: Int) throws {
+        let (path, key) = Self.buttons[index]
+        let source = try ArchiveVisitMacToolbarFitTests.source(path)
+        let texts = source.ranges(of: "\"\(key)\"")
+        try #require(!texts.isEmpty, "\(path) has no \(key)")
+        // The button's own chain: its label with this text in it, or the hint after it, whichever side the text is on. A menu can
+        // say the same text elsewhere in the file.
+        let asks = ".rowIconDims()"
+        let own = texts.contains { text in
+            let after = source.range(of: asks, range: text.upperBound..<source.endIndex).map { source[text.upperBound..<$0.lowerBound] }
+            let before = source.range(of: asks, options: .backwards, range: source.startIndex..<text.lowerBound)
+                .map { source[$0.upperBound..<text.lowerBound] }
+            return [after, before].compactMap { $0 }.contains { !$0.contains("Button") && !$0.contains("Section") }
+        }
+        #expect(own, "\(key)'s button in \(path) keeps a blue icon when it's off")
+        // Read by the environment, so it has to stand inside the `.disabled` it reads.
+        #expect(source.components(separatedBy: asks).dropFirst().allSatisfy {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix(".disabled(")
+        }, "a .rowIconDims() in \(path) doesn't stand right before its .disabled")
+    }
+
+    /// The list is the app's, to the last one.
+    @Test("The list has every button that asks for it")
+    func theListIsWhole() throws {
+        var asked: [String: Int] = [:]
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for file in AppSourceTree.swiftFiles(in: root) {
+            let count = try String(contentsOf: file, encoding: .utf8).components(separatedBy: ".rowIconDims()").count - 1
+            if count > 0 { asked[file.lastPathComponent] = count }
+        }
+        asked["FRUSTheme.swift"] = nil
+        let listed = Dictionary(grouping: Self.buttons) { String($0.path.split(separator: "/").last ?? "") }.mapValues(\.count)
+        #expect(asked == listed)
+    }
+}
+
+/// What a page says in place of its contents scrolls where it's taller than the page, so that its end can be read (row L198).
+///
+/// ## The defect it stops
+/// At the largest text sizes a sentence that says what failed and what to do is taller than the room it has on an iPhone. In *Add
+/// Documents* it stood between two spacers, which lost its end, and that's the part that says what to do.
+///
+/// The app's other pages for a failure draw the system's `ContentUnavailableView`, which scrolls by itself. This holds that too,
+/// since they rest on it: the row gave four of them a scroll view of their own on the word of a still picture, and took it out.
+///
+/// ## Where it can fail
+/// It measures one page of each kind, and reads in the source that *Add Documents* asks for its own. A new page that stands a
+/// text between spacers isn't found.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L198): initial implementation
+@Suite("What a page says scrolls where it's taller than the page", .serialized)
+@MainActor
+struct PageMessageRoomTests {
+
+    /// How far a page the size of an iPhone SE's can be scrolled by a reader, in points: the most of any scroll view on it.
+    private func slack(of page: some View, at size: DynamicTypeSize) async throws -> CGFloat {
+        let host = try HostedView(page.frame(width: 375, height: 560).dynamicTypeSize(size), in: .init(style: .light, contrast: .normal))
+        defer { host.close() }
+        func scrolls(in view: UIView) -> [UIScrollView] {
+            ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap { scrolls(in: $0) }
+        }
+        var last: CGFloat = -1, same = 0
+        for _ in 0..<60 {
+            try await Task.sleep(for: .milliseconds(50))
+            host.window.layoutIfNeeded()
+            let now = scrolls(in: host.window).filter { $0.isScrollEnabled }.map { $0.contentSize.height - $0.bounds.height }.max() ?? 0
+            same = now == last ? same + 1 : 0
+            if same == 4 { return now }
+            last = now
+        }
+        return last
+    }
+
+    /// What *Add Documents* says of a volume whose documents can't be read, in its own type.
+    private var words: some View {
+        Text(verbatim: "The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.")
+            .font(.callout).multilineTextAlignment(.center).padding(.horizontal, 32)
+    }
+
+    @Test("At the largest text size a page's own text scrolls to its end, and at the usual one it stands as it did")
+    func itsOwnText() async throws {
+        let largest = try await slack(of: words.scrollingWhereShort(), at: .accessibility5)
+        #expect(largest > 40, "the page can be scrolled by \(largest) points")
+        let usual = try await slack(of: words.scrollingWhereShort(), at: .large)
+        #expect(usual <= 0, "a page with room for its message can be scrolled by \(usual) points")
+        // As the page was: a text between two spacers, which nothing scrolls.
+        let bare = try await slack(of: VStack { Spacer(); words; Spacer() }, at: .accessibility5)
+        #expect(bare <= 0, "a page left as it was can be scrolled by \(bare) points")
+    }
+
+    /// Were this to fail, the pages that draw the system's would need `scrollingWhereShort()`: the reader's, a collection's preview, a
+    /// search that failed and a Concordance.
+    @Test("At the largest text size the system's own page scrolls to its end by itself")
+    func theSystemsPage() async throws {
+        let page = ContentUnavailableView(
+            "Failed to Load", systemImage: "exclamationmark.triangle",
+            description: Text(verbatim: "This volume’s file is damaged. Remove the volume in Settings → Volumes & Storage, then download it or add it again."))
+        let largest = try await slack(of: page, at: .accessibility5)
+        #expect(largest > 40, "the system's page can be scrolled by \(largest) points")
+        let usual = try await slack(of: page, at: .large)
+        #expect(usual <= 0, "with room for its message it can be scrolled by \(usual) points")
+    }
+
+    @Test("Add Documents asks for it")
+    func addDocumentsAsks() throws {
+        let source = try ArchiveVisitMacToolbarFitTests.source("Collections/CollectionAddDocumentsSheet.swift")
+        let place = try #require(source.range(of: "private func emptyState(_ message: String)"))
+        #expect(source[place.upperBound...].prefix(420).contains(".scrollingWhereShort()"), "its message can lose its end")
+    }
+}
 #endif
 
 // MARK: ReduceMotionTest

@@ -545,7 +545,7 @@ struct MacCollectionManagerView: View {
             selectedId = try await SmartCollectionSnapshot.createFromLinkedSearch(of: collection, appState: appState,
                                                                                 in: modelContext).id
         } catch {
-            snapshotError = error.localizedDescription
+            snapshotError = SmartCollectionSnapshot.sentence(for: error)
         }
     }
 
@@ -553,15 +553,20 @@ struct MacCollectionManagerView: View {
     private func importCollection(from result: Result<[URL], Error>) {
         switch result {
         case .failure(let error):
-            importError = error.localizedDescription
+            importError = CollectionImportError.sentence(for: error)
         case .success(let urls):
             guard let url = urls.first else { return }
             do {
-                let imported = try NativeCollectionSerializer.importCollection(from: url, into: modelContext)
-                // Scope the import to the active project (as new collections are) so it isn't
-                // hidden by the sidebar's active-project filter; imported files carry no projectIds.
-                if let pid = appState.activeProjectId { imported.projectIds = [pid] }
-                try modelContext.save()
+                // Row L198: all of it, or nothing.
+                let imported = try modelContext.addingAllOrNothing {
+                    let imported = try NativeCollectionSerializer.importCollection(from: url, into: modelContext)
+                    // Scope the import to the active project (as new collections are) so it isn't
+                    // hidden by the sidebar's active-project filter; imported files carry no projectIds.
+                    if let pid = appState.activeProjectId { imported.projectIds = [pid] }
+                    return imported
+                } save: {
+                    try modelContext.save()
+                }
                 // The notes it brought are searchable at once, not at the next launch.
                 if let pipeline = appState.indexingPipeline {
                     let context = modelContext
@@ -572,7 +577,7 @@ struct MacCollectionManagerView: View {
                 }
                 selectedId = imported.id
             } catch {
-                importError = error.localizedDescription
+                importError = CollectionImportError.sentence(for: error)
             }
         }
     }
@@ -1982,7 +1987,7 @@ private struct CollectionDetailPane<Banner: View>: View {
                                     CollectionEditorNaming.listName(savedName: collection.name)),
                                 suggestedName: collection.name.trimmingCharacters(in: .whitespacesAndNewlines))
                         } catch {
-                            addToVisitError = error.localizedDescription
+                            addToVisitError = CollectionSearchError.sentence(for: error)
                         }
                     }
                 } label: {

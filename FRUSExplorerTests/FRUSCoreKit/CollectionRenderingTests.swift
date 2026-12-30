@@ -73,7 +73,8 @@ enum CollectionRenderingFixtures {
             rows: [.init(term: "quarantine", keyness: 1_240.46, fold: 38.2, count: 1_204, corpusCount: 2_411),
                    .init(term: "babelsberg", keyness: 80.1, fold: 6.44, count: 4, corpusCount: nil)],
             overRepresentedCount: 2, minimumCount: 3, rankedAmongTopFrequent: false, candidateCount: 40,
-            referenceCutoffCount: 20, comparedAsPrinted: false)))
+            referenceCutoffCount: 20, comparedAsPrinted: false,
+            countedOn: "2026-10-12")))
 
     /// The word cloud's image, a 4×1 PNG.
     static let cloudPNG = Data(base64Encoded:
@@ -475,6 +476,11 @@ enum CollectionRenderingFixtures {
 ///          under itself (772). The marks of *Show Parts* (#2426) are in no export, and the preview's page here is drawn
 ///          without them. No fixture document prints its source note above its heading, so neither package held the empty
 ///          paragraph that #2396 takes away, and with BibTeX and RIS their four pins hold
+///   1.22 — 2026-12-29 (row L198): the everything collection's page and package re-pinned for the owner's words under
+///          *Distinctive terms* (#2404, their answer 978): what a word is compared with is the whole FRUS series, with the day
+///          it was counted, where it was "corpus reference data". The ranking's sentence grows by 39 bytes and the unpriced
+///          words' by 11, and two straight apostrophes in "Where this came from" are curled, 2 bytes each. Both grow by those
+///          54 bytes exactly (page 54,425 to 54,479, package 49,684 to 49,738). The other five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -482,8 +488,8 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("28ab72e2173afda88075823340bd49c5bc1c6b90e30c4a7e22859f51e1019ac9", 54_425),
-        "everything.docx": ("d82246151ae6162b1077d15df5b634c5aeea197a0767c2ff2fe15d746431f271", 49_684),
+        "everything.html": ("e38f06de7fcc2422abf3d5d997f447d8fd1651dddc8c47fb8096f7ff694e7a6c", 54_479),
+        "everything.docx": ("3e0aa2840dc5e7a6dec02081dc5de23ea5084bf1fc4d995643b0360be79fbd62", 49_738),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("3d63b064c74fdcee65a3c7f79667623823a91050ad6d9917aa3cbade65ff8e8d", 35_479),
@@ -910,14 +916,14 @@ struct CollectionWordCloudTableTests {
             <p class="word-cloud-note">The cloud shows 4 of the 212 terms counted, the most frequent that fit it.</p>
             <table class="frus-table word-cloud-table">
               <caption class="table-caption">Distinctive terms</caption>
-              <thead><tr><th scope="col">Term</th><th scope="col" class="num">Keyness (G²)</th><th scope="col" class="num">More often here</th><th scope="col" class="num">In this collection</th><th scope="col" class="num">In the corpus</th></tr></thead>
+              <thead><tr><th scope="col">Term</th><th scope="col" class="num">Keyness (G²)</th><th scope="col" class="num">More often here</th><th scope="col" class="num">In this collection</th><th scope="col" class="num">In the series</th></tr></thead>
               <tbody>
                 <tr><td>quarantine</td><td class="num">1,240.5</td><td class="num">38×</td><td class="num">1,204</td><td class="num">2,411</td></tr>
                 <tr><td>babelsberg</td><td class="num">80.1</td><td class="num">6.4×</td><td class="num">4</td><td class="num">fewer than 20 (unpriced)</td></tr>
               </tbody>
             </table>
-            <p class="word-cloud-note">Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over every word that occurs at least 3 times in this collection; a word is listed only where this collection uses it more often than the corpus does.</p>
-            <p class="word-cloud-note">A word that occurs fewer than 20 times across the corpus is unpriced: the reference does not count it, so it scores as if it were new.</p>
+            <p class="word-cloud-note">Ranked by keyness (log-likelihood): how clearly each word that occurs at least 3 times in this collection stands out against the whole FRUS series, as FRUS Explorer counted it on October 12, 2026. A word is listed only where this collection uses it more often than the series does.</p>
+            <p class="word-cloud-note">A word that occurs fewer than 20 times in the whole series is unpriced: it has no series-wide count, so it scores as if the series never used it.</p>
 
             """), "the page does not print the cloud's two tables under its image")
         // The tables' styles come with them, once.
@@ -1004,16 +1010,16 @@ struct CollectionWordCloudTableTests {
             overRepresentedCount: 1_500, minimumCount: 3, rankedAmongTopFrequent: true, candidateCount: 220,
             referenceCutoffCount: 1, comparedAsPrinted: true))
         #expect(notes(cloud(distinctive: ranked)).last == [
-            "Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over this collection’s 220 most frequent words; a word is listed only where this collection uses it more often than the corpus does.",
+            "Ranked by keyness (log-likelihood): how clearly each of this collection’s 220 most frequent words stands out against the whole FRUS series. A word is listed only where this collection uses it more often than the series does.",
             "Counted and compared as printed on this device; another device may count and compare differently.",
-            "The table lists the 1 most distinctive of the 1,500 words this collection uses more often than the corpus does."])
+            "The table lists the 1 most distinctive of the 1,500 words this collection uses more often than the series does."])
         // No ranking: the caption and the sentence that says why, and no columns.
         let reasons: [(CollectionWordCloud.Distinctive.Unavailable, String)] = [
             (.noTermsAboveFloor(minimum: 3), "None is listed: no word occurs at least 3 times in this collection, too few to rank."),
             (.noTermsAboveFloor(minimum: 1), "None is listed: no word occurs at least once in this collection, too few to rank."),
-            (.nothingOverRepresented, "None is listed: this collection uses no word more often than the FRUS corpus does."),
-            (.settingsDiffer, "None is listed: the Word Cloud’s settings on the device that made this export count words differently from the FRUS corpus reference, so the two cannot be compared."),
-            (.noReference, "None is listed: the device that made this export could not compare its count with the FRUS corpus reference."),
+            (.nothingOverRepresented, "None is listed: this collection uses no word more often than the FRUS series does."),
+            (.settingsDiffer, "None is listed: the Word Cloud’s settings on the device that made this export count words differently from FRUS Explorer’s count of the whole FRUS series, so the two cannot be compared."),
+            (.noReference, "None is listed: the device that made this export could not compare its count with the whole FRUS series."),
         ]
         for (reason, sentence) in reasons {
             let table = cloud(distinctive: .unavailable(reason)).tables().last
@@ -1204,7 +1210,8 @@ struct DocxLongTableHeadingTests {
                 rows: (1...rowCount).map { .init(term: "term\($0)", keyness: 900 - Double($0), fold: 4.5,
                                                  count: 1_000 - $0, corpusCount: 2_000) },
                 overRepresentedCount: rowCount, minimumCount: 3, rankedAmongTopFrequent: false,
-                candidateCount: 400, referenceCutoffCount: 20, comparedAsPrinted: false)))
+                candidateCount: 400, referenceCutoffCount: 20, comparedAsPrinted: false,
+                countedOn: "2026-10-12")))
     }
 
     /// The collection's Word package, as text: its parts are stored, not compressed.

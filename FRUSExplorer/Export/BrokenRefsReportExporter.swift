@@ -91,13 +91,13 @@ enum BrokenRefsReportExporter {
     }
 
     /// A failure exporting the report.
-    enum ExportError: Error, LocalizedError {
+    enum ExportError: Error, ReadableError {
         /// The bundled `broken-refs-index.json` resource could not be found.
         case resourceMissing
         var errorDescription: String? {
             switch self {
             case .resourceMissing:
-                return String(localized: "The broken cross-references dataset isn't available in this build.")
+                return String(localized: "The broken cross-references dataset isn’t available in this build.")
             }
         }
     }
