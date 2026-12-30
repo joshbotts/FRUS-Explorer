@@ -662,6 +662,12 @@ private struct CollectionPassageLabel: View {
     /// The passage.
     let passage: CollectionPassage
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The most lines the passage takes, and the document's name. At an accessibility size a line holds two or three words, and
+    /// three lines too few to tell one passage from another, so it has more there: about the words that three hold elsewhere.
+    private var mostLines: (words: Int, document: Int) { dynamicTypeSize.isAccessibilitySize ? (8, 3) : (3, 1) }
+
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let color = passage.color {
@@ -672,11 +678,11 @@ private struct CollectionPassageLabel: View {
                 Text(passage.capture.text)
                     .font(.callout)
                     .foregroundStyle(Color.primary)
-                    .lineLimit(3)
+                    .lineLimit(mostLines.words)
                 Text(passage.documentLabel)
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
-                    .lineLimit(1)
+                    .lineLimit(mostLines.document)
                 if passage.isInCollection {
                     // Not a `Label`, whose icon has a column of its own in a Mac's list, well away from the words.
                     HStack(spacing: 4) {
