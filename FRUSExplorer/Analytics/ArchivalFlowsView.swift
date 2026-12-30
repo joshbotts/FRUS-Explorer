@@ -1335,7 +1335,8 @@ private struct FlowSides: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 600, height: 0)).width
+        // The diagram takes any width it's given. Asked with none, or with how wide it could be, it answers with a page's.
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 600
         guard subviews.count == 2 else { return CGSize(width: width, height: 0) }
         let widths = widths(in: width, subviews)
         return CGSize(width: width, height: max(
