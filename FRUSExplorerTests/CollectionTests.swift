@@ -14620,14 +14620,18 @@ struct SmartCollectionRuleTests {
         #expect(mac[macUnlinked].contains("opensLinkPickerOnClose = true"), "the button does not ask for the picker")
         #expect(mac[macUnlinked].contains("showCollectionSettingsPopover = false"), "the button leaves the popover open")
 
-        // The popover's going opens the picker, and only when the button asked for it.
-        let popoverCall = try #require(mac.range(of: ".popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {"),
-                                       "the ⚙ button no longer presents the popover")
-        let popoverBody = try #require(WindowTargetingTests.balancedBlock(in: mac, from: popoverCall.lowerBound))
-        let onClose = try #require(popoverBody.range(of: ".onDisappear {"), "nothing follows the popover's going")
-        let asked = try #require(popoverBody.range(of: "guard opensLinkPickerOnClose else { return }", range: onClose.upperBound..<popoverBody.endIndex))
-        let opens = try #require(popoverBody.range(of: "showLinkSavedSearch = true", range: asked.upperBound..<popoverBody.endIndex),
-                                 "the popover's going does not open the picker")
+        // The popover's close opens the picker, and only when the button asked for it. It's AppKit's word that the pane follows,
+        // since L192: this read `onDisappear` on the popover's content, which SwiftUI didn't call once the reader had typed
+        // there, so the button closed the popover and opened nothing.
+        #expect(mac.contains(".popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {"),
+                "the ⚙ button no longer presents the popover")
+        let closeCall = try #require(
+            mac.range(of: ".onReceive(NotificationCenter.default.publisher(for: NSPopover.didCloseNotification)) { _ in"),
+            "nothing follows the popover's close")
+        let onClose = try #require(WindowTargetingTests.balancedBlock(in: mac, from: closeCall.lowerBound))
+        let asked = try #require(onClose.range(of: "guard opensLinkPickerOnClose else { return }"), "every popover's close opens the picker")
+        let opens = try #require(onClose.range(of: "showLinkSavedSearch = true", range: asked.upperBound..<onClose.endIndex),
+                                 "the popover's close does not open the picker")
         #expect(asked.upperBound < opens.lowerBound)
 
         // The pane presents the editor's picker and commits the link as the popover's Unlink does.

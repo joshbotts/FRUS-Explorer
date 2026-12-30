@@ -1148,6 +1148,14 @@ private struct CollectionDetailPane<Banner: View>: View {
             includeProjectProvenance: $includeProjectProvenance,
             includeMethodAppendix: $includeMethodAppendix,
             collection: collection))
+        // #1687: Link to Saved Search… closes the ⚙ popover, and once it has closed the picker opens on the pane. On AppKit's
+        // word since L192: `onDisappear` on the popover's content didn't come where the reader had typed in the popover, so the
+        // button closed it and did nothing more.
+        .onReceive(NotificationCenter.default.publisher(for: NSPopover.didCloseNotification)) { _ in
+            guard opensLinkPickerOnClose else { return }
+            opensLinkPickerOnClose = false
+            showLinkSavedSearch = true
+        }
         // L192: what the reader has typed is saved at once when they close the popover, leave the app or quit it.
         .modifier(SavesTypingAtOnce(typing: typing))
         // #1416: the outline follows entries another writer adds, removes or moves — a document window's Add to
@@ -2085,12 +2093,6 @@ private struct CollectionDetailPane<Banner: View>: View {
                          defaultValue: "Edit this collection’s name, front matter, and composition"))
             .popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {
                 macCollectionSettingsPopover
-                    // #1687: Link to Saved Search… closes the popover, and its going opens the picker on the pane.
-                    .onDisappear {
-                        guard opensLinkPickerOnClose else { return }
-                        opensLinkPickerOnClose = false
-                        showLinkSavedSearch = true
-                    }
             }
 
             Button { showExport = true } label: {
