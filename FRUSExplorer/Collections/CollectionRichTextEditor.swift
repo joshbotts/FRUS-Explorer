@@ -508,6 +508,13 @@ enum RichTextRestingText {
 /// how a resting block reports its paragraph breaks (``RichTextRestingText``). Black is what the exports take for no color
 /// (`CollectionProse.hexColor(_:)`), so the editor and an export agree on which words have one.
 ///
+/// **What's typed among such words is stored as they are, and the two platforms get there differently.** AppKit gives a typed
+/// letter every attribute of the letter before it, the mark too, so the Mac needs nothing more. UIKit leaves out the attributes
+/// it doesn't know (measured on iOS 27.0), so on iPhone and iPad a letter that comes in with no mark takes that letter's
+/// (``markArrivals(in:of:)``). Left alone it would look no different, but it would be stored in the text's own color and cut in
+/// two the run of words that it stands in. And an export looks for a blank line within a run (`CollectionProse.append`), so a
+/// Return typed beside another would start no new paragraph there.
+///
 /// **Why not AppKit's own way.** `usesAdaptiveColorMappingForDarkAppearance` turns the brightness of every color around, the
 /// reader's own too. A pink that can be read on a dark window (11 to 1) came out at 2.3 to 1, and a color picked there wasn't
 /// the one shown. Apple's header says that it may not suit an editor of rich text.
@@ -562,9 +569,33 @@ enum RichTextOwnColor {
     /// A copy of `text` as the editor shows it (``give(in:)``).
     static func given(to text: NSAttributedString) -> NSAttributedString {
         let copy = NSMutableAttributedString(attributedString: text)
+        #if os(iOS)
+        // First, while nothing beside them is marked: words stored in the text's own color are marked with it.
+        markArrivals(in: NSRange(location: 0, length: copy.length), of: copy)
+        #endif
         give(in: copy)
         return copy
     }
+
+    #if os(iOS)
+    /// Marks each word in `range` of `text` that is in the text's own color and has no mark, as one that has just come in has
+    /// none: with the mark of the letter before it, or at the start of the text with that of the letter after, as UIKit chooses
+    /// a typed letter's color. Where that letter has none, the word is stored in the text's own color.
+    ///
+    /// Every word that was there already is marked or has a color of its own, so a range may reach past what came in, as it
+    /// does where a resting block's breaks are swapped (``RichTextRestingText``).
+    static func markArrivals(in range: NSRange, of text: NSMutableAttributedString) {
+        var arrivals: [NSRange] = []
+        text.enumerateAttributes(in: range) { its, words, _ in
+            if its[replaced] == nil, its[.foregroundColor] as? UIColor == own { arrivals.append(words) }
+        }
+        for words in arrivals {
+            let beside = words.location > 0 ? words.location - 1 : NSMaxRange(words)
+            let mark = beside < text.length ? text.attribute(replaced, at: beside, effectiveRange: nil) : nil
+            text.addAttribute(replaced, value: mark ?? own, range: words)
+        }
+    }
+    #endif
 
     /// `text` as it's stored: a copy in which each word that ``give(in:)`` marked has the color it came with, or none. A
     /// color given since stays. It's `text` itself where no word is marked.
@@ -1687,6 +1718,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         textView.adjustsFontForContentSizeCategory = true
         textView.delegate = context.coordinator
         textView.attributedText = initialAttributed()
+        textView.textStorage.delegate = context.coordinator
         context.coordinator.textView = textView
         textView.inputAccessoryView = plainText ? nil : context.coordinator.makeFormattingToolbar()
         // #1360: an editor that opts into a resting cap starts at rest.
@@ -1718,7 +1750,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
     /// formatting toolbar (Bold, Italic, Underline, text colour, Link). For an editor with a
     /// resting cap it also lifts the cap when editing begins and restores it when editing
     /// ends (#1360) — but not while the colour picker or link alert it put up has taken focus.
-    final class Coordinator: NSObject, UITextViewDelegate, UIColorPickerViewControllerDelegate {
+    final class Coordinator: NSObject, UITextViewDelegate, UIColorPickerViewControllerDelegate, NSTextStorageDelegate {
         fileprivate var report: (NSAttributedString) -> Void
         /// The live text view the toolbar drives.
         fileprivate weak var textView: UITextView?
@@ -1771,6 +1803,14 @@ extension RichTextPlatformEditor: UIViewRepresentable {
                 reportedHeight = height
                 requestSizing()
             }
+        }
+
+        /// Marks what has come into the text as the words beside it are (``RichTextOwnColor``, L192), within the edit that brings
+        /// it, so that it's no second edit to undo or to disturb a letter that's still being composed.
+        nonisolated func textStorage(_ textStorage: NSTextStorage, willProcessEditing editedMask: NSTextStorage.EditActions,
+                                     range editedRange: NSRange, changeInLength delta: Int) {
+            guard editedMask.contains(.editedCharacters), editedRange.length > 0 else { return }
+            RichTextOwnColor.markArrivals(in: editedRange, of: textStorage)
         }
 
         /// Gives the text view keyboard focus for a new request (``RichTextEditor/focusRequest``, L191), the caret after
@@ -2068,9 +2108,11 @@ extension RichTextPlatformEditor: UIViewRepresentable {
             }
         }
 
-        /// Serialises the text view's current storage back to the entry.
+        /// Serialises the text view's current storage back to the entry. Words just colored black are shown in the text's own
+        /// first, as they are when the note is next opened (L192).
         private func reportCurrent() {
             guard let tv = textView else { return }
+            RichTextOwnColor.give(in: tv.textStorage)
             report(tv.attributedText ?? NSAttributedString())
         }
 

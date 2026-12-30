@@ -1850,7 +1850,9 @@ at the window's edge closes. The points are taken from the
 row's cell and not from the menu's own frame, since the margins that the list keeps round a row are outside it. The first
 two are read in the collection of highlights that `UITestProjectSeeder` writes (`FRUS_UI_TEST_SEED_PROJECT=highlights`).
 **An iPad in Full Screen Apps has *Sort* in its bar and no *Sort by Date* row,** so that test skips there. **On the code
-before L192** a `Menu` in a row answered on its icon and its words alone, and each test fails at its second point.
+before L192** a `Menu` in a row answered on its icon and its words alone, and each test fails at its second point. **With
+the mend,** under iOS 27.0, all three passed on an iPhone 17 in 101 s, and two on an iPad Pro 13-inch (M5) in 66 s with the
+third skipped. An iPhone Air and an iPad Air 11-inch (M4) gave the same under 26.5.
 
 **`CollectionHighlightChoiceTests` (L192, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad.** It opens
 *Add Highlighted Passages…* over the same collection: six documents, and eight passages of the volumes' own words, three
@@ -1860,7 +1862,8 @@ hand it says something else than on or off, and a tap on it chooses them all aga
 None* lets them go. The passage that the collection has says *In collection*, is left out by both, and goes in where it's
 tapped. After **Insert**, green has nothing left to choose and isn't offered. Every step is read from the button's own
 words. It needs no volume and no index: without them a passage's document goes by its id. **On the code before L192** the
-sheet has no color, so the test fails at its first assertion.
+sheet has no color, so the test fails at its first assertion. **With the row,** it passed on an iPhone 17 in 38 s and on an
+iPad Pro 13-inch (M5) in 44 s under iOS 27.0, and on both of the Airs above under 26.5.
 
 **`CollectionListRowActionsTests` (L35, #2006, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad under
 iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTests`' cases (its entry above): under
