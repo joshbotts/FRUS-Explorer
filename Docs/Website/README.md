@@ -21,8 +21,13 @@ The two quick-start addresses are the app's too since 2026-11-20, when its links
 links in `Docs/Support.md` and to `AboutLinks.iosQuickStart` and `macQuickStart`, which
 `AboutViewTests.quickStartsAreTheWebsitesPages` holds to `PAGES`, and the pages are written again.
 
-The GitHub copies are read at `https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/…`, the
-form `AboutLinks` uses for the manuals, so they are live once merged to `v2`, the default branch.
+The GitHub copies are read at `https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/…`, so
+they are live once merged to `v2`, the default branch. **The two user manuals are the exception,
+since 2026-12-29** (the owner's answer 1040): `v2`'s describe the next version, so the site's 39
+links to them name the tag of the version on the App Store, `1.1.1-release` now, and a visitor reads
+the manual of the app they have. The tag is `RELEASED_TAG` in `Scripts/build_website_pages.py`, and
+it's written out in the two links of `Docs/Support.md`. On a version's release day, change both, run
+the two scripts below, and change the same lines on the site.
 
 ## Keeping the two in step
 

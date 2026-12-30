@@ -17,8 +17,8 @@ For help with the app, write to its developer, not to the Office of the Historia
 
 - [FRUS Explorer for iPad and iPhone — Quick Start](https://frusexplorer.app/quick-start-ios)
 - [FRUS Explorer for macOS — Quick Start](https://frusexplorer.app/quick-start-mac)
-- [FRUS Explorer for iPad and iPhone — User Manual](https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/iOS-User-Manual.md)
-- [FRUS Explorer for macOS — User Manual](https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/macOS-User-Manual.md)
+- [FRUS Explorer for iPad and iPhone — User Manual](https://github.com/joshbotts/FRUS-Explorer/blob/1.1.1-release/Docs/iOS-User-Manual.md)
+- [FRUS Explorer for macOS — User Manual](https://github.com/joshbotts/FRUS-Explorer/blob/1.1.1-release/Docs/macOS-User-Manual.md)
 
 A quick start takes you through a first session, with screenshots. A manual covers everything. In the app, **Settings → System → About** links to the quick start and manual for your device. You can also open the quick start from the Research tab on iPhone and iPad, or from **Help → FRUS Explorer Quick Start** on a Mac. The app also has a **FRUS Research Guide**, which introduces the series itself. On iPhone and iPad, find it on the Research tab, or in **Settings → System → About → FRUS Research Guide**. On a Mac, choose **Help → FRUS Research Guide**.
 
@@ -38,6 +38,14 @@ The [privacy policy](https://frusexplorer.app/privacy) says what happens to an e
 **What does the app need?** An iPhone or iPad with iOS or iPadOS 26 or later, or a Mac with macOS 26 or later. Document summaries also need Apple Intelligence. On a Mac, that means a Mac with Apple silicon.
 
 **Where do the documents come from?** From the Office of the Historian's public TEI editions of the series. TEI is a standard way to mark up a text. The app reads those marks to tell a heading from a footnote, or a person's name from the words around it. The app downloads the volumes you choose from the Office's collection on GitHub. Then it builds a search index on your device. After that, reading and searching work offline.
+
+**The Office of the Historian has published a new volume. How do I get it?** The app lists the volumes that had been published when your version was made, and a new one comes with an update of the app. Until then, you can add the volume yourself:
+
+1. On GitHub, open [the Office's volumes](https://github.com/HistoryAtState/frus/tree/master/volumes). Each file is named for its volume: `frus1981-88v16.xml` is Volume XVI of 1981–1988.
+2. Open the new volume's file and choose **Download raw file**, the down arrow over the text. On an iPhone, choose **•••** there, and then **Download**.
+3. In the app, open **Settings → Library → Volumes & Storage**, choose **Sideload XML File…**, and pick the file.
+
+You can then read the volume, search it by keyword, and add notes to it. Meaning searches, Series Maps and Subjects do not include it yet. Its citations have no link to history.state.gov, because the app cannot confirm that a file you add has been published. An update of the app makes it a volume like the others, and your notes stay with it.
 
 **Do I need an account?** No. If your device is signed in to iCloud, your notes, collections and other research sync through your own iCloud account. Two services are optional. Each needs a free key of your own, which you add in **Settings → System → Connections**:
 
