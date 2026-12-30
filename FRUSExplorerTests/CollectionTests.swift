@@ -15107,7 +15107,7 @@ struct SmartCollectionEntriesFromBeforeLinkTests {
 ///   1.6 — 2026-12-22 (L166, #2320): the colour-picker test asks for the picker again when none has come. UIKit drops
 ///          the presentation when the picker's own process isn't ready in 3 s, as can happen on a boot's first run, and
 ///          then no wait is long enough
-///   1.7 — L192 (#2366): the editor asks for the picker again itself, once, where one tap's has been dropped
+///   1.7 — L192 (#2366): the editor asks for the picker again itself where one tap's has been dropped, while the reader waits
 @MainActor
 @Suite("A capped rich-text editor rests on its opening lines and lifts the cap to edit (#1360)", .serialized)
 struct RichTextRestingCapTests {
@@ -15376,7 +15376,7 @@ struct RichTextRestingCapTests {
     /// iOS drops the picker without a word where the picker's own process isn't ready within three seconds, as on a device's
     /// first use of it since it started, and then the first tap on Text Color did nothing (#2366). Here the window's root
     /// drops every picker, so what one tap asks for is counted. The color chosen goes to the words selected at the tap.
-    @Test("One tap on Text Color asks for the picker again where iOS has dropped it, and only once more")
+    @Test("One tap on Text Color asks for the picker again each time iOS drops it, while the reader waits for it")
     func oneTapAsksForThePickerAgain() async throws {
         let host = try RestingCapEditorHost(text: Self.longText, cap: Self.cap, width: Self.width, dropsPickers: true)
         let textView = try #require(host.textView, "The hosted editor has no UITextView")
@@ -15387,13 +15387,14 @@ struct RichTextRestingCapTests {
         let clock = ContinuousClock(), tapped = clock.now
         #expect(RestingCapEditorHost.sendFormattingAction("Text Color", of: textView), "The bar has no Text Color")
         #expect(host.droppedPickers.count == 1, "one tap asked for \(host.droppedPickers.count) pickers at once")
-        let again = await RestingCapEditorHost.settle(timeout: .seconds(10)) { host.droppedPickers.count == 2 }
-        try #require(again, "Text Color did not ask again for the picker that iOS dropped")
-        #expect(clock.now - tapped >= .seconds(3), "asked again while iOS could still bring the first")
-        let twice = await RestingCapEditorHost.holds(for: RemoteSheetAsk.limit + .milliseconds(500)) { host.droppedPickers.count == 2 }
-        #expect(twice, "one tap asked for \(host.droppedPickers.count) pickers")
+        for time in 2...3 {
+            let again = await RestingCapEditorHost.settle(timeout: .seconds(10)) { host.droppedPickers.count == time }
+            try #require(again, "Text Color did not ask again for the picker that iOS dropped: \(host.droppedPickers.count) asks")
+            #expect(clock.now - tapped >= .seconds(3 * (time - 1)), "asked again while iOS could still bring the last one")
+        }
 
-        let picker = host.droppedPickers[1]
+        // The third is answered, and the reader is then done with the block, so there is no fourth.
+        let picker = host.droppedPickers[2]
         picker.selectedColor = .systemRed
         picker.delegate?.colorPickerViewControllerDidFinish?(picker)
         var colored = NSRange()
@@ -15401,10 +15402,12 @@ struct RichTextRestingCapTests {
                                                    in: NSRange(location: 0, length: textView.textStorage.length)) as? UIColor
         #expect(color == picker.selectedColor && colored == words, "the color went to \(colored), not to the words chosen, \(words)")
         #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        let noMore = await RestingCapEditorHost.holds(for: RemoteSheetAsk.limit + .milliseconds(500)) { host.droppedPickers.count == 3 }
+        #expect(noMore, "a picker was asked for over a reader who had put the keyboard away")
         #expect(await host.close(), "The hosting controller outlived the test")
     }
 
-    /// The second ask is for a reader who is still waiting. One who has chosen other words since has gone on.
+    /// Asking again is for a reader who is still waiting. One who has chosen other words since has gone on.
     @Test("Text Color doesn't ask again once the reader has gone on to other words")
     func textColorLetsTheReaderGoOn() async throws {
         let host = try RestingCapEditorHost(text: Self.longText, cap: Self.cap, width: Self.width, dropsPickers: true)
@@ -16009,7 +16012,7 @@ struct RemoteSheetAskTests {
         let window: UIWindow
         /// The sheets asked for, in order.
         var asked: [UIViewController] = []
-        /// How often it was said that the first had come, or wouldn't.
+        /// How often it was said that one had come, or that no more would be asked for.
         var decided = 0
 
         init() throws {
@@ -16035,11 +16038,12 @@ struct RemoteSheetAskTests {
         }
     }
 
-    /// Asks as the editor does, waits until it's decided, and then a while more. A sheet that comes has five seconds, which a
-    /// busy machine may need, and is seen as soon as it's up. One that doesn't come is given 0.6 s.
-    private static func run(_ stage: Stage, comes: Bool, wanted: Bool = true) async throws {
-        let wait = RemoteSheetAsk.present(limit: comes ? .seconds(5) : .milliseconds(600), every: .milliseconds(20)) {
-            stage.ask(comes: comes)
+    /// Asks as the editor does, waits until it's decided, and then a while more. The sheet comes at the ask that `comesAt` says,
+    /// if any. Where it comes at the first, each has five seconds, which a busy machine may need, and is seen as soon as it's
+    /// up. Else each is given 0.6 s.
+    private static func run(_ stage: Stage, comesAt: Int? = nil, wanted: Bool = true) async throws {
+        let wait = RemoteSheetAsk.present(limit: comesAt == 1 ? .seconds(5) : .milliseconds(600), every: .milliseconds(20)) {
+            stage.ask(comes: stage.asked.count + 1 == comesAt)
         } again: {
             wanted
         } decided: {
@@ -16052,25 +16056,36 @@ struct RemoteSheetAskTests {
     @Test("One that comes is asked for once")
     func oneThatComes() async throws {
         let stage = try Stage()
-        try await Self.run(stage, comes: true)
+        try await Self.run(stage, comesAt: 1)
         #expect(stage.asked.count == 1 && stage.decided == 1, "asked \(stage.asked.count) times, decided \(stage.decided)")
         #expect(stage.asked[0].viewIfLoaded?.window != nil, "the stage's sheet never came up, so this says nothing")
         stage.close()
     }
 
-    @Test("One that doesn't come is asked for once more, and no third time")
-    func oneThatDoesNot() async throws {
+    /// As the picker does where its process needs longer than two asks give it. Held back for four seconds as it started, it did.
+    @Test("One that comes at the third ask is asked for three times")
+    func oneThatComesLate() async throws {
         let stage = try Stage()
-        try await Self.run(stage, comes: false)
-        #expect(stage.asked.count == 2 && stage.decided == 1, "asked \(stage.asked.count) times, decided \(stage.decided)")
-        #expect(stage.asked.first !== stage.asked.last, "the sheet that was dropped was asked for again, not a new one")
+        try await Self.run(stage, comesAt: 3)
+        #expect(stage.asked.count == 3 && stage.decided == 1, "asked \(stage.asked.count) times, decided \(stage.decided)")
+        #expect(stage.asked.last?.viewIfLoaded?.window != nil, "the third sheet never came up, so this says nothing")
+        stage.close()
+    }
+
+    @Test("One that never comes is asked for five times in all, a new one each time")
+    func oneThatNeverComes() async throws {
+        let stage = try Stage()
+        try await Self.run(stage)
+        #expect(stage.asked.count == RemoteSheetAsk.most && stage.decided == 1,
+                "asked \(stage.asked.count) times, decided \(stage.decided)")
+        #expect(Set(stage.asked.map(ObjectIdentifier.init)).count == stage.asked.count, "a sheet that was dropped was asked for again")
         stage.close()
     }
 
     @Test("One that the reader no longer waits for isn't asked for again")
     func oneNoLongerWanted() async throws {
         let stage = try Stage()
-        try await Self.run(stage, comes: false, wanted: false)
+        try await Self.run(stage, wanted: false)
         #expect(stage.asked.count == 1 && stage.decided == 1, "asked \(stage.asked.count) times, decided \(stage.decided)")
         stage.close()
     }

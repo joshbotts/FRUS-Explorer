@@ -1835,10 +1835,10 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         /// Presents the system colour picker; the chosen colour applies to the selection
         /// captured at presentation time (or the typing attributes at a bare caret).
         ///
-        /// iOS can drop the picker without a word, so it's asked for once more where it hasn't come (``RemoteSheetAsk``,
-        /// L192). The second ask keeps the words chosen at the tap, and isn't made where the reader has moved on: typed,
-        /// chosen other words, put the keyboard away or opened something else. A tap while the first ask still waits
-        /// brings no second picker. It only takes the words chosen now.
+        /// iOS can drop the picker without a word, so it's asked for again where it hasn't come (``RemoteSheetAsk``, L192).
+        /// The later asks keep the words chosen at the tap, and aren't made where the reader has moved on: typed, chosen
+        /// other words, put the keyboard away, opened something else or left the app. A tap while it's still asked for brings
+        /// no second picker. It only takes the words chosen now.
         @objc private func pickColor() {
             guard let tv = textView else { return }
             colorTargetRange = tv.selectedRange
@@ -1854,7 +1854,8 @@ extension RichTextPlatformEditor: UIViewRepresentable {
 
         /// Whether the reader is still where they were when they tapped Text Color, with nothing opened since.
         private var stillWantsColorPicker: Bool {
-            guard let tv = textView, tv.window != nil, tv.isFirstResponder, tv.selectedRange == colorTargetRange,
+            guard let tv = textView, let scene = tv.window?.windowScene, scene.activationState != .background,
+                  tv.isFirstResponder, tv.selectedRange == colorTargetRange,
                   let presenter = presentingViewController(for: tv) else { return false }
             return presenter.presentedViewController == nil
         }
@@ -1981,47 +1982,57 @@ extension RichTextPlatformEditor: UIViewRepresentable {
 
 // MARK: - RemoteSheetAsk (L192)
 
-/// Asks iOS for a sheet that it draws in a process of its own, and asks once more where the sheet hasn't come (#2366).
+/// Asks iOS for a sheet that it draws in a process of its own, and asks again where the sheet hasn't come (#2366).
 ///
 /// iOS gives that process three seconds to be ready. On a device's first use of the color picker since it started, the process
 /// can take longer. UIKit then drops the presentation and says nothing: it logs no error, and `presentedViewController` stays
 /// `nil` for good (read by L166 in the simulators' own system logs, under iOS 27.0 and 27.2). So the reader's first tap on Text
 /// Color did nothing, and the second worked, the process being up by then.
 ///
+/// The process goes on starting when an ask is dropped, so each new one finds it further along. Once more wasn't enough: with
+/// the process held back for four seconds as it started, iOS dropped the second ask too, half a second before it was ready.
+///
 /// Version history:
 ///   1.0 — L192 (#2366): initial implementation
 @MainActor
 enum RemoteSheetAsk {
 
-    /// How long the sheet has to come: iOS's 3.0 s, and a little over.
+    /// How long each ask's sheet has to come: iOS's 3.0 s, and a little over.
     static let limit: Duration = .milliseconds(3_200)
 
-    /// Asks with `ask`. Where the sheet it returns hasn't been on the screen by `limit`, asks once more, if `again` says so.
+    /// How many times it's asked for in all, which gives the process 16 seconds.
+    static let most = 5
+
+    /// Asks with `ask`. Where the sheet it returns hasn't been on the screen by `limit`, asks again, as long as `again` says so.
     ///
     /// A sheet that came and was closed again within the limit did come. So the whole time is watched, and not only its end.
     ///
     /// - Parameters:
-    ///   - limit: How long the first sheet has to come.
+    ///   - limit: How long each sheet has to come.
     ///   - step: How often to look.
-    ///   - ask: Presents a new sheet and returns it; `nil` where nothing can be presented, and then nothing is watched.
+    ///   - ask: Presents a new sheet and returns it; `nil` where nothing can be presented, and then nothing more is watched.
     ///   - again: Whether the reader still wants it.
-    ///   - decided: Called when the first sheet has come, or its time is up and the second has been asked for or let go.
+    ///   - decided: Called when a sheet has come, when the last one's time is up, or when the reader no longer wants it.
     /// - Returns: The wait, or `nil` where nothing was asked for.
     static func present(limit: Duration = RemoteSheetAsk.limit, every step: Duration = .milliseconds(100),
                         _ ask: @escaping @MainActor () -> UIViewController?,
                         again: @escaping @MainActor () -> Bool,
                         decided: @escaping @MainActor () -> Void = {}) -> Task<Void, Never>? {
-        guard let sheet = ask() else { return nil }
+        guard let first = ask() else { return nil }
         return Task { @MainActor in
             defer { decided() }
             let clock = ContinuousClock()
-            let end = clock.now.advanced(by: limit)
-            while clock.now < end {
-                if isOnScreen(sheet) { return }
-                try? await Task.sleep(for: step)
-                if Task.isCancelled { return }
+            var sheet = first
+            for time in 1...most {
+                let end = clock.now.advanced(by: limit)
+                while clock.now < end {
+                    if isOnScreen(sheet) { return }
+                    try? await Task.sleep(for: step)
+                    if Task.isCancelled { return }
+                }
+                guard !isOnScreen(sheet), time < most, again(), let next = ask() else { return }
+                sheet = next
             }
-            if !isOnScreen(sheet), again() { _ = ask() }
         }
     }
 
