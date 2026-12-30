@@ -46,7 +46,7 @@ extension CollectionOutline {
     /// - Parameter entries: The collection's entries, in any order.
     /// - Returns: Outline items in collection order, each carrying its resolved depth.
     static func linearize(_ entries: [CollectionEntry]) -> [OutlineItem] {
-        let sorted = entries.sorted { $0.sortOrder < $1.sortOrder }
+        let sorted = entries.inPositionOrder()
         let depths = resolvedDepths(sorted.map(StructuralRef.init))
         return zip(sorted, depths).map { OutlineItem(entry: $0, depth: $1) }
     }
@@ -119,7 +119,7 @@ extension CollectionOutline {
     /// - Returns: The reordered entries, or `nil` when the move is invalid/a no-op.
     static func applyingMove(_ entries: [CollectionEntry],
                              fromIndex: Int, toOffset: Int) -> [CollectionEntry]? {
-        let sorted = entries.sorted { $0.sortOrder < $1.sortOrder }
+        let sorted = entries.inPositionOrder()
         guard let order = movedOrder(sorted.map(StructuralRef.init),
                                      fromIndex: fromIndex, toOffset: toOffset) else { return nil }
         return order.map { sorted[$0] }
@@ -347,12 +347,17 @@ enum CollectionApparatusRows {
     /// the settings read, live, wherever they are pushed, since a model read is observed and a copy handed to a pushed
     /// screen is not (L44).
     static func liveOutline(of collection: Collection) -> [CollectionEntry] {
-        (collection.documentEntries ?? []).filter { !$0.isDeleted }.sorted { $0.sortOrder < $1.sortOrder }
+        CollectionEntryOrdering.liveEntries(of: collection).inPositionOrder()
     }
 
     /// The block types `outline` has a row of.
     static func blocks(in outline: [CollectionEntry]) -> Set<CollectionGeneratedBlockType> {
         Set(outline.compactMap(blockType(of:)))
+    }
+
+    /// Step 2's state as the model holds it now: ``settings(of:outline:)`` over ``liveOutline(of:)``.
+    static func settings(of collection: Collection) -> CollectionApparatusSettings {
+        settings(of: collection, outline: liveOutline(of: collection))
     }
 
     /// Step 2's state: `collection`'s contents style and word cloud, and the blocks `outline` has.
@@ -489,6 +494,25 @@ enum CollectionOwnSettings {
         }
     }
 
+    /// What step 1 says of the rows that decide for themselves, from one reading of the collection's rows (L192). The step
+    /// sorted them once for each setting, nine times at a drawing.
+    struct Reading {
+        /// The rows that set each setting for themselves, in the outline's order.
+        let rows: [CollectionSetting: [CollectionEntry]]
+        /// ``CollectionOwnSettings/printsASummary(_:outline:)``.
+        let printsASummary: Bool
+
+        /// Reads `collection`'s live rows.
+        @MainActor
+        init(of collection: Collection) {
+            let outline = CollectionApparatusRows.liveOutline(of: collection)
+            rows = CollectionSetting.allCases.reduce(into: [:]) { rows, setting in
+                rows[setting] = CollectionOwnSettings.rows(setting: setting, in: outline)
+            }
+            printsASummary = CollectionOwnSettings.printsASummary(collection, outline: outline)
+        }
+    }
+
     /// The rows of `outline` that set `setting` for themselves, in the outline's order.
     static func rows(setting: CollectionSetting, in outline: [CollectionEntry]) -> [CollectionEntry] {
         outline.filter { ownValue(setting, of: $0) != nil }
@@ -552,7 +576,7 @@ enum CollectionOwnSettings {
     ///   and whether a section sets it rather than the collection.
     static func followed(_ setting: CollectionSetting, by entry: CollectionEntry) -> (value: AnyHashable?, fromSection: Bool) {
         guard let collection = entry.collection else { return (nil, false) }
-        let ordered = (collection.documentEntries ?? []).filter { !$0.isDeleted }.sorted { $0.sortOrder < $1.sortOrder }
+        let ordered = CollectionEntryOrdering.liveEntries(of: collection).inPositionOrder()
         if let index = ordered.firstIndex(where: { $0.id == entry.id }) {
             let values: [AnyHashable?] = ordered.enumerated().map { position, row in
                 row.entryKind == .heading && position != index ? ownValue(setting, of: row) : nil

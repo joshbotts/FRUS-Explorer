@@ -776,6 +776,7 @@ extension View {
 ///          frame. On iPad the scrolling editor measured 60 pt tall at rest and was left showing
 ///          the END of a block typed in place, its top line cut through the letters.
 ///   1.3 — L191 (#2426): `focusRequest`, by which a click on the note in the preview opens it for editing
+///   1.4 — L192: on the Mac, in a chosen row, the words stand on a text field's own ground
 struct CollectionProseRow: View {
     @Binding var entry: CollectionEntry
     var onDelete: (() -> Void)? = nil
@@ -785,6 +786,10 @@ struct CollectionProseRow: View {
     var onMoveDown: (() -> Void)? = nil
     /// A request for keyboard focus in the note's text (L191; `CollectionRowReveal`, ``RichTextEditor/focusRequest``).
     var focusRequest: Int? = nil
+    #if os(macOS)
+    /// `.increased` while the row is chosen and drawn in the accent color.
+    @Environment(\.backgroundProminence) private var backgroundProminence
+    #endif
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -796,6 +801,14 @@ struct CollectionProseRow: View {
                 entry.richText = rtf
                 entry.text = plain
             }
+            #if os(macOS)
+            // The words keep the colors the reader gave them, and the text's own where none was given. On the blue of a chosen
+            // row black is 3.8 to 1, under the app's 4.5, so there they stand on the ground that a text field has (L192). What
+            // stands on it is told that it isn't on the blue, where the formatting bar's buttons would be white.
+            .environment(\.backgroundProminence, .standard)
+            .background(backgroundProminence == .increased ? Color(nsColor: .textBackgroundColor) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 5))
+            #endif
             structuralDeleteButton(onDelete, for: .prose)
         }
         .padding(.vertical, 4)
@@ -1301,7 +1314,7 @@ func collectionEntrySectionHeadnoteDefault(_ entry: CollectionEntry) -> Bool? {
     let entries = collection.documentEntries ?? []
     // Each document row asks, so the common case, where no section sets one, costs no sort.
     guard entries.contains(where: { $0.headnoteDefault != nil && $0.entryKind == .heading }) else { return nil }
-    let ordered = entries.sorted { $0.sortOrder < $1.sortOrder }
+    let ordered = entries.inPositionOrder()
     guard let index = ordered.firstIndex(where: { $0.id == entry.id }) else { return nil }
     return CollectionOutline.sectionOverrideValues(
         ordered.map(CollectionOutline.StructuralRef.init),

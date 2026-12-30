@@ -254,6 +254,9 @@ paths:
         **Current implementation:** Data is bundled in `manifest.json` (generated
         by `ManifestGenerator` from TEI headers in the HistoryAtState GitHub
         repository) and served from `ManifestStore`. Introduced in Session 02.
+        A volume that the Office of the Historian has published since the app was
+        made is listed as well, from the day its own file gives, by the beginning of
+        that file (`NewVolumeCatalog`). Introduced in row L205.
       operationId: listVolumes
       tags:
         - Volumes
@@ -2457,6 +2460,42 @@ components:
             - kissinger-henry-a
             - iran
             - arms-control-and-disarmament
+        chapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/VolumeChapter"
+          description: |
+            The volume's chapters, published and still to come, in its order, where
+            the Office of the Historian publishes the volume in parts. Absent for
+            every other volume. Introduced in row L211.
+
+    VolumeChapter:
+      type: object
+      description: |
+        A chapter of a volume that the Office of the Historian publishes in parts.
+
+        Corresponds to the `VolumeChapter` Swift struct in
+        `FRUSCoreKit/Models/Manifest/ManifestModels.swift`. Introduced in row L211.
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: The chapter's `xml:id` in the volume's text.
+          example: ch2
+        title:
+          type: string
+          description: |
+            The chapter's title, as the volume prints it. Absent where only the
+            beginning of the volume's file has been read.
+          example: Argentina
+        published:
+          type: string
+          format: date
+          description: |
+            The day the Office published the chapter. Absent for a chapter still to
+            come.
+          example: "2026-09-18"
 
     # ── Documents ─────────────────────────────────────────────────────────────
 

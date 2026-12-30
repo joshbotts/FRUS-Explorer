@@ -271,6 +271,8 @@ extension View {
 ///   1.0 — L44: initial implementation
 ///   1.1 — L92: the rows and the button are stops the Mac's ⚙ popover brings into view as the keyboard reaches them
 ///   1.2 — L191 (#2426): in place, step 2 opens when a click in the preview reveals something that it prints
+///   1.3 — L192 (#2409): the two steps read the collection's rows when one of them changes, and not at each letter typed
+///          in the settings beside them (`KeptReading`)
 struct CollectionSettingsSteps: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -288,6 +290,8 @@ struct CollectionSettingsSteps: View {
     @State private var offerUndo: CollectionApparatusRows.Undo?
     /// The templates the reader saved (L47), every stored copy: step 1's row names one in force.
     @Query private var templateCopies: [CollectionTemplate]
+    /// Step 2's state, read from the outline again when a row changes and not at each letter typed beside it (L192).
+    @State private var keptApparatus = KeptReading<CollectionApparatusSettings>()
 
     /// One of the two steps.
     enum Step {
@@ -301,7 +305,7 @@ struct CollectionSettingsSteps: View {
         let documents = CollectionSavedTemplates.summary(
             of: collection.documentSettings,
             saved: CollectionTemplate.oneCopyEach(templateCopies).map(\.savedTemplate))
-        let apparatus = CollectionApparatusRows.settings(of: collection, outline: CollectionApparatusRows.liveOutline(of: collection))
+        let apparatus = keptApparatus.value(of: [collection]) { CollectionApparatusRows.settings(of: collection) }
         Section {
             stepRow(.documents, number: 1, title: CollectionSettingsSteps.documentsTitle,
                     value: documents, identifier: "collection.settings.documents.row")
@@ -556,6 +560,13 @@ struct CollectionDocumentsStep: View {
     @FocusState private var nameFieldFocused: Bool
     /// The last save or delete of a template while the screen is open, for its line and *Undo* (L47).
     @State private var lastTemplateChange: TemplateChange?
+    /// The rows that set each setting for themselves, read again when a row changes (L192).
+    @State private var keptRows = KeptReading<CollectionOwnSettings.Reading>()
+
+    /// The rows that set each setting for themselves.
+    private var ownRows: CollectionOwnSettings.Reading {
+        keptRows.value(of: [collection]) { CollectionOwnSettings.Reading(of: collection) }
+    }
 
     /// A template chosen, and what it changed.
     private struct Choice {
@@ -654,7 +665,7 @@ struct CollectionDocumentsStep: View {
 
             // Shown too where a section or a document alone prints a summary, which follows this prompt unless it sets its
             // own (L174, the owner's answer 813): the sentence about a prompt that's gone sends the reader here.
-            if CollectionOwnSettings.printsASummary(collection, outline: CollectionApparatusRows.liveOutline(of: collection)) {
+            if ownRows.printsASummary {
                 Picker(CollectionSetting.summaryPrompt.displayName,
                        selection: Binding(get: { collection.summaryPromptId },
                                           set: { collection.summaryPromptId = $0 })) {
@@ -1027,7 +1038,7 @@ struct CollectionDocumentsStep: View {
     /// which opens the list of them (the design's §4.2). Nothing where no row sets its own.
     @ViewBuilder
     private func ownCount(_ setting: CollectionSetting) -> some View {
-        let rows = CollectionOwnSettings.rows(setting: setting, in: CollectionApparatusRows.liveOutline(of: collection))
+        let rows = ownRows.rows[setting] ?? []
         if !rows.isEmpty {
             let phrase = CollectionOwnSettings.countPhrase(rows.count)
             switch presentation {
@@ -1152,9 +1163,13 @@ struct CollectionOwnSettingsList: View {
     @Query(sort: \SummarizationPrompt.createdAt) private var allPrompts: [SummarizationPrompt]
     /// The rows chosen for *Clear*.
     @State private var chosen: Set<UUID> = []
+    /// The rows, read again when one changes (L192).
+    @State private var keptRows = KeptReading<[CollectionEntry]>()
 
     var body: some View {
-        let rows = CollectionOwnSettings.rows(setting: setting, in: CollectionApparatusRows.liveOutline(of: collection))
+        let rows = keptRows.value(of: [collection]) {
+            CollectionOwnSettings.rows(setting: setting, in: CollectionApparatusRows.liveOutline(of: collection))
+        }
         ForEach(rows, id: \.id) { entry in
             Button {
                 if chosen.contains(entry.id) { chosen.remove(entry.id) } else { chosen.insert(entry.id) }
@@ -1223,6 +1238,8 @@ struct CollectionOwnSettingsList: View {
 ///   1.2 — L92: each control is a stop the Mac's ⚙ popover brings into view as the keyboard reaches it
 ///   1.3 — L191 (#2426): each switch is the control of the part it prints (``controlID(for:)``), which a click on the part
 ///          in the preview brings into view
+///   1.4 — L192: what the step reads of the collection's rows is kept until one changes (#2409), and on iPhone and iPad the
+///          whole *Suggested for…* row opens its menu (`MenuRow`, #2398)
 struct CollectionApparatusStep: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -1237,6 +1254,30 @@ struct CollectionApparatusStep: View {
 
     /// The last shortcut's *Undo*, while the screen is open.
     @State private var lastChange: CollectionApparatusRows.Undo?
+    /// What the step reads of the collection's rows, read again when one changes (L192).
+    @State private var keptReading = KeptReading<Reading>()
+
+    /// What the step reads of the collection's rows: the blocks they are, what the Note on the Text would say where the
+    /// collection has none, and each block's line of coverage.
+    private struct Reading {
+        /// The contents list's style, the word cloud and the blocks.
+        let current: CollectionApparatusSettings
+        /// Whether the Note's tick says what the Note would say (``wantsNoteOnTheText(_:)``).
+        let wantsNote: Bool
+        /// The blocks' lines of coverage, for those that have one.
+        let coverage: [CollectionGeneratedBlockType: String]
+
+        /// Reads `collection`.
+        @MainActor
+        init(of collection: Collection) {
+            let current = CollectionApparatusRows.settings(of: collection)
+            self.current = current
+            wantsNote = !current.blocks.contains(.noteOnTheText) && CollectionApparatusStep.wantsNoteOnTheText(collection)
+            coverage = CollectionGeneratedBlockType.allCases.reduce(into: [:]) { lines, type in
+                lines[type] = CollectionApparatusRows.coverageLine(for: type, in: collection)
+            }
+        }
+    }
 
     /// The id of the line a shortcut writes, which the screen brings into view.
     static let changeLineID = "collection.apparatus.change"
@@ -1252,9 +1293,10 @@ struct CollectionApparatusStep: View {
     }
 
     var body: some View {
-        let current = CollectionApparatusRows.settings(of: collection, outline: CollectionApparatusRows.liveOutline(of: collection))
+        let reading = keptReading.value(of: [collection]) { Reading(of: collection) }
+        let current = reading.current
         Section {
-            Menu {
+            MenuRow {
                 ForEach(CollectionPreset.suggestionOrder(for: collection.documentSettings)) { preset in
                     Button(CollectionApparatusShortcut.suggested(preset).title) { apply(.suggested(preset), to: current) }
                 }
@@ -1310,8 +1352,7 @@ struct CollectionApparatusStep: View {
                     })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Label(type.displayName, systemImage: type.systemImage)
-                        if type == .noteOnTheText, !current.blocks.contains(type),
-                           CollectionApparatusStep.wantsNoteOnTheText(collection) {
+                        if type == .noteOnTheText, reading.wantsNote {
                             // L58 (the design's §3.6): what the Note would say, where the collection has none.
                             Text(String(localized: "composition.noteOnTheText.line",
                                         defaultValue: "This collection’s export adds your own changes to what FRUS volumes printed: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so."))
@@ -1322,7 +1363,7 @@ struct CollectionApparatusStep: View {
                         // L50 (the design's §8.2, A1): what the collection's volumes give the block, ticked or not, so
                         // the tick says before it is ticked that the block will list nothing, or only part. In the label,
                         // so VoiceOver says it with the block's name and the switch's value.
-                        if let coverage = CollectionApparatusRows.coverageLine(for: type, in: collection) {
+                        if let coverage = reading.coverage[type] {
                             Text(coverage)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -1376,15 +1417,19 @@ struct CollectionApparatusStep: View {
     /// (`CollectionContentAssembly.noteOnTheText(over:collection:options:headnote:)`). The headnotes are looked up only
     /// where nothing else would be said, so the line costs no store read for most collections. A smart collection's
     /// documents come from its saved search, which these settings do not run, so it is not said there.
+    ///
+    /// It reads none of the texts the reader types in Collection settings, so that a letter in one doesn't have the step read
+    /// every row again (L192). Only the author line would be used, to name who wrote a headnote, and the Note says something of
+    /// a headnote whoever wrote it.
     static func wantsNoteOnTheText(_ collection: Collection) -> Bool {
         guard collection.savedSearchId == nil else { return false }
-        let models = (collection.documentEntries ?? []).sorted { $0.sortOrder < $1.sortOrder }
+        let models = (collection.documentEntries ?? []).inPositionOrder()
         guard !models.contains(where: {
             $0.entryKind == .generated
                 && $0.generatedBlockType == CollectionGeneratedBlockType.noteOnTheText.rawValue
         }) else { return false }
         let values = models.map(CollectionEntryExport.init)
-        let export = CollectionExport(collection, entries: values)
+        let export = CollectionExport(collection, entries: values, typedTexts: false)
         let options = CollectionExportOptions(composing: export)
         let entries = values.map { CollectionContentAssembly.Entry($0, proseParagraphs: nil) }
         if CollectionContentAssembly.noteOnTheText(over: entries, collection: export, options: options,
@@ -1395,7 +1440,7 @@ struct CollectionApparatusStep: View {
         return CollectionContentAssembly.noteOnTheText(over: entries, collection: export, options: options) { entry, promptId in
             NativeCollectionSerializer.headnoteForFile(
                 volumeId: entry.volumeId, documentId: entry.documentId, summaryId: entry.headnoteSummaryId,
-                preferredPromptId: promptId, authorLine: collection.authorLine, in: context)
+                preferredPromptId: promptId, authorLine: nil, in: context)
                 .map { CollectionHeadnoteWriter(authorship: $0.summaryAuthorship ?? .aiGenerated,
                                                 storedName: $0.writerName ?? CollectionHeadnoteWriter.unnamed,
                                                 authorLine: nil) }

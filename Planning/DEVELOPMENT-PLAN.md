@@ -10936,3 +10936,41 @@ the plan of record from 2026-12-26, for the owner's answer 994 ("Yes, in this ve
 **Records.** The plan: L211's record and its eight decisions. The kit's runbook: an entry. The generators' runbook and its index: the manifest generator reads the whole file of a volume that comes out in parts. EditableContent: twelve blocks. Both manuals. The release plan: §10b, and a list of what the release that covers a volume or a chapter owes the readers who have it already.
 
 **Not done:** a device, iOS 26, VoiceOver by ear, and a real new chapter, since the Office has published none since the corpus of December 4.
+
+## Session 2026-12-30 — L192, a collection's editor (the owner's answers 771, 962 and 963)
+
+Row L192 of the plan of record from 2026-12-26, for issues 2366, 2398 and 2409, on `claude/l192-a-collections-editor`, from L186's tested head with L182's, L191's and L205's merged in, in its own session and worktree. No shared code, no index version, no stored property, no iCloud change.
+
+**Why.** Four things in one editor got in a reader's way.
+- **On the Mac, typing in a long collection fell behind** (#2409). R14 had timed a letter of the name at 0.24 to 0.32 s in a collection of 307 documents, and at 0.12 to 0.15 s on an iPad.
+- **Text Color sometimes did nothing** at its first tap on an iPhone or an iPad (#2366).
+- **Sort by Date answered on its words alone,** and a tap beside them did nothing (#2398).
+- **To put many highlighted passages in a collection, a reader ticked each one** (the owner's answer 771).
+
+**What it did:**
+- **A letter typed on the Mac draws its field, the window's title and the page's own text.** What's read from the entries is kept until one of them changes (`KeptReading`), what's typed is saved a second after the reader pauses (`SaveAfterTyping`), and the pane reads none of the texts, holds no query and is compared before it's drawn.
+- **Text Color goes on asking for its picker** where iOS has dropped it, while the reader waits (`RemoteSheetAsk`).
+- **Three rows that are menus open wherever they're tapped,** on iPhone and iPad (`MenuRow`): *Sort by Date*, *Suggested for…* and *Add Volumes By…*.
+- ***Add Highlighted Passages…* chooses by color, or everything with *Choose All*,** and says which passages the collection has already. The sheet and its words are the owner's (answer 962).
+- **A note's words can be read in the dark appearance** where they have no color of their own, in a collection and in Research (`RichTextOwnColor`), and on the Mac a chosen note's words stand on a text field's ground.
+- ***Link to Saved Search…* opens its list** on the Mac where the reader has typed in the settings first.
+- **On the way:** each entry's position is read once before a sort, and the iPad's pointing test drags the page to the words from either side.
+
+**What went wrong on the way:**
+- **I nearly mended half of it.** The issue names three walks over the entries, and I began with them. A small program showed that one save tells everything watching a stored model that all of it has changed. So a kept reading would have been let go at each letter, and the save had to wait too.
+- **Two halves of the work looked done and weren't.** The unit tests of Text Color passed with stand-in pickers, and the real one, held back, still never came. And with *Apparatus* open a letter still read every entry. The runs in the app showed both.
+- **Three of my tests could pass with the very fault they were written for.** I found them when I listed the faults to put back, and made each one stronger.
+- **I had R14's figures down as a debug build's.** They were an optimized build's. So an iPad was slower than I'd taken it to be, and I timed it before I left it alone.
+- **One mend made its row worse, and only the pictures showed it.** On the ground I'd put behind a chosen note, its formatting buttons were white on white, and in dark its words were black on near-black. The second led to the older fault.
+- **I took a one-line answer from AppKit before I'd measured it.** It mended the words I was looking at and harmed the ones that a reader had colored.
+- **A source test of mine held a line that never ran.** It could say that the settings' content had a hook for its going. It couldn't say that SwiftUI calls it. A walk of the app that would wait 20 seconds before it saved showed that closing the settings kept nothing.
+- **I counted two tests as caught that had never passed.** I put the faults back before I'd run those tests on the right code, and they failed there as well. The run of every suite on the final code showed it. The tests were right, for the most part: letters typed on an iPhone among uncolored words were stored in another color than they. I'd looked at pictures there, and only read the store on the Mac.
+- **One of my source tests read the wrong line:** it looked for the call that makes the compared value, and found the line that keeps it. The scans showed that before any build.
+
+**How it was checked.** Each fault was shown first, and twelve were put back in copies: each was caught by the test meant for it. On simulators under iOS 27.0: every unit suite that the change reaches, 2,617 tests in 339 types, and once more those that the last mend reaches, 1,371 in 138; this row's two UI suites, the note's editor's, and the collection editor's, on an iPhone 17 and an iPad Pro 13-inch. Four of them ran under iOS 26.5 too, on an iPad Air and an iPhone Air. The Mac app was walked in hidden copies: typing timed in optimized builds, the sheet and the notes pictured in light and in dark, and the app stopped after each way of leaving the settings, with its store read afterwards.
+
+**Found.** On an iPhone each color takes a row above the passages, so L207's seven would stand ahead of the first one. In the dark appearance a word that a reader colored dark blue can't be read on any of the three, before this row or after it: the app shows a color as it was chosen. A change that another device makes to an entry that's here already never reaches an open window. And an export can miss a new paragraph in a note where the formatting changes between two Returns.
+
+**Records.** The plan: L192's record and its eight decisions. EditableContent: four blocks added, with the Amendment-Log's line. Both manuals. Two rows in `.claude/rules/ui-tests.md` and their entries in the runbook. The web edition's note, after the merge.
+
+**Not done:** CI, a device, VoiceOver by ear, and a Mac's settings on a real screen: they were closed in hidden copies.
