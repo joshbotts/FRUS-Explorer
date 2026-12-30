@@ -211,6 +211,7 @@ import UIKit
 ///          its row in Contents for editing (`point(atRow:part:)`, `CollectionRowPointing`), and a tap on a list the app
 ///          makes, the project's lines, the query log or the colophon opens the ⚙ sheet on Apparatus, at the switch that
 ///          prints it (`point(atApparatus:)`)
+///   2026-12-28 — L192 (#2398): the whole *Sort by Date* row of *Actions* opens its menu (`MenuRow`)
 struct CollectionEditorView: View {
 
     #if DEBUG
@@ -620,7 +621,8 @@ struct CollectionEditorView: View {
         .sheet(isPresented: $showAddHighlights) {
             CollectionAddHighlightsSheet(
                 documentKeys: orderedDocumentKeys,
-                documentLabels: documentHeaders
+                documentLabels: documentHeaders,
+                held: CollectionExcerpts.captures(in: sortedEntries)
             ) { captures in
                 appendExcerpts(captures)
             }
@@ -729,7 +731,8 @@ struct CollectionEditorView: View {
         .sheet(isPresented: $showAddHighlights) {
             CollectionAddHighlightsSheet(
                 documentKeys: orderedDocumentKeys,
-                documentLabels: documentHeaders
+                documentLabels: documentHeaders,
+                held: CollectionExcerpts.captures(in: sortedEntries)
             ) { captures in
                 appendExcerpts(captures)
             }
@@ -2003,7 +2006,7 @@ struct CollectionEditorView: View {
             // Left out where there is nothing to put in order: a smart collection, whose documents come from its
             // saved search when it is exported, and one with fewer than two documents (L173).
             if offersDateSort {
-                Menu {
+                MenuRow {
                     CollectionDateSortItems(sort: sortByDate)
                 } label: {
                     Label(
@@ -2339,8 +2342,7 @@ struct CollectionEditorView: View {
     /// *Undo* (L173). The canonical sort (Authoring Phase 1): per-document `date_iso` first, then the volume's earliest
     /// date, then the "9999" sentinel. Saved at once, as the Mac's is, so that a reader who leaves keeps the order.
     private func sortByDate(_ scope: CollectionDateSortScope) {
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         dateSort = CollectionDateSort.apply(scope, to: &sortedEntries, in: collection,
                                             documentDates: documentDates, manifest: manifest, after: dateSort)
         try? modelContext.save()
@@ -2356,8 +2358,7 @@ struct CollectionEditorView: View {
     /// The manifest display title for an entry's volume, falling back to the raw volume id
     /// (matches the macOS manager's helper).
     private func volumeTitle(for entry: CollectionEntry) -> String {
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         return manifest.first(where: { $0.volumeId == entry.volumeId })?.displayTitle ?? entry.volumeId
     }
 

@@ -110,6 +110,9 @@ import SourceNoteKit
 ///          Group 218 and not to the Library of Congress, and each quotation names the volumes it is from
 ///   1.5 — 2026-12-28 (#2390, row L187): `offersStateRecordsLink(seriesName:curated:)` offers the Department's page only
 ///          where neither this table nor the curated one says where the series is
+///   1.6 — 2026-12-30 (row L208, the owner's answers 1066 and 1070): the Truman, Clifford, Forrestal and Elsey Papers, and
+///          an Archives Visit reads this table before it lists a series at College Park (`ResearchFacilityResolver`). It places
+///          1,983 of the 6,542 documents cited by a series' name alone in index version 81
 public enum NamedFileSeriesRouting {
 
     // MARK: - Destination
@@ -170,6 +173,16 @@ public enum NamedFileSeriesRouting {
                       + "Franklin D. Roosevelt Library at Hyde Park.”",
               spellings: ["Hopkins Papers"]),
 
+        // The 1948 volume names two of the papers' files as well. "Traman" is in the volumes' own files and not on their pages:
+        // the two on the Potsdam conference print "Truman Papers" over documents 250, 710a-151 and 755, as their scans show.
+        Entry(destination: .repository(name: "Harry S. Truman Presidential Library",
+                                       url: URL(string: "https://www.trumanlibrary.gov/library/truman-papers")),
+              evidence: "In the 1948 volume on the Near East, South Asia, and Africa, the editors "
+                      + "write: “Truman Papers. The papers of President Harry S. Truman in the Harry S. "
+                      + "Truman Library at Independence, Missouri.”",
+              spellings: ["Truman Papers", "Truman Papers, President’s Secretary’s File",
+                          "Truman Papers, Official File", "Traman Papers"]),
+
         // Not the Library of Congress, where `frus1943` and the 1944 Quebec volume put the admiral's diary:
         // no document in either cites the papers, and the volumes whose documents do say otherwise.
         Entry(destination: .recordGroup(number: "218", naId: "545",
@@ -195,6 +208,22 @@ public enum NamedFileSeriesRouting {
                       + "Division of the Library of Congress.”",
               spellings: ["Hull Papers"]),
 
+        // This and the two like it below are from the 1948 volume's list, where each name stands alone in a source note. A note that
+        // names the library too, as two of 1950 do for the Elsey Papers, is not a series cited by name alone and isn't looked up here.
+        Entry(destination: .repository(name: "Harry S. Truman Presidential Library",
+                                       url: URL(string: "https://www.trumanlibrary.gov/library/personal-papers/clark-m-clifford-papers")),
+              evidence: "In the 1948 volume on the Near East, South Asia, and Africa, the editors "
+                      + "write: “Clifford Papers. The papers of Clark M. Clifford, Special Counsel to "
+                      + "President Truman, in the Harry S. Truman Library, Independence, Missouri.”",
+              spellings: ["Clifford Papers"]),
+
+        Entry(destination: .repository(name: "Princeton University Library",
+                                       url: URL(string: "https://findingaids.princeton.edu/catalog/MC051")),
+              evidence: "In the 1948 volume on the Near East, South Asia, and Africa, the editors "
+                      + "write: “Forrestal Papers. The papers of Secretary of Defense James Forrestal, "
+                      + "in the Princeton University Library, Princeton, New Jersey.”",
+              spellings: ["Forrestal Papers"]),
+
         Entry(destination: .repository(
                 name: "Manuscripts and Archives, Yale University Library",
                 url: URL(string: "https://library.yale.edu/visit-and-study/visit-information/manuscripts-and-archives-reading-room")),
@@ -202,6 +231,13 @@ public enum NamedFileSeriesRouting {
                       + "write: “Stimson Papers — The diary of Secretary of War Henry L. Stimson, "
                       + "deposited in the Yale University Library.”",
               spellings: ["Stimson Papers"]),
+
+        Entry(destination: .repository(name: "Harry S. Truman Presidential Library",
+                                       url: URL(string: "https://www.trumanlibrary.gov/library/personal-papers/george-m-elsey-papers")),
+              evidence: "In the 1948 volume on the Near East, South Asia, and Africa, the editors "
+                      + "write: “Elsey Papers. The papers of George M. Elsey, Assistant to Clark M. "
+                      + "Clifford, in the Harry S. Truman Library, Independence, Missouri.”",
+              spellings: ["Elsey Papers"]),
     ]
 
     // MARK: - Foreign Service posts

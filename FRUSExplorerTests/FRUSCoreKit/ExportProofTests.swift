@@ -1536,7 +1536,7 @@ struct ExportProofTests {
         document.export("The network's CSV")
         document.csv(ArchivalAnalyticsExport.network(graph, counted: authorityCount, locale: ExportProof.locale))
 
-        document.situation("6. The flows", ["The Flows mode across the series, on its three layers, and one central file's."])
+        document.situation("6. The flows", ["The Flows mode across the series, on its four layers, one central file's, and one collection's central files."])
         let handOffs = ArchivalAnalyticsExport.flows(
             title: app("archival.flows.top.title"), axisLabel: app("archival.export.axis.flows.top"),
             data: ArchivalFlowsData.corpusWide(index: flows, authority: authority), locale: ExportProof.locale)
@@ -1561,6 +1561,19 @@ struct ExportProofTests {
         document.variant(title, ArchivalAnalyticsExport.flows(
             title: title, axisLabel: ArchivalAnalyticsExport.centralFileAxis, data: oneFile, locale: ExportProof.locale),
             of: betweenFiles, hasFigure: false)
+        // Between collections and central files (row L208, the owner's answer 1013): the whole series' pairs, and the files that one
+        // collection's documents point to.
+        let crossing = ArchivalAnalyticsExport.flows(
+            title: app("archival.flows.top.title"), axisLabel: ArchivalAnalyticsExport.collectionAndFilePairAxis,
+            data: ArchivalFlowsData.corpusWideCrossing(index: flows, authority: authority, names: names), locale: ExportProof.locale)
+        document.export("\(app("archival.flows.top.title")), \(ArchivalFlowLayer.betweenCollectionsAndFiles.title.lowercased())")
+        document.csv(crossing)
+        let johnson = try #require(authority.collections.first { $0.id == "txt:johnson library|national security file" })
+        let itsFiles = ArchivalFlowsData.focusedCrossing(on: johnson, direction: direction, index: flows, names: names)
+        let filesTitle = "\(try #require(itsFiles.focusTitle)) — \(direction.title)"
+        document.variant(filesTitle, ArchivalAnalyticsExport.flows(
+            title: filesTitle, axisLabel: ArchivalAnalyticsExport.centralFileAxis, data: itsFiles, locale: ExportProof.locale),
+            of: crossing, hasFigure: false)
 
         document.situation("7. A collection's timeline", ["The \(whitman.name)'s page, its citations over time."])
         document.export("The timeline's CSV")

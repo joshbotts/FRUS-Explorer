@@ -571,6 +571,22 @@ menus and looking at each window's captures.
   that aren't uploaded do, 13 to 16: `series-production`, `analytics`, `person-analytics-network` and `archival-analytics`.
 - **Not in `ipad/` or `ios/`,** where a menu's button has the app's arrow alone.
 
+### Stale since L205, by one sentence (2026-12-29)
+
+Row L205 changed two sentences, each at the top of its page (the owner's answer 990), and nothing else in these pictures. The
+manuals' alt text stands.
+
+- **Over People and Person Analytics:** "People are tagged in 288 of 553 volumes, and only those volumes' people appear here. In the
+  others, search for the names." It reads "People are tagged in 288 of 553 volumes. You’ll find a volume’s people here only if its
+  editors tagged them. For the others, search for the names." In `people-list` and `person-analytics-network`, in `ipad/` and `macos/`,
+  and in `person-analytics-trends`, in `macos/`.
+- **Over Subjects:** "Counts describe all 553 cataloged volumes," which reads "Counts describe the 553 volumes this version of the app
+  was made with,". In `topic-index`, in `ipad/` and `macos/`; on the Mac it stands behind the sheet.
+- **None is on the website, or among the App Store's uploaded pictures.** The Mac's `person-analytics-network` is in a frame that isn't
+  uploaded.
+- **The note of a new volume is in no picture,** and won't be: a capture launches with `FRUSHideWhatsNew`, which hides it with a
+  version's own notes.
+
 ### Stale since L176, and in no list above (2026-12-23)
 
 **All retaken in T4, 2026-12-25** (the sittings' ledger). Frames of T3's and later. L176 found them, and the rows it marks above, by reading every
@@ -643,6 +659,22 @@ answer 979). It takes 48 points at the foot of the reader's column. It looked at
 - **The App Store's iPad frame and the tour's `rail.jpg` stand.** Both are cut from `research-rail` above where the bar is: the tour's ends at
   line 1,920 of the capture's 2,064, and the bar would begin at 1,917.
 - **No capture shows a summary being made,** so the line and its *Stop* change none.
+
+### Stale since L190, and in no list above (2026-12-30)
+
+Row L190 draws a document's graph in groups where there isn't room for every document, with a line over it that says how many it holds, and it
+names a volume in the graph's list and cards, where they had its file's name. It looked at every capture of the graph. All six are of *FRUS*,
+1952–1954, vol. II, pt. 1, Doc. 16.
+
+- `cross-reference-graph`, in `ipad/`: the network at three hops shows every document by itself. It's in groups by volume now, with *145 documents
+  and 21 pages, in groups. Select one to open it.* over it. The iOS manual's alt text has "document nodes", so it changes with the frame.
+- `cross-reference-graph`, in `macos/`: the timeline at one hop has a purple group, *6 docs · Aug 1952*, of documents that cite Doc. 16 and one that
+  it cites. The five that cite it are a blue group now, *Aug–Sep 1952*, and Doc. 11 stands by itself. Two of the four archives under *Undated* go
+  with that group. The line is over this one too. The Mac manual's alt text stands.
+- `graph-save-corpus` and `graph-save-visit`, in both folders: the graph behind the question and the picker. Their own words and counts stand: 145
+  documents, 21 pages and 56 targets.
+- **Two things are made from these:** the App Store's frame 06 on the iPad and on the Mac, and the tour's `graph.jpg` (step 12), cut from the iPad's.
+- **No capture shows Volume Connections,** whose colors, lines and key are new.
 
 ### The three placeholders
 

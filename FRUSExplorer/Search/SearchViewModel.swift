@@ -1202,8 +1202,8 @@ final class SearchViewModel {
     /// volume ID, for the volume/subseries pickers in `SearchFilterView`.
     ///
     /// - Parameters:
-    ///   - allEntries: Every known volume (typically `manifestStore.diffResult?.known
-    ///     ?? manifestStore.bundledEntries`).
+    ///   - allEntries: Every volume of the catalogue (typically
+    ///     `ManifestStore.catalogueEntries`).
     ///   - indexedIds: The set of volume IDs that have been indexed
     ///     (`AppState.indexedVolumeIds`).
     func loadAvailableVolumes(allEntries: [VolumeManifestEntry], indexedIds: Set<String>) {

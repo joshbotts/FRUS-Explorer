@@ -402,10 +402,10 @@ extension FeatureInfoButton where Footer == EmptyView {
                     detail: String(localized: "archival.info.flows.ibid.detail",
                                    defaultValue: "Some of these citations come from an “Ibid.” — the editor wrote the archive out once and then referred back to it. The app follows that back the way a reader would, but it is a reading, not a quotation. The share it accounts for is stated on the chart.")),
                 FeatureInfoItem(
-                    title: String(localized: "archival.info.flows.mixed.title",
-                                  defaultValue: "Citations that cross filing systems are counted in neither diagram"),
-                    detail: String(localized: "archival.info.flows.mixed.detail.v2",
-                                   defaultValue: "Some references cross between the two filing systems: from a document in a lot file or a presidential library to one with a central-file number, or the reverse. There are about 9,000 of these across the series. They are counted in neither diagram.")),
+                    title: String(localized: "archival.info.flows.twice.title",
+                                  defaultValue: "A document can count in two diagrams"),
+                    detail: String(localized: "archival.info.flows.twice.detail",
+                                   defaultValue: "In the volumes for 1950 and later, many source notes name the State Department’s Central Files and then give the file’s number, as “Central Files, 751J.00/11–261” does. **Between collections** counts a document like that under Central Files. **Between collections and central files** counts it under 751J.00. There, a document counts under its collection only when its note gives no number.")),
                 FeatureInfoItem(
                     title: String(localized: "archival.info.flows.browse.title",
                                   defaultValue: "You cannot browse these citations"),

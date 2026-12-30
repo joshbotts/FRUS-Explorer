@@ -56,6 +56,8 @@ is the index, not the entry.
 | `CollectionListExportTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `CollectionExportSheetFitTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 3 tests, 3 passed on each; iPhone-only, self-skips at iPad width; allow 600 s a test |
 | `CollectionExportMenuTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
+| `MenuRowTouchTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests: 3 passed on the iPhone, 2 and 1 skipped on the iPad; allow 600 s a test |
+| `CollectionHighlightChoiceTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; needs no volume and no index; allow 600 s |
 | `CollectionListRowActionsTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; skips below iOS 27; run it alone, on a simulator shut down before it; allow 600 s |
 | `SelectionEditMenuTests` (in `ResearchReadingStaysInTabTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests, 4 passed on each; never skips; green on iPhone 17 under 26.5 too |
 | `NoteEditorUnsavedChangesTests` (in `ResearchReadingStaysInTabTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; on a simulator just booted, run one test first |
@@ -72,6 +74,7 @@ is the index, not the entry.
 | `VolumeRemovalTests` | an iPad on iOS 27 and one on iOS 26, full screen | 8 tests, 0 skipped; an iPhone skips the 2 popover-anchor tests |
 | `UpdateReviewNewDocumentsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s |
 | `BrowseFilterWordsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
+| `NewVolumeNoteTests` | iPhone 17 and iPad Pro 13-inch (M5), each without `frus1981-88v16` | 4 tests, 4 passed on each; never skips; allow 600 s a test |
 | `DownloadCancelAllTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `OnboardingBackCancelsDownloadsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `OnboardingTextSizeFitTests` (in `VolumeRemovalTests.swift`) | iPhone SE (3rd generation) and iPhone 17, `OS=27.0` | 5 tests, 5 passed on each; never skips; allow 600 s a test |
@@ -85,7 +88,7 @@ is the index, not the entry.
 | `BrowseWithinScopeTests` | iPad Pro 11-inch (M5) and iPhone 17 Pro, both `OS=26.4` | 3 passed on each; neither is a control |
 | `SummarizationPromptCopyTests` | iPhone 17 or iPad Pro 11-inch (M5) | 1 test, 1 passed on each; never skips; its test must stay the pane's first action |
 | `AnalyticsCompareFromTableTests` | iPhone 17 or iPad mini (A17 Pro), `OS=27.0` | 1 test, 1 passed on each; never skips; needs no index |
-| `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; needs no volume; the iPad under 27.2 |
+| `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests, 4 passed on each; never skips; needs no volume; the iPad under 27.2 |
 | `ChartStopsTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; needs no volume; the iPad under 27.2 |
 | `TabShellBannerClearanceTests` | iPhone 17 and iPad Pro 11-inch (M5); its People tagged scenario on iPad Pro 13-inch (M5) as well | 7 tests: 1 skipped on the iPhone, 0 on the iPad; allow 600 s a test on an iPad, and run the People tagged scenario alone on an iPad booted for it (#1620) |
 | `SearchResultAddToCollectionTests` | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; only the iPad's wide sheet guards the picker row's tap |

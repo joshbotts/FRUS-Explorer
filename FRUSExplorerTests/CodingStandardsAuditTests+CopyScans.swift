@@ -3214,8 +3214,10 @@ extension CodingStandardsAuditTests {
 ///         print with commas, so `numberBaseline`'s goes 61 → 47 and `numberScanExemptionsCeiling` 29 → 26
 ///   1.10 — 2026-12-29: row L198 — a smart collection's explanation and the index copy's sentence are under new keys with
 ///         blocks, so `coverageBaseline` loses the old ones, and its ceiling goes 427 → 425
-///   1.11 — 2026-12-30: row L194 — the help on the button that leaves a working corpus has a block, with a collection's and
-///         a saved search's, so `coverageBaseline` loses it, and its ceiling goes 425 → 424
+///   1.11 — L192: *Add Highlighted Passages*' texts have blocks, so `coverageBaseline` loses
+///         `collection.addHighlights.empty.detail`, and its ceiling goes 425 → 424
+///   1.12 — 2026-12-30: row L194 — the help on the button that leaves a working corpus has a block, with a collection's and
+///         a saved search's, so `coverageBaseline` loses it, and its ceiling goes 424 → 423
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3670,7 +3672,7 @@ extension CodingStandardsAuditTests {
         #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.tier.unnamed %lld"#: .ordinal,
         #"../FRUSCoreKit/CrossReference/CrossReferenceStore.swift | graph.node.pageTitle %@ %lld"#: .page,
         #"../FRUSCoreKit/CrossReference/CrossReferenceStore.swift | graph.node.volumePart %@ %lld"#: .page,
-        #"CrossReference/CrossReferenceGraphView.swift | graph.node.page %lld"#: .page,
+        #"CrossReference/CrossReferenceGraphViewModel.swift | graph.node.page %lld"#: .page,
         #"TEI/FRUSURLSchemeHandler.swift | browser.volume.followedPage %lld"#: .page,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.percent %lld"#: .percentage,
         #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.semantic.row.score %lld"#: .percentage,
@@ -3726,7 +3728,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 424
+    static let coverageBaselineCeiling = 423
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3853,7 +3855,6 @@ extension CodingStandardsAuditTests {
         #"collection.addDocs.search.hint"#,
         #"collection.addDocs.search.noResults"#,
         #"collection.addDocs.tags.none"#,
-        #"collection.addHighlights.empty.detail"#,
         #"collection.detail.neighbors.hint"#,
         #"collection.detail.related.empty"#,
         #"collection.detail.related.loading"#,

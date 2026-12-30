@@ -503,9 +503,9 @@ struct ArchivalNeighborsContent: View {
     }
 
     /// The known volumes sharing a subseries key (the "all known" list, matching the
-    /// app-wide `diffResult?.known ?? bundledEntries` pattern).
+    /// app-wide `ManifestStore.catalogueEntries`).
     private func subseriesMembers(_ key: String) -> [String] {
-        let all = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let all = appState.manifestStore.catalogueEntries
         return all.filter { $0.subseries == key }.map(\.volumeId)
     }
 

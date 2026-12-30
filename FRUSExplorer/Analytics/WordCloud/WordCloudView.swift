@@ -2359,7 +2359,7 @@ private struct WordCloudScopeBar: View {
 
     /// The known volume manifest entries (diffed if available, else bundled).
     private var entries: [VolumeManifestEntry] {
-        appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        appState.manifestStore.catalogueEntries
     }
 
     /// The distinct subseries names, in manifest order.

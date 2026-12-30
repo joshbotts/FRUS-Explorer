@@ -53,14 +53,6 @@ ADDRESSES = ("help@frusexplorer.app", "feedback@frusexplorer.app")
 # `AboutLinks` uses for the manuals (`HEAD` follows the default branch).
 GITHUB_BLOB = "https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/"
 
-# The two user manuals are the exception. A visitor to the site has the version that's on the App
-# Store, and the default branch's manuals already describe the next one, so a link to a manual opens
-# the released version's own, at its tag (the owner's answer 1040, 2026-12-29). Release day changes
-# the tag here and in Docs/Support.md, whose two links are written out.
-RELEASED_TAG = "1.1.1-release"
-GITHUB_RELEASED = "https://github.com/joshbotts/FRUS-Explorer/blob/" + RELEASED_TAG + "/"
-RELEASED_FILES = ("Docs/iOS-User-Manual.md", "Docs/macOS-User-Manual.md")
-
 # Where an image loads from: the repository's own file, at the default branch's head.
 GITHUB_RAW = "https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/"
 
@@ -202,14 +194,14 @@ def anchor(heading):
 
 def resolve(href, source):
     """Where a link in `source` goes on the site: a relative path to a file under the repository
-    becomes that file's page here when it has one, and its GitHub copy otherwise, a manual's being
-    the released version's; an absolute URL or an in-page anchor is unchanged."""
+    becomes that file's page here when it has one, and its GitHub copy otherwise; an absolute URL
+    or an in-page anchor is unchanged."""
     if re.match(r"[a-z]+:", href) or href.startswith("#"):
         return href
     path, _, fragment = href.partition("#")
     path = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
     pages = {page["source"]: page["url"] for page in PAGES}
-    base = pages.get(path, (GITHUB_RELEASED if path in RELEASED_FILES else GITHUB_BLOB) + path)
+    base = pages.get(path, GITHUB_BLOB + path)
     return base + ("#" + fragment if fragment else "")
 
 

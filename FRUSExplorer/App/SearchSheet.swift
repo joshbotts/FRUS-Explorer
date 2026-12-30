@@ -1654,8 +1654,7 @@ struct MacSearchWindowView: View {
     private func openAdvancedFilters() {
         searchVM.syncToFilterVM(
             searchService: appState.searchService,
-            volumeEntries: appState.manifestStore.diffResult?.known
-                ?? appState.manifestStore.bundledEntries,
+            volumeEntries: appState.manifestStore.catalogueEntries,
             indexedVolumeIds: appState.indexedVolumeIds,
             userTags: ListOrderPreferences.apply(
                 allUserTags, order: ListOrderPreferences.order(for: .tags, in: preferences), id: \.id)

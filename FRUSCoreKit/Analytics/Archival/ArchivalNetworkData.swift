@@ -247,6 +247,8 @@ public struct ArchivalNetworkLayout: Sendable, Equatable {
 ///          card printed before its own: "both this and Rusk Files:. In those volumes"
 ///   1.7 — 2026-12-23 (row L176, the owner's answer 834): the card says shared documents, as the menu does, and that none is
 ///          counted for both; "jointly supplied" said the two had supplied them together
+///   1.8 — 2026-12-30 (row L208, the owner's answer 1071): a repeated name gains its repository's name, and not the keyword the
+///          authority is built on ("Nixon", "Naval Historical")
 public enum ArchivalNetworkBuilder {
 
     /// Volumes a partner must share with the focus before it is a neighbour at all.
@@ -602,7 +604,7 @@ public enum ArchivalNetworkBuilder {
                 return node
             }
             var label = node.name
-            if let repository = records[node.id]?.repository {
+            if let repository = records[node.id]?.repositoryName {
                 label = "\(node.name) · \(repository)"
             }
             if used.contains(label) { label = "\(node.name) · \(node.id)" }
@@ -624,7 +626,7 @@ public enum ArchivalNetworkBuilder {
     ///   - nodes: The nodes drawn around it.
     /// - Returns: The label the centre is drawn and named with.
     public static func focusLabel(_ focus: AuthorityCollectionRecord, nodes: [ArchivalNetworkNode]) -> String {
-        guard let repository = focus.repository, nodes.contains(where: { $0.name == focus.name })
+        guard let repository = focus.repositoryName, nodes.contains(where: { $0.name == focus.name })
         else { return focus.name }
         return "\(focus.name) · \(repository)"
     }
@@ -972,8 +974,8 @@ public enum ArchivalNetworkBuilder {
     /// The qualifier is the repository `disambiguate` adds, and it is the only part of the label
     /// that tells two same-named records apart. Before #1384 it was cut to ten characters with no
     /// mark, which drew "Department" for both the Department of State and the Department of
-    /// Defense, and "University" for both Arkansas and Montana. Twenty-two draws 20 of the 26
-    /// repositories in the bundled authority whole and keeps all 26 distinct; the six it cuts are
+    /// Defense, and "University" for both Arkansas and Montana. Twenty-two draws 19 of the 26
+    /// repositories in the bundled authority whole and keeps all 26 distinct; the seven it cuts are
     /// the long names ("Washington National R…", "Central Intelligence…"). A marked cut keeps them
     /// distinct from sixteen characters up.
     public static let labelQualifierLimit = 22

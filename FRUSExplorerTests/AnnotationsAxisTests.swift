@@ -299,7 +299,7 @@ struct AnnotationsAxisTests {
                 == "People tagged, 1955–1968: 114 of 114 volumes")
         #expect(AnnotationsAxis.eraDrill(for: .people, era: .from1955, in: index, locale: locale).count == 114)
         #expect(PeopleTaggingCaption.text(index: index, locale: locale)
-                == "People are tagged in 288 of 553 volumes, and only those volumes’ people appear here. In the others, search for the names.")
+                == "People are tagged in 288 of 553 volumes. You’ll find a volume’s people here only if its editors tagged them. For the others, search for the names.")
         #expect(PeopleTaggingCaption.text(index: nil, locale: locale) == nil)
     }
 

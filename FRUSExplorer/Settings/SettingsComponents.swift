@@ -973,3 +973,48 @@ struct AnswersAloneButtonStyle: PrimitiveButtonStyle {
     }
 }
 #endif
+
+// MARK: - A menu that is a list's row (L192)
+
+/// A menu that is a row of a list or a form. A tap anywhere in the row opens it, as a button's row answers anywhere (#2398).
+///
+/// On iPhone and iPad a `Menu` in a row answers on its label alone, which is as wide as its words. In a collection's *Actions*
+/// a tap beside *Sort by Date* did nothing, and one beside *Export…* under it opened the export sheet. The label takes the
+/// row's width here. What's left of the row, the margins that the list keeps round the label, is taken by a second menu of the
+/// same items behind it. A menu's label takes no touch outside its own frame (L18), and the second one's frame is larger than the row,
+/// whose cell lets no touch through beyond its own edges.
+///
+/// On the Mac a menu in a form is a button of its own, and stays one.
+///
+/// Version history:
+///   1.0 — L192 (#2398): initial implementation, for a collection's *Sort by Date* and *Suggested for…*, and *Add Volumes
+///          By…* in a volume scope's editor
+struct MenuRow<Items: View, RowLabel: View>: View {
+    /// The menu's items.
+    @ViewBuilder let items: () -> Items
+    /// The row's words, and its icon.
+    @ViewBuilder let label: () -> RowLabel
+
+    /// How far the second menu reaches past the label: more than a list keeps clear on any side.
+    private static var reach: CGFloat { 40 }
+
+    var body: some View {
+        #if os(iOS)
+        Menu(content: items) {
+            label()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .background {
+            Menu(content: items) {
+                Color.clear
+                    .contentShape(Rectangle())
+            }
+            .padding(-Self.reach)
+            .accessibilityHidden(true)
+        }
+        #else
+        Menu(content: items, label: label)
+        #endif
+    }
+}

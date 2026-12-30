@@ -14,6 +14,7 @@
 
 import Testing
 import Foundation
+import TEIHeaderKit
 @testable import ManifestGeneratorCore
 
 /// Whether this platform's `XMLParser.parse()` returns false for a document it could not read to its end, as
@@ -128,6 +129,7 @@ struct ManifestFetchFailureTests {
                 outputPath: output.path, concurrencyLimit: 8,
                 listing: { Self.listing },
                 fetchHeader: { url in try await host.answer(url) },
+                fetchVolume: { url in try await host.answer(url) },
                 pause: { duration in await pauses.record(duration) })
         } catch {
             thrown = error

@@ -23,6 +23,7 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — L133: the reader's sentence for a document the copy doesn't have, with *Update Volume*
+///   1.1 — 2026-12-29 (row L211): a document of a chapter that came out after the app was made says so too
 struct DocumentNotInCopyView: View {
 
     /// The document's volume.
@@ -219,6 +220,31 @@ enum DocumentInCopy: Equatable, Sendable {
         guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return .absent }
         return probe(documentId: documentId, in: data)
     }
+
+    /// The chapter still to come that holds `documentId`'s placeholder in a volume's file (row L211).
+    ///
+    /// Chapters stand one after another, and each holds its documents, so the chapter that opens last before the placeholder is
+    /// its own.
+    ///
+    /// - Parameters:
+    ///   - documentId: The document's identifier: "d31".
+    ///   - data: The file's bytes.
+    /// - Returns: The chapter's identifier, "ch2", or `nil` where the copy holds the document, has no trace of it, or holds its
+    ///   placeholder outside a chapter that is still to come.
+    static func chapterToCome(holding documentId: String, in data: Data) -> String? {
+        guard probe(documentId: documentId, in: data) == .pending, let hit = data.range(of: Data("xml:id=\"\(documentId)\"".utf8)),
+              let type = data.range(of: Data(" type=\"chapter".utf8), options: .backwards, in: data.startIndex..<hit.lowerBound),
+              let open = data[..<type.lowerBound].lastIndex(of: UInt8(ascii: "<")),
+              let close = data[type.upperBound...].firstIndex(of: UInt8(ascii: ">")) else { return nil }
+        let tag = String(decoding: data[open..<close], as: UTF8.self)
+        guard tag.contains(" type=\"chapter-pending\""), let id = tag.range(of: "xml:id=\"")?.upperBound else { return nil }
+        return String(tag[id...].prefix { $0 != "\"" })
+    }
+
+    /// ``chapterToCome(holding:in:)`` for the volume's file at `url`; `nil` where the file can't be read.
+    static func chapterToCome(holding documentId: String, inFileAt url: URL) -> String? {
+        (try? Data(contentsOf: url, options: .alwaysMapped)).flatMap { chapterToCome(holding: documentId, in: $0) }
+    }
 }
 
 // MARK: - DocumentCopyOutcome
@@ -276,6 +302,10 @@ enum DocumentCopyCheck {
     /// The copy's size comes first, as it costs one look at the file's attributes: a copy that is the catalogue's file
     /// can't lack what that file publishes. The file itself is read only where the index lists the document.
     ///
+    /// Before that, the chapters the copy lacks, for the volumes that come out in parts (row L211). The Office can have published
+    /// one after the app was made. Neither the catalogue's size nor the index has it then, and the copy's placeholder would go on
+    /// saying that the document will be published.
+    ///
     /// - Parameters:
     ///   - documentId: The document.
     ///   - volumeId: Its volume.
@@ -283,9 +313,16 @@ enum DocumentCopyCheck {
     ///     its identifier. `nil` to read the file where that is needed.
     ///   - catalogueSize: The size the catalogue gives the volume's file, or `nil` where it doesn't list the volume.
     ///   - fileURL: The copy's file.
+    ///   - chaptersMissing: The chapters that are out and that the copy lacks, by their identifiers (`VolumeChapterState.missing`).
     /// - Returns: The outcome.
     static func outcome(documentId: String, volumeId: String, inCopy: DocumentInCopy?, catalogueSize: Int?,
-                        fileURL: URL) async -> DocumentCopyOutcome {
+                        fileURL: URL, chaptersMissing: Set<String> = []) async -> DocumentCopyOutcome {
+        if !chaptersMissing.isEmpty, inCopy == nil || inCopy == .pending {
+            let chapter = await Task.detached(priority: .userInitiated) {
+                DocumentInCopy.chapterToCome(holding: documentId, inFileAt: fileURL)
+            }.value
+            if let chapter, chaptersMissing.contains(chapter) { return .notInYourCopy }
+        }
         let copy = catalogueSize.map { VolumeCopyState.of(fileAt: fileURL, catalogueSize: $0) } ?? .matchesCatalogue
         guard copy == .differsFromCatalogue, await catalogueLists(documentId, inVolume: volumeId) else {
             return DocumentCopyOutcome.of(inCopy ?? .published, copy: copy, catalogueListsDocument: false)

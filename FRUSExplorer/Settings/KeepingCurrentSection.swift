@@ -141,13 +141,12 @@ struct KeepingCurrentSection: View {
             .buttonStyle(.bordered)
             .disabled(model.isRefreshingList || !appState.isOnline)
             .controlHelp(
-                // .v2 / .v2: both promised newly published volumes appearing in the download
-                // browser. They cannot — that browser reads `diffResult.known`, a filter over
-                // the BUNDLED manifest, which can only shrink (D-1).
+                // .v3: the first text promised newly published volumes when none could appear, and .v2 left
+                // them out. Since row L205 a refresh brings them, each from the Office's own day.
                 String(localized: "settings.hub.catalog.a11y.v2",
                        defaultValue: "Re-read the published volume list"),
-                detail: String(localized: "settings.hub.catalog.help.v2",
-                               defaultValue: "Re-reads the FRUS repository’s volume list, refreshing each volume’s download link and size and dropping any the Office of the Historian has withdrawn"),
+                detail: String(localized: "settings.hub.catalog.help.v3",
+                               defaultValue: "Re-reads the FRUS repository’s volume list, adding any volume the Office of the Historian has published since, refreshing each volume’s download link and size, and dropping any the Office has withdrawn"),
                 systemImage: "arrow.clockwise"
             )
         }
@@ -185,14 +184,12 @@ struct KeepingCurrentSection: View {
                     label: String(localized: "settings.hub.catalog.button",
                                   defaultValue: "Refresh Available List"),
                     systemImage: "arrow.clockwise",
-                    // .v2: the old text promised newly published volumes. It cannot deliver
-                    // them — every download surface reads `diffResult.known`, a filter over
-                    // the BUNDLED manifest, so a volume published since this build shipped
-                    // has no row to appear in (D-1 left that gap silent). What the refresh
-                    // does deliver is real: corrected download URLs and sizes, and volumes
-                    // withdrawn upstream dropping out of the list.
-                    detail: String(localized: "settings.hub.catalog.detail.v2",
-                                   defaultValue: "Re-read the published list to refresh sizes and download links.")
+                    // .v3: the first text promised newly published volumes when no surface could
+                    // show one, and .v2 left them out. Since row L205 a refresh brings them, each
+                    // from the Office's own day, with corrected download URLs and sizes, and
+                    // volumes withdrawn upstream dropping out of the list.
+                    detail: String(localized: "settings.hub.catalog.detail.v3",
+                                   defaultValue: "Re-read the published list for new volumes, and to refresh sizes and download links.")
                 )
             }
         }

@@ -112,7 +112,7 @@ struct AdministrationProfilesDashboard: View {
     /// otherwise reads the bundled profiles index, not the manifest).
     private var entries: [VolumeManifestEntry] {
         guard let store = appState?.manifestStore else { return [] }
-        return store.diffResult?.known ?? store.bundledEntries
+        return store.catalogueEntries
     }
 
     /// The pure derivation driving every chart, rebuilt whenever the toggle or scope

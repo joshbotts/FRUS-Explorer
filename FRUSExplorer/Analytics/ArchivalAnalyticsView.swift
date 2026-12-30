@@ -88,6 +88,8 @@ import Charts
 ///         collections it has the first twelve (#2400); Network's last line has the page's margin (#2394); and two charts leave
 ///         out the axis labels they have no room for (#2383). On the Mac each filter's menu has one arrow, and its choices at
 ///         the first level, and Your Library's messages stand in the middle of the window
+///   1.21 — 2026-12-30 (row L208, the owner's answer 1071): Your Library names a collection's holder in full, on the page and in
+///         its saved table
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -1568,7 +1570,7 @@ struct ArchivalAnalyticsView: View {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(item.record.name).font(.callout)
-                                    if let repository = item.record.repository {
+                                    if let repository = item.record.repositoryName {
                                         Text(repository).font(.caption2)
                                             .foregroundStyle(.secondary)
                                     }
@@ -1611,7 +1613,7 @@ struct ArchivalAnalyticsView: View {
             ],
             rowCells: profile.collections.map {
                 [$0.record.name,
-                 $0.record.repository ?? ArchivalRepositoryCategory.from($0.record).displayName,
+                 $0.record.repositoryName ?? ArchivalRepositoryCategory.from($0.record).displayName,
                  "\($0.documentCount)"]
             })
     }
@@ -1697,7 +1699,7 @@ struct ArchivalAnalyticsView: View {
         // The map is built by the shared builder (#835), not here: the coverage map IS the volume
         // set, so a second copy of this loop would be a second definition of what a scope means —
         // and the Archival Sourcing card scopes the same corpus by the same rule.
-        return ArchivalVolumeCoverage.map(from: store.diffResult?.known ?? store.bundledEntries,
+        return ArchivalVolumeCoverage.map(from: store.catalogueEntries,
                                           limitedTo: scope.map(Set.init))
     }
 
@@ -1711,7 +1713,7 @@ struct ArchivalAnalyticsView: View {
     /// of the 1969–76 subseries" would mean the eleven volumes they happen to hold.
     private var scopableVolumeIds: Set<String> {
         guard let store = appState?.manifestStore else { return [] }
-        let entries = store.diffResult?.known ?? store.bundledEntries
+        let entries = store.catalogueEntries
         return Set(entries.map(\.volumeId))
     }
 

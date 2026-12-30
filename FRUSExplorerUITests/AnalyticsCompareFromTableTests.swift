@@ -142,7 +142,9 @@ final class AnalyticsCompareFromTableTests: XCTestCase {
 /// ## What only a run of the app shows
 /// That the menu's second entry is there and takes; that the search field finds a file, and choosing it draws its diagram; that
 /// a block opens the card under it; and that *Show Volumes in Browse* closes the analytics over Browse and stands on the
-/// Archives axis's page for that file, with the list of classes behind it. What each says is the unit suites' to check.
+/// Archives axis's page for that file, with the list of classes behind it. For the third entry, that one list has both kinds,
+/// a file leads to collections and a collection to files, and each block's card offers what the app has on its own kind. What
+/// each says is the unit suites' to check.
 ///
 /// ## Devices
 /// One shared view, in a sheet on an iPhone and in a window of its own on an iPad. It never skips, and it needs no volume: the
@@ -150,6 +152,8 @@ final class AnalyticsCompareFromTableTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188): initial implementation
+///   1.1 — 2026-12-30 (row L208, the owner's answers 1011 and 1012): what runs between collections and central files; and *Mode* is
+///          tapped again where a tap was lost
 @MainActor
 final class ArchivalFlowsFilesTests: XCTestCase {
 
@@ -194,6 +198,15 @@ final class ArchivalFlowsFilesTests: XCTestCase {
 
     /// Opens Archival Analytics on *Flows*, between central files.
     private func openFilesLayer() throws {
+        try openLayer("Between central files", showing: "The pairs of central files with the most references")
+    }
+
+    /// Opens Archival Analytics on *Flows*, and chooses an entry of *References*.
+    ///
+    /// - Parameters:
+    ///   - name: The entry.
+    ///   - title: What the whole series' list is then called.
+    private func openLayer(_ name: String, showing title: String) throws {
         try AnalysisToolsMenu.open("Archival Analytics", in: app, through: navigator)
         // A menu on an iPhone, which reads "Mode, Collections", and segments on an iPad.
         let menu = app.navigationBars.buttons["Mode, Collections"].firstMatch
@@ -207,29 +220,38 @@ final class ArchivalFlowsFilesTests: XCTestCase {
                 Thread.sleep(forTimeInterval: 1)
             }
         } else {
-            menu.tap()
+            // The button is there while its sheet is still coming up, and a tap then can be lost too.
             let flows = app.buttons["Flows"].firstMatch
-            XCTAssertTrue(flows.waitForExistence(timeout: 5), "the Mode menu offers no Flows: \(buttonsOnScreen)")
+            for _ in 0..<3 where !flows.exists {
+                menu.tap()
+                _ = flows.waitForExistence(timeout: 5)
+            }
+            XCTAssertTrue(flows.exists, "the Mode menu offers no Flows: \(buttonsOnScreen)")
             flows.tap()
         }
         let layer = app.buttons["archival.flows.layer"].firstMatch
         XCTAssertTrue(layer.waitForExistence(timeout: 20), "Flows has no References menu: \(buttonsOnScreen)")
         layer.tap()
         picture("the menu")
-        let files = app.buttons["Between central files"].firstMatch
-        XCTAssertTrue(files.waitForExistence(timeout: 5), "References offers no central files: \(buttonsOnScreen)")
-        XCTAssertTrue(app.buttons["Between collections"].firstMatch.exists && app.buttons["To unprinted material"].firstMatch.exists)
-        files.tap()
-        XCTAssertTrue(app.staticTexts["The pairs of central files with the most references"].waitForExistence(timeout: 20),
-                      "the whole series' pairs of files never appeared: \(buttonsOnScreen)")
+        let entry = app.buttons[name].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "References doesn't offer \(name): \(buttonsOnScreen)")
+        for other in ["Between collections", "Between central files", "Between collections and central files", "To unprinted material"] {
+            XCTAssertTrue(app.buttons[other].firstMatch.exists, "References has no \(other): \(buttonsOnScreen)")
+        }
+        entry.tap()
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 20), "\(title) never appeared: \(buttonsOnScreen)")
     }
 
-    /// Opens the list of files and types `query`.
+    /// Opens the list a focus is chosen from and types `query`, in place of an earlier search.
     private func search(_ query: String) {
-        app.buttons["archival.flows.focus"].firstMatch.tap()
+        let focus = app.buttons["archival.flows.focus"].firstMatch
+        for _ in 0..<6 where !focus.isHittable { app.swipeDown(velocity: .fast) }
+        focus.tap()
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "the list of files has no search field: \(buttonsOnScreen)")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the list has no search field: \(buttonsOnScreen)")
         field.tap()
+        let clear = field.buttons["Clear text"].firstMatch
+        if clear.exists { clear.tap() }
         field.typeText(query)
     }
 
@@ -313,6 +335,44 @@ final class ArchivalFlowsFilesTests: XCTestCase {
             XCTAssertTrue(element.frame.minX >= screen.minX && element.frame.maxX <= screen.maxX,
                           "\(name) runs from \(element.frame.minX) to \(element.frame.maxX), and the screen from \(screen.minX) to \(screen.maxX)")
         }
+    }
+
+    /// Between the two kinds (row L208): one list has collections and files. A file's diagram leads to collections, whose card
+    /// opens the collection, and a collection's leads to files, whose card opens the file's page in Browse.
+    func testACollectionAndAFileAreChosenFromOneList() throws {
+        try openLayer("Between collections and central files", showing: "The pairs with the most references")
+        picture("the whole series between the two")
+
+        search("laos")
+        let file = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "751J.00, Laos")).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 20), "751J.00 isn't found by Laos: \(buttonsOnScreen)")
+        picture("a file in the one list")
+        file.tap()
+        XCTAssertTrue(app.staticTexts["Where these documents point"].waitForExistence(timeout: 20), "a file drew no diagram: \(buttonsOnScreen)")
+        app.segmentedControls.buttons["Incoming"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Collections have 94 references to this file."].waitForExistence(timeout: 20),
+                      "Incoming didn't turn the diagram: \(app.staticTexts.allElementsBoundByIndex.prefix(20).map(\.label))")
+        let library = app.buttons["National Security Files"].firstMatch
+        scroll(to: library)
+        library.tap()
+        XCTAssertTrue(app.staticTexts["National Security Files → 751J.00"].waitForExistence(timeout: 10), "a collection opened no card: \(buttonsOnScreen)")
+        XCTAssertTrue(app.buttons["Open Collection"].firstMatch.exists && !app.buttons["Show Volumes in Browse"].firstMatch.exists)
+        picture("a file's diagram and a collection's card")
+
+        search("johnson national security")
+        let collection = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "National Security File, Johnson Library")).firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: 20), "the same list has no collection by its holder: \(buttonsOnScreen)")
+        picture("a collection in the one list")
+        collection.tap()
+        XCTAssertTrue(app.staticTexts["Central files have 461 references to this collection."].waitForExistence(timeout: 20),
+                      "a collection drew no diagram: \(app.staticTexts.allElementsBoundByIndex.prefix(20).map(\.label))")
+        let war = app.buttons["POL 27 VIET S, Vietnam, South — MILITARY OPERATIONS"].firstMatch
+        scroll(to: war)
+        war.tap()
+        XCTAssertTrue(app.staticTexts["POL 27 VIET S → National Security File"].waitForExistence(timeout: 10), "a file opened no card: \(buttonsOnScreen)")
+        let browse = app.buttons["Show Volumes in Browse"].firstMatch
+        XCTAssertTrue(browse.waitForExistence(timeout: 10) && !app.buttons["Open Collection"].firstMatch.exists)
+        picture("a collection's diagram and a file's card")
     }
 
     func testAFileIsFoundByAnotherNameOfItsCountry() throws {

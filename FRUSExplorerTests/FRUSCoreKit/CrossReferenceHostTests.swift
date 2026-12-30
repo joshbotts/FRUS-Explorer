@@ -269,7 +269,7 @@ struct CrossReferenceHostTests {
             #expect(!CrossReferenceGraphDisplay.keepsWidenedGraph(star, over: star))
 
             let built = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
-                graph: widened, centralKey: central, expandedClusterKeys: [], downloadedVolumeIds: downloaded)
+                graph: widened, centralKey: central, downloadedVolumeIds: downloaded)
             let extended = try #require(built.nodes.first { $0.id == "frus1946v06/d800" })
             if case .extended = extended.kind {} else { Issue.record("d800 is \(extended.kind), not two hops out") }
 
@@ -301,13 +301,13 @@ struct CrossReferenceHostTests {
             #expect(CrossReferenceGraphDisplay.isTimelineEligible(centralKey: central, dateValues: values, nodes: nodes))
             #expect(!CrossReferenceGraphDisplay.isTimelineEligible(centralKey: "frus1946v06/dUndated", dateValues: values,
                                                                    nodes: nodes))
-            let clustered = CrossReferenceGraphDisplay.dateClusteredDisplay(
-                nodes: nodes, edges: edges, dateValues: values, canvasWidth: 1055, canvasHeight: 861, expandedKeys: [])
+            let (display, groupDates) = CrossReferenceGraphDisplay.dateGroupedDisplay(
+                nodes: nodes, edges: edges, dateValues: values, canvasWidth: 1055, canvasHeight: 861, openKeys: [])
             let layout = CrossReferenceGraphDisplay.timelineLayout(
-                nodes: clustered.nodes, edges: clustered.edges,
-                dateValues: values.merging(clustered.clusterDateValues) { base, _ in base },
+                nodes: display.nodes, edges: display.edges,
+                dateValues: values.merging(groupDates) { base, _ in base },
                 centralKey: central, canvasWidth: 1055, canvasHeight: 861)
-            #expect(layout.positions.count == clustered.nodes.count && layout.hasParkedNodes && !layout.ticks.isEmpty)
+            #expect(layout.positions.count == display.nodes.count && layout.hasParkedNodes && !layout.ticks.isEmpty)
             func x(_ key: String) -> Double { layout.positions[key]?.x ?? .nan }
             #expect(x("frus1943v03/pg_531") < x(central) && x(central) < x("frus1946v06/d710")
                     && x("frus1946v06/d710") < x("frus1946v06/d800"), "\(layout.positions)")

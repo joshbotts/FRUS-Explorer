@@ -840,7 +840,7 @@ struct VolumesStorageHubView: View {
     /// Applies the same size floor the download browser does, so the hero's denominator can never
     /// disagree with the number of volumes the browser will actually offer.
     private var catalogCount: Int {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }.count
     }
 
@@ -1528,7 +1528,7 @@ struct DownloadVolumesBrowseView: View {
     /// entries fall under it). The old iOS pane applied no floor and the macOS one did — this is
     /// the two platforms agreeing.
     private var allVolumes: [VolumeManifestEntry] {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }
     }
 

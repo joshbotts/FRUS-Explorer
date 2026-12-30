@@ -31,7 +31,7 @@ import Foundation
 /// it, as it always did on the shipped manifest.
 ///
 /// ## Volumes the lookup answers for (#1523)
-/// Only the bundled catalogue's (`ManifestStore.citableEntries`). A volume the reader side-loaded
+/// Only the app's catalogue's (`ManifestStore.citableEntries`). A volume the reader side-loaded
 /// from their own file is on disk, indexed and browsable, and is still refused here — by a link, a
 /// citation, or Add Documents — because the catalogue is what knows a published volume's subseries,
 /// numbering and title (owner decision D7); the import says so when the volume is side-loaded

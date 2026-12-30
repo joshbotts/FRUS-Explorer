@@ -660,8 +660,7 @@ struct BackgroundSummarizationSettingsView: View {
 
     private var downloadedVolumes: [VolumeManifestEntry] {
         guard let dm = appState.downloadManager else { return [] }
-        let all = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let all = appState.manifestStore.catalogueEntries
         return all.filter { dm.isVolumeDownloaded($0.volumeId) }
     }
 
@@ -745,8 +744,7 @@ struct BackgroundSummarizationSettingsView: View {
               let prompt = allPrompts.first(where: { $0.id == promptId }),
               let dm = appState.downloadManager else { return }
 
-        let all = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let all = appState.manifestStore.catalogueEntries
         var urls: [String: URL] = [:]
         for entry in all where dm.isVolumeDownloaded(entry.volumeId) {
             urls[entry.volumeId] = dm.volumeURL(for: entry.volumeId)

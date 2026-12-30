@@ -83,6 +83,9 @@ import SwiftUI
 ///          the title up to three lines (`VolumeBarTitle.titleLines(isPad:isRegularWidth:)`)
 ///   2.17 — L162 (#2315): the page follows its volume when another window downloads or removes it, and reads the
 ///          contents of a file that arrives without a download too (`VolumeFileWatch`)
+///   2.18 — 2026-12-29 (row L205): a volume published since the app was made says so under its details (`NewVolumeLine`)
+///   2.19 — 2026-12-29 (row L211): so does one that has gained a chapter since, with *Update Volume* where the copy here lacks it;
+///          and its count of documents is then the copy's own
 struct VolumeView: View {
 
     let vm: BrowserViewModel
@@ -137,13 +140,18 @@ struct VolumeView: View {
 
             // Volume metadata header
             Section {
-                VolumeMetadataView(
-                    volume: volume,
-                    documentCount: appState.administrationProfilesStore
-                        .documentCount(forVolumeId: volume.volumeId)
-                )
+                VolumeMetadataView(volume: volume, documentCount: documentCount)
             }
             .volumeDescriptionSpacing()
+
+            // Row L205: a volume the Office has published since the app was made says so, and what waits for an app update; and so
+            // does one it has added a chapter to, with the way to it (row L211).
+            if NewVolumeLine.isShown(for: volume.volumeId, in: appState) {
+                Section {
+                    NewVolumeLine(volumeId: volume.volumeId)
+                }
+                .volumeDescriptionSpacing()
+            }
 
             // Editors’ Annotations: what the volume's editors annotated, from the bundled
             // `volume-annotations-index.json`, so it renders before download too. A row opens its
@@ -315,6 +323,17 @@ struct VolumeView: View {
             .presentationDetents([.medium, .large])
             #endif
         }
+    }
+
+    /// How many documents the volume holds: by the app's own data, or, for a volume that has gained a chapter since that was made, by
+    /// the copy on this device once it has every chapter that is out (row L211). Until then nothing here has the count, and the
+    /// page leaves it out.
+    private var documentCount: Int? {
+        let id = volume.volumeId
+        guard appState.manifestStore.newChapters[id] != nil else { return appState.documentCount(ofVolume: id) }
+        let chapters = appState.chapterState(of: id)
+        guard chapters.isHere, chapters.missing.isEmpty, let structure = vm.volumeStructures[id] else { return nil }
+        return structure.sections.reduce(0) { $0 + $1.allDocumentIds.count }
     }
 
     // MARK: - Structure Section
