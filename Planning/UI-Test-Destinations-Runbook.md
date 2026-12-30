@@ -3049,6 +3049,8 @@ Lane D added three, so the suite holds five, and one skips on an iPhone:
 - `testThePeopleBrowserSaysWhichVolumesTagPeople` opens the root's People row and requires the caption "People are tagged in 288 of 553 volumes. You’ll find a volume’s people here only if its editors tagged them. For the others, search for the names." (its words since row L205), over the list or in its empty state, and its "Volumes that tag people" to open People tagged's page.
 - `testPersonAnalyticsSaysWhichVolumesTagPeople` opens Person Analytics from Browse's Analysis Tools menu and requires the same line. On an iPhone, where it is a sheet, its link must close the sheet and open People tagged's page in Browse; on an iPad it opens as its own window (Trends), where Browse is in another window, and the line must offer no link (the Topic-index door's rule). The test closes the iPad's window with Done, and `tearDown` dismisses any sheet left open.
 
+**Each launch waits out the app's guide** (row L205). On a fresh install the first launch indexes the fixture, and the app opens its guide over the screen then. On 2026-12-30 it took the first test's taps on both devices, and that test failed on each.
+
 The tests keep screenshots of the axis, People tagged's page and both lists, the only way a run shows the era strips. The Mac's half, the Corpus Browser's sidebar item and pushed page, has no UI test; it was walked in the check copy. Run it with `VolumeAnnotationsSectionTests`, whose rows lane C turned into buttons.
 
 Measured on 2026-11-06 under iOS 27.0, each device alone under the heavy-job lock, the two suites together: at `1e42de2c`, **iPhone 17 (`80CF0F18…`): 4 tests, 4 passed (this suite's in 22 and 16 s); iPad Pro 13-inch (M5) (`9AB3A0C9…`): 4 tests, 4 passed (21 and 14 s)**; and at `2e515e11`, the lane's last code, **4 of 4 on each (this suite's in 26 and 17 s on the iPhone, 24 and 15 s on the iPad)**. With lane D's three, at `b0607989`, the two suites together: **iPhone 17: 7 tests, 6 passed, 1 skipped (the matrix); iPad Pro 13-inch (M5): 7 of 7** (Person Analytics' test in 18 and 21 s). Not run against `v2`, which has no such axis.
@@ -3325,6 +3327,10 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 - **A chapter of a volume whose copy here is older,** `frus1977-80v27` by `FRUS_UI_TEST_SEED_VOLUME`. The note offers **Update**, and the page **Update Volume**. The test presses neither, as that would fetch the volume from the Office's repository.
 - **It needs a simulator without `frus1981-88v16`,** since the notes end in other words where the volume is on the device. The seeded copy of `frus1977-80v27` stays on the simulator, and no other test here speaks of that volume.
 - **The clock stands at noon in Washington on September 17 or 18, 2026,** so a chapter that the Office publishes after that is no news to any of the four.
+- **Each launch waits out the app's guide.** A seeded copy is indexed at once, and at a device's first index the app opens its guide over the screen. In the suite's first run on an iPhone it took the taps on Browse's search field.
+- **Each search uses words that one title alone has.** Browse's search is a list, which builds no row below the screen's foot. *Western Europe* finds 18 volumes, and the one the test wants is the last of them.
+
+**Measured on 2026-12-30,** each time after the app was removed. On an iPhone 17 under iOS 27.0, 4 tests, 4 passed, in 62, 45, 37 and 37 s. On an iPad Pro 13-inch (M5) under iOS 27.2, 4 of 4, in 65, 47, 41 and 41 s.
 
 ```bash
 # one build, then the iPhone and the iPad

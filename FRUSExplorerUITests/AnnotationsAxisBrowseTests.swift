@@ -37,6 +37,7 @@ import XCTest
 ///   1.1 — 2026-11-06: lane D — `testAMatrixCellOpensItsErasVolumes`,
 ///          `testThePeopleBrowserSaysWhichVolumesTagPeople`, `testPersonAnalyticsSaysWhichVolumesTagPeople`
 ///   1.2 — L78 (#2121): the volume page's section is opened before its People row is tapped
+///   1.3 — 2026-12-30 (row L205): each launch waits out the app's guide, which took the first test's taps on a fresh install
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -72,6 +73,12 @@ final class AnnotationsAxisBrowseTests: XCTestCase {
         // Person Analytics opens as a sheet on an iPhone; the next launch would restore it.
         UITestPresentation.dismissAnyPresentation(in: app)
         app = nil
+    }
+
+    /// Launches the app, and waits out the index a launch starts: at a device's first one the app opens its guide over the screen.
+    private func launch() {
+        app.launch()
+        DownloadSeamWalk.settleAfterLaunch(in: app)
     }
 
     /// The element with `identifier`, of any type.
@@ -127,7 +134,7 @@ final class AnnotationsAxisBrowseTests: XCTestCase {
     }
 
     func testTheAxisOpensALayersPageAndItsVolumes() throws {
-        app.launch()
+        launch()
         _ = navigator.select(.browse).tapped
         let door = element("browse.root.annotationsTile")
         XCTAssertTrue(door.waitForExistence(timeout: 15), "The Browse root has no Editors’ Annotations door.")
@@ -159,7 +166,7 @@ final class AnnotationsAxisBrowseTests: XCTestCase {
     }
 
     func testAVolumeRowOpensItsLayerWithTheVolumeFirst() throws {
-        app.launch()
+        launch()
         openSeededVolume()
         // The section is folded until the reader opens it (L78, #2121), and every UI test's launch
         // opens the page folded.
@@ -198,7 +205,7 @@ final class AnnotationsAxisBrowseTests: XCTestCase {
     func testAMatrixCellOpensItsErasVolumes() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad,
                           "iPad-only: an iPhone's axis draws no matrix, its cells being under a tap's 44 pt")
-        app.launch()
+        launch()
         _ = navigator.select(.browse).tapped
         let door = element("browse.root.annotationsTile")
         XCTAssertTrue(door.waitForExistence(timeout: 15), "The Browse root has no Editors’ Annotations door.")
@@ -220,7 +227,7 @@ final class AnnotationsAxisBrowseTests: XCTestCase {
     }
 
     func testThePeopleBrowserSaysWhichVolumesTagPeople() throws {
-        app.launch()
+        launch()
         _ = navigator.select(.browse).tapped
         let peopleRow = element("browse.root.peopleRow")
         XCTAssertTrue(peopleRow.waitForExistence(timeout: 15), "The Browse root has no People row.")
@@ -246,7 +253,7 @@ final class AnnotationsAxisBrowseTests: XCTestCase {
     /// People tagged's page in Browse. On an iPad it is a window of its own, where Browse is in
     /// another window, and the line must offer no link (the Topic-index door's rule).
     func testPersonAnalyticsSaysWhichVolumesTagPeople() throws {
-        app.launch()
+        launch()
         _ = navigator.select(.browse).tapped
         try AnalysisToolsMenu.open("Person Analytics", in: app, through: navigator)
         let isPad = UIDevice.current.userInterfaceIdiom == .pad

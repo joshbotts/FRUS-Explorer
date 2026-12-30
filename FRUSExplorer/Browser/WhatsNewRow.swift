@@ -112,13 +112,16 @@ struct WhatsNewRow: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(WhatsNewCopy.button(for: shown.offer)) {
+                    Button {
                         take(shown.offer, of: shown)
+                    } label: {
+                        // On an iPhone SE at the largest text size this takes two lines, which the style centers unless the text itself
+                        // says otherwise.
+                        Text(WhatsNewCopy.button(for: shown.offer))
+                            .multilineTextAlignment(.leading)
                     }
                     .font(.footnote.weight(.semibold))
                     .buttonStyle(.borderless)
-                    // On an iPhone SE at the largest text size it takes two lines, which stand under the sentence's own.
-                    .multilineTextAlignment(.leading)
                     .padding(.top, 2)
                     .accessibilityIdentifier("browse.whatsNew.offer")
                 }
