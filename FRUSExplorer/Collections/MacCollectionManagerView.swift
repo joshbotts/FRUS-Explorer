@@ -935,7 +935,7 @@ private struct ManageCollectionRow: View {
 
 /// Detail pane that lets the user edit a single selected collection.
 ///
-/// **A letter typed in Collection settings doesn't draw it** (L192, #2409). It drew nearly three times for each, and each
+/// **A letter typed in Collection settings doesn't draw it** (L192, #2409). It drew two or three times for each, and each
 /// time sorted the collection's entries, read every one for the preview and built the toolbar and the rows on the screen, so
 /// a quick typist got ahead of it in a collection of 307 documents. Four things keep it still:
 /// 1. What the reader types is held in ``CollectionPaneTexts``, which the pane's body only hands on. The fields, the window's

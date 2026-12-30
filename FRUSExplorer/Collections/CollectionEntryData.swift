@@ -508,7 +508,7 @@ enum CollectionEntryOrdering {
     ///
     /// Each entry's position, place and id are read once, before the sort (L192). A stored property costs over a
     /// microsecond to read. A sort of 307 entries that asked for two positions at each comparison read 5,000 of them, and
-    /// took 8.5 ms each time an editor drew.
+    /// took 14 ms each time an editor drew, where this takes 1 (the Mac app, optimized, 2026-12-30).
     private static func inOrder(_ entries: [CollectionEntry],
                                 listed: (CollectionEntry) -> Int?) -> [CollectionEntry] {
         countWalk(of: entries.count)
@@ -637,7 +637,7 @@ extension Sequence where Element == CollectionEntry {
 ///
 /// A collection's preview reads every property of every entry to know whether its page is still right, and Collection
 /// settings counts the entries that set a setting for themselves. In a collection of 307 documents one such reading takes
-/// about 11 ms. SwiftUI draws a view again whenever anything it reads changes, the collection's name among it, so each
+/// about 7 ms, and each letter made 18 readings of one kind or another. SwiftUI draws a view again whenever anything it reads changes, the collection's name among it, so each
 /// letter typed there read every entry again (#2409).
 ///
 /// **Nothing is missed.** The reading runs under `withObservationTracking`, which is told of a change to anything it read, as
