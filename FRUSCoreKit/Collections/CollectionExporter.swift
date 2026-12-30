@@ -1151,6 +1151,7 @@ final class HighlightPaintTracker {
 ///          collection's opening, each from its own stored fact in `init(composing:)`
 ///   1.9 — L48: the page. `documentBreak` and `pageNumbersInWord`, the collection's, read in `init(composing:)`; and
 ///          `paperSize`, the device's, which a host sets itself and `init(composing:)` leaves unset
+///   1.10 — L193: `numbersDocuments`, the collection's, read in `init(composing:)`
 public struct CollectionExportOptions: Sendable {
     /// Which label style to use in the table of contents.
     public var tocStyle: CollectionToCStyle = .citation
@@ -1209,6 +1210,10 @@ public struct CollectionExportOptions: Sendable {
     /// Whether the Word file numbers its pages, at the foot of each (L48): the collection's choice. `false`, 1.0's, by
     /// default. The PDF numbers every page whatever this says, and the web page leaves page numbers to the browser.
     public var pageNumbersInWord: Bool = false
+    /// Whether the export numbers the collection's documents itself (L193; ``CollectionDocumentNumbering``): *Item 1*,
+    /// *Item 2* and so on, over each document and in every list that names one. The collection's choice. `false`, 1.0's, by
+    /// default.
+    public var numbersDocuments: Bool = false
 
     /// Creates options; every one defaults to the standard export, so `CollectionExportOptions()`
     /// is the look an untouched collection exports with.
@@ -1219,7 +1224,7 @@ public struct CollectionExportOptions: Sendable {
                 volumeHeadingLeads: Bool = false, citationStyle: CitationStyle = .historyAtState,
                 wording: CollectionWording = CollectionWording(), includeRelatedDocumentsDefault: Bool = false,
                 paperSize: CollectionPaperSize? = nil, documentBreak: CollectionDocumentBreak? = nil,
-                pageNumbersInWord: Bool = false) {
+                pageNumbersInWord: Bool = false, numbersDocuments: Bool = false) {
         self.tocStyle = tocStyle
         self.includeFootnotes = includeFootnotes
         self.includeSourceNote = includeSourceNote
@@ -1235,6 +1240,7 @@ public struct CollectionExportOptions: Sendable {
         self.paperSize = paperSize
         self.documentBreak = documentBreak
         self.pageNumbersInWord = pageNumbersInWord
+        self.numbersDocuments = numbersDocuments
     }
 
     /// The options a collection's own composition gives, read from its values: what the app's
@@ -1263,7 +1269,9 @@ public struct CollectionExportOptions: Sendable {
             includeRelatedDocumentsDefault: collection.defaultIncludeRelatedDocuments ?? false,
             // L48: the page's two choices; absent, or a break this build does not know, read as no choice made.
             documentBreak: collection.documentBreak.flatMap(CollectionDocumentBreak.init(rawValue:)),
-            pageNumbersInWord: collection.pageNumbersInWord ?? false
+            pageNumbersInWord: collection.pageNumbersInWord ?? false,
+            // L193: the collection's own numbers for its documents; absent, none.
+            numbersDocuments: collection.numbersDocuments ?? false
         )
     }
 }
@@ -1273,12 +1281,16 @@ public struct CollectionExportOptions: Sendable {
 /// A collection's own words for the labels its exports print over the author's material and over the apparatus
 /// (L43; the Collections design's §5.2 and §7.3): *Contents*, *Headnote*, *Summary*, *Research Note*, *See also*, and
 /// the blocks' titles, the five of 1.0, *Documents Cited, Not Included* (L51), *Abbreviations & Terms* (L52) and *Archival
-/// Files Cited* (L53). A course reader's *Research Note* becomes *Commentary*, and a Bibliography *Works Cited*.
+/// Files Cited* (L53). A course reader's *Research Note* becomes *Commentary*, and a Bibliography *Works Cited*. Where the
+/// collection numbers its documents (L193), the word before a number is a label too, *Item*, and the word before several,
+/// *Items*: a course reader's become *Reading* and *Readings*.
 ///
 /// - **Not among them:** *As published:*, which is the mark and fixed (decision 154); *Source:*, which the volumes
 ///   print themselves; and *Footnotes*, which heads the volume's notes.
 /// - **A label cannot be emptied.** A word that is empty, or the app's own, is no word of the collection's: the label
-///   prints the app's, and the field shows it as its placeholder.
+///   prints the app's, and the field shows it as its placeholder. *Items* alone falls back to another word of the
+///   collection's first, the one it gave *Item*, so that a reader who fills in one field has *Reading 3* and *Reading
+///   10–12*, and never *Reading 3* and *Items 10–12* (``text(for:)``).
 /// - **It is stored as one JSON object** from a label's name to its text (`Collection.labelsJSON`), read and written
 ///   as a plain map. A build that does not know a label's name, a later build's, carries it through an edit of
 ///   another (``updating(_:with:)``); the first review's first finding was that a build which decodes the keys it
@@ -1289,6 +1301,7 @@ public struct CollectionExportOptions: Sendable {
 ///   1.1 — L51: *Documents Cited, Not Included*'s title, a label of its own (the design's §5.5)
 ///   1.2 — L52: *Abbreviations & Terms*'s title, a label of its own
 ///   1.3 — L53: *Archival Files Cited*'s title, a label of its own
+///   1.4 — L193: *Item* and *Items*, the words before a document's own number
 public struct CollectionWording: Sendable, Equatable {
 
     /// A label the author may reword, named as the stored map names it. The blocks' names are their
@@ -1296,6 +1309,10 @@ public struct CollectionWording: Sendable, Equatable {
     public enum Label: String, CaseIterable, Sendable {
         /// The contents list's heading.
         case contents
+        /// The word before a document's own number, "Item" in "Item 3" (L193; ``CollectionDocumentNumbering``).
+        case item
+        /// The word before several of them, "Items" in "Items 10–12" (L193).
+        case items
         /// The label over a headnote.
         case headnote
         /// The label over a summary.
@@ -1326,6 +1343,8 @@ public struct CollectionWording: Sendable, Equatable {
             switch self {
             case .contents:
                 return String(localized: "collection.contents.heading", defaultValue: "Contents")
+            case .item: return String(localized: "collection.number.item", defaultValue: "Item")
+            case .items: return String(localized: "collection.number.items", defaultValue: "Items")
             case .headnote: return CollectionDocumentPlan.headnoteLabel
             case .summary: return CollectionDocumentPlan.summaryLabel
             case .researchNote: return CollectionDocumentPlan.researchNoteLabel
@@ -1335,6 +1354,9 @@ public struct CollectionWording: Sendable, Equatable {
                 return blockType?.displayName ?? rawValue
             }
         }
+
+        /// Whether the label prints only where the collection numbers its documents (L193), which is where its field shows.
+        public var isDocumentNumbers: Bool { self == .item || self == .items }
 
         /// The block whose title the label is, for the blocks' labels.
         public var blockType: CollectionGeneratedBlockType? {
@@ -1362,9 +1384,10 @@ public struct CollectionWording: Sendable, Equatable {
         storedWords = map
     }
 
-    /// The word the export prints for `label`: the collection's own, else the app's.
+    /// The word the export prints for `label`: the collection's own, else the app's. For several numbers, *Items*, the
+    /// collection's own word for one stands before the app's (L193).
     public func text(for label: Label) -> String {
-        ownWord(for: label) ?? label.appWord
+        ownWord(for: label) ?? (label == .items ? ownWord(for: .item) : nil) ?? label.appWord
     }
 
     /// The collection's own word for `label`, or `nil` where it has none: an empty word, or the app's own, is none.

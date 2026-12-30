@@ -128,6 +128,7 @@ import SwiftData
 ///   1.25 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.26 — L170 (the owner's answer 860): the headnote card's buttons are ``HeadnoteButtons``, and on an iPhone they stand one
 ///          under another where they don't fit on one line, where they stayed on it and broke their words
+///   1.28 — L193: the drawn opening has the collection's own number over it, where the collection numbers its documents
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -232,6 +233,8 @@ struct CollectionEntryInspector: View {
     @State private var indexedDateline: String?
     /// Whether the drawn opening is open, at an accessibility text size, where it is closed until the reader opens it.
     @State private var isOpeningShown = false
+    /// The document's number in the collection, which the opening draws (L193; ``ownNumber``).
+    @State private var keptNumber = KeptReading<Int?>()
     /// The AI summary row's text, as the reader shows it (``GeneratedSummary/readerText``).
     @State private var summaryPreview: AttributedString?
     @State private var summaryPromptName: String?
@@ -534,8 +537,7 @@ struct CollectionEntryInspector: View {
             }
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Text(CollectionOpeningDrawing.attributed(line))
-                    .font(line.isHeading ? .headline : (line.role == .citation || line.role == .dateline
-                                                        ? .footnote : .subheadline))
+                    .font(Self.openingFont(line))
                     .foregroundStyle(line.isHeading ? Color.primary : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -547,15 +549,39 @@ struct CollectionEntryInspector: View {
         .accessibilityIdentifier("collection.inspector.opening")
     }
 
-    /// The opening's lines for this document as it stands: its own title and date line, the citation in the collection's
-    /// style, the volume's heading and dateline from the index, and the collection's *Opening* and this document's depth.
+    /// The type a line of the opening is drawn in: the heading's largest, the small lines' smallest, and the collection's own
+    /// number (L193) small and heavier, as the three formats print it.
+    private static func openingFont(_ line: CollectionOpeningDrawing.Line) -> Font {
+        if line.isHeading { return .headline }
+        switch line.role {
+        case .number: return .footnote.weight(.semibold)
+        case .citation, .dateline: return .footnote
+        default: return .subheadline
+        }
+    }
+
+    /// The document's number in the collection, as an export counts it (L193): where the collection numbers its documents, and
+    /// for a document of its own, not one its saved search finds. Counted again only where one of the rows changes, since the
+    /// opening is drawn again at each letter typed in the title (L192).
+    private var ownNumber: Int? {
+        guard let collection = entry.collection, collection.numbersDocuments, collection.savedSearchId == nil else {
+            return nil
+        }
+        let rows = collection.documentEntries ?? []
+        return keptNumber.value(of: rows, for: entry.id) { CollectionOpeningDrawing.number(of: entry, among: rows) }
+    }
+
+    /// The opening's lines for this document as it stands: the collection's own number for it, its own title and date line, the
+    /// citation in the collection's style, the volume's heading and dateline from the index, and the collection's *Opening* and
+    /// this document's depth.
     private var openingLines: [CollectionOpeningDrawing.Line] {
         CollectionOpeningDrawing.lines(
             titleOverride: entry.titleOverride, dateLine: entry.dateLine, citation: resolvedCitation,
             indexedHeader: indexedHeader, indexedDateline: indexedDateline,
             volumeHeadingLeads: entry.collection?.opening == CollectionDocumentPlan.Opening.volumeHeading.rawValue,
             textPrints: effectiveBodyDepth == .full
-                || (effectiveBodyDepth == .selectedPassages && passagesResolution?.printsHeadingOnly != true))
+                || (effectiveBodyDepth == .selectedPassages && passagesResolution?.printsHeadingOnly != true),
+            number: ownNumber, wording: CollectionWording(json: entry.collection?.labelsJSON))
     }
 
     /// Whether this document prints the passages chosen from it (L46): its depth, its own or followed, is that one.
@@ -1811,7 +1837,8 @@ enum CollectionInspectorControl: String, Hashable, Sendable, CaseIterable {
         switch part {
         case .title, .citation: return .title
         case .titleDateLine: return .dateLine
-        case .address: return .document
+        // The number is the collection's to change, so a click on it never asks here (L193; `CollectionPreviewView.handOn(_:)`).
+        case .address, .number: return .document
         case .headnote: return .headnote
         case .volumeHeading, .dateline, .text: return .bodyDepth
         case .summary: return .summaryPrompt
@@ -1852,6 +1879,7 @@ enum CollectionInspectorControl: String, Hashable, Sendable, CaseIterable {
 ///   citation as a small line, and *As published:* before the volume's heading (decision 154).
 /// - **Otherwise the collection's *Opening* decides:** the citation leads, as 1.0 opens every document, with the
 ///   volume's heading under it; or the volume's heading leads, the citation a small line above it.
+/// - **The collection's own number** stands over the rest where the collection numbers its documents (L193).
 /// - **The volume's heading and dateline** are the index's, through the one reading (`DocumentHeadingReading`), and
 ///   stand where the plan puts them: at the head of the text where the text prints; as lines of their own where it does
 ///   not, under a title or where the heading leads; and nowhere where the citation leads a document whose text does not
@@ -1859,12 +1887,13 @@ enum CollectionInspectorControl: String, Hashable, Sendable, CaseIterable {
 ///
 /// Version history:
 ///   1.0 — L59: initial implementation
+///   1.1 — L193: the collection's own number
 enum CollectionOpeningDrawing {
 
     /// One line of the opening.
     struct Line: Equatable, Sendable {
-        /// What the line is, as the plan names it: a title, the author's date line, the citation, the volume's heading or
-        /// its dateline.
+        /// What the line is, as the plan names it: the collection's own number, a title, the author's date line, the
+        /// citation, the volume's heading or its dateline.
         let role: CollectionDocumentPlan.Role
         /// The line's words, a title's and a citation's italics marked `_…_`, as the exporters read them.
         let text: String
@@ -1889,8 +1918,12 @@ enum CollectionOpeningDrawing {
     ///   - indexedDateline: The volume's dateline as the index stores it.
     ///   - volumeHeadingLeads: Whether the collection's *Opening* is the volume's heading.
     ///   - textPrints: Whether the document's text prints: its depth is the full text.
+    ///   - number: The document's number in the collection (``number(of:among:)``), or `nil` where the collection doesn't
+    ///     number its documents.
+    ///   - wording: The collection's own words, for the one before the number.
     static func lines(titleOverride: String?, dateLine: String?, citation: String, indexedHeader: String?,
-                      indexedDateline: String?, volumeHeadingLeads: Bool, textPrints: Bool) -> [Line] {
+                      indexedDateline: String?, volumeHeadingLeads: Bool, textPrints: Bool, number: Int? = nil,
+                      wording: CollectionWording = CollectionWording()) -> [Line] {
         let reading = indexedHeader.map { DocumentHeadingReading(indexedHeader: $0, indexedDateline: indexedDateline) }
         let heading = reading?.printedHeading ?? ""
         // The plan of a document of these values. Its text is a stand-in that prints where `textPrints` says, so the plan
@@ -1899,12 +1932,15 @@ enum CollectionOpeningDrawing {
             documentId: "", volumeId: "", sortOrder: 0, bodyDepth: textPrints ? .full : .index, title: "",
             titleOverride: titleOverride, dateLine: dateLine, bodyText: textPrints ? " " : "", citation: citation,
             header: indexedHeader ?? "", dateline: indexedDateline)
-        let plan = CollectionDocumentPlan(document: document,
-                                          options: CollectionExportOptions(volumeHeadingLeads: volumeHeadingLeads))
+        let plan = CollectionDocumentPlan(
+            document: document,
+            options: CollectionExportOptions(volumeHeadingLeads: volumeHeadingLeads, wording: wording,
+                                             numbersDocuments: number != nil),
+            number: number)
         var lines: [Line] = []
         for line in plan.lines {
             switch line.role {
-            case .title, .titleDateLine, .citation, .volumeHeading, .dateline:
+            case .number, .title, .titleDateLine, .citation, .volumeHeading, .dateline:
                 guard !line.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
                 lines.append(Line(role: line.role, text: line.text, label: line.label,
                                   isHeading: line.headingLevel == plan.documentLevel))
@@ -1923,6 +1959,15 @@ enum CollectionOpeningDrawing {
             }
         }
         return lines
+    }
+
+    /// `entry`'s number among `rows`, as an export counts a collection's documents (`CollectionDocumentNumbering`): its place
+    /// among the document rows, by position. `nil` for a row that isn't one of them.
+    static func number(of entry: CollectionEntry, among rows: [CollectionEntry]) -> Int? {
+        rows.inPositionOrder()
+            .filter { $0.entryKind == .document && !$0.volumeId.isEmpty && !$0.documentId.isEmpty }
+            .firstIndex { $0.id == entry.id }
+            .map { $0 + 1 }
     }
 
     /// `line` as drawn: *As published:* in italics before the volume's heading, and a title's or a citation's `_…_` in

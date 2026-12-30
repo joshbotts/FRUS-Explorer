@@ -256,6 +256,10 @@ import Foundation
 ///          line, left an empty paragraph over the heading
 ///   1.39 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote are a bold run, and
 ///          none of its marks prints (`summaryRuns(_:isHeadnote:)`)
+///   1.40 — L193: the collection's own number over each document, where it numbers them, in a style of its own
+///          (*Document Number*), which the file defines only then. The call of a note the volume prints over a heading is at
+///          the heading's end, where it stood alone on a line (the owner's answer 1050), and a letter's opening and closing
+///          print as the volume's lines (L191's finding 7), each by `CollectionPageText`'s rule, which the PDF reads too
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -399,7 +403,7 @@ public final class DocxCollectionExporter: CollectionExporter {
                                                         figureCount: ctx.figureImages.count,
                                                         hasFooter: numbersPages)).utf8)),
             ZipEntry(path: "word/styles.xml",
-                     data: Data((decl + stylesXML()).utf8)),
+                     data: Data((decl + stylesXML(numbersDocuments: options.numbersDocuments)).utf8)),
             ZipEntry(path: "word/document.xml",
                      data: Data((decl + docXML).utf8)),
             ZipEntry(path: "word/footnotes.xml",
@@ -509,6 +513,10 @@ public final class DocxCollectionExporter: CollectionExporter {
 
     /// The footer part's name, under `word/`.
     static let footerPartName = "footer1.xml"
+
+    /// The style of the collection's own number over a document (L193), which the file defines where the collection numbers its
+    /// documents.
+    static let documentNumberStyle = "DocumentNumber"
 
     /// The relationship the section's footer reference names the footer by: non-numeric, as the word cloud's is, so
     /// that no count of hyperlinks can reach it.
@@ -759,8 +767,20 @@ public final class DocxCollectionExporter: CollectionExporter {
         return result
     }
 
-    private func stylesXML() -> String {
+    /// `word/styles.xml`. `numbersDocuments` defines the style of the collection's own numbers (L193), *Document Number*:
+    /// a small bold line over a document's title, in the gray of the export's other labels. A file without numbers keeps its
+    /// bytes.
+    private func stylesXML(numbersDocuments: Bool = false) -> String {
         let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        let documentNumber = numbersDocuments ? """
+
+          <w:style w:type="paragraph" w:styleId="\(Self.documentNumberStyle)">
+            <w:name w:val="Document Number"/>
+            <w:basedOn w:val="Normal"/>
+            <w:pPr><w:keepNext/><w:spacing w:before="240" w:after="40"/></w:pPr>
+            <w:rPr><w:b/><w:color w:val="555555"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>
+          </w:style>
+        """ : ""
         return """
         <w:styles xmlns:w="\(w)" w:docDefaults="true">
           <w:docDefaults>
@@ -874,7 +894,7 @@ public final class DocxCollectionExporter: CollectionExporter {
             <w:basedOn w:val="Normal"/>
             <w:pPr><w:spacing w:after="60"/></w:pPr>
             <w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>
-          </w:style>
+          </w:style>\(documentNumber)
           <w:style w:type="paragraph" w:styleId="TOC1">
             <w:name w:val="toc 1"/>
             <w:basedOn w:val="Normal"/>
@@ -1164,6 +1184,9 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// a paragraph of its own where the text does not print. The lines above the text keep with what follows
     /// (J16), so that Word leaves no heading or citation at the foot of a page apart from its document.
     ///
+    /// The collection's own number is a paragraph before the rest (L193), which then carries the row's bookmark. It takes the
+    /// room a heading leaves over itself, so the heading under it leaves none.
+    ///
     /// - Parameters:
     ///   - doc: The resolved document.
     ///   - plan: The document's plan.
@@ -1178,17 +1201,23 @@ public final class DocxCollectionExporter: CollectionExporter {
             defer { pendingBookmark = nil }
             return Self.bookmarked(runs, row: pendingBookmark)
         }
+        let spaceBefore = plan.numberLine == nil ? nil : 0
         for line in plan.lines {
             switch line.role {
+            case .number:
+                body += wParaXML(pPr: Self.paragraphProperties(Self.documentNumberStyle, keepNext: true),
+                                 runs: marked("<w:r><w:t xml:space=\"preserve\">\(escaped(line.text))</w:t></w:r>"))
             case .title:
-                body += wParaXML(pPr: Self.paragraphProperties("Heading2", level: line.headingLevel, keepNext: true),
+                body += wParaXML(pPr: Self.paragraphProperties("Heading2", level: line.headingLevel, keepNext: true,
+                                                               spaceBefore: spaceBefore),
                                  runs: marked(markdownItalicRunXML(line.text, baseRPr: "<w:b/>")))
             case .titleDateLine:
                 // The author's date line under their title (L43), in the volume's dateline's style.
                 body += styledPara(escaped(line.text), styleId: "Dateline")
             case .citation:
                 if let level = line.headingLevel {
-                    body += wParaXML(pPr: Self.paragraphProperties("Heading2", level: level, keepNext: true),
+                    body += wParaXML(pPr: Self.paragraphProperties("Heading2", level: level, keepNext: true,
+                                                                   spaceBefore: spaceBefore),
                                      runs: marked(markdownItalicRunXML(line.text, baseRPr: "<w:b/>")))
                 } else {
                     body += wParaXML(pPr: Self.paragraphProperties("DocCitation", keepNext: true),
@@ -1271,11 +1300,13 @@ public final class DocxCollectionExporter: CollectionExporter {
 
     /// A paragraph's properties (L34): its style; whether it keeps with the next paragraph; and its outline
     /// level where it is a heading, the export's `level` less one (Word's levels run 0 to 8), or the body
-    /// text's level 9 where its style's look is a heading's and it is not one.
+    /// text's level 9 where its style's look is a heading's and it is not one. `spaceBefore`, where it is given, stands in
+    /// place of the space over it that its style asks for (L193), in twentieths of a point.
     static func paragraphProperties(_ style: String, level: Int? = nil, keepNext: Bool = false,
-                                    bodyText: Bool = false) -> String {
+                                    bodyText: Bool = false, spaceBefore: Int? = nil) -> String {
         var properties = "<w:pStyle w:val=\"\(style)\"/>"
         if keepNext { properties += "<w:keepNext/>" }
+        if let spaceBefore { properties += "<w:spacing w:before=\"\(spaceBefore)\"/>" }
         if let level {
             properties += "<w:outlineLvl w:val=\"\(min(max(level - 1, 0), 8))\"/>"
         } else if bodyText {
@@ -1596,8 +1627,9 @@ public final class DocxCollectionExporter: CollectionExporter {
             }
         }
 
-        // Render body paragraphs
-        let bodyXML = blocksDocxXML(model.bodyNodes, story: .body, footnoteIDMap: footnoteIDMap, tracker: tracker)
+        // Render body paragraphs, a call that the volume prints over the heading at the heading's end (L193).
+        let bodyXML = blocksDocxXML(CollectionPageText.callsAtTheHeading(model.bodyNodes, notes: drawing.footnotes),
+                                    story: .body, footnoteIDMap: footnoteIDMap, tracker: tracker)
 
         // Render footnote bodies and register with context — tracker: nil (see above).
         // With footnotes gated off the map is empty, so nothing registers.
@@ -1692,7 +1724,7 @@ public final class DocxCollectionExporter: CollectionExporter {
                 wPara(runs: $0, styleId: story.style("Normal"))
             }
         case .letterOpener(let c), .letterCloser(let c):
-            return children(c)
+            return letterDocxXML(c, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker)
         case .editorialNoteBlock(let c):
             return children(c)
         case .attachmentBlock(_, let c):
@@ -1748,6 +1780,35 @@ public final class DocxCollectionExporter: CollectionExporter {
                 wPara(runs: $0, styleId: story.style("Normal"))
             }
         }
+    }
+
+    /// A letter's opening or closing (L193; L191's finding 7): each of its lines a paragraph, with the volume's breaks inside it,
+    /// and each of its blocks as it prints anywhere (``CollectionPageText/letterParts(_:)``).
+    ///
+    /// A break that opens or ends a line prints nothing, since the paragraph's own edge breaks it already, and the space that
+    /// whitespace normalisation leaves after a break goes too, as it goes after a split (`trimmingLeadingSpace(ofFirstRun:)`).
+    /// Each comes off the XML after the tracker has counted it, so every highlight keeps its words.
+    private func letterDocxXML(_ nodes: [FRUSRenderNode], story: DocxStory, footnoteIDMap: [String: Int],
+                               tracker: HighlightPaintTracker?) -> String {
+        let lineBreak = "<w:r><w:br/></w:r>"
+        var xml = ""
+        for part in CollectionPageText.letterParts(nodes) {
+            switch part {
+            case .block(let node):
+                let block = blockNodeToDocxXML(node, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker)
+                xml += Self.tableSeparator(after: xml, before: block, story: story) + block
+            case .line(let line):
+                var lines = inlineRunsXML(line, props: RunProps(), footnoteIDMap: footnoteIDMap, tracker: tracker)
+                    .components(separatedBy: lineBreak)
+                    .map(Self.trimmingLeadingSpace(ofFirstRun:))
+                while lines.first?.isEmpty == true { lines.removeFirst() }
+                while lines.last?.isEmpty == true { lines.removeLast() }
+                if !lines.isEmpty {
+                    xml += wPara(runs: lines.joined(separator: lineBreak), styleId: story.style("Normal"))
+                }
+            }
+        }
+        return xml
     }
 
     // MARK: - Figures (#1516)
@@ -2053,7 +2114,7 @@ public final class DocxCollectionExporter: CollectionExporter {
 
     /// Whether `node` is a block, or an inline element with a block somewhere inside it — content
     /// `inlineNodeRunXML` would print as nothing.
-    private static func holdsBlock(_ node: FRUSRenderNode) -> Bool {
+    static func holdsBlock(_ node: FRUSRenderNode) -> Bool {
         guard printsAsRuns(node) else { return true }
         switch node {
         case .boldText(let c), .italicText(let c), .smallCapsText(let c), .underlineText(let c),

@@ -41,6 +41,9 @@ import SourceNoteKit
 ///          unchanged and print what they printed before but for the grouping (the third review's J35): the
 ///          Bibliography's ``citationStyle``, ``volumeCitation(volumeId:)`` and ``printedPages(for:)``; Sources &
 ///          Archives' ``archivalIndexes``, for a class in words and a scan; the Chronology's ``administrations``
+///   1.7 — L193: ``documentNumbering``, the collection's own numbers for its documents, and ``shortVolumeName(volumeId:)``,
+///          what a list across volumes names a volume by, each with a default, so the packet's source and every stub
+///          compile unchanged, number nothing and name a volume by its id
 @MainActor
 public protocol CollectionGeneratedBlockDataSource {
 
@@ -123,6 +126,16 @@ public protocol CollectionGeneratedBlockDataSource {
     /// volume by where the collection spans volumes (L52). The default is the volume's id.
     func shortVolumeCitation(volumeId: String) -> String
 
+    /// A volume by its short form without the series' name (L193; `FRUSShortCitation.volumeName(in:)`), "1964–1968, vol. XXIX,
+    /// pt. 1", in the collection's style: what a list of the collection's documents names each one's volume by where the
+    /// collection spans volumes. The default is the volume's id, which the lists printed until then.
+    func shortVolumeName(volumeId: String) -> String
+
+    /// The collection's own numbers for its documents (L193), by which every block then names them: "Item 3 (_FRUS_,
+    /// 1981–1988, vol. I, doc. 76)" in a row of one document, "Items 10–12, 23, 24" in a row that can name many. `nil`, the
+    /// default, where the collection doesn't number its documents, and each block names them by their volumes' numbers.
+    var documentNumbering: CollectionDocumentNumbering? { get }
+
     /// The terms of their volumes' lists that the documents link (L52; decisions 172 and 189), each with the volume's
     /// definition and the parts of its document that link it (decision 188): index version 76's `term_mentions`, read
     /// as the Persons Index reads the people's, which *Abbreviations & Terms* lists. The default is none.
@@ -192,6 +205,13 @@ extension CollectionGeneratedBlockDataSource {
 
     /// The volume's id (L51), for a data source that makes no short form.
     public func shortVolumeCitation(volumeId: String) -> String { volumeId }
+
+    /// The volume's id (L193), for a data source that makes no short form.
+    public func shortVolumeName(volumeId: String) -> String { volumeId }
+
+    /// No numbers of the collection's own (L193), for a data source that resolves no block, the Archives Visit packet's, and
+    /// a test's.
+    public var documentNumbering: CollectionDocumentNumbering? { nil }
 
     /// No terms (L52), for a data source that resolves no block, the Archives Visit packet's, and a test's.
     public func linkedTerms(for documents: [(volumeId: String, documentId: String)]) async
@@ -345,6 +365,11 @@ extension CollectionGeneratedBlockDataSource {
 ///          was written (``PresidentialHandovers``), where it gave the day a heading of its own
 ///   1.20 — L168 (the owner's answer 846): the Chronology prints a date of one month or one year once, "April 1865",
 ///          where it printed its two ends, "April 1865 – April 1865"
+///   1.21 — L193 (the owner's answers 1044 and 1048): where the collection numbers its documents, every list names them by
+///          those numbers (``CollectionDocumentNumbering``), but for the Bibliography, a list of volumes, which gives them
+///          after the volume's own. Where it doesn't and the collection spans volumes, the Persons Index, the Thematic Index
+///          and Sources & Archives name each volume by its short form, "Document 330 (1964–1968, vol. XXIX, pt. 1)", where
+///          they gave its code on history.state.gov, "(frus1964-68v29p1)"
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -671,6 +696,7 @@ public enum CollectionGeneratedBlocks {
         }
         let pages = await dataSource.printedPages(for: sorted)
         let style = dataSource.citationStyle
+        let numbering = dataSource.documentNumbering
         var rows: [CollectionGeneratedRow] = []
         var volume: String?
         for document in sorted {
@@ -686,7 +712,7 @@ public enum CollectionGeneratedBlocks {
             }
             rows.append(CollectionGeneratedRow(
                 text: bibliographyDocumentLine(document, numbers: numbers, pages: pages[documentKey(document)],
-                                               style: style),
+                                               style: style, numbering: numbering),
                 indentLevel: 1))
         }
         return rows
@@ -696,10 +722,13 @@ public enum CollectionGeneratedBlocks {
     /// "Document 475" in History at State and "doc. 475" in Chicago and Turabian, and the pages it is printed on, "p.
     /// 689" or "pp. 696–709", where the index places it. A document the volume prints without a number is "Unnumbered
     /// (d710a-1)" (#1493), and one whose number this device has not read is named by its id in the number's place, as
-    /// every block's list names it ("Document eta_d1").
+    /// every block's list names it ("Document eta_d1"). The collection's own number follows where it has one (L193),
+    /// "Document 245, pp. 642–646 (Item 28)": this is a list of volumes, so the volume's number stays first.
     static func bibliographyDocumentLine(_ document: (volumeId: String, documentId: String), numbers: [String: String],
-                                         pages: ClosedRange<Int>?, style: CitationStyle) -> String {
-        let token = referenceToken(document, multiVolume: false, numbers: numbers)
+                                         pages: ClosedRange<Int>?, style: CitationStyle,
+                                         numbering: CollectionDocumentNumbering? = nil) -> String {
+        let own = numbering?.name(volumeId: document.volumeId, documentId: document.documentId).map { " (\($0))" } ?? ""
+        let token = referenceToken(document, numbers: numbers)
         let name: String
         if !token.isNumber {
             name = token.text
@@ -711,19 +740,20 @@ public enum CollectionGeneratedBlocks {
                 name = String(localized: "collection.generated.bibliography.doc", defaultValue: "doc. \(token.text)")
             }
         }
-        guard let pages else { return name }
+        guard let pages else { return name + own }
         let printedOn = pages.lowerBound == pages.upperBound
             ? String(localized: "collection.generated.bibliography.page", defaultValue: "p. \(String(pages.lowerBound))")
             : String(localized: "collection.generated.bibliography.pages",
                      defaultValue: "pp. \(String(pages.lowerBound))–\(String(pages.upperBound))")
-        return "\(name), \(printedOn)"
+        return "\(name), \(printedOn)\(own)"
     }
 
     // MARK: - Chronology
 
     /// Chronology rows: dated documents ascending by `date_iso` (membership order
     /// breaking ties), each as a precision-honest date + the document's short form (L49;
-    /// `shortCitation(volumeId:documentId:printedNumber:)`), since the collection prints the document in full;
+    /// `shortCitation(volumeId:documentId:printedNumber:)`), since the collection prints the document in full, after its own
+    /// number where it has one (L193; ``citedDocument(_:numbers:dataSource:)``);
     /// undated documents follow in a trailing "Undated" group (a heading row with the
     /// documents indented beneath it).
     ///
@@ -792,9 +822,7 @@ public enum CollectionGeneratedBlocks {
             }
             rows.append(CollectionGeneratedRow(
                 text: dateLabel(for: item.meta, locale: locale),
-                secondaryText: dataSource.shortCitation(volumeId: item.doc.volumeId,
-                                                        documentId: item.doc.documentId,
-                                                        printedNumber: numbers[documentKey(item.doc)]),
+                secondaryText: citedDocument(item.doc, numbers: numbers, dataSource: dataSource),
                 indentLevel: headsByAdministration ? 1 : 0))
         }
         if !undated.isEmpty {
@@ -802,10 +830,7 @@ public enum CollectionGeneratedBlocks {
                 text: String(localized: "collection.generated.chronology.undated",
                              defaultValue: "Undated")))
             rows.append(contentsOf: undated.map {
-                CollectionGeneratedRow(text: dataSource.shortCitation(
-                                            volumeId: $0.volumeId, documentId: $0.documentId,
-                                            printedNumber: numbers[documentKey($0)]),
-                                       indentLevel: 1)
+                CollectionGeneratedRow(text: citedDocument($0, numbers: numbers, dataSource: dataSource), indentLevel: 1)
             })
         }
         let line = headsByAdministration
@@ -1032,7 +1057,7 @@ public enum CollectionGeneratedBlocks {
                     ? scan(of: member.record, filingYear: member.filingYear, indexes: indexes) : nil
                 let secondary = [number, scan.map(scanCaveat)].compactMap { $0 }.joined(separator: ". ")
                 return CollectionGeneratedRow(text: referenceRowText(member.document, multiVolume: multiVolume,
-                                                                     numbers: numbers),
+                                                                     numbers: numbers, dataSource: dataSource),
                                               secondaryText: secondary.isEmpty ? nil : secondary,
                                               url: scan?.urlString,
                                               indentLevel: 1)
@@ -1351,7 +1376,8 @@ public enum CollectionGeneratedBlocks {
     /// walk-on mentions); smaller collections list every mentioned person (≥ 1) — a
     /// 2-document collection would otherwise produce a near-empty index. Each row is the
     /// name plus description/role and a "Documents N, M, …" reference list (document
-    /// numbers, falling back to ids; volume-qualified when the collection spans volumes).
+    /// numbers, falling back to ids; volume-qualified when the collection spans volumes), or "Items N, M, …", the
+    /// collection's own numbers, where it has them (L193; ``referenceListText(_:multiVolume:numbers:dataSource:)``).
     /// With the rows, the volumes whose documents they list (L50). Each row carries the editors' ids its identity's
     /// mentions name (L52), which its name's links on the web page lead to it by (decision 202).
     ///
@@ -1406,7 +1432,7 @@ public enum CollectionGeneratedBlocks {
             // Reference list in collection order (the reader's order).
             let named = documents.filter { identity.documentKeys.contains(documentKey($0)) }
             volumes.formUnion(named.map(\.volumeId))
-            let refList = referenceListText(named.map { referenceToken($0, multiVolume: multiVolume, numbers: numbers) })
+            let refList = referenceListText(named, multiVolume: multiVolume, numbers: numbers, dataSource: dataSource)
             let detail = identity.description ?? identity.role
             let secondary = [detail, refList].compactMap { $0 }.joined(separator: " — ")
             return CollectionGeneratedRow(text: identity.name, secondaryText: secondary,
@@ -1439,7 +1465,7 @@ public enum CollectionGeneratedBlocks {
             rows.append(CollectionGeneratedRow(text: tag.name))
             rows.append(contentsOf: members.map {
                 CollectionGeneratedRow(text: referenceRowText($0, multiVolume: multiVolume,
-                                                              numbers: numbers),
+                                                              numbers: numbers, dataSource: dataSource),
                                        indentLevel: 1)
             })
         }
@@ -1476,7 +1502,7 @@ public enum CollectionGeneratedBlocks {
     ///
     /// Rows run most cited first, by the number of the collection's documents citing them, then in series order: by
     /// volume, and in a volume its documents by number before its pages by page. Under each, at indent 1, the documents
-    /// citing it, in collection order, each by its short form (decision 238). With the rows, the volumes of the documents
+    /// citing it, in collection order, each by its short form (decision 238), after its own number where it has one (L193). With the rows, the volumes of the documents
     /// citing them, each of which gives the block its layer (L50).
     @MainActor
     private static func documentsCitedRows(
@@ -1582,9 +1608,7 @@ public enum CollectionGeneratedBlocks {
                 let document = documents[index]
                 volumes.insert(document.volumeId)
                 rows.append(CollectionGeneratedRow(
-                    text: dataSource.shortCitation(volumeId: document.volumeId, documentId: document.documentId,
-                                                   printedNumber: numbers[citer]),
-                    indentLevel: 1))
+                    text: citedDocument(document, numbers: numbers, dataSource: dataSource), indentLevel: 1))
             }
         }
         return Listing(rows: rows, volumes: volumes)
@@ -1626,7 +1650,7 @@ public enum CollectionGeneratedBlocks {
     private static func pageDocumentsText(_ onPage: CitedPageMap.Entry, volumeId: String,
                                           numbers: [String: String]) -> String {
         let tokens = onPage.documentIds.map {
-            referenceToken((volumeId: volumeId, documentId: $0), multiVolume: false, numbers: numbers).text
+            referenceToken((volumeId: volumeId, documentId: $0), numbers: numbers).text
         }
         let list = CollectionNoteOnTheText.joined(tokens)
         let one = tokens.count == 1
@@ -1668,7 +1692,7 @@ public enum CollectionGeneratedBlocks {
     ///
     /// Each row is the term as the list prints it, then the definition and the documents linking it, "Document 475" or
     /// "Documents 470, 475, 477, 486", in collection order: a term's documents are all of its volume, so their numbers
-    /// stand alone. Rows run by term, as the volumes order their lists, then by volume in series order, then by id. Each
+    /// stand alone; or "Items 28, 29" where the collection has numbers of its own (L193). Rows run by term, as the volumes order their lists, then by volume in series order, then by id. Each
     /// carries its term (`linkTargets`), which the web page leads the term's links to (decision 174). With the rows, the
     /// volumes whose documents they list (L50), and what was left out.
     @MainActor
@@ -1712,7 +1736,7 @@ public enum CollectionGeneratedBlocks {
             // The documents in collection order, each by its number: they are all of the entry's volume.
             let named = documents.filter { entry.documentKeys.contains(documentKey($0)) }
             volumes.insert(entry.volumeId)
-            let refList = referenceListText(named.map { referenceToken($0, multiVolume: false, numbers: numbers) })
+            let refList = referenceListText(named, multiVolume: false, numbers: numbers, dataSource: dataSource)
             let definition = entry.definition.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .flatMap { $0.isEmpty ? nil : $0 }
             let defined: String?
@@ -1845,7 +1869,7 @@ public enum CollectionGeneratedBlocks {
     ///   rows carry its telegrams' film numbers. Files run in the order the block's line names their kinds, then by number
     ///   or name. A kind this build does not know follows, by its label.
     /// - **Under each file, each note that names it** (indent 1), in collection order and then in the order the notes
-    ///   read: the document by its short form (decision 238), and the note by the number its volume printed, only where it
+    ///   read: the document by its short form (decision 238), after its own number where it has one (L193), and the note by the number its volume printed, only where it
     ///   printed one (the design's third rule: `ExternalCitation.noteLabel`, which is no position); then the editors'
     ///   words, the clause the pointer was read from. A clause that only says *Ibid.*, or repeats the file's label, is left
     ///   out, and a box or film number the clause does not carry stands in its place. Two pointers that print alike are one
@@ -1873,8 +1897,7 @@ public enum CollectionGeneratedBlocks {
         for document in documents {
             let key = documentKey(document)
             guard seenDocuments.insert(key).inserted, let citations = pointers[key] else { continue }
-            let short = dataSource.shortCitation(volumeId: document.volumeId, documentId: document.documentId,
-                                                 printedNumber: numbers[key])
+            let short = citedDocument(document, numbers: numbers, dataSource: dataSource)
             for citation in citations {
                 var file = files[CitedFile.id(of: citation)] ?? CitedFile(citation)
                 let text = noteCitation(short, label: citation.noteLabel)
@@ -1993,7 +2016,8 @@ public enum CollectionGeneratedBlocks {
     }
 
     /// A document's note, by the document's short form and the number its volume printed: "_FRUS_, 1946, vol. VI, doc.
-    /// 474, note 39."; the short form alone where the volume printed no number, or the index recorded none.
+    /// 474, note 39.", or "Item 9 (_FRUS_, 1945, vol. II, doc. 266), note 4." after the collection's own number (L193); the
+    /// document alone where the volume printed no number for the note, or the index recorded none.
     private static func noteCitation(_ short: String, label: String?) -> String {
         guard let label = CitedFile.trimmed(label) else { return short }
         return String(localized: "collection.generated.archivalFilesCited.note",
@@ -2136,46 +2160,98 @@ public enum CollectionGeneratedBlocks {
     }
 
     /// A short reference token for inline lists: the printed document number (else the raw id of a
-    /// document not indexed whose id is not `d` + a number), volume-qualified when the collection spans
-    /// volumes (e.g. `"12 (frus1969-76v01)"`, `"373a"`). A document the volume prints WITHOUT a number reads
-    /// "Unnumbered (d710a-1)", or "Unnumbered (d710a-1, frus1945Berlinv02)" across volumes (#1493, decision
-    /// D5) — it used to read as its id dressed as a number, "Document d710a-1".
+    /// document not indexed whose id is not `d` + a number), `"12"`, `"373a"`. A document the volume prints WITHOUT a
+    /// number reads "Unnumbered (d710a-1)" (#1493, decision D5), or with `volumeName`, its volume's in a list across
+    /// volumes, "Unnumbered (d710a-1, 1946, vol. VI)" — it used to read as its id dressed as a number, "Document d710a-1".
     private static func referenceToken(
-        _ doc: (volumeId: String, documentId: String), multiVolume: Bool,
-        numbers: [String: String]
+        _ doc: (volumeId: String, documentId: String), numbers: [String: String], volumeName: String? = nil
     ) -> ReferenceToken {
         if documentNumber(doc, numbers: numbers) == nil,
            CitableDocumentNumber.isUnnumbered(printed: numbers[documentKey(doc)]) {
             return ReferenceToken(
-                text: CitableDocumentNumber.unnumberedLabel(documentId: doc.documentId,
-                                                            volumeId: multiVolume ? doc.volumeId : nil),
+                text: CitableDocumentNumber.unnumberedLabel(
+                    documentId: doc.documentId, volumeId: volumeName.map(CollectionDocumentNumbering.bracketed)),
                 isNumber: false)
         }
-        let base = documentNumber(doc, numbers: numbers) ?? doc.documentId
-        return ReferenceToken(text: multiVolume ? "\(base) (\(doc.volumeId))" : base, isNumber: true)
+        return ReferenceToken(text: documentNumber(doc, numbers: numbers) ?? doc.documentId, isNumber: true)
     }
 
-    /// A short reference row for indent-1 document lists (sources & thematic blocks): "Document 12",
-    /// volume-qualified when the collection spans volumes — or, for a document the volume prints without a
-    /// number, its "Unnumbered (id)" label alone (#1493).
+    /// One of the collection's documents by its short form (L49), "_FRUS_, 1946, vol. VI, doc. 475.", after the collection's
+    /// own number for it where it has one, "Item 26 (_FRUS_, 1946, vol. VI, doc. 475)" (L193; answer 1044): what a row that
+    /// names one document in full prints.
+    @MainActor
+    private static func citedDocument(
+        _ doc: (volumeId: String, documentId: String), numbers: [String: String],
+        dataSource: some CollectionGeneratedBlockDataSource
+    ) -> String {
+        let short = dataSource.shortCitation(volumeId: doc.volumeId, documentId: doc.documentId,
+                                             printedNumber: numbers[documentKey(doc)])
+        return dataSource.documentNumbering?.named(short, volumeId: doc.volumeId, documentId: doc.documentId) ?? short
+    }
+
+    /// A short reference row for indent-1 document lists (sources & thematic blocks): "Document 12", with its volume's short
+    /// form when the collection spans volumes, "Document 330 (1964–1968, vol. XXIX, pt. 1)" (L193; answer 1048), where it
+    /// was the volume's id — or, for a document the volume prints without a number, its "Unnumbered (id)" label alone
+    /// (#1493). Where the collection numbers its documents, the row is ``citedDocument(_:numbers:dataSource:)``'s.
+    @MainActor
     private static func referenceRowText(
         _ doc: (volumeId: String, documentId: String), multiVolume: Bool,
-        numbers: [String: String]
+        numbers: [String: String], dataSource: some CollectionGeneratedBlockDataSource
     ) -> String {
-        let token = referenceToken(doc, multiVolume: multiVolume, numbers: numbers)
+        if dataSource.documentNumbering != nil {
+            return citedDocument(doc, numbers: numbers, dataSource: dataSource)
+        }
+        let volume = multiVolume ? dataSource.shortVolumeName(volumeId: doc.volumeId) : nil
+        let token = referenceToken(doc, numbers: numbers, volumeName: volume)
         guard token.isNumber else { return token.text }
+        let qualified = volume.map { "\(token.text) \(CollectionDocumentNumbering.inParentheses($0))" } ?? token.text
         return String(localized: "collection.generated.documentRef",
-                      defaultValue: "Document \(token.text)")
+                      defaultValue: "Document \(qualified)")
     }
 
     /// An inline list of documents — a Persons index entry's: "Document 12" or "Documents 12, 373a", in the
     /// order given. The word goes before the list only when it names at least one number (#1493): a list of
     /// unnumbered documents alone reads "Unnumbered (d710a-1), Unnumbered (d710a-2)", since "Documents
     /// Unnumbered (…)" says nothing true; a mixed list keeps it, "Documents 373, Unnumbered (d710a-1)".
-    private static func referenceListText(_ tokens: [ReferenceToken]) -> String {
-        let joined = tokens.map(\.text).joined(separator: ", ")
-        guard tokens.contains(where: \.isNumber) else { return joined }
-        return tokens.count == 1
+    ///
+    /// **Across volumes, the documents of one volume share its name** (L193; answer 1048), at the place of the first of
+    /// them, and the volumes are set apart by semicolons: "Documents 152 (1977–1980, vol. XVII, pt. 3); 115, 123 (1977–1980,
+    /// vol. XI, pt. 1)". Until then each number had its volume's id beside it. An unnumbered document's label has parentheses
+    /// of its own, which hold its volume.
+    ///
+    /// **Where the collection numbers its documents** (L193; answer 1044) the list is of those numbers alone, "Items 10–12,
+    /// 23, 24", since each leads to the document's head, which cites it.
+    @MainActor
+    private static func referenceListText(
+        _ documents: [(volumeId: String, documentId: String)], multiVolume: Bool,
+        numbers: [String: String], dataSource: some CollectionGeneratedBlockDataSource
+    ) -> String {
+        if let own = dataSource.documentNumbering?.list(of: documents) { return own }
+        // What stands between the list's separators: a document, or across volumes a volume's documents.
+        var parts: [(texts: [String], volumeName: String?)] = []
+        var partOfVolume: [String: Int] = [:]
+        var namesANumber = false
+        for document in documents {
+            let volume = multiVolume ? dataSource.shortVolumeName(volumeId: document.volumeId) : nil
+            let token = referenceToken(document, numbers: numbers, volumeName: volume)
+            guard token.isNumber else {
+                parts.append(([token.text], nil))
+                continue
+            }
+            namesANumber = true
+            if volume != nil, let part = partOfVolume[document.volumeId] {
+                parts[part].texts.append(token.text)
+            } else {
+                partOfVolume[document.volumeId] = parts.count
+                parts.append(([token.text], volume))
+            }
+        }
+        let joined = parts.map { part in
+            let texts = part.texts.joined(separator: ", ")
+            return part.volumeName.map { "\(texts) \(CollectionDocumentNumbering.inParentheses($0))" } ?? texts
+        }.joined(separator: multiVolume ? "; " : ", ")
+        guard namesANumber else { return joined }
+        return documents.count == 1
             ? String(localized: "collection.generated.persons.document",
                      defaultValue: "Document \(joined)")
             : String(localized: "collection.generated.persons.documents",
@@ -2196,6 +2272,9 @@ public enum CollectionGeneratedBlocks {
 /// read the same rule for their line (``hasSomethingToSay``).
 ///
 /// It says, each where it applies:
+/// - which numbers its documents go by (L193): the collection's own, *Item 1*, *Item 2* and so on, where it numbers its
+///   documents, and that a number after *Document* or *doc.* is the volume's (answer 1047); otherwise, where the Note calls a
+///   document by its number at all, that the number is the contents list's (answer 1049);
 /// - that titles, and the date lines under them, are the compiler's, and that under each the words *As published:*
 ///   introduce the heading as the volume prints it;
 /// - what is left out: a document given as a summary or by its citation in place of its text, a document given in selected
@@ -2206,7 +2285,8 @@ public enum CollectionGeneratedBlocks {
 /// - which of the app's labels the compiler reworded (``CollectionWording/rewordedLabels``).
 ///
 /// Each is said for the whole collection where it holds for every document, and otherwise with the documents named by
-/// their numbers in the contents list (#1993). **Its sentences are the owner's to choose** (the plan of record's L58):
+/// their numbers in the contents list (#1993): "document 3", or "Item 3" where the collection numbers its documents, since
+/// the two are one number. **Its sentences are the owner's to choose** (the plan of record's L58):
 /// these are the row's proposal.
 ///
 /// Version history:
@@ -2216,6 +2296,9 @@ public enum CollectionGeneratedBlocks {
 ///          print, and the passages left out because their words are not found (``Document/passages``)
 ///   1.3 — 2026-12-09: row Copy-5 (decision 568) — the reworded labels' paragraph says "FRUS Explorer’s default", the
 ///          name an export gives the app, where it said "the app’s default"
+///   1.4 — L193 (the owner's answers 1047 and 1049): it says which numbers its documents go by, where it said nothing and
+///          *documents 2 and 5* could be read as the volumes' numbers; and it names them as the collection does where the
+///          collection numbers them
 public struct CollectionNoteOnTheText: Sendable, Equatable {
 
     /// One document as the Note reads it: what the collection prints of it, through the cascade.
@@ -2273,12 +2356,16 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
     public var quotedPassageCount: Int
     /// The collection's own words for the labels.
     public var wording: CollectionWording
+    /// Whether the collection numbers its documents itself (L193; ``CollectionDocumentNumbering``).
+    public var numbersDocuments: Bool
 
     /// Creates the Note's reading of a collection.
-    public init(documents: [Document], quotedPassageCount: Int = 0, wording: CollectionWording = CollectionWording()) {
+    public init(documents: [Document], quotedPassageCount: Int = 0, wording: CollectionWording = CollectionWording(),
+                numbersDocuments: Bool = false) {
         self.documents = documents
         self.quotedPassageCount = quotedPassageCount
         self.wording = wording
+        self.numbersDocuments = numbersDocuments
     }
 
     /// Whether the Note has anything to say: the line in the collection's settings offers one where the collection
@@ -2294,18 +2381,58 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                                         rows: paragraphs.map { CollectionGeneratedRow(text: $0) })
     }
 
-    /// The Note's paragraphs, in order: the compiler's titles, what is left out, the headnotes, the quoted passages,
-    /// the reworded labels. Empty when it has nothing to say. `_…_` marks italics, as every format reads it.
+    /// The Note's paragraphs, in order: which numbers its documents go by, the compiler's titles, what is left out, the
+    /// headnotes, the quoted passages, the reworded labels. Empty when it has nothing to say. `_…_` marks italics, as every
+    /// format reads it.
     public var paragraphs: [String] {
-        [titlesParagraph, leftOutParagraph, headnotesParagraph, quotedPassagesParagraph, labelsParagraph]
-            .compactMap { $0 }
+        var names = DocumentNames(
+            numbering: numbersDocuments ? CollectionDocumentNumbering(documents: [], wording: wording) : nil)
+        let paragraphs = [titlesParagraph(&names), leftOutParagraph(&names), headnotesParagraph(&names),
+                          quotedPassagesParagraph, labelsParagraph].compactMap { $0 }
+        // Written last, since the sentence about the contents list's numbers is said only where one is used.
+        return [numbersParagraph(names)].compactMap { $0 } + paragraphs
+    }
+
+    /// How the Note's sentences name documents (L193): by the collection's own numbers where it has them, "Item 3", else by
+    /// the contents list's, "document 3"; and whether any sentence has named one.
+    private struct DocumentNames {
+        /// The collection's own numbers, for their words; `nil` where it doesn't number its documents.
+        let numbering: CollectionDocumentNumbering?
+        /// Whether a sentence has named a document by its number.
+        private(set) var hasNamedOne = false
+
+        /// The documents numbered `numbers`, inside a sentence.
+        mutating func phrase(_ numbers: [Int]) -> String {
+            hasNamedOne = true
+            return numbering?.phrase(numbers) ?? CollectionNoteOnTheText.documentsPhrase(numbers)
+        }
+
+        /// The documents numbered `numbers`, opening a sentence.
+        mutating func opening(_ numbers: [Int]) -> String {
+            CollectionNoteOnTheText.capitalized(phrase(numbers))
+        }
     }
 
     // MARK: The paragraphs
 
+    /// Which numbers the documents go by (L193): the collection's own, which are said to be so wherever it has them (answer
+    /// 1047); or the contents list's, said only where a sentence of the Note names a document by one (answer 1049).
+    private func numbersParagraph(_ names: DocumentNames) -> String? {
+        guard let numbering = names.numbering else {
+            return names.hasNamedOne
+                ? String(localized: "collection.note.numbers.contents",
+                         defaultValue: "This note numbers the documents as the contents list does, not as their volumes do.")
+                : nil
+        }
+        guard !documents.isEmpty else { return nil }
+        let (first, second) = (numbering.phrase([1]), numbering.phrase([2]))
+        return String(localized: "collection.note.numbers.own",
+                      defaultValue: "This collection numbers its documents in its own order, as _\(first)_, _\(second)_, and so on. A number after _Document_ or _doc._ is the document’s number in its volume.")
+    }
+
     /// The compiler's titles and the date lines under them. The collection's author is each sentence's subject, as the
     /// owner worded them in row *1.1's copy pass* (answer 371).
-    private var titlesParagraph: String? {
+    private func titlesParagraph(_ names: inout DocumentNames) -> String? {
         let titled = documents.filter(\.hasTitle).map(\.number)
         guard !titled.isEmpty else { return nil }
         var sentences: [String] = []
@@ -2314,10 +2441,10 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                                     defaultValue: "This collection’s author set every document’s title; under each, the _As published:_ line shows the document’s heading as its volume printed it."))
         } else if titled.count == 1 {
             sentences.append(String(localized: "collection.note.titles.one",
-                                    defaultValue: "This collection’s author set the title of \(Self.documentsPhrase(titled)); under that title, the _As published:_ line shows the document’s heading as its volume printed it."))
+                                    defaultValue: "This collection’s author set the title of \(names.phrase(titled)); under that title, the _As published:_ line shows the document’s heading as its volume printed it."))
         } else {
             sentences.append(String(localized: "collection.note.titles.some",
-                                    defaultValue: "This collection’s author set the titles of \(Self.documentsPhrase(titled)); under each, the _As published:_ line shows the document’s heading as its volume printed it."))
+                                    defaultValue: "This collection’s author set the titles of \(names.phrase(titled)); under each, the _As published:_ line shows the document’s heading as its volume printed it."))
         }
         let dated = documents.filter(\.hasDateLine).map(\.number)
         // Each of these follows one of the three sentences above, and its "The author also" takes up their "This
@@ -2331,10 +2458,10 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                              defaultValue: "The author also set the date line under each title."))
             } else if dated.count == 1 {
                 sentences.append(String(localized: "collection.note.dateLines.one",
-                                        defaultValue: "The author also set the date line under the title of \(Self.documentsPhrase(dated))."))
+                                        defaultValue: "The author also set the date line under the title of \(names.phrase(dated))."))
             } else {
                 sentences.append(String(localized: "collection.note.dateLines.some",
-                                        defaultValue: "The author also set the date lines under the titles of \(Self.documentsPhrase(dated))."))
+                                        defaultValue: "The author also set the date lines under the titles of \(names.phrase(dated))."))
             }
         }
         return sentences.joined(separator: " ")
@@ -2342,7 +2469,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
 
     /// What the collection leaves out of its documents: the text, where a summary or the citation stands in its place;
     /// the footnotes; the archival source notes.
-    private var leftOutParagraph: String? {
+    private func leftOutParagraph(_ names: inout DocumentNames) -> String? {
         var sentences: [String] = []
         let all = documents.count
         let summaries = documents.filter { $0.bodyDepth == .summaryOnly }.map(\.number)
@@ -2353,15 +2480,15 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                                         defaultValue: "Apple Intelligence summarized every document; each summary stands in place of its text."))
             } else if summaries.count == 1 {
                 sentences.append(String(localized: "collection.note.summaries.one",
-                                        defaultValue: "Apple Intelligence summarized \(Self.documentsPhrase(summaries)); the summary stands in place of its text."))
+                                        defaultValue: "Apple Intelligence summarized \(names.phrase(summaries)); the summary stands in place of its text."))
             } else {
                 sentences.append(String(localized: "collection.note.summaries.some",
-                                        defaultValue: "Apple Intelligence summarized \(Self.documentsPhrase(summaries)); each summary stands in place of its text."))
+                                        defaultValue: "Apple Intelligence summarized \(names.phrase(summaries)); each summary stands in place of its text."))
             }
         }
         // L46: the documents given in selected passages, and the sign that stands where their text is left out; those
         // with no passage to print, which print their headings only (answer 3); and the passages whose words are not found.
-        if let passages = passagesParagraph { sentences.append(passages) }
+        if let passages = passagesParagraph(&names) { sentences.append(passages) }
         let citations = documents.filter { $0.bodyDepth == .index }.map(\.number)
         if !citations.isEmpty {
             if citations.count == all, all > 1 {
@@ -2369,10 +2496,10 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                                         defaultValue: "Every document is listed by its citation alone."))
             } else if citations.count == 1 {
                 sentences.append(String(localized: "collection.note.citations.one",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(citations))) is listed by its citation alone."))
+                                        defaultValue: "\(names.opening(citations)) is listed by its citation alone."))
             } else {
                 sentences.append(String(localized: "collection.note.citations.some",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(citations))) are listed by their citations alone."))
+                                        defaultValue: "\(names.opening(citations)) are listed by their citations alone."))
             }
         }
         let footnotes = documents.filter(\.leavesOutFootnotes).map(\.number)
@@ -2381,7 +2508,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                 ? String(localized: "collection.note.footnotes.all",
                          defaultValue: "Footnotes’ text is left out; their numbers remain in the text.")
                 : String(localized: "collection.note.footnotes.some",
-                         defaultValue: "Footnotes’ text is left out of \(Self.documentsPhrase(footnotes)); their numbers remain in the text."))
+                         defaultValue: "Footnotes’ text is left out of \(names.phrase(footnotes)); their numbers remain in the text."))
         }
         let sourceNotes = documents.filter(\.leavesOutSourceNote).map(\.number)
         if !sourceNotes.isEmpty {
@@ -2390,10 +2517,10 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                                         defaultValue: "The archival source notes are left out."))
             } else if sourceNotes.count == 1 {
                 sentences.append(String(localized: "collection.note.sourceNotes.one",
-                                        defaultValue: "The archival source note of \(Self.documentsPhrase(sourceNotes)) is left out."))
+                                        defaultValue: "The archival source note of \(names.phrase(sourceNotes)) is left out."))
             } else {
                 sentences.append(String(localized: "collection.note.sourceNotes.some",
-                                        defaultValue: "The archival source notes of \(Self.documentsPhrase(sourceNotes)) are left out."))
+                                        defaultValue: "The archival source notes of \(names.phrase(sourceNotes)) are left out."))
             }
         }
         return sentences.isEmpty ? nil : sentences.joined(separator: " ")
@@ -2403,7 +2530,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
     /// their text is left out (the owner's answer 1); those with no passage to print, given by their citations alone
     /// (answer 3); and the passages whose words are not found in their documents' text as it now reads (answer 4). `nil`
     /// where no document is at that depth.
-    private var passagesParagraph: String? {
+    private func passagesParagraph(_ names: inout DocumentNames) -> String? {
         let all = documents.count
         let inPassages = documents.filter { $0.bodyDepth == .selectedPassages && !$0.printsHeadingOnly }.map(\.number)
         let headingOnly = documents.filter(\.printsHeadingOnly).map(\.number)
@@ -2414,23 +2541,23 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                                         defaultValue: "Every document is given in selected passages; the words _Left out of this collection._ stand where its text is left out."))
             } else if inPassages.count == 1 {
                 sentences.append(String(localized: "collection.note.passages.one",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(inPassages))) is given in selected passages; the words _Left out of this collection._ stand where its text is left out."))
+                                        defaultValue: "\(names.opening(inPassages)) is given in selected passages; the words _Left out of this collection._ stand where its text is left out."))
             } else {
                 sentences.append(String(localized: "collection.note.passages.some",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(inPassages))) are given in selected passages; the words _Left out of this collection._ stand where their text is left out."))
+                                        defaultValue: "\(names.opening(inPassages)) are given in selected passages; the words _Left out of this collection._ stand where their text is left out."))
             }
         }
         if !headingOnly.isEmpty {
             sentences.append(headingOnly.count == 1
                 ? String(localized: "collection.note.passages.none.one",
-                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(headingOnly))) has no passage to print, and is included with its citation alone.")
+                         defaultValue: "\(names.opening(headingOnly)) has no passage to print, and is included with its citation alone.")
                 : String(localized: "collection.note.passages.none.some",
-                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(headingOnly))) have no passage to print, and are included with their citations alone."))
+                         defaultValue: "\(names.opening(headingOnly)) have no passage to print, and are included with their citations alone."))
         }
         let notFound = documents.filter { ($0.passages?.notFound ?? 0) > 0 }
         let count = notFound.reduce(0) { $0 + ($1.passages?.notFound ?? 0) }
         if count > 0 {
-            let phrase = Self.documentsPhrase(notFound.map(\.number))
+            let phrase = names.phrase(notFound.map(\.number))
             sentences.append(count == 1
                 ? String(localized: "collection.note.passages.notFound.one",
                          defaultValue: "One passage chosen in \(phrase) is left out: its words are not found in the volume’s text as it now reads.")
@@ -2445,7 +2572,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
     /// Who wrote the headnotes: one sentence for each writer, in the order their first headnote prints; one sentence
     /// for every headnote where a single writer wrote them all. The writer is the subject of each, as the owner worded
     /// them in row *1.1's copy pass* (answer 373), so each writer has a whole sentence for each scope.
-    private var headnotesParagraph: String? {
+    private func headnotesParagraph(_ names: inout DocumentNames) -> String? {
         var groups: [(writer: CollectionHeadnoteWriter, numbers: [Int])] = []
         for document in documents {
             guard let writer = document.headnote else { continue }
@@ -2457,7 +2584,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         }
         guard !groups.isEmpty else { return nil }
         return groups.map { group in
-            let documents = Self.documentsPhrase(group.numbers)
+            let documents = names.phrase(group.numbers)
             let scope: HeadnoteScope = groups.count == 1 && group.numbers.count > 1 ? .all
                 : group.numbers.count == 1 ? .one(documents) : .some(documents)
             return Self.headnotesSentence(group.writer, scope)
@@ -2535,9 +2662,15 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                          defaultValue: "The %@ passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes, and capitals, and for the omissions marked, but not for any difference of wording."))
     }
 
-    /// The labels the compiler reworded, each with the app's word it stands for.
+    /// The labels the compiler reworded, each with the app's word it stands for. The two words before a number are named only
+    /// where the collection numbers its documents, since they print nowhere else, and by the word for one alone where that
+    /// one is reworded: *Reading for Item* says enough of *Readings* (L193).
     private var labelsParagraph: String? {
-        let reworded = wording.rewordedLabels.compactMap { label -> String? in
+        let labels = wording.rewordedLabels.filter {
+            !$0.isDocumentNumbers
+                || (numbersDocuments && !($0 == .items && wording.ownWord(for: .item) != nil))
+        }
+        let reworded = labels.compactMap { label -> String? in
             guard let word = wording.ownWord(for: label) else { return nil }
             return String(localized: "collection.note.labels.pair",
                           defaultValue: "_\(word)_ for \(label.appWord)")
@@ -2554,23 +2687,10 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
     // MARK: Naming documents
 
     /// The documents named by their numbers in the contents list: "document 3", "documents 2 and 5", "documents 1–4
-    /// and 7". A run of three or more numbers is written as a range.
+    /// and 7". A run of three or more numbers is written as a range (``CollectionDocumentNumbering/ranges(_:)``).
     public static func documentsPhrase(_ numbers: [Int]) -> String {
-        let sorted = Array(Set(numbers)).sorted()
-        var parts: [String] = []
-        var index = 0
-        while index < sorted.count {
-            var end = index
-            while end + 1 < sorted.count, sorted[end + 1] == sorted[end] + 1 { end += 1 }
-            if end - index >= 2 {
-                parts.append("\(sorted[index])–\(sorted[end])")
-            } else {
-                parts.append(contentsOf: sorted[index...end].map(String.init))
-            }
-            index = end + 1
-        }
-        let list = joined(parts)
-        return sorted.count == 1
+        let list = joined(CollectionDocumentNumbering.ranges(numbers))
+        return Set(numbers).count == 1
             ? String(localized: "collection.note.document", defaultValue: "document \(list)")
             : String(localized: "collection.note.documents", defaultValue: "documents \(list)")
     }
@@ -2585,7 +2705,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
     }
 
     /// A phrase with its first letter capitalized, to open a sentence: "Documents 2 and 5".
-    private static func capitalized(_ phrase: String) -> String {
+    fileprivate static func capitalized(_ phrase: String) -> String {
         guard let first = phrase.first else { return phrase }
         return first.uppercased() + phrase.dropFirst()
     }
