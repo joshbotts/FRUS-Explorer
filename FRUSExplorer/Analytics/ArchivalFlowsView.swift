@@ -737,7 +737,7 @@ struct ArchivalFlowsView: View {
     private func ribbons(_ data: ArchivalFlowsData, between bounds: [String: Anchor<CGRect>]) -> some View {
         GeometryReader { geometry in
             let frames = bounds.mapValues { geometry[$0] }, chosen = selectedEndpointId
-            Canvas { context, _ in
+            Canvas { context, size in
                 guard let focus = frames[Self.focusBlockId] else { return }
                 let ribbons = ArchivalFlowGeometry.ribbons(for: data.endpoints.map(\.count), middle: focus.midY)
                 for (endpoint, ribbon) in zip(data.endpoints, ribbons) {
@@ -748,8 +748,11 @@ struct ArchivalFlowsView: View {
                     path.addCurve(to: CGPoint(x: end.minX, y: end.midY),
                                   control1: CGPoint(x: focus.maxX + half, y: ribbon.y),
                                   control2: CGPoint(x: end.minX - half, y: end.midY))
-                    context.stroke(path, with: .color(endpoint.category.color.opacity(chosen == endpoint.id ? 0.55 : 0.28)),
-                                   lineWidth: ribbon.thickness)
+                    // Only between the two blocks: a thick ribbon that turns sharply folds over itself, and left a tooth on each.
+                    var gap = context
+                    gap.clip(to: Path(CGRect(x: focus.maxX, y: 0, width: end.minX - focus.maxX, height: size.height)))
+                    gap.stroke(path, with: .color(endpoint.category.color.opacity(chosen == endpoint.id ? 0.55 : 0.28)),
+                               lineWidth: ribbon.thickness)
                 }
             }
         }
@@ -1228,6 +1231,10 @@ struct ArchivalFlowsView: View {
             .navigationTitle(crosses
                              ? String(localized: "archival.flows.picker.crossing.title", defaultValue: "Focus Collection or File")
                              : String(localized: "archival.flows.picker.files.title", defaultValue: "Focus File"))
+            #if os(iOS)
+            // Beside Cancel, since a large title of its length was cut on an iPhone SE.
+            .navigationBarTitleDisplayMode(crosses ? .inline : .automatic)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "common.cancel", defaultValue: "Cancel")) {
