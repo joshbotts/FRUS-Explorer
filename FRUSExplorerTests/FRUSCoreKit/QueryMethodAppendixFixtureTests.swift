@@ -194,7 +194,7 @@ struct QueryMethodAppendixFixtureTests {
 
         ## Where this came from
         - FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-        - FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+        - FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 
         Text from Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
@@ -224,7 +224,7 @@ struct QueryMethodAppendixFixtureTests {
         #
         #,"Where this came from"
         #,"FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it."
-        #,"FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record."
+        #,"FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record."
         #
         #,"Text from Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain)."
         executed_at,query,count_basis,match_count,loaded_count,fetch_limit,reported_count,indexed_volume_count,working_corpus,project_id,scope_signature,rendered_expression
@@ -256,7 +256,7 @@ struct QueryMethodAppendixFixtureTests {
         "",
         "Where this came from",
         "FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.",
-        "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.",
+        "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.",
         "",
         "10/20/2026, 9:15\u{202F}AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, research notes, and front matter; dated June 1, 1948, to May 31, 1949",
         "10/21/2026, 4:40\u{202F}PM · “wheat | embargo” · at least 7,500 results · 553 volumes indexed · in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents",
