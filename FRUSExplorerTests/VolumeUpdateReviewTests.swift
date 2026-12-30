@@ -454,7 +454,9 @@ struct VolumeUpdateReviewTests {
     @Test("P3b-7 wiring: the sheet can summarize again, through the shared recipe, and judges nothing")
     func p3b7Wiring() throws {
         let sheet = try Self.source("DocumentView/DocumentChangeReviewSheet.swift")
-        #expect(sheet.contains("service.summarizeDiscarding("),
+        // L197 (#2422): through the document's run, which says its part and can be stopped, and which goes on to the
+        // insert-only path the sheet called by itself until then (`SummaryRunTests.everyPlaceShowsTheRun`).
+        #expect(sheet.contains("SummaryRuns.shared.start("),
                 "the sheet must go through the shipped insert-only path")
         #expect(sheet.contains("SummarizationService.documentText(from: ast.nodes)"),
                 "the input must be the SHARED recipe, not the index's space-joined body text")
@@ -474,7 +476,7 @@ struct VolumeUpdateReviewTests {
         let againBody = String(sheet[againStart..<againEnd])
         #expect(againBody.contains("appState.revisionReviewToken += 1"),
                 "without the bump the reader closes the sheet onto a carousel missing the new summary")
-        #expect(againBody.contains("service.summarizeDiscarding("))
+        #expect(againBody.contains("SummaryRuns.shared.start("))
         #expect(againBody.contains("SummarizationPromptSnapshot(from: prompt)"),
                 "the snapshot must be taken on the main actor: Resolution is not Sendable")
 

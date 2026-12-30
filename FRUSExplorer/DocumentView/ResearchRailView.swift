@@ -648,15 +648,10 @@ struct ResearchRailView: View {
                     SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count)
                         .padding(.horizontal, hInset)
                         .padding(.vertical, 8)
-                } else if vm.isSummarizing {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text(String(localized: "panel.summary.generating", defaultValue: "Summarizing…"))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, hInset)
-                    .padding(.vertical, 12)
+                } else if let run = vm.summaryRun {
+                    SummaryRunRow(run: run)
+                        .padding(.horizontal, hInset)
+                        .padding(.vertical, 12)
                 } else if AppleIntelligenceProvider.shared.isAvailable {
                     Button {
                         onOpenTool(.summarize)

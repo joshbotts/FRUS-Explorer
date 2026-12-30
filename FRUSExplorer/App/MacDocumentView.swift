@@ -370,6 +370,9 @@ struct MacDocumentView: View {
             vm.summarizationError = failure.message
             appState.summarizeAgainFailure = nil
         }
+        // L197 (#2422): a summary of this document is being made, whichever page or sheet started it, as when this page was
+        // left meanwhile and is opened again. It takes the new summary, or says why there is none.
+        .onChange(of: vm.summaryToFollow, initial: true) { vm.followSummary(context: modelContext) }
         // R-5 P3: a review write anywhere (this sheet, Research, the hub) re-reads the row.
         .onChange(of: appState.revisionReviewToken) { _, _ in
             // R-5 P3b-7: the carousel is a snapshot ARRAY, not a `@Query`, so a summary made from

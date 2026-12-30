@@ -9,6 +9,7 @@
 import Testing
 import Foundation
 import SwiftData
+import SwiftUI
 @testable import FRUSExplorer
 
 // MARK: - MockSummarizationProvider
@@ -1069,5 +1070,464 @@ struct CopiedPassageTests {
         #expect(combined[0].hasSuffix("\n" + own))
         #expect(combined[1].hasSuffix("\n" + answer))
         #expect(combined[2].hasSuffix("\n" + answer))
+    }
+}
+
+// MARK: - A summary being made, and Stop (L197, #2422)
+
+/// A provider that waits at one of its calls until it's let go, as the model works for many seconds on each part.
+///
+/// It can pay a cancel no heed and answer all the same. The app can't rule that out for the model's own call, so what it
+/// does between two calls has to be enough by itself.
+private actor HeldProvider: SummarizationProvider {
+
+    var isAvailable: Bool { true }
+    let contextWindowTokenLimit: Int
+    /// The call it waits at, counted from 1.
+    let heldCall: Int
+    /// Whether the held call throws once its task is cancelled, or answers.
+    let heedsCancel: Bool
+    /// What the held call throws once it's let go, or `nil` where it answers.
+    let failure: (any Error)?
+    /// Every call's request, in call order.
+    private(set) var requests: [SummarizationRequest] = []
+    private var held: CheckedContinuation<Void, Never>?
+    private var isLetGo = false
+    private var waitingForTheCall: [CheckedContinuation<Void, Never>] = []
+
+    init(tokenLimit: Int, heldCall: Int, heedsCancel: Bool = false, failure: (any Error)? = nil) {
+        self.contextWindowTokenLimit = tokenLimit
+        self.heldCall = heldCall
+        self.heedsCancel = heedsCancel
+        self.failure = failure
+    }
+
+    func summarize(request: SummarizationRequest, prompt: SummarizationPromptSnapshot) async throws -> SummarizationResult {
+        requests.append(request)
+        let call = requests.count
+        if call == heldCall, !isLetGo {
+            for one in waitingForTheCall { one.resume() }
+            waitingForTheCall = []
+            await withCheckedContinuation { held = $0 }
+            if heedsCancel { try Task.checkCancellation() }
+            if let failure { throw failure }
+        }
+        return SummarizationResult(text: "Answer \(call).", responseFormat: prompt.responseFormat, wasChunked: false)
+    }
+
+    /// Returns once the held call has been made.
+    func hasReachedTheHeldCall() async {
+        guard requests.count < heldCall else { return }
+        await withCheckedContinuation { waitingForTheCall.append($0) }
+    }
+
+    /// Lets the held call answer.
+    func letGo() {
+        isLetGo = true
+        held?.resume()
+        held = nil
+    }
+}
+
+/// A single document's summary says which part it's on, and stops when the reader says so (L197, #2422).
+///
+/// Until then a long document showed a spinner for as long as it took. The service reported each part and nothing asked for
+/// it; the work was started in a task that nothing kept, so nothing could stop it; the service never looked for a cancel
+/// between two parts; and a cancel in the synthesis was thrown as *Summary synthesis failed*.
+///
+/// Version history:
+///   1.0 — L197 (#2422): initial implementation
+@Suite("A summary being made says its part, and can be stopped (#2422)")
+struct SummaryRunTests {
+
+    /// The prompt budget these tests run at, which makes each paragraph of ``threeParts`` a call.
+    private static let tokenLimit = 100
+    /// Three paragraphs, so three parts and one synthesis (`SummarizationAnswerOverrunTests` has the arithmetic).
+    private static let threeParts = ["alpha", "bravo", "delta"].map { $0 + " " + String(repeating: "word ", count: 47) }
+        .joined(separator: "\n\n")
+
+    // MARK: The service
+
+    @Test("A cancelled summary asks for no further part, though the model's call paid the cancel no heed")
+    func aCancelStopsBetweenParts() async throws {
+        let service = SummarizationService(modelContainer: try ModelContainer.makeTestContainer())
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task {
+            try await service.generateSummaryText(documentText: Self.threeParts, prompt: makePromptSnapshot(),
+                                                  provider: provider, documentId: "d1", volumeId: "v").text
+        }
+        await provider.hasReachedTheHeldCall()
+        work.cancel()
+        await provider.letGo()
+        let end = await work.result
+        #expect(throws: CancellationError.self) { try end.get() }
+        #expect(await provider.requests.count == 2, "the third part, or the synthesis, was asked for after the cancel")
+    }
+
+    @Test("A cancel in the synthesis is a cancel, and not a synthesis that failed")
+    func aCancelInTheSynthesis() async throws {
+        let service = SummarizationService(modelContainer: try ModelContainer.makeTestContainer())
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 4, heedsCancel: true)
+        let work = Task {
+            try await service.generateSummaryText(documentText: Self.threeParts, prompt: makePromptSnapshot(),
+                                                  provider: provider, documentId: "d1", volumeId: "v").text
+        }
+        await provider.hasReachedTheHeldCall()
+        work.cancel()
+        await provider.letGo()
+        let end = await work.result
+        #expect(throws: CancellationError.self) { try end.get() }
+        #expect(await provider.requests.map(\.isSynthesisPass) == [false, false, false, true])
+    }
+
+    @Test("A summary that was cancelled is not saved, though the model answered")
+    func aCancelledSummaryIsNotSaved() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let service = SummarizationService(modelContainer: container)
+        let provider = HeldProvider(tokenLimit: 3_072, heldCall: 1)
+        let work = Task {
+            try await service.summarizeDiscarding(documentId: "d1", volumeId: "v", documentText: "A short telegram.",
+                                                  prompt: makePromptSnapshot(), provider: provider, activeProjectId: nil)
+        }
+        await provider.hasReachedTheHeldCall()
+        work.cancel()
+        await provider.letGo()
+        let end = await work.result
+        #expect(throws: CancellationError.self) { try end.get() }
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<GeneratedSummary>()) == 0)
+    }
+
+    // MARK: The document's page
+
+    /// A document's page over a store, with a document of three parts that no other test names.
+    @MainActor
+    private struct Page {
+        let container: ModelContainer
+        let volumeId = "frus-\(UUID().uuidString)"
+        let service: SummarizationService
+        let prompt: SummarizationPrompt
+        var context: ModelContext { container.mainContext }
+
+        init() throws {
+            container = try ModelContainer.makeTestContainer()
+            service = SummarizationService(modelContainer: container)
+            prompt = SummarizationPrompt(name: "Standard Summary", promptText: "Summarize.\n{{DOCUMENT}}")
+            container.mainContext.insert(prompt)
+            try container.mainContext.save()
+        }
+
+        /// The page opened, as it is each time the reader comes to the document.
+        func opened() -> DocumentViewModel {
+            let page = DocumentViewModel(entry: DocumentBrowserEntry(documentId: "d1", volumeId: volumeId, header: "Memo"),
+                                         volumeEntry: nil, parser: FRUSDocumentParser())
+            page.documentPlainText = SummaryRunTests.threeParts
+            page.loadSummaries(context: context)
+            return page
+        }
+
+        func summarize(on page: DocumentViewModel, with provider: HeldProvider) async {
+            await page.generateSummary(prompt: prompt, provider: provider, service: service, activeProjectId: nil, context: context)
+        }
+    }
+
+    /// Waits for what the main actor is told by a stream, which comes a turn or two later.
+    @MainActor
+    private func waits(for what: () -> Bool) async -> Bool {
+        for _ in 0..<500 where !what() { try? await Task.sleep(for: .milliseconds(10)) }
+        return what()
+    }
+
+    @Test("The page says which part is being summarized, and shows the summary when it's done")
+    @MainActor
+    func thePageSaysThePart() async throws {
+        let page = try Page(), reader = page.opened()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: reader, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { reader.summaryRun?.step == part }
+        let line = SummaryRunCopy.line(for: reader.summaryRun?.step)
+        #expect(isThere && line == "Summarizing part 2 of 3…", "\(line)")
+        #expect(reader.isSummarizing)
+        await provider.letGo()
+        await work.value
+        #expect(!reader.isSummarizing)
+        #expect(reader.activeSummary?.responseText == "Answer 4.")
+        #expect(reader.summarizationError == nil)
+    }
+
+    @Test("Stop frees the page at once, says nothing of a failure, and leaves the summary that was there")
+    @MainActor
+    func stopLeavesTheEarlierSummary() async throws {
+        let page = try Page()
+        page.context.insert(GeneratedSummary(documentId: "d1", volumeId: page.volumeId, promptId: page.prompt.id,
+                                             responseText: "The earlier one."))
+        try page.context.save()
+        let reader = page.opened()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: reader, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let run = try #require(reader.summaryRun)
+
+        run.stop()
+        #expect(!reader.isSummarizing, "the page still waits for the model")
+        await work.value
+        #expect(run.end == .stopped)
+        let failure = reader.summarizationError
+        #expect(failure == nil, "a stop is shown as a failure: \(failure ?? "")")
+        #expect(reader.activeSummary?.responseText == "The earlier one.")
+
+        // The model answers late, and nothing comes of it.
+        await provider.letGo()
+        await run.work?.value
+        #expect(await provider.requests.count == 2)
+        #expect(run.end == .stopped)
+        #expect(try page.context.fetchCount(FetchDescriptor<GeneratedSummary>()) == 1)
+    }
+
+    /// A reader turns the page while a long summary is being made, and comes back.
+    @Test("A page opened again finds the summary it left being made, and can stop it")
+    @MainActor
+    func aPageOpenedAgainFindsTheRun() async throws {
+        let page = try Page(), before = page.opened()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: before, with: provider) }
+        await provider.hasReachedTheHeldCall()
+
+        let again = page.opened()
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { again.summaryRun?.step == part }
+        #expect(isThere, "the page that comes back says nothing of the summary being made")
+        // It isn't started a second time.
+        await page.summarize(on: again, with: provider)
+        #expect(await provider.requests.count == 2)
+
+        let run = try #require(again.summaryRun)
+        run.stop()
+        await work.value
+        #expect(!before.isSummarizing && !again.isSummarizing)
+        await provider.letGo()
+    }
+
+    @Test("A page opened again while a summary is being made has it once it's done")
+    @MainActor
+    func aPageOpenedAgainHasTheSummary() async throws {
+        let page = try Page(), before = page.opened()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: before, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let again = page.opened(), run = try #require(again.summaryRun)
+        #expect(again.activeSummary == nil)
+        // What each page does as it opens, which `bothPagesFollow` holds them to.
+        let following = Task { await again.follow(run, context: page.context) }
+        await provider.letGo()
+        await work.value
+        await following.value
+        #expect(again.activeSummary?.responseText == "Answer 4.")
+        #expect(again.summarizationError == nil)
+    }
+
+    /// Without this the line would go from the page with no word of why, since only the page that asked for the summary
+    /// was told that it failed. The run puts the failure into words, once for every page: a failure of the app's own keeps its
+    /// sentence, and any other has the app's, and never the framework's text (row L198).
+    @Test("A page opened again while a summary is being made says why there is none, as the page that asked for it does")
+    @MainActor
+    func aPageOpenedAgainSaysWhyThereIsNone() async throws {
+        let refusal = SummarizationError.contentRefused(structured: false)
+        let failures: [(thrown: any Error, said: String?)] = [
+            (refusal, refusal.errorDescription),
+            (CocoaError(.fileReadUnknown), "Apple Intelligence couldn’t finish this summary. Try again in a moment.")]
+        for (thrown, said) in failures {
+            let page = try Page(), before = page.opened()
+            let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2, failure: thrown)
+            let work = Task { await page.summarize(on: before, with: provider) }
+            await provider.hasReachedTheHeldCall()
+            let again = page.opened(), run = try #require(again.summaryRun)
+            let following = Task { await again.follow(run, context: page.context) }
+            await provider.letGo()
+            await work.value
+            await following.value
+            let reason = try #require(again.summarizationError, "the page that came back says nothing of the failure")
+            #expect(reason == said)
+            #expect(before.summarizationError == said)
+            #expect(!again.isSummarizing && again.activeSummary == nil)
+
+            // A page takes each run once: the reason, once read and put away, doesn't come back.
+            again.summarizationError = nil
+            await again.follow(run, context: page.context)
+            #expect(again.summarizationError == nil)
+        }
+    }
+
+    /// On the Mac a page's model is made as the page is created, and again as it loads.
+    @Test("A page's model made during a summary has it to follow, though an earlier model of the page did already")
+    @MainActor
+    func eachModelHasTheSummaryToFollow() async throws {
+        let page = try Page(), created = page.opened()
+        #expect(created.summaryToFollow == nil)
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: created, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let loaded = page.opened()
+        let first = try #require(created.summaryToFollow), second = try #require(loaded.summaryToFollow)
+        #expect(first != second, "a reader sees no change from one model to the other, and the second follows nothing")
+        // It stays what it is from part to part, so that a reader isn't told of each.
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { loaded.summaryRun?.step == part }
+        #expect(isThere && loaded.summaryToFollow == second)
+
+        loaded.followSummary(context: page.context)
+        await provider.letGo()
+        await work.value
+        let hasIt = await waits { loaded.activeSummary?.responseText == "Answer 4." }
+        #expect(hasIt, "the model on the screen never has the summary")
+        #expect(loaded.summaryToFollow == nil)
+    }
+
+    /// What a page shows at the moment it's told that its summary is done.
+    @MainActor
+    private final class Seen {
+        var line = false
+        var summary: String?
+    }
+
+    /// The page would jump up and back if the line went a moment before the summary came.
+    @Test("The new summary is on the page before the line goes from it")
+    @MainActor
+    func theSummaryComesBeforeTheLineGoes() async throws {
+        let page = try Page(), reader = page.opened(), seen = Seen()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: reader, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let run = try #require(reader.summaryRun)
+        // The page waits already, so it's told first.
+        let told = Task {
+            await run.ended { _ in
+                seen.line = reader.isSummarizing
+                seen.summary = reader.activeSummary?.responseText
+            }
+        }
+        await provider.letGo()
+        await work.value
+        let end = await told.value
+        #expect(end == .finished)
+        #expect(seen.line, "the line went first")
+        #expect(seen.summary == "Answer 4.")
+        #expect(!reader.isSummarizing)
+    }
+
+    // MARK: The row, drawn
+
+    #if canImport(UIKit)
+    /// The height a view takes at a text size, when it's offered a column.
+    @MainActor
+    private func height(of view: some View, at size: DynamicTypeSize, in column: CGSize) -> CGFloat {
+        UIHostingController(rootView: view.dynamicTypeSize(size)).sizeThatFits(in: column).height
+    }
+
+    /// Seen in the app's pictures: in an iPad's rail the button fell under the line, and over an iPhone's page at the
+    /// largest text size the line was cut to *Summarizing…*, since the strip there is given too little height.
+    @Test("The line stands beside its Stop in an iPad's rail, and is whole at the largest text size with little height")
+    @MainActor
+    func theRowFits() async throws {
+        let page = try Page(), reader = page.opened()
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: reader, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { reader.summaryRun?.step == part }
+        #expect(isThere)
+        let run = try #require(reader.summaryRun), row = SummaryRunRow(run: run)
+
+        // The rail's column on an iPad is 280 points wide, 14 of them at each side of what it holds.
+        let rail = height(of: row, at: .large, in: CGSize(width: 252, height: 10_000))
+        #expect(rail < 40, "Stop falls under the line in an iPad's rail, where the row is \(rail) points tall")
+        let whole = height(of: row, at: .accessibility5, in: CGSize(width: 343, height: 10_000))
+        let pressed = height(of: row, at: .accessibility5, in: CGSize(width: 343, height: 100))
+        #expect(pressed == whole, "with little height the row is \(pressed) points tall and not \(whole), and loses its part")
+
+        run.stop()
+        await provider.letGo()
+        await work.value
+    }
+
+    /// Seen on an iPhone SE at the largest text size: the strip ran under the page's title and under the tab bar.
+    @Test("Over the page at the accessibility text sizes, the summary that's there steps aside for the line")
+    @MainActor
+    func theStripMakesRoom() async throws {
+        let page = try Page(), appState = AppState()
+        let earlier = GeneratedSummary(documentId: "d1", volumeId: page.volumeId, promptId: page.prompt.id,
+                                       responseText: String(repeating: "The President and the Chairman spoke of Laos. ", count: 12))
+        page.context.insert(earlier)
+        try page.context.save()
+        let reader = page.opened()
+        func strip(overThePage: Bool, _ size: DynamicTypeSize) -> CGFloat {
+            height(of: SummaryStripView(vm: reader, summary: earlier, totalCount: 1, isOverThePage: overThePage)
+                    .environment(appState).modelContainer(page.container),
+                   at: size, in: CGSize(width: 343, height: 10_000))
+        }
+        let largest = strip(overThePage: true, .accessibility5), usual = strip(overThePage: true, .large)
+
+        let provider = HeldProvider(tokenLimit: Self.tokenLimit, heldCall: 2)
+        let work = Task { await page.summarize(on: reader, with: provider) }
+        await provider.hasReachedTheHeldCall()
+        let part = SummarizationStep.chunk(index: 2, of: 3)
+        let isThere = await waits { reader.summaryRun?.step == part }
+        #expect(isThere)
+        #expect(strip(overThePage: true, .accessibility5) <= largest, "the strip outgrows the screen of an iPhone SE")
+        #expect(strip(overThePage: false, .accessibility5) > largest, "the rail scrolls, and shows both")
+        #expect(strip(overThePage: true, .large) > usual, "at the ordinary sizes both are shown")
+
+        reader.summaryRun?.stop()
+        await provider.letGo()
+        await work.value
+    }
+    #endif
+
+    // MARK: The words
+
+    @Test("The line's words, for a document of one part and of many")
+    func theLinesWords() {
+        #expect(SummaryRunCopy.line(for: nil) == "Summarizing…")
+        #expect(SummaryRunCopy.line(for: .singleCall) == "Summarizing…")
+        #expect(SummaryRunCopy.line(for: .chunk(index: 2, of: 5)) == "Summarizing part 2 of 5…")
+        #expect(SummaryRunCopy.line(for: .synthesizing(parts: 5)) == "Combining the 5 parts…")
+        #expect(SummaryRunCopy.widestLine(from: .chunk(index: 2, of: 12)) == "Summarizing part 12 of 12…")
+        #expect(SummaryRunCopy.widestLine(from: .synthesizing(parts: 12)) == "Summarizing part 12 of 12…")
+    }
+
+    // MARK: Every place that makes one
+
+    /// The repository, whose source the last two tests read.
+    private static let repository = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+
+    /// A source file, by its place in the repository, without its comments.
+    private func code(_ path: String) throws -> String {
+        try String(contentsOf: Self.repository.appendingPathComponent(path), encoding: .utf8)
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+    }
+
+    /// A summary that some view asks the service for by itself has no line and no *Stop*, which is where #2422 began.
+    @Test("One document's summary is asked for by its run alone, and each place that shows it shows the run")
+    func everyPlaceShowsTheRun() throws {
+        let callers = try AppSourceTree.swiftFiles(in: Self.repository)
+            .map { String($0.path.dropFirst(Self.repository.path.count + 1)) }
+            .filter { try code($0).contains(".summarizeDiscarding(") }
+        #expect(callers == ["FRUSExplorer/Summarization/BackgroundSummarizationService.swift",
+                            "FRUSExplorer/Summarization/SummaryRun.swift"])
+        for (path, count) in [("DocumentView/ResearchRailView.swift", 1), ("DocumentView/DocumentView.swift", 2),
+                              ("DocumentView/DocumentChangeReviewSheet.swift", 1), ("App/SupportingViews.swift", 1)] {
+            #expect(try code("FRUSExplorer/\(path)").ranges(of: "SummaryRunRow(run: run)").count == count, "\(path)")
+        }
+    }
+
+    @Test("Both readers follow a summary of their document, whichever page started it")
+    func bothPagesFollow() throws {
+        for (path, model) in [("DocumentView/DocumentView.swift", "vm?"), ("App/MacDocumentView.swift", "vm")] {
+            let call = ".onChange(of: \(model).summaryToFollow, initial: true) { \(model).followSummary(context: modelContext) }"
+            #expect(try code("FRUSExplorer/\(path)").contains(call),
+                    "\(path) doesn't look for a summary that's being made, as it opens or later")
+        }
     }
 }

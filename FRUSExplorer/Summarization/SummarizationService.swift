@@ -101,6 +101,8 @@ public enum SummarizationStep: Sendable, Equatable {
 ///   1.7 — 2026-11-01: a built-in template's answer to a part of the document loses what it copied of
 ///          that part word for word (``CopiedPassages``)
 ///   1.8 — 2026-12-22 (L173, answer 799): `useIndex(_:)`, for an index that opens after the launch
+///   1.9 — L197 (#2422): a cancelled run ends before its next part, and as a cancel in the synthesis too, where that was
+///          thrown as a failed synthesis; nothing is saved once it's cancelled
 actor SummarizationService {
 
     // MARK: - Init
@@ -163,6 +165,8 @@ actor SummarizationService {
             volumeId: volumeId,
             onStep: onStep
         )
+        // A model's call can answer although its task was cancelled, and a stopped summary isn't kept (L197, #2422).
+        try Task.checkCancellation()
 
         let summary = GeneratedSummary(
             documentId: documentId,
@@ -519,6 +523,8 @@ actor SummarizationService {
     ) async throws -> [String] {
         var partials: [String] = []
         for (i, chunkText) in chunks.enumerated() {
+            // A stop, the reader's or the batch's, takes effect here whatever the model's call did with it (L197, #2422).
+            try Task.checkCancellation()
             #if DEBUG
             print("[SummarizationService] Summarizing chunk \(i + 1)/\(chunks.count)")
             #endif
@@ -599,6 +605,7 @@ actor SummarizationService {
                 var next: [(text: String, first: Int, last: Int)] = []
                 var start = 0
                 for group in batches {
+                    try Task.checkCancellation()
                     let first = level[start].first
                     let last = level[start + group.count - 1].last
                     start += group.count
@@ -622,9 +629,12 @@ actor SummarizationService {
             let req = SummarizationRequest(
                 documentId: documentId, volumeId: volumeId,
                 chunks: chunks, isSynthesisPass: true)
+            try Task.checkCancellation()
             return try await answer(
                 from: provider, request: req, prompt: wrapped(firstPart: 1, lastPart: partCount)).text
         } catch {
+            // A stop isn't a failure of the synthesis (L197, #2422). Until then it was wrapped as one.
+            if Task.isCancelled { throw CancellationError() }
             throw SummarizationError.synthesisFailed(underlying: error)
         }
     }

@@ -1372,7 +1372,6 @@ struct DimmedRowIconTests {
         ("Collections/CollectionEditorView.swift", "collection.editor.smart.link"),
         ("Collections/CollectionCompositionRows.swift", "collection.savedTemplate.saveAction.hint"),
         ("DocumentView/DocumentChangeReviewSheet.swift", "document.review.markReviewed"),
-        ("DocumentView/DocumentChangeReviewSheet.swift", "document.review.other.summarizeAgain"),
         ("Settings/IndexHealthView.swift", "indexHealth.integrity.button"),
         ("Browser/CompilationView.swift", "browser.compilation.indexNow"),
     ]

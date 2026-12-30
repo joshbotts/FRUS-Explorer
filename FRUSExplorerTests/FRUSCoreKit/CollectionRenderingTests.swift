@@ -573,6 +573,37 @@ struct CollectionRenderingPinTests {
         #expect(!package.contains("{&quot;") && !package.contains(#"{"Outcome""#), "a stored JSON object is printed")
     }
 
+    /// L197 (the owner's answer 982): the on-device model writes a list with its labels in bold now and then, and the exports
+    /// printed its asterisks and signs. No pin moved for it: neither collection's plain summary has a mark.
+    @Test("The words a model set in bold in a plain summary and headnote print in bold, and none of its marks prints")
+    func theModelsBold() throws {
+        let stored = "## Vienna\n1. **Key participants:** The President & the Chairman.\n2. **Topics:** Laos."
+        let items: [CollectionExportItem] = [.document(CollectionExportDocument(
+            documentId: "d87", volumeId: "frus1961-63v05", sortOrder: 0, bodyDepth: .summaryOnly, title: "Vienna — d87", bodyText: "",
+            citation: "", historyStateGovURL: "", summaryText: stored, includeHeadnote: true, headnoteText: stored))]
+        let metadata = CollectionExportMetadata(name: "Vienna", note: nil), options = CollectionExportOptions()
+
+        let html = CollectionItemHTMLRenderer(options: options).pageHTML(metadata: metadata, items: items)
+        let page = String(html[try #require(html.range(of: "<body")).lowerBound...])
+        let printed = "<strong>Vienna</strong>\n1. <strong>Key participants:</strong> The President &amp; the Chairman.\n"
+            + "2. <strong>Topics:</strong> Laos."
+        #expect(page.contains("<p>\(printed)</p>"), "the summary: \(page)")
+        #expect(page.contains("<p><em>\(printed)</em></p>"), "the headnote: \(page)")
+        #expect(!page.contains("**") && !page.contains("## "), "a mark prints on the page")
+
+        let package = String(decoding: DocxCollectionExporter().documentData(metadata: metadata, items: items, options: options),
+                             as: UTF8.self)
+        let bold = #"<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">"#
+        let boldItalic = #"<w:r><w:rPr><w:b/><w:i/></w:rPr><w:t xml:space="preserve">"#
+        for runs in [bold + #"Key participants:</w:t></w:r><w:r><w:t xml:space="preserve"> The President &amp; the Chairman."#,
+                     // A headnote's line breaks print as spaces, and its heading is still a line of its own to the reading.
+                     boldItalic + #"Vienna</w:t></w:r><w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve"> 1. </w:t></w:r>"#
+                        + boldItalic + "Key participants:</w:t></w:r>"] {
+            #expect(package.contains(runs), "\(runs)")
+        }
+        #expect(!package.contains("**") && !package.contains("## "), "a mark prints in the package")
+    }
+
     @Test("The everything collection's BibTeX and RIS")
     func everythingReferences() async throws {
         let (_, items, options) = try await F.everything()

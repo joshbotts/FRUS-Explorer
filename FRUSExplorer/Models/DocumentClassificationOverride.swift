@@ -128,6 +128,7 @@ import SwiftData
 ///   1.0 — W-4 (#279): initial implementation
 ///   1.1 — L173: `effective(volumeId:documentId:pipeline:context:)`, the type a document's page draws it under
 ///   1.2 — L173 (decision 1165): `reconcile(context:pipeline:volumeURL:)`, for corrections an iCloud import brought
+///   1.3 — L197 (#2375): `reconcile` finds a correction that was undone while the app was closed
 @MainActor
 enum DocumentClassificationOverrideStore {
 
@@ -241,11 +242,17 @@ enum DocumentClassificationOverrideStore {
     /// (L173, decision 1165).
     ///
     /// The second half is the corrections' part of the sweep the notes and tags have there, and it waits for the
-    /// settled store as theirs does. It looks among the corrections this session has applied
-    /// (`IndexingPipeline.classificationOverrides`), because the index does not say which of its types are the
-    /// reader's. So it does not find one that was undone while the app was closed, whose document keeps the reader's
-    /// type until its volume is indexed again. It needs no floor against an empty store: what it compares with is
-    /// what this same store held earlier in the session.
+    /// settled store as theirs does. It looks among the corrections the index was given, by this launch or an earlier
+    /// one (`IndexingPipeline.writtenCorrections`, L197, #2375). Until then it looked among this session's alone, which
+    /// the launch had just read from the store. So an undo that was in the store by then was never found, and the
+    /// document kept the reader's type until its volume was indexed again.
+    ///
+    /// **An empty store is not an undo, and only a settled import tells the two apart.** With iCloud turned off for the
+    /// app the store holds none of the reader's work until it's on again. No import settles then, so this isn't run and
+    /// each document keeps its corrected type; when the work is back, every correction is in the store again. After
+    /// *Fix iCloud Sync* an import can settle before the corrections have come, and those documents have FRUS's type until
+    /// the next one. It takes no floor, as the notes' sweep has, because an empty set is the ordinary case here: one
+    /// document corrected, and then undone.
     ///
     /// - Parameters:
     ///   - context: The context to read the corrections from.
@@ -255,7 +262,7 @@ enum DocumentClassificationOverrideStore {
     static func reconcile(context: ModelContext, pipeline: IndexingPipeline,
                           volumeURL: (String) -> URL?) async {
         let corrected = Set(fetchAll(context: context).map(\.documentKey))
-        for undone in await pipeline.classificationOverrides
+        for undone in await pipeline.writtenCorrections
         where !corrected.contains("\(undone.volumeId)/\(undone.documentId)") {
             let type = await liveParsedIsEditorialNote(volumeId: undone.volumeId, documentId: undone.documentId,
                                                        volumeURL: volumeURL(undone.volumeId))
