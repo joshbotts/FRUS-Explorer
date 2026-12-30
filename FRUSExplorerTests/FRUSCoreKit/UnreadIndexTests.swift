@@ -157,7 +157,7 @@ struct UnreadIndexTests {
         }
     }
 
-    /// Asks each of `questions` over the sound index and over one with its table ruined, and gives how many it asked.
+    /// Asks each of `questions` over the sound index, which has to answer, and over one with its table ruined, which has to throw.
     private func check<Reader: Sendable>(_ questions: [Question<Reader>], opening open: (URL) throws -> Reader) async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("unread-index-\(UUID().uuidString)", isDirectory: true)
