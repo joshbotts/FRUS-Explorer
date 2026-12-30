@@ -144,6 +144,11 @@ struct CollectionPageTextTests {
             return
         }
         #expect(Self.words(words) == "Editorial Note•" && inside.count == 2)
+        // Two notes over one heading, as 509 documents have: over this one, `frus1872p2v5`'s d146, “No. 7.” and “(Extract.)”.
+        let second = FRUSRenderNode.footnoteMarker(id: nil, type: .source, sequentialNumber: 2, displayLabel: nil)
+        let two = CollectionPageText.callsAtTheHeading([call, second, .heading([.plainText("Mr. Bancroft to Mr. Fish.")])], notes: .all)
+        guard case .heading(let both)? = two.first else { Issue.record("\(two)"); return }
+        #expect(Self.words(both) == "Mr. Bancroft to Mr. Fish.• •" && two.count == 1)
         // A numbered note's call elsewhere is the volume's, and stays; and with no heading nothing moves.
         let numbered = FRUSRenderNode.footnoteMarker(id: "d1fn3", type: .unclassified, sequentialNumber: 3, displayLabel: "3")
         #expect(CollectionPageText.callsAtTheHeading([.heading([.plainText("H")]), numbered], notes: .all).count == 2)
