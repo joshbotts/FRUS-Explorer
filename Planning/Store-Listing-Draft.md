@@ -65,10 +65,11 @@ says what was meant to be entered, and the page says what was.
 text took the place of answer 902's), and the description takes two small changes (§2, answer 903).
 The name, the subtitle, the keywords and the App Review notes were read against 1.1.1 and stand.
 
-**Entered on 2026-12-26** (R17), when the owner submitted 1.1.1 (1867) on both platforms. **On iPhone
-and iPad two fields are not this file's,** by the app's public page on 2026-12-29: What's New is the
-owner's own shorter edit (§3), and the description is still 1.1's (§2). The Mac's can be read once it
-is released. The rest was left as 1.1 had it.
+**Entered on 2026-12-26** (R17), when the owner submitted 1.1.1 (1867) on both platforms. **Two
+fields on the App Store are not this file's,** by Apple's public page and its lookup once each
+platform was out, on 2026-12-29 and 2026-12-30: What's New is the owner's own shorter edit, one for
+iPhone and iPad and another for the Mac (§3), and the description is still 1.1's on all three (§2).
+The rest was left as 1.1 had it.
 
 **Every field below is counted, not estimated.** The plan's headline correction for this step is a
 length failure — a candidate subtitle 83 characters over a 30-character field — so the counts are
@@ -173,10 +174,11 @@ over the block on 2026-10-27; 3,038 on 2026-10-17, after the BUILT ON THE EDITOR
 the READ line's credit to the editors; 2,525 on 2026-10-15 after the owner's three sentences, 2,324
 before them). It has 10 characters left, so a sentence added to it now takes one out.
 
-**iPhone and iPad's 1.1.1 went out with 1.1's text,** 3,981 characters, by the app's public page on
-2026-12-29. So the heading there is ANALYSE, and the sentence on the maps ends "each able to show where
-a tag, collection or corpus of your own falls", with nothing on a range of dates. A description changes
-only with a new version, so the next one can take the block below.
+**1.1.1 went out with 1.1's text on the iPhone, the iPad and the Mac,** 3,981 characters, by Apple's
+public page and its lookup on 2026-12-29 and 2026-12-30. So the heading there is ANALYSE, and the
+sentence on the maps ends "each able to show where a tag, collection or corpus of your own falls",
+with nothing on a range of dates. A description changes only with a new version, so the next one can
+take the block below.
 
 The disclaimer is in **this** field, immediately after the "official documentary record" sentence,
 which is the placement §4.1 requires — the two must not be separated.
@@ -365,6 +367,16 @@ page on 2026-12-29. It is the text below but for five places, so that it speaks 
 - no line on the Mac's Corpus Browser;
 - "Documents only" in quotation marks, without "which the Mac called Primary documents";
 - "On iPad a window comes back on what you opened it for", without the Mac's windows.
+
+**On the Mac they entered another, 2,483 characters,** by the app's public page on 2026-12-30. It is
+the text below but for four places, so that it speaks of the Mac alone:
+
+- a list used to stop "at 7,500 on the Mac", with no 1,000;
+- no sentence on Facets over a Meaning search's results;
+- "Indexing the whole series takes about 4 minutes on a Mac", in place of iPhone and iPad's time. It
+  took 4 min 29 s on the owner's Mac (the plan of record's R14);
+- "On the Mac, windows come back where you left them", without the iPad's window, and neither of the
+  two lines after it, which are iPhone and iPad's alone.
 
 Written against 1.1 (1865), the version a customer updates from, by the orchestrator of 1.1.1. The
 owner had approved another text on 2026-12-25, in seven parts by subject (answer 902). Before it was

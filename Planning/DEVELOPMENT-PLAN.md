@@ -10974,3 +10974,24 @@ Row L192 of the plan of record from 2026-12-26, for issues 2366, 2398 and 2409, 
 **Records.** The plan: L192's record and its eight decisions. EditableContent: four blocks added, with the Amendment-Log's line. Both manuals. Two rows in `.claude/rules/ui-tests.md` and their entries in the runbook. The web edition's note, after the merge.
 
 **Not done:** CI, a device, VoiceOver by ear, and a Mac's settings on a real screen: they were closed in hidden copies.
+
+## Session 2026-12-30 — R17, the release of 1.1.1 (1867): out on iPhone and iPad on December 29, and on the Mac on December 30, with the website's pages (the owner's answers 928, 929, 995 and 996)
+
+Row R17's second half, on `claude/r17-release-records`, in R14's own session and worktree. Documents alone. The first half, the submission, is this log's entry of December 26.
+
+**Why.** The owner let iPhone and iPad's go out while Apple still had the Mac's (928). So the two platforms have a day each, and the release a record of its own.
+
+**What happened:**
+- **The owner released iPhone and iPad's on December 29,** by hand (995). Apple's public page gives 14:32:51 UTC, and within nine minutes its lookup gave 1.1.1 in all 21 countries asked.
+- **And the Mac's on December 30** (996), at 18:39:37 UTC. The lookup had it in all 21 within seven minutes.
+- **The website's five pages went up on December 29,** and each was read back whole by 14:49 UTC. The orchestrating session changed 54 lines in six blocks in the Claude app's Browser pane, from 14:42 to 14:49 UTC, on the owner's word ("Yes, update them", answer 929) and with the owner signed in to Squarespace. It checked each block's whole text before the edit and again before saving. Support and the two quick starts changed again that day, on the owner's word (992 and 1040). Home says *166 years*, so it waits for January 1, 2027.
+- **The Privacy Policy is dated December 29** too, on the site and here.
+
+**What went wrong on the way:**
+- **This record was drafted before the Mac's day was known, and three of its dates were wrong once it was.** *That day* and *the same day* came after the Mac's line, and meant the day before it. No check could see that. Reading the whole text with the real days in it did.
+
+**How it was checked.** Apple's public page was read with a script for the iPhone, the iPad and the Mac, two minutes after iPhone and iPad's release, when it still gave 1.1, and again after eight, when it gave 1.1.1 for those two. The Mac's was read from Apple's lookup six minutes after its release, and from its page once that had it. Each text was compared with the kit's, character for character. The pictures were looked at on the pages. The website's nine blocks were read whole against the paste files on both days. The repository's eight checks, both paste kits' and the pages' own, and the app's text scans, run by themselves. No app was built or run.
+
+**Found.** **A record of what was entered is a guess until the store's page is read.** 1.0's sheet and this one each said what was meant, and both times the page said something else. So a submission's record says what the card gave, and the release's says what the page has. And **Apple's lookup answers for the Mac too,** when it's asked for `entity=desktopSoftware`: the version, its time and both long texts. It had the Mac's 1.1.1 at 18:45:30 UTC, when the US page still gave 1.1, and it can be asked every few minutes. The page is kept for 15 minutes, and answers 429 when it's read often. The lookup keeps a day-old answer for an address it has been asked before, so each one should end in the time.
+
+**Records.** The plan of 2026-12-26: its head, what's left for the owner (§8), and R17's record of the release (§9). The plan before it: what became of decisions 1530, 1545 and 1546, and its §8. `Planning/Store-Listing-Draft.md` and the entry sheet: what the page has. The Privacy Policy's date, with the page and the paste made from it. The website's guide and notes: what the site holds.
