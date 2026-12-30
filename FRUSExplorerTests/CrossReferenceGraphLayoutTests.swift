@@ -493,7 +493,7 @@ struct CrossReferenceGraphLayoutTests {
         let lanes = Self.lanes(of: vm, on: canvas, sheet: vm.layoutSize)
         for (circle, radius) in zip(circles, radii) {
             let place = try #require(vm.nodePositions[circle.id]), lane = try #require(lanes[circle.id])
-            #expect(place.y >= radius && place.y + radius <= vm.timelineAxisY, "\(circle.id) at \(place)")
+            #expect(place.y >= radius && place.y + radius <= vm.timelineAxisY - 24, "\(circle.id) at \(place) has no room for its name over the axis")
             #expect(abs(place.x - lane.x) < 0.01, "\(circle.id) left its date by \(place.x - lane.x)")
         }
         // On all but the lowest the canvas itself has room. There the timeline is on a larger sheet, shown whole.

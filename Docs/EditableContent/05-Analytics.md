@@ -234,7 +234,7 @@ The app couldn’t read the people in this device’s index. Try again in a mome
 
 #### The button that closes every open group
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphGroupsNote.closeName | lines: 2251–2251 | key: graph.groups.close | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphGroupsNote.closeName | lines: 2253–2253 | key: graph.groups.close | shared: iOS+macOS (single edit point) -->
 
 Close Groups
 
@@ -282,7 +282,7 @@ Open Group
 
 *The longer key had it, and since row L190 the shorter one has it too, on an iPhone and in the Mac’s window as it opens (your answer 1020). The reference list’s section is **Further Hops**.*
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphKey.fartherItem | lines: 2380–2381 | key: graph.legend.extended | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphKey.fartherItem | lines: 2382–2383 | key: graph.legend.extended | shared: iOS+macOS (single edit point) -->
 
 Further hops
 
@@ -316,7 +316,7 @@ Save the graph’s documents as a working corpus, or add them to an Archives Vis
 
 #### `graph.save.corpus`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2613–2613 | key: graph.save.corpus -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2615–2615 | key: graph.save.corpus -->
 
 Working Corpus…
 
@@ -326,7 +326,7 @@ Working Corpus…
 
 #### `graph.save.visit`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2617–2617 | key: graph.save.visit -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2619–2619 | key: graph.save.visit -->
 
 Archives Visit…
 

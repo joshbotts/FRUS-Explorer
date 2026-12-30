@@ -2083,6 +2083,14 @@ struct CodingStandardsAuditTests {
             expected: 1,
             mutant: "the canvas draws the central volume at a literal radius, as it did before #1384"),
         LabelWiringClaim(
+            name: "no name of a document's graph stands on its timeline's axis",
+            file: "CrossReference/CrossReferenceGraphView.swift",
+            declaration: "private func drawLabels(_ snapshot: GraphRenderSnapshot, in context: inout GraphicsContext, size: CGSize) {",
+            pattern: #"let\s+axis\s*=\s*snapshot\.isTimeline\s*\?\s*\[CGRect\(x:\s*0,\s*y:\s*snapshot\.axisY\s*-\s*5,\s*width:\s*size\.width,\s*height:\s*24\)\]\s*:\s*\[\]\s*let\s+placed\s*=\s*GraphNodeLabels\.place\(requests,\s*avoiding:\s*axis,\s*settling:\s*snapshot\.isSettling,"#,
+            expected: 1,
+            mutant: "a group's name drawn over the years under it, as at an iPhone's largest text size (row L190)",
+            minimumBody: 600),
+        LabelWiringClaim(
             name: "the archival canvas draws its labels last, after the nodes and the focus",
             file: "Analytics/ArchivalNetworkView.swift",
             declaration: "private func canvas(_ graph: ArchivalNetworkGraph,\n                        layout: ArchivalNetworkLayout) -> some View {",
@@ -2221,7 +2229,8 @@ struct CodingStandardsAuditTests {
     ///          `place(_:settling:)` with the flag they read in body
     ///   1.4 — 2026-10-01: #1470/#1438 review round 1 — the archival canvas draws its captions in
     ///          the rects the layout reserves, in the font it measures, and taps them as its wedges
-    ///   1.5 — row L190 — the volume canvas fills four times, since a disc that cites both ways has two halves
+    ///   1.5 — row L190 — the volume canvas fills four times, since a disc that cites both ways has two halves; and a document's
+    ///          graph keeps its names off its timeline's axis
     @Test("CodingStandardsAudit: the graph canvases draw only placed labels", arguments: labelWiringClaims)
     func graphCanvasesDrawOnlyPlacedLabels(_ claim: LabelWiringClaim) throws {
         let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(claim.file),

@@ -1144,10 +1144,13 @@ final class CrossReferenceGraphViewModel {
         let radii = nodes.map(nodeRadius(for:)), central = nodes.firstIndex(where: \.isCentral)
         let margin = (radii.max() ?? 0) + GraphDiscs.gap
         let plate = central.flatMap { centralPlate(for: nodes[$0], in: positions) }
+        // While every group is closed, the lowest circle has room for its name between it and the axis's years. The documents of
+        // an opened one take that room too.
+        let nameRoom: CGFloat = openedDocuments.isEmpty ? 24 : 0
         let stacked = GraphDiscs.stacked(
             nodes.map { positions[$0.id] ?? .zero }, radii: radii, pinned: central,
             crowd: Set(nodes.indices.filter { openedDocuments.contains(nodes[$0].id) }),
-            between: margin...max(CGFloat(laid.axisY) - margin - 2, margin), clearOf: plate)
+            between: margin...max(CGFloat(laid.axisY) - margin - 2 - nameRoom, margin), clearOf: plate)
         for (node, center) in zip(nodes, stacked.centers) { positions[node.id] = center }
         return TimelineSheet(positions: positions, ticks: laid.ticks, axisY: CGFloat(laid.axisY), axisEndX: CGFloat(laid.axisEndX),
                              hasParkedNodes: laid.hasParkedNodes, isClear: stacked.isClear)

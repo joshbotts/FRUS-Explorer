@@ -2034,7 +2034,9 @@ struct CrossReferenceGraphView: View {
         let requests = CrossReferenceGraphViewModel.labelRequests(
             order: snapshot.labelOrder, positions: snapshot.positions, radii: snapshot.radii,
             sizes: blocks.mapValues(\.size))
-        let placed = GraphNodeLabels.place(requests, settling: snapshot.isSettling, within: CGRect(origin: .zero, size: size))
+        // On the timeline no name stands on the axis or its years.
+        let axis = snapshot.isTimeline ? [CGRect(x: 0, y: snapshot.axisY - 5, width: size.width, height: 24)] : []
+        let placed = GraphNodeLabels.place(requests, avoiding: axis, settling: snapshot.isSettling, within: CGRect(origin: .zero, size: size))
         if let first = requests.first, blocks[first.id] != nil,
            let plate = GraphNodeLabels.plate(for: requests, placed: placed) {
             GraphNodeLabels.drawPlate(&context, in: plate)
