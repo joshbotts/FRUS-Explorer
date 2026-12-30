@@ -1417,20 +1417,23 @@ struct DimmedRowIconTests {
 /// What a page says in place of its contents scrolls where it's taller than the page, so that its end can be read (row L198).
 ///
 /// ## The defect it stops
-/// A sentence that says what failed and what to do is longer than the system's own, and a `ContentUnavailableView` doesn't scroll.
-/// On an iPhone SE at the largest text size the reader's page lost the end of *This volume’s file is damaged…*, which says what to
-/// do, and a preview lost its own on an iPhone 17 as well.
+/// At the largest text sizes a sentence that says what failed and what to do is taller than the room it has on an iPhone. In *Add
+/// Documents* it stood between two spacers, which lost its end, and that's the part that says what to do.
+///
+/// The app's other pages for a failure draw the system's `ContentUnavailableView`, which scrolls by itself. This holds that too,
+/// since they rest on it: the row gave four of them a scroll view of their own on the word of a still picture, and took it out.
 ///
 /// ## Where it can fail
-/// It measures one such page, and reads in the source that the others ask for the same. A new page isn't found.
+/// It measures one page of each kind, and reads in the source that *Add Documents* asks for its own. A new page that stands a
+/// text between spacers isn't found.
 ///
 /// Version history:
-///   1.0 — 2026-12-29 (row L198): initial implementation
+///   1.0 — 2026-12-30 (row L198): initial implementation
 @Suite("What a page says scrolls where it's taller than the page", .serialized)
 @MainActor
 struct PageMessageRoomTests {
 
-    /// How far a page the size of an iPhone SE's can be scrolled, in points: the most of any scroll view on it.
+    /// How far a page the size of an iPhone SE's can be scrolled by a reader, in points: the most of any scroll view on it.
     private func slack(of page: some View, at size: DynamicTypeSize) async throws -> CGFloat {
         let host = try HostedView(page.frame(width: 375, height: 560).dynamicTypeSize(size), in: .init(style: .light, contrast: .normal))
         defer { host.close() }
@@ -1441,7 +1444,7 @@ struct PageMessageRoomTests {
         for _ in 0..<60 {
             try await Task.sleep(for: .milliseconds(50))
             host.window.layoutIfNeeded()
-            let now = scrolls(in: host.window).map { $0.contentSize.height - $0.bounds.height }.max() ?? 0
+            let now = scrolls(in: host.window).filter { $0.isScrollEnabled }.map { $0.contentSize.height - $0.bounds.height }.max() ?? 0
             same = now == last ? same + 1 : 0
             if same == 4 { return now }
             last = now
@@ -1449,35 +1452,41 @@ struct PageMessageRoomTests {
         return last
     }
 
-    @Test("At the largest text size it scrolls to its end, and at the usual one it stands as it did")
-    func itScrolls() async throws {
+    /// What *Add Documents* says of a volume whose documents can't be read, in its own type.
+    private var words: some View {
+        Text(verbatim: "The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.")
+            .font(.callout).multilineTextAlignment(.center).padding(.horizontal, 32)
+    }
+
+    @Test("At the largest text size a page's own text scrolls to its end, and at the usual one it stands as it did")
+    func itsOwnText() async throws {
+        let largest = try await slack(of: words.scrollingWhereShort(), at: .accessibility5)
+        #expect(largest > 40, "the page can be scrolled by \(largest) points")
+        let usual = try await slack(of: words.scrollingWhereShort(), at: .large)
+        #expect(usual <= 0, "a page with room for its message can be scrolled by \(usual) points")
+        // As the page was: a text between two spacers, which nothing scrolls.
+        let bare = try await slack(of: VStack { Spacer(); words; Spacer() }, at: .accessibility5)
+        #expect(bare <= 0, "a page left as it was can be scrolled by \(bare) points")
+    }
+
+    /// Were this to fail, the pages that draw the system's would need `scrollingWhereShort()`: the reader's, a collection's preview, a
+    /// search that failed and a Concordance.
+    @Test("At the largest text size the system's own page scrolls to its end by itself")
+    func theSystemsPage() async throws {
         let page = ContentUnavailableView(
             "Failed to Load", systemImage: "exclamationmark.triangle",
             description: Text(verbatim: "This volume’s file is damaged. Remove the volume in Settings → Volumes & Storage, then download it or add it again."))
-        let largest = try await slack(of: page.scrollingWhereShort(), at: .accessibility5)
-        #expect(largest > 40, "the page can be scrolled by \(largest) points")
-        let usual = try await slack(of: page.scrollingWhereShort(), at: .large)
-        #expect(usual <= 0, "a page with room for its message can be scrolled by \(usual) points")
-        // As the system draws such a page. Were this to fail, it would scroll by itself, and `scrollingWhereShort()` could go.
-        let bare = try await slack(of: page, at: .accessibility5)
-        #expect(bare <= 0, "a page left as it is can be scrolled by \(bare) points")
+        let largest = try await slack(of: page, at: .accessibility5)
+        #expect(largest > 40, "the system's page can be scrolled by \(largest) points")
+        let usual = try await slack(of: page, at: .large)
+        #expect(usual <= 0, "with room for its message it can be scrolled by \(usual) points")
     }
 
-    /// The pages, each a file under the app's source root and a text of its own there.
-    nonisolated static let pages: [(path: String, text: String)] = [
-        ("DocumentView/DocumentView.swift", "\"document.error.title\""),
-        ("Collections/CollectionPreviewView.swift", "\"collection.preview.error.title\""),
-        ("Search/SearchView.swift", "\"search.error.title\""),
-        ("Search/ConcordanceView.swift", "\"search.kwic.empty.title.v2\""),
-        ("Collections/CollectionAddDocumentsSheet.swift", "private func emptyState(_ message: String)"),
-    ]
-
-    @Test("Each page that says one of this row's sentences asks for it", arguments: pages.indices)
-    func eachPageAsks(_ index: Int) throws {
-        let (path, text) = Self.pages[index]
-        let source = try ArchiveVisitMacToolbarFitTests.source(path)
-        let place = try #require(source.range(of: text), "\(path) has no \(text)")
-        #expect(source[place.upperBound...].prefix(420).contains(".scrollingWhereShort()"), "\(path) can lose the end of what it says")
+    @Test("Add Documents asks for it")
+    func addDocumentsAsks() throws {
+        let source = try ArchiveVisitMacToolbarFitTests.source("Collections/CollectionAddDocumentsSheet.swift")
+        let place = try #require(source.range(of: "private func emptyState(_ message: String)"))
+        #expect(source[place.upperBound...].prefix(420).contains(".scrollingWhereShort()"), "its message can lose its end")
     }
 }
 #endif

@@ -2182,7 +2182,6 @@ struct SearchView: View {
                 systemImage: "exclamationmark.triangle",
                 description: Text(err)
             )
-            .scrollingWhereShort()
         } else if let base = vm.pinnedBase, vm.hasSearched, vm.results.isEmpty, !vm.semanticNeedsModel {
             // #1577 lane 4: before both zero-states below, neither of which may show while a base is held (rule 7).
             // With no search model the Meaning empty state's download offer shows, and the base row stays.

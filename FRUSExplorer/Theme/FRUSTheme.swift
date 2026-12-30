@@ -1734,12 +1734,14 @@ extension View {
     /// The view centered in the room it has, and scrolling where that is too short for it: what a page says in place of its
     /// contents.
     ///
-    /// At the largest text sizes a sentence that says what failed and what to do is taller than an iPhone's page, and a
-    /// `ContentUnavailableView` doesn't scroll. Its end ran off the screen, and that's the part that says what to do.
+    /// For a text of the app's own. At the largest text sizes a sentence that says what failed and what to do is taller than the
+    /// room *Add Documents* has for it on an iPhone, and a text between two spacers loses its end there, which is the part that
+    /// says what to do. A `ContentUnavailableView` needs none of this on iPhone and iPad: it scrolls by itself (measured on iOS
+    /// 26.3 and 27.0, row L198).
     ///
     /// Version history:
     ///   1.0 — L180: in the Mac's Corpus Browser, under blocks that can be open in a window at its least height
-    ///   1.1 — 2026-12-29 (row L198): moved here, for the reader's page, a preview, a search, a Concordance and Add Documents
+    ///   1.1 — 2026-12-29 (row L198): moved here, for Add Documents
     func scrollingWhereShort() -> some View {
         ViewThatFits(in: .vertical) {
             self

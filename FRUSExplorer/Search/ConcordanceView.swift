@@ -335,7 +335,8 @@ struct ConcordanceView: View {
             systemImage: "text.alignleft",
             description: Text(Self.emptyDetail(searchHasWords: searchHasWords, failed: page.failed))
         )
-        .scrollingWhereShort()
+        // All the room there is, or a Mac's Search window centers its rows around the page (L18).
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// Why a page of results has no line. Not private, so that a test can read the sentences.
