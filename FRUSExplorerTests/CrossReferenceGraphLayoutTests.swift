@@ -576,8 +576,14 @@ struct CrossReferenceGraphLayoutTests {
     /// the next: room for two of the ten names.
     @Test("At one hop a graph in groups gives its groups their names, which a column of them has no room for")
     func groupsAtOneHopHaveNames() throws {
-        let vm = Self.laidOut(Self.graph(direct: 120, farther: 0, heavy: false), on: Self.phone), groups = vm.displayNodes.filter { $0.group != nil }
-        #expect(groups.count >= 6 && vm.displayNodes.filter { !$0.terminatesWalk }.count <= 21, "precondition: \(vm.displayNodes.count) circles")
+        // With no archives: a graph that draws one was never in columns.
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: "d85", centralVolumeId: "frus1950v01")
+        vm.graph = Self.graph(direct: 120, farther: 0, heavy: false)
+        vm.rebuildDisplay()
+        vm.onCanvasSizeChanged(Self.phone, reduceMotion: true)
+        let groups = vm.displayNodes.filter { $0.group != nil }
+        #expect(groups.count >= 6 && vm.displayNodes.count <= 21 && !vm.displayNodes.contains(where: \.terminatesWalk)
+                && CrossReferenceGraphViewModel.columnsFit(vm.displayNodes, canvasSize: Self.phone), "precondition: \(vm.displayNodes.count) circles")
         var sizes: [String: CGSize] = [:], radii: [String: CGFloat] = [:]
         for node in vm.displayNodes {
             radii[node.id] = vm.nodeRadius(for: node)
