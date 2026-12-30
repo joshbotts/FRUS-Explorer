@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 924 blocks · no ⚑ wording issues
+**In this file:** 926 blocks · no ⚑ wording issues
 
 ---
 
@@ -2732,8 +2732,17 @@ Show Parts
 
 <!-- END SOURCE: collection.preview.showParts -->
 
+#### Hide Parts
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.hidePartsTitle | lines: 889–889 | key: collection.preview.hideParts -->
+
+*The View menu's name for the same item while the parts are shown (your answer 1029). It was **Show Parts** with a checkmark until row L196. The switch keeps its one name.*
+
+Hide Parts
+
+<!-- END SOURCE: collection.preview.hideParts -->
+
 #### Outlines and names each part of the collection and of its documents…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.showPartsHelp | lines: 890–891 | key: collection.preview.showParts.help -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.showPartsHelp | lines: 895–896 | key: collection.preview.showParts.help -->
 
 *The switch's help tag, and what VoiceOver says after its name. It says "select", not "click": the text is compiled for iPhone and iPad too (#1481), where L59 shows the same switch. Since L84 (its section, below) it names the collection's own parts with its documents', and no longer says that selecting a part selects its document, which a tap on the iPad never did and a part of the collection's own has none to select. Until then it read: *Outlines and names each part of a document. Selecting a part selects its document and shows the setting that changes it.**
 
@@ -2742,7 +2751,7 @@ Outlines and names each part of the collection and of its documents. Selecting a
 <!-- END SOURCE: collection.preview.showParts.help -->
 
 #### Selected %1$@: %2$@. %3$@ is in the inspector.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.announcement(row:part:) | lines: 899–900 | key: collection.preview.pointed %@ %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.announcement(row:part:) | lines: 904–905 | key: collection.preview.pointed %@ %@ %@ -->
 
 *What VoiceOver says when a click on a part selects its document's row: the row as its first line reads (your title, or the document's number), the part's name from the blocks below, and the name of the control that sets it, as its own label reads: *Selected Document 475: Source note. Archival source note is in the inspector.* The citation is set by *Title override*, since a title of yours leads in its place; the address by the document it is the address of, at the column's head; the text, and the volume's heading and dateline where they stand alone, by *Body depth*; a summary by its *Summary prompt*.*
 
@@ -2751,7 +2760,7 @@ Selected %1$@: %2$@. %3$@ is in the inspector.
 <!-- END SOURCE: collection.preview.pointed %@ %@ %@ -->
 
 #### %@: this document comes from the saved search…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.noRowAnnouncement(part:) | lines: 918–919 | key: collection.preview.pointed.noRow %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.noRowAnnouncement(part:) | lines: 923–924 | key: collection.preview.pointed.noRow %@ -->
 
 *What VoiceOver says, with the Mac's alert sound, when the part clicked is in a smart collection's document, which no row holds.*
 
@@ -2876,7 +2885,7 @@ Research note
 *On an iPad wide enough for the outline, the preview and a third column together — a 13-inch or an 11-inch iPad held sideways, with the tab bar along the top and the text at one of its standard sizes — a document's settings open in a column beside the preview. Its head reads *Document Details* and **Done**, words the app already has (`collection.inspector.title`, `common.done`); elsewhere, and at every accessibility text size, the settings are the sheet they were. **Show Parts** is on the iPad's preview too, with the Mac's name and help (above): a tap on a part opens that document's settings at the control that sets it, beside the page where the column fits. And every document's settings, on iPhone, iPad and the Mac, draw the document's opening as it prints, under **Title override** and **Date line**.*
 
 #### Opened the settings of %1$@: %2$@. %3$@ is in view.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedAnnouncement(row:part:) | lines: 910–911 | key: collection.preview.pointed.opened %@ %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedAnnouncement(row:part:) | lines: 915–916 | key: collection.preview.pointed.opened %@ %@ %@ -->
 
 *What VoiceOver says when a tap on a part in the iPad's preview opens its document's settings: the document as its row shows it (your title, else the volume's heading), the part's name from the blocks above, and the name of the control that sets it, as its own label reads: *Opened the settings of The Long Telegram: Source note. Archival source note is in view.* The iPad selects no row, so the sentence names what opened, where the Mac's names the row it selected.*
 
@@ -2916,7 +2925,7 @@ Opening, as it prints
 *With **Show Parts** on, on the Mac and on the iPad, the preview outlines and names the collection's own parts beside its documents': its title, its subtitle, its author line and its note on the title page, and its introduction. A click on one on the Mac opens the **⚙ Collection** popover, and a tap on one on the iPad the **Collection settings** sheet, with the part's field in view, and VoiceOver is told what opened; on the Mac the popover takes keyboard focus, as it does from its button. What stands between and around the documents is marked too since L191, in the next section. The exports mark nothing. Show Parts' help, above, names the collection's parts too. The five names and the sentence are the row's proposal, for you to keep or reword.*
 
 #### Opened the collection’s settings: %1$@. %2$@ is in view.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedSettingsAnnouncement(part:section:) | lines: 939–940 | key: collection.preview.pointed.settings %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedSettingsAnnouncement(part:section:) | lines: 944–945 | key: collection.preview.pointed.settings %@ %@ -->
 
 *What VoiceOver says when a click or a tap on one of the collection's own parts opens its settings: the part's name, from the blocks below, and the header of the section that holds its field, as the settings show it. The two places hold two of the fields apart, so the sentence differs between them: on the Mac, whose popover puts the subtitle and the author line under the name, *Opened the collection’s settings: Subtitle. Name is in view.*; on the iPad, whose sheet puts them with the introduction, *Opened the collection’s settings: Subtitle. Title Page & Introduction is in view.* The headers (*Name*, *Note*, *Title Page & Introduction*) are the settings' own, drawn now from one place for both.*
 
@@ -2978,7 +2987,7 @@ Introduction
 *With **Show Parts** on, on the Mac and on the iPad, the preview outlines and names a section's heading and a note, each of which opens its row in **Contents** for typing, and what **Apparatus** adds: the app's own lists, the lines **Stamp active project on export** prints, the query log and the colophon. A click on one of those opens the **⚙ Collection** popover, and a tap the **Collection settings** sheet, on **Apparatus** with its switch in view, and VoiceOver says the sentence of the last section, *Opened the collection’s settings: Chronology. Apparatus is in view.* Until then a click on any of them did nothing. A list is named by its own name (*Chronology*, *Persons Index*, *Bibliography* and the rest), as it is in **Apparatus**. A passage stays unmarked, since nothing in the app changes one, and so does the contents list, whose lines would lead nowhere if it were a part. The five names and the sentence are the row's proposal, for you to keep or reword.*
 
 #### %@. It’s open for editing in Contents.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.editingAnnouncement(part:) | lines: 947–948 | key: collection.preview.pointed.row %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.editingAnnouncement(part:) | lines: 952–953 | key: collection.preview.pointed.row %@ -->
 
 *What VoiceOver says when a click or a tap on a section's heading or a note opens its row: the part's name, from the two blocks below, then where it is. *Section heading. It’s open for editing in Contents.* The row then takes keyboard focus, and VoiceOver reads its words.*
 
@@ -5423,7 +5432,7 @@ Source: your own reading.
 
 
 #### \(volumes) volume\(volumes == 1 ? "" : "s")
-<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | lines: 1628–1629 | key: chronology.agg.volumes.v2 -->
+<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | lines: 1676–1677 | key: chronology.agg.volumes.v2 -->
 
 \(volumes) volume\(volumes == 1 ? "" : "s")
 
@@ -6174,7 +6183,7 @@ Artifact: drawn from the bundled source-provenance aggregate generated %@. Every
 *Text a reader meets while reading: the missing-volume state, the rail's subject and summary notes, the Related list's pool and off-device captions, the Chronology's footers and its overflow chip's VoiceOver label, the cross-reference graph's banners and help, citation lookup, the notice for a link that only works inside a document, and the line a volume's page in Browse shows when a page link opened it.*
 
 #### This is a “%@” link from inside a FRUS document. It works…
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3917–3918| key: deepLink.inAppOnly %@ -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3926–3927| key: deepLink.inAppOnly %@ -->
 
 This is a “%@” link from inside a FRUS document. It works while reading that document in the app, not on its own.
 
@@ -6257,7 +6266,7 @@ Copy this citation as BibTeX or RIS, or save a .bib file. Sharing and Zotero are
 
 *(L176, your answer 839.)*
 
-<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.listView | lines: 592–593 | key: chronology.undated.note -->
+<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.listView | lines: 643–644 | key: chronology.undated.note -->
 
 Documents with no date aren’t shown.
 
@@ -6290,28 +6299,28 @@ Pick a start and end date, then click Show to browse every corpus document from 
 <!-- END SOURCE: chronology.prompt.detail.mac -->
 
 #### Empty state — Pick a start and end date, then tap Show to browse every indexed… (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.promptDetail | lines: 432–433 | key: chronology.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.promptDetail | lines: 483–484 | key: chronology.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
 
 Pick a start and end date, then tap Show to browse every indexed document from that period.
 
 <!-- END SOURCE: chronology.prompt.detail.v2 -->
 
 #### Empty state (macOS) — Pick a start and end date, then click Show to browse every indexed… (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.promptDetail | lines: 429–430 | key: chronology.prompt.detail.mac.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.promptDetail | lines: 480–481 | key: chronology.prompt.detail.mac.v2 | shared: macOS only -->
 
 Pick a start and end date, then click Show to browse every indexed document from that period.
 
 <!-- END SOURCE: chronology.prompt.detail.mac.v2 -->
 
 #### Empty state — No indexed documents fall within this date range. Try…
-<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.contentArea | lines: 458–459 | key: chronology.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.contentArea | lines: 509–510 | key: chronology.empty.detail -->
 
 No indexed documents fall within this date range. Try widening it or indexing more volumes.
 
 <!-- END SOURCE: chronology.empty.detail -->
 
 #### VoiceOver label — Document distribution over the selected dates, stacked by…
-<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.distributionChart | lines: 815–816 | key: chronology.chart.a11y -->
+<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.distributionChart | lines: 866–867 | key: chronology.chart.a11y -->
 
 Document distribution over the selected dates, stacked by volume. Counts are listed in the legend and in each date section below.
 
@@ -6328,7 +6337,7 @@ Spans more than a year
 <!-- END SOURCE: chronology.spanning.header -->
 
 #### Footer — These documents (mostly editorial notes) cover a span of…
-<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.spanningSection | lines: 1017–1018 | key: chronology.spanning.footer -->
+<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.spanningSection | lines: 1068–1069 | key: chronology.spanning.footer -->
 
 These documents (mostly editorial notes) cover a span of dates rather than a single day, so they’re listed here instead of on the timeline.
 
@@ -6369,7 +6378,7 @@ These documents (mostly editorial notes) cover a span of dates rather than a sin
 <!-- END SOURCE: chronology.spanning.chip.a11y.many -->
 
 #### Footer — These documents are dated to a span that starts before your…
-<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.overflowSection | lines: 1085–1086 | key: chronology.overflow.footer -->
+<!-- SOURCE: FRUSExplorer/Chronology/ChronologyView.swift | ChronologyView.overflowSection | lines: 1136–1137 | key: chronology.overflow.footer -->
 
 These documents are dated to a span that starts before your range or ends after it, so they’re listed here, not on the chart.
 
@@ -6622,14 +6631,14 @@ Volume identified — downloaded but not yet indexed; look it up again once it i
 <!-- END SOURCE: citation.match.notYetIndexed -->
 
 #### Tooltip — Find other FRUS documents drawn from the same archival…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.nodeContextMenuItems | lines: 1180–1181 | key: graph.contextMenu.archivalNeighbors.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.nodeContextMenuItems | lines: 1192–1193 | key: graph.contextMenu.archivalNeighbors.help -->
 
 Find other FRUS documents drawn from the same archival source — lot file, central file, collection, or library
 
 <!-- END SOURCE: graph.contextMenu.archivalNeighbors.help -->
 
 #### Tooltip — Timeline places each document at its date. Network places documents…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2146–2147 | key: graph.layout.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2158–2159 | key: graph.layout.help -->
 
 Timeline places each document at its date. Network places documents by their connections. Timeline is dimmed when too few documents have dates.
 
@@ -6637,7 +6646,7 @@ Timeline places each document at its date. Network places documents by their con
 
 #### Beside Depth, when the graph opens at two hops by itself
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2200–2201 | key: graph.autoExpanded.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2212–2213 | key: graph.autoExpanded.note | shared: iOS+macOS (single edit point) -->
 
 Few direct references, so this shows 2 hops
 
@@ -6657,7 +6666,7 @@ Few direct references, so this shows 2 hops
 
 #### 1 document in a volume you have not downloaded also cites this one… (L94)
 <!-- L94, new: the banner's form for one document, which a volume not on this device holds. The app ships no localization, so each count has a sentence of its own. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1710–1711 | key: graph.banner.undownloaded.oneVolume.one %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1722–1723 | key: graph.banner.undownloaded.oneVolume.one %@ -->
 
 %@ document in a volume you have not downloaded also cites this one. It is shown without its title until you download the volume. *(%@ is 1.)*
 
@@ -6665,7 +6674,7 @@ Few direct references, so this shows 2 hops
 
 #### %@ documents in a volume you have not downloaded also cite this one… (L94)
 <!-- L94, new: several documents, all in one volume not on this device. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1712–1713 | key: graph.banner.undownloaded.oneVolume.many %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1724–1725 | key: graph.banner.undownloaded.oneVolume.many %@ -->
 
 %@ documents in a volume you have not downloaded also cite this one. They are shown without titles until you download the volume.
 
@@ -6673,14 +6682,14 @@ Few direct references, so this shows 2 hops
 
 #### %1$@ documents in %2$@ volumes you have not downloaded also cite this one… (L94)
 <!-- L94: the retired block's words, its counts grouped (1,204, not 1204). Two volumes or more always hold two documents or more, so it has one form. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1717–1718 | key: graph.banner.undownloaded.volumes %@ %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1729–1730 | key: graph.banner.undownloaded.volumes %@ %@ -->
 
 %1$@ documents in %2$@ volumes you have not downloaded also cite this one. They are shown without titles until you download them.
 
 <!-- END SOURCE: graph.banner.undownloaded.volumes %@ %@ -->
 
 #### Footer — The volumes this one cites, and the volumes you’ve indexed…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 376–377 | key: xref.picker.volumeGraph.footer | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 391–392 | key: xref.picker.volumeGraph.footer | shared: macOS only -->
 
 The volumes this one cites, and the volumes you’ve indexed that cite it.
 
@@ -6688,7 +6697,7 @@ The volumes this one cites, and the volumes you’ve indexed that cite it.
 
 #### The same, to VoiceOver on Volume Connections
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 368–369 | key: xref.picker.volumeGraph.hint | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 383–384 | key: xref.picker.volumeGraph.hint | shared: macOS -->
 
 The volumes this one cites, and the volumes you’ve indexed that cite it.
 
@@ -6696,7 +6705,7 @@ The volumes this one cites, and the volumes you’ve indexed that cite it.
 
 #### The same, when the pointer rests on it
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 372–373 | key: xref.picker.volumeGraph.help | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 387–388 | key: xref.picker.volumeGraph.help | shared: macOS -->
 
 The volumes this one cites, and the volumes you’ve indexed that cite it.
 
@@ -6704,7 +6713,7 @@ The volumes this one cites, and the volumes you’ve indexed that cite it.
 
 #### Footer — Browse Documents
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 406–407 | key: xref.picker.browseDocuments.footer | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 421–422 | key: xref.picker.browseDocuments.footer | shared: macOS -->
 
 Choose a document to see what it cites and what cites it.
 
@@ -6712,7 +6721,7 @@ Choose a document to see what it cites and what cites it.
 
 #### The same, to VoiceOver on Browse Documents
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 398–399 | key: xref.picker.browseDocuments.hint | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 413–414 | key: xref.picker.browseDocuments.hint | shared: macOS -->
 
 Choose a document to see what it cites and what cites it.
 
@@ -6720,7 +6729,7 @@ Choose a document to see what it cites and what cites it.
 
 #### The same, when the pointer rests on it
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 402–403 | key: xref.picker.browseDocuments.help | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.modeChoiceView | lines: 417–418 | key: xref.picker.browseDocuments.help | shared: macOS -->
 
 Choose a document to see what it cites and what cites it.
 
@@ -6997,7 +7006,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1600–1601 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1610–1611 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail
 
@@ -7005,7 +7014,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1598–1599 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1608–1609 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail (⌘⇧R)
 
@@ -7029,11 +7038,21 @@ Close Research rail
 
 #### The Document menu’s item for the rail
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4693–4694 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4745–4746 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
 
 Show Research Rail
 
 <!-- END SOURCE: menu.document.researchPanel -->
+
+#### The same item while the rail is showing
+
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4744–4744 | key: menu.document.researchPanel.hide | shared: iOS+macOS (single edit point) -->
+
+Hide Research Rail
+
+*Until row L196 the item kept its name, with a checkmark while the rail showed (your answer 1029).*
+
+<!-- END SOURCE: menu.document.researchPanel.hide -->
 
 #### You added this volume from a file; it wasn’t downloaded…
 <!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentViewModel.citationProvenanceNote | lines: 344–345 | key: citation.sideloaded.note -->
@@ -7093,7 +7112,7 @@ Ranked from the first %1$@ of %2$@ documents that share this anchor’s archival
 <!-- END SOURCE: related.poolCut %@ %@ -->
 
 #### No indexed documents share this document’s archival…
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | RelatedDocumentsContent.emptyDetail | lines: 362–363 | key: related.empty.detail -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | RelatedDocumentsContent.emptyDetail | lines: 372–373 | key: related.empty.detail -->
 
 No indexed documents share this document’s archival provenance or cross-references — indexing more volumes may surface some.
 
@@ -7356,7 +7375,7 @@ Your changes to this note have not been saved.
 #### The Mac’s Research Note window, when it holds no note
 *Under “No Note Being Composed”. Few readers meet it: nothing opens the window empty, but macOS can reopen one left open. Until row L169 (your answer 738) it named a Research strip and a Research panel.*
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | the Research Note window | lines: 1754–1755 | key: note.composer.empty.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | the Research Note window | lines: 1760–1761 | key: note.composer.empty.detail | shared: macOS only -->
 
 Open a document, then click Add Note under Notes in its Research rail. To edit a note, click it there.
 
@@ -7367,7 +7386,7 @@ Open a document, then click Add Note under Notes in its Research rail. To edit a
 *The collection editor and inspector captions, the add-documents sheet, the export sheet's Zotero captions, the headnote and colophon printed in exports, and the trip packet's topic placeholder and footnote citation.*
 
 #### This volume is downloaded but not yet indexed. Indexing…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.browseDocumentLevel | lines: 836–837 | key: collection.addDocs.browse.notIndexed -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.browseDocumentLevel | lines: 838–839 | key: collection.addDocs.browse.notIndexed -->
 
 This volume is downloaded but not yet indexed. Indexing usually starts right after a download; give it a moment, or check Settings if it doesn’t.
 
@@ -7375,14 +7394,14 @@ This volume is downloaded but not yet indexed. Indexing usually starts right aft
 
 #### Add Documents — the preview length’s help
 
-<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.searchTab | lines: 591–592 | key: collection.addDocs.snippet.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.searchTab | lines: 593–594 | key: collection.addDocs.snippet.help | shared: iOS+macOS (single edit point) -->
 
 How many lines of a document’s text each result shows.
 
 <!-- END SOURCE: collection.addDocs.snippet.help -->
 
 #### Each line is resolved against the FRUS manifest and your…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.citationsTab | lines: 991–992 | key: collection.addDocs.citations.hint -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.citationsTab | lines: 993–994 | key: collection.addDocs.citations.hint -->
 
 Each line is resolved against the FRUS manifest and your local index — footnotes, bibliography entries, and document links all work.
 

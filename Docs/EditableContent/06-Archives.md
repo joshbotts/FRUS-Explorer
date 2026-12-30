@@ -267,7 +267,7 @@ To include them, set **Central Files** to **Shown**.
 
 #### Before a collection is chosen — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 886–887 | key: archival.network.empty.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 895–896 | key: archival.network.empty.title -->
 
 Choose a Collection
 
@@ -277,7 +277,7 @@ Choose a Collection
 
 #### Before a collection is chosen — detail
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 889–890 | key: archival.network.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 898–899 | key: archival.network.empty.detail -->
 
 Pick a collection to see which other bodies of records the same volumes drew on.
 
@@ -287,7 +287,7 @@ Pick a collection to see which other bodies of records the same volumes drew on.
 
 *The last line, where the list was cut: at 200 collections, out of 1,559.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.focusPicker | lines: 941–942 | key: archival.network.picker.stops | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.focusPicker | lines: 950–951 | key: archival.network.picker.stops | shared: iOS+macOS (single edit point) -->
 
 The list stops at 200 collections, the ones that the most volumes cite. To find another, search for its name.
 
@@ -297,7 +297,7 @@ The list stops at 200 collections, the ones that the most volumes cite. To find 
 
 #### Nothing to draw — title
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.emptyState | lines: 894–895 | key: archival.network.none.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.emptyState | lines: 903–904 | key: archival.network.none.title -->
 
 No Links to Show
 
@@ -353,7 +353,7 @@ No other collection is cited in two or more of the same volumes as %@. *(“…a
 
 #### The info dock, with nothing selected
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 853–854 | key: archival.network.dock.title -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 862–863 | key: archival.network.dock.title -->
 
 Select a circle or a square to see its link
 
@@ -569,7 +569,7 @@ The app couldn’t read its document counts, so it can’t count their shared do
 
 #### A selected group’s card — what else to select
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 802–803 | key: archival.network.group.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 811–812 | key: archival.network.group.caption -->
 
 Select another group to see its partners, or a circle for one collection.
 
@@ -579,7 +579,7 @@ Select another group to see its partners, or a circle for one collection.
 
 #### A selected class's card — what it is
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 843–844 | key: archival.network.class.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 852–853 | key: archival.network.class.caption.v2 -->
 
 Central-file class — a subject heading inside one of the State Department’s central filing systems, not a collection
 
@@ -589,7 +589,7 @@ Central-file class — a subject heading inside one of the State Department’s 
 
 #### Node accessibility hint
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 709–710 | key: archival.network.node.hint -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 718–719 | key: archival.network.node.hint -->
 
 Select to see this link’s detail; right-click or long-press for actions
 
@@ -599,7 +599,7 @@ Select to see this link’s detail; right-click or long-press for actions
 
 #### Threshold slider — accessibility label
 
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 316–317 | key: archival.network.threshold.a11y -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | lines: 325–326 | key: archival.network.threshold.a11y -->
 
 Minimum link strength, as a share of the strongest link
 
@@ -2767,7 +2767,7 @@ NOTE: Result of a manual free-text search. It has not been checked against the c
 
 #### Why these collections are listed together
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 749–750 | key: collection.detail.related.footer -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 755–756 | key: collection.detail.related.footer -->
 
 These collections are cited in the same volumes as this one, in a list of sources or in a document’s source note. Each bar shows what share of the less-cited collection’s volumes cite both, and the largest share comes first. The same volume doesn’t mean the same documents.
 
@@ -3000,7 +3000,7 @@ Adding %1$@ document: its unprinted references, %2$@
 
 #### After it, from a collection’s page
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 687–688 | key: archiveVisit.basis.unit %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 688–689 | key: archiveVisit.basis.unit %@ | shared: iOS+macOS (single edit point) -->
 
 from the documents that cite “%@”
 
@@ -3008,7 +3008,7 @@ from the documents that cite “%@”
 
 #### After it, from a collection’s page, where the app read only some of its documents
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 682–683 | key: archiveVisit.basis.unit.partial.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 683–684 | key: archiveVisit.basis.unit.partial.many | shared: iOS+macOS (single edit point) -->
 
 from the first %2$@ of %1$@ documents that cite “%3$@”
 
@@ -3016,7 +3016,7 @@ from the first %2$@ of %1$@ documents that cite “%3$@”
 
 #### The same, with one document
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 680–681 | key: archiveVisit.basis.unit.partial.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.fetchCitingDocumentsForPlan | lines: 681–682 | key: archiveVisit.basis.unit.partial.one | shared: iOS+macOS (single edit point) -->
 
 from the first %2$@ of %1$@ document that cites “%3$@”
 
@@ -3219,20 +3219,20 @@ The one document this plan is built from isn’t indexed on this device, so its 
 <!-- END SOURCE: archiveVisit.editor.coverage.none.one -->
 
 #### Deriving
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 487–488 | key: archiveVisit.editor.deriving -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 488–489 | key: archiveVisit.editor.deriving -->
 
 Deriving research targets from the plan’s documents…
 
 <!-- END SOURCE: archiveVisit.editor.deriving -->
 
 #### No documents seeded
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 825–826 | key: archiveVisit.editor.noSeeds.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 826–827 | key: archiveVisit.editor.noSeeds.title -->
 
 No documents seeded
 
 <!-- END SOURCE: archiveVisit.editor.noSeeds.title -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 829–830 | key: archiveVisit.editor.noSeeds.detail -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 830–831 | key: archiveVisit.editor.noSeeds.detail -->
 
 Seed this plan from Source Explorer, Archival Neighbors, or a collection. Each can add its documents to an Archives Visit. If the plan belongs to a project, choose Re-seed from Project in its menu.
 
@@ -3242,13 +3242,13 @@ Seed this plan from Source Explorer, Archival Neighbors, or a collection. Each c
 <!-- Two different empty states, and the difference is the diagnosis: `noTargets` means derivation
      ran and found no target; `allOff` means the reader switched every contribution off.
      Neither may be blurred into a generic "nothing here". -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1483–1484 | key: archiveVisit.editor.noTargets -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1486–1487 | key: archiveVisit.editor.noTargets -->
 
 The app finds no targets for these documents. Their volumes may not be indexed on this device, or what’s switched on for them may name no records. Look under Documents to see what each one offers.
 
 <!-- END SOURCE: archiveVisit.editor.noTargets -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1480–1481 | key: archiveVisit.editor.allOff -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1483–1484 | key: archiveVisit.editor.allOff -->
 
 Every document’s contributions are switched off — turn a document’s archival source or unprinted references back on under Documents.
 
@@ -3259,7 +3259,7 @@ Every document’s contributions are switched off — turn a document’s archiv
      the ⋯ menu as icons alone, so each one's tooltip is where it says what it does (#1378 and its
      review). This one names what the Filter menu narrows; keep it in step with the menu's four
      controls (Repository, Tier, Named In, Included only). -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.filterToolbarMenu | lines: 741–742 | key: archiveVisit.filter.menu.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.filterToolbarMenu | lines: 742–743 | key: archiveVisit.filter.menu.help | shared: macOS only -->
 
 Narrow the Targets list by repository, by tier, or by where a target is named, or hide the targets excluded from the packet
 
@@ -3271,7 +3271,7 @@ Narrow the Targets list by repository, by tier, or by where a target is named, o
      is shared with the iPhone menu's item and the Mac ⋯ menu's, and the macOS manual names it —
      keep all three one wording. SwiftUI draws a tooltip on the Mac alone: where iOS shows this
      button, it is VoiceOver's hint and nothing a sighted reader sees. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.exportToolbarItem | lines: 563–564 | key: archiveVisit.editor.export.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.exportToolbarItem | lines: 564–565 | key: archiveVisit.editor.export.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
 
 Open this plan’s packet, with its research targets, repository visit-planning links, and inquiry email drafts, to share as plain text or as a PDF
 
@@ -3280,7 +3280,7 @@ Open this plan’s packet, with its research targets, repository visit-planning 
 #### Toolbar tooltip — About research targets
 <!-- It names what the §15.3 popover explains; keep it in step with that popover. As with Export
      packet, iOS reads it as VoiceOver's hint and draws nothing. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.infoToolbarItem | lines: 594–595 | key: archiveVisit.editor.about.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.infoToolbarItem | lines: 595–596 | key: archiveVisit.editor.about.help | shared: iOS+macOS (single edit point — the Mac's tooltip; VoiceOver's hint alone at regular width, on iPad and on a large iPhone in landscape) -->
 
 What a research target is, what its two counts mean, and why they are never added
 
@@ -3290,7 +3290,7 @@ What a research target is, what its two counts mean, and why they are never adde
 <!-- It lists the Mac ⋯ menu's items, Export packet first, because the menu is where the packet is
      when the window is too narrow to show its button. Mac only: iPad's ⋯ menu holds neither Export
      packet nor Rename. Re-seed from Project appears only for a plan that belongs to a project. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.moreToolbarItem | lines: 615–616 | key: archiveVisit.editor.more.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.moreToolbarItem | lines: 616–617 | key: archiveVisit.editor.more.help | shared: macOS only -->
 
 Export packet, Rename, Priority Tiers, Duplicate, and Delete. A plan that belongs to a project also has Re-seed from Project.
 
@@ -3299,7 +3299,7 @@ Export packet, Rename, Priority Tiers, Duplicate, and Delete. A plan that belong
 ### 15.3 The info popover ("About research targets")
 
 #### Title
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 756–757 | key: archiveVisit.info.title -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 757–758 | key: archiveVisit.info.title -->
 
 About research targets
 
@@ -3311,7 +3311,7 @@ About research targets
      stays correct as volumes index (stored rows are only the reader's own tiers/notes/exclusions —
      everything else re-derives). Both must survive editing. The two names in it are the ones a target's
      row prints, and the packet (row L175, your answer 818). -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 759–760 | key: archiveVisit.info.body -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 760–761 | key: archiveVisit.info.body -->
 
 A target is one archival unit, such as a lot file or a central-file class. “Published from this file” counts the documents whose own source notes name it. “Cited in footnotes” counts the footnotes that cite something there that FRUS doesn’t print. A target can have either or both, and the two counts are never added, because they answer different questions. One document can seed several targets, each prioritized on its own. A row is stored only once you give it a tier, a note, or an exclusion — the rest derives from the document seeds each time, so it always reflects the current app index.
 
@@ -3322,7 +3322,7 @@ A target is one archival unit, such as a lot file or a central-file class. “Pu
      measured over a full index at version 81 (row L175, your answer 816). If the index is ever rebuilt
      over a different corpus, measure both again. The footer under Documents (15.5) and both manuals
      give the same share, as 13%. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 762–763 | key: archiveVisit.info.sparsity -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 763–764 | key: archiveVisit.info.sparsity -->
 
 About one FRUS document in eight has a footnote that cites unprinted records the app can list as targets. Most of those documents are from 1946 or later, so a plan of earlier documents may show few.
 
@@ -3332,7 +3332,7 @@ About one FRUS document in eight has a footnote that cites unprinted records the
 <!-- Phase 4's device-local companion: beside the corpus claim, never replacing it — the two
      describe different populations. Placeholder note: keep both `\(sparsity.…formatted())`
      interpolations intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1528–1531 | keys: archiveVisit.info.sparsity.measured.v2.one, archiveVisit.info.sparsity.measured.v2.many -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1531–1534 | keys: archiveVisit.info.sparsity.measured.v2.one, archiveVisit.info.sparsity.measured.v2.many -->
 
 **One:** On this device: %1$@ of %2$@ carries such references.
 
@@ -3343,14 +3343,14 @@ About one FRUS document in eight has a footnote that cites unprinted records the
 ### 15.4 Targets — tiers, orphans, substitution
 
 #### Tiers footer
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1904–1905 | key: archiveVisit.tiers.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1907–1908 | key: archiveVisit.tiers.footer -->
 
 Targets without a tier stay in Unprioritized, always listed last. An unlabeled tier reads “Priority 1.”
 
 <!-- END SOURCE: archiveVisit.tiers.footer -->
 
 #### Delete Tier — the alert’s message
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitTierSheet.tierDeleteMessage(targets:) | lines: 1994–2001 | keys: archiveVisit.tiers.delete.message.none, archiveVisit.tiers.delete.message.one, archiveVisit.tiers.delete.message.many -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitTierSheet.tierDeleteMessage(targets:) | lines: 1997–2004 | keys: archiveVisit.tiers.delete.message.none, archiveVisit.tiers.delete.message.one, archiveVisit.tiers.delete.message.many -->
 
 **None:** It has no targets. Nothing is removed from the plan.
 
@@ -3364,7 +3364,7 @@ Targets without a tier stay in Unprioritized, always listed last. An unlabeled t
 <!-- A stored row whose target nothing in the plan leads to on this device. The app can't tell why, so
      the text gives both reasons. “The app keeps your tier, note, or exclusion until you remove it” is
      the promise: they survive reseeding. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1405–1406 | key: archiveVisit.orphan.caption -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1408–1409 | key: archiveVisit.orphan.caption -->
 
 None of this plan’s documents leads to this target on this device. A volume may not be indexed here, or you may have removed or switched off the document it came from. The app keeps your tier, note, or exclusion until you remove it.
 
@@ -3376,7 +3376,7 @@ None of this plan’s documents leads to this target on this device. A volume ma
      subject number joins its file's target. The target shows its own row's tier, note and exclusion,
      or else the first created; this one is listed under Stored targets. %@ is the target's title, and
      the app moves the comma after it inside the closing quotation mark (row L169, your answer 728). -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1414–1415 | key: archiveVisit.superseded.caption %@ -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1417–1418 | key: archiveVisit.superseded.caption %@ -->
 
 This target is now part of “%@”, which shows its own tier, note, or exclusion. The app keeps the ones you gave this target until you remove it.
 
@@ -3385,7 +3385,7 @@ This target is now part of “%@”, which shows its own tier, note, or exclusio
 #### …when it had excluded its own target
 <!-- Under the caption above, when the listed row had excluded the target it was. Its exclusion is
      kept with it and does not apply to the target it is now part of. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1427–1428 | key: archiveVisit.superseded.excluded -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1430–1431 | key: archiveVisit.superseded.excluded -->
 
 You excluded it from the packet when it was a target of its own.
 
@@ -3440,7 +3440,7 @@ This deletes its tier, note, or exclusion, from your other devices too, after sy
 <!-- Shown when some of the target's records are digitized or microfilmed. The rule is NARA's own, from
      its research-visit guidance. Keep the leading ⇄ glyph: it is the row's badge, and the packet's
      summary names it. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1110–1111 | key: archiveVisit.target.substitute -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1111–1112 | key: archiveVisit.target.substitute -->
 
 ⇄ Some of these records are digitized or on microfilm. NARA requires you to read those copies instead of the originals.
 
@@ -3461,7 +3461,7 @@ This deletes its tier, note, or exclusion, from your other devices too, after sy
      not every document cites (#1692): each lot heads its own boxes, records line and access line in
      the target's row. %1$@ is the lot as the first document citing it prints it; %2$@ is the count,
      “1 document” or “3 documents”. The lines under it are the packet's English sentences, with no key. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1128–1129 | key: archiveVisit.target.lot %@ %@ -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1129–1130 | key: archiveVisit.target.lot %@ %@ -->
 
 Lot %1$@ — %2$@
 
@@ -3525,7 +3525,7 @@ FRUS gives no box for %@.
 <!-- The W-1b rule surfacing in the seeding detail: the citation names no file of its own, and the row
      says so rather than presenting the reading as a quotation. The source cited before it can be in the
      footnote before, earlier in the same footnote, or the document's own source note. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1247–1248 | key: archiveVisit.seeding.inherited -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1248–1249 | key: archiveVisit.seeding.inherited -->
 
 This footnote cites the file as “Ibid.,” which refers to the source cited before it.
 
@@ -3534,7 +3534,7 @@ This footnote cites the file as “Ibid.,” which refers to the source cited be
 ### 15.5 The Documents tab
 
 #### Footer — the two switches
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1505–1506 | key: archiveVisit.documents.footer -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1508–1509 | key: archiveVisit.documents.footer -->
 
 Each document contributes through two kinds of annotation: its own source note and its footnotes’ citations to unprinted material. References beyond FRUS exist on only about 13% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets.
 
@@ -3542,7 +3542,7 @@ Each document contributes through two kinds of annotation: its own source note a
 
 #### A document whose volume isn’t indexed on this device
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 179–180 | key: archiveVisit.document.notIndexed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 180–181 | key: archiveVisit.document.notIndexed | shared: iOS+macOS (single edit point) -->
 
 This volume isn’t indexed on this device, so the app can’t read this document’s notes
 
@@ -3550,7 +3550,7 @@ This volume isn’t indexed on this device, so the app can’t read this documen
 
 #### A document with no source note
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 162–163 | key: archiveVisit.document.noSource | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 163–164 | key: archiveVisit.document.noSource | shared: iOS+macOS (single edit point) -->
 
 This document carries no source note
 
@@ -3558,7 +3558,7 @@ This document carries no source note
 
 #### A document whose footnotes add no targets
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 170–171 | key: archiveVisit.document.noRefs | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | ArchiveVisitEditorView.SeedFacts | lines: 171–172 | key: archiveVisit.document.noRefs | shared: iOS+macOS (single edit point) -->
 
 This document’s footnotes cite no unprinted records that the app can list as targets
 
@@ -3626,7 +3626,7 @@ The inquiry drafts include what you write here.
      a research question ends in "?", and a sentence that went on after the quotation printed a
      full stop after it (#1366 review, round 2) — keep each closing ” at the end of its paragraph.
      Placeholder note: keep `\(pending.question)` and `\(pending.current)` intact. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 400–401 | key: archiveVisit.reseed.topic.message -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 401–402 | key: archiveVisit.reseed.topic.message -->
 
 The project’s research question now reads:
 
@@ -3642,13 +3642,13 @@ Replace the topic with the question?
 
 <!-- The question's cancel button. It read "Keep My Topic" until the #1366 review: the topic it
      keeps may be the project's old question, which the reader never wrote. -->
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 393–394 | key: archiveVisit.reseed.topic.keep -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 394–395 | key: archiveVisit.reseed.topic.keep -->
 
 Keep Current Topic
 
 <!-- END SOURCE: archiveVisit.reseed.topic.keep -->
 
-<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1718–1719 | key: archiveVisit.reseed.topic.filled -->
+<!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1721–1722 | key: archiveVisit.reseed.topic.filled -->
 
 The inquiry topic now reads the project’s research question.
 
@@ -3863,7 +3863,7 @@ No partner in this group has a link strong enough to show. *(The same, with the 
 <!-- END SOURCE: archival.network.group.sentence.none -->
 
 #### Only this group is drawn, and the rings now mark shares…
-<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 812–813 | key: archival.network.group.rescaled -->
+<!-- SOURCE: FRUSExplorer/Analytics/ArchivalNetworkView.swift | ArchivalNetworkView.groupCard | lines: 821–822 | key: archival.network.group.rescaled -->
 
 Only this group is drawn, and the rings now mark shares of its own strongest link. So don’t compare these distances with the full graph’s.
 
@@ -3929,7 +3929,7 @@ The app couldn’t look for archival neighbors, because the search index didn’
 
 #### Archival Neighbors — the last button
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 431–432 | key: archivalNeighbors.addToVisit.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 438–439 | key: archivalNeighbors.addToVisit.many | shared: iOS+macOS (single edit point) -->
 
 Add the %@ documents shown to an Archives Visit…
 
@@ -3937,7 +3937,7 @@ Add the %@ documents shown to an Archives Visit…
 
 #### Archival Neighbors — the last button, with one document
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 429–430 | key: archivalNeighbors.addToVisit.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/ArchivalNeighborsSheet.swift | ArchivalNeighborsContent | lines: 436–437 | key: archivalNeighbors.addToVisit.one | shared: iOS+macOS (single edit point) -->
 
 Add the %@ document shown to an Archives Visit…
 
@@ -4089,7 +4089,7 @@ The dateline is abroad, so this is likely a despatch from the U.S. mission, or a
 <!-- END SOURCE: centralFiles.rationale.despatchAbroad -->
 
 #### No document in your indexed volumes cites this collection. The…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 629–630 | key: collection.detail.local.empty -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 630–631 | key: collection.detail.local.empty -->
 
 No document in your indexed volumes cites this collection. The volumes that cite it, or list it as a source, are below, under Cited Across the Series.
 
@@ -4114,21 +4114,21 @@ In your indexed volumes, %1$@ documents in %2$@ cite this collection.
 <!-- END SOURCE: collection.detail.addToVisit.one/.many -->
 
 #### Footer — This counts only the volumes you’ve indexed. Cited Across…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 647–648 | key: collection.detail.local.footer -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.localSection | lines: 648–649 | key: collection.detail.local.footer -->
 
 This counts only the volumes you’ve indexed. Cited Across the Series, below, covers every volume, downloaded or not.
 
 <!-- END SOURCE: collection.detail.local.footer -->
 
 #### The NARA Catalog link above points to one of them; the…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 961–962 | key: collection.detail.divided.oneOfThem -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 977–978 | key: collection.detail.divided.oneOfThem -->
 
 The NARA Catalog link above points to one of them; the citation alone does not say which holds a given document.
 
 <!-- END SOURCE: collection.detail.divided.oneOfThem -->
 
 #### Footer — FRUS cites \(…) lots that NARA divided among more than one…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 1001–1004 | keys: collection.detail.divided.footer.one, collection.detail.divided.footer.many -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 1017–1020 | keys: collection.detail.divided.footer.one, collection.detail.divided.footer.many -->
 
 FRUS cites %@ lots that NARA divided among more than one series.
 
@@ -4136,21 +4136,21 @@ FRUS cites %@ lots that NARA divided among more than one series.
 
 #### Divided at NARA — its first line
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 956–957 | key: collection.detail.divided.intro %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.dividedAtNARASection | lines: 972–973 | key: collection.detail.divided.intro %@ | shared: iOS+macOS (single edit point) -->
 
 NARA divided this lot file across %@ series.
 
 <!-- END SOURCE: collection.detail.divided.intro %@ -->
 
 #### Footer — These are records the editors cite but don’t print. The…
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.unprintedPointersSection | lines: 1099–1100 | key: collection.detail.unprinted.footer -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.unprintedPointersSection | lines: 1115–1116 | key: collection.detail.unprinted.footer -->
 
 These are records the editors cite but don’t print. The counts above are of documents the volumes print, so the two are never added together.
 
 <!-- END SOURCE: collection.detail.unprinted.footer -->
 
 #### Unprinted material — how often the editors point here
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 1045–1048 | keys: collection.detail.unprinted.counts.one, collection.detail.unprinted.counts.many -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | lines: 1061–1064 | keys: collection.detail.unprinted.counts.one, collection.detail.unprinted.counts.many -->
 
 *Interpolated with the footnotes, which choose the form, and the volumes they are in, with their noun.*
 
@@ -4167,7 +4167,7 @@ The first bar is %1$@, and the last is %2$@. Some years between them have no bar
 
 #### Cited Over Time — the caption, before one of the sentences here
 
-<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.citedOverTimeSection | lines: 849–850 | key: collection.detail.timeline.caption %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/CollectionDetailView.swift | CollectionDetailView.citedOverTimeSection | lines: 865–866 | key: collection.detail.timeline.caption %@ | shared: iOS+macOS (single edit point) -->
 
 Each bar counts the volumes that cite this collection, and each volume is in one bar. %@
 

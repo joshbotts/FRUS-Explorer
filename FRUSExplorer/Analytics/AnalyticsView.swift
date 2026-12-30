@@ -211,6 +211,7 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///   1.26 — 2026-12-29 (row L188): VoiceOver stops at each decade of a chart over years, and at each term's own where terms
 ///         are compared (`ChartStop`, #2401). The names and values given to the bars and lines are gone, since nothing read
 ///         them; and a drag by decade takes the decades it touches (#2354). *By Year*'s menu has one arrow on the Mac
+///   1.27 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac *Chart colors* opens to its numbers
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState

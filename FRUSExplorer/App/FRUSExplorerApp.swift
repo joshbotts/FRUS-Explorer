@@ -96,11 +96,11 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 /// | `"frus.sourceExplorer"`         | `SourceExplorerRequest`          | Source Explorer — rebuilt from the value (#317 port from the old `currentSourceNote`-reading id scene) |
 /// | `"frus.crossReferenceGraph"`    | `GraphWindowRequest`             | A document's graph — rebuilt from the value (#317 port from the old `currentGraphEntry`-reading id scene) |
 /// | `"frus.wordcloud"`              | `WordCloudScope`                 | The Word Cloud window (#752 / M-31) |
-/// | `"frus.archivalNeighbors"`      | `ArchivalNeighborsRequest`       | Archival Neighbors (#241 port): boot-race guard + honest empty state verified by the #241 review |
-/// | `"frus.relatedDocuments"`       | `RelatedDocumentsRequest`        | Find-related work list (#308 Phase 2b), shared `relatedDocumentsScene` |
+/// | `"frus.archivalNeighbors"`      | `ArchivalNeighborsRequest`       | Archival Neighbors (#241 port): boot-race guard + honest empty state verified by the #241 review; keeps its scope (L196) |
+/// | `"frus.relatedDocuments"`       | `RelatedDocumentsRequest`        | Find-related work list (#308 Phase 2b), shared `relatedDocumentsScene`; keeps its scope and weights (L196) |
 /// | `"frus.semanticAnalytics"`      | `SemanticMapRequest`             | The semantic map (F-25 / CW-9a), `semanticMapScene` |
 /// | `"frus.analytics"`              | `AnalyticsParameters`            | Corpus Analytics (CW-9b), `corpusAnalyticsScene` |
-/// | `"frus.chronology"`             | `ChronologyParameters`           | Chronology (CW-9b), `chronologyScene` |
+/// | `"frus.chronology"`             | `ChronologyParameters`           | Chronology (CW-9b), `chronologyScene`; keeps the days it last showed (L196) |
 /// | `"frus.archivalAnalytics"`      | `ArchivalScopeRequest`           | Archival Analytics (CW-9c), `archivalAnalyticsScene` |
 /// | `"frus.personAnalytics"`        | `PersonAnalyticsRequest`         | Person Analytics (CW-9d), `personAnalyticsScene` |
 /// | `"frus.crossRefAnalytics"`      | `CrossReferenceAnalyticsRequest` | Cross-Reference Analytics (CW-9e), `crossReferenceAnalyticsScene` |
@@ -369,6 +369,11 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///   4.55 — L173 (the owner's answer 799): a search index that will not open is recorded, with what is left to do once
 ///          one is there, so Rebuild From Scratch can open it again or make a new one and finish the launch; and the
 ///          download manager asks for the index as each volume lands or goes, not once for the launch
+///   4.56 — 2026-12-30 (row L196; #2376, #2418, #2423): the Mac's Document menu has Back and Forward, its View menu the sidebar's
+///          item, and its Help menu the user manual; an iPad's View menu has the five tabs, and its Help menu the Mac's items
+///          (`HelpMenuContent`); an item that shows a thing is named for hiding it while it's shown; Chronology's window comes back
+///          as it was left (`ChronologyWindowContent`); and what the network does, and what another device hands over, no longer
+///          wait for a main window
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///

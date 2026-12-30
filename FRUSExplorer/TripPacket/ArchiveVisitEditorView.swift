@@ -107,6 +107,7 @@ import SwiftData
 ///         and a button for the rest; and so do a lot cited through the Department of State and an agency's own files
 ///   1.23 — 2026-12-28 (row L182, the owner's answer 950): the Central Intelligence Agency's records have a section of their own, which
 ///         says where they are and how to ask for them, with a link to CREST, and a target for each job number
+///   1.24 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac *Set tier* has one arrow
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan

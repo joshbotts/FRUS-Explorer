@@ -708,6 +708,7 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.22 — 2026-12-29 (row L188): Compare with… opens two clouds of the kind of word and the measure on screen, without the
 ///          words hidden from either (#2369, the owner's answer 956), and a saved search's cloud says under Distinctive how
 ///          many of its results are documents (#2406)
+///   1.23 — 2026-12-30 (row L196, #2423): the Mac's Document ▸ Back closes a comparison, as the toolbar's ‹ does
 
 struct WordCloudView: View {
 

@@ -29,7 +29,7 @@ import Foundation
 /// ## Offline Behaviour
 /// When the app is offline, `enqueueDownload` accepts requests and persists them but
 /// does not start transfers. Call `resumeQueuedDownloads()` when connectivity is
-/// restored (done automatically by `FRUSExplorerApp` via `AppState.isOnline`). The
+/// restored (the launch does it, through `AppState.networkChanged`). The
 /// background session additionally waits for connectivity on its own
 /// (`waitsForConnectivity`), so a transfer started just before going offline resumes
 /// by itself.

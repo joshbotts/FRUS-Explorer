@@ -3215,6 +3215,9 @@ extension CodingStandardsAuditTests {
 ///         blocks, so `coverageBaseline` loses the old ones, and its ceiling goes 427 → 425
 ///   1.11 — L192: *Add Highlighted Passages*' texts have blocks, so `coverageBaseline` loses
 ///         `collection.addHighlights.empty.detail`, and its ceiling goes 425 → 424
+///   1.12 — 2026-12-30: row L196 — *This Range*'s help for the word cloud, which no menu drew, is gone, and **+ Filter**'s
+///         is one of two, under new keys with blocks, so `coverageBaseline` loses `chronology.wordcloud.help` and
+///         `search.token.add.help`, and its ceiling goes 424 → 422
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3725,7 +3728,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 424
+    static let coverageBaselineCeiling = 422
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3824,7 +3827,6 @@ extension CodingStandardsAuditTests {
         #"chronology.chart.legend.hint"#,
         #"chronology.chart.toggle.help"#,
         #"chronology.colors.help.v2"#,
-        #"chronology.wordcloud.help"#,
         #"citation.batch.empty.detail"#,
         #"citation.error.noEngine"#,
         #"citation.fields.footer"#,
@@ -4046,7 +4048,6 @@ extension CodingStandardsAuditTests {
         #"search.sort.dateDesc.help"#,
         #"search.sort.relevance.help"#,
         #"search.subject.facet.row.hint"#,
-        #"search.token.add.help"#,
         #"search.token.editor.advanced.help"#,
         #"search.token.editor.elsewhere.help"#,
         #"search.token.editor.facets.help"#,

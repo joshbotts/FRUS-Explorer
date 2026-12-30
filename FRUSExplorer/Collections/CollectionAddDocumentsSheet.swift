@@ -256,6 +256,7 @@ enum CollectionDocumentDiscovery {
 ///   1.3 — 2026-12-09 (row Copy-6m): the Add button, the toast and the citations' tally are FRUSCoreKit's
 ///         `CollectionScreenCopy`, word for word
 ///   1.4 — 2026-12-29 (row L198, issues 2403 and 2407): each tab says when the index couldn't be opened or read
+///   1.5 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac the preview length's menu opens to its choices
 struct CollectionAddDocumentsSheet: View {
 
     // MARK: - Inputs

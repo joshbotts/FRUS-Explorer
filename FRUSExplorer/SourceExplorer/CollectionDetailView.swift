@@ -243,6 +243,7 @@ struct CollectionDetailLoad {
 ///   1.10 — 2026-12-23 (row L175, the owner's answers 806 to 809): the repository and the lot read as a reader knows them, not as
 ///          the authority's keys; Cited Over Time's caption says what a bar counts; and Pointed At, Not Printed is Unprinted
 ///          Material, as in Source Explorer
+///   1.11 — 2026-12-30 (row L196): in the Corpus Browser a related collection is a page of the window's own path
 struct CollectionDetailView: View {
 
     /// Which of the detail's lists the reader has expanded past their preview of

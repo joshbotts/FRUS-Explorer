@@ -310,8 +310,7 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///         read, with no count and no page turner, and an order can be chosen over it (`sortOffered`); a page's lines are cut
 ///         when it's shown, their place kept meanwhile (`AwaitedSnippetLines`); and Save as Working Corpus… waits for a
 ///         search under way
-
-
+///   1.53 — 2026-12-30 (row L196, #2418): an iPad's ⌥⌘F puts the cursor in the field (`SearchFieldRequest`)
 
 struct SearchView: View {
 

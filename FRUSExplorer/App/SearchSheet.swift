@@ -199,6 +199,8 @@ import SwiftUI
 ///         the second named the document type, which that panel lost to the token row
 ///   1.47 — 2026-12-29 (row L198): no "No results" over a search that failed or the search model's offer, since neither
 ///         looked (`MacSearchViewModel.lookedForResults`); and a Concordance the index couldn't be read for says so
+///   1.48 — 2026-12-30 (row L196, #2405; the owner's answer 1035): + Filter is drawn with its outline, and offers a question
+///         to the whole series no Front matter
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState

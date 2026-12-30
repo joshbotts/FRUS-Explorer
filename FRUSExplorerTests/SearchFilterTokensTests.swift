@@ -27,6 +27,8 @@ import Testing
 /// Version history:
 ///   1.0 — M-4 / design option 3a
 ///   1.1 — 2026-12-28 (row L184, #2385): the sentence for each thing a search can cover, and what Advanced…'s help names
+///   1.2 — 2026-12-30 (row L196, the owner's answer 1035): **+ Filter** offers each search what can narrow it, and its help
+///         names what it offers
 @Suite("Search filter tokens")
 struct SearchFilterTokensTests {
 
@@ -47,10 +49,15 @@ struct SearchFilterTokensTests {
     /// Rewritten for #1023. It compared `addable.count` to `SearchFilterField.allCases.count` —
     /// both sides moved together, so adding a case gave a green test that proved nothing. It now
     /// names the fields, so a new one has to be classified deliberately rather than counted.
-    @Test("every editable field can be added when none is active, and only those")
-    func everyEditableFieldIsAddable() {
-        let addable = Set(SearchFilterTokens.addableFields(parameters: defaults(), labels: noLabels))
-        #expect(addable == [.date, .years, .volume, .person, .tags, .type, .frontMatter, .subject], """
+    ///
+    /// Since row L196 what the search covers decides one of them: a question to the whole series never finds front matter, so
+    /// that filter did nothing there and is not offered. A held list may hold front matter, so there it is.
+    @Test("every editable field that can narrow the search can be added when none is active, and only those",
+          arguments: SearchFilterTokens.Coverage.allCases)
+    func everyEditableFieldIsAddable(coverage: SearchFilterTokens.Coverage) {
+        let addable = Set(SearchFilterTokens.addableFields(parameters: defaults(), labels: noLabels, over: coverage))
+        let frontMatter: Set<SearchFilterField> = coverage == .meaning ? [] : [.frontMatter]
+        #expect(addable == frontMatter.union([.date, .years, .volume, .person, .tags, .type, .subject]), """
             The + Filter menu offers \(addable.map(\.rawValue).sorted()). A field belongs here only \
             if it has an editor to open; `.topic` comes from the Subject Explorer and has none, so \
             listing it would put a permanently disabled row in the menu.
@@ -59,6 +66,33 @@ struct SearchFilterTokensTests {
         for field in addable {
             #expect(field.editor != .elsewhere, "\(field.rawValue) has no editor but is offered")
         }
+    }
+
+    /// The help named every field over every search, front matter with them, and *subject* where the menu's own row says
+    /// *Subject area*. Read from the menu's names, so that a field added to one and not to the other fails here.
+    @Test("+ Filter's help names each field it offers, in the menu's order and words, and no other",
+          arguments: SearchFilterTokens.Coverage.allCases)
+    func addHelpNamesWhatIsOffered(coverage: SearchFilterTokens.Coverage) throws {
+        let help = SearchFilterTokens.addHelp(over: coverage)
+        let offered = SearchFilterTokens.addableFields(parameters: defaults(), labels: noLabels, over: coverage)
+        var rest = help[...]
+        for field in offered {
+            let name = field.displayName.lowercased()
+            let found = try #require(rest.range(of: name), "\(field.rawValue) is offered, and the help doesn't name it in its place: \(help)")
+            rest = rest[found.upperBound...]
+        }
+        for field in SearchFilterField.allCases where !offered.contains(field) && field != .topic {
+            #expect(!help.contains(field.displayName.lowercased()), "the help names \(field.rawValue), which isn't offered: \(help)")
+        }
+        #expect(help.components(separatedBy: ",").count == offered.count, "a comma for each field but the last: \(help)")
+    }
+
+    /// A filter in force keeps its token whatever the search covers, since the token is how the reader takes it off.
+    @Test("a front-matter filter that is on keeps its token over a question, though the menu would not offer it")
+    func frontMatterTokenStaysOverAQuestion() {
+        var params = defaults()
+        params.includeFrontMatter = false
+        #expect(SearchFilterTokens.tokens(parameters: params, labels: noLabels).map(\.field) == [.frontMatter])
     }
 
     /// The complement: a field with no editor still produces a token, because the token is how a
@@ -107,7 +141,7 @@ struct SearchFilterTokensTests {
         #expect(SearchFilterTokens.addableFields(parameters: params, labels:
             SearchFilterTokens.Labels(date: "1961 – 1963", years: "1962",
                                       volume: "frus1961-63v06", person: "Rusk",
-                                      tags: "To read")).isEmpty,
+                                      tags: "To read"), over: .library).isEmpty,
                 "+ Filter still offers a field that already has a token")
     }
 

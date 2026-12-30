@@ -50,7 +50,7 @@ enum AboutLinks {
     static let llamaCpp          = "https://github.com/ggml-org/llama.cpp"
 
     /// The privacy policy, the page App Store Connect's Privacy Policy URL names. About ▸ Legal and
-    /// the Mac's Help menu link it, since App Review Guideline 5.1.1(i) asks for the policy "within
+    /// the Help menu link it, since App Review Guideline 5.1.1(i) asks for the policy "within
     /// the app in an easily accessible manner" as well as in the metadata (#1917, ASR-2).
     static let privacyPolicy     = "https://frusexplorer.app/privacy"
     /// The support page, App Store Connect's Support URL, which gives the developer's address
@@ -361,7 +361,7 @@ challenges and the United States’s role in the world.
     ///
     /// Below it, the privacy policy and the support page (#1917, ASR-2): App Review looks for both
     /// inside the app, and the policy's guideline makes no exception for an app that collects
-    /// nothing. They open in the in-app browser, as Resources' links do, and the Mac's Help menu
+    /// nothing. They open in the in-app browser, as Resources' links do, and the Help menu
     /// links them too.
     @ViewBuilder
     private var legalSection: some View {
