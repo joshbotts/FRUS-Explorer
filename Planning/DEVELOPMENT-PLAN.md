@@ -10995,3 +10995,23 @@ Row R17's second half, on `claude/r17-release-records`, in R14's own session and
 **Found.** **A record of what was entered is a guess until the store's page is read.** 1.0's sheet and this one each said what was meant, and both times the page said something else. So a submission's record says what the card gave, and the release's says what the page has. And **Apple's lookup answers for the Mac too,** when it's asked for `entity=desktopSoftware`: the version, its time and both long texts. It had the Mac's 1.1.1 at 18:45:30 UTC, when the US page still gave 1.1, and it can be asked every few minutes. The page is kept for 15 minutes, and answers 429 when it's read often. The lookup keeps a day-old answer for an address it has been asked before, so each one should end in the time.
 
 **Records.** The plan of 2026-12-26: its head, what's left for the owner (§8), and R17's record of the release (§9). The plan before it: what became of decisions 1530, 1545 and 1546, and its §8. `Planning/Store-Listing-Draft.md` and the entry sheet: what the page has. The Privacy Policy's date, with the page and the paste made from it. The website's guide and notes: what the site holds.
+
+## Session 2026-12-30 — the note to the Office of the Historian, finished for the owner to file (the owner's answers 997 and 998)
+
+Documents only: `Planning/OH-Note-2026-12-22.md` and its folder. No app code, no test, no bundled file. Nothing was posted: the owner files the note.
+
+**What it did:**
+- **The errors found since December 22 are in the note** (997, "Yes, add them"): nine misread words, five notes that have lost a reference, six entries that say "from until", and a year in the Office's register of chiefs of mission. Each kind was looked for in every volume.
+- **The 191 rows that only the page could settle were read on the page** (998, "Look up the open rows."), on the Office's own image server, with nothing downloaded. 136 are confirmed, 22 are slips in the print, and 14 are still questions. In the other 19 the page has the date that is stored, and the file's words are wrong. That's a mark of its own now.
+- **Two new items, found while the pages were open.** 7,964 page breaks in 13 volumes open another page's scan. In 20 places two papers that follow one another stand the other way round from the book. Both have a rule in `office_errors.py`, which stops when it meets a place that nobody has read.
+
+**What went wrong on the way:**
+- **Three questions pointed the wrong way.** The note suggested August 12, 1949, for a telegram that the page dates August 19, as the file stores it. A row that sets a stored date against the file's words can't say which of the two is the misreading. Only the page can.
+- **A sheet of scans said that one volume had none.** They were there, and smaller than the size asked for: the server refuses to enlarge a scan, and the browser shows that refusal as a missing picture.
+- **One page near the end of each volume wasn't enough.** A scan number that falls behind its page is what gives a fault away, and six volumes shift after the page I had looked at. (All six were right: a blank page had never been scanned.)
+
+**How it was checked.** The script ran whole at the Office's `e971439bc`, and at a made-up later commit with 13 rows corrected, one made worse, and one stretch mended in part: it named each, and said that the rest stand. The 43 quotations in the changed rows were looked up in the files, and six more were read on the scans.
+
+**Found, for the app.** It takes a paper's pages from the files' page breaks, so it cites wrong pages for the 40 papers of those 20 pairs: `frus1948v04` `d192` begins on page 269, and the app has 268. Nothing is filed.
+
+**Not done:** nobody has read the 191 rows, or the two new items, a second time.
