@@ -139,7 +139,7 @@ public enum ResearchFacility: Equatable, Sendable {
 ///          lookup has no default, which named the app's store, and every caller passed one already
 ///   1.5 — 2026-12-28 (row L182, the owner's answer 950): a citation of the Central Intelligence Agency's resolves to
 ///          ``ResearchFacility/centralIntelligenceAgency``, not College Park
-///   1.6 — 2026-12-30 (row L208, the owner's answer 1066): papers cited by name alone that `NamedFileSeriesRouting` places
+///   1.6 — 2026-12-30 (row L208, the owner's answers 1066 and 1070): papers cited by name alone that `NamedFileSeriesRouting` places
 ///          in a library are that library's, not College Park's
 public enum ResearchFacilityResolver {
 
@@ -251,11 +251,11 @@ public enum ResearchFacilityResolver {
             return .unknown
         }
 
-        // 6. A named series whose papers a library holds, by the table Source Explorer reads (the owner's answer 1066, row L208).
-        //    `Roosevelt Papers` is a whole source note, and FRUS's editors say in a volume that they're at Hyde Park. Until this
-        //    asked the table, step 7 listed the Roosevelt, Hopkins, Truman, Hull and Stimson Papers at College Park, 1,187
-        //    documents' in index version 81. The Library of Congress and Yale have no row, so the last two are `unknown`, as a
-        //    citation that names either place is. What the table puts in a record group goes on: that is College Park's.
+        // 6. A named series whose papers a library holds, by the table Source Explorer reads (the owner's answers 1066 and 1070,
+        //    row L208). `Roosevelt Papers` is a whole source note, and FRUS's editors say in a volume that they're at Hyde Park.
+        //    Until this asked the table, step 7 listed all eight such papers at College Park, 1,203 documents' in index version
+        //    81. The Library of Congress, Princeton and Yale have no row, so the Hull, Forrestal and Stimson Papers are `unknown`,
+        //    as a citation that names any of those places is. What the table puts in a record group goes on: that is College Park's.
         if category == .namedFileSeries, let seriesName,
            case .repository(let library, _)? = NamedFileSeriesRouting.routing(forSeriesName: seriesName)?.destination {
             return curated(library, in: table) ?? .unknown

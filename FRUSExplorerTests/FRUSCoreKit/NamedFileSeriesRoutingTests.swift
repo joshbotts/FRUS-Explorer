@@ -42,7 +42,8 @@ import SourceNoteKit
 ///          records link, driven through the real parser and read in both views
 ///   1.2 — 2026-12-23: row L175 (the owner's answer 807) — the Leahy Papers reach Record Group 218,
 ///          and a quotation names the volumes it is from
-///   1.3 — 2026-12-30: row L208 (the owner's answer 1066) — the Truman Papers reach the Truman Library
+///   1.3 — 2026-12-30: row L208 (the owner's answers 1066 and 1070) — the Truman, Clifford and Elsey Papers reach the
+///          Truman Library, and the Forrestal Papers Princeton's
 @Suite("Named file series routing")
 struct NamedFileSeriesRoutingTests {
 
@@ -84,6 +85,10 @@ struct NamedFileSeriesRoutingTests {
             ("Truman Papers, President’s Secretary’s File.", "Harry S. Truman Presidential Library"),
             ("Truman Papers, Official File", "Harry S. Truman Presidential Library"),
             ("Traman Papers", "Harry S. Truman Presidential Library"),
+            // The 1948 volume again, whose list has all three.
+            ("Clifford Papers: Telegram", "Harry S. Truman Presidential Library"),
+            ("Elsey Papers", "Harry S. Truman Presidential Library"),
+            ("Forrestal Papers", "Princeton University Library"),
             ("J.C.S. Files", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
             ("J. C. S. Files", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
             ("JCS Records", "RG 218 — Records of the U.S. Joint Chiefs of Staff"),
@@ -127,6 +132,16 @@ struct NamedFileSeriesRoutingTests {
                                     title: "Records of the Foreign Service Posts of the Department of State"),
                     Comment(rawValue: "\(name) did not reach RG 84"))
         }
+    }
+
+    /// Two notes of 1950 name the Elsey Papers and the library that holds them, so neither is a series cited by name alone, and
+    /// what the app says of each is its own library's (row L208, the owner's answer 1070).
+    @Test("A note that names its library isn't looked up in the table of papers cited by name", arguments: [
+        "George M. Elsey Papers, Harry S. Truman Library",                                    // frus1950v03/d745
+        "Truman Library, Elsey Papers In the Harry S. Truman Library at Independence, Mo.",   // frus1950v05/d948
+    ])
+    func aNoteThatNamesItsLibrary(_ note: String) {
+        #expect(routing(note) == nil, "the note parses as the series \(seriesName(note) ?? "none")")
     }
 
     // MARK: - The refusals

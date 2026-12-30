@@ -43,7 +43,7 @@ import Foundation
 ///          holding it is placed nowhere, one fixture per conjunct of the rule
 ///   1.3 — 2026-11-23 (FRUS Explorer Light, S30a): moved into FRUSCoreKit's suites with the packet,
 ///          so the package runs it too
-///   1.4 — 2026-12-30 (row L208, the owner's answer 1066): papers that a library holds are listed there
+///   1.4 — 2026-12-30 (row L208, the owner's answers 1066 and 1070): papers that a library holds are listed there
 @Suite("Research facility derivation (#830 T-1)")
 struct ResearchFacilityTests {
 
@@ -204,10 +204,10 @@ struct ResearchFacilityTests {
             == .servedAt(facility: ResearchFacilityResolver.collegePark, provenance: "Department of State"))
     }
 
-    // MARK: - Papers a library holds (row L208, the owner's answer 1066)
+    // MARK: - Papers a library holds (row L208, the owner's answers 1066 and 1070)
 
     /// `Roosevelt Papers` is a whole source note, and FRUS's editors say in a volume where the papers are. Source Explorer's
-    /// table has it. The visit didn't ask, and listed all of these at College Park, 1,187 documents' in index version 81.
+    /// table has it. The visit didn't ask, and listed all of these at College Park, 1,203 documents' in index version 81.
     @Test("Papers cited by name alone are listed at the library that holds them", arguments: [
         ("Roosevelt Papers", "Franklin D. Roosevelt Presidential Library"),
         ("Hopkins Papers", "Franklin D. Roosevelt Presidential Library"),
@@ -215,8 +215,11 @@ struct ResearchFacilityTests {
         ("Truman Papers, President’s Secretary’s File", "Harry S. Truman Presidential Library"),
         ("Truman Papers, Official File", "Harry S. Truman Presidential Library"),
         ("Traman Papers", "Harry S. Truman Presidential Library"),
-        // At the Library of Congress and at Yale, neither of which has a row here, so a reader is told to ask first.
+        ("Clifford Papers", "Harry S. Truman Presidential Library"),
+        ("Elsey Papers", "Harry S. Truman Presidential Library"),
+        // At the Library of Congress, at Princeton and at Yale, none of which has a row here, so a reader is told to ask first.
         ("Hull Papers", nil),
+        ("Forrestal Papers", nil),
         ("Stimson Papers", nil),
     ] as [(String, String?)])
     func papersAreAtTheirLibrary(_ series: String, _ library: String?) {
