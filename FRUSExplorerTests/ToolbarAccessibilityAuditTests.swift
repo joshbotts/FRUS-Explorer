@@ -4875,22 +4875,16 @@ struct CollectionRowChipContrastSourceTests {
     }
 
     /// In a chosen row the note's words stood black on the accent color, 3.84 to 1 (L191's finding). They stand on a text
-    /// field's ground there now, which two things have to go with. What's drawn on it is told that it isn't on the accent
-    /// color, or the formatting bar's buttons are white on white; and the text view draws its colors for the dark
-    /// appearance, or its words are black on the dark ground, as they were in every row and in each of the app's notes
-    /// there. The row's first pictures showed both (L192).
-    @Test("A chosen note's words, and its formatting bar, can be read in both appearances")
+    /// field's ground there now. What's drawn on it has to be told that it isn't on the accent color, or the formatting
+    /// bar's buttons are white on white, as the row's first pictures showed (L192). That the words themselves aren't black on
+    /// a dark ground is `RichTextOwnColorTests`' to say.
+    @Test("A chosen note's words stand on a ground of their own, and its formatting bar is drawn for that ground")
     func theNoteStandsOnAGroundOfItsOwn() throws {
         let rows = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source(Self.rowsPath)).compiled(for: .macOS).code
         let row = try #require(rows.typeDeclarations(file: 0).first { $0.name == "CollectionProseRow" && !$0.isExtension })
         let text = ArchiveVisitMacToolbarFitTests.collapse(rows.text(row.body))
         #expect(text.contains(".environment(\\.backgroundProminence, .standard) .background(backgroundProminence == .increased"),
                 "what stands on the note's ground is still drawn for the accent color, or the ground is gone")
-        let editor = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source("Collections/CollectionRichTextEditor.swift"))
-            .compiled(for: .macOS).code
-        #expect(ArchiveVisitMacToolbarFitTests.collapse(editor.text(0..<editor.bytes.count))
-                    .contains("textView.usesAdaptiveColorMappingForDarkAppearance = true"),
-                "a note's words are black on a dark window")
     }
 }
 

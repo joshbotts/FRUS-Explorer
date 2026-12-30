@@ -15583,6 +15583,34 @@ struct RichTextRestingCapTests {
                 "The Mac's textChanged(_:) does not report through report(_:)")
     }
 
+    /// The Mac's half of ``RichTextOwnColorTests`` (L192). What the editor loads is given the text's own color, and what it
+    /// reports has it taken back, both before the platform branch, so the Mac does the same. A paste is shown so before it's
+    /// reported. And AppKit's own mapping stays off, since it would turn the reader's colors around as well.
+    @Test("The Mac too shows a note's uncolored words in the text's own color, and stores them as they came")
+    func theMacShowsAndStoresColorsTheSameWay() throws {
+        let code = try Self.editorSource()
+        let load = Self.uncommented(try Self.body(of: "fileprivate func initialAttributed() -> NSAttributedString", in: code))
+        let given = try #require(load.range(of: "let shown = RichTextOwnColor.given(to: base)"),
+                                 "initialAttributed() shows a note's words in the colors they came with")
+        let loadBranch = try #require(load.range(of: "#if os(iOS)"), "initialAttributed() no longer has its platform branch")
+        #expect(given.upperBound <= loadBranch.lowerBound && !load[given.upperBound...].contains("base"),
+                "initialAttributed() gives the color inside its iOS branch, or the Mac shows the text without it")
+        let report = Self.uncommented(try Self.body(of: "fileprivate func report(_ storage: NSAttributedString)", in: code))
+        let taken = try #require(report.range(of: "let colored = RichTextOwnColor.takenBack(from: stored)"),
+                                 "report(_:) stores the color a note's words are only shown in")
+        let reportBranch = try #require(report.range(of: "#if os(iOS)"), "report(_:) no longer has its platform branch")
+        #expect(taken.upperBound <= reportBranch.lowerBound && !report[taken.upperBound...].contains("(stored)")
+                    && !report[taken.upperBound...].contains("= stored"),
+                "report(_:) takes the color back inside its iOS branch, or stores the text from before")
+        let change = Self.uncommented(try Self.body(of: "private func textChanged(_ textView: NSTextView)", in: code))
+        let shown = try #require(change.range(of: "RichTextOwnColor.give(in: storage)"),
+                                 "a black paste stays black on the Mac until the note is opened again")
+        let reported = try #require(change.range(of: "report(storage)"), "the Mac's textChanged(_:) reports nothing")
+        #expect(shown.upperBound <= reported.lowerBound, "the Mac reports a paste before it's shown in the text's own color")
+        #expect(!Self.uncommented(code).contains("usesAdaptiveColorMappingForDarkAppearance"),
+                "AppKit maps every color for the dark appearance, the reader's own too")
+    }
+
     /// The Mac-only resting wiring, which no hosted test reaches: a new width counts the resting lines again (the
     /// harness measured 250 pt → six lines, 420 pt → five, the ellipsis drawn at each), a rest draws the counted lines
     /// and keeps the selection the swap would move, and a recount lays the viewport out again — without which a new
@@ -16127,6 +16155,124 @@ struct RemoteSheetAskTests {
     }
 }
 
+// MARK: - RichTextOwnColorTests (L192)
+
+/// Words of a note that have no color, or a fixed black, are shown in the text's own color and stored as they came
+/// (``RichTextOwnColor``).
+///
+/// ## The defect it stops
+/// On `48f7f25b7` such words were drawn black in the dark appearance too, 1.3 to 1 on a Mac's window. They were each
+/// collection's Note in the ⚙ popover, text from a file or a script, and a note typed on a Mac that an iPhone had stored
+/// again. Letters typed in the editor carry the text's own color by name, so nobody saw it by typing.
+///
+/// ## Where it can fail
+/// It runs on iOS. The Mac's half is the same code but for the types of its colors, and it's read from the source
+/// (``RichTextRestingCapTests/theMacShowsAndStoresColorsTheSameWay()``).
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+@MainActor
+@Suite("A note's words with no color can be read in the dark appearance, and are stored as they came (L192)", .serialized)
+struct RichTextOwnColorTests {
+
+    private static let black = UIColor(red: 0, green: 0, blue: 0, alpha: 1)
+    private static let navy = UIColor(red: 0, green: 0, blue: 0.5, alpha: 1)
+
+    /// Words of each kind, the color they came with, and whether they're shown in the text's own.
+    private static let kinds: [(words: String, color: UIColor?, own: Bool)] = [
+        ("No color. ", nil, true), ("Black. ", black, true), ("Nearly black. ", UIColor(white: 0.07, alpha: 1), true),
+        ("The text's own. ", .label, true), ("Dark gray. ", UIColor(white: 0.25, alpha: 1), false), ("Navy. ", navy, false),
+        ("Light yellow. ", UIColor(red: 1, green: 1, blue: 0.6, alpha: 1), false), ("White. ", UIColor(white: 1, alpha: 1), false),
+    ]
+
+    @Test("Only words with no color, or a fixed black, are shown in another, and each comes back as it was")
+    func onlyUncoloredWords() {
+        let text = NSMutableAttributedString()
+        for kind in Self.kinds {
+            let words = NSMutableAttributedString(string: kind.words)
+            if let color = kind.color {
+                words.addAttribute(.foregroundColor, value: color, range: NSRange(location: 0, length: words.length))
+            }
+            text.append(words)
+        }
+        let shown = RichTextOwnColor.given(to: text)
+        var start = 0
+        for kind in Self.kinds {
+            let color = shown.attribute(.foregroundColor, at: start, effectiveRange: nil) as? UIColor
+            #expect(color == (kind.own ? UIColor.label : kind.color), "“\(kind.words)” is shown in \(String(describing: color))")
+            start += (kind.words as NSString).length
+        }
+        #expect(RichTextOwnColor.takenBack(from: shown).isEqual(to: text), "what's stored isn't what came")
+        #expect(RichTextOwnColor.given(to: shown).isEqual(to: shown), "a text already shown so was changed again")
+    }
+
+    @Test("A color that the reader gives such a word is stored, and the words beside it come back as they were",
+          arguments: [true, false])
+    func aColorGivenSince(isBlack: Bool) {
+        let text = NSMutableAttributedString(string: "one two three", attributes: isBlack ? [.foregroundColor: Self.black] : [:])
+        let shown = NSMutableAttributedString(attributedString: RichTextOwnColor.given(to: text))
+        for words in [text, shown] {
+            words.addAttribute(.foregroundColor, value: Self.navy, range: NSRange(location: 4, length: 3))
+        }
+        #expect(RichTextOwnColor.takenBack(from: shown).isEqual(to: text))
+    }
+
+    @Test("On a dark window the editor draws a note's uncolored or black words light, and stores what is typed after them as before",
+          arguments: [false, true])
+    func theEditorOnADarkWindow(isBlack: Bool) async throws {
+        let words = "The allies must decide."
+        let note = NSAttributedString(string: words, attributes: [.foregroundColor: Self.black, .font: UIFont.systemFont(ofSize: 13)])
+        let reported = ReportedText()
+        let host = try RestingCapEditorHost(text: words, rtf: isBlack ? ProseRichText.rtfData(from: note) : nil, cap: nil,
+                                            width: 400, height: 120, style: .dark) { rtf, plain in
+            reported.rtf.append(rtf)
+            reported.plain.append(plain)
+        }
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        #expect(textView.text == words)
+        let lightest = try RestingCapEditorHost.lightest(in: textView)
+        #expect(lightest > 0.8, "on a dark window the note's words are no lighter than \(lightest), where white is 1")
+
+        textView.selectedRange = NSRange(location: (words as NSString).length, length: 0)
+        textView.insertText(" Typed.")
+        #expect(reported.plain.last == words + " Typed.")
+        let stored = try #require(ProseRichText.decodedRTF(try #require(reported.rtf.last ?? nil, "nothing was stored")))
+        stored.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: stored.length)) { value, range, _ in
+            let part = (stored.string as NSString).substring(with: range)
+            #expect((value as? UIColor).map { Self.isFixedBlack($0) } == (isBlack ? true : nil),
+                    "“\(part)” is stored in \(String(describing: value))")
+        }
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
+    @Test("Words pasted in black are drawn light on a dark window at once, and stored black")
+    func aPaste() async throws {
+        let reported = ReportedText()
+        let host = try RestingCapEditorHost(text: "", cap: nil, width: 400, height: 120, style: .dark) { rtf, _ in
+            reported.rtf.append(rtf)
+        }
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        // What a paste does: the words in the storage with their own attributes, then the text-changed callback.
+        textView.textStorage.append(NSAttributedString(string: "Pasted.", attributes: [
+            .foregroundColor: Self.black, .font: UIFont.systemFont(ofSize: 17),
+        ]))
+        textView.delegate?.textViewDidChange?(textView)
+        textView.layoutIfNeeded()
+        #expect(textView.textStorage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor == .label)
+        let stored = try #require(ProseRichText.decodedRTF(try #require(reported.rtf.last ?? nil, "nothing was stored")))
+        let color = try #require(stored.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor)
+        #expect(Self.isFixedBlack(color), "the pasted words are stored in \(color)")
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
+    /// Whether `color` is black in both appearances.
+    private static func isFixedBlack(_ color: UIColor) -> Bool {
+        [UIUserInterfaceStyle.light, .dark].allSatisfy { style in
+            CollectionProse.hexColor(color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style))) == nil
+        }
+    }
+}
+
 /// What an editor reported, in order — a reference, so a hosting closure can append to it.
 @MainActor
 private final class ReportedText {
@@ -16160,13 +16306,15 @@ private final class RestingCapEditorHost {
     /// Hosts an editor over `text`, capped by `cap` (or not, for `nil`), in a frame `width` wide and — when `height`
     /// is given — that tall, in its plain-text mode when `plainText` is set (#1449); `onReport` receives each edit's RTF
     /// and plain-text projection. With `dropsPickers` its root loses each color picker it's asked for, as iOS can (#2366).
-    init(text: String, cap: RichTextRestingCap?, width: CGFloat, height: CGFloat? = nil, plainText: Bool = false,
-         dropsPickers: Bool = false, onReport: @escaping (Data?, String) -> Void = { _, _ in }) throws {
+    /// `rtf` is what the note is stored as, where it has any, and `style` the window's appearance (L192).
+    init(text: String, rtf: Data? = nil, cap: RichTextRestingCap?, width: CGFloat, height: CGFloat? = nil,
+         plainText: Bool = false, dropsPickers: Bool = false, style: UIUserInterfaceStyle = .unspecified,
+         onReport: @escaping (Data?, String) -> Void = { _, _ in }) throws {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "The test host has no window scene to host the editor in")
         let editor = VStack(spacing: 0) {
-            RichTextEditor(initialRTF: nil, plainFallback: text, restingCap: cap,
+            RichTextEditor(initialRTF: rtf, plainFallback: text, restingCap: cap,
                            plainText: plainText) { rtf, plain in onReport(rtf, plain) }
                 .frame(width: width, height: height)
             Spacer(minLength: 0)
@@ -16174,6 +16322,7 @@ private final class RestingCapEditorHost {
         let window = UIWindow(windowScene: scene)
         window.rootViewController = dropsPickers ? PickerDroppingController(rootView: AnyView(editor))
             : UIHostingController(rootView: editor)
+        window.overrideUserInterfaceStyle = style
         window.makeKeyAndVisible()
         window.layoutIfNeeded()
         self.window = window
@@ -16322,6 +16471,26 @@ private final class RestingCapEditorHost {
         return (request.results ?? [])
             .sorted { $0.boundingBox.maxY > $1.boundingBox.maxY }
             .compactMap { $0.topCandidates(1).first?.string }
+    }
+
+    /// The lightest shade that `view` draws over black, from 0, black, to 1, white (L192).
+    static func lightest(in view: UIView) throws -> Double {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { context in
+            UIColor.black.setFill()
+            context.fill(view.bounds)
+            view.layer.render(in: context.cgContext)
+        }
+        let drawn = try #require(image.cgImage, "The rendered text view has no bitmap")
+        var shades = [UInt8](repeating: 0, count: drawn.width * drawn.height)
+        shades.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: drawn.width, height: drawn.height, bitsPerComponent: 8,
+                      bytesPerRow: drawn.width, space: CGColorSpaceCreateDeviceGray(),
+                      bitmapInfo: CGImageAlphaInfo.none.rawValue)?
+                .draw(drawn, in: CGRect(x: 0, y: 0, width: drawn.width, height: drawn.height))
+        }
+        return Double(shades.max() ?? 0) / 255
     }
 
     /// Pumps the main run loop until `condition` holds or `timeout` passes, and reports whether it held.

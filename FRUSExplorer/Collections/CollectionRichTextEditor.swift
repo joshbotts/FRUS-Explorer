@@ -988,11 +988,12 @@ private struct RichTextPlatformEditor {
     /// link — everything the exporters and the plain projection read — is preserved, so exports
     /// and `CollectionProse` are unaffected by the display scaling.
     fileprivate func report(_ storage: NSAttributedString) {
-        let stored = RichTextOwnColor.takenBack(from: RichTextRestingText.withBreaksRestored(storage))
+        let stored = RichTextRestingText.withBreaksRestored(storage)
+        let colored = RichTextOwnColor.takenBack(from: stored)
         #if os(iOS)
-        let toStore = Self.baseNormalizedForStorage(stored)
+        let toStore = Self.baseNormalizedForStorage(colored)
         #else
-        let toStore = stored
+        let toStore = colored
         #endif
         let rtf = try? toStore.data(from: NSRange(location: 0, length: toStore.length),
                                     documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
