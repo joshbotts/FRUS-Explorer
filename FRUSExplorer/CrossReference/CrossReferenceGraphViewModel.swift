@@ -1155,7 +1155,7 @@ final class CrossReferenceGraphViewModel {
         displayEdges = edges
         timelineTicks = []
         timelineHasParkedNodes = false
-        let size = Self.sheet(for: nodes.count, on: canvasSize)
+        let size = Self.layoutSize(for: nodes.count, on: canvasSize)
         laidOut(on: size)
 
         // Use force-directed layout when the graph is large, or when it holds a node the
@@ -1341,10 +1341,10 @@ final class CrossReferenceGraphViewModel {
         return CGFloat(max(longest - 1, 0)) * columnSpacing <= canvasSize.height - 2 * layoutPad
     }
 
-    /// The sheet a network of `circles` nodes is laid out on: the canvas where each has the room to stand by itself
+    /// The size of the sheet a network of `circles` nodes is laid out on: the canvas's where each has the room to stand by itself
     /// (`CrossReferenceGraphDisplay.roomToStandAlone`), and otherwise a larger one of the same shape on which each does, up to the
     /// four times that the graph can be zoomed out.
-    nonisolated static func sheet(for circles: Int, on canvas: CGSize) -> CGSize {
+    nonisolated static func layoutSize(for circles: Int, on canvas: CGSize) -> CGSize {
         let side = CGFloat(CrossReferenceGraphDisplay.roomToStandAlone)
         let room = max(canvas.width - 2 * layoutPad, 1) * max(canvas.height - 2 * layoutPad, 1)
         let scale = min(max((CGFloat(circles) * side * side / room).squareRoot(), 1), 4)

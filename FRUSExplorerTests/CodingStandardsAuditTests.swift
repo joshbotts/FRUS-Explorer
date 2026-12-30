@@ -2052,12 +2052,14 @@ struct CodingStandardsAuditTests {
             pattern: #"GraphNodeLabels\.drawPlate\("#,
             expected: 1,
             mutant: "a plate drawn behind every label, or behind a partner's"),
+        // Four since row L190: a partner's disc whole, the two halves of one that cites the central volume and is cited by it,
+        // and the central disc.
         LabelWiringClaim(
             name: "the volume canvas fills only its discs",
             file: "CrossReference/VolumeConnectionGraphView.swift",
             declaration: "private var graphCanvas: some View {",
             pattern: #"context\.fill\("#,
-            expected: 2,
+            expected: 4,
             mutant: "a plate of the canvas's own filled behind a label, where `GraphNodeLabels.drawPlate(_:in:)` draws the centre's alone"),
         LabelWiringClaim(
             name: "no volume label is drawn outside the placement",
@@ -2219,6 +2221,7 @@ struct CodingStandardsAuditTests {
     ///          `place(_:settling:)` with the flag they read in body
     ///   1.4 — 2026-10-01: #1470/#1438 review round 1 — the archival canvas draws its captions in
     ///          the rects the layout reserves, in the font it measures, and taps them as its wedges
+    ///   1.5 — row L190 — the volume canvas fills four times, since a disc that cites both ways has two halves
     @Test("CodingStandardsAudit: the graph canvases draw only placed labels", arguments: labelWiringClaims)
     func graphCanvasesDrawOnlyPlacedLabels(_ claim: LabelWiringClaim) throws {
         let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(claim.file),

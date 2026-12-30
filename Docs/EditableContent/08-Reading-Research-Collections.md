@@ -6727,7 +6727,7 @@ Choose a document to see what it cites and what cites it.
 <!-- END SOURCE: xref.picker.browseDocuments.help -->
 
 #### Tooltip — View cross-volume reference counts for this volume — click…
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphView.nodeHitAreas | lines: 938–939 | key: volumeGraph.node.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphView.nodeHitAreas | lines: 934–935 | key: volumeGraph.node.help -->
 
 View cross-volume reference counts for this volume — click for details and to explore its connections
 
@@ -6747,7 +6747,7 @@ This volume cites no other volume, and no volume you’ve indexed cites it.
 
 *In the card, in the place of the volume’s title. Its name is over it, read from its file’s: “FRUS, 1981–1988, vol. XII” (row L190, #2439, your answer 1006).*
 
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionPanel.notListed | lines: 1136–1137 | key: volumeGraph.panel.notListed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionPanel.notListed | lines: 1132–1133 | key: volumeGraph.panel.notListed | shared: iOS+macOS (single edit point) -->
 
 The app’s catalog doesn’t list this volume, so you can’t download it here.
 
@@ -6757,7 +6757,7 @@ The app’s catalog doesn’t list this volume, so you can’t download it here.
 
 *The key is a strip under the graph (row L190, #2438, your answer 1005).*
 
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1218–1218 | key: volumeGraph.key.cites | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1214–1214 | key: volumeGraph.key.cites | shared: iOS+macOS (single edit point) -->
 
 Cites this volume
 
@@ -6765,7 +6765,7 @@ Cites this volume
 
 #### The same — orange
 
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1221–1221 | key: volumeGraph.key.citedBy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1217–1217 | key: volumeGraph.key.citedBy | shared: iOS+macOS (single edit point) -->
 
 Cited by this volume
 
@@ -6773,7 +6773,7 @@ Cited by this volume
 
 #### The same — half blue, half orange
 
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1223–1223 | key: volumeGraph.key.both | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1219–1219 | key: volumeGraph.key.both | shared: iOS+macOS (single edit point) -->
 
 Both
 
@@ -6783,7 +6783,7 @@ Both
 
 *On the Mac and an iPad.*
 
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1173–1173 | key: volumeGraph.key.thicker | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1169–1169 | key: volumeGraph.key.thicker | shared: iOS+macOS (single edit point) -->
 
 Thicker line = more references
 
@@ -6791,7 +6791,7 @@ Thicker line = more references
 
 #### The same — blue, at the largest text sizes
 
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1217–1217 | key: volumeGraph.key.cites.short | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1213–1213 | key: volumeGraph.key.cites.short | shared: iOS+macOS (single edit point) -->
 
 Cites
 
@@ -6799,7 +6799,7 @@ Cites
 
 #### The same — orange, at the largest text sizes
 
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1220–1220 | key: volumeGraph.key.citedBy.short | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionKey | lines: 1216–1216 | key: volumeGraph.key.citedBy.short | shared: iOS+macOS (single edit point) -->
 
 Cited by
 

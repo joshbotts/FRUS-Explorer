@@ -661,8 +661,8 @@ struct CrossReferenceGraphView: View {
                     nodeHitAreas
                 }
                 .frame(width: sheet.width, height: sheet.height)
-                .scaleEffect(vm.scale, anchor: .center)
                 .frame(width: geo.size.width, height: geo.size.height)
+                .scaleEffect(vm.scale, anchor: .center)
                 .offset(vm.panOffset)
                 // The empty canvas takes hits, so a drag, pinch or double-tap can start there as
                 // well as on a node (#1517); a click or tap on it clears nothing (the owner's D8).

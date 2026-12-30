@@ -695,7 +695,10 @@ struct VolumeConnectionGraphView: View {
                         defaultValue: "This volume cites no other volume, and no volume you’ve indexed cites it."))
                 )
             } else {
-                graphContent
+                VStack(spacing: 0) {
+                    graphContent
+                    VolumeConnectionKey()
+                }
             }
         }
         // Keyed on there being an index, so that a graph opened while the app starts loads once there is one.
@@ -723,13 +726,6 @@ struct VolumeConnectionGraphView: View {
     // MARK: - Graph Content
 
     private var graphContent: some View {
-        VStack(spacing: 0) {
-            graphArea
-            VolumeConnectionKey()
-        }
-    }
-
-    private var graphArea: some View {
         ZStack(alignment: .topLeading) {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {

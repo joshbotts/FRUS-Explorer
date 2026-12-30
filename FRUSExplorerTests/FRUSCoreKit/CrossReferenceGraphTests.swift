@@ -1562,7 +1562,7 @@ struct VolumeConnectionGraphRecentreTests {
                 "the empty canvas is not GraphEmptyCanvas() with a Mac-only .onTapGesture { vm.clearSelection() }")
         #expect(Self.count("allowsHitTesting", in: emptyCanvas) == 0,
                 "the empty canvas turns its hits off, so no click, drag or double-click reaches it")
-        let graphContent = try Self.body("private var graphArea: some View {", in: view)
+        let graphContent = try Self.body("private var graphContent: some View {", in: view)
         // After the pan offset, so the empty canvas stays under the window however far the graph
         // is panned; before the gestures, so a drag or double-click on it still pans or resets; and
         // on both platforms (#1517).
