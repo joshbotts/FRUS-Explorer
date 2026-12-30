@@ -75,8 +75,9 @@ enum NewChapterNotice {
             String(format: String(localized: "browser.newChapter.published %@ %@ %@",
                                   defaultValue: "The Office of the Historian published %1$@ of “%2$@” on %3$@."), named, title, day)
         } else {
-            String(format: String(localized: "browser.newChapter.published.noDay %@ %@",
-                                  defaultValue: "The Office of the Historian has published %1$@ of “%2$@.”"), named, title)
+            SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "browser.newChapter.published.noDay %@ %@",
+                defaultValue: "The Office of the Historian has published %1$@ of “%2$@”."), named, title))
         }
         return published + " " + WhatsNewCopy.needs(copy, isOne: chapters.count == 1)
     }

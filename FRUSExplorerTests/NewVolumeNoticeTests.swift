@@ -59,6 +59,13 @@ struct NewVolumeNoticeTests {
                 "The Office of the Historian has published “1989–1992, Volume XXXI, START I, 1989–1991.” Download the volume to read it.")
         #expect(sentence(start, nil, isHere: true) ==
                 "The Office of the Historian has published “1989–1992, Volume XXXI, START I, 1989–1991.”")
+        // A title that ends in a period keeps its own, and the sentence adds no second one.
+        let ended = VolumeManifestEntry(
+            volumeId: start.volumeId, filename: start.filename, subseries: start.subseries,
+            title: "Foreign Relations of the United States, 1989–1992, Volume VII, Relations With the U.S.S.R.", dateRange: start.dateRange,
+            publicationDate: start.publicationDate, status: .published, editors: [], generalEditor: nil, sizeBytes: start.sizeBytes, tags: [])
+        #expect(sentence(ended, nil) ==
+                "The Office of the Historian has published “1989–1992, Volume VII, Relations With the U.S.S.R.” Download the volume to read it.")
         #expect(WhatsNewCopy.button(for: .showVolume) == "View Volume")
     }
 

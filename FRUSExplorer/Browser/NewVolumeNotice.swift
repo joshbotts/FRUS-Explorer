@@ -62,8 +62,9 @@ enum NewVolumeNotice {
                                         defaultValue: "The Office of the Historian published “%1$@” on %2$@."), title, day)
         } else {
             // An older volume, new to the Office's repository, whose file gives a year and no day.
-            String(format: String(localized: "browser.newVolume.published.noDay %@",
-                                  defaultValue: "The Office of the Historian has published “%@.”"), title)
+            SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "browser.newVolume.published.noDay %@",
+                defaultValue: "The Office of the Historian has published “%@”."), title))
         }
         return isHere ? published : published + " " + WhatsNewCopy.downloadToRead
     }

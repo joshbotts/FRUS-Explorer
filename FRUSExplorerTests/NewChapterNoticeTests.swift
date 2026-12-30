@@ -61,6 +61,14 @@ struct NewChapterNoticeTests {
                 "The Office of the Historian has published the Argentina and Brazil chapters of “1981–1988, Volume XVI, South America.” Update the volume to read the chapters.")
         #expect(sentence([Self.chapter("ch2", "Argentina", "2027")]) ==
                 "The Office of the Historian has published the Argentina chapter of “1981–1988, Volume XVI, South America.” Update the volume to read the chapter.")
+        // A title that ends in a period keeps its own, and the sentence adds no second one.
+        let ended = VolumeManifestEntry(
+            volumeId: volume.volumeId, filename: volume.filename, subseries: volume.subseries,
+            title: "Foreign Relations of the United States, 1981–1988, Volume XVI, Relations With the U.S.S.R.", dateRange: volume.dateRange,
+            publicationDate: volume.publicationDate, status: .partiallyPublished, editors: [], generalEditor: nil, sizeBytes: volume.sizeBytes,
+            tags: [])
+        #expect(NewChapterNotice.sentence(for: [Self.chapter("ch2", "Argentina", "2027")], of: ended, copy: .notOnDevice, locale: Self.american) ==
+                "The Office of the Historian has published the Argentina chapter of “1981–1988, Volume XVI, Relations With the U.S.S.R.” Download the volume to read the chapter.")
         // A chapter of a volume published since the app was made has no title here.
         #expect(sentence([Self.chapter("ch2", nil)]) ==
                 "The Office of the Historian published another chapter of “1981–1988, Volume XVI, South America” on March 3, 2027. Update the volume to read the chapter.")

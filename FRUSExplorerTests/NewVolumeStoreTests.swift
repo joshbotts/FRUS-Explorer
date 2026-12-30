@@ -387,8 +387,11 @@ struct NewVolumeStoreTests {
         #expect(ids(store.browsableEntries) == ids(whole), "listed once, and in its place")
         #expect(ids(store.citableEntries) == ids(whole))
         store.refreshLocalEntries(volumesDirectory: device.volumes)
-        #expect(store.localEntries.isEmpty)
+        #expect(store.entry(forVolumeId: Self.xvi)?.provenance == .publishedCatalogue, "and it stays the Office's when the files are matched again")
+        #expect(ids(store.browsableEntries) == ids(whole))
         #expect(try Data(contentsOf: device.volumes.appendingPathComponent(Self.file)) == NewVolumeFixture.header())
+        #expect(LocalVolumeCatalog.load(from: device.volumes).map(\.volumeId) == [Self.xvi],
+                "what was read of the reader's file stays beside it: the launch after an update that covers the volume goes by it")
         #expect(device.marked.isEmpty, "the app's data doesn't cover it yet, so there's nothing to index it again for")
     }
 

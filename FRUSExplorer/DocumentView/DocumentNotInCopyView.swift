@@ -237,8 +237,8 @@ enum DocumentInCopy: Equatable, Sendable {
               let open = data[..<type.lowerBound].lastIndex(of: UInt8(ascii: "<")),
               let close = data[type.upperBound...].firstIndex(of: UInt8(ascii: ">")) else { return nil }
         let tag = String(decoding: data[open..<close], as: UTF8.self)
-        guard tag.contains(" type=\"chapter-pending\""), let id = tag.firstMatch(of: /xml:id="([^"]+)"/) else { return nil }
-        return String(id.1)
+        guard tag.contains(" type=\"chapter-pending\""), let id = tag.range(of: "xml:id=\"")?.upperBound else { return nil }
+        return String(tag[id...].prefix { $0 != "\"" })
     }
 
     /// ``chapterToCome(holding:in:)`` for the volume's file at `url`; `nil` where the file can't be read.

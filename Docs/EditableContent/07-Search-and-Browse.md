@@ -5822,22 +5822,23 @@ The Office of the Historian published part of “%1$@” on %2$@.
 <!-- END SOURCE: browser.newVolume.published.part %@ %@ -->
 
 #### What the Office published — an older volume, whose file gives a year and no day
-<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.sentence(for:day:isHere:locale:) | lines: 65–66 | key: browser.newVolume.published.noDay %@ | shared: iOS+macOS -->
+<!-- The app moves the period inside the closing quotation mark as it builds the sentence, so the reader sees “1989–1992, Volume XXXI, START I, 1989–1991.” It adds none after a title that ends in one. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.sentence(for:day:isHere:locale:) | lines: 66–67 | key: browser.newVolume.published.noDay %@ | shared: iOS+macOS -->
 
-The Office of the Historian has published “%@.”
+The Office of the Historian has published “%@”.
 
 <!-- END SOURCE: browser.newVolume.published.noDay %@ -->
 
 #### The line on the volume's page
 <!-- Under the volume's details on iPhone and iPad, and under its title in the Mac's Corpus Browser, until an update of the app covers the volume. -->
-<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.pageLine(day:locale:) | lines: 88–89 | key: browser.newVolume.line %@ | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.pageLine(day:locale:) | lines: 89–90 | key: browser.newVolume.line %@ | shared: iOS+macOS -->
 
 This volume came out on %@, after your version of the app. You can read it, search it by keyword, and cite it now. Meaning searches, Series Maps, and Subjects will include it after an app update.
 
 <!-- END SOURCE: browser.newVolume.line %@ -->
 
 #### The same — where the file gives a year and no day
-<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.pageLine(day:locale:) | lines: 85–86 | key: browser.newVolume.line.noDay | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/NewVolumeNotice.swift | NewVolumeNotice.pageLine(day:locale:) | lines: 86–87 | key: browser.newVolume.line.noDay | shared: iOS+macOS -->
 
 This volume is newer than your version of the app. You can read it, search it by keyword, and cite it now. Meaning searches, Series Maps, and Subjects will include it after an app update.
 
@@ -5886,22 +5887,23 @@ The Office of the Historian published %1$@ of “%2$@” on %3$@.
 <!-- END SOURCE: browser.newChapter.published %@ %@ %@ -->
 
 #### What the Office published — chapters of different days, or a file that gives a year alone
-<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.sentence(for:of:copy:locale:) | lines: 78–79 | key: browser.newChapter.published.noDay %@ %@ | shared: iOS+macOS -->
+<!-- The app moves the period inside the closing quotation mark as it builds the sentence, so the reader sees “1981–1988, Volume XVI, South America.” It adds none after a title that ends in one. -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.sentence(for:of:copy:locale:) | lines: 79–80 | key: browser.newChapter.published.noDay %@ %@ | shared: iOS+macOS -->
 
-The Office of the Historian has published %1$@ of “%2$@.”
+The Office of the Historian has published %1$@ of “%2$@”.
 
 <!-- END SOURCE: browser.newChapter.published.noDay %@ %@ -->
 
 #### The volume's page, while your copy lacks the chapter
 <!-- “Update the volume to read the chapter.” (§21) follows, after a space, over the button Update Volume, which is the reader's own (`document.notInCopy.update`). -->
-<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.missingLine(_:locale:) | lines: 95–96 | key: browser.newChapter.line.missing %@ %@ | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.missingLine(_:locale:) | lines: 96–97 | key: browser.newChapter.line.missing %@ %@ | shared: iOS+macOS -->
 
 %1$@ came out on %2$@.
 
 <!-- END SOURCE: browser.newChapter.line.missing %@ %@ -->
 
 #### The same — chapters of different days
-<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.missingLine(_:locale:) | lines: 98–99 | key: browser.newChapter.line.missing.noDay %@ | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.missingLine(_:locale:) | lines: 99–100 | key: browser.newChapter.line.missing.noDay %@ | shared: iOS+macOS -->
 
 %@ came out after you downloaded the volume.
 
@@ -5909,28 +5911,28 @@ The Office of the Historian has published %1$@ of “%2$@.”
 
 #### The volume's page, once your copy has the chapter
 <!-- And on the page of a volume that isn't on this device, until an update of the app covers the chapter. One of the two blocks after the next follows, after a space. -->
-<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 115–116 | key: browser.newChapter.line %@ %@ | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 116–117 | key: browser.newChapter.line %@ %@ | shared: iOS+macOS -->
 
 %1$@ came out on %2$@, after your version of the app.
 
 <!-- END SOURCE: browser.newChapter.line %@ %@ -->
 
 #### The same — chapters of different days
-<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 118–119 | key: browser.newChapter.line.noDay %@ | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 119–120 | key: browser.newChapter.line.noDay %@ | shared: iOS+macOS -->
 
 %@ came out after your version of the app.
 
 <!-- END SOURCE: browser.newChapter.line.noDay %@ -->
 
 #### After it — one chapter
-<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 122–123 | key: browser.newChapter.line.now.one | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 123–124 | key: browser.newChapter.line.now.one | shared: iOS+macOS -->
 
 You can read it, search it by keyword, and cite it now. Meaning searches, Series Maps, and Subjects will include it after an app update.
 
 <!-- END SOURCE: browser.newChapter.line.now.one -->
 
 #### After it — two chapters or more
-<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 124–125 | key: browser.newChapter.line.now.several | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/Browser/NewChapterNotice.swift | NewChapterNotice.pageLine(_:locale:) | lines: 125–126 | key: browser.newChapter.line.now.several | shared: iOS+macOS -->
 
 You can read them, search them by keyword, and cite them now. Meaning searches, Series Maps, and Subjects will include them after an app update.
 
