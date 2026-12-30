@@ -235,6 +235,9 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.46 — 2026-12-29 (row L188, the owner's answer 947): `pendingBrowseArchives` and `openBrowseArchives(_:from:)`, a
 ///          central file's page in Browse, from Archival Analytics' Flows
 ///   4.47 — 2026-12-29 (row L205): `newVolumeWatch`, which looks again for what the Office of the Historian has published
+///   4.48 — 2026-12-30 (row L210): `hasLoadedSemanticFiles`, so that *Match Files* and *Meaning Search* wait for the launch to load
+///          them, where each said that this version hasn't got them; and ``downloadQueue`` holds a volume while a failed attempt
+///          waits for the next
 
 // MARK: - CloudKitSyncState
 
@@ -841,6 +844,12 @@ final class AppState {
     /// this; the store stays the single source of the DATA and this is the single source of the
     /// EVENT. Set once, by `FRUSExplorerApp.finishLaunch()`, immediately after `prepareCore()` returns.
     var areCloudVectorsReady = false
+
+    /// Whether the launch has loaded what searches by meaning need, or found that this version of the app hasn't got it
+    /// (row L210). It does that after the first screen is drawn, so until then a store that isn't there says nothing yet, and
+    /// *Match Files* and *Meaning Search* show a spinner. Each said "Not available," and went on saying it for as long as
+    /// its page stayed open. Set once, at the end of `FRUSExplorerApp.finishLaunch()`.
+    var hasLoadedSemanticFiles = false
 
     /// Debounce handle for the settings pull that follows a successful CloudKit event (#665).
     ///

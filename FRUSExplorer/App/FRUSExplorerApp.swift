@@ -2794,6 +2794,7 @@ struct FRUSExplorerApp: App {
                 }
             }
         }
+        appState.hasLoadedSemanticFiles = true
     }
 
     /// Creates the DownloadManager, the index's stores and the search services the first time the
