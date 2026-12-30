@@ -365,6 +365,7 @@ public struct PersonMentionRanking: Sendable, Identifiable {
 ///   1.13 — 2026-12-29: L206 (the owner's answer 954) — ``datedDocumentsInTaggedVolumesByYear(volumeIds:)``, what a
 ///          person's share is of, and the years their line is drawn through. It takes the place of
 ///          `datedDocumentTotalsByYear`, which counted every dated document, and `datedYearsInTaggedVolumes`. Read-only
+///   1.14 — 2026-12-30: L194 (the owner's answer 1022) — ``mainEntries(of:)``. Read-only
 public actor PersonMentionStore {
 
     // nonisolated(unsafe): deinit is nonisolated and must close the handle.
@@ -822,6 +823,27 @@ public actor PersonMentionStore {
                 mentionCount: Int(sqlite3_column_int64(stmt, 2))))
         }
         return results
+    }
+
+    /// The main entry of each of `people` in the volumes' lists: the one that most documents name them by, and the first in
+    /// order of volume among equals (``PersonNameMatch/anchor``).
+    ///
+    /// - Parameter people: The people, by the numbers the index gives them now.
+    /// - Returns: Their entries by number. Someone the index doesn't have is left out.
+    public func mainEntries(of people: [Int]) throws -> [Int: PersonRollupAnchor] {
+        let stmt = try prepare("""
+            SELECT (SELECT m.volume_id \(Self.mainEntryOfPerson)), (SELECT m.ref \(Self.mainEntryOfPerson))
+            FROM person_rollup r WHERE r.rollup_id = ?
+            """)
+        defer { sqlite3_finalize(stmt) }
+        var entries: [Int: PersonRollupAnchor] = [:]
+        for person in Set(people) {
+            sqlite3_reset(stmt)
+            sqlite3_bind_int64(stmt, 1, Int64(person))
+            guard try row(stmt), let volumeId = columnString(stmt, 0), let ref = columnString(stmt, 1) else { continue }
+            entries[person] = PersonRollupAnchor(volumeId: volumeId, ref: ref)
+        }
+        return entries
     }
 
     // MARK: - People by name (#2210, #2350)

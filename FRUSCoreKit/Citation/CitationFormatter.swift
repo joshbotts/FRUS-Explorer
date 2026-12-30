@@ -1311,8 +1311,11 @@ public struct FRUSShortCitation: Sendable, Equatable {
     /// The volume in `style`: "_FRUS_, 1946, vol. VI" in History at State, "*FRUS*, 1946, vol. 6" in Chicago and
     /// Turabian, each style's italics as its full citation marks them.
     ///
-    /// - Parameter style: The collection's citation style.
-    public func volume(in style: CitationStyle) -> String {
+    /// - Parameters:
+    ///   - style: The collection's citation style.
+    ///   - namesSeries: Whether the series is named first. It isn't where every volume in sight is one of its own, as in the
+    ///     labels that tell two people of one name apart (row L194): "1977–1980, vol. XI, pt. 1".
+    public func volume(in style: CitationStyle, namesSeries: Bool = true) -> String {
         let arabic: Bool
         let series: String
         switch style {
@@ -1327,7 +1330,7 @@ public struct FRUSShortCitation: Sendable, Equatable {
             if partComesFirst { locator.insert(text, at: 0) } else { locator.append(text) }
         }
         if isMicroficheSupplement { locator.append("Microfiche Supplement") }
-        return ([series] + names + locator + [edition].compactMap { $0 }).joined(separator: ", ")
+        return ((namesSeries ? [series] : []) + names + locator + [edition].compactMap { $0 }).joined(separator: ", ")
     }
 
     /// A document of the volume in `style`: "_FRUS_, 1946, vol. VI, doc. 475.", ending in one period as every full

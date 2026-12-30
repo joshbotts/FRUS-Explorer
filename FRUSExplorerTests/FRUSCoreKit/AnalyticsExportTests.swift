@@ -679,7 +679,7 @@ struct AnalyticsChartTablesTests {
             title: "T", periodColumn: "Year",
             series: [(rollupId: 7, name: "Kissinger", points: [(period: 1957, documents: 1, datedTotal: 4_000, plotted: 1.0 / 4_000)])],
             isNormalized: true, locale: us)
-        #expect(people.rows[0].cells.last == "0.025")
+        #expect(people.rows[0].cells[4] == "0.025")
     }
 
     /// The axis of *sputnik* and *guano* by decade stepped by 0.05 and read "0.2%, 0.1%, 0%, 0%".
@@ -1170,7 +1170,7 @@ struct PersonTrajectoryExportPeriodTests {
             series: [(rollupId: 7, name: "Kissinger", points: PersonAnalyticsMath.periods(
                 documents: Self.documents, datedTotals: Self.datedTotals, range: 1861...1992, byDecade: byDecade,
                 isShare: isNormalized))],
-            isNormalized: isNormalized, locale: Locale(identifier: "en_US")).rows.map { Array($0.cells.dropFirst(2)) }
+            isNormalized: isNormalized, locale: Locale(identifier: "en_US")).rows.map { Array($0.cells.dropFirst().dropLast()) }
     }
 
     @Test("By year, a row gives its own year's two counts")

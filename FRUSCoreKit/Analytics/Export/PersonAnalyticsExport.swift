@@ -43,6 +43,9 @@ import Foundation
 ///          editors tagged people, and the trajectories' table and figure say so. For the years before 1952 a chart of
 ///          shares says that one can rest on a volume or two, in place of saying that people are undercounted, and that a
 ///          year with fewer than 15 such documents has none, where one was left out
+///   1.7 — 2026-12-30 (row L194, the owner's answer 1022): ``entryAddresses(of:people:structures:)``, for the last column of
+///          the two tables, and the statement says what that column gives. The relationship's statement no longer speaks of a
+///          column that its table hasn't
 public enum PersonAnalyticsExport {
 
     /// Which of Person Analytics' two charts a statement is of, with what it says of that chart. Its picture and its table
@@ -106,8 +109,7 @@ public enum PersonAnalyticsExport {
             extraCaveats: [
                 String(localized: "personAnalytics.export.caveat.dated",
                        defaultValue: "Population: each count is of the dated documents that name the person. Corpus Analytics counts a document with no date in the first year its volume covers, and these charts leave it out. So counts from the two cannot be compared directly."),
-                String(localized: "personAnalytics.export.caveat.identity",
-                       defaultValue: "Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person. The person id column gives each person one number."),
+                identity(of: figure),
             ] + earlyYears(in: yearRange, of: figure) + extra,
             // PV-1: a person is a `person_rollup` cluster, consolidated through the Office of the Historian's people
             // register (`person-authority-index.json`) — the join is the app's, as PV-5 badges it on screen.
@@ -125,6 +127,34 @@ public enum PersonAnalyticsExport {
             statement.valuesStatement = ([share] + leftOutLater(in: yearRange, of: figure)).joined(separator: " ")
         }
         return statement
+    }
+
+    /// Who is who in the counts: how the forms of a name are one person, and, for the ranking and the trajectories, what their
+    /// tables' last column gives. The relationship's table has no such column.
+    private static func identity(of figure: Figure?) -> String {
+        let people = String(localized: "personAnalytics.export.caveat.identity.v2",
+                            defaultValue: "Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person.")
+        guard figure != nil else { return people }
+        return people + " " + String(localized: "personAnalytics.export.caveat.identity.entry",
+                                     defaultValue: "The last column gives the address of the person’s entry in one volume’s list of persons on history.state.gov, the entry that most documents name the person by.")
+    }
+
+    /// Where each of `numbers` is on history.state.gov: the address of their main entry in a volume's list of persons, for the
+    /// last column of the two tables (row L194, the owner's answer 1022).
+    ///
+    /// - Parameters:
+    ///   - numbers: The people, by the numbers the index gives them now.
+    ///   - people: The index's people.
+    ///   - structures: The index's volumes, whose outlines say where each prints its list; `nil` gives a volume's own address.
+    /// - Returns: The addresses by number. Someone the index doesn't have is left out.
+    public static func entryAddresses(of numbers: [Int], people: PersonMentionStore,
+                                      structures: IndexingPipeline?) async -> [Int: String] {
+        let entries = (try? await people.mainEntries(of: numbers)) ?? [:]
+        var sections: [String: String?] = [:]
+        for volumeId in Set(entries.values.map(\.volumeId)) {
+            sections[volumeId] = (try? await structures?.cachedVolumeStructure(forVolumeId: volumeId))?.personsSectionId
+        }
+        return entries.mapValues { FRUSCanonicalURL.personEntry($0, inSection: sections[$0.volumeId] ?? nil) }
     }
 
     /// What a statement says of the years before 1952, for which FRUS's editors tagged people in few volumes, where `years`
