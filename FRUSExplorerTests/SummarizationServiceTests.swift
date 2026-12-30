@@ -1498,10 +1498,12 @@ struct SummaryRunTests {
 
     // MARK: Every place that makes one
 
-    /// The app's source, without its comments.
+    /// The repository, whose source the last two tests read.
+    private static let repository = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+
+    /// A source file, by its place in the repository, without its comments.
     private func code(_ path: String) throws -> String {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        return try String(contentsOf: root.appendingPathComponent("FRUSExplorer/\(path)"), encoding: .utf8)
+        try String(contentsOf: Self.repository.appendingPathComponent(path), encoding: .utf8)
             .split(separator: "\n", omittingEmptySubsequences: false)
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
     }
@@ -1509,18 +1511,14 @@ struct SummaryRunTests {
     /// A summary that some view asks the service for by itself has no line and no *Stop*, which is where #2422 began.
     @Test("One document's summary is asked for by its run alone, and each place that shows it shows the run")
     func everyPlaceShowsTheRun() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("FRUSExplorer")
-        var callers: [String] = []
-        let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
-        for case let file as URL in files where file.pathExtension == "swift" {
-            let path = String(file.path.dropFirst(root.path.count + 1))
-            if try code(path).contains(".summarizeDiscarding(") { callers.append(path) }
-        }
-        #expect(callers.sorted() == ["Summarization/BackgroundSummarizationService.swift", "Summarization/SummaryRun.swift"])
+        let callers = try AppSourceTree.swiftFiles(in: Self.repository)
+            .map { String($0.path.dropFirst(Self.repository.path.count + 1)) }
+            .filter { try code($0).contains(".summarizeDiscarding(") }
+        #expect(callers == ["FRUSExplorer/Summarization/BackgroundSummarizationService.swift",
+                            "FRUSExplorer/Summarization/SummaryRun.swift"])
         for (path, count) in [("DocumentView/ResearchRailView.swift", 1), ("DocumentView/DocumentView.swift", 2),
                               ("DocumentView/DocumentChangeReviewSheet.swift", 1), ("App/SupportingViews.swift", 1)] {
-            #expect(try code(path).ranges(of: "SummaryRunRow(run: run)").count == count, "\(path)")
+            #expect(try code("FRUSExplorer/\(path)").ranges(of: "SummaryRunRow(run: run)").count == count, "\(path)")
         }
     }
 
@@ -1528,7 +1526,8 @@ struct SummaryRunTests {
     func bothPagesFollow() throws {
         for (path, model) in [("DocumentView/DocumentView.swift", "vm?"), ("App/MacDocumentView.swift", "vm")] {
             let call = ".onChange(of: \(model).summaryToFollow, initial: true) { \(model).followSummary(context: modelContext) }"
-            #expect(try code(path).contains(call), "\(path) doesn't look for a summary that's being made, as it opens or later")
+            #expect(try code("FRUSExplorer/\(path)").contains(call),
+                    "\(path) doesn't look for a summary that's being made, as it opens or later")
         }
     }
 }
