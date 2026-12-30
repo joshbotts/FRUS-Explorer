@@ -10853,3 +10853,34 @@ On `claude/l198-when-something-fails`, from L206's tested head at `aed8b1e81`, f
 **Records.** Both manuals, EditableContent (§18.16, *When something fails*, and 73 new blocks in all), and two pins of the collection export, whose 54 bytes are accounted for one by one.
 
 **Not done:** a device, iOS 26, and VoiceOver by ear. About a hundred more reads of the index drop their failure, and row L210 takes them (answer 984).
+
+## Session 2026-12-29 — L197, the reader and its rail (the owner's answers 979, 981 and 982)
+
+Row L197 of the plan of record from 2026-12-26, for issues 2370, 2375, 2417 and 2422 and the owner's answer 982, on `claude/l197-the-reader-and-its-rail`, from L189's tested head, in its own session and worktree. Shared code. No index version, no stored property, no iCloud change.
+
+**Why.** Four small gaps where a reader works. A passage that ended on a dead link's † couldn't be highlighted. A document's type that was corrected here and undone on another device could keep the reader's type. A long summary showed a spinner for as long as it took, with no way to stop it. And on an iPad with the Research rail open, which is how a new one opens, nothing on the screen turned the page.
+
+**What it did:**
+- **The † is one of the page's drawn parts,** for the script that finds where a selection starts and ends.
+- **The pipeline keeps a list of the corrected types that it wrote into the index,** beside its other stamps. After an import settles, the app puts back *FRUS*'s type for a document that's in the list and no longer in the store.
+- **A summary being made is a thing of its own** (`SummaryRun`), kept by its document. It says its part and can be stopped, from any page or sheet that shows the document.
+- **A bar turns the page on an iPad while the rail is open,** as on the Mac.
+- **The words a model set in bold in a summary show in bold,** and its marks show nowhere.
+
+**What went wrong on the way:**
+- **The first pictures job made nothing.** My type-check applied a rule about imports that the project doesn't use, and refused two old lines that 1.1.1 ships. It ended the job in 17 seconds, after 41 minutes in the queue. The check follows the project's own settings now, and what doesn't need the build goes first.
+- **The pictures found three faults that the code didn't show,** in the plan's record. Two are at the largest text size, and one is on the smallest iPhone.
+- **Reading the code again found a fourth, and two more later:** a page that came back to a summary in progress would have lost its line without a word if the summary failed. On the Mac such a page would never have had the summary either, until it was opened again, since the model it's drawn from is the second one the page makes. The unit tests couldn't see that: they make one model to a page. And for a moment a page could be drawn with neither the line nor the new summary.
+- **A failing run can fail for the wrong reason.** The bar's test was to fail where there's no bar, and it did, by its exit status. It had stopped in its setup, before it looked for a bar. A run that's meant to fail is read as closely as one that isn't.
+- **A merge can put back what the other row took away, and show no conflict.** L198 took the system's own text out of the two places that asked for a summary. This row had moved one of those lines into a file that L198 never had. What found it was reading what each row's change means for the other's, and a comparison of each row's own diff before and after, line by line. The same comparison found a count that I'd taken from the wrong side, as if it were a line number.
+- **iPadOS resizes a window about its middle,** so a drag of its corner to the width I wanted gave 375 points, and then 1,046. A window's width is twice the distance from its middle to where the grip is let go.
+- **A new test can break a rule that's about tests.** One of this row's walked the app's folder by itself, which a suite forbids without a reason. The source scans take four seconds to say so, and nothing had run them since the test was written.
+- **A list of suites made by hand leaves some out.** L198's had missed 107, two of which would have failed. This row's is made from the types, functions and extensions that its changed files declare. Its UI list was made by the names it touches, and that missed the suites that only open a document beside the rail, where the new bar stands.
+
+**How it was checked.** Each fault was shown on 1.1.1's code first, and this row's own drafts were put back to see their tests fail. The package and the unit target ran whole, then the UI suites on an iPad and an iPhone, and the Mac with Apple's own model in a hidden copy. The landing set passed whole at `59a3e0f53`. The plan's record has the counts, and what failed on the way.
+
+**Found.** **The model heeds a cancel at once,** which nobody knew: Apple's call ended in under a hundredth of a second and threw a `CancellationError`. So the checks between parts are a second line. And **a stand-in can hide what's worth finding, or show it:** the pictures' earlier summary came from the real model, and its asterisks were the first anyone had written down. I took them for the mark of a name at first. Counted, nearly all stand around the labels of a list.
+
+**Records.** The plan: L197's record and its fifteen decisions. The kit's runbook: an entry. EditableContent: five blocks added, with the Amendment-Log's line. Both manuals. `.claude/rules/ui-tests.md` and the runbook: `RailAtCompactWidthTests` has five tests. The web edition's note, after the merge.
+
+**Not done:** a device, iOS 26, VoiceOver by ear, two devices on one iCloud account, and a summary stopped on an iPhone or an iPad with its own model.
