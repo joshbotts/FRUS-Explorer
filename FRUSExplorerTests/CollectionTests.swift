@@ -16240,13 +16240,7 @@ struct RichTextOwnColorTests {
         textView.selectedRange = NSRange(location: (words as NSString).length, length: 0)
         textView.insertText(" Typed.")
         #expect(reported.plain.last == words + " Typed.")
-        let rtf = try #require(reported.rtf.last ?? nil, "nothing was stored")
-        let stored = try #require(ProseRichText.decodedRTF(rtf), "what was stored does not decode")
-        stored.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: stored.length)) { value, range, _ in
-            let part = (stored.string as NSString).substring(with: range)
-            #expect((value as? UIColor).map { Self.isFixedBlack($0) } == (isBlack ? true : nil),
-                    "“\(part)” is stored in \(String(describing: value))")
-        }
+        #expect(try Self.colors(in: reported.rtf.last ?? nil) == ["\(words) Typed.: \(isBlack ? "black" : "no color")"])
         #expect(await host.close(), "The hosting controller outlived the test")
     }
 
@@ -16264,18 +16258,101 @@ struct RichTextOwnColorTests {
         textView.delegate?.textViewDidChange?(textView)
         textView.layoutIfNeeded()
         #expect(textView.textStorage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor == .label)
-        let rtf = try #require(reported.rtf.last ?? nil, "nothing was stored")
-        let stored = try #require(ProseRichText.decodedRTF(rtf), "what was stored does not decode")
-        let color = try #require(stored.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor)
-        #expect(Self.isFixedBlack(color), "the pasted words are stored in \(color)")
+        #expect(try Self.colors(in: reported.rtf.last ?? nil) == ["Pasted.: black"])
         #expect(await host.close(), "The hosting controller outlived the test")
     }
 
-    /// Whether `color` is black in both appearances.
-    private static func isFixedBlack(_ color: UIColor) -> Bool {
-        [UIUserInterfaceStyle.light, .dark].allSatisfy { style in
-            CollectionProse.hexColor(color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style))) == nil
+    /// The color is given to a paste by an edit of the storage that the undo manager knows nothing of, so an undo straight after
+    /// it, and a redo, is where a color or a mark could be left behind.
+    @Test("A paste of uncolored or black words can be undone and done again, and what's stored is right each time",
+          arguments: [false, true])
+    func aPasteUndoneAndDoneAgain(isBlack: Bool) async throws {
+        let reported = ReportedText()
+        let host = try RestingCapEditorHost(text: "", cap: nil, width: 400, height: 120, style: .dark) { rtf, plain in
+            reported.rtf.append(rtf)
+            reported.plain.append(plain)
         }
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        #expect(textView.becomeFirstResponder(), "The hosted editor could not take focus")
+        textView.insertText("Typed. ")
+        // Past the turn of the run loop, the paste is an edit of its own to undo.
+        try await Task.sleep(for: .milliseconds(100))
+        var pasted: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 17)]
+        if isBlack { pasted[.foregroundColor] = Self.black }
+        textView.insertAttributedText(NSAttributedString(string: "Pasted.", attributes: pasted))
+        let both = ["Typed. : the text's own", "Pasted.: \(isBlack ? "black" : "no color")"]
+        #expect(reported.plain.last == "Typed. Pasted.")
+        #expect(try Self.colors(in: reported.rtf.last ?? nil) == both, "what's stored after the paste")
+        #expect(Self.isShownInTheTextsOwn(textView), "the pasted words are black on a dark window")
+
+        try await Task.sleep(for: .milliseconds(100))
+        let undo = try #require(textView.undoManager, "The hosted editor has no undo manager to ask")
+        undo.undo()
+        #expect(textView.text == "Typed. " && reported.plain.last == "Typed. ", "the undo left “\(textView.text ?? "")”")
+        #expect(try Self.colors(in: reported.rtf.last ?? nil) == ["Typed. : the text's own"], "what's stored after the undo")
+
+        try await Task.sleep(for: .milliseconds(100))
+        undo.redo()
+        #expect(textView.text == "Typed. Pasted." && reported.plain.last == "Typed. Pasted.", "the redo left “\(textView.text ?? "")”")
+        #expect(try Self.colors(in: reported.rtf.last ?? nil) == both, "what's stored after the redo")
+        #expect(Self.isShownInTheTextsOwn(textView), "the words done again are black on a dark window")
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
+    @Test("A note with words of each kind is stored word for word as it came, with what the reader types into each")
+    func aNoteOfEachKindTypedInto() async throws {
+        let note = NSMutableAttributedString()
+        for kind in Self.kinds {
+            var its: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 13)]
+            its[.foregroundColor] = kind.color
+            note.append(NSAttributedString(string: kind.words, attributes: its))
+        }
+        let rtf = try #require(ProseRichText.rtfData(from: note))
+        let reported = ReportedText()
+        let host = try RestingCapEditorHost(text: note.string, rtf: rtf, cap: nil, width: 400, height: 300, style: .dark) { rtf, _ in
+            reported.rtf.append(rtf)
+        }
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        #expect(textView.text == note.string)
+        // A mark typed after the first letter of each kind's words, the last kind first, so that no place moves.
+        var starts: [Int] = [], length = 0
+        for kind in Self.kinds {
+            starts.append(length)
+            length += (kind.words as NSString).length
+        }
+        for start in starts.reversed() {
+            textView.selectedRange = NSRange(location: start + 1, length: 0)
+            textView.insertText("*")
+        }
+        let want = try Self.colors(in: rtf).map { run in "\(run.prefix(1))*\(run.dropFirst())" }
+        #expect(try Self.colors(in: reported.rtf.last ?? nil) == want)
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
+    /// Whether every word that `textView` shows is in the text's own color.
+    private static func isShownInTheTextsOwn(_ textView: UITextView) -> Bool {
+        var all = true
+        let storage = textView.textStorage
+        storage.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: storage.length)) { value, _, _ in
+            if value as? UIColor != .label { all = false }
+        }
+        return all
+    }
+
+    /// The words of `rtf` that are stored in one color, and that color: none, black, the text's own, or its hex.
+    private static func colors(in rtf: Data?) throws -> [String] {
+        let data = try #require(rtf, "nothing was stored")
+        let stored = try #require(ProseRichText.decodedRTF(data), "what was stored does not decode")
+        var runs: [String] = []
+        stored.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: stored.length)) { value, range, _ in
+            let words = (stored.string as NSString).substring(with: range)
+            guard let color = value as? UIColor else { return runs.append("\(words): no color") }
+            let light = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+            let dark = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+            runs.append("\(words): \(light == dark ? CollectionProse.hexColor(color) ?? "black" : "the text's own")")
+        }
+        return runs
     }
 }
 
