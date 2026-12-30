@@ -1114,7 +1114,7 @@ final class CrossReferenceGraphViewModel {
     /// A timeline laid out on a sheet of one size.
     private struct TimelineSheet {
         /// Each node's place.
-        var positions: [String: CGPoint]
+        let positions: [String: CGPoint]
         /// The axis's ticks, its height, and where its line ends.
         let ticks: [TimelineTick], axisY: CGFloat, axisEndX: CGFloat
         /// Whether the Undated band holds any node.
