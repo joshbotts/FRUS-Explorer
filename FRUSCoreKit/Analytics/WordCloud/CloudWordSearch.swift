@@ -52,11 +52,12 @@ public enum CloudWordSearch {
 
     /// The forms that the index keeps apart from a base form, by the base form, the commonest first.
     ///
-    /// **A form is here where it finds more of what the clouds count than it adds.** Every such form of 290 words was measured
-    /// over six clouds of 2,167 documents in all, three working corpora and a volume each of 1865, 1919 and 1969–1976: how many
-    /// documents it finds that the cloud counted under the base form and that the base form misses, against how many it finds
-    /// that the cloud didn't count. *Said* finds 371 and 1. *Later* finds 111 and 184, so *late* has *latest* alone, and *won*
-    /// and *lives* are out as well. *Proceeding* is out because it finds *proceedings* too (answer 1017).
+    /// **A form is here where it finds more of what the clouds count than it adds.** Every such form of 301 words was measured
+    /// over six clouds of 2,167 documents in all, three working corpora and a volume each of 1865, 1919 and 1969–1976, and over
+    /// sixty documents from each of forty volumes across the series: how many documents it finds that the cloud counted under
+    /// the base form and that the base form misses, against how many it finds that the cloud didn't count. *Said* finds 870
+    /// and 3. *Later* finds 202 and 395, so *late* has *latest* alone, and *won* and *lives* are out as well. *Proceeding* is
+    /// out because it finds *proceedings* too (answer 1017).
     ///
     /// The words are those of Apple's language analysis, which now and then takes one for another: it reads *broken* as a form of
     /// *brake*. The cloud's word is then *brake*, and these are the forms it counted.
@@ -72,42 +73,45 @@ public enum CloudWordSearch {
     /// The table: a base form and its other forms to an entry.
     private static let table = """
         add added; ample ampler; analysis analyses; angry angrier; appendix appendices; arise arose arisen; atlas atlases;
-        bad worst; bear borne; beat beaten; become became; befall befallen; begin began begun; big biggest; bland blander;
-        blow blown blew; bluff bluffing; bold bolder; brake broken broke; brief briefer briefest; bright brightest; bring brought;
-        broad broader broadest; build built; businessman businessmen; buy bought; calm calmer; catch caught; caucasus caucasia;
-        chairman chairmen; cheap cheapest cheaper; child children; choice choicest; choose chosen chose; clear clearest;
-        cling clung; close closest; come came; congressman congressmen; countenance countenanced; counterbalance counterbalanced;
-        countryman countrymen; crisis crises; criterion criteria; cry cries; curriculum curricula; dark darker; deal dealt;
-        deep deepest deeper; desideratum desiderata; die died dying; dire direst; draw drawn drew; drink drank; drive drove;
-        dwell dwelt; early earlier earliest; easy easier easiest; eat eaten; egg egging; englishman englishmen; evidence evidenced;
-        exceed exceeding; experience experienced; fall fallen; far further; fast faster fastest; fee feed; feed fed; fight fought;
-        fine finest finer; fireman firemen; firm firmer; flee fled; fling flung; fly flew flown flies; focus focused foci;
-        foot feet; forbear forborne; forbid forbidden forbade; foresee foreseen foresaw; forget forgotten forgot; foul foulest;
-        frank frankest; free freed freest; freedman freedmen; freeman freemen; freeze frozen; frenchman frenchmen;
-        friendly friendlier friendliest; full fullest; gentleman gentlemen; get got gotten; give given gave; grave gravest;
-        grow grew grown; half halves; hang hung; happy happier; hard harder hardest; harsh harsher; healthy healthier; hear heard;
-        heavy heavier heaviest; hide hidden hid; high highest higher; hold held; holy holiest; hypothesis hypotheses;
-        interfere interfering; irishman irishmen; keep kept; kind kindest; know known knew; large larger largest; late latest;
-        lay laid; lead led; leave left; lend lent; lengthy lengthier; less least; lie lies lying lain; lira lire;
-        long-standing longstanding; longshoreman longshoremen; lose lost; low lowest; maharaja maharajah; man men; mean meant;
-        meet met; merchantman merchantmen; mild mildest milder; minus minuses; mislead misled; mistake mistaken;
-        misunderstand misunderstood; monsieur messieurs; narrow narrowest; near nearest nearer; newsman newsmen; noble noblest;
-        nucleus nuclei; overcome overcame; overfly overflown; overrun overran; overtake overtook; overthrow overthrown overthrew;
-        pay paid; persevere persevered; person people; phenomenon phenomena; plus pluses; ply plied; poor poorer poorest;
-        prejudice prejudicing; pressman pressmen; profound profoundest; prove proven; pure purest; quick quicker quickest;
-        quiet quieter; re-examine reexamine; rebuff rebuffed; rebuild rebuilt; redo redone; remote remotest; repay repaid;
-        rich richer richest; rise risen; risky riskier riskiest; rough roughest; run ran; sacrifice sacrificed; sad saddest;
+        bad worst; bear borne born; beat beaten; become became; befall befallen; begin began begun; big biggest bigger;
+        bitter bitterest; bland blander; blow blown blew; bluff bluffing; bold bolder; boycott boycotted; brake broken broke;
+        brief briefer briefest; bright brightest; bring brought; broad broader broadest; build built; businessman businessmen;
+        buy bought; calm calmer; catch caught; caucasus caucasia; cheap cheaper cheapest; child children; choice choicest;
+        choose chosen chose; clear clearest; cling clung; close closest; come came; congressman congressmen;
+        countenance countenanced; counterbalance counterbalanced; countryman countrymen; crisis crises; criterion criteria;
+        cry cries; curriculum curricula; dark darker; deal dealt; deep deeper deepest; desideratum desiderata; die died dying;
+        dire direst; draw drawn drew; drink drank; drive drove; dry dried; dwell dwelt; early earlier earliest;
+        easy easier easiest; eat eaten; egg egging; englishman englishmen; evidence evidenced; exceed exceeding;
+        experience experienced; fall fallen; far further; fast faster fastest; fee feed; feed fed; fight fought; fine finest finer;
+        fireman firemen; firm firmer; flee fled; fling flung; fly flown flew flies; focus focused foci; foot feet;
+        forbear forborne; forbid forbidden forbade; foresee foreseen foresaw; forget forgotten forgot; forum fora; foul foulest;
+        frank frankest; free freed freest; freedman freedmen; freeman freemen; freeze frozen froze; frenchman frenchmen;
+        friendly friendliest friendlier; full fullest; gas gases; gentleman gentlemen; get got gotten; give given gave;
+        grave gravest; grow grew grown; half halves; hang hung; happy happier; hard harder hardest; harsh harsher;
+        healthy healthier; hear heard; heavy heavier heaviest; hide hidden hid; high highest higher; hold held; holy holiest;
+        hypothesis hypotheses; inconvenience inconvenienced; interfere interfering; irishman irishmen; keep kept; kind kindest;
+        know known knew; large larger largest; late latest; lay laid; lead led; leave left; lend lent; lengthy lengthier;
+        less least; lie lies lying lain; lira lire; long-standing longstanding; longshoreman longshoremen; lose lost; loud loudest;
+        low lowest; maharaja maharajah; man men; mean meant; meet met; merchantman merchantmen; mere merest; mild mildest milder;
+        minus minuses; mislead misled; mistake mistaken; misunderstand misunderstood; monsieur messieurs; narrow narrowest;
+        near nearest nearer; newsman newsmen; noble nobler noblest; nucleus nuclei; overcome overcame; overfly overflown;
+        overrun overran; overtake overtook; overthrow overthrown overthrew; pay paid; persevere persevered; person people;
+        phenomenon phenomena; plus pluses; ply plied; poor poorer poorest; prejudice prejudiced prejudicing; pressman pressmen;
+        profound profoundest; prove proven; pure purest; quick quicker quickest; quiet quieter; re-examine reexamine;
+        rebuff rebuffed; rebuild rebuilt; redo redone; remote remotest; repay repaid; retake retaken; rich richest richer;
+        rise risen; risky riskier riskiest; rough roughest; run ran; sacrifice sacrificed sacrificing; sad saddest;
         safe safer safest; say said; seaman seamen; see seen; seek sought; self selves; sell sold; send sent; shake shaken shook;
-        shoot shot; short shorter shortest; show shown; simple simpler simplest; sing sang sung; sink sunk sank; sit sat;
-        slight slightest; slow slower; small smaller smallest; soft softer softest; soon sooner soonest; sow sown; speak spoke;
-        speed sped; speedy speedier; spend spent; spokesman spokesmen; spring sprung; spy spies; stable stabler; staff staffing;
-        stand stood; statesman statesmen; steady steadier; steal stolen; stern sterner; stick stuck; strict strictest stricter;
-        strike struck; string strung; strive striven strove; strong stronger strongest; subtle subtler; succeed succeeded;
-        sue sued; surplus surpluses; sweep swept; swing swung; take taken took; teach taught; tear torn tore; tehran teheran;
-        tell told; think thought; throw thrown threw; tie ties tying; tight tightest tighter; tough tougher toughest;
-        tradesman tradesmen; true truest; try tried; turkistan turkestan; undergo undergone underwent; understand understood;
-        undertake undertaken undertook; uphold upheld; vast vaster; wake woken; warm warmest; weak weaker weakest; wear wore worn;
-        wharf wharves; wide wider widest; wife wives; wise wiser wisest; withdraw withdrew; withhold withheld; woman women;
-        workman workmen; worthy worthier; write written wrote; young younger
+        short shorter shortest; show shown; simple simpler simplest; sincere sincerest; sing sang sung; sink sunk sank; sit sat;
+        slight slightest; slow slower; small smaller smallest; soft softer softest; soon sooner soonest; sound soundest; sow sown;
+        speak spoke; speed sped; speedy speedier speediest; spend spent; spokesman spokesmen; spring sprung; spy spies;
+        stable stabler; staff staffing; stand stood; statesman statesmen; steady steadier; steal stolen stole; stern sterner;
+        stick stuck; strict strictest stricter; strike struck; string strung; strive striven strove; strong stronger strongest;
+        subtle subtler; succeed succeeded; sue sued; sure surest; surplus surpluses; sweep swept; swing swung; take taken took;
+        teach taught; tear torn tore; tehran teheran; tell told; think thought; throw thrown threw; tie ties tying;
+        tight tightest tighter; tough tougher toughest; tradesman tradesmen; traffic trafficking; true truest; try tried;
+        turkistan turkestan; undergo undergone underwent; understand understood; undertake undertaken undertook; uphold upheld;
+        vast vaster; wake woken; warm warmest; weak weaker weakest; wear wore worn; wharf wharves; wide wider widest; wife wives;
+        wise wiser wisest; withdraw withdrew; withhold withheld; woman women; workman workmen; worthy worthier;
+        write written wrote; young younger
         """
 }
