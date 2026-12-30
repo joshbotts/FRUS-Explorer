@@ -427,6 +427,95 @@ struct CrossReferenceGraphLayoutTests {
         #expect(vm.scale == zoomed)
     }
 
+    // MARK: The timeline
+
+    /// The canvases a timeline has: an iPhone 17's as it opens at three hops and at the largest text size, an iPhone SE's with its
+    /// sheet at half height, the Mac's window as it opens, and a 13-inch iPad's.
+    nonisolated static let timelines = [CGSize(width: 402, height: 577), CGSize(width: 402, height: 339), CGSize(width: 375, height: 145),
+                                        CGSize(width: 579, height: 513), iPad]
+
+    /// A graph with NSC 68's dates: a document of April 1950, 33 that cite it over the three years after, six it cites from the two
+    /// before, and 312 farther ones, 240 of them of 1949 to 1952.
+    private static func datedGraph() -> CrossReferenceGraph {
+        var metadata: [String: CrossReferenceNodeMetadata] = [:]
+        /// A document dated so many months after January 1940, or with no date.
+        func document(_ key: String, month: Int?, day: Int = 14) -> String {
+            let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
+            metadata[key] = CrossReferenceNodeMetadata(
+                documentId: parts[1], volumeId: parts[0], documentNumber: String(parts[1].dropFirst()), header: "Document \(key)", dateline: nil,
+                dateISO: month.map { String(format: "%04d-%02d-%02d", 1940 + $0 / 12, $0 % 12 + 1, day) })
+            return key
+        }
+        _ = document(central, month: 123)
+        let citing = (0..<33).map { document("frus1951v01/d\(300 + $0)", month: 121 + $0 * 40 / 33, day: 1 + $0 % 28) }
+        let cited = (0..<6).map { document("frus1949v01/d\(300 + $0)", month: 96 + $0 * 5) }
+        var far = (0..<240).map { document("frus195\($0 % 3)v02/d\(500 + $0)", month: 108 + $0 % 48, day: 1 + $0 % 28) }
+        far += (0..<19).map { document("frus1945v01/d\(500 + $0)", month: 12 + $0 * 4) }
+        far += (0..<48).map { document("frus1955-57v19/d\(500 + $0)", month: 160 + $0) }
+        far += (0..<3).map { document("frus1964-68v10/d\(500 + $0)", month: 240 + $0 * 40) } + (0..<2).map { document("frus1950v04/d\(900 + $0)", month: nil) }
+        let near = citing + cited
+        return CrossReferenceGraph(
+            centralDocumentId: "d85", centralVolumeId: "frus1950v01", inboundEdges: citing.map { edge($0, central) },
+            outboundEdges: cited.map { edge(central, $0) }, hasUndownloadedSources: false, nodeMetadata: metadata,
+            extendedEdges: far.enumerated().map { edge($0.element, near[$0.offset % near.count]) }, fetchedDegree: 3)
+    }
+
+    /// Where the kit's lanes have each circle of a closed timeline, before the last step.
+    private static func lanes(of vm: CrossReferenceGraphViewModel, on canvas: CGSize) -> [String: CGPoint] {
+        let own = CrossReferenceGraphDisplay.buildDateValues(for: vm.baseDisplayNodes), (width, height) = (Double(canvas.width), Double(canvas.height))
+        let (display, groups) = CrossReferenceGraphDisplay.dateGroupedDisplay(
+            nodes: vm.baseDisplayNodes, edges: vm.baseDisplayEdges, dateValues: own, canvasWidth: width, canvasHeight: height, openKeys: [])
+        return CrossReferenceGraphDisplay.timelineLayout(
+            nodes: display.nodes, edges: display.edges, dateValues: own.merging(groups) { first, _ in first }, centralKey: central,
+            canvasWidth: width, canvasHeight: height).positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
+    }
+
+    @Test("On the timeline no circle lies on another, behind the center's name, past the canvas's edge or on the axis", arguments: timelines)
+    func theTimelineStandsClear(canvas: CGSize) throws {
+        let vm = Self.laidOut(Self.datedGraph(), on: canvas), lanes = Self.lanes(of: vm, on: canvas)
+        #expect(vm.layoutMode == .timeline && vm.groupsNote == "352 documents, in groups. Select one to open it.", "precondition: \(vm.groupsNote ?? "no line")")
+        let circles = vm.displayNodes.filter { $0.group != nil || vm.nodeDateLabels[$0.id] != nil }, radii = circles.map(vm.nodeRadius(for:))
+        #expect(circles.count >= 6 && Set(circles.map(\.id)).isSubset(of: lanes.keys), "precondition: \(circles.count) with a date")
+        let center = try #require(circles.firstIndex { $0.isCentral }), at = circles.map { vm.nodePositions[$0.id] ?? .zero }
+        let label = GraphLabelRequest(id: Self.central, center: at[center], radius: 24, size: GraphTextMeasure.size(of: [
+            ("Doc. 85", 10, false), (vm.nodeDateLabels[Self.central] ?? "", 9, false)]))
+        let plate = GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: label))
+        #expect(!GraphDiscs.areClear(circles.map { lanes[$0.id] ?? .zero }, radii: radii, pinned: center, plate: plate), "precondition: the lanes alone are clear")
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
+        #expect(GraphDiscs.areClear(at, radii: radii, pinned: center, plate: plate), "one stands behind the center's name")
+        for (circle, (place, radius)) in zip(circles, zip(at, radii)) {
+            #expect(place.y >= radius && place.y + radius <= vm.timelineAxisY && place.x >= radius && place.x + radius <= canvas.width, "\(circle.id) at \(place)")
+        }
+        #expect(at[center] == lanes[Self.central] && vm.layoutSize == canvas)
+        // Where the canvas has the height, each stands at its own date still.
+        if canvas.height > 500 {
+            #expect(circles.allSatisfy { abs((vm.nodePositions[$0.id]?.x ?? 0) - (lanes[$0.id]?.x ?? 0)) < 0.01 }, "a circle left its date")
+        }
+    }
+
+    @Test("A span of dates opens into its documents, each at its date and none on another, on a larger timeline where they need one")
+    func openingASpanOfDates() throws {
+        let vm = Self.laidOut(Self.datedGraph(), on: Self.timelines[0]), canvas = Self.timelines[0], closed = vm.nodePositions
+        let groups = vm.displayNodes.filter { $0.group != nil }.sorted { ($0.group?.count ?? 0) > ($1.group?.count ?? 0) }
+        let largest = try #require(groups.first), documents = try #require(largest.group?.memberKeys)
+        #expect(documents.count > 200, "precondition: \(documents.count)")
+        vm.tapNode(largest.id, reduceMotion: true)
+        #expect(Set(documents).isSubset(of: vm.displayNodes.map(\.id)) && vm.hasOpenGroups)
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs.count): \(vm.touchingPairs.prefix(5))")
+        #expect(vm.layoutSize.width > canvas.width && vm.layoutSize.width <= canvas.width * 4)
+        #expect(abs(vm.layoutSize.width / vm.layoutSize.height - canvas.width / canvas.height) < 0.001)
+        #expect(abs(vm.fitScale * vm.layoutSize.width - canvas.width) < 0.01 && vm.scale == vm.fitScale, "it isn't shown whole")
+        // The members are in the order of their dates, and so are their places along the axis.
+        let along = documents.compactMap { vm.nodePositions[$0]?.x }
+        #expect(along.count == documents.count && zip(along, along.dropFirst()).allSatisfy { $0 <= $1 + 0.01 }, "a document left its date")
+        vm.closeGroups()
+        #expect(vm.nodePositions == closed && vm.layoutSize == canvas && vm.scale == 1)
+        // The smallest has room where it is.
+        let small = try #require(groups.last)
+        vm.openGroup(small.id)
+        #expect(vm.layoutSize == canvas && vm.touchingPairs.isEmpty, "\(small.group?.count ?? 0) documents: \(vm.touchingPairs)")
+    }
+
     // MARK: One hop
 
     @Test("Ten to twenty references on one side stay on an iPhone's canvas", arguments: [9, 10, 15, 20])

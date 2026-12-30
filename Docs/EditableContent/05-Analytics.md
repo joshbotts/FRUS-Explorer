@@ -22,7 +22,7 @@ What the graph shows
 
 <!-- END SOURCE: graph.info.what.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1621–1622 | key: graph.info.what.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1619–1620 | key: graph.info.what.body -->
 
 Nodes are either FRUS documents or archival locations of documents referenced in FRUS documents. Light blue nodes represent incoming cross-references from other FRUS documents. Orange nodes represent outgoing cross-references to other FRUS documents. Teal nodes with the building icon represent outgoing archival references. Gray nodes are 2nd- or 3rd-degree neighbors. Larger nodes have more connections in the volumes you’ve indexed. Each arrow points at the document being cited.
 
@@ -36,7 +36,7 @@ Edge context
 
 <!-- END SOURCE: graph.info.edges.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1627–1628 | key: graph.info.edges.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1625–1626 | key: graph.info.edges.body -->
 
 Wherever feasible, lines between nodes carry the original footnote or editorial-note text that contains the reference that connects them. Hover over or tap the middle of a line to read it. A thicker line means the two documents are linked by several separate references.
 
@@ -50,7 +50,7 @@ Timeline and Network layouts
 
 <!-- END SOURCE: graph.info.timeline.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1633–1634 | key: graph.info.timeline.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1631–1632 | key: graph.info.timeline.body -->
 
 Timeline mode places each document at its date along a horizontal time axis. Outgoing references usually sit to the left, since they are earlier. Incoming references usually sit to the right, since they are later. A cited page number sits at the dates of the documents printed on it. The app places and labels a document or page in a volume you have not downloaded at the dates it can access from its existing data, often only its enclosing volume’s span. Documents with no recorded date go in the Undated column. Network mode arranges nodes by their connections alone.
 
@@ -64,7 +64,7 @@ Depth
 
 <!-- END SOURCE: graph.info.degree.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1595–1596 | key: graph.info.degree.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1593–1594 | key: graph.info.degree.body -->
 
 1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further. Resize the window to see denser graphs more clearly.
 
@@ -72,7 +72,7 @@ Depth
 
 #### The same, on iPhone, which has no window to resize
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1597–1598 | key: graph.info.degree.body.phone | shared: iPhone -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1595–1596 | key: graph.info.degree.body.phone | shared: iPhone -->
 
 1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further.
 
@@ -82,7 +82,7 @@ Depth
 
 *These two sentences follow either of the two above, in the same paragraph.*
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1599–1600 | key: graph.info.degree.groups | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1597–1598 | key: graph.info.degree.groups | shared: iOS+macOS (single edit point) -->
 
 Where there isn’t room for every document, the graph draws them in groups: by volume, by their volumes’ years, or, on the timeline, by date. Select a group to open it.
 
@@ -96,7 +96,7 @@ Navigating the graph
 
 <!-- END SOURCE: graph.info.interact.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1581–1582 | key: graph.info.interact.body.v2 | shared: macOS (the iPhone and iPad text is the next block, #1481) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1579–1580 | key: graph.info.interact.body.v2 | shared: macOS (the iPhone and iPad text is the next block, #1481) -->
 
 <!-- Repointed from graph.info.interact.body after the 2026-08-23 docs pass bumped the key to
      .v2 (the teal-node and three-citation-kinds paragraphs) but left this in-place block on the
@@ -120,7 +120,7 @@ This graph draws three kinds of archival citation: State Department lot files, c
      confirmed on 2026-09-30 — “Tap” for “Click”, and “or open it” for “or open it in the main window”,
      since on iOS that menu item opens the document over the graph; its other two are the ones you
      wrote in the #1481 slot. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1584–1585 | key: graph.info.interact.body.ios | shared: iOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1582–1583 | key: graph.info.interact.body.ios | shared: iOS -->
 
 Tap a node to see its details. Long-press to recenter the graph on that document or open it. Use pinch-to-zoom and drag to pan.
 
@@ -140,13 +140,13 @@ This graph draws three kinds of archival citation: State Department lot files, c
      or right-click menu (the graph’s List view on iPhone, the side panel on iPad and the Mac),
      which does the same thing; until review round 1 that row read “Open in Main Window” on iPhone
      and iPad too. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1562–1562 | key: graph.contextMenu.openDocument | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1560–1560 | key: graph.contextMenu.openDocument | shared: macOS -->
 
 Open in Main Window
 
 <!-- END SOURCE: graph.contextMenu.openDocument -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1564–1564 | key: graph.contextMenu.openDocument.ios | shared: iOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1562–1562 | key: graph.contextMenu.openDocument.ios | shared: iOS -->
 
 View Document
 
@@ -160,7 +160,7 @@ Undownloaded volumes
 
 <!-- END SOURCE: graph.info.undownloaded.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1649–1650 | key: graph.info.undownloaded.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1647–1648 | key: graph.info.undownloaded.body -->
 
 A reference can point to a document in a volume you have not downloaded. The graph still shows it, because the connection was recorded when the citing volume was indexed. Those nodes have a dashed border and a struck-through cloud icon. Select one to download its volume from the info panel.
 
@@ -204,7 +204,7 @@ The app couldn’t read the people in this device’s index. Try again in a mome
 
 *Beside **Depth** on the Mac and an iPad, and over the graph on an iPhone. The count is the next block’s, or documents alone. Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.note(documents:pages:locale:) | lines: 104–104 | key: graph.groups.note %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.note(documents:pages:locale:) | lines: 111–111 | key: graph.groups.note %@ | shared: iOS+macOS (single edit point) -->
 
 %@, in groups. Select one to open it. *(“844 documents and 98 pages, in groups. Select one to open it.”)*
 
@@ -214,7 +214,7 @@ The app couldn’t read the people in this device’s index. Try again in a mome
 
 *A group’s own name begins so too. Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.countPhrase(documents:pages:locale:) | lines: 91–91 | key: graph.groups.documentsAndPages %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.countPhrase(documents:pages:locale:) | lines: 98–98 | key: graph.groups.documentsAndPages %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ and %2$@ *(“115 documents and 4 pages”)*
 
@@ -224,7 +224,7 @@ The app couldn’t read the people in this device’s index. Try again in a mome
 
 *Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.countPhrase(documents:pages:locale:) | lines: 87–88 | keys: graph.groups.pages.one %@, graph.groups.pages.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.countPhrase(documents:pages:locale:) | lines: 94–95 | keys: graph.groups.pages.one %@, graph.groups.pages.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** %@ page
 
@@ -234,7 +234,7 @@ The app couldn’t read the people in this device’s index. Try again in a mome
 
 #### The button that closes every open group
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphGroupsNote.closeName | lines: 2251–2251 | key: graph.groups.close | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphGroupsNote.closeName | lines: 2249–2249 | key: graph.groups.close | shared: iOS+macOS (single edit point) -->
 
 Close Groups
 
@@ -242,7 +242,7 @@ Close Groups
 
 #### A group’s menu, and what VoiceOver says it does
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openGroupName | lines: 1546–1546 | key: graph.contextMenu.openGroup | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openGroupName | lines: 1544–1544 | key: graph.contextMenu.openGroup | shared: iOS+macOS (single edit point) -->
 
 Open Group
 
@@ -252,7 +252,7 @@ Open Group
 
 *On the Mac a group’s name shows in the panel beside the graph while the pointer rests on it. On the graph its label is shorter, on three lines: “1951”, “vol. I” and “119 docs”. Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.title(locale:) | lines: 117–117 | key: graph.group.volume %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.title(locale:) | lines: 124–124 | key: graph.group.volume %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ from %2$@ *(“115 documents and 4 pages from FRUS, 1951, vol. I”)*
 
@@ -262,7 +262,7 @@ Open Group
 
 *Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.title(locale:) | lines: 119–119 | key: graph.group.years %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.title(locale:) | lines: 126–126 | key: graph.group.years %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@ from the volumes of %2$@ *(“306 documents and 20 pages from the volumes of 1952–1954”)*
 
@@ -272,7 +272,7 @@ Open Group
 
 *Interpolated at runtime. Keep every `%@` and `%1$@` exactly as written.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.title(locale:) | lines: 122–122 | key: graph.group.dates %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift | DisplayGroup.title(locale:) | lines: 129–129 | key: graph.group.dates %@ %@ | shared: iOS+macOS (single edit point) -->
 
 %1$@, %2$@ *(“150 documents and 22 pages, 1949–1950”)*
 
@@ -282,7 +282,7 @@ Open Group
 
 *The longer key had it, and since row L190 the shorter one has it too, on an iPhone and in the Mac’s window as it opens (your answer 1020). The reference list’s section is **Further Hops**.*
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphKey.fartherItem | lines: 2380–2381 | key: graph.legend.extended | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphKey.fartherItem | lines: 2378–2379 | key: graph.legend.extended | shared: iOS+macOS (single edit point) -->
 
 Further hops
 
@@ -296,7 +296,7 @@ Further hops
 
 #### `graph.save.menu`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.saveAsName | lines: 1550–1550 | key: graph.save.menu -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.saveAsName | lines: 1548–1548 | key: graph.save.menu -->
 
 Save As
 
@@ -316,7 +316,7 @@ Save the graph’s documents as a working corpus, or add them to an Archives Vis
 
 #### `graph.save.corpus`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2613–2613 | key: graph.save.corpus -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2611–2611 | key: graph.save.corpus -->
 
 Working Corpus…
 
@@ -326,7 +326,7 @@ Working Corpus…
 
 #### `graph.save.visit`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2617–2617 | key: graph.save.visit -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2615–2615 | key: graph.save.visit -->
 
 Archives Visit…
 
@@ -376,7 +376,7 @@ The working corpus could not be saved.
 
 #### `graph.save.subject %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.subject(documentLabel:) | lines: 1397–1397 | key: graph.save.subject %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.subject(documentLabel:) | lines: 1401–1401 | key: graph.save.subject %@ -->
 
 Cross-references of %@
 
@@ -386,7 +386,7 @@ Cross-references of %@
 
 #### `graph.save.source %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.sourceDescription(documentLabel:) | lines: 1407–1408 | key: graph.save.source %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.sourceDescription(documentLabel:) | lines: 1411–1412 | key: graph.save.source %@ %@ -->
 
 Cross-reference graph of %1$@, at %2$@
 
@@ -396,7 +396,7 @@ Cross-reference graph of %1$@, at %2$@
 
 #### `graph.save.source.dated %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.dated(_:) | lines: 1415–1416 | key: graph.save.source.dated %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.dated(_:) | lines: 1419–1420 | key: graph.save.source.dated %@ %@ -->
 
 %1$@, dated %2$@
 
@@ -406,7 +406,7 @@ Cross-reference graph of %1$@, at %2$@
 
 #### `graph.save.depth.one`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1371–1371 | key: graph.save.depth.one -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1375–1375 | key: graph.save.depth.one -->
 
 one hop
 
@@ -416,7 +416,7 @@ one hop
 
 #### `graph.save.depth.two`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1372–1372 | key: graph.save.depth.two -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1376–1376 | key: graph.save.depth.two -->
 
 two hops
 
@@ -426,7 +426,7 @@ two hops
 
 #### `graph.save.depth.three`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1373–1373 | key: graph.save.depth.three -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1377–1377 | key: graph.save.depth.three -->
 
 three hops
 
@@ -436,7 +436,7 @@ three hops
 
 #### `graph.save.depth.n.one`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1374–1374 | key: graph.save.depth.n.one -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1378–1378 | key: graph.save.depth.n.one -->
 
 %@ hop
 
@@ -446,7 +446,7 @@ three hops
 
 #### `graph.save.depth.n.many`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1375–1375 | key: graph.save.depth.n.many -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.depthPhrase | lines: 1379–1379 | key: graph.save.depth.n.many -->
 
 %@ hops
 
@@ -456,7 +456,7 @@ three hops
 
 #### `graph.save.empty`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.nothingToSave | lines: 1438–1439 | key: graph.save.empty -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.nothingToSave | lines: 1442–1443 | key: graph.save.empty -->
 
 The graph has no document in the dates you’ve chosen on the timeline, so there is nothing to save.
 
@@ -466,7 +466,7 @@ The graph has no document in the dates you’ve chosen on the timeline, so there
 
 #### `graph.save.pages.one %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.pagesNote(locale:) | lines: 1451–1452 | key: graph.save.pages.one %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.pagesNote(locale:) | lines: 1455–1456 | key: graph.save.pages.one %@ -->
 
 The graph’s %@ cited page could not be resolved to a document and is left out.
 
@@ -476,7 +476,7 @@ The graph’s %@ cited page could not be resolved to a document and is left out.
 
 #### `graph.save.pages.many %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.pagesNote(locale:) | lines: 1453–1454 | key: graph.save.pages.many %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.pagesNote(locale:) | lines: 1457–1458 | key: graph.save.pages.many %@ -->
 
 The graph’s %@ cited pages could not be resolved to documents and are left out.
 
@@ -486,7 +486,7 @@ The graph’s %@ cited pages could not be resolved to documents and are left out
 
 #### `graph.save.visit.source %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1485–1486 | key: graph.save.visit.source %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1489–1490 | key: graph.save.visit.source %@ %@ -->
 
 from the cross-reference graph of %1$@, at %2$@
 
@@ -496,7 +496,7 @@ from the cross-reference graph of %1$@, at %2$@
 
 #### `graph.save.visit.whole %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1501–1502 | key: graph.save.visit.whole %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1505–1506 | key: graph.save.visit.whole %@ -->
 
 On this device a visit of these documents lists %@
 
@@ -506,7 +506,7 @@ On this device a visit of these documents lists %@
 
 #### `graph.save.visit.partial %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1496–1497 | key: graph.save.visit.partial %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1500–1501 | key: graph.save.visit.partial %@ %@ -->
 
 On this device a visit of these documents lists %1$@, from the %2$@ indexed here
 
@@ -516,7 +516,7 @@ On this device a visit of these documents lists %1$@, from the %2$@ indexed here
 
 #### `graph.save.visit.targets.one %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1491–1491 | key: graph.save.visit.targets.one %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1495–1495 | key: graph.save.visit.targets.one %@ -->
 
 %@ target
 
@@ -526,7 +526,7 @@ On this device a visit of these documents lists %1$@, from the %2$@ indexed here
 
 #### `graph.save.visit.targets.many %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1492–1492 | key: graph.save.visit.targets.many %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1496–1496 | key: graph.save.visit.targets.many %@ -->
 
 %@ targets
 
@@ -536,7 +536,7 @@ On this device a visit of these documents lists %1$@, from the %2$@ indexed here
 
 #### `graph.save.visit.classes.listed.one %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1507–1508 | key: graph.save.visit.classes.listed.one %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1511–1512 | key: graph.save.visit.classes.listed.one %@ -->
 
 The graph’s %@ central-file class is among them
 
@@ -546,7 +546,7 @@ The graph’s %@ central-file class is among them
 
 #### `graph.save.visit.classes.listed.many %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1509–1510 | key: graph.save.visit.classes.listed.many %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1513–1514 | key: graph.save.visit.classes.listed.many %@ -->
 
 The graph’s %@ central-file classes are among them
 
@@ -556,7 +556,7 @@ The graph’s %@ central-file classes are among them
 
 #### `graph.save.visit.classes.partial.one %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1517–1518 | key: graph.save.visit.classes.partial.one %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1521–1522 | key: graph.save.visit.classes.partial.one %@ %@ -->
 
 Of the graph’s %1$@ central-file class, it lists %2$@
 
@@ -566,7 +566,7 @@ Of the graph’s %1$@ central-file class, it lists %2$@
 
 #### `graph.save.visit.classes.partial.many %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1519–1520 | key: graph.save.visit.classes.partial.many %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitBasis(documentLabel:preview:locale:) | lines: 1523–1524 | key: graph.save.visit.classes.partial.many %@ %@ -->
 
 Of the graph’s %1$@ central-file classes, it lists %2$@
 
@@ -604,7 +604,7 @@ A footnote’s central-file class is a target only where a document’s own sour
 
 #### `graph.save.visit.added.one %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitOutcome(documentCount:planName:locale:) | lines: 1548–1549 | key: graph.save.visit.added.one %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitOutcome(documentCount:planName:locale:) | lines: 1552–1553 | key: graph.save.visit.added.one %@ %@ -->
 
 Added %1$@ document to “%2$@”
 
@@ -614,7 +614,7 @@ Added %1$@ document to “%2$@”
 
 #### `graph.save.visit.added.many %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitOutcome(documentCount:planName:locale:) | lines: 1550–1551 | key: graph.save.visit.added.many %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.visitOutcome(documentCount:planName:locale:) | lines: 1554–1555 | key: graph.save.visit.added.many %@ %@ -->
 
 Added %1$@ documents to “%2$@”
 
