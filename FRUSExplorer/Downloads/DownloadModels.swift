@@ -34,6 +34,7 @@ public enum DownloadScope: Sendable, Equatable {
 ///
 /// Version history:
 ///   1.0 — Session 05: initial implementation
+///   1.1 — 2026-12-30 (row L210): ``retryingVolumeIds``, which are queued too
 public struct DownloadManagerState: Sendable {
     /// Volume IDs whose downloads are actively running.
     public let activeVolumeIds: [String]
@@ -41,8 +42,19 @@ public struct DownloadManagerState: Sendable {
     /// Volume IDs waiting to start (respecting the concurrency limit).
     public let pendingVolumeIds: [String]
 
-    /// All queued volume IDs: active first, then pending. Suitable for UI display.
-    public var allQueuedVolumeIds: [String] { activeVolumeIds + pendingVolumeIds }
+    /// Volume IDs whose last attempt failed and that wait to be tried again, for 5 seconds or 10 (row L210). They were in
+    /// neither list, so for that long every page offered to download the volume, as though nothing were going on.
+    public let retryingVolumeIds: [String]
+
+    /// All queued volume IDs: active first, then pending, then those waiting to be tried again. Suitable for UI display.
+    public var allQueuedVolumeIds: [String] { activeVolumeIds + pendingVolumeIds + retryingVolumeIds }
+
+    /// A snapshot; no volume waits to be tried again unless one is named.
+    public init(activeVolumeIds: [String], pendingVolumeIds: [String], retryingVolumeIds: [String] = []) {
+        self.activeVolumeIds = activeVolumeIds
+        self.pendingVolumeIds = pendingVolumeIds
+        self.retryingVolumeIds = retryingVolumeIds
+    }
 }
 
 // MARK: - Enqueue Outcome

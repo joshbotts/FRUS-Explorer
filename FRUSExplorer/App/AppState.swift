@@ -1805,9 +1805,9 @@ final class AppState {
 
     /// How many of each volume's downloads have been cancelled since launch, by volume id (L162, #2313).
     ///
-    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled, and while a failed attempt
-    /// waits to retry, so a volume that has left the queue may still be on its way. This count moves only for a
-    /// cancel, which ends the wait. ``recordDownloadOutcome(_:outcome:)`` moves it.
+    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled and when it has failed for good, and
+    /// alone it doesn't say which. (Until row L210 it let one go while a failed attempt waited to retry too.) This count
+    /// moves only for a cancel. ``recordDownloadOutcome(_:outcome:)`` moves it.
     private(set) var cancelledDownloads: [String: Int] = [:]
 
     // MARK: - Person Rollup Signal
