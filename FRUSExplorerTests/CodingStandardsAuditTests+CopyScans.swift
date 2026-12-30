@@ -3214,6 +3214,8 @@ extension CodingStandardsAuditTests {
 ///         print with commas, so `numberBaseline`'s goes 61 → 47 and `numberScanExemptionsCeiling` 29 → 26
 ///   1.10 — 2026-12-29: row L198 — a smart collection's explanation and the index copy's sentence are under new keys with
 ///         blocks, so `coverageBaseline` loses the old ones, and its ceiling goes 427 → 425
+///   1.11 — 2026-12-30: row L194 — the help on the button that leaves a working corpus has a block, with a collection's and
+///         a saved search's, so `coverageBaseline` loses it, and its ceiling goes 425 → 424
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3724,7 +3726,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 425
+    static let coverageBaselineCeiling = 424
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4010,7 +4012,6 @@ extension CodingStandardsAuditTests {
         #"search.citationLookup.help"#,
         #"search.collocation.loading"#,
         #"search.corpus.save.help"#,
-        #"search.corpusScope.clear.help"#,
         #"search.filters.preparing"#,
         #"search.filters.toggle.help"#,
         #"search.meaning.placeholder"#,
