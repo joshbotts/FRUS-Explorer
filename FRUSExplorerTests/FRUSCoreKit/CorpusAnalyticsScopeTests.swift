@@ -30,6 +30,8 @@ import FTS5Store
 /// The app's suites of the chart's scope read it too (`CorpusChartScopeTests.swift`), beside the reader's records.
 enum ScopeFixture {
     static let first = "frus1946v01", second = "frus1948v02"
+    /// A tag that the index has on two documents: the first volume's second, and the second's third.
+    static let tag = "6F3B5E0C-52D7-4B0A-9C55-1B8A2F6E7D41"
 
     private static func document(_ id: String, _ day: String?, _ body: String) -> String {
         let dateline = day.map { "<dateline><date when=\"\($0)\">\($0)</date></dateline>" } ?? ""
@@ -64,6 +66,9 @@ enum ScopeFixture {
         ], to: dir)
         try await pipeline.indexVolume(first)
         try await pipeline.indexVolume(second)
+        for (volume, document) in [(first, "d2"), (second, "d3")] {
+            try await pipeline.updateUserTagIds(volumeId: volume, documentId: document, userTagIds: tag)
+        }
         let years = [first: 1945, second: 1948]
         return (CorpusAnalyticsService(fts5Store: store, pipeline: pipeline, firstYears: { years }),
                 SearchService(fts5Store: store, pipeline: pipeline))
@@ -411,6 +416,13 @@ struct ChartsLinkTests {
         #expect(link.set == corpus); #expect(link.parameters.keywords == "withdraw")
         #expect(link.parameters.dateRange == search.dateRange); #expect(link.parameters.volumeIds == ["v1", "v2"])
         #expect(link.counted.documentIds == corpus.documentKeys)
+        // With a tag among its filters too, the count is narrowed by it, as Search's list is.
+        var tagged = search
+        tagged.userTagIds = [UUID().uuidString]
+        let both = AnalyticsSearchHandoff.destination(term: "withdraw", years: nil, volumeIds: nil,
+                                                      set: .search(AnalyticsSearchScope(tagged, inside: corpus), inside: corpus))
+        #expect(both.parameters.userTagIds == tagged.userTagIds); #expect(both.counted.userTagIds == tagged.userTagIds)
+        #expect(both.counted.documentIds == corpus.documentKeys)
         // One bar, in one year: what the search looked in, and the bar's share of it.
         let bar = AnalyticsSearchHandoff.destination(term: "withdraw", years: 1949...1949, volumeIds: ["v2"], set: .search(scope, inside: corpus))
         #expect(bar.parameters.volumeIds == ["v2"])
@@ -440,6 +452,7 @@ struct ChartsLinkTests {
             for parameters in [SearchParameters(keywords: "wheat", dateRange: DateRange(earliest: "1945-06-01", latest: "1946-03-01")),
                                .init(keywords: "coal", includeFrontMatter: false), .init(keywords: "coal", yearKeys: ["1948", "1949"]),
                                .init(keywords: "coal", documentIds: ["frus1946v01/d1", "frus1946v01/preface"]),
+                               .init(keywords: "coal", userTagIds: [ScopeFixture.tag], documentIds: ["frus1946v01/d1", "frus1946v01/d2", "frus1948v02/d3"]),
                                .init(keywords: "coal", volumeIds: ["frus1948v02"], excludeDocumentIds: ["frus1948v02/d3"])] {
                 let scope = AnalyticsSearchScope(parameters, inside: nil)
                 let keys = try await search.documentKeysAllowed(by: scope.parameters(insideSet: nil))

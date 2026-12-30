@@ -330,6 +330,32 @@ struct CorpusAnalyticsSetReaderTests {
         }
     }
 
+    /// A search on screen has its person under the number they have now. A chart of it, saved with a star, is opened after the
+    /// people have been numbered afresh too, and Search finds them again as it runs.
+    @Test("A saved chart of a search for a person counts that person's documents after the people are numbered afresh, and so does its link")
+    func thePersonIsFoundAgain() async throws {
+        let fixture = try await PersonIndexFixture()
+        defer { fixture.remove() }
+        let container = try ModelContainer.makeTestContainer()
+        let khan = try await fixture.person("volD", "p_AK1"), adenauer = try await fixture.person("volB", "p_AK1")
+        let stale = SearchParameters(keywords: "berlin", personRollupId: khan.rollupId, personLabel: "Adenauer, Konrad")
+        #expect(try await fixture.documents(stale) == ["volD/d1"], "precondition: under the old number it's Ayub Khan's")
+
+        let volumes: Set<String> = ["volA", "volB", "volC", "volD"]
+        let reader = CorpusAnalyticsSetReader(
+            records: SemanticMapScopeReader(modelContext: container.mainContext, searchService: fixture.service,
+                                            indexedVolumeCount: volumes.count, personMentionStore: try fixture.people()),
+            indexedVolumeIds: volumes)
+        var scope = CorpusChartScope()
+        scope.choose(.search(AnalyticsSearchScope(stale, inside: nil)), label: "Your search")
+        scope.take(try await reader.read(.search(AnalyticsSearchScope(stale, inside: nil))), name: nil)
+        #expect(scope.reading?.documentKeys.sorted() == ["volB/d1", "volB/d2", "volC/d1"])
+        let link = try #require(scope.destination(term: "berlin", years: nil))
+        #expect(link.counted.personRollupId == adenauer.rollupId)
+        #expect(try await AnalyticsSearchHandoff.match(for: link.counted, in: fixture.service).count == 3)
+        withExtendedLifetime(container) {}
+    }
+
     /// The maps and the word clouds take a saved search's first 1,000 results; a chart of them would count a set no one can name.
     @Test("A saved search with more results than the maps draw is counted whole")
     func whole() async throws {

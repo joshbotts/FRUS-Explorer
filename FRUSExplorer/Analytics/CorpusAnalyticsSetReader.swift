@@ -161,7 +161,7 @@ struct CorpusChartScope: Equatable {
         guard let outcome else { return nil }
         let charted: AnalyticsSearchHandoff.ChartedSet = switch set {
         case .record(let record): .record(record, name: label ?? "", reading: outcome.reading)
-        case .search(let search): .search(search, inside: outcome.inside)
+        case .search(let search): .search(outcome.search ?? search, inside: outcome.inside)
         }
         return AnalyticsSearchHandoff.destination(term: term, years: years, volumeIds: bar, set: charted)
     }
@@ -173,7 +173,8 @@ struct CorpusChartScope: Equatable {
         guard let set, let reading else { return nil }
         return switch set {
         case .record: CorpusAnalyticsExport.CountedSet(reading, name: label ?? "")
-        case .search(let search): CorpusAnalyticsExport.CountedSet(search: search, reading: reading, resources: resources)
+        case .search(let search):
+            CorpusAnalyticsExport.CountedSet(search: outcome?.search ?? search, reading: reading, resources: resources)
         }
     }
 }
@@ -207,6 +208,10 @@ struct CorpusAnalyticsSetReader {
         let reading: CorpusAnalyticsSetReading
         /// For a search, the set it was inside, as Search names it, which the chart's link opens Search inside again.
         var inside: NamedDocumentSet?
+        /// For a search, the search as the index was asked for it: its set by the name it has now, and the person that it
+        /// filters by under the number they have now. A chart is saved with the search as it was, and Search finds the person
+        /// again as it runs, so the link's count has to as well.
+        var search: AnalyticsSearchScope?
     }
 
     /// Reads a set.
@@ -235,7 +240,7 @@ struct CorpusAnalyticsSetReader {
             try Task.checkCancellation()
             return Outcome(reading: CorpusAnalyticsSetReading(
                 kind: nil, documentKeys: keys, source: .search(searchedVolumes: indexedVolumeIds.count, keptFirst: nil),
-                indexedVolumeIds: indexedVolumeIds), inside: inside)
+                indexedVolumeIds: indexedVolumeIds), inside: inside, search: AnalyticsSearchScope(parameters, inside: inside))
         }
     }
 

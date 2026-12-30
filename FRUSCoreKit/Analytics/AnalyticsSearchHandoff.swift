@@ -57,8 +57,8 @@ public enum AnalyticsSearchHandoff {
         /// The set it runs inside, which Search names over its results, or `nil`.
         public let set: NamedDocumentSet?
         /// The documents that the link's count is taken in, or `nil` for a chart of volumes or of everything. They're the
-        /// ones that the chart counted. For a tag they stand in for the filter, since a tag's document is on the chart a
-        /// moment before the index, which the filter reads, has been told of it.
+        /// ones that the chart counted. For a chart of a tag, which has no ``set`` to name, they stand in for the filter,
+        /// since a tag's document is on the chart a moment before the index, which the filter reads, has been told of it.
         let chartedKeys: [String]?
 
         /// What the link opens, for a chart of volumes or of everything.
@@ -77,7 +77,8 @@ public enum AnalyticsSearchHandoff {
         public var counted: SearchParameters {
             guard let chartedKeys else { return parameters }
             var counted = parameters
-            counted.userTagIds = []
+            // A search inside a set can have a tag among its own filters too, and that one narrows the count.
+            if set == nil { counted.userTagIds = [] }
             counted.documentIds = chartedKeys
             return counted
         }
