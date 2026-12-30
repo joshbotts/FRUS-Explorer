@@ -58,6 +58,13 @@ public struct DisplayGroup: Equatable, Sendable {
     /// How many documents and pages the group stands for.
     public var count: Int { documentCount + pageCount }
 
+    /// What the group's documents have in common, by itself: "FRUS, 1951, vol. I", "1952–1954", "Jan–Aug 1950".
+    public var name: String {
+        switch basis {
+        case .volume(let name), .years(let name), .dates(let name): name
+        }
+    }
+
     /// Whether the group is one of dates, which only a timeline draws.
     public var isOfDates: Bool { if case .dates = basis { true } else { false } }
 
@@ -182,6 +189,8 @@ extension CrossReferenceGraphDisplay {
         public let edges: [DisplayEdge]
         /// The groups the reader opened, of those this display would draw closed.
         public let openGroups: Set<String>
+        /// On a timeline, the documents of those groups, which stand by themselves at their dates.
+        public internal(set) var openedDocuments: Set<String> = []
 
         /// Whether the graph is in groups, open ones included, which the line above it says.
         public var isInGroups: Bool { !openGroups.isEmpty || nodes.contains { $0.group != nil } }
@@ -476,7 +485,7 @@ extension CrossReferenceGraphDisplay {
         for _ in 0..<4 {
             let plotWidth = max(canvasWidth - padLeading - margin, 1)
             func x(_ date: TimeInterval) -> Double { (date - first) / (last - first) * plotWidth }
-            var groups: [(key: String, group: DisplayGroup, members: [DisplayNode])] = [], open = Set<String>()
+            var groups: [(key: String, group: DisplayGroup, members: [DisplayNode])] = [], open = Set<String>(), opened = Set<String>()
             values = [:]
             for (relation, documents) in dated {
                 var start = 0
@@ -489,6 +498,7 @@ extension CrossReferenceGraphDisplay {
                     let key = "dates/\(relation.rawValue)/\(earliest.node.id)"
                     guard !openKeys.contains(key) else {
                         open.insert(key)
+                        opened.formUnion(members.map(\.id))
                         continue
                     }
                     let group = DisplayGroup(relation: relation, basis: .dates(spans.name(from: earliest.date, to: latest.date)), members: members)
@@ -497,7 +507,7 @@ extension CrossReferenceGraphDisplay {
                 }
             }
             let drawn = drawing(groups, over: nodes, edges: edges, keepingText: true)
-            display = GroupedDisplay(nodes: drawn.nodes, edges: drawn.edges, openGroups: open)
+            display = GroupedDisplay(nodes: drawn.nodes, edges: drawn.edges, openGroups: open, openedDocuments: opened)
             let parked = undatedNodes(nodes: drawn.nodes, edges: drawn.edges,
                                       dateValues: dateValues.merging(values) { date, _ in date }, domain: domain)
             let next = undatedBand(count: parked.count, canvasWidth: canvasWidth, canvasHeight: canvasHeight).trailingMargin

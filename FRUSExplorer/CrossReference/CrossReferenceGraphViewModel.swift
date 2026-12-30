@@ -1108,6 +1108,59 @@ final class CrossReferenceGraphViewModel {
         )
     }
 
+    /// A timeline laid out on a sheet of one size.
+    private struct TimelineSheet {
+        /// Each node's place.
+        var positions: [String: CGPoint]
+        /// The axis's ticks, its height, and where its line ends.
+        let ticks: [TimelineTick], axisY: CGFloat, axisEndX: CGFloat
+        /// Whether the Undated band holds any node.
+        let hasParkedNodes: Bool
+        /// Whether every circle stands clear of the others at its own date.
+        let isClear: Bool
+    }
+
+    /// The timeline on a sheet of a size, with its last step (row L190): each circle clear of the others, of the central
+    /// document's label, of the sheet's edges and of the axis, and at its own date (`GraphDiscs.stacked(…)`).
+    ///
+    /// The timeline's lanes are 58 points apart whatever stands in them. The one below the center put a circle behind the
+    /// center's label, a date with more circles than lanes put one on another, and a canvas too low for three lanes had one past
+    /// its top edge and one on its axis.
+    /// - Parameters:
+    ///   - display: What's drawn, some of it in groups.
+    ///   - dates: Each node's date value, a group's included.
+    ///   - size: The sheet's size.
+    ///   - partingAside: Whether circles with no free height at their date part to the sides too (`GraphDiscs.parted(…)`), as on a
+    ///     canvas so low that a date has room for two.
+    private func timelineSheet(of display: CrossReferenceGraphDisplay.GroupedDisplay, dates: [String: TimeInterval], size: CGSize,
+                               partingAside: Bool = false) -> TimelineSheet {
+        let laid = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: display.nodes, edges: display.edges, dateValues: dates, centralKey: centralKey,
+            canvasWidth: Double(size.width), canvasHeight: Double(size.height), domain: timelineBrushRange
+        )
+        var positions = laid.positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
+        // The dated ones: the Undated band has a place of its own, clear of the last date.
+        let nodes = display.nodes.filter { dates[$0.id] != nil && positions[$0.id] != nil }
+        let radii = nodes.map(nodeRadius(for:)), central = nodes.firstIndex(where: \.isCentral)
+        let margin = (radii.max() ?? 0) + GraphDiscs.gap
+        let bounds = CGRect(x: margin, y: margin, width: max(CGFloat(laid.axisEndX) - Self.timelineTail - margin, 0),
+                            height: max(CGFloat(laid.axisY) - 2 * margin - 2, 0))
+        let plate = central.flatMap { centralPlate(for: nodes[$0], in: positions) }
+        let stacked = GraphDiscs.stacked(
+            nodes.map { positions[$0.id] ?? .zero }, radii: radii, pinned: central,
+            crowd: Set(nodes.indices.filter { display.openedDocuments.contains(nodes[$0].id) }), within: bounds, clearOf: plate)
+        var centers = stacked.centers
+        if partingAside, !stacked.isClear {
+            centers = GraphDiscs.parted(centers, radii: radii, pinned: central, within: bounds, clearOf: plate)
+        }
+        for (node, center) in zip(nodes, centers) { positions[node.id] = center }
+        return TimelineSheet(positions: positions, ticks: laid.ticks, axisY: CGFloat(laid.axisY), axisEndX: CGFloat(laid.axisEndX),
+                             hasParkedNodes: laid.hasParkedNodes, isClear: stacked.isClear)
+    }
+
+    /// How far short of the end of its axis's line a timeline's circles stay, which keeps them clear of the Undated band.
+    private static let timelineTail: CGFloat = 22
+
     private func rerunLayout(reduceMotion: Bool) {
         layoutTask?.cancel()
         isAnimatingLayout = false
@@ -1122,21 +1175,21 @@ final class CrossReferenceGraphViewModel {
             grouping = .none
             displayNodes = display.nodes
             displayEdges = display.edges
-            let result = CrossReferenceGraphDisplay.timelineLayout(
-                nodes: displayNodes,
-                edges: displayEdges,
-                dateValues: nodeDateValues.merging(groupDateValues) { base, _ in base },
-                centralKey: centralKey,
-                canvasWidth: Double(canvasSize.width),
-                canvasHeight: Double(canvasSize.height),
-                domain: timelineBrushRange
-            )
-            timelineTicks          = result.ticks
-            timelineAxisY          = CGFloat(result.axisY)
-            timelineAxisEndX       = CGFloat(result.axisEndX)
-            timelineHasParkedNodes = result.hasParkedNodes
-            laidOut(on: canvasSize)
-            publish(result.positions.mapValues { CGPoint(x: $0.x, y: $0.y) }, of: display)
+            let dates = nodeDateValues.merging(groupDateValues) { base, _ in base }
+            // An opened group's documents can need more room at their dates than the canvas has: a larger sheet, shown whole.
+            var size = canvasSize
+            var sheet = timelineSheet(of: display, dates: dates, size: size)
+            for scale in [1.25, 1.5, 2, 2.5, 3, 3.5, 4] where !sheet.isClear && !display.openGroups.isEmpty {
+                size = CGSize(width: canvasSize.width * scale, height: canvasSize.height * scale)
+                sheet = timelineSheet(of: display, dates: dates, size: size)
+            }
+            if !sheet.isClear { sheet = timelineSheet(of: display, dates: dates, size: size, partingAside: true) }
+            timelineTicks          = sheet.ticks
+            timelineAxisY          = sheet.axisY
+            timelineAxisEndX       = sheet.axisEndX
+            timelineHasParkedNodes = sheet.hasParkedNodes
+            laidOut(on: size)
+            publish(sheet.positions, of: display)
             return
         }
 

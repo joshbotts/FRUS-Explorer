@@ -365,8 +365,12 @@ public enum GraphNodeLabels {
 /// an iPhone 71 of them lay exactly under others, where a tap reached only the top one. The volume graph and a
 /// document's network take ``parted(_:radii:pinned:within:clearOf:)`` as their last step.
 ///
+/// A timeline's circles stand at their dates, which a push to one side would bend, so its last step moves them up and down
+/// alone: ``stacked(_:radii:pinned:crowd:within:clearOf:)``.
+///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L190): initial implementation
+///   1.1 — 2026-12-30 (row L190): `stacked(_:radii:pinned:crowd:within:clearOf:)`, for the timeline
 public enum GraphDiscs {
 
     /// The least space between two circles.
@@ -460,6 +464,66 @@ public enum GraphDiscs {
         let stuck = abs(max(bounds.minY, min(bounds.maxY, clear.y)) - center.y) < 0.05
         if stuck, abs(dx) < abs(dy) { clear.x += (left < right ? -1 : 1) * short }
         return clear
+    }
+
+    /// Each circle's center once any that stood on another has moved up or down, for a timeline, whose circles stand at their
+    /// dates.
+    ///
+    /// A circle that stands free keeps its height, and any other takes the nearest free one at its own date. They're settled from
+    /// the pinned circle's height outward, so that what moves is what stands farther out. The circles of `crowd` come last, and
+    /// each as near that height as there's room: a group's documents, once the reader opens it, stand as deep at each date as the
+    /// date has documents.
+    ///
+    /// Each neighbor takes one range of heights at a circle's date, and so does the plate, so the nearest free height is found in
+    /// one walk over those ranges. The same circles always come out the same.
+    ///
+    /// - Parameters:
+    ///   - centers: Each circle's center, as the timeline's lanes have it.
+    ///   - radii: Each circle's radius, in the same order.
+    ///   - pinned: The circle that stays where it is, the one at the graph's center, by its index, or `nil`.
+    ///   - crowd: The circles that take what room the others leave, by their indices.
+    ///   - bounds: Where a circle's center may be.
+    ///   - plate: The plate behind the center's name (``GraphNodeLabels/plateRect(behind:)``), or `nil`.
+    /// - Returns: Each circle's center, in the same order, and whether each has a free height. One that has none stands over
+    ///   another, for ``parted(_:radii:pinned:within:clearOf:)`` to part, or for a larger canvas.
+    public static func stacked(_ centers: [CGPoint], radii: [CGFloat], pinned: Int?, crowd: Set<Int> = [], within bounds: CGRect,
+                               clearOf plate: CGRect? = nil) -> (centers: [CGPoint], isClear: Bool) {
+        let count = min(centers.count, radii.count)
+        var stacked = Array(centers.prefix(count))
+        let middle = pinned.map { centers[$0].y } ?? bounds.midY
+        func wanted(_ i: Int) -> CGFloat { crowd.contains(i) ? middle : max(bounds.minY, min(bounds.maxY, centers[i].y)) }
+        func turn(_ i: Int) -> (Int, CGFloat, CGFloat, Int) {
+            (i == pinned ? 0 : crowd.contains(i) ? 2 : 1, abs(wanted(i) - middle), centers[i].x, i)
+        }
+        var settled: [Int] = [], isClear = true
+        for i in (0..<count).sorted(by: { turn($0) < turn($1) }) {
+            guard i != pinned else {
+                settled.append(i)
+                continue
+            }
+            let x = centers[i].x, height = wanted(i)
+            var taken: [(from: CGFloat, to: CGFloat)] = []
+            /// Takes the heights less than `need` from what stands from `top` to `bottom`, `aside` to one side of this date.
+            func take(from top: CGFloat, to bottom: CGFloat, aside: CGFloat, need: CGFloat) {
+                guard aside < need else { return }
+                let reach = (need * need - aside * aside).squareRoot()
+                taken.append((top - reach, bottom + reach))
+            }
+            for j in settled {
+                take(from: stacked[j].y, to: stacked[j].y, aside: abs(x - stacked[j].x), need: radii[i] + radii[j] + gap)
+            }
+            if let plate {
+                take(from: plate.minY, to: plate.maxY, aside: max(plate.minX - x, x - plate.maxX, 0), need: radii[i] + gap)
+            }
+            // The free heights nearest to the one it wants, above and below.
+            var above = height, below = height
+            for range in taken.sorted(by: { $0.to > $1.to }) where range.from < above && above < range.to { above = range.from }
+            for range in taken.sorted(by: { $0.from < $1.from }) where range.from < below && below < range.to { below = range.to }
+            let free = [above, below].filter { $0 >= bounds.minY && $0 <= bounds.maxY }
+            stacked[i].y = free.min { abs($0 - height) < abs($1 - height) } ?? height
+            if free.isEmpty { isClear = false } else { settled.append(i) }
+        }
+        return (stacked, isClear)
     }
 
     /// Whether every two circles stand clear of each other, and all of them of the plate, as

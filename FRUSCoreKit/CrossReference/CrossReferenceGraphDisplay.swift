@@ -169,7 +169,7 @@ public struct DisplayNode: Identifiable, Sendable {
         }
     }
 
-    /// ``title`` where nothing beside it names the volume, as in what VoiceOver says and over a line's two ends: a document
+    /// ``title`` where nothing beside it names the volume, as in what VoiceOver says and at one end of a line: a document
     /// with no heading here goes by its volume and number, "FRUS, 1961–1963, vol. VI, Doc. 12".
     public var titleWithVolume: String {
         guard let documentId, metadata?.header?.isEmpty ?? true else { return title }
@@ -177,6 +177,10 @@ public struct DisplayNode: Identifiable, Sendable {
             volumeId: volumeId ?? id, volumeName: volumeName, documentId: documentId,
             documentNumber: CitableDocumentNumber.resolve(printed: metadata?.documentNumber, documentId: documentId))
     }
+
+    /// The node's name at one end of a line, where two names share a row: a group's own, without the count of what's in it, and
+    /// any other node's ``titleWithVolume``.
+    public var nameAtLineEnd: String { group?.name ?? titleWithVolume }
 
     /// What VoiceOver says of the node: what it is to the document at the center, and its name.
     public var accessibilityLabel: String {

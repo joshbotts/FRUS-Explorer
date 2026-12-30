@@ -1203,13 +1203,13 @@ struct CrossReferenceGraphView: View {
             VStack(alignment: .leading, spacing: 6) {
                 // Source → Target header
                 HStack(spacing: 4) {
-                    Text(vm.displayNodes.first(where: { $0.id == edge.source })?.titleWithVolume ?? edge.source)
+                    Text(vm.displayNodes.first(where: { $0.id == edge.source })?.nameAtLineEnd ?? edge.source)
                         .font(.caption.weight(.semibold))
                         .lineLimit(1)
                     Image(systemName: "arrow.right")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    Text(vm.displayNodes.first(where: { $0.id == edge.target })?.titleWithVolume ?? edge.target)
+                    Text(vm.displayNodes.first(where: { $0.id == edge.target })?.nameAtLineEnd ?? edge.target)
                         .font(.caption.weight(.semibold))
                         .lineLimit(1)
                 }
@@ -1224,8 +1224,6 @@ struct CrossReferenceGraphView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 }
-
-                Divider()
 
                 let directionLabel = edge.degree > 1
                     ? String(localized: "graph.context.extendedRef", defaultValue: "Extended reference")

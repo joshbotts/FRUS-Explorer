@@ -249,6 +249,10 @@ struct CrossReferenceGraphGroupsTests {
         #expect(group(.years("1952–1954"), documents: 306, pages: 20).title() == "306 documents and 20 pages from the volumes of 1952–1954")
         #expect(group(.dates("1949–1950"), documents: 150, pages: 22).title() == "150 documents and 22 pages, 1949–1950")
         #expect(group(.dates("Jun 1967"), documents: 5, pages: 0).title() == "5 documents, Jun 1967")
+        // At one end of a line, where two names share a row, it goes by its name alone.
+        #expect(group(.volume("FRUS, 1951, vol. I"), documents: 115, pages: 4).name == "FRUS, 1951, vol. I")
+        #expect(DisplayNode(id: "dates/inbound/a", kind: .group(group(.dates("Jun 1967"), documents: 5, pages: 0)), metadata: nil,
+                            isDownloaded: true).nameAtLineEnd == "Jun 1967")
         // On the canvas: its years, its volume and its count, the pages with it.
         #expect(group(.volume("FRUS, 1951, vol. I"), documents: 115, pages: 4).labelLines() == ["1951", "vol. I", "119 docs"])
         #expect(group(.volume("FRUS, 1952–1954, vol. II, pt. 1"), documents: 3, pages: 0).labelLines() == ["1952–1954", "vol. II, pt. 1", "3 docs"])
