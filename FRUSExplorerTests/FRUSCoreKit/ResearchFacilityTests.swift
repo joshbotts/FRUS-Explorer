@@ -235,7 +235,7 @@ struct ResearchFacilityTests {
         (SourceProvenanceCategory.namedFileSeries, "J.C.S. Files"),
         (.namedFileSeries, "Leahy Papers"),
         (.namedFileSeries, "Moscow Embassy Files"),
-        (.namedFileSeries, "Clifford Papers"),
+        (.namedFileSeries, "IO Files"),
         (.lotFile, "Roosevelt Papers"),
     ] as [(SourceProvenanceCategory, String)])
     func otherSeriesStayAtCollegePark(_ category: SourceProvenanceCategory, _ series: String) {
