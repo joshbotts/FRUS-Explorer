@@ -2584,9 +2584,9 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         }
         guard !groups.isEmpty else { return nil }
         return groups.map { group in
-            let documents = names.phrase(group.numbers)
+            // The documents are named only in a sentence that names them, which is what `names` counts.
             let scope: HeadnoteScope = groups.count == 1 && group.numbers.count > 1 ? .all
-                : group.numbers.count == 1 ? .one(documents) : .some(documents)
+                : group.numbers.count == 1 ? .one(names.phrase(group.numbers)) : .some(names.phrase(group.numbers))
             return Self.headnotesSentence(group.writer, scope)
         }.joined(separator: " ")
     }

@@ -569,8 +569,9 @@ struct CollectionEntryInspector: View {
         guard let collection = entry.collection, collection.numbersDocuments, collection.savedSearchId == nil else {
             return nil
         }
-        let rows = collection.documentEntries ?? []
-        return keptNumber.value(of: rows, for: entry.id) { CollectionOpeningDrawing.number(of: entry, among: rows) }
+        return keptNumber.value(of: [collection], for: entry.id) {
+            CollectionOpeningDrawing.number(of: entry, among: collection.documentEntries ?? [])
+        }
     }
 
     /// The opening's lines for this document as it stands: the collection's own number for it, its own title and date line, the

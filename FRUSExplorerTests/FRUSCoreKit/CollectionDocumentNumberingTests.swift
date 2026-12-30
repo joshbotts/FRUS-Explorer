@@ -16,14 +16,14 @@ import Testing
 @testable import FRUSExplorer
 #endif
 
-// MARK: - NumberedBlockSource
+// MARK: - NumberedListSource
 
 /// A block's data source over the shipped catalogue and values a test gives, which names documents as the collection's own
 /// does: by their short forms, and by the collection's numbers where it has them.
 ///
 /// Version history:
 ///   1.0 — L193: initial implementation
-struct NumberedBlockSource: CollectionGeneratedBlockDataSource {
+struct NumberedListSource: CollectionGeneratedBlockDataSource {
     /// The catalogue, by volume.
     var catalogue: [String: VolumeManifestEntry] = [:]
     /// The collection's citation style.
@@ -48,8 +48,8 @@ struct NumberedBlockSource: CollectionGeneratedBlockDataSource {
     var pages: [String: ClosedRange<Int>] = [:]
 
     /// The source over the shipped catalogue.
-    static func shipped() throws -> NumberedBlockSource {
-        NumberedBlockSource(catalogue: Dictionary(try testManifestEntries().map { ($0.volumeId, $0) },
+    static func shipped() throws -> NumberedListSource {
+        NumberedListSource(catalogue: Dictionary(try testManifestEntries().map { ($0.volumeId, $0) },
                                                   uniquingKeysWith: { first, _ in first }))
     }
 
@@ -327,7 +327,7 @@ struct CollectionNumberedPlanTests {
 struct CollectionNumberedListTests {
 
     typealias Blocks = CollectionGeneratedBlocks
-    typealias Source = NumberedBlockSource
+    typealias Source = NumberedListSource
     typealias Ref = (volumeId: String, documentId: String)
 
     /// The five documents that name Carter, at the places the owner's collection has them: 10, 11, 12, 23 and 24 of 24.
@@ -491,6 +491,8 @@ struct CollectionNumberedNoteTests {
         #expect(named.last?.hasPrefix("This collection’s author set the title of document 1;") == true, "\(named)")
         let everyOne = Note(documents: [Note.Document(number: 1, hasTitle: true), Note.Document(number: 2, hasTitle: true)])
         #expect(everyOne.paragraphs.count == 1 && !everyOne.paragraphs.contains(Self.contentsNumbers), "no document is named")
+        let allHeadnotes = Note(documents: (1...3).map { Note.Document(number: $0, headnote: .person(name: "Jane Doe")) })
+        #expect(allHeadnotes.paragraphs == ["Jane Doe wrote the headnotes."], "no document is named")
         #expect(Note(documents: [Note.Document(number: 1)]).paragraphs.isEmpty, "nothing to say is still nothing to say")
         #expect(Note(documents: [Note.Document(number: 1)], quotedPassageCount: 1).paragraphs.count == 1)
     }

@@ -872,6 +872,10 @@ struct NoteOnTheTextSettingsLineTests {
         context.insert(entry)
         try context.save()
         #expect(!CollectionApparatusStep.wantsNoteOnTheText(collection), "a document printed whole: nothing to say")
+        // L193: the collection's own numbers are the author's too, and the Note says what they are.
+        collection.numbersDocuments = true
+        #expect(CollectionApparatusStep.wantsNoteOnTheText(collection), "the collection's own numbers")
+        collection.numbersDocuments = false
 
         // A headnote of Apple Intelligence's, found in the store: the Note would name its writer.
         entry.includeHeadnote = true

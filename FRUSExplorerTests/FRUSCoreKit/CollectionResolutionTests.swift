@@ -1399,12 +1399,18 @@ struct CollectionFileDefectTests {
 /// resolve, outside the block seam (the third review's J18). The sentences are the row's proposal for the owner's
 /// words, so a test that reads one is a reminder (decision 9 of the 2026-10-11 plan of record): an edit to the words
 /// moves it, with the reason here.
+///
+/// Since L193 (the owner's answer 1049) a Note that names a document by its number begins with which number that is, so the
+/// sentences read here come after it. `CollectionNumberedNoteTests` holds that sentence, and a numbered collection's.
 @Suite("L58: the Note on the Text")
 @MainActor
 struct NoteOnTheTextTests {
 
     typealias Fixtures = CollectionResolutionFixtures
     typealias Note = CollectionNoteOnTheText
+
+    /// What a Note says first where it names a document by the contents list's number (L193).
+    private static let whichNumbers = CollectionNumberedNoteTests.contentsNumbers
 
     @Test("Documents are named by their contents numbers, a run of three or more as a range")
     func documentsPhrase() {
@@ -1429,7 +1435,8 @@ struct NoteOnTheTextTests {
         let some = Note(documents: [Note.Document(number: 1, hasTitle: true, hasDateLine: true),
                                     Note.Document(number: 2),
                                     Note.Document(number: 3, hasTitle: true)])
-        let paragraph = try #require(some.paragraphs.first)
+        #expect(some.paragraphs.first == Self.whichNumbers)
+        let paragraph = try #require(some.paragraphs.dropFirst().first)
         // The owner’s words from row 1.1's copy pass (answer 371), the author the subject of each sentence.
         #expect(paragraph.hasPrefix("This collection’s author set the titles of documents 1 and 3;"), "\(paragraph)")
         #expect(paragraph.contains("_As published:_"))
@@ -1451,7 +1458,8 @@ struct NoteOnTheTextTests {
             Note.Document(number: 3, bodyDepth: .index, includesSourceNote: false),
             Note.Document(number: 4, includesFootnotes: false, includesSourceNote: false),
         ])
-        let paragraph = try #require(note.paragraphs.first)
+        #expect(note.paragraphs.first == Self.whichNumbers)
+        let paragraph = try #require(note.paragraphs.dropFirst().first)
         // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9); the first sentence the
         // owner's from row 1.1's copy pass (answer 372).
         #expect(paragraph == "Apple Intelligence summarized document 2; the summary stands in place of its text. "
@@ -1479,7 +1487,7 @@ struct NoteOnTheTextTests {
             Note.Document(number: 6),
         ])
         // The owner’s words from row 1.1's copy pass (answer 373): the writer is each sentence's subject.
-        #expect(note.paragraphs == ["Apple Intelligence wrote the headnotes to documents 1 and 3. "
+        #expect(note.paragraphs == [Self.whichNumbers, "Apple Intelligence wrote the headnotes to documents 1 and 3. "
                                     + "Jane Doe wrote the headnote to document 2. "
                                     + "Apple Intelligence drafted the headnote to document 4, and Jane Doe edited it. "
                                     + "This collection’s author wrote the headnote to document 5 by hand, without "
@@ -1517,8 +1525,8 @@ struct NoteOnTheTextTests {
                                         Note.Document(number: 2, headnote: other),
                                         Note.Document(number: 3, headnote: expected.writer)])
             #expect(all.paragraphs == [expected.all], "\(expected.writer)")
-            #expect(alone.paragraphs == [expected.one], "\(expected.writer)")
-            #expect(some.paragraphs.first?.hasPrefix(expected.some + " ") == true, "\(some.paragraphs)")
+            #expect(alone.paragraphs == [Self.whichNumbers, expected.one], "\(expected.writer)")
+            #expect(some.paragraphs.count == 2 && some.paragraphs.last?.hasPrefix(expected.some + " ") == true, "\(some.paragraphs)")
         }
     }
 
@@ -3745,21 +3753,22 @@ struct ThreeBlocksGapTests {
             let rows = try #require(DocumentsCitedGapTests.rows(ofBlock: "archivalSources", in: html))
             let soviet = try #require(rows.firstIndex { $0.indent == 0 && $0.text.hasPrefix("Central Files, 861.00, RG 59") },
                                       "no group of the class 861.00: \(rows)")
-            #expect(rows[soviet + 1].text == "Document 473 (frus1946v06) 861.00/2–846", "\(rows)")
-            #expect(rows[soviet + 2].text == "Document 475 (frus1946v06) 861.00/2–2246", "\(rows)")
+            // Each document's volume by its short form since L193 (the owner's answer 1048), where it was the volume's id.
+            #expect(rows[soviet + 1].text == "Document 473 (1946, vol. VI) 861.00/2–846", "\(rows)")
+            #expect(rows[soviet + 2].text == "Document 475 (1946, vol. VI) 861.00/2–2246", "\(rows)")
             let polish = try #require(rows.firstIndex { $0.indent == 0 && $0.text.hasPrefix("Central Files, 860C.01, RG 59") },
                                       "no group of the class 860C.01: \(rows)")
             #expect(rows[(polish + 1)...(polish + 3)].map(\.text) == [
-                "Document 174 (frus1945v05) 860C.01/4–1045",
-                "Document 175 (frus1945v05) 860C.01/4–1345",
-                "Document 176 (frus1945v05) 860C.01/4–1345",
+                "Document 174 (1945, vol. V) 860C.01/4–1045",
+                "Document 175 (1945, vol. V) 860C.01/4–1345",
+                "Document 176 (1945, vol. V) 860C.01/4–1345",
             ], "\(rows)")
             // d470's file, whose class the index did not read until version 77 (#2079: 811.20200(D) has a qualifier
             // the class grammar refused, where it read the spaced 811.20200 (D)), is under its class now, its row naming
             // its file number, where L54 left it a group of its own, named by its number.
             let telegram = try #require(rows.firstIndex { $0.indent == 0 && $0.text.hasPrefix("Central Files, 811.20200, RG 59") },
                                         "no group of the class 811.20200: \(rows)")
-            #expect(rows[telegram + 1].text == "Document 470 (frus1946v06) 811.20200(D)/2–546", "\(rows)")
+            #expect(rows[telegram + 1].text == "Document 470 (1946, vol. VI) 811.20200(D)/2–546", "\(rows)")
             #expect(!rows.contains { $0.text.hasPrefix("Central Files, 811.20200(D)") }, "\(rows)")
         }
     }
