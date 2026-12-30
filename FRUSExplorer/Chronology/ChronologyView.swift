@@ -1196,6 +1196,7 @@ struct ChronologyView: View {
                     // the volumes outnumber them (`makeChart(from:maxSeries:)`).
                     Text(String(localized: "chronology.colors.count.v2", defaultValue: "Colors per chart"))
                 }
+                .listedInMacMenu()
             } label: {
                 Label(String(localized: "chronology.colors.menu", defaultValue: "Chart colors"),
                       systemImage: "paintpalette")
@@ -1228,8 +1229,6 @@ struct ChronologyView: View {
                     }
                 }
                 .disabled(!rangeHandOffsAvailable)
-                .help(String(localized: "chronology.wordcloud.help",
-                             defaultValue: "Build a word cloud from the documents in the displayed date range"))
                 Button {
                     saveRangeAsWorkingCorpus()
                 } label: {
@@ -1237,8 +1236,6 @@ struct ChronologyView: View {
                           systemImage: "tray.and.arrow.down")
                 }
                 .disabled(isPreparingSave)
-                .help(String(localized: "chronology.saveCorpus.help",
-                             defaultValue: "Save every document of the displayed date range as a working corpus"))
             } label: {
                 Label(String(localized: "chronology.rangeMenu", defaultValue: "This Range"), systemImage: "calendar")
             }

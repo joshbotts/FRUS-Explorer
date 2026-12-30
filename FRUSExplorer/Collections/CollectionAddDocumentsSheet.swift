@@ -582,6 +582,7 @@ struct CollectionAddDocumentsSheet: View {
                 // Preview length for this sheet (#189-C) — "Follow global" defers to Settings.
                 Menu {
                     SnippetLengthOverridePicker(override: $addDocSnippetOverride)
+                        .listedInMacMenu()
                 } label: {
                     Image(systemName: "text.alignleft")
                         .foregroundStyle(.secondary)

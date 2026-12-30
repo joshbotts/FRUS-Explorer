@@ -1325,6 +1325,8 @@ struct ArchiveVisitEditorView: View {
             }
             .font(.caption)
         }
+        // The label has an arrow, and the Mac would add its own (row L196).
+        .menuIndicator(.hidden)
     }
 
     @ViewBuilder

@@ -3054,6 +3054,7 @@ struct AnalyticsView: View {
                     } label: {
                         Text(String(localized: "analytics.colors.count.v2", defaultValue: "Colors per chart"))
                     }
+                    .listedInMacMenu()
                 } label: {
                     Label(String(localized: "analytics.colors.menu", defaultValue: "Chart colors"),
                           systemImage: "paintpalette")

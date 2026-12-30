@@ -52,7 +52,7 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///    b. `DownloadManager` is created with an `onVolumeDownloaded` closure that calls
 ///       `pipeline.indexVolume(_:)` automatically after each successful download.
 ///    c. If online, `resumeQueuedDownloads()` is called to continue any persisted queue.
-/// 4. `onChange(of: appState.isOnline)` enables/suspends the download manager in real time.
+/// 4. `appState.networkChanged`, set by the boot, enables/suspends the download manager in real time.
 ///
 /// ## Window Architecture
 /// Recounted from this file's scene body, 2026-08-23 (#1051 B-6 polish sweep). **Keep this
@@ -415,8 +415,9 @@ final class FRUSAppDelegate: NSObject, UIApplicationDelegate {
 /// `application(_:continue:restorationHandler:)`, SwiftUI forwards such an activity to it instead,
 /// once and with its `userInfo` (measured in the same scratch app).
 ///
-/// The delegate cannot open a window, so it holds what it takes in ``continuations`` until the main
-/// window installs the handler that acts on it (`FRUSExplorerApp.continueActivity(_:)`). Measured in
+/// The delegate cannot open a window, so it holds what it takes in ``continuations`` until the first
+/// window to open installs the handler that acts on it (`FRUSExplorerApp.continueActivity(_:)`), a
+/// main window or not since row L196 (#2376). Measured in
 /// the scratch app: on a launch the activity started, the main window's `.task` ran 63 ms before the
 /// activity arrived, and with every window closed the handler a closed main window had installed
 /// still ran, and opened windows.
@@ -426,7 +427,7 @@ final class FRUSAppDelegate: NSObject, UIApplicationDelegate {
 @MainActor
 final class FRUSMacAppDelegate: NSObject, NSApplicationDelegate {
 
-    /// The continued activities taken, held until the main window installs the handler that acts on them.
+    /// The continued activities taken, held until a window installs the handler that acts on them.
     let continuations = ContinuedActivityInbox<NSUserActivity>()
 
     /// Takes a continued activity this app acts on (`ContinuedActivityKind`) and declines any other.
@@ -2164,19 +2165,6 @@ struct FRUSExplorerApp: App {
                 // split-screen half of a 13″ MacBook Air (≈722 pt).
                 .frame(minWidth: 640, minHeight: 600)
                 #endif
-                .onChange(of: appState.isOnline) { _, isOnline in
-                    guard let dm = appState.downloadManager else { return }
-                    // Row L205: an app that opened offline hasn't asked for the Office's list.
-                    if isOnline { appState.lookForNewVolumes() }
-                    Task {
-                        if isOnline {
-                            await dm.resumeQueuedDownloads()
-                            Self.fetchMissingFigureImages(with: dm, appState: appState)
-                        } else {
-                            await dm.suspend()
-                        }
-                    }
-                }
                 // Handoff / Spotlight / open-with. On iOS these live inside `ContinuationHost`, a
                 // per-window modifier that mints this window's scene identity above the tab view so
                 // each handler can address the window it fired in (#752 / M-25). Before, the
@@ -2187,7 +2175,8 @@ struct FRUSExplorerApp: App {
                 // macOS keeps the plain modifiers: there is one scene identity concept there
                 // (`.global` + `fallbackHost()`'s most-recently-key stamp), the import fronts its
                 // own window, and neither needs a scene token. Handoff and Spotlight reach the Mac
-                // through its app delegate instead (#2156), which the `.task` below gives a handler.
+                // through its app delegate instead (#2156), which the first window to open gives a
+                // handler (`bootSearchInfrastructureOnce()`).
                 #if os(iOS)
                 .modifier(ContinuationHost(
                     onDocumentActivity: { activity, sceneID in
@@ -2210,16 +2199,9 @@ struct FRUSExplorerApp: App {
                         }
                     }))
                 #else
-                // Handoff and Spotlight (#2156). SwiftUI hands a continued activity to the
-                // `.onContinueUserActivity` modifiers below only when it names a target content
-                // identifier, which no FRUS Explorer device sets, so until L96 a document or a map
-                // handed off from the iPad was dropped. `FRUSMacAppDelegate` takes them instead, and
-                // this window installs the handler that acts on them: an activity that arrives
-                // before it waits in the delegate, and the handler stays installed when the reader
-                // closes this window.
-                .task { macAppDelegate.continuations.setHandler { continueActivity($0) } }
-                // Kept for an activity that does name a target content identifier, which SwiftUI
-                // routes to a window itself and does not forward to the delegate (measured).
+                // For a continued activity that names a target content identifier, which SwiftUI
+                // routes to a window itself and does not forward to the delegate (measured). No FRUS
+                // Explorer device sets one (#2156).
                 .onContinueUserActivity(AppActivityTypes.document) { activity in
                     continueDocumentActivity(activity, from: nil)
                 }
@@ -2618,6 +2600,14 @@ struct FRUSExplorerApp: App {
         // L11: the instance the first scene's boot runs on, which the background task's handler must
         // hold. Recorded here, not in the static boot, which the handler can reach first (L12).
         if Self.debugBootedAppState == nil { Self.debugBootedAppState = appState }
+        #endif
+        #if os(macOS)
+        // Whichever window opens first lets the app act on what another device or Spotlight hands it (row L196,
+        // #2376). `FRUSMacAppDelegate` takes a continued activity, which SwiftUI gives to no window (#2156), and
+        // holds what comes before this. The main window had it until then, so with a tool's window open alone a
+        // document sent to the Mac waited until a main window was opened. Each window installs it again in the
+        // place of the one before, so nothing is handed over twice, and it stays when that window closes.
+        macAppDelegate.continuations.setHandler { continueActivity($0) }
         #endif
         // Held from here, before the boot has set anything, so that whatever waits for the index and then for
         // the launch's work finds it under way.
@@ -3571,6 +3561,20 @@ struct FRUSExplorerApp: App {
         // Row L205: and again as the app comes to the front and as a day begins, for a volume whose day comes while the app is open.
         appState.newVolumeWatch = NewVolumeWatch { [weak appState = appState] in appState?.lookForNewVolumes() }
 
+        // Row L196 (#2376): from here on, whichever windows are open, or none.
+        appState.networkChanged = { [weak appState = appState] isOnline in
+            guard let appState, let dm = appState.downloadManager else { return }
+            // Row L205: an app that opened offline hasn't asked for the Office's list.
+            if isOnline { appState.lookForNewVolumes() }
+            Task {
+                if isOnline {
+                    await dm.resumeQueuedDownloads()
+                    fetchMissingFigureImages(with: dm, appState: appState)
+                } else {
+                    await dm.suspend()
+                }
+            }
+        }
         if appState.isOnline {
             await dm.resumeQueuedDownloads()
             Self.fetchMissingFigureImages(with: dm, appState: appState)

@@ -32,7 +32,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///
 /// ## Network Monitoring
 /// AppState owns an `NWPathMonitor` and keeps `isOnline` accurate in real time.
-/// `FRUSExplorerApp` observes `isOnline` to enable/suspend the `DownloadManager`.
+/// The launch sets `networkChanged`, which pauses the `DownloadManager` and takes it up again.
 ///
 /// ## Download Manager
 /// `downloadManager` is set once at app launch by `FRUSExplorerApp`. Views that
@@ -235,7 +235,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.46 — 2026-12-29 (row L188, the owner's answer 947): `pendingBrowseArchives` and `openBrowseArchives(_:from:)`, a
 ///          central file's page in Browse, from Archival Analytics' Flows
 ///   4.47 — 2026-12-29 (row L205): `newVolumeWatch`, which looks again for what the Office of the Historian has published
-///   4.48 — 2026-12-30 (row L196, #2418): `pendingSearchField` and `openSearchField(from:)`, the Find menu's Search on an iPad
+///   4.48 — 2026-12-30 (row L196, #2418, #2376): `pendingSearchField` and `openSearchField(from:)`, the Find menu's Search on
+///          an iPad; and `networkChanged`, which was the main window's to hear
 
 // MARK: - CloudKitSyncState
 
@@ -1132,6 +1133,23 @@ final class AppState {
     /// Kept accurate in real time by the private `NWPathMonitor`. Views can observe
     /// this property directly without importing Network.framework.
     var isOnline: Bool = true
+
+    /// What the app does as the network goes and comes back, which the launch sets: it pauses the downloads, and takes them up
+    /// again (row L196, #2376). Here and on no window, since an iPad can come back with a tool's window alone: the main window's
+    /// scene had it, so there the downloads went on as the network went, and weren't taken up as it returned.
+    @ObservationIgnored var networkChanged: (@MainActor (_ isOnline: Bool) -> Void)?
+
+    /// Takes the network's state from the monitor, and says so where it changed. A test calls it in the monitor's place.
+    ///
+    /// - Parameter online: Whether the device has a network path now.
+    func networkPathChanged(isOnline online: Bool) {
+        guard isOnline != online else { return }
+        isOnline = online
+        #if DEBUG
+        print("[FRUSExplorer] Network status changed: \(online ? "online" : "offline")")
+        #endif
+        networkChanged?(online)
+    }
 
     // MARK: - Download Manager
 
@@ -4147,16 +4165,7 @@ final class AppState {
     private func startNetworkMonitor() {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                let wasOnline = self.isOnline
-                self.isOnline = online
-                #if DEBUG
-                if wasOnline != online {
-                    print("[FRUSExplorer] Network status changed: \(online ? "online" : "offline")")
-                }
-                #endif
-            }
+            Task { @MainActor [weak self] in self?.networkPathChanged(isOnline: online) }
         }
         pathMonitor.start(queue: pathMonitorQueue)
     }

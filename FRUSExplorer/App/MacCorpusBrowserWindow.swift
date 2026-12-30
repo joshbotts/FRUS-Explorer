@@ -322,18 +322,7 @@ struct CorpusBrowserWindowView: View {
                         subseriesRow(sub).tag(CorpusSidebarItem.subseries(sub))
                     }
                 } header: {
-                    HStack(spacing: 0) {
-                        Text(String(localized: "corpus.sidebar.subseries", defaultValue: "Subseries"))
-                        Spacer(minLength: 4)
-                        headingButton(sortName, systemImage: sortDescending ? "arrow.down" : "arrow.up") {
-                            sortDescending.toggle()
-                        }
-                        .accessibilityIdentifier("corpus.sidebar.sort")
-                        headingButton(downloadedFilterName, systemImage: DownloadedFilter.symbol(isOn: filterDownloaded)) {
-                            filterDownloaded.toggle()
-                        }
-                        .accessibilityIdentifier("corpus.sidebar.filter")
-                    }
+                    subseriesHeading
                 }
             }.measuresLastRows()
             .listStyle(.sidebar)
@@ -589,8 +578,34 @@ struct CorpusBrowserWindowView: View {
 
     // MARK: - The sidebar's rows and buttons
 
+    /// The heading over the subseries, with the two buttons that change them: the order and the downloaded-only filter (row L196,
+    /// the owner's answer 1031).
+    ///
+    /// A list on the Mac makes its heading one element for VoiceOver. Left to itself, SwiftUI reads the first button's name as
+    /// the end of the heading's, so the heading keeps its own name here and offers the two as its actions, in their order on the
+    /// screen (measured on macOS 27.3: the system lists them the other way round from how they're given).
+    private var subseriesHeading: some View {
+        let name = String(localized: "corpus.sidebar.subseries", defaultValue: "Subseries")
+        return HStack(spacing: 0) {
+            Text(name)
+            Spacer(minLength: 4)
+            headingButton(sortName, systemImage: sortDescending ? "arrow.down" : "arrow.up") { sortDescending.toggle() }
+            headingButton(downloadedFilterName, systemImage: DownloadedFilter.symbol(isOn: filterDownloaded)) {
+                filterDownloaded.toggle()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityActions {
+            Button(downloadedFilterName) { filterDownloaded.toggle() }
+            Button(sortName) { sortDescending.toggle() }
+        }
+    }
+
     /// A row of the sidebar that opens a window of its own, which the small arrow at its end says (row L196, the owner's answer
-    /// 1031). A button and no choice of the list's: the page beside the list stays as it is.
+    /// 1031). A button and no choice of the list's: the page beside the list stays as it is. The list draws its symbol as it
+    /// draws the others', in the accent color, and gray in a window that isn't in front.
     ///
     /// - Parameters:
     ///   - name: The window's name.
@@ -600,12 +615,7 @@ struct CorpusBrowserWindowView: View {
     private func windowRow(_ name: String, systemImage: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Label {
-                    Text(name)
-                } icon: {
-                    // The list draws the symbols of its choices in the accent color, and a button's in the text's.
-                    Image(systemName: systemImage).foregroundStyle(.tint)
-                }
+                Label(name, systemImage: systemImage)
                 Spacer(minLength: 4)
                 Image(systemName: "arrow.up.forward.square")
                     .imageScale(.small)
@@ -619,7 +629,7 @@ struct CorpusBrowserWindowView: View {
         .help(help)
     }
 
-    /// One of the two buttons on the *Subseries* heading, by its symbol, with its name at the pointer and for VoiceOver.
+    /// One of the two buttons on the *Subseries* heading, by its symbol, with its name at the pointer.
     private func headingButton(_ name: String, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(name, systemImage: systemImage)
