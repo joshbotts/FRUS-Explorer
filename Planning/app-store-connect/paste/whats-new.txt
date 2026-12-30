@@ -1,34 +1,32 @@
-FRUS Explorer 1.1.1 lists up to 15,000 results for a search, and a working corpus can hold them all. It also finds each person in every volume that names them, and shows any range of dates on the series maps.
+FRUS Explorer 1.1.1 raises the limit on search results and working corpora to 15,000 documents. It also improves features you already use, runs faster and fixes many bugs.
 
-SEARCH
-- A search lists up to 15,000 results, the best matches first while the rest loads. A list used to stop at 1,000 on iPhone and iPad and at 7,500 on the Mac. A working corpus holds 15,000 documents, up from 7,500.
-- The Person filter finds each person in every volume that names them, however it spells the name. A search you saved by typing a name may ask once which person you meant.
-- Stricter matches: an exact phrase no longer runs from a document's heading into its text, and Documents only, which the Mac called Primary documents, leaves out the front matter a volume's editors wrote. A search you saved can find fewer documents.
-- On iPhone and iPad, Facets opens over a Meaning search's results too.
+UPGRADE
+- A search lists up to 15,000 results. A list used to stop at 1,000 on iPhone and iPad and at 7,500 on the Mac.
+- A working corpus holds up to 15,000 documents, up from 7,500.
 
-SERIES MAPS
-- Pick two dates, and all three maps color only the documents dated between them.
-- When you pick two poles on Meaning, each document stands at its own date.
-- In a document's Research rail, On the Map opens any of the three maps on your document, and Meanwhile opens Chronology on the documents dated within a week of it.
-- At very large text sizes on iPhone and iPad, each map's introduction is one line, so the map has room.
-
-ARCHIVES
-- New figures: a document is filed by the archive its source note names first, the list of collections has fewer doubles and no published books, and Flows counts references to a page.
-- Source Explorer finds a letter's film by its dateline, for letters up to August 14, 1906, and says which cables the Department of State still holds.
-- An Archives Visit calls a lot file by the name FRUS prints, and lists every document behind a target.
-
-ALSO
-- A word cloud of a range of dates counts every document in it, which can take a few minutes the first time.
-- In a collection, Sort by Date says what moved and can be undone, and Documents Cited, Not Included links to history.state.gov.
-- On the Mac, windows come back where you left them, and on iPad a window comes back on what you opened it for. The first time you open this version, some may not.
-- On the Mac, a volume's page lists its tags. Click one to see which volumes in the subseries share it.
-- A volume counts under the years in its title, and a document from a day two presidents shared counts under the one in office when it was written.
+IMPROVEMENTS
+- Search: the Person filter finds each person in every volume that names them, however it spells the name. On iPhone and iPad, Facets opens over a Meaning search's results too.
+- Series Maps: pick two dates, and all three maps color only the documents dated between them. When you pick two poles on Meaning, each document stands at its own date.
+- Research rail: On the Map opens any of the three maps on your document, and Meanwhile opens Chronology on the documents dated within a week of it.
+- Source Explorer: it finds a letter's film by its dateline, for letters up to August 14, 1906, and says which cables the Department of State still holds.
+- Archives Visits: a visit calls a lot file by the name FRUS prints, and lists every document behind a target.
+- Collections: Sort by Date says what moved and can be undone, and Documents Cited, Not Included links to history.state.gov.
+- Corpus Browser on the Mac: a volume's page lists its tags. Click one to see which volumes in the subseries share it.
 - Deleting a tag, a project, a prompt, a working corpus or a saved search asks first.
-- Plainer wording in Settings, Archives and Analytics.
-- Many fixes.
+- Settings, Archives and Analytics have plainer wording.
 
-IF YOU USED 1.0 OR 1.1
-- Save again any figure, table or word cloud you cite. Some numbers were wrong or partial, above all with Occurrences in Corpus Analytics, with Distinctive words, or over a long range of dates.
-- On iPhone and iPad, Cancel in Settings could replace your NARA key with what you had typed. If NARA searches fail, enter your key again.
+PERFORMANCE
+- Indexing the whole series takes about 13 minutes on a recent iPhone or iPad, down from about 20.
+- A search shows its best matches first, while the rest of the list loads.
+- A large working corpus opens faster, and letters show sooner as you type in a long collection.
+- Browse and Search respond sooner right after indexing.
 
-The first launch after the update re-indexes your downloaded volumes once. For the whole series, that takes about 13 minutes on a recent iPhone or iPad, and several minutes on a Mac. Keep the app open; you can read while it runs.
+BUG FIXES
+- An exact phrase no longer runs from a document's heading into its text, and Documents only, which the Mac called Primary documents, leaves out the front matter a volume's editors wrote.
+- Some numbers in Corpus Analytics and word clouds were wrong or partial, above all with Occurrences, with Distinctive words, or over a long range of dates. They're corrected.
+- Archives counts a document under the archive its source note names first, lists fewer collections twice and no published books, and counts references to a page in Flows.
+- A volume counts under the years in its title, and a document from a day two presidents shared counts under the one in office when it was written.
+- On the Mac, windows come back where you left them, and on iPad a window comes back on what you opened it for.
+- On iPhone and iPad, Cancel in Settings no longer replaces your NARA key with what you had typed.
+- At very large text sizes on iPhone and iPad, each map's introduction is one line, so the map has room.
+- And many more.
