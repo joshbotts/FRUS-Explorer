@@ -1,6 +1,6 @@
 # Plan of record — from 2026-12-26: the version after 1.1.1
 
-**Base:** `v2` @ `c43039b7` (2026-12-26, #2434's merge: six kit members made public and two kit tests mended, by the web edition's sessions). The app is still 1.1.1's. The tree reads version 1.1.1, build 1867, which the owner submitted on both platforms on 2026-12-26 and tagged `1.1.1-release` at `4313ab3a`. Apple approved it for iPhone and iPad on the evening of 2026-12-26. The owner held that for the Mac's until 2026-12-29, and released it that day without waiting (answer 928). The Mac's was still in Apple's queue then, so readers there have 1.1 (1865) until it's approved. Index **v81**, 553 volumes, 314,616 documents. `v2`'s run at `c43039b7` (52007142121) passed A and B, and C was cancelled at its four-hour limit. No pull request was open, and 97 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04), and so does the app's copy. Its last new volume came on 2026-09-09.
+**Base:** `v2` @ `c43039b7` (2026-12-26, #2434's merge: six kit members made public and two kit tests mended, by the web edition's sessions). The app is still 1.1.1's. The tree reads version 1.1.1, build 1867, which the owner submitted on both platforms on 2026-12-26 and tagged `1.1.1-release` at `4313ab3a`. Apple approved it for iPhone and iPad on the evening of 2026-12-26. The owner held that for the Mac's until 2026-12-29, and released it that day without waiting (answer 928). The Mac's was still in Apple's queue then, and went out on 2026-12-30 (answer 996, §9). Index **v81**, 553 volumes, 314,616 documents. `v2`'s run at `c43039b7` (52007142121) passed A and B, and C was cancelled at its four-hour limit. No pull request was open, and 97 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04), and so does the app's copy. Its last new volume came on 2026-09-09.
 
 **Status: LIVE — the plan of record from 2026-12-26.** The owner asked for it once the findings kept for after 1.1.1 were filed (decision 1549), and approved it the same day, as the page they read shows it (decision 1550).
 
@@ -567,6 +567,24 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 1741. **A volume's count of documents is left out from the chapter's day,** in every row, until an app update. The volume's page gives the copy's own once it has the chapter. A subseries' total stays as it was.
 
 1742. **"Another chapter"** is for one whose title the app doesn't have, which can only be in a volume newer than the app. *Rejected:* reading the title from the reader's copy, since three sentences more would serve a case that may never come.
+
+### L192's, 2026-12-30
+
+1743. **A letter typed in the Mac's Collection settings draws the field, the window's title and the page's own text, and nothing else.** The pane's texts are in an object that its body doesn't read, it holds no query, and it's compared before it's drawn. *Rejected:* making each reading faster and leaving the drawing, since a letter drew the pane two or three times and built its toolbar and rows each time.
+
+1744. **What's typed there is saved a second after the reader pauses,** and at once when they close the popover, go to another app or quit. *Rejected:* a save at each letter, which draws everything on the screen that reads a stored model; and no save of its own, which leaves it to the system's autosave.
+
+1745. **A reading of a collection's entries is kept until something it read changes,** by the same means that SwiftUI uses to know when to draw a view. So an entry from iCloud or another window is noticed as before. *Rejected:* a count or a date of the last change, which something has to remember to move.
+
+1746. **Text Color asks for its picker again every 3.2 seconds, five times in all, while the reader waits there.** *Rejected:* asking once more, which a process held back four seconds outlasted; starting the picker's process as a text is opened, for readers who never color a word; and a line that says the picker is on its way, since most of the time it comes at once.
+
+1747. **A menu that is a row of a list answers wherever the row is tapped, on iPhone and iPad.** One view does it (`MenuRow`), for all three. *Rejected:* a button that opens the choices in a dialog, which looks and reads differently from every other menu in the app.
+
+1748. **The sheet is as the owner's answers 771 and 962 have it.** A color chooses and never hides. *Choose All* and the colors leave out what the collection has. Only colors with something to choose are offered, and where one color would choose everything, *Choose All* stands alone.
+
+1749. **A passage is in the collection already when the same words of the same document are.** Where words stand in a document twice, their places tell them apart, but only while the document's text is the one both were taken from. A color says nothing about it, since a reader can change a highlight's color after it went in.
+
+1750. **A note's words can be read whatever they stand on, and what's stored for them, and for what's typed among them, doesn't change.** On the Mac a chosen note's words stand on a text field's ground. And words with no color of their own, or a fixed black, are shown in the text's own color, which is white in the dark appearance. *Rejected:* turning a chosen note's words white, as a heading's title does, since they can have colors that the reader gave them; and AppKit's color mapping for the dark appearance, which turns the reader's own colors around as well.
 
 ---
 
@@ -1471,6 +1489,61 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - ***Add Highlighted Passages…*** (answer 771) gains *Choose All* and a choice by color, on every platform (`FRUSExplorer/Collections/CollectionExcerpts.swift:219`). It offers only the colors the list holds.
 - **Asks the owner:** its words; and whether *Choose All* skips a passage already in the collection.
 
+**L192's record, 2026-12-30.** Built on `claude/l192-a-collections-editor` from L186's tested head (`7211696d1`), with L182's (`873e9ec48`), L191's (`e8c7bd006`) and L205's (`48f7f25b7`) merged in, in its own session. L205's holds L189, L206, L188, L187, L198, L197 and L211. L191's met it in seven of the app's files, where both rows had added lines in one place, and both rows' lines were kept. The other two met it in no code of the app's or the kit's. Issues 2366, 2398 and 2409, and the owner's answers 771, 962 and 963. No shared code, no index version, no stored property, no iCloud change, and no bundled file.
+
+**Shown first** (decision 183):
+
+| What | Before | After |
+|---|---|---|
+| On the Mac, a letter of the name, typed at a normal pace in a collection of 307 documents (2409) | on the screen after 240 to 271 ms, and 15 to 20 of each 20 to 24 later than the next key; the pane drawn twice | after 24 to 26 ms, and none late; the pane not drawn |
+| The same with one of the two steps open | 490 to 580 ms | 26 to 29 ms |
+| The same in a collection of 12 | 47 to 48 ms | 24 to 28 ms |
+| The app's work for a letter, at 307 documents | 217 ms | 27 to 36 ms |
+| How often a letter reads the 307 entries one by one | 18 times, 99 ms of the 217 | never |
+| *Text Color*, first tap, with the picker's process held back 4 s (2366) | nothing in 14 s | the picker, after 6.5 s |
+| A tap beside the words of *Sort by Date* (2398), *Suggested for…* and *Add Volumes By…*, at six points of each row | one of the six, on the words | all six |
+| Every yellow passage in a collection (answer 771) | a tick for each | one tap |
+| A passage the collection has already | nothing says so, and it goes in twice | *In collection*, and left out unless the reader chooses it |
+| The sheet over 1,000 highlights, in the app's own processor time: opening it, and a tick | iPhone 17: 0.43 s, 64 ms; iPad Pro 13-inch: 1.26 s, 122 ms | 0.45 s, 54 ms; 0.82 s, 83 ms |
+| On the Mac, a chosen note's words (L191's finding 10) | black on blue, 3.84 to 1 | on a text field's ground: 21 to 1 in light, 16.7 in dark |
+| In the dark appearance on a Mac, a note's words that have no color or a fixed black; and each collection's Note in ⚙ *Collection* | 1.26 to 1; 1.41 | 16.7; 14.9 |
+| On an iPhone and an iPad, in dark: the same words, and every word typed on a Mac | 1.2 to 1; in Research 1.5 | 17.0; 13.9 |
+| On the Mac, *Link to Saved Search…* once the reader has typed in the settings | the settings close, and nothing comes | the list of saved searches |
+
+- **Why a letter was slow.** The issue names three walks over the entries: the pane's sort, the preview's fingerprint and the two steps' counts. They were there. But mending them alone would have gained nothing, for a reason that nobody had seen. **While any `@Query` is on the screen, one `save()` tells everything that watches a stored model that every property of every model has changed.** The settings saved at each letter. So each letter drew every view on the screen that had read any model, and any reading that had been kept was let go. Measured on macOS 27.3 in a small program of its own, and then in the app, optimized as it ships, with letters posted as a typist's, 213 ms apart.
+- **So the mend has two halves, and each is useless alone.** A reading of the entries is kept until something it read changes (`KeptReading`), and what the reader types is saved once they pause for a second (`SaveAfterTyping`).
+- **And the pane isn't drawn at all.** Its four texts moved into an object that its body only hands on. It holds no query. And the window above it, which holds four, is drawn at each letter and compares the pane before drawing it.
+- **That took two more mends, which the first walk of the app showed.** It still drew the pane at each letter: a SwiftUI binding reads the text it's made for, and the body made four for what follows other writers. Those are made in a modifier of its own now. And each letter still sorted the entries twice, since the window makes a new pane each time it's drawn, and a new pane read every entry for the outline it starts from. The window keeps that reading now.
+- **What still draws it:** an entry that iCloud brings or another window changes. `TypingInALongCollectionTests` types letters in all five texts over 137 documents and counts the readings: none. Then it changes an entry, and another context adds one, and each is seen. With the reading not kept, in the red run, six letters read all 137 entries 48 to 180 times.
+- **That test's first run failed, and was right.** With *Apparatus* open beside the name, each letter still read every entry six times. The step works out whether the Note on the Text would say anything from a copy of the whole collection, its name included, so what it had read was let go. A copy can leave out the typed texts now. Neither the Note nor the seven settings used them.
+- **What another device changes in an entry that's here already never reaches an open window,** before this row or after it. SwiftData brings in what the screen's queries fetch, and they fetch collections. An entry added elsewhere comes through its collection (measured on macOS 27.3).
+- **What a reader could lose:** the last second of typing, and only if the app is stopped outright. Closing the popover, going to another app and quitting all save at once.
+- **A sort read two positions at each comparison,** about 5,000 reads for 307 entries. Each is read once now, before the sort. It's the same order, and iPhone and iPad gain by it too.
+- **iPhone and iPad are quick enough, and still save each letter,** as issue 1415 promised. Twenty letters in the name, in the app's own processor time, in debug builds on simulators, the middle of five:
+
+| | Before | Now |
+|---|---|---|
+| iPhone 17, 307 documents | 1.04 s | 0.61 s |
+| The same, 6 documents | 0.55 s | 0.56 s |
+| iPad Pro 13-inch, 307 documents | 1.34 s | 1.26 s |
+| The same, 6 documents | 0.69 s | 0.70 s |
+
+  So the kept readings help an iPhone, and on an iPad nothing can be told from the noise: its five runs went from 1.0 to 1.6 s on either app. That's 63 ms a letter there, where a quick typist leaves 100 or more. **A first timing had said otherwise,** 2.50 s before and 1.20 now on the iPad. It ran while the simulators were still settling, and the second didn't bear it out. In that first one, a build whose save waits too took off about a third more. It would change what issue 1415 promised, so it wasn't taken there.
+- **Text Color:** iOS gives its picker's process three seconds, then drops the picker and says nothing. The process goes on starting, so the app asks again every 3.2 seconds, five times in all, until a picker has come. It stops where the reader has moved on: typed, chosen other words, put the keyboard away, opened something else or left the app. The color goes to the words that were chosen at the tap. **Asking once more wasn't enough:** with the process held back four seconds, the simulator's log has iOS dropping the second ask half a second before the process was ready.
+- **Notes in the dark appearance** came up through the row's own pictures. AppKit and UIKit draw words that carry no color black, whatever the appearance. Letters typed in the editor carry the text's own color by its name, so typing never showed it. What did: a collection's Note, which is stored as plain text; text from a file or a script; a Research note saved without formatting; and a note typed on a Mac and changed on an iPhone since, because UIKit reads the Mac's name for the color as black. Those words are shown in the text's own color now, on every platform and in Research's note editor too, and what's stored gets back what they came with (`RichTextOwnColor`). **What's typed among them is stored as they are too.** AppKit hands a typed letter the mark of the letter before it. UIKit leaves it out, so on iPhone and iPad the editor marks the letter within the edit that brings it. Without that, a letter typed on an iPhone cut a run of words in two, and an export, which looks for a blank line within a run, could miss a new paragraph. **AppKit's own setting for it was my first mend, and I took it out:** it turns every color around, so pink fell from 11.0 to 2.3 to 1, and a light yellow picked in dark was shown as olive. 1.1.1 has the fault too, and stays as it is (the owner's answer 1073, "Next version").
+- **Closing the settings.** SwiftUI says that a popover's content has gone (`onDisappear`) only with the window's next update once the reader has typed in it. So my save as the settings close never ran, and neither did the older hook beside it, which opens the list of *Link to Saved Search…*. Both follow AppKit's word now. Seen in a hidden copy of the app, before this row and with it, and never on a screen.
+- **Three menus, one mend.** A `Menu` in a list's row answers on its label alone, and a button's row answers anywhere. The label takes the row's width, and a second menu of the same items stands behind it, for the margins that the list keeps. The issue named *Sort by Date*. *Suggested for…* and *Add Volumes By…* are the only others in the app, and were taken with it on the orchestrator's yes.
+- **The sheet** is as the owner's page has it. It asks the kit for its colors and for their names, and lists none by hand, for L207. On the Mac the line of colors was drawn with seven, with names longer than *Yellow*: they stand on two lines at the sheet's least width, and a name longer than the line is cut short with its number kept.
+- **Checked, while developing:** the compile check for the simulator and the Mac; 2,617 unit tests in 339 types on an iPhone 17 under iOS 27.0, of which three failed and were right to (the letters typed on an iPhone, above), and then 1,371 in 138 types on the code as it is; twelve faults put back in copies, each caught by the test meant for it; the two new UI suites on the app from before, where all four tests fail for the fault they name, and on this; the collection editor's other 13 UI suites on an iPhone 17 and an iPad Pro 13-inch (M5), 25 tests on each; four suites under iOS 26.5, on an iPad Air 11-inch (14 passed, 4 skipped) and three on an iPhone Air (9 passed); and the Mac app walked in hidden copies, optimized for the timing and in debug for the pictures, for each way of leaving the settings and for notes of every kind in light and in dark.
+- **The landing set,** at `3839bfa4f` over `48f7f25b7`, on December 30: 6,984 package tests in 811 suites, run since the row carries L205's patch to `FRUS-API.openapi.yaml`; 11,122 unit tests (11,105 passed, 17 skipped, none failed); both builds; hygiene 8 of 8. Nothing was run twice.
+- **Not run:** CI, a device, VoiceOver by ear, bold in a note on the Mac in dark, and iCloud bringing an entry while a letter is typed: the tests change an entry through another context.
+- **A test of L191's could fail on a fling, and is mended** (L198's finding 6, on the orchestrator's word). `CollectionSettingsColumnTests` drags the preview up to a heading before it taps it. A fast drag goes on as a fling of 300 points or more however short it is, and in one run of three that carried the heading past the page's top, where the test never dragged back. My first mend, half the distance and either way, came from a calculation and failed in 2 of 5 runs. It drags slowly now, the whole distance to the page's middle. It passed five times running on an iPad Pro 13-inch, and in its suite each time since.
+- **Found, and left:** on an iPhone each color takes a row above the passages, so L207's seven would stand ahead of the first passage (`L192-findings.md`, 4). In dark a word that the reader colored dark blue is as hard to read as before, at 1.1 to 1, since a color is shown as it was chosen. And an export can miss a new paragraph in a note where the formatting changes between two Returns, bold turned off for one: it looks for a blank line within a run of words alike (`CollectionProse.append`). That's older than this row, it's in the kit, and no issue covers it (`L192-findings.md`, 9).
+- **For testers:** "Collections: **Add Highlighted Passages…** can choose every passage at once, or every passage of one color, and says which ones the collection has already. On the Mac, typing in a long collection's settings keeps up with you. In the dark appearance, notes can be read wherever you typed them: on an iPhone or an iPad those from your Mac, and on the Mac a collection's own Note."
+- **For the owner's device pass:** restart an iPhone or an iPad, open a collection with a note, and tap **Text Color** in the first minute: the picker comes, if only after three or four seconds. Then highlight a few passages in two colors, in documents of one collection, and choose them by color.
+- **Pictures it makes stale:** none. No picture shows the sheet, and the settings and the preview look as they did.
+- **Owed:** the web edition's note, after the merge. No shared code changed, but its parity tests look for 11 strings of the app's own that are gone from six files of this row: the words of the sheet's button, and lines that they mirror.
+
 **L193. A collection's own numbers** (answer 764). Medium to large; shared code.
 - A setting, off until a reader turns it on (answer 764). It changes decision 164's item 3.
 - **It stores one new setting, so the owner deploys an iCloud schema change** before any build with it ships (`CLAUDE.md`, *CloudKit schema-deploy gate*).
@@ -1692,6 +1765,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
   4. **Its two sentences on a new chapter** (row L211, answer 1010), only where a chapter came out in a volume the Office publishes in parts. Documents added any other way keep today's words.
      - For a reader of the app, today: "*Check for Corrections* offers the new file. Once they update the volume, …" Then: "Browse names the chapter from the Office’s date, and offers the update. In 1.1.1 or earlier, *Check for Corrections* offers it. Once they update the volume, …" The rest is as today.
      - What the app owes, today: "a release that takes them in, starting now, by path A of …" Then: "first, a reading of the file as readers’ apps will show it, before the Office’s date. Then a release that takes them in, by path A of …"
+- **Merged** as #2456, `d0a9d81b`, a squash onto `99b7fc60` (#2455) at 11:41:50 UTC on 2026-12-30, by the orchestrator, from its head `b7c1738b`, whose tree, `c5d901e7b`, it keeps; auto-merge was off, and it closed no issue, since both rows came from the owner's answers, 933 and 994. A and B passed on that head. Its landing set ran at `48f7f25b`. Recorded by L192, at its head.
 
 **L207. Seven highlight colors, and a name for each** (answer 963, on the owner's own request of December 28). Medium; shared code.
 - Purple, teal and gray join yellow, green, blue and pink, and a reader can name each color.
@@ -1743,6 +1817,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Pictures it makes stale:** none.
 - **Owed:** the web edition's note, after the merge. The corpus watch's two sentences on release day, in L205's list for it.
 - **What the next release has to do** when it takes a chapter in: `manifest.json` gives the chapter its day (the generator does), and one test, `VolumeChapterParserTests.theShippedManifest`, is changed to say so. The release plan's §8 and §10b have both.
+- **Merged** with L205, in #2456 (its line has the facts).
 
 ### Wave 6: sweeps, last because they open many files
 
@@ -2015,9 +2090,9 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 ## 8. What only the owner does
 
-- **For 1.1.1:** releasing each platform once Apple approves it, and the website's pages (R17).
-- **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, if 1.1.1 came out before that day (answers 512 and 903).
-- **Once 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it. A third could join them: three documents of the two volumes on the Potsdam conference (250, 710a-151 and 755) have "Traman Papers" in their source notes, where the printed pages have "Truman Papers" (L208, read from the scans).
+- **For 1.1.1:** done. iPhone and iPad's went out on 2026-12-29 and the Mac's on 2026-12-30, and the website has 1.1.1's words, but for Home (R17's record of the release, §9).
+- **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, `8e109010` (answers 512 and 903).
+- **Now that 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it. A third could join them: three documents of the two volumes on the Potsdam conference (250, 710a-151 and 755) have "Traman Papers" in their source notes, where the printed pages have "Truman Papers" (L208, read from the scans).
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
 - **For L193:** the iCloud schema deploy, with L207's field in it.
@@ -2036,7 +2111,20 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 - **Pointers updated:** `Completed/README.md`, `App-Copy-Strategy-2026-12-04.md`, and any live document that names the plan of 2026-12-12.
 - **The session log:** an entry at the end of `DEVELOPMENT-PLAN.md`.
 
-**In the same pull request:** R17's record of the submission, with decisions 1545 to 1548. **In one of its own, once 1.1.1 is out on the Mac:** R17's record of the release, the Privacy Policy's date, and what the website holds then.
+**In the same pull request:** R17's record of the submission, with decisions 1545 to 1548. **In one of its own:** R17's record of the release, below, the Privacy Policy's date, and what the website holds.
+
+**R17's record of the release: iPhone and iPad's on 2026-12-29, the Mac's on 2026-12-30.** On `claude/r17-release-records`, in R14's own session and worktree. Documents alone: no code, no build, no index version, no stored property and no iCloud change. Its record of the submission is in the plan before this one.
+
+- **iPhone and iPad's went out on 2026-12-29,** by the owner's hand and to everyone at once, ahead of the Mac's (answer 928, decision 1545). Apple's public page gives 14:32:51 UTC, and the owner said so at 14:38:56 (answer 995). Apple's lookup still gave 1.1 at 14:34:40, and gave 1.1.1 in all 21 countries asked by 14:41:15.
+- **The Mac's went out on 2026-12-30,** the same way. Apple's lookup and its public page give 18:39:37 UTC, and the owner said at 18:39:44, "mac version was approved and i released it" (answer 996). The lookup had it in all 21 countries by 18:45:54, and the US page by 18:48.
+- **Neither long text on the App Store is the approved one.** *What's New* is the owner's own edit of it, one for each platform: 2,630 characters on iPhone and iPad and 2,483 on the Mac, for 2,887. Each speaks of its own devices alone. The description is 1.1's on all three, without decision 1530's two changes, and it changes only with a new version. The name, the subtitle and the promotional text are the kit's, character for character. `Planning/Store-Listing-Draft.md` has the differences (§2 and §3).
+- **The pictures there are 1.1.1's.** The orchestrating session had looked at iPhone and iPad's by 15:03 UTC on 2026-12-29, for what only 1.1.1's show. On the iPad, the reader's rail has eight tiles, *Meanwhile* among them, Chronology's list stands at October 22, 1962, and the citation found has its document's title. On the iPhone, Chronology counts 1,155 documents. The same session looked at the Mac's ten between 18:46 and 18:48 UTC on 2026-12-30, on the page in Great Britain, whose pictures have the US page's addresses. It compared each, as it showed on the screen, with the two kept sets, where 1.1's and 1.1.1's differ: nine are 1.1.1's, and the sixth, *Keep track*, is the same picture in both. None was compared pixel for pixel, as 1.1's were.
+- **The website has 1.1.1's words since 2026-12-29, but for Home.** The orchestrating session changed 54 lines in six blocks in the Claude app's Browser pane, from 14:42 to 14:49 UTC, on the owner's word ("Yes, update them", answer 929) and with the owner signed in to Squarespace. It checked each block's whole text before the edit and again before saving. Each block was read back whole from the live page by 14:49 UTC: Privacy `465811d5`, Support `5566695a`, the quick starts `7dac3012` and `542dff20`, and the tour's two large blocks, `ee4c9e07` and `46a30e95`. The Mac's quick start went up with the rest, ahead of the Mac's 1.1.1, as the owner knew when they said yes. **Support and the quick starts changed again that day,** on the owner's word: at 19:02 UTC Support gained how to add a new volume by hand (answer 992), and by 22:52 UTC the site's 39 links to the two user manuals opened 1.1.1's own, at the tag `1.1.1-release`, since `v2`'s manuals describe the next version (answer 1040). Support is now `db035512`, and the quick starts are `0a237e3f` and `9541f676`.
+- **The Privacy Policy is dated December 29, 2026,** the day 1.1.1 went out on iPhone and iPad (decision 1541). The site and the repository have the same page.
+- **Home,** `8e109010`, says *166 years*, which is true from January 1, 2027, so it waits for that day. The site keeps 1.1's, `25a52140`, until then.
+- **`v2` opened to this plan's rows** when #2440 merged as `efde71d5f` at 15:59:55 UTC on 2026-12-29 (answer 928).
+- **R17 took no decision of its own here,** and nothing was posted.
+- **Left after this:** the promotional text's *166 years*, Home's paste, and the note to the Office (§8).
 
 **Kept for the new session,** in the notes folder of 1.1.1's orchestrator: `Issues-filed-after-1.1.1.md` (each issue, its number and the row that found it), `After-1.1.1-findings-gathered.md` (what became of the other findings), and the handover.
 

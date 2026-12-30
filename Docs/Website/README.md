@@ -105,8 +105,8 @@ policy's 1.1 text on 2026-12-11 (answer 511), dated December 3, 2026. On 2026-12
 tree at `4313ab3a` (1.1.1 (1867)) was compared with `1.1-release`: no network call site, host,
 `@Model` or entitlement was added. The owner approved the policy's 1.1.1 text that day (answer 906):
 the two match-file buttons' new names, *judgment*, and the sentence on an erase while the app can't use
-iCloud, all L174's. Its date becomes 1.1.1's release
-day, with the submission's records. A change to anything
+iCloud, all L174's. Its date is
+December 29, 2026, the day 1.1.1 went out on iPhone and iPad. A change to anything
 in the right-hand column owes the policy an edit. In particular: **the mail draft for Semantic Match Feedback** (decision 26,
 built on 2026-10-18 for build 51) needed no edit beyond its address, since the policy already named
 email as one way to share the file; **a new network request, a new `@Model`, or a new kind of
@@ -218,7 +218,7 @@ question on Android and Windows (decision 843). The site has had this page since
 | Claim | Where it is true |
 |---|---|
 | Free, for iPhone, iPad and Mac | Decisions 28 to 36 (the listing, free in every storefront); the app's page, `APP_STORE_URL` in `Planning/website-drafts/build_paste.py` |
-| All 553 volumes, and 166 years of the series | `manifest.json`'s entries, which the preview's review sheet recounts on every build (`Planning/website-drafts/build_site.py`, `figures()`); `Planning/Store-Listing-Draft.md` §2, the series published since 1861, so 166 years from 1 January 2027. Home says 166 since 2026-12-25 and goes on the site on 1.1.1's release day or that day, whichever is later (answers 512 and 906); the promotional text says 165 until then (answer 903) |
+| All 553 volumes, and 166 years of the series | `manifest.json`'s entries, which the preview's review sheet recounts on every build (`Planning/website-drafts/build_site.py`, `figures()`); `Planning/Store-Listing-Draft.md` §2, the series published since 1861, so 166 years from 1 January 2027. Home says 166 since 2026-12-25, and goes on the site on or after that day (answers 512 and 906); the promotional text says 165 until then (answer 903) |
 | The disclaimer, in the hero and the first question | As the Support page's row: `Planning/Store-Listing-Draft.md` §2. The hero's shorter form is the owner's of 2026-11-06 (`Planning/website-drafts/README.md`, *What the drafts already follow*) |
 | Search what is downloaded, offline; narrow by year, volume, person or subject; or search by meaning | `SearchService` over the index on the device (`FRUSCoreKit/Search/`); the facet panel's narrowing (`FacetNarrowing`, `FRUSCoreKit/Search/FacetNarrowing.swift`); a search by meaning through the downloaded model, as the policy's row has it |
 | Highlight, note and tag as you read; save searches, gather collections, plan a trip to the archives | `SelectionVerb` (`FRUSCoreKit/DocumentView/`); `ModelContainer.frusModelTypes`, which holds the tags, saved searches, collections and Archives Visit plans (`Models/ModelContainer+FRUS.swift`) |
@@ -311,5 +311,5 @@ Sitting T4 re-cut nineteen of the twenty-five screens from its captures of 1.1.1
 (`Docs/screenshots/README.md`, T4's entry), each at its old crop's size, and their captions but
 `packet.jpg`'s, which names no build, say so. The other six show nothing 1.1.1 changed: `people.jpg`,
 `research.jpg`, `annotations.jpg`, `cite.jpg`, `reader.jpg` and `history.jpg`. The live tour loads its
-screens from `Docs/Website/tour/img/` on `v2`, so the merge changes them there at once, beside 1.1's
-words until the tour is pasted again on 1.1.1's release day (decision 1536).
+screens from `Docs/Website/tour/img/` on `v2`, so the merge changed them there at once, on
+2026-12-26, beside 1.1's words until the tour was pasted again on 2026-12-29 (decision 1536).

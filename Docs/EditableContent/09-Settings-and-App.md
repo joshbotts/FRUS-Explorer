@@ -1865,7 +1865,7 @@ The Research rail opens as a bottom sheet from the toolbar’s Research button. 
 
 #### Custom volume scopes — the coverage-years facet
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 977–978 | key: settings.scopes.facet.coverage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 978–979 | key: settings.scopes.facet.coverage.footer -->
 
 Adds volumes whose coverage overlaps the years you set. You can also narrow by editor. Leave both years blank to add by editor name alone. Volumes with no coverage dates never match a year range.
 
@@ -2576,7 +2576,7 @@ The app couldn’t remove the key from your keychain. Try again.
 <!-- END SOURCE: settings.connections.keychain.notRemoved -->
 
 #### Create a named set of volumes to use as a search scope…
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 91–92 | key: settings.scopes.empty.detail | same text also in: FRUSExplorer/Settings/FRUSSettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 92–93 | key: settings.scopes.empty.detail | same text also in: FRUSExplorer/Settings/FRUSSettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 Create a named set of volumes to use as a search scope — for example, every volume covering a crisis, a region, or an administration.
@@ -2584,14 +2584,14 @@ Create a named set of volumes to use as a search scope — for example, every vo
 <!-- END SOURCE: settings.scopes.empty.detail -->
 
 #### Footer — Scopes sync to your other devices via iCloud. Deleting a…
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 128–129 | key: settings.scopes.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 129–130 | key: settings.scopes.footer -->
 
 Scopes sync to your other devices via iCloud. Deleting a scope does not affect searches already run with it.
 
 <!-- END SOURCE: settings.scopes.footer -->
 
 #### %lld volumes selected · %lld indexed. Volumes you haven’t…
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.footerLine(selected:indexed:) | lines: 310–313 | keys: settings.scopes.editor.footer.one, settings.scopes.editor.footer.many -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.footerLine(selected:indexed:) | lines: 311–314 | keys: settings.scopes.editor.footer.one, settings.scopes.editor.footer.many -->
 
 **One:** %1$@ volume selected · %2$@ indexed. Volumes you haven’t downloaded stay in the scope and take effect once indexed.
 
@@ -2601,7 +2601,7 @@ Scopes sync to your other devices via iCloud. Deleting a scope does not affect s
 
 #### Add Volumes By… — under Person…
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 346–347 | key: settings.scopes.facet.person.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 347–348 | key: settings.scopes.facet.person.detail | shared: iOS+macOS (single edit point) -->
 
 Looks only in volumes you’ve indexed
 
@@ -2609,7 +2609,7 @@ Looks only in volumes you’ve indexed
 
 #### Add Volumes By… ▸ Person… — what VoiceOver says choosing a person does
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.facetPicker | lines: 600–601 | key: settings.scopes.facet.person.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.facetPicker | lines: 601–602 | key: settings.scopes.facet.person.hint | shared: iOS+macOS (single edit point) -->
 
 Adds the volumes that mention this person to the scope
 
@@ -2617,7 +2617,7 @@ Adds the volumes that mention this person to the scope
 
 #### Add Volumes By… — the Office’s own tags
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 354–355 | key: settings.scopes.facet.tag | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 355–356 | key: settings.scopes.facet.tag | shared: iOS+macOS (single edit point) -->
 
 Office of the Historian Tag…
 
@@ -2625,7 +2625,7 @@ Office of the Historian Tag…
 
 #### Add Volumes By… — what VoiceOver says choosing a subject or a tag does
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | SubjectFacetPicker.catalogList | lines: 792–793 | key: settings.scopes.facet.add.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | SubjectFacetPicker.catalogList | lines: 793–794 | key: settings.scopes.facet.add.hint | shared: iOS+macOS (single edit point) -->
 
 Adds these volumes to the scope
 
@@ -4206,7 +4206,7 @@ The app couldn’t make the file. Try exporting it again.
 #### A volume scope — it couldn’t be saved
 *The alert over the scope’s editor.*
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.save | lines: 634–635 | key: settings.scopes.save.failed.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.save | lines: 635–636 | key: settings.scopes.save.failed.detail | shared: iOS+macOS (single edit point) -->
 
 The volumes you chose are still selected here. Make sure this device has free space, then save the scope again.
 
@@ -4335,7 +4335,7 @@ Connected to
 #### A smart collection — where its documents come from
 *Not a failure: under a smart collection’s link to its saved search, in its settings.*
 
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.explanation | lines: 2861–2862 | key: collection.editor.smart.explanation.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.explanation | lines: 2864–2865 | key: collection.editor.smart.explanation.v2 | shared: iOS+macOS (single edit point) -->
 
 This collection takes its documents from the saved search each time you preview or export it. It leaves out any documents, headings, notes, and passages you added before you linked it.
 

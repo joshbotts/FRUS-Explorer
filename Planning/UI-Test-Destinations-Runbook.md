@@ -1732,7 +1732,11 @@ sheet opens. `testATapOnTheColophonOrAListOpensApparatusAtItsSwitch` taps the co
 with *Include colophon* in view and still on, Back leads to *Collection settings*, and the page still prints its
 colophon. Then it taps the Chronology, whose switch is in view and still on. **A test taps the words that stand lowest
 on the page, by their frame** (`tapLowest(_:on:)`), once the page has been drawn again with what was typed: the contents
-list prints a heading's words and a list's title too, above them, and the elements' order is not the page's. *Apparatus*
+list prints a heading's words and a list's title too, above them, and the elements' order is not the page's. It drags the
+page to them first where they're out of view. **A fast drag goes on as a fling,** and its
+length hardly matters: with the keyboard up, 214 points moved the page by 426 to 491 and 98 moved it by 438. In one of L198's
+three runs that left the heading above the page, where the test only ever dragged up. Since L192 each drag is slow, 200 points a
+second, and as long as what the words lack to the page's middle, up or down. *Apparatus*
 has no Done, so `tearDown` goes Back before it closes the sheet; without that it waited 30 s and left *Show Parts* on.
 The code before L191 marked none of the four, so there each tap was the page's own, which was read from the code and not
 run. **On L191's first build** (`7c4ca4a0`, not on the branch; 00:38 to 00:43 UTC on 2026-12-29) 7 of 9 passed: the
@@ -1838,6 +1842,31 @@ draws the first. **With the mend,** both passed on an iPhone 17 under 27.0 and 2
 60 points on an iPhone and 54 on the iPad, where *Not chosen* takes 42 and 38. The Mac draws the paper's menu too and no
 test opens it there: `MenuSecondLineAuditTests` (unit) holds its form, and the row read it in the check copy.
 
+**`MenuRowTouchTests` (L192, #2398, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad.** Three rows of the
+app's lists are a menu each: *Sort by Date*, under *Actions* at the foot of a collection's outline; *Suggested for…*, the
+first of the shortcuts in step 2 of Collection settings; and *Add Volumes By…*, under the name in a volume scope's editor.
+The suite taps six points of each: its words, beside them, the row's end, and close to its left, top and bottom edges. Each
+has to open the menu, one of whose choices is looked for. A tap just left of the row closes it, clear of the menu, which
+opens upward over the bar from *Add Volumes By…*'s margins, and inside the sheet that holds the row on an iPad, which a tap
+at the window's edge closes. The points are taken from the
+row's cell and not from the menu's own frame, since the margins that the list keeps round a row are outside it. The first
+two are read in the collection of highlights that `UITestProjectSeeder` writes (`FRUS_UI_TEST_SEED_PROJECT=highlights`).
+**An iPad in Full Screen Apps has *Sort* in its bar and no *Sort by Date* row,** so that test skips there. **On the code
+before L192** a `Menu` in a row answered on its icon and its words alone, and each test fails at its second point. **With
+the mend,** under iOS 27.0, all three passed on an iPhone 17 in 101 s, and two on an iPad Pro 13-inch (M5) in 66 s with the
+third skipped. An iPhone Air and an iPad Air 11-inch (M4) gave the same under 26.5.
+
+**`CollectionHighlightChoiceTests` (L192, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad.** It opens
+*Add Highlighted Passages…* over the same collection: six documents, and eight passages of the volumes' own words, three
+yellow, two green and two blue that the collection lacks, and one yellow that it has. It taps each row near its right
+end, since the whole row answers. A color chooses its passages, and says so as a switch does; with one of them let go by
+hand it says something else than on or off, and a tap on it chooses them all again. *Choose All* takes seven, and *Choose
+None* lets them go. The passage that the collection has says *In collection*, is left out by both, and goes in where it's
+tapped. After **Insert**, green has nothing left to choose and isn't offered. Every step is read from the button's own
+words. It needs no volume and no index: without them a passage's document goes by its id. **On the code before L192** the
+sheet has no color, so the test fails at its first assertion. **With the row,** it passed on an iPhone 17 in 38 s and on an
+iPad Pro 13-inch (M5) in 44 s under iOS 27.0, and on both of the Airs above under 26.5.
+
 **`CollectionListRowActionsTests` (L35, #2006, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad under
 iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTests`' cases (its entry above): under
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
@@ -1868,6 +1897,8 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/CollectionListExportTests \
   -only-testing FRUSExplorerUITests/CollectionExportSheetFitTests \
   -only-testing FRUSExplorerUITests/CollectionExportMenuTests \
+  -only-testing FRUSExplorerUITests/MenuRowTouchTests \
+  -only-testing FRUSExplorerUITests/CollectionHighlightChoiceTests \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
 
 xcodebuild test \
