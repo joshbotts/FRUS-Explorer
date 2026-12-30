@@ -2412,7 +2412,7 @@ private struct SavesTypingAtOnce: ViewModifier {
     /// What waits.
     let typing: SaveAfterTyping
 
-    /// `content`, with the four moments followed.
+    /// `content`, with the three moments followed.
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willResignActiveNotification)) { _ in

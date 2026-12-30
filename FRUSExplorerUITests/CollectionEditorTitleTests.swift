@@ -1902,6 +1902,7 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 ///   1.0 — L59: initial implementation
 ///   1.1 — L84: `testATapOnTheCollectionsTitleOpensItsSettings`
 ///   1.2 — L191: a heading, a note, a list and the colophon
+///   1.3 — L192: the page is dragged down to the words too, where a drag has carried them past its top (L198's finding)
 @MainActor
 final class CollectionSettingsColumnTests: XCTestCase {
 
@@ -2170,10 +2171,13 @@ final class CollectionSettingsColumnTests: XCTestCase {
         }
         var point = try lowest()
         var drags = 0
-        while point.y > preview.frame.maxY - 24 && drags < 8 {
-            let page = preview.frame
-            origin.withOffset(CGVector(dx: page.midX, dy: page.maxY - 40)).press(
-                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: page.midX, dy: page.minY + 60)),
+        while !(preview.frame.minY...preview.frame.maxY - 24).contains(point.y) && drags < 8 {
+            let page = preview.frame, most = page.height - 100
+            // Half of what the words lack to the page's middle, up or down. A drag goes on as a fling, up to 2.3 times as far, and one
+            // as long as the page carried them out at its top in one run of three (L198's finding, L192).
+            let drag = max(-most, min(most, (point.y - page.midY) / 2))
+            origin.withOffset(CGVector(dx: page.midX, dy: page.midY + drag / 2)).press(
+                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: page.midX, dy: page.midY - drag / 2)),
                 withVelocity: .fast, thenHoldForDuration: 0.3)
             point = try lowest()
             drags += 1
