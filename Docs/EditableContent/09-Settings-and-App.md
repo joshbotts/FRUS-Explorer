@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 531 blocks · no ⚑ wording issues
+**In this file:** 532 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -4087,13 +4087,22 @@ This volume’s file is damaged. Remove the volume in Settings → Volumes & Sto
 <!-- END SOURCE: volume.file.damaged -->
 
 #### The Mac’s Corpus Browser — the page’s title
-*Over one of the four sentences above, with a **Retry** button (`settings.hub.corrections.retry`) under it.*
+*Over one of the last two sentences above, with a **Retry** button (`settings.hub.corrections.retry`) under it.*
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.body | lines: 1974–1974 | key: corpus.volume.failed.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.Attempt.failedTitle | lines: 1759–1759 | key: corpus.volume.failed.title | shared: macOS only -->
 
 Couldn’t Open This Volume
 
 <!-- END SOURCE: corpus.volume.failed.title -->
+
+#### The Mac’s Corpus Browser — the page’s title after Index
+*When the reader chose **Index**, over whichever of the four sentences above says why it failed. **Retry** indexes it again.*
+
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.Attempt.failedTitle | lines: 1757–1757 | key: corpus.volume.notIndexed.title | shared: macOS only -->
+
+Couldn’t Index This Volume
+
+<!-- END SOURCE: corpus.volume.notIndexed.title -->
 
 #### Volumes & Storage — the folder couldn’t be read
 *Under *Could not measure storage*.*

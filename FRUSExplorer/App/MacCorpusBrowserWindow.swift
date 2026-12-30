@@ -1748,6 +1748,17 @@ private struct CorpusVolumeDetailView: View {
     /// What the page was doing when it failed, for Retry (row L198, the owner's answer 978).
     enum Attempt {
         case indexing, readingContents
+
+        /// The page's title when it failed. A volume that couldn't be indexed was open until then, so it isn't called one that
+        /// wouldn't open (seen in row L198's look at the Mac).
+        var failedTitle: String {
+            switch self {
+            case .indexing:
+                String(localized: "corpus.volume.notIndexed.title", defaultValue: "Couldn’t Index This Volume")
+            case .readingContents:
+                String(localized: "corpus.volume.failed.title", defaultValue: "Couldn’t Open This Volume")
+            }
+        }
     }
 
     @State private var phase: Phase = .notDownloaded
@@ -1971,8 +1982,7 @@ private struct CorpusVolumeDetailView: View {
         case .error(let said, let attempt):
             // It read "Error" with no way to try again until row L198 (issue 2403) but to choose another volume and come back.
             ContentUnavailableView {
-                Label(String(localized: "corpus.volume.failed.title", defaultValue: "Couldn’t Open This Volume"),
-                      systemImage: "exclamationmark.triangle")
+                Label(attempt.failedTitle, systemImage: "exclamationmark.triangle")
             } description: {
                 Text(said)
             } actions: {
@@ -1984,6 +1994,7 @@ private struct CorpusVolumeDetailView: View {
                 }
                 .accessibilityIdentifier("corpus.volume.failed.retry")
             }
+            .scrollingWhereShort()
         }
     }
 
