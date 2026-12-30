@@ -1026,13 +1026,13 @@ The reader selects results to act on several at once. The menu's items and butto
 
 ¶22 · the outcome line, after adding to a collection · `search.selection.outcome.added %@ %@`
 
-> Added 9 documents to “Reading list.” 3 were already in it.
+> Added 9 documents to “Reading list.” It already had the other 3.
 
-¶23 · the outcome line, after adding to a collection · `search.selection.outcome.already.many %@`
+¶23 · the outcome line, after adding to a collection · `search.selection.outcome.already.many.v2 %@`
 
-> Added 11 documents to “Reading list.” 1 was already in it.
+> Added 11 documents to “Reading list.” It already had the other one.
 
-¶24 · the outcome line, after adding to a collection · `search.selection.outcome.already.one %@`
+¶24 · the outcome line, after adding to a collection · `search.selection.outcome.already.one.v2`
 
 > Nothing added: 12 were already in “Reading list.”
 

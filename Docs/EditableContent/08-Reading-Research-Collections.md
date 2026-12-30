@@ -7015,11 +7015,11 @@ Subjects that recur across the volumes you’ve already collected, annotated, or
 #### %lld documents in volumes you have not downloaded read as…
 <!-- SOURCE: FRUSExplorer/ProjectContext/ProjectHomeView.swift | ProjectHomeView.reachCaption | lines: 806–814 | keys: project.reach.caption.one, project.reach.caption.many, project.reach.caption.seeds.one, project.reach.caption.seeds.many -->
 
-**One:** %1$@ document in volumes you have not downloaded reads as close to %2$@ as that document's nearest neighbors already on this device.
+**One:** %1$@ document in volumes you have not downloaded reads as close to %2$@ as that document’s nearest neighbors already on this device.
 
-**More:** %1$@ documents in volumes you have not downloaded read as close to %2$@ as that document's nearest neighbors already on this device.
+**More:** %1$@ documents in volumes you have not downloaded read as close to %2$@ as that document’s nearest neighbors already on this device.
 
-**The project's documents (`%2$@`), one / more:** this project's %@ document / one of this project's %@ documents
+**The project's documents (`%2$@`), one / more:** this project’s %@ document / one of this project’s %@ documents
 
 <!-- END SOURCE: project.reach.caption -->
 

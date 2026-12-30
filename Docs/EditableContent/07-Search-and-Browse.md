@@ -2335,7 +2335,7 @@ About Meaning search
 <!-- What the ⓘ does: VoiceOver's hint, read after its name. -->
 <!-- SOURCE: FRUSExplorer/Search/SemanticMeaningModeViews.swift | property: SemanticModeStrip.wholeCaptionHelp | lines: 202–203 | key: search.meaning.strip.more.help -->
 
-Shows the strip's whole text at your text size
+Shows the strip’s whole text at your text size
 
 <!-- END SOURCE: search.meaning.strip.more.help -->
 
@@ -5045,7 +5045,7 @@ What each volume's editors annotated, era by era
 
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | key: browser.corpus.tile.annotations.a11y -->
 
-Browse by editors' annotations
+Browse by editors’ annotations
 
 <!-- END SOURCE: browser.corpus.tile.annotations.a11y -->
 
@@ -5057,7 +5057,7 @@ Volumes categorized by what their editors annotated — people tagged, source no
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.index.caption -->
 
-What the editors of %@ annotated, layer by layer. A layer that runs through a volume, such as people tagged, counts when it reaches at least half the volume's documents. Annotation types found here and there, such as an editorial note, count when one document carries them. Each strip shades the eras, earliest first and the late retrospectives last, by the share of their volumes that carry the layer.
+What the editors of %@ annotated, layer by layer. A layer that runs through a volume, such as people tagged, counts when it reaches at least half the volume’s documents. Annotation types found here and there, such as an editorial note, count when one document carries them. Each strip shades the eras, earliest first and the late retrospectives last, by the share of their volumes that carry the layer.
 
 <!-- END SOURCE: browser.annotations.index.caption -->
 
@@ -5253,7 +5253,7 @@ A volume counts when at least half its documents link a term to its List of Abbr
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.abbreviations -->
 
-The reader opens a linked abbreviation's meaning.
+The reader opens a linked abbreviation’s meaning.
 
 <!-- END SOURCE: browser.annotations.app.abbreviations -->
 
@@ -5307,13 +5307,13 @@ A volume counts when at least half its documents carry a source note, of either 
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.sourceNotes -->
 
-Source Explorer and the Archives axis read them, and a chapter's list of documents shows the first line of each note.
+Source Explorer and the Archives axis read them, and a chapter’s list of documents shows the first line of each note.
 
 <!-- END SOURCE: browser.annotations.app.sourceNotes -->
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.classification -->
 
-The editors printed each document's security classification, first above the dateline and later in the source note.
+The editors printed each document’s security classification, first above the dateline and later in the source note.
 
 <!-- END SOURCE: browser.annotations.practice.classification -->
 
@@ -5325,7 +5325,7 @@ A volume counts when at least half its documents carry a classification marking,
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.classification -->
 
-Search's results and Source Explorer show a document's marking.
+Search’s results and Source Explorer show a document’s marking.
 
 <!-- END SOURCE: browser.annotations.app.classification -->
 
@@ -5367,7 +5367,7 @@ A volume counts when at least a tenth of its documents carry a despatch number.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.app.despatch -->
 
-Source Explorer shows a document's despatch number with its archival series.
+Source Explorer shows a document’s despatch number with its archival series.
 
 <!-- END SOURCE: browser.annotations.app.despatch -->
 
@@ -5391,7 +5391,7 @@ Document titles and citations give the number the volume prints.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.crossReferences -->
 
-The editors' notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12,” “see p. 123.”
+The editors’ notes point to other documents in the volume, to other volumes and to printed pages: “See Document 12,” “see p. 123.”
 
 <!-- END SOURCE: browser.annotations.practice.crossReferences -->
 
@@ -5427,7 +5427,7 @@ Search can limit its results to editorial notes.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.footnotes -->
 
-The editors' footnotes usually explain context or reference other documents.
+The editors’ footnotes usually explain context or reference other documents.
 
 <!-- END SOURCE: browser.annotations.practice.footnotes -->
 
@@ -5445,7 +5445,7 @@ The reader shows each footnote with its document.
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxis.swift | key: browser.annotations.practice.marginalNotes -->
 
-A few volumes print notes written in a document's margin, set off from its text.
+A few volumes print notes written in a document’s margin, set off from its text.
 
 <!-- END SOURCE: browser.annotations.practice.marginalNotes -->
 
@@ -5573,7 +5573,7 @@ On an iPad's regular width and on the Mac, the axis's strips stack into a matrix
 
 <!-- SOURCE: FRUSExplorer/Browser/AnnotationsAxisViews.swift | key: people.tagging.caption -->
 
-People are tagged in %@, and only those volumes' people appear here. In the others, search for the names.
+People are tagged in %@, and only those volumes’ people appear here. In the others, search for the names.
 
 <!-- END SOURCE: people.tagging.caption -->
 
