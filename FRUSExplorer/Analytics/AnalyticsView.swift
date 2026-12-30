@@ -116,6 +116,13 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
     }
 }
 
+extension AnalyticsYears {
+    /// Opens a chart as it was saved, on the years it was saved with.
+    mutating func open(_ saved: SavedAnalyticsQuery) {
+        open(on: saved.yearStart...max(saved.yearStart, saved.yearEnd))
+    }
+}
+
 // MARK: - AnalyticsView
 
 /// Corpus frequency analytics view with Swift Charts.
@@ -787,7 +794,7 @@ struct AnalyticsView: View {
     private func restoreQuery(_ q: SavedAnalyticsQuery) {
         committedTerms = q.terms
         chartAxis = q.axis
-        years.choose(q.yearStart...max(q.yearStart, q.yearEnd))
+        years.open(q)
         chartScope = CorpusChartScope(volumeIds: q.scopeVolumeIds, label: q.scopeLabel, record: q.scopeRecord,
                                       search: q.scopeSearch)
         storedValueUnit = q.valueUnit ?? .documents
@@ -1192,11 +1199,7 @@ struct AnalyticsView: View {
         // Always assign the years and the scope (including none) so a later corpus-wide handoff
         // clears those left over from a previous one on the long-lived macOS window. Until row L194 the years
         // stayed, so a search with no dates opened a chart of an earlier search's.
-        years.reset()
-        if params.yearRangeStart != nil || params.yearRangeEnd != nil {
-            let first = params.yearRangeStart ?? years.bounds.lowerBound
-            years.choose(first...max(first, params.yearRangeEnd ?? years.bounds.upperBound))
-        }
+        years.open(params)
         chartScope = CorpusChartScope(volumeIds: params.scopeVolumeIds, label: params.scopeLabel, record: params.scopeRecord,
                                       search: params.scopeSearch)
         runSearch()
@@ -1548,9 +1551,9 @@ struct AnalyticsView: View {
             // Under a set the bar is handed no volumes rather than none, so that it reads the set's name (`readerSets`).
             // It writes the volumes and then the label, and a choice of volumes lets go of a set.
             scopeVolumeIds: Binding(get: { chartScope.set == nil ? chartScope.volumeIds : [] },
-                                    set: { chartScope.choose(volumeIds: $0, label: chartScope.label) }),
+                                    set: { ids in changeScope { $0.choose(volumeIds: ids, label: $0.label) } }),
             scopeLabel: Binding(get: { chartScope.label },
-                                set: { chartScope.choose(volumeIds: chartScope.volumeIds, label: $0) }),
+                                set: { label in changeScope { $0.choose(volumeIds: $0.volumeIds, label: label) } }),
             onChange: {
                 guard !committedTerms.isEmpty else { return }
                 reloadData()
@@ -1559,12 +1562,18 @@ struct AnalyticsView: View {
             // presentation has to close behind it (#1274); a window passes nil and stays.
             onNavigateAway: onNavigate,
             readerSets: ReaderSetsSection.Choice(chosen: chartScope.set?.record) { record, name in
-                chartScope.choose(.record(record), label: name)
+                changeScope { $0.choose(.record(record), label: name) }
                 guard !committedTerms.isEmpty else { return }
                 reloadData()
             },
             presentation: .chip
         )
+    }
+
+    /// Has the chart count something else, as the scope's menu asks. The years of the scope it leaves go with it.
+    private func changeScope(_ change: (inout CorpusChartScope) -> Void) {
+        change(&chartScope)
+        years.leaveScope()
     }
 
     /// Under the chips, while the chart counts a set (row L194, the owner's answers 1015 and 1018): how many of its documents

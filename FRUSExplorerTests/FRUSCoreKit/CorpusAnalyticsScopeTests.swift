@@ -225,20 +225,65 @@ struct AnalyticsYearsTests {
         years.choose(first: 1946); #expect(!years.canReset)
         // A saved chart of every volume holds 1861–1992, and its years follow a scope chosen after it opens.
         var saved = AnalyticsYears(bounds: bounds)
-        saved.choose(1861...1992)
-        saved.take(scopeYears: 1969...1976)
+        saved.open(on: 1861...1992)
+        #expect(!saved.canReset, "every year is no choice of years")
+        saved.take(scopeYears: nil)
+        saved.leaveScope(); saved.take(scopeYears: 1969...1976)
         #expect(saved.shown == 1969...1976)
         // And one of a set is restored before the set is read: the same years are none set once it has been.
         var restored = AnalyticsYears(bounds: bounds)
-        restored.choose(1946...1988)
+        restored.open(on: 1946...1988)
         restored.take(scopeYears: 1946...1988)
         #expect(!restored.canReset); #expect(!restored.areNarrowed)
+    }
+
+    /// A Mac's window outlives its charts, and so did the years of the scope that the last one had: a search dated 1961 to 1963,
+    /// charted over a volume of those very years, was taken for one with no dates.
+    @Test("A chart opened over another keeps the years it comes with, though they're those of the scope before")
+    func openedOverAnotherChart() {
+        var years = AnalyticsYears(bounds: bounds)
+        years.take(scopeYears: 1961...1963)
+        years.open(AnalyticsParameters(term: "berlin", yearRangeStart: 1961, yearRangeEnd: 1963))
+        #expect(years.shown == 1961...1963)
+        years.take(scopeYears: nil)
+        #expect(years.shown == 1961...1963); #expect(years.areNarrowed); #expect(years.canReset)
+
+        // One with no dates has its scope's years, and nothing of the chart before.
+        years.open(AnalyticsParameters(term: "berlin"))
+        #expect(years.shown == bounds); #expect(!years.canReset)
+        years.take(scopeYears: 1946...1988)
+        #expect(years.shown == 1946...1988); #expect(!years.canReset)
+        // A search from 1961 on, over Berlin airlift; and a chart of it saved on every year, which the reader had asked for.
+        years.open(AnalyticsParameters(term: "berlin", yearRangeStart: 1961))
+        years.take(scopeYears: 1946...1988)
+        #expect(years.shown == 1961...1992)
+        years.open(AnalyticsParameters(term: "berlin", yearRangeEnd: 1949))
+        #expect(years.shown == 1861...1949)
+        years.open(on: bounds); years.take(scopeYears: 1946...1988)
+        #expect(years.shown == bounds); #expect(years.canReset)
+    }
+
+    @Test("Years set while the next scope is being read are kept, though they're those of the scope before")
+    func setBeforeTheScopeIsRead() {
+        var years = AnalyticsYears(bounds: bounds)
+        years.take(scopeYears: 1961...1963)
+        years.leaveScope()
+        #expect(years.shown == bounds, "nothing is known of the next one's yet")
+        // Kennedy's, from the menu of administrations, which sets one end and then the other.
+        years.choose(first: 1961); years.choose(last: 1963)
+        years.take(scopeYears: nil)
+        #expect(years.shown == 1961...1963); #expect(years.areNarrowed)
+        // And those set before it stay through a change of scope, as they do once it's read.
+        years.leaveScope()
+        #expect(years.shown == 1961...1963)
+        years.take(scopeYears: 1946...1988)
+        #expect(years.shown == 1961...1963); #expect(years.canReset)
     }
 
     @Test("A saved chart keeps its years where its set has grown past them, and says that it leaves some out")
     func aSavedChartKeepsItsYears() {
         var years = AnalyticsYears(bounds: bounds)
-        years.choose(1946...1988)
+        years.open(on: 1946...1988)
         years.take(scopeYears: 1946...1990)
         #expect(years.shown == 1946...1988); #expect(years.areNarrowed); #expect(years.canReset)
     }

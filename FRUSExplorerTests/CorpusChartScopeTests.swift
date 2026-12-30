@@ -154,6 +154,28 @@ struct SavedChartOfASetQueryTests {
         #expect(kept[1].menuLabel == "withdraw · \(AnalyticsChartAxis.byYear.pickerLabel) · Berlin")
     }
 
+    /// The view's own calls are read here: each way that a chart opens, or changes its scope, lets go of the years of the scope
+    /// before it (`AnalyticsYearsTests.openedOverAnotherChart`).
+    @Test("A saved chart opens on the years it was saved with, whatever scope was on screen, and so does one that's handed over")
+    func restoredOverAnotherChart() throws {
+        var years = AnalyticsYears(bounds: 1861...1992)
+        years.take(scopeYears: 1946...1988)
+        years.open(Self.query())
+        years.take(scopeYears: nil)
+        #expect(years.shown == 1946...1988 && years.areNarrowed, "1946 to 1988, of every volume")
+
+        typealias Scan = NaturalLanguageReadinessScanTests
+        let view = Scan.code(try String(contentsOf: Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/AnalyticsView.swift"), encoding: .utf8))
+        #expect(view.components(separatedBy: "chartScope = CorpusChartScope(").count - 1 == 3, "none, a saved chart's, and a hand-over's")
+        for (declaration, opens) in [("private func restoreQuery(", "years.open(q)"), ("private func applyAnalyticsParameters(", "years.open(params)"),
+                                     ("private func changeScope(", "years.leaveScope()")] {
+            let start = try #require(view.range(of: declaration), "\(declaration) has gone")
+            let body = view[try #require(Scan.braceBody(in: view, after: start.upperBound))]
+            #expect(body.contains(opens), "\(declaration) keeps the years of the scope before")
+        }
+        #expect(!view.contains("chartScope.choose("), "a change of scope that keeps the years of the one before")
+    }
+
     @Test("A chart that 1.1.1 saved decodes, and is one of volumes")
     func anOlderOneDecodes() throws {
         let json = #"[{"id":"7F6B1D0C-6B0E-4B7C-9D55-0A3B6C1E2F40","terms":["Berlin"],"axis":"\#(AnalyticsChartAxis.byYear.rawValue)","yearStart":1861,"yearEnd":1992,"scopeVolumeIds":["frus1948v02"],"scopeLabel":"1948","savedAt":0}]"#

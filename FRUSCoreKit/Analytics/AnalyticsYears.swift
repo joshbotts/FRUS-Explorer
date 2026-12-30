@@ -25,16 +25,23 @@ import Foundation
 /// **Years that the reader set stay,** through a change of scope too, until *Reset*. Setting the scope's own years is the
 /// same as setting none, so that they follow the next scope.
 ///
+/// **That holds of the scope on the chart and never of the one before it.** A scope's years are read with its counts, so for a
+/// moment after a chart is opened, or its scope is changed, they aren't known (``leaveScope()``). Years that come in that
+/// moment are kept as they are, and compared once the scope's own are in: a search dated 1961 to 1963, charted over a volume of
+/// those very years, was otherwise taken for one with no dates, and opened on 1861–1992.
+///
 /// Version history:
 ///   1.0 — 2026-12-30: row L194
 public struct AnalyticsYears: Equatable, Sendable {
 
     /// Every year that a chart can show, which are also the years of a chart that counts everything.
     public let bounds: ClosedRange<Int>
-    /// The first and the last year of the documents that the scope counts.
+    /// The first and the last year of the documents that the scope counts. Until they've been read, every year.
     public private(set) var ofScope: ClosedRange<Int>
-    /// The years the reader set, or `nil` for none.
+    /// The years the reader set, or that the chart came with, or `nil` for none.
     public private(set) var chosen: ClosedRange<Int>?
+    /// Whether ``ofScope`` has been read for what the chart counts now.
+    private var scopeIsRead = true
 
     /// The years of a chart that counts everything, with none set.
     ///
@@ -53,14 +60,37 @@ public struct AnalyticsYears: Equatable, Sendable {
         shown.lowerBound > ofScope.lowerBound || shown.upperBound < ofScope.upperBound
     }
 
-    /// Whether the reader set years that aren't the scope's, so that there is something for *Reset* to undo.
-    public var canReset: Bool { chosen != nil }
+    /// Whether there are years that aren't the scope's, so that there is something for *Reset* to undo.
+    public var canReset: Bool { chosen != nil && chosen != ofScope }
 
-    /// Sets the years, as the reader does in the two fields, by an administration, with a drag, or by opening a saved chart.
+    /// Opens a chart, in the place of any that was on screen: with the years it comes with, or on its scope's own.
+    ///
+    /// - Parameter years: The years that it was saved with, or that a search was dated by, or `nil` for none.
+    public mutating func open(on years: ClosedRange<Int>?) {
+        leaveScope()
+        chosen = years
+    }
+
+    /// Opens the chart that another screen hands over. One that gives a single year goes to the end of the series, or begins
+    /// where it does.
+    public mutating func open(_ chart: AnalyticsParameters) {
+        guard chart.yearRangeStart != nil || chart.yearRangeEnd != nil else { return open(on: nil) }
+        let first = chart.yearRangeStart ?? bounds.lowerBound
+        open(on: first...max(first, chart.yearRangeEnd ?? bounds.upperBound))
+    }
+
+    /// Lets go of the scope's own years, because the chart counts something else now. It stands on every year until
+    /// ``take(scopeYears:)`` has the new scope's. Years that the reader set stay.
+    public mutating func leaveScope() {
+        ofScope = bounds
+        scopeIsRead = false
+    }
+
+    /// Sets the years, as the reader does in the two fields, by an administration, or with a drag.
     ///
     /// - Parameter years: The years.
     public mutating func choose(_ years: ClosedRange<Int>) {
-        chosen = years == ofScope ? nil : years
+        chosen = scopeIsRead && years == ofScope ? nil : years
     }
 
     /// Sets the first year, keeping the last where it can.
@@ -73,11 +103,12 @@ public struct AnalyticsYears: Equatable, Sendable {
         choose(min(year, shown.lowerBound)...year)
     }
 
-    /// Takes the scope's own years, once they're read. Those that the reader set stay.
+    /// Takes the scope's own years, once they're read. Those that the reader set stay, unless they are the same.
     ///
     /// - Parameter years: The years of the documents the scope counts, or `nil` where it has none that a chart can show.
     public mutating func take(scopeYears years: ClosedRange<Int>?) {
         ofScope = years ?? bounds
+        scopeIsRead = true
         if chosen == ofScope { chosen = nil }
     }
 
