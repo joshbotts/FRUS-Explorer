@@ -20,7 +20,7 @@ dates-inside-documents.csv: dates of enclosures, receipts and closings that are 
 numbers-as-source-notes.csv: printed numbers stored as source notes
     385 rows, 382 documents, 9 volumes: 385 question
 single-items.csv: single items
-    12 rows, 12 documents, 10 volumes: 10 confirmed, 2 question
+    32 rows, 30 documents, 22 volumes: 28 confirmed, 4 question
 papers-filed-inside.csv, the confirmed alone: 196 papers in 44 volumes, inside 164 documents
 
 dates-of-documents.csv, what is wrong
