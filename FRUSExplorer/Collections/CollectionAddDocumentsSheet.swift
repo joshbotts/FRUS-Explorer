@@ -707,7 +707,7 @@ struct CollectionAddDocumentsSheet: View {
 
     /// The manifest entries, live diff preferred.
     private var manifestEntries: [VolumeManifestEntry] {
-        appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        appState.manifestStore.catalogueEntries
     }
 
     /// Level 1: the filterable volume list with downloaded/indexed state.

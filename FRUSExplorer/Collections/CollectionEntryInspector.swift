@@ -1480,7 +1480,7 @@ struct CollectionEntryInspector: View {
     }
 
     /// The text Edit opens a headnote on: a structured summary's fields as *Label: text* paragraphs, so
-    /// the reader edits prose and never the stored JSON, and any other summary's text as stored; empty
+    /// the reader edits prose and never the stored JSON, and any other summary's text without the model's marks; empty
     /// with no summary. What Edit saves is plain text (`.general`), shown and exported as written.
     nonisolated static func headnoteSeedText(_ summary: GeneratedSummary?) -> String {
         summary?.plainReaderText() ?? ""

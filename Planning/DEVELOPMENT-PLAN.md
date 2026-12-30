@@ -10831,25 +10831,3 @@ On `claude/l187-source-explorer`, from `v2` at `c43039b7`, for #2358, #2359, #23
 **Records.** Both manuals, the kit's runbook and the generators', EditableContent (seven blocks, one changed text), and `.claude/rules/generators.md`. No picture is stale. The pull request carries two pieces of the orchestrator's as well: the plan's second update, which adds row L211 and what the landed rows found for L199, L202, L203 and L204; and the website's Support page (`5eda44f5e`), whose passage on adding a new volume by hand the owner approved (992). It's on the site since 19:02 UTC on December 29.
 
 **Not done:** a device, iOS 26, and any live search of the National Archives, which takes the owner's key. One finding for a later row: the Secretary's notes to a legation are offered as instructions too.
-
-## Session 2026-12-29 — L198: what the app says when something fails
-
-On `claude/l198-when-something-fails`, from L206's tested head at `aed8b1e81`, for issues 2357, 2403, 2404, 2407, 2408 and 2435, and the owner's answers 977, 978, 980, 983 and 1067. No index version, no stored property, no CloudKit change.
-
-**What was wrong.** 76 lines read an error's own text onto the screen. Most errors that reach them are the system's or SQLite's, so a reader met a domain and a number, or a file's name where the folder was at fault. A reset that couldn't clear the search index said nothing. And some failures didn't look like failures to the app at all: a missing volume file read as an empty volume, a full disk's erase as one that worked, a Concordance that couldn't be read as a page with no lines.
-
-**What it did.**
-- **`FailureCause` and `ReadableError`** (kit), and **`FailureWords`** (app): the one rule, the causes told apart, and what a log may hold.
-- **`ModelContext.addingAllOrNothing(_:save:)`**: what couldn't be saved is taken back.
-- **`ResetShortfall`**: what a reset couldn't take, and its words. `ResetInventory` counts again what an erase says it deleted.
-- **`FRUSDocumentParser.checkItRead(_:_:from:)`**: asks the system's parser whether it read anything.
-- **`ConcordancePage`**: a page's lines, or that they couldn't be read. **`rowIconDims()`**: a dimmed row's icon. **`prominentRowIcon()`**: the icon of a prominent button in a list.
-- **`SystemErrorTextTests`**: the scan.
-
-**How it was checked.** Each failure was made to happen on an iPhone 17, in the app before this and in this one, and the Mac's own in hidden copies there; a 13-inch iPad had them all in this app. 17 mends were switched off one at a time, and a test fails for each. The landing set passed at `103c5901b`: 6,923 package tests, 10,962 unit tests, both apps, hygiene 8 of 8. Two UI tests failed once and passed again, neither of them this row's.
-
-**Found.** Three things that say nothing when they fail, each by making it fail. `XMLParser(contentsOf:)` gives a parser for a file that isn't there, whose `parse()` answers `false`, with no error and no word to its delegate. SwiftData's `delete(model:)` over a full disk throws nothing, and neither does the save. And a loop that runs while SQLite has a row ends the same way on an error.
-
-**Records.** Both manuals, EditableContent (§18.16, *When something fails*, and 73 new blocks in all), and two pins of the collection export, whose 54 bytes are accounted for one by one.
-
-**Not done:** a device, iOS 26, and VoiceOver by ear. About a hundred more reads of the index drop their failure, and row L210 takes them (answer 984).

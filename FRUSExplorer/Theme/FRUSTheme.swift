@@ -1250,6 +1250,8 @@ extension View {
     ///
     /// Version history:
     ///   1.0 — 2026-12-29 (row L198): initial implementation, for the seventeen such buttons in the app
+    ///   1.1 — 2026-12-30 (row L197): sixteen. A changed document's **Summarize Again** gives way to a line with *Stop* while
+    ///         a summary is being made, so it's never off
     @ViewBuilder
     func rowIconDims() -> some View {
         #if os(iOS)

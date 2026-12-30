@@ -85,6 +85,7 @@ import SwiftData
 ///          taken the correction back; `load`, which they called, does nothing for a document already drawn
 ///   1.19 — L173: `sourceNote` is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, so words of the book's own,
 ///          such as "[Translation.]", are no document's source
+///   1.20 — L197 (#2422): a summary being made is a `SummaryRun`, which says its part and can be stopped
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -203,11 +204,39 @@ public final class DocumentViewModel {
     /// Plain text of the document body, set during `load()`. Used as input to `SummarizationService`.
     public var documentPlainText: String = ""
 
-    /// `true` while a summarization request is in flight.
-    public var isSummarizing: Bool = false
+    /// The summary being made for this document, whichever page or sheet started it, or `nil` when none is (L197,
+    /// #2422). It says which part it's on, and `SummaryRun.stop()` stops it.
+    var summaryRun: SummaryRun? {
+        SummaryRuns.shared.run(volumeId: entry.volumeId, documentId: entry.documentId)
+    }
+
+    /// `true` while a summary of this document is being made (``summaryRun``).
+    public var isSummarizing: Bool { summaryRun != nil }
+
+    /// A summary for a page to follow, as a reader watches it: the run, and the model that takes what it comes to.
+    ///
+    /// Either can change while the other stands. The Mac's reader makes a page's model as the page is created, and another
+    /// as it loads. An iPad's goes on to the next document in place, and a summary of that one may be being made too. A
+    /// reader that looked only for whether there is a summary would see no change in either, and the page on the screen would
+    /// never have it.
+    struct SummaryToFollow: Equatable {
+        /// The page's model.
+        let page: ObjectIdentifier
+        /// The run.
+        let run: ObjectIdentifier
+    }
+
+    /// The summary this page has to follow, or `nil` when none of its document is being made. Each reader watches it, from
+    /// the moment it opens, and calls ``followSummary(context:)``.
+    var summaryToFollow: SummaryToFollow? {
+        summaryRun.map { SummaryToFollow(page: ObjectIdentifier(self), run: $0.id) }
+    }
+
+    /// The run this page followed last, so that it takes each once (``follow(_:context:)``).
+    @ObservationIgnored private weak var followedRun: SummaryRun?
 
     /// Human-readable description of the most recent summarization failure, or
-    /// `nil` when the last attempt succeeded (or none has run). Set by
+    /// `nil` when the last attempt succeeded or was stopped (or none has run). Set by
     /// `generateSummary`; cleared at the start of each new attempt. Displayed as
     /// an alert on iOS and inline in the macOS summary block.
     public var summarizationError: String? = nil
@@ -467,7 +496,12 @@ public final class DocumentViewModel {
 
     /// Parses the document, populates lookup tables, converts to a render model,
     /// and fetches subject tags. Idempotent if already loaded.
-    public func load(volumeURL: URL) async {
+    ///
+    /// - Parameters:
+    ///   - volumeURL: The volume's file.
+    ///   - chaptersMissing: The chapters that are out and that the file lacks (`VolumeChapterState.missingIds`), so that a document
+    ///     of one says that the copy is older than it, and not that it will be published (row L211).
+    public func load(volumeURL: URL, chaptersMissing: Set<String> = []) async {
         guard renderModel == nil else { return }
         isLoading = true
         loadError = nil
@@ -521,7 +555,7 @@ public final class DocumentViewModel {
                 // L133: the copy has no such document. The Office may have published it since the copy was downloaded.
                 copyOutcome = await DocumentCopyCheck.outcome(
                     documentId: entry.documentId, volumeId: entry.volumeId, inCopy: .absent,
-                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL)
+                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL, chaptersMissing: chaptersMissing)
                 loadError = DocumentLoadError.documentNotFound(entry.documentId)
                 isLoading = false
                 return
@@ -532,7 +566,7 @@ public final class DocumentViewModel {
             if ast.printedNumber == nil {
                 let outcome = await DocumentCopyCheck.outcome(
                     documentId: entry.documentId, volumeId: entry.volumeId, inCopy: nil,
-                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL)
+                    catalogueSize: volumeEntry?.sizeBytes, fileURL: volumeURL, chaptersMissing: chaptersMissing)
                 if outcome == .notInYourCopy {
                     copyOutcome = outcome
                     isLoading = false
@@ -881,6 +915,9 @@ public final class DocumentViewModel {
     /// Creates a `SummarizationPromptSnapshot` on the main actor before crossing into
     /// the `SummarizationService` actor, satisfying Swift 6 Sendable requirements.
     /// Reloads `summaries` and resets `activeSummaryIndex` to 0 on completion.
+    ///
+    /// The work is a ``SummaryRun``, which the reader can stop (L197, #2422), and ``follow(_:context:)`` takes what it comes
+    /// to.
     func generateSummary(
         prompt: SummarizationPrompt,
         provider: any SummarizationProvider,
@@ -889,38 +926,59 @@ public final class DocumentViewModel {
         context: ModelContext
     ) async {
         guard !documentPlainText.isEmpty, !isSummarizing else { return }
-        isSummarizing = true
         summarizationError = nil
 
-        // Build snapshot on main actor before crossing actor boundary
-        let snapshot = SummarizationPromptSnapshot(from: prompt)
+        let run = SummaryRuns.shared.start(
+            volumeId: entry.volumeId,
+            documentId: entry.documentId,
+            documentText: documentPlainText,
+            // Build snapshot on main actor before crossing actor boundary
+            prompt: SummarizationPromptSnapshot(from: prompt),
+            provider: provider,
+            service: service,
+            activeProjectId: activeProjectId)
+        await follow(run, context: context)
+    }
 
-        do {
-            try await service.summarizeDiscarding(
-                documentId: entry.documentId,
-                volumeId: entry.volumeId,
-                documentText: documentPlainText,
-                prompt: snapshot,
-                provider: provider,
-                activeProjectId: activeProjectId
-            )
-            loadSummaries(context: context)
-            #if DEBUG
-            print("[SummarizationUI] Summary generated for \(entry.volumeId)/\(entry.documentId)")
-            #endif
-        } catch {
-            // Surface the failure to the UI — a guardrail rejection, model-busy
-            // condition, or oversized document previously looked like "the spinner
-            // stopped and nothing happened". A guardrail stop or refusal arrives as
-            // `SummarizationError.contentRefused`, whose description is the plain
-            // sentence (#1765).
-            summarizationError = SummarizationError.sentence(for: error)
-            #if DEBUG
-            print("[SummarizationUI] Generation failed for \(entry.documentId): \(error)")
-            #endif
+    /// Follows the summary of this document that's being made, if there is one: ``follow(_:context:)``, for a reader that
+    /// opened during it (``summaryToFollow``).
+    ///
+    /// - Parameter context: The context to read the summaries from.
+    func followSummary(context: ModelContext) {
+        guard let run = summaryRun else { return }
+        Task { await follow(run, context: context) }
+    }
+
+    /// Waits for a summary of this document that's being made, and takes what it comes to: the new summary, which is then
+    /// the one shown, or the reason that there is none (L197, #2422).
+    ///
+    /// Any page or sheet may have started it. So a page that's opened again meanwhile ends as the page that started it
+    /// does. A run that was stopped changes nothing here: no error is shown, and the summary on the screen stays.
+    ///
+    /// - Parameters:
+    ///   - run: The run (``summaryRun``). It may have ended already.
+    ///   - context: The context to read the summaries from.
+    func follow(_ run: SummaryRun, context: ModelContext) async {
+        guard run !== followedRun else { return }
+        followedRun = run
+        let end = await run.ended { end in
+            switch end {
+            case .finished:
+                self.loadSummaries(context: context)
+            case .stopped:
+                break
+            case .failed(let reason):
+                // Surface the failure to the UI — a guardrail rejection, model-busy
+                // condition, or oversized document previously looked like "the spinner
+                // stopped and nothing happened". A guardrail stop or refusal arrives as
+                // `SummarizationError.contentRefused`, whose description is the plain
+                // sentence (#1765).
+                self.summarizationError = reason
+            }
         }
-
-        isSummarizing = false
+        #if DEBUG
+        print("[SummarizationUI] Summary of \(entry.volumeId)/\(entry.documentId): \(end)")
+        #endif
     }
 
     // MARK: - Person Mention Count

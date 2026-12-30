@@ -208,6 +208,8 @@ import ImageIO
 ///   1.38 — L191 (#2396): a block of the text that draws nothing takes no line (`closed(_:breaks:breakSize:)`), as in Word.
 ///          The call of a source note that the volume prints above its document's heading, and that prints once in the
 ///          *Source:* line, left an empty line over the heading
+///   1.39 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote print in bold, and
+///          none of its marks prints (`summaryAttributedString(_:format:fontSize:italic:gray:)`)
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -1400,7 +1402,7 @@ final class PDFCollectionExporter: CollectionExporter {
 
     /// A stored summary's text in `fontSize` and `gray`, italic when `italic` (a headnote's): a structured
     /// summary's fields a line each, the label and colon bold (`StructuredSummaryDisplay`), else the text as
-    /// it is stored, as it printed before 2026-10-31.
+    /// it is stored, as it printed before 2026-10-31, with the words the model set in bold in bold (L197).
     ///
     /// - Parameters:
     ///   - text: The summary's stored text.
@@ -1410,11 +1412,14 @@ final class PDFCollectionExporter: CollectionExporter {
                                  fontSize: CGFloat, italic: Bool, gray: CGFloat) -> NSAttributedString {
         // Not italic, `makeStyledAttrs` is `makeAttrs`, which the summary body printed in until now.
         let plain = makeStyledAttrs(fontSize: fontSize, bold: false, italic: italic, gray: gray)
-        guard let fields = StructuredSummaryDisplay.fields(responseText: text, format: format) else {
-            return NSAttributedString(string: text, attributes: plain)
-        }
         let label = makeStyledAttrs(fontSize: fontSize, bold: true, italic: italic, gray: gray)
         let result = NSMutableAttributedString()
+        guard let fields = StructuredSummaryDisplay.fields(responseText: text, format: format) else {
+            for piece in StructuredSummaryDisplay.pieces(text) {
+                result.append(NSAttributedString(string: piece.text, attributes: piece.isBold ? label : plain))
+            }
+            return result
+        }
         for (index, field) in fields.enumerated() {
             if index > 0 { result.append(NSAttributedString(string: "\n", attributes: plain)) }
             result.append(NSAttributedString(string: field.label + ":", attributes: label))

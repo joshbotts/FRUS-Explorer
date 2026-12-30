@@ -1337,8 +1337,7 @@ struct SearchView: View {
     /// list each time it opens (`MacSearchViewModel.syncToFilterVM`).
     private func reloadAvailableVolumes() {
         vm.loadAvailableVolumes(
-            allEntries: appState.manifestStore.diffResult?.known
-                ?? appState.manifestStore.bundledEntries,
+            allEntries: appState.manifestStore.catalogueEntries,
             indexedIds: appState.indexedVolumeIds
         )
     }

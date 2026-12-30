@@ -12,6 +12,7 @@ import SwiftData
 import SwiftUI
 import PDFKit
 import CoreText
+import os
 import SQLite3
 import Vision
 import WebKit
@@ -8100,18 +8101,24 @@ struct CollectionEditorNamingTests {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.hasPrefix("//") }
 
+        // Since L192 the title is drawn by a modifier of its own, so that a letter in the name draws the title and not the
+        // pane (#2409).
         let titles = code.filter { $0.hasPrefix(".navigationTitle(") }
         #expect(titles == [".navigationTitle(CollectionEditorNaming.navigationTitle(savedName: name, isNewCollection: false))"],
                 "CollectionDetailPane's title is not the shared rule for a collection it opened: \(titles)")
+        #expect(code.contains("let name = texts.name") && code.contains(".modifier(CollectionPaneTitle(texts: texts))"),
+                "CollectionDetailPane's title is not drawn from the name the reader types")
 
         // Since MACCOL the pane follows its name — and its other six fields — through the iOS editor's own follow,
-        // `FrontMatterModelSync`, whose name follow compares through `fieldAgrees` (hosted and driven in this suite).
-        // `MacCollectionsWindowSourceTests.thePaneFollowsEveryField` reads all seven of its bindings.
-        let sync = try #require(code.firstIndex(of: ".modifier(FrontMatterModelSync("),
+        // `FrontMatterModelSync`, whose name follow compares through `fieldAgrees` (hosted and driven in this suite), and
+        // since L192 from a modifier of its own, for the title's reason. `MacCollectionsWindowSourceTests.thePaneFollowsEveryField`
+        // reads all seven of its bindings.
+        let sync = try #require(code.firstIndex(of: "content.modifier(FrontMatterModelSync("),
                                 "CollectionDetailPane no longer follows its fields through FrontMatterModelSync")
-        #expect(code.filter { $0.hasPrefix(".modifier(FrontMatterModelSync(") }.count == 1,
+        #expect(code.filter { $0.contains("FrontMatterModelSync(") }.count == 1
+                    && code.filter { $0.contains(".modifier(CollectionPaneFollow(") }.count == 1,
                 "CollectionDetailPane applies FrontMatterModelSync more than once")
-        #expect(code[sync + 1] == "collectionName: $name,",
+        #expect(code[sync + 1] == "collectionName: $texts.name,",
                 "CollectionDetailPane's name is not the copy FrontMatterModelSync follows: \(code[sync + 1])")
         #expect(!code.contains { $0.hasPrefix(".onChange(of: collection.name)") },
                 "CollectionDetailPane follows collection.name a second way, beside FrontMatterModelSync")
@@ -9263,7 +9270,7 @@ struct HeldTextTests {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("FRUSExplorer/Collections")
         let copies = ["CollectionEditorView.swift": ["collectionName", "collectionNote", "collectionSubtitle", "collectionAuthorLine"],
-                      "MacCollectionManagerView.swift": ["name", "subtitle", "authorLine"]]
+                      "MacCollectionManagerView.swift": ["texts.name", "texts.subtitle", "texts.authorLine"]]
         for (file, names) in copies {
             let code = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
                 .split(separator: "\n", omittingEmptySubsequences: false)
@@ -9491,6 +9498,364 @@ struct LongCollectionEditorTests {
         let drawn = CollectionEditorView.rowsBuilt
         #expect(drawn < Self.documents, "the editor built \(drawn) rows to show a new name")
         #expect(await editor.close(), "the editor stayed in memory after its window closed")
+        withExtendedLifetime(container) {}
+    }
+}
+
+// MARK: - KeptReadingTests (L192)
+
+/// What a view works out by reading every entry of a collection is kept until one of them changes (`KeptReading`, #2409).
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+@Suite("What a view reads from every entry is kept until one of them changes (#2409)", .serialized)
+@MainActor
+struct KeptReadingTests {
+
+    /// A collection of `count` documents, saved, and its entries in order.
+    static func collection(of count: Int, in container: ModelContainer) throws -> (Collection, [CollectionEntry]) {
+        let collection = Collection(name: "")
+        container.mainContext.insert(collection)
+        var outline: [CollectionEntry] = []
+        CollectionDocumentDiscovery.appendEntries((1...count).map { (documentId: "d\($0)", volumeId: "frus1961-63v11") },
+                                                  collection: collection, sortedEntries: &outline,
+                                                  modelContext: container.mainContext)
+        try container.mainContext.save()
+        return (collection, outline)
+    }
+
+    @Test("A letter in the collection's name reads no entry again, and a change to an entry does")
+    func aLetterReadsNothingAgain() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let (collection, entries) = try Self.collection(of: 5, in: container)
+        let kept = KeptReading<[String]>()
+        func titles() -> [String] { kept.value(of: entries) { entries.map { $0.titleOverride ?? $0.documentId } } }
+
+        #expect(titles() == ["d1", "d2", "d3", "d4", "d5"])
+        for name in ["C", "Cu", "Cub"] {
+            collection.name = name
+            #expect(titles().count == 5)
+        }
+        #expect(kept.readings == 1, "three letters read the entries \(kept.readings - 1) times more")
+
+        entries[3].titleOverride = "The fourth"
+        #expect(titles() == ["d1", "d2", "d3", "The fourth", "d5"], "a change to an entry was missed")
+        entries[3].titleOverride = nil
+        #expect(titles() == ["d1", "d2", "d3", "d4", "d5"], "a second change to it was missed")
+        #expect(kept.readings == 3)
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("Other entries, another order or another key are read, and the same ones aren't")
+    func otherModelsAreRead() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let (_, entries) = try Self.collection(of: 4, in: container)
+        let kept = KeptReading<Int>()
+        func read(_ these: [CollectionEntry], for key: UUID? = nil) -> Int {
+            kept.value(of: these, for: key) { these.reduce(0) { $0 * 10 + $1.sortOrder } }
+        }
+
+        #expect(read(entries) == 123 && read(entries) == 123 && kept.readings == 1)
+        #expect(read(entries.reversed()) == 3210 && kept.readings == 2, "another order was not read")
+        #expect(read(Array(entries.dropLast())) == 12 && kept.readings == 3, "a row fewer was not read")
+        #expect(read(entries, for: entries[1].id) == 123 && kept.readings == 4, "another key was not read")
+        #expect(read(entries, for: entries[1].id) == 123 && kept.readings == 4)
+        withExtendedLifetime(container) {}
+    }
+
+    /// A body that asks for the value is told of a change as if it had read the entries itself, so it's drawn again. The first
+    /// to ask read them, and the second was given what the first had read.
+    @Test("What asked for the value is told when an entry changes, and not for a letter in the name")
+    func theAskerIsTold() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let (collection, entries) = try Self.collection(of: 3, in: container)
+        let kept = KeptReading<Int>(), told = OSAllocatedUnfairLock(initialState: Set<String>())
+        for asker in ["the first", "the second"] {
+            withObservationTracking {
+                _ = kept.value(of: entries) { entries.map(\.sortOrder).reduce(0, +) }
+            } onChange: {
+                told.withLock { _ = $0.insert(asker) }
+            }
+        }
+        #expect(kept.readings == 1)
+
+        collection.name = "Cuba"
+        #expect(told.withLock { $0 }.isEmpty, "a letter in the name drew what reads the entries")
+        entries[2].sortOrder = 9
+        #expect(told.withLock { $0 } == ["the first", "the second"], "only \(told.withLock { $0 }) was told of a change to an entry")
+        #expect(kept.value(of: entries) { entries.map(\.sortOrder).reduce(0, +) } == 10)
+        withExtendedLifetime(container) {}
+    }
+
+    /// The order that each reading of a collection's entries takes since L192, where a comparison read two positions.
+    @Test("The entries' order is the one that a sort by position gives, those that share a position included")
+    func theOrderIsTheSame() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let (_, entries) = try Self.collection(of: 60, in: container)
+        for (place, entry) in entries.enumerated() { entry.sortOrder = (place * 37) % 23 }
+        let before = entries.sorted { $0.sortOrder < $1.sortOrder }.map(\.documentId)
+        #expect(entries.inPositionOrder().map(\.documentId) == before)
+        #expect([CollectionEntry]().inPositionOrder().isEmpty)
+        withExtendedLifetime(container) {}
+    }
+}
+
+// MARK: - SaveAfterTypingTests (L192)
+
+/// What the reader types in the Mac's Collection settings is saved once they pause, and at once where they leave
+/// (`SaveAfterTyping`, #2409).
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+@Suite("What's typed in the Mac's Collection settings is saved once the typing pauses (#2409)", .serialized)
+@MainActor
+struct SaveAfterTypingTests {
+
+    /// Counts one context's saves.
+    private final class Saves {
+        private let counted = OSAllocatedUnfairLock(initialState: 0)
+        private var token: (any NSObjectProtocol)?
+
+        init(of context: ModelContext) {
+            let counted = self.counted
+            token = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: nil) { _ in
+                counted.withLock { $0 += 1 }
+            }
+        }
+
+        /// How many there have been.
+        var count: Int { counted.withLock { $0 } }
+
+        /// Stops counting.
+        func stop() { if let token { NotificationCenter.default.removeObserver(token) } }
+    }
+
+    /// Waits until `condition` holds, or 10 s, and reports whether it does.
+    private static func settle(until condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(10))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return condition()
+    }
+
+    /// How long these tests' savers wait.
+    private static let pause: Duration = .milliseconds(500)
+
+    /// A saved collection with no name, and its context's saves from here on.
+    private static func start() throws -> (container: ModelContainer, collection: Collection, saves: Saves) {
+        let container = try ModelContainer.makeTestContainer()
+        let collection = Collection(name: "")
+        container.mainContext.insert(collection)
+        try container.mainContext.save()
+        return (container, collection, Saves(of: container.mainContext))
+    }
+
+    @Test("Fourteen letters are one save, which comes once the typing pauses")
+    func aWordIsOneSave() async throws {
+        let (container, collection, saves) = try Self.start()
+        let typing = SaveAfterTyping(pause: Self.pause), word = "Vietnamization"
+        // On a slow machine a pause can fall between two letters, and that's a save too, so there are three tries. A saver
+        // that saved each letter would do it in every one.
+        var tries: [(early: Int, all: Int)] = []
+        for attempt in 1...3 where tries.last.map({ $0 != (0, 1) }) ?? true {
+            let before = saves.count
+            for length in 1...word.count {
+                try #require(CollectionEditorCommit.name("\(attempt). \(word.prefix(length))", to: collection))
+                typing.save(container.mainContext)
+                // The save that the letter before left waiting is let go now, and has its chance to come all the same.
+                for _ in 1...5 { await Task.yield() }
+            }
+            let early = saves.count - before
+            #expect(collection.name == "\(attempt). \(word)", "the letters aren't on the collection at once")
+            #expect(await Self.settle { !container.mainContext.hasChanges }, "the word was never saved")
+            try await Task.sleep(for: Self.pause * 2)
+            tries.append((early: early, all: saves.count - before))
+        }
+        #expect(tries.last.map { $0 == (0, 1) } == true, "one word's saves, while it was typed and in all, by the try: \(tries)")
+        saves.stop()
+    }
+
+    @Test("Leaving saves at once and once, and saves nothing where nothing was typed")
+    func leavingSavesAtOnce() async throws {
+        let (container, collection, saves) = try Self.start()
+        let typing = SaveAfterTyping(pause: Self.pause)
+        typing.saveNow()
+        #expect(saves.count == 0, "with nothing typed, leaving saved")
+
+        try #require(CollectionEditorCommit.name("Cuba", to: collection))
+        typing.save(container.mainContext)
+        typing.saveNow()
+        #expect(saves.count == 1 && !container.mainContext.hasChanges, "leaving did not save what was typed")
+        typing.saveNow()
+        try await Task.sleep(for: Self.pause * 2)
+        #expect(saves.count == 1, "what was typed was saved \(saves.count) times")
+        saves.stop()
+    }
+
+    /// The pane goes when the reader chooses another collection, and its saver with it.
+    @Test("What was typed is saved though the pane that waited to save it has gone")
+    func theSaveOutlivesThePane() async throws {
+        let (container, collection, saves) = try Self.start()
+        weak var gone: SaveAfterTyping?
+        do {
+            let typing = SaveAfterTyping(pause: Self.pause)
+            gone = typing
+            try #require(CollectionEditorCommit.name("Cuba", to: collection))
+            typing.save(container.mainContext)
+        }
+        #expect(gone == nil, "the wait keeps the saver")
+        #expect(await Self.settle { saves.count == 1 }, "what was typed went with the pane")
+        saves.stop()
+    }
+}
+
+// MARK: - TypingInALongCollectionTests (L192)
+
+/// A letter typed in Collection settings reads no entry of the collection, however many there are (#2409).
+///
+/// The Mac's window is compiled for the Mac alone, where no test target runs. What it draws from the entries is shared with
+/// iPhone and iPad: the live preview, and the steps of Collection settings. They're hosted here, both steps open, under a view
+/// that is drawn at each letter, as the Mac's pane was, and holds a query of the collections, as both windows do. The readings
+/// are counted, and nothing is timed. `MacCollectionsWindowSourceTests` reads the rest from the Mac's source: a letter doesn't
+/// draw the pane at all.
+///
+/// **What it found.** In its first run each letter of the name read the entries six times. *Apparatus* worked out whether the
+/// Note on the Text would say anything from a copy of the whole collection, its name included, so what it had read was let go.
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+@Suite("A letter typed in Collection settings reads no entry, and a change to one is still seen (#2409)", .serialized)
+@MainActor
+struct TypingInALongCollectionTests {
+
+    /// How many documents the collection holds. The readings are counted by it, so no other test's collection has as many.
+    private static let documents = 137
+
+    /// How many times a collection of `documents` has been read, entry by entry.
+    private static func walks(of documents: Int = Self.documents) -> Int {
+        CollectionEntryOrdering.walks.withLock { $0[documents] ?? 0 }
+    }
+
+    /// How often the hosted view has been drawn.
+    @MainActor
+    private final class Board {
+        var draws = 0
+    }
+
+    /// The live preview, and the settings beside it with both steps open, in a view drawn whenever one of the five texts that
+    /// a reader types there changes.
+    private struct Pane: View {
+        @Bindable var collection: Collection
+        let outline: [CollectionEntry]
+        let board: Board
+        @State private var place = CollectionPreviewPlace()
+        /// Both windows list the collections. It's what brings in an entry that another context saves, as iCloud's does.
+        @Query(sort: \Collection.createdAt) private var collections: [Collection]
+
+        var body: some View {
+            let _ = (board.draws += 1)
+            VStack {
+                Text(verbatim: "\(collection.name), one of \(collections.count)")
+                Text(verbatim: [collection.subtitle, collection.authorLine, collection.note, collection.introductionText]
+                    .compactMap { $0 }.joined(separator: " "))
+                Form {
+                    CollectionSettingsSteps(collection: collection, host: host, presentation: .inPlace)
+                    CollectionDocumentsStep(collection: collection, host: host, presentation: .inPlace)
+                    CollectionApparatusStep(collection: collection, host: host, presentation: .inPlace)
+                }
+                CollectionPreviewView(collection: collection, entries: outline, allNotes: [], renderAll: .constant(false),
+                                      place: place)
+            }
+        }
+
+        private var host: CollectionSettingsHost {
+            CollectionSettingsHost(
+                name: { $0.documentId },
+                applyApparatus: { target in
+                    var rows = outline
+                    return CollectionApparatusRows.apply(target, to: collection, outline: &rows,
+                                                         modelContext: collection.modelContext!)
+                },
+                undoApparatus: { _ in },
+                colophon: $collection.includeColophon,
+                projectStamp: $collection.includeProjectProvenance,
+                queryLog: $collection.includeMethodAppendix)
+        }
+    }
+
+    /// Waits until `condition` holds, or 60 s, and reports whether it does.
+    private static func settle(until condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(60))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+        return condition()
+    }
+
+    /// Waits until no reading has been made for `quiet`, and returns how many there have been.
+    private static func still(for quiet: Duration) async throws -> Int {
+        var seen = -1
+        while seen != walks() {
+            seen = walks()
+            try await Task.sleep(for: quiet)
+        }
+        return seen
+    }
+
+    @Test("Letters in the five texts read no entry; then a change to one is seen, and so is one added from elsewhere")
+    func lettersReadNoEntry() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let (collection, outline) = try KeptReadingTests.collection(of: Self.documents, in: container)
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "The test host has no window scene to host the pane in")
+        let board = Board(), window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(
+            rootView: Pane(collection: collection, outline: outline, board: board)
+                .environment(AppState()).modelContainer(container))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        try #require(await Self.settle { Self.walks() > 0 }, "the hosted preview and settings read no entry as they opened")
+
+        /// One of the texts: its name, and what adds a letter to it and says whether that changed what is saved.
+        typealias TypedText = (name: String, add: @MainActor (Character) -> Bool)
+        func typed(_ name: String, _ field: ReferenceWritableKeyPath<Collection, String?>) -> TypedText {
+            (name, { CollectionEditorCommit.text((collection[keyPath: field] ?? "") + String($0), to: field, of: collection) })
+        }
+        let texts: [TypedText] = [("name", { CollectionEditorCommit.name(collection.name + String($0), to: collection) }),
+                                  typed("subtitle", \.subtitle), typed("author line", \.authorLine), typed("note", \.note),
+                                  typed("introduction", \.introductionText)]
+        // The preview draws its page again a second after the last letter, and that reads the entries. On a slow machine a
+        // second can go by between two letters, so there are three tries at six of them with no reading in between. Where
+        // a letter reads the entries, each try counts it.
+        for text in texts {
+            var readings: [Int] = []
+            for _ in 1...3 where readings.last != 0 {
+                let before = try await Self.still(for: .seconds(2))
+                for letter in "Berlin" {
+                    let drawn = board.draws
+                    try #require(text.add(letter), "a letter in the \(text.name) changed nothing")
+                    try #require(await Self.settle { board.draws > drawn }, "a letter in the \(text.name) never drew the pane")
+                }
+                readings.append(Self.walks() - before)
+            }
+            #expect(readings.last == 0,
+                    "six letters of the \(text.name) read the collection's \(Self.documents) entries, by the try: \(readings) times")
+        }
+
+        // An entry changed in this context, as by another window.
+        let settled = try await Self.still(for: .seconds(2))
+        outline[7].titleOverride = "The eighth"
+        #expect(await Self.settle { Self.walks() > settled }, "a change to an entry was not seen")
+
+        // And one added in another context, as iCloud brings one.
+        let id = collection.id, other = ModelContext(container)
+        let theirs = try #require(try other.fetch(FetchDescriptor<Collection>(predicate: #Predicate { $0.id == id })).first)
+        let entry = CollectionEntry(collectionId: id, documentId: "d999", volumeId: "frus1961-63v11", sortOrder: Self.documents)
+        other.insert(entry)
+        entry.collection = theirs
+        try other.save()
+        #expect(await Self.settle { Self.walks(of: Self.documents + 1) > 0 }, "an entry added elsewhere was not seen")
+        #expect(collection.documentEntries?.count == Self.documents + 1)
+
+        window.isHidden = true
+        window.rootViewController = nil
         withExtendedLifetime(container) {}
     }
 }
@@ -10114,11 +10479,14 @@ struct CollectionEntryOrderingTests {
         let follows = Self.lines(in: code,
                                  containing: ".modifier(CollectionEntriesModelSync(outline: $sortedEntries, collection: collection))")
         #expect(follows.count == 1, "\(path) follows the model with CollectionEntriesModelSync at \(follows), not once")
-        // The follow never fires for the value it starts on, so the outline must START in the order it follows.
-        let seeds = Self.lines(in: code, containing: "_sortedEntries = State(initialValue: CollectionEntryOrdering.modelOrder(of: ")
+        // The follow never fires for the value it starts on, so the outline must START in the order it follows. The Mac's window
+        // reads it for the pane, and keeps it (L192).
+        let seeds = Self.lines(in: code, containing: "CollectionEntryOrdering.modelOrder(of: c)")
+        let starts = try Self.lines(in: code, matching:
+            #"_sortedEntries = State\(initialValue: (?:CollectionEntryOrdering\.modelOrder\(of: c\)|firstOutline)\)"#)
         let ownSorts = Self.lines(in: code, containing: "documentEntries ?? []).sorted")
-        #expect(seeds.count == 1 && ownSorts.isEmpty,
-                "\(path) seeds its outline from modelOrder at \(seeds) and sorts the model itself at \(ownSorts)")
+        #expect(seeds.count == 1 && starts.count == 1 && ownSorts.isEmpty,
+                "\(path) reads modelOrder at \(seeds), starts its outline at \(starts) and sorts the model itself at \(ownSorts)")
         let blocks = Self.lines(in: code, containing:
             "CollectionEntryOrdering.appendBlock(kind: kind, to: collection, outline: &sortedEntries,")
         #expect(blocks.count == 1, "\(path)'s Add Section Heading / Add Note Block appends through appendBlock at \(blocks)")
@@ -11632,6 +12000,19 @@ struct TableCaptionExportTests {
                                                      fontSize: 10, italic: false, gray: 0)
         #expect(prose.string == #"{"Subject": "Cuba."}"#, "a summary written as prose prints as it is stored")
         #expect(faces(in: prose, over: NSRange(location: 0, length: prose.length)) == ["Helvetica"])
+    }
+
+    /// The PDF's twin of `CollectionRenderingPinTests.theModelsBold` (L197, the owner's answer 982).
+    @Test("PDF prints the words a model set in bold in a plain summary in bold, without its marks")
+    @MainActor
+    func pdfPrintsTheModelsBold() {
+        let headnote = PDFCollectionExporter().summaryAttributedString("1. **Topics:** Laos.\n2. **Outcome:** none.", format: .general,
+                                                                       fontSize: 10, italic: true, gray: 0.15)
+        #expect(headnote.string == "1. Topics: Laos.\n2. Outcome: none.")
+        let text = headnote.string as NSString
+        #expect(faces(in: headnote, over: text.range(of: "Topics:")) == ["Helvetica-BoldOblique"])
+        #expect(faces(in: headnote, over: text.range(of: "Outcome:")) == ["Helvetica-BoldOblique"])
+        #expect(faces(in: headnote, over: text.range(of: " Laos.\n2. ")) == ["Helvetica-Oblique"])
     }
 
     /// The PDF's twin of `docxBreaksAMultiLineCaption`: `inlineAttributedString` sets a `.lineBreak` as a newline.
@@ -14239,20 +14620,26 @@ struct SmartCollectionRuleTests {
         #expect(mac[macUnlinked].contains("opensLinkPickerOnClose = true"), "the button does not ask for the picker")
         #expect(mac[macUnlinked].contains("showCollectionSettingsPopover = false"), "the button leaves the popover open")
 
-        // The popover's going opens the picker, and only when the button asked for it.
-        let popoverCall = try #require(mac.range(of: ".popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {"),
-                                       "the ⚙ button no longer presents the popover")
-        let popoverBody = try #require(WindowTargetingTests.balancedBlock(in: mac, from: popoverCall.lowerBound))
-        let onClose = try #require(popoverBody.range(of: ".onDisappear {"), "nothing follows the popover's going")
-        let asked = try #require(popoverBody.range(of: "guard opensLinkPickerOnClose else { return }", range: onClose.upperBound..<popoverBody.endIndex))
-        let opens = try #require(popoverBody.range(of: "showLinkSavedSearch = true", range: asked.upperBound..<popoverBody.endIndex),
-                                 "the popover's going does not open the picker")
+        // The popover's close opens the picker, and only when the button asked for it. It's AppKit's word that the pane follows,
+        // since L192: this read `onDisappear` on the popover's content, which SwiftUI didn't call once the reader had typed
+        // there, so the button closed the popover and opened nothing.
+        #expect(mac.contains(".popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {"),
+                "the ⚙ button no longer presents the popover")
+        let closeCall = try #require(
+            mac.range(of: ".onReceive(NotificationCenter.default.publisher(for: NSPopover.didCloseNotification)) { _ in"),
+            "nothing follows the popover's close")
+        let onClose = try #require(WindowTargetingTests.balancedBlock(in: mac, from: closeCall.lowerBound))
+        let asked = try #require(onClose.range(of: "guard opensLinkPickerOnClose else { return }"), "every popover's close opens the picker")
+        let opens = try #require(onClose.range(of: "showLinkSavedSearch = true", range: asked.upperBound..<onClose.endIndex),
+                                 "the popover's close does not open the picker")
         #expect(asked.upperBound < opens.lowerBound)
 
         // The pane presents the editor's picker and commits the link as the popover's Unlink does.
         let sheetCall = try #require(mac.range(of: ".sheet(isPresented: $showLinkSavedSearch) {"), "the pane presents no picker")
         let sheet = try #require(WindowTargetingTests.balancedBlock(in: mac, from: sheetCall.lowerBound))
-        #expect(sheet.contains("LinkSavedSearchPicker(\n                savedSearches: allSavedSearches,"))
+        // The searches come from a view of their own since L192, so that the pane holds no query (#2409).
+        #expect(sheet.contains(
+            "SavedSearchesRead { allSavedSearches in\n                LinkSavedSearchPicker(\n                    savedSearches: allSavedSearches,"))
         #expect(sheet.contains("if CollectionEditorCommit.savedSearch(searchId, to: collection) { try? modelContext.save() }"),
                 "the Mac's link is not committed through the editor's rule")
 
@@ -14729,6 +15116,7 @@ struct SmartCollectionEntriesFromBeforeLinkTests {
 ///   1.6 — 2026-12-22 (L166, #2320): the colour-picker test asks for the picker again when none has come. UIKit drops
 ///          the presentation when the picker's own process isn't ready in 3 s, as can happen on a boot's first run, and
 ///          then no wait is long enough
+///   1.7 — L192 (#2366): the editor asks for the picker again itself where one tap's has been dropped, while the reader waits
 @MainActor
 @Suite("A capped rich-text editor rests on its opening lines and lifts the cap to edit (#1360)", .serialized)
 struct RichTextRestingCapTests {
@@ -14994,6 +15382,59 @@ struct RichTextRestingCapTests {
         #expect(await host.close(), "The hosting controller outlived the test")
     }
 
+    /// iOS drops the picker without a word where the picker's own process isn't ready within three seconds, as on a device's
+    /// first use of it since it started, and then the first tap on Text Color did nothing (#2366). Here the window's root
+    /// drops every picker, so what one tap asks for is counted. The color chosen goes to the words selected at the tap.
+    @Test("One tap on Text Color asks for the picker again each time iOS drops it, while the reader waits for it")
+    func oneTapAsksForThePickerAgain() async throws {
+        let host = try RestingCapEditorHost(text: Self.longText, cap: Self.cap, width: Self.width, dropsPickers: true)
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        let words = NSRange(location: 300, length: 12)
+        let open = try await host.openMidEdit(textView, selecting: words)
+        #expect(open, "The fixture's block did not open")
+
+        let clock = ContinuousClock(), tapped = clock.now
+        #expect(RestingCapEditorHost.sendFormattingAction("Text Color", of: textView), "The bar has no Text Color")
+        #expect(host.droppedPickers.count == 1, "one tap asked for \(host.droppedPickers.count) pickers at once")
+        for time in 2...3 {
+            let again = await RestingCapEditorHost.settle(timeout: .seconds(10)) { host.droppedPickers.count == time }
+            try #require(again, "Text Color did not ask again for the picker that iOS dropped: \(host.droppedPickers.count) asks")
+            #expect(clock.now - tapped >= .seconds(3 * (time - 1)), "asked again while iOS could still bring the last one")
+        }
+
+        // The third is answered, and the reader is then done with the block, so there is no fourth.
+        let picker = host.droppedPickers[2]
+        picker.selectedColor = .systemRed
+        picker.delegate?.colorPickerViewControllerDidFinish?(picker)
+        var colored = NSRange()
+        let color = textView.textStorage.attribute(.foregroundColor, at: words.location, longestEffectiveRange: &colored,
+                                                   in: NSRange(location: 0, length: textView.textStorage.length)) as? UIColor
+        #expect(color == picker.selectedColor && colored == words, "the color went to \(colored), not to the words chosen, \(words)")
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        let noMore = await RestingCapEditorHost.holds(for: RemoteSheetAsk.limit + .milliseconds(500)) { host.droppedPickers.count == 3 }
+        #expect(noMore, "a picker was asked for over a reader who had put the keyboard away")
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
+    /// Asking again is for a reader who is still waiting. One who has chosen other words since has gone on.
+    @Test("Text Color doesn't ask again once the reader has gone on to other words")
+    func textColorLetsTheReaderGoOn() async throws {
+        let host = try RestingCapEditorHost(text: Self.longText, cap: Self.cap, width: Self.width, dropsPickers: true)
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        let open = try await host.openMidEdit(textView, selecting: NSRange(location: 300, length: 12))
+        #expect(open, "The fixture's block did not open")
+        #expect(RestingCapEditorHost.sendFormattingAction("Text Color", of: textView), "The bar has no Text Color")
+        textView.selectedRange = NSRange(location: 20, length: 4)
+        let once = await RestingCapEditorHost.holds(for: RemoteSheetAsk.limit + .seconds(1)) { host.droppedPickers.count == 1 }
+        #expect(once, "a picker came up over a reader who had gone on")
+
+        // The next tap is asked for as the first was.
+        #expect(RestingCapEditorHost.sendFormattingAction("Text Color", of: textView), "The bar has no Text Color")
+        #expect(host.droppedPickers.count == 2, "after a picker was let go, Text Color asks for none")
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
     /// The formatting bar's Link presents an alert whose text field takes focus from the text view. When the reader is
     /// done with it — here Cancel, whose handler is the editor's own — the block is open exactly when focus came back
     /// to it, and stays so. Measured in this host, focus DOES come back once the alert has gone (the log line below),
@@ -15144,6 +15585,40 @@ struct RichTextRestingCapTests {
         let macChange = try Self.body(of: "private func textChanged(_ textView: NSTextView)", in: code)
         #expect(Self.calls(of: "report", in: macChange) == 1 && macChange.contains("report(storage)"),
                 "The Mac's textChanged(_:) does not report through report(_:)")
+    }
+
+    /// The Mac's half of ``RichTextOwnColorTests`` (L192). What the editor loads is given the text's own color, and what it
+    /// reports has it taken back, both before the platform branch, so the Mac does the same. A paste is shown so before it's
+    /// reported. And AppKit's own mapping stays off, since it would turn the reader's colors around as well.
+    @Test("The Mac too shows a note's uncolored words in the text's own color, and stores them as they came")
+    func theMacShowsAndStoresColorsTheSameWay() throws {
+        let code = try Self.editorSource()
+        let load = Self.uncommented(try Self.body(of: "fileprivate func initialAttributed() -> NSAttributedString", in: code))
+        let given = try #require(load.range(of: "let shown = RichTextOwnColor.given(to: base)"),
+                                 "initialAttributed() shows a note's words in the colors they came with")
+        let loadBranch = try #require(load.range(of: "#if os(iOS)"), "initialAttributed() no longer has its platform branch")
+        #expect(given.upperBound <= loadBranch.lowerBound && !load[given.upperBound...].contains("base"),
+                "initialAttributed() gives the color inside its iOS branch, or the Mac shows the text without it")
+        let report = Self.uncommented(try Self.body(of: "fileprivate func report(_ storage: NSAttributedString)", in: code))
+        let taken = try #require(report.range(of: "let colored = RichTextOwnColor.takenBack(from: stored)"),
+                                 "report(_:) stores the color a note's words are only shown in")
+        let reportBranch = try #require(report.range(of: "#if os(iOS)"), "report(_:) no longer has its platform branch")
+        #expect(taken.upperBound <= reportBranch.lowerBound && !report[taken.upperBound...].contains("(stored)")
+                    && !report[taken.upperBound...].contains("= stored"),
+                "report(_:) takes the color back inside its iOS branch, or stores the text from before")
+        let change = Self.uncommented(try Self.body(of: "private func textChanged(_ textView: NSTextView)", in: code))
+        let shown = try #require(change.range(of: "RichTextOwnColor.give(in: storage)"),
+                                 "a black paste stays black on the Mac until the note is opened again")
+        let reported = try #require(change.range(of: "report(storage)"), "the Mac's textChanged(_:) reports nothing")
+        #expect(shown.upperBound <= reported.lowerBound, "the Mac reports a paste before it's shown in the text's own color")
+        #expect(!Self.uncommented(code).contains("usesAdaptiveColorMappingForDarkAppearance"),
+                "AppKit maps every color for the dark appearance, the reader's own too")
+        // A letter typed on the Mac takes the mark of the letter before it with that letter's other attributes, as long as the
+        // editor doesn't make them anew. UIKit leaves the mark out, and ``RichTextOwnColorTests`` covers what iOS does about it.
+        let made = Self.uncommented(code).components(separatedBy: "\n").filter { $0.contains("typingAttributes = ") }
+        #expect(made.map { $0.trimmingCharacters(in: .whitespaces) } == ["tv.typingAttributes = attrs"]
+                    && Self.uncommented(code).contains("var attrs = tv.typingAttributes"),
+                "typing attributes made anew lose the mark, so what's typed on the Mac is stored in another color: \(made)")
     }
 
     /// The Mac-only resting wiring, which no hosted test reaches: a new width counts the resting lines again (the
@@ -15563,6 +16038,478 @@ struct RichTextTabKeyTests {
     }
 }
 
+// MARK: - RemoteSheetAskTests (L192)
+
+/// Which sheets are asked for again (`RemoteSheetAsk`, #2366), with sheets of the test's own and a short limit. That the
+/// editor asks this way, for a picker that iOS has dropped, is `RichTextRestingCapTests`'.
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+@MainActor
+@Suite("A sheet that iOS draws in a process of its own is asked for again where it hasn't come (#2366)", .serialized)
+struct RemoteSheetAskTests {
+
+    /// A window of the test host's scene, and what was asked of it.
+    @MainActor
+    private final class Stage {
+        let window: UIWindow
+        /// The sheets asked for, in order.
+        var asked: [UIViewController] = []
+        /// How often it was said that one had come, or that no more would be asked for.
+        var decided = 0
+
+        init() throws {
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                     "The test host has no window scene to put a sheet up in")
+            window = UIWindow(windowScene: scene)
+            window.rootViewController = UIViewController()
+            window.isHidden = false
+        }
+
+        /// Asks for a sheet, which comes up or, as iOS does it, doesn't.
+        func ask(comes: Bool) -> UIViewController {
+            let sheet = UIViewController()
+            asked.append(sheet)
+            if comes { window.rootViewController?.present(sheet, animated: false) }
+            return sheet
+        }
+
+        /// Takes the window down.
+        func close() {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+    }
+
+    /// Asks as the editor does, waits until it's decided, and then a while more. The sheet comes at the ask that `comesAt` says,
+    /// if any. Where it comes at the first, each has five seconds, which a busy machine may need, and is seen as soon as it's
+    /// up. Else each is given 0.6 s.
+    private static func run(_ stage: Stage, comesAt: Int? = nil, wanted: Bool = true) async throws {
+        let wait = RemoteSheetAsk.present(limit: comesAt == 1 ? .seconds(5) : .milliseconds(600), every: .milliseconds(20)) {
+            stage.ask(comes: stage.asked.count + 1 == comesAt)
+        } again: {
+            wanted
+        } decided: {
+            stage.decided += 1
+        }
+        await wait?.value
+        try await Task.sleep(for: .seconds(1))
+    }
+
+    @Test("One that comes is asked for once")
+    func oneThatComes() async throws {
+        let stage = try Stage()
+        try await Self.run(stage, comesAt: 1)
+        #expect(stage.asked.count == 1 && stage.decided == 1, "asked \(stage.asked.count) times, decided \(stage.decided)")
+        #expect(stage.asked[0].viewIfLoaded?.window != nil, "the stage's sheet never came up, so this says nothing")
+        stage.close()
+    }
+
+    /// As the picker does where its process needs longer than two asks give it. Held back for four seconds as it started, it did.
+    @Test("One that comes at the third ask is asked for three times")
+    func oneThatComesLate() async throws {
+        let stage = try Stage()
+        try await Self.run(stage, comesAt: 3)
+        #expect(stage.asked.count == 3 && stage.decided == 1, "asked \(stage.asked.count) times, decided \(stage.decided)")
+        #expect(stage.asked.last?.viewIfLoaded?.window != nil, "the third sheet never came up, so this says nothing")
+        stage.close()
+    }
+
+    @Test("One that never comes is asked for five times in all, a new one each time")
+    func oneThatNeverComes() async throws {
+        let stage = try Stage()
+        try await Self.run(stage)
+        #expect(stage.asked.count == RemoteSheetAsk.most && stage.decided == 1,
+                "asked \(stage.asked.count) times, decided \(stage.decided)")
+        #expect(Set(stage.asked.map(ObjectIdentifier.init)).count == stage.asked.count, "a sheet that was dropped was asked for again")
+        stage.close()
+    }
+
+    @Test("One that the reader no longer waits for isn't asked for again")
+    func oneNoLongerWanted() async throws {
+        let stage = try Stage()
+        try await Self.run(stage, wanted: false)
+        #expect(stage.asked.count == 1 && stage.decided == 1, "asked \(stage.asked.count) times, decided \(stage.decided)")
+        stage.close()
+    }
+
+    /// The reader opened it and closed it within the limit, so at the limit it isn't up. An ask that looked only then would
+    /// bring it up again.
+    @Test("One that came and was closed within the limit isn't asked for again")
+    func oneClosedAlready() async throws {
+        let stage = try Stage()
+        let wait = RemoteSheetAsk.present(limit: .seconds(5), every: .milliseconds(20)) {
+            stage.ask(comes: true)
+        } again: {
+            true
+        } decided: {
+            stage.decided += 1
+        }
+        let sheet = try #require(stage.asked.first)
+        let up = await RestingCapEditorHost.settle(timeout: .seconds(10)) { sheet.viewIfLoaded?.window != nil }
+        try #require(up, "the stage's sheet never came up, so this says nothing")
+        try await Task.sleep(for: .milliseconds(300))
+        stage.window.rootViewController?.dismiss(animated: false)
+        let gone = await RestingCapEditorHost.settle(timeout: .seconds(10)) { sheet.viewIfLoaded?.window == nil }
+        try #require(gone, "the stage's sheet never closed, so this says nothing")
+        await wait?.value
+        #expect(stage.asked.count == 1 && stage.decided == 1, "a sheet the reader closed came up again")
+        stage.close()
+    }
+
+    @Test("With nowhere to put it, nothing waits")
+    func nowhereToPutIt() {
+        var decided = false
+        let wait = RemoteSheetAsk.present { nil } again: { true } decided: { decided = true }
+        #expect(wait == nil && !decided)
+    }
+}
+
+// MARK: - RichTextOwnColorTests (L192)
+
+/// Words of a note that have no color, or a fixed black, are shown in the text's own color and stored as they came
+/// (``RichTextOwnColor``).
+///
+/// ## The defect it stops
+/// On `48f7f25b7` such words were drawn black in the dark appearance too, 1.3 to 1 on a Mac's window. They were each
+/// collection's Note in the ⚙ popover, text from a file or a script, and on an iPhone or an iPad every word typed on a Mac.
+/// Letters typed in the editor carry the text's own color by name, so nobody saw it by typing.
+///
+/// This row's first mend had one of its own: UIKit doesn't hand a typed letter the mark of the letter before it, so what was
+/// typed on an iPhone among such words was stored in another color than they were.
+///
+/// ## Where it can fail
+/// It runs on iOS. The Mac's half is the same code but for the types of its colors, and it's read from the source
+/// (``RichTextRestingCapTests/theMacShowsAndStoresColorsTheSameWay()``).
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+@MainActor
+@Suite("A note's words with no color can be read in the dark appearance, and are stored as they came (L192)", .serialized)
+struct RichTextOwnColorTests {
+
+    private static let black = UIColor(red: 0, green: 0, blue: 0, alpha: 1)
+    private static let navy = UIColor(red: 0, green: 0, blue: 0.5, alpha: 1)
+
+    /// Words of each kind, the color they came with, and whether they're shown in the text's own.
+    private static let kinds: [(words: String, color: UIColor?, own: Bool)] = [
+        ("No color. ", nil, true), ("Black. ", black, true), ("Nearly black. ", UIColor(white: 0.07, alpha: 1), true),
+        ("The text's own. ", .label, true), ("Dark gray. ", UIColor(white: 0.25, alpha: 1), false), ("Navy. ", navy, false),
+        ("Light yellow. ", UIColor(red: 1, green: 1, blue: 0.6, alpha: 1), false), ("White. ", UIColor(white: 1, alpha: 1), false),
+    ]
+
+    /// An editor on a dark window over a stored note.
+    @MainActor
+    private struct Editor {
+        let host: RestingCapEditorHost
+        let textView: UITextView
+        let reported: ReportedText
+        /// What the note was stored as.
+        let rtf: Data
+
+        /// The note is `words`, each in its color.
+        init(over words: [(String, UIColor?)], cap: RichTextRestingCap? = nil, dropsPickers: Bool = false) throws {
+            let note = NSMutableAttributedString()
+            for (text, color) in words {
+                var its: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 13)]
+                its[.foregroundColor] = color
+                note.append(NSAttributedString(string: text, attributes: its))
+            }
+            let rtf = try #require(ProseRichText.rtfData(from: note)), reported = ReportedText()
+            host = try RestingCapEditorHost(text: note.string, rtf: rtf, cap: cap, width: 400, height: cap == nil ? 300 : nil,
+                                            dropsPickers: dropsPickers, style: .dark) { rtf, plain in
+                reported.rtf.append(rtf)
+                reported.plain.append(plain)
+            }
+            textView = try #require(host.textView, "The hosted editor has no UITextView")
+            (self.rtf, self.reported) = (rtf, reported)
+            // A capped note is at rest, its paragraph breaks drawn as line separators.
+            #expect(textView.text.replacingOccurrences(of: "\u{2028}", with: "\n") == note.string)
+        }
+
+        /// Types `text` after the first `location` letters.
+        func type(_ text: String, at location: Int) {
+            textView.selectedRange = NSRange(location: location, length: 0)
+            textView.insertText(text)
+        }
+
+        /// The words last stored, each with its color.
+        func stored() throws -> [String] { try RichTextOwnColorTests.colors(in: reported.rtf.last ?? nil) }
+    }
+
+    @Test("Only words with no color, or a fixed black, are shown in another, and each comes back as it was")
+    func onlyUncoloredWords() {
+        let text = NSMutableAttributedString()
+        for kind in Self.kinds {
+            let words = NSMutableAttributedString(string: kind.words)
+            if let color = kind.color {
+                words.addAttribute(.foregroundColor, value: color, range: NSRange(location: 0, length: words.length))
+            }
+            text.append(words)
+        }
+        let shown = RichTextOwnColor.given(to: text)
+        var start = 0
+        for kind in Self.kinds {
+            let color = shown.attribute(.foregroundColor, at: start, effectiveRange: nil) as? UIColor
+            #expect(color == (kind.own ? UIColor.label : kind.color), "“\(kind.words)” is shown in \(String(describing: color))")
+            start += (kind.words as NSString).length
+        }
+        #expect(RichTextOwnColor.takenBack(from: shown).isEqual(to: text), "what's stored isn't what came")
+        #expect(RichTextOwnColor.given(to: shown).isEqual(to: shown), "a text already shown so was changed again")
+    }
+
+    @Test("A color that the reader gives such a word is stored, and the words beside it come back as they were",
+          arguments: [true, false])
+    func aColorGivenSince(isBlack: Bool) {
+        let text = NSMutableAttributedString(string: "one two three", attributes: isBlack ? [.foregroundColor: Self.black] : [:])
+        let shown = NSMutableAttributedString(attributedString: RichTextOwnColor.given(to: text))
+        for words in [text, shown] {
+            words.addAttribute(.foregroundColor, value: Self.navy, range: NSRange(location: 4, length: 3))
+        }
+        #expect(RichTextOwnColor.takenBack(from: shown).isEqual(to: text))
+    }
+
+    @Test("On a dark window the editor draws a note's uncolored or black words light, and stores what's typed round them as before",
+          arguments: [false, true])
+    func theEditorOnADarkWindow(isBlack: Bool) async throws {
+        let words = "The allies must decide."
+        let note = NSAttributedString(string: words, attributes: [.foregroundColor: Self.black, .font: UIFont.systemFont(ofSize: 13)])
+        let reported = ReportedText()
+        let host = try RestingCapEditorHost(text: words, rtf: isBlack ? ProseRichText.rtfData(from: note) : nil, cap: nil,
+                                            width: 400, height: 120, style: .dark) { rtf, plain in
+            reported.rtf.append(rtf)
+            reported.plain.append(plain)
+        }
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        #expect(textView.text == words)
+        let lightest = try RestingCapEditorHost.lightest(in: textView)
+        #expect(lightest > 0.8, "on a dark window the note's words are no lighter than \(lightest), where white is 1")
+
+        textView.selectedRange = NSRange(location: (words as NSString).length, length: 0)
+        textView.insertText(" Typed.")
+        textView.selectedRange = NSRange(location: 0, length: 0)
+        textView.insertText("Now. ")
+        #expect(reported.plain.last == "Now. \(words) Typed.")
+        let stored = try Self.colors(in: reported.rtf.last ?? nil)
+        #expect(stored == ["Now. \(words) Typed.: \(isBlack ? "black" : "no color")"])
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
+    @Test("Words pasted in black are drawn light on a dark window at once, and stored black")
+    func aPaste() async throws {
+        let reported = ReportedText()
+        let host = try RestingCapEditorHost(text: "", cap: nil, width: 400, height: 120, style: .dark) { rtf, _ in
+            reported.rtf.append(rtf)
+        }
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        // What a paste does: the words in the storage with their own attributes, then the text-changed callback.
+        textView.textStorage.append(NSAttributedString(string: "Pasted.", attributes: [
+            .foregroundColor: Self.black, .font: UIFont.systemFont(ofSize: 17),
+        ]))
+        textView.delegate?.textViewDidChange?(textView)
+        textView.layoutIfNeeded()
+        #expect(textView.textStorage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor == .label)
+        let stored = try Self.colors(in: reported.rtf.last ?? nil)
+        #expect(stored == ["Pasted.: black"])
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
+    /// The color is given to a paste by an edit of the storage that the undo manager knows nothing of, so an undo straight after
+    /// it, and a redo, is where a color or a mark could be left behind. The paste is one from an item provider, as a reader's is.
+    /// `insertAttributedText` isn't: UIKit gives what it's handed with no color that of the letter before.
+    @Test("A paste of uncolored or black words can be undone and done again, and what's stored is right each time",
+          arguments: [false, true])
+    func aPasteUndoneAndDoneAgain(isBlack: Bool) async throws {
+        let reported = ReportedText()
+        let host = try RestingCapEditorHost(text: "", cap: nil, width: 400, height: 120, style: .dark) { rtf, plain in
+            reported.rtf.append(rtf)
+            reported.plain.append(plain)
+        }
+        let textView = try #require(host.textView, "The hosted editor has no UITextView")
+        #expect(textView.becomeFirstResponder(), "The hosted editor could not take focus")
+        textView.insertText("Typed. ")
+        // Past the turn of the run loop, the paste is an edit of its own to undo.
+        try await Task.sleep(for: .milliseconds(100))
+        var pasted: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 17)]
+        if isBlack { pasted[.foregroundColor] = Self.black }
+        textView.paste(itemProviders: [NSItemProvider(object: NSAttributedString(string: "Pasted.", attributes: pasted))])
+        let came = await RestingCapEditorHost.settle(timeout: .seconds(10)) { reported.plain.last == "Typed. Pasted." }
+        try #require(came, "the paste left “\(textView.text ?? "")”")
+        let both = ["Typed. : the text's own", "Pasted.: \(isBlack ? "black" : "no color")"]
+        let afterPaste = try Self.colors(in: reported.rtf.last ?? nil)
+        #expect(afterPaste == both, "what's stored after the paste")
+        #expect(Self.isShownInTheTextsOwn(textView), "the pasted words are black on a dark window")
+
+        try await Task.sleep(for: .milliseconds(300))
+        let undo = try #require(textView.undoManager, "The hosted editor has no undo manager to ask")
+        undo.undo()
+        #expect(textView.text == "Typed. " && reported.plain.last == "Typed. ", "the undo left “\(textView.text ?? "")”")
+        let afterUndo = try Self.colors(in: reported.rtf.last ?? nil)
+        #expect(afterUndo == ["Typed. : the text's own"], "what's stored after the undo")
+
+        try await Task.sleep(for: .milliseconds(100))
+        undo.redo()
+        #expect(textView.text == "Typed. Pasted." && reported.plain.last == "Typed. Pasted.", "the redo left “\(textView.text ?? "")”")
+        let afterRedo = try Self.colors(in: reported.rtf.last ?? nil)
+        #expect(afterRedo == both, "what's stored after the redo")
+        #expect(Self.isShownInTheTextsOwn(textView), "the words done again are black on a dark window")
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        #expect(await host.close(), "The hosting controller outlived the test")
+    }
+
+    @Test("A note with words of each kind is stored word for word as it came, with what the reader types into each")
+    func aNoteOfEachKindTypedInto() async throws {
+        let editor = try Editor(over: Self.kinds.map { ($0.words, $0.color) })
+        // A star typed after the first letter of each kind's words, the last kind first, so that no place moves.
+        var starts: [Int] = [], length = 0
+        for kind in Self.kinds {
+            starts.append(length)
+            length += (kind.words as NSString).length
+        }
+        for start in starts.reversed() { editor.type("*", at: start + 1) }
+        let came = try Self.colors(in: editor.rtf), stored = try editor.stored()
+        #expect(came.count == Self.kinds.count, "the note's kinds weren't stored apart: \(came)")
+        #expect(stored == came.map { "\($0.prefix(1))*\($0.dropFirst())" })
+        #expect(await editor.host.close(), "The hosting controller outlived the test")
+    }
+
+    /// An export starts a paragraph at a blank line, which it looks for within a run of words alike (`CollectionProse.append`).
+    /// A Return stored in another color than the Return beside it would start none.
+    @Test("A Return typed beside another, in a note with no color or in black, starts a paragraph in an export",
+          arguments: [false, true])
+    func aBlankLineTyped(isBlack: Bool) async throws {
+        let editor = try Editor(over: [("The first.\nThe second.", isBlack ? Self.black : nil)])
+        editor.type("\n", at: 11)
+        #expect(editor.reported.plain.last == "The first.\n\nThe second.")
+        let rtf = try #require(editor.reported.rtf.last ?? nil, "nothing was stored")
+        let paragraphs = CollectionProse.paragraphs(fromRTF: rtf).map { $0.map(\.text).joined() }
+        #expect(paragraphs == ["The first.", "The second."])
+        #expect(await editor.host.close(), "The hosting controller outlived the test")
+    }
+
+    /// Autocorrection puts one word in another's place, and a keyboard for Japanese composes a letter in two steps or more.
+    @Test("A word put in another's place, and a letter that's composed, are stored as the words beside them")
+    func theKeyboardsOwnWays() async throws {
+        let editor = try Editor(over: [("The alies decide.", nil)]), textView = editor.textView
+        #expect(textView.becomeFirstResponder(), "The hosted editor could not take focus")
+        let start = try #require(textView.position(from: textView.beginningOfDocument, offset: 4))
+        let word = try #require(textView.position(from: start, offset: 5).flatMap { textView.textRange(from: start, to: $0) })
+        textView.replace(word, withText: "allies")
+        #expect(textView.text == "The allies decide.")
+        textView.selectedRange = NSRange(location: 18, length: 0)
+        textView.setMarkedText("n", selectedRange: NSRange(location: 1, length: 0))
+        textView.setMarkedText("に", selectedRange: NSRange(location: 1, length: 0))
+        textView.unmarkText()
+        textView.insertText("!")
+        #expect(editor.reported.plain.last == "The allies decide.に!")
+        let stored = try editor.stored()
+        #expect(stored == ["The allies decide.に!: no color"])
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        #expect(await editor.host.close(), "The hosting controller outlived the test")
+    }
+
+    /// A block's rest swaps every paragraph break in one edit, which reaches over the words between them. Those that are stored
+    /// in the text's own color have to come out of it as they went in.
+    @Test("Words in the text's own color stay so between words with no color, as the block is edited, rests and is edited again")
+    func ownWordsBesideOthers() async throws {
+        let editor = try Editor(over: [("One.\n", nil), ("Two.\n", .label), ("Six.", nil)], cap: RichTextRestingCapTests.cap)
+        for letter in ["*", "+"] {
+            #expect(editor.textView.becomeFirstResponder(), "The hosted editor could not take focus")
+            // After the first letter of each paragraph, the last first, so that no place moves.
+            for paragraph in ["S", "T", "O"] {
+                let place = (editor.textView.text as NSString).range(of: paragraph)
+                try #require(place.location != NSNotFound, "“\(editor.textView.text ?? "")” has no “\(paragraph)”")
+                editor.type(letter, at: place.location + 1)
+            }
+            #expect(editor.textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        }
+        let stored = try editor.stored()
+        #expect(stored == ["O+*ne.\n: no color", "T+*wo.\n: the text's own", "S+*ix.: no color"])
+        #expect(await editor.host.close(), "The hosting controller outlived the test")
+    }
+
+    /// UIKit makes words bold, italic and underlined itself, and could leave out the mark as it does for a typed letter.
+    @Test("Words made bold, italic or underlined, and what's typed after them, are stored in the color they came with, undone too",
+          arguments: [false, true])
+    func formattedWords(isBlack: Bool) async throws {
+        let editor = try Editor(over: [("one two three four", isBlack ? Self.black : nil)]), textView = editor.textView
+        #expect(textView.becomeFirstResponder(), "The hosted editor could not take focus")
+        for (place, format) in [(0, "Bold"), (4, "Italic"), (8, "Underline")] {
+            textView.selectedRange = NSRange(location: place, length: 3)
+            #expect(RestingCapEditorHost.sendFormattingAction(format, of: textView), "The bar has no \(format)")
+            // Past the turn of the run loop, each is an edit of its own to undo.
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        editor.type("*", at: 3)
+        let color = isBlack ? "black" : "no color"
+        let stored = try editor.stored()
+        #expect(stored == ["one* two three four: \(color)"])
+        let rtf = try #require(editor.reported.rtf.last ?? nil, "nothing was stored")
+        let formats = CollectionProse.paragraphs(fromRTF: rtf).joined().map {
+            "\($0.text): \($0.bold ? "bold" : $0.italic ? "italic" : $0.underline ? "underlined" : "plain")"
+        }
+        #expect(formats == ["one*: bold", " : plain", "two: italic", " : plain", "thr: underlined", "ee four: plain"])
+
+        let undo = try #require(textView.undoManager, "The hosted editor has no undo manager to ask")
+        for _ in 0..<10 where undo.canUndo {
+            try await Task.sleep(for: .milliseconds(100))
+            undo.undo()
+        }
+        let undone = Self.colors(of: RichTextOwnColor.takenBack(from: textView.attributedText))
+        #expect(undone == ["one two three four: \(color)"])
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        #expect(await editor.host.close(), "The hosting controller outlived the test")
+    }
+
+    /// Black is how a reader takes a color off a word again, since the picker has no other way.
+    @Test("A word that's colored black again is shown in the text's own color at once, and stored black")
+    func blackChosenAgain() async throws {
+        let editor = try Editor(over: [("one two three", Self.navy)], dropsPickers: true), textView = editor.textView
+        #expect(textView.becomeFirstResponder(), "The hosted editor could not take focus")
+        textView.selectedRange = NSRange(location: 4, length: 3)
+        #expect(RestingCapEditorHost.sendFormattingAction("Text Color", of: textView), "The bar has no Text Color")
+        let picker = try #require(editor.host.droppedPickers.first, "Text Color asked for no picker")
+        picker.selectedColor = Self.black
+        picker.delegate?.colorPickerViewControllerDidFinish?(picker)
+        #expect(textView.textStorage.attribute(.foregroundColor, at: 5, effectiveRange: nil) as? UIColor == .label,
+                "the word is black on a dark window until the note is opened again")
+        let stored = try editor.stored()
+        #expect(stored == ["one : 00007F", "two: black", " three: 00007F"])
+        #expect(textView.resignFirstResponder(), "The hosted editor could not give up focus")
+        #expect(await editor.host.close(), "The hosting controller outlived the test")
+    }
+
+    /// Whether every word that `textView` shows is in the text's own color.
+    private static func isShownInTheTextsOwn(_ textView: UITextView) -> Bool {
+        var all = true
+        let storage = textView.textStorage
+        storage.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: storage.length)) { value, _, _ in
+            if value as? UIColor != .label { all = false }
+        }
+        return all
+    }
+
+    /// The words of `rtf` that are stored in one color, and that color: none, black, the text's own, or its hex.
+    fileprivate static func colors(in rtf: Data?) throws -> [String] {
+        let data = try #require(rtf, "nothing was stored")
+        let stored = try #require(ProseRichText.decodedRTF(data), "what was stored does not decode")
+        return colors(of: stored)
+    }
+
+    /// The words of `text` that are in one color, and that color, as ``colors(in:)`` names it.
+    private static func colors(of text: NSAttributedString) -> [String] {
+        var runs: [String] = []
+        text.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            let words = (text.string as NSString).substring(with: range)
+            guard let color = value as? UIColor else { return runs.append("\(words): no color") }
+            let light = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+            let dark = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+            runs.append("\(words): \(light == dark ? CollectionProse.hexColor(color) ?? "black" : "the text's own")")
+        }
+        return runs
+    }
+}
+
 /// What an editor reported, in order — a reference, so a hosting closure can append to it.
 @MainActor
 private final class ReportedText {
@@ -15570,6 +16517,21 @@ private final class ReportedText {
     var plain: [String] = []
     /// Each report's RTF.
     var rtf: [Data?] = []
+}
+
+/// A hosting controller that drops each color picker it's asked to present, and says nothing, as UIKit does where the picker's
+/// own process isn't ready in time (#2366). It keeps them, so that a test can count them and answer for one.
+private final class PickerDroppingController: UIHostingController<AnyView> {
+    /// The pickers dropped, in order.
+    private(set) var pickers: [UIColorPickerViewController] = []
+
+    override func present(_ viewControllerToPresent: UIViewController, animated flag: Bool, completion: (() -> Void)? = nil) {
+        if let picker = viewControllerToPresent as? UIColorPickerViewController {
+            pickers.append(picker)
+        } else {
+            super.present(viewControllerToPresent, animated: flag, completion: completion)
+        }
+    }
 }
 
 /// Hosts one real ``RichTextEditor`` at the top of a key window in the test host's own scene, offered `width` points.
@@ -15580,23 +16542,32 @@ private final class RestingCapEditorHost {
 
     /// Hosts an editor over `text`, capped by `cap` (or not, for `nil`), in a frame `width` wide and — when `height`
     /// is given — that tall, in its plain-text mode when `plainText` is set (#1449); `onReport` receives each edit's RTF
-    /// and plain-text projection.
-    init(text: String, cap: RichTextRestingCap?, width: CGFloat, height: CGFloat? = nil, plainText: Bool = false,
+    /// and plain-text projection. With `dropsPickers` its root loses each color picker it's asked for, as iOS can (#2366).
+    /// `rtf` is what the note is stored as, where it has any, and `style` the window's appearance (L192).
+    init(text: String, rtf: Data? = nil, cap: RichTextRestingCap?, width: CGFloat, height: CGFloat? = nil,
+         plainText: Bool = false, dropsPickers: Bool = false, style: UIUserInterfaceStyle = .unspecified,
          onReport: @escaping (Data?, String) -> Void = { _, _ in }) throws {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "The test host has no window scene to host the editor in")
         let editor = VStack(spacing: 0) {
-            RichTextEditor(initialRTF: nil, plainFallback: text, restingCap: cap,
+            RichTextEditor(initialRTF: rtf, plainFallback: text, restingCap: cap,
                            plainText: plainText) { rtf, plain in onReport(rtf, plain) }
                 .frame(width: width, height: height)
             Spacer(minLength: 0)
         }
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: editor)
+        window.rootViewController = dropsPickers ? PickerDroppingController(rootView: AnyView(editor))
+            : UIHostingController(rootView: editor)
+        window.overrideUserInterfaceStyle = style
         window.makeKeyAndVisible()
         window.layoutIfNeeded()
         self.window = window
+    }
+
+    /// The color pickers the root was asked for and dropped, in order.
+    var droppedPickers: [UIColorPickerViewController] {
+        (window?.rootViewController as? PickerDroppingController)?.pickers ?? []
     }
 
     /// The editor's text view, found in the window's view tree.
@@ -15737,6 +16708,26 @@ private final class RestingCapEditorHost {
         return (request.results ?? [])
             .sorted { $0.boundingBox.maxY > $1.boundingBox.maxY }
             .compactMap { $0.topCandidates(1).first?.string }
+    }
+
+    /// The lightest shade that `view` draws over black, from 0, black, to 1, white (L192).
+    static func lightest(in view: UIView) throws -> Double {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { context in
+            UIColor.black.setFill()
+            context.fill(view.bounds)
+            view.layer.render(in: context.cgContext)
+        }
+        let drawn = try #require(image.cgImage, "The rendered text view has no bitmap")
+        var shades = [UInt8](repeating: 0, count: drawn.width * drawn.height)
+        shades.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: drawn.width, height: drawn.height, bitsPerComponent: 8,
+                      bytesPerRow: drawn.width, space: CGColorSpaceCreateDeviceGray(),
+                      bitmapInfo: CGImageAlphaInfo.none.rawValue)?
+                .draw(drawn, in: CGRect(x: 0, y: 0, width: drawn.width, height: drawn.height))
+        }
+        return Double(shades.max() ?? 0) / 255
     }
 
     /// Pumps the main run loop until `condition` holds or `timeout` passes, and reports whether it held.

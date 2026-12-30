@@ -8,6 +8,7 @@
 
 import Testing
 import Foundation
+import SwiftData
 @testable import FRUSExplorer
 
 /// The Meeting Record template's fields, as `SummarizationPromptSeeder` seeds them.
@@ -251,6 +252,49 @@ struct StructuredSummaryReaderTextTests {
         let bold = text.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
             .map { String(text[$0.range].characters) }
         #expect(bold == ["Key Participants:", "Topics:", "Agreements:", "Disagreements:"])
+    }
+
+    /// L197 (the owner's answer 982): the reader showed the asterisks themselves.
+    @Test("The words a model set in bold in a plain summary are drawn in bold, and its marks nowhere")
+    func theModelsBold() {
+        let stored = "1. **Topics:** Laos.\n2. **Outcome:** none."
+        let text = StructuredSummaryDisplay.text(responseText: stored, format: .general)
+        #expect(String(text.characters) == "1. Topics: Laos.\n2. Outcome: none.")
+        let bold = text.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+            .map { String(text[$0.range].characters) }
+        #expect(bold == ["Topics:", "Outcome:"])
+        // What a search of the summaries reads, and what Edit opens a headnote on; the stored text is the model's own.
+        let summary = GeneratedSummary(documentId: "d87", volumeId: "frus1961-63v05", promptId: UUID(), responseText: stored)
+        #expect(summary.indexedText == "1. Topics: Laos.\n2. Outcome: none.")
+        #expect(CollectionEntryInspector.headnoteSeedText(summary) == "1. Topics: Laos.\n2. Outcome: none.")
+        #expect(summary.responseText == stored)
+    }
+
+    /// The index holds a summary's text, and through 1.1.1 it held the marks. The launch's replay compares each row with
+    /// what it should hold, so a row mends itself with no index version and no volume indexed again.
+    @Test("A row of the index that holds a summary's marks loses them at the next launch")
+    @MainActor
+    func theIndexLosesTheMarks() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SummaryMarks-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let volumeId = "frus1961-63v05", key = (volumeId: volumeId, documentId: "d87")
+        let (pipeline, _) = try await makeTestPipeline(dir: folder)
+        try """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="\(volumeId)"><text><body><div type="compilation" xml:id="comp1">
+            <div type="document" n="87" xml:id="d87"><head>87. Memorandum of Conversation</head><p>The President met the Chairman.</p></div>
+            </div></body></text></TEI>
+            """.write(to: folder.appendingPathComponent("volumes/\(volumeId).xml"), atomically: true, encoding: .utf8)
+        try await pipeline.indexVolume(volumeId)
+        let stored = "1. **Topics:** Laos."
+        try await pipeline.updateSummaryText(volumeId: volumeId, documentId: "d87", responseText: stored)
+        #expect(try await pipeline.documentSnippets(forKeys: [key])["\(volumeId)/d87"] == stored)
+
+        let container = try ModelContainer.makeTestContainer()
+        container.mainContext.insert(GeneratedSummary(documentId: "d87", volumeId: volumeId, promptId: UUID(), responseText: stored))
+        try container.mainContext.save()
+        await GeneratedSummary.reconcileSummaryText(container: container, pipeline: pipeline)
+        #expect(try await pipeline.documentSnippets(forKeys: [key])["\(volumeId)/d87"] == "1. Topics: Laos.")
     }
 
     /// The answer the provider writes is the text the reader reads back.

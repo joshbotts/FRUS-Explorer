@@ -53,6 +53,8 @@ import TEIHeaderKit
 ///   1.2 — Session 2026-11-08 (FRUS Explorer Light, S21a): moved into FRUSCoreKit from the app's
 ///          `Models/Manifest/`, unchanged; it imports TEIHeaderKit behind `canImport`, which the
 ///          package builds as a module
+///   1.3 — 2026-12-29 (row L205): the entry is made in a function of its own, which a volume published since the app was made is
+///          described by too (`NewVolumeCatalog`)
 public struct LocalVolumeCatalog: Sendable {
 
     /// The sidecar's filename for a volume, e.g. `frus1969-76v01.frusmeta.json`.
@@ -72,7 +74,38 @@ public struct LocalVolumeCatalog: Sendable {
     public static func entry(volumeId: String, url: URL, sizeBytes: Int) -> VolumeManifestEntry? {
         guard let data = try? Data(contentsOf: url),
               let header = try? TEIHeaderParser.parse(data) else { return nil }
+        return entry(
+            volumeId: volumeId,
+            filename: url.lastPathComponent,
+            // The same filename→subseries derivation the manifest uses. A file that does not look
+            // like a FRUS volume id lands in its own group rather than being dropped — see
+            // `sideloadedSubseries`.
+            subseries: subseries(for: volumeId),
+            sizeBytes: sizeBytes,
+            // Same two rules the manifest generator applies, so a side-loaded copy of a volume
+            // and the catalogued one do not describe themselves differently. The printed year
+            // wins where the volume prints one; `revisionDesc`'s publication date fills the gap
+            // where it does not (`frus1981-88v16` did, stating 2026-09-18 there, until OH printed
+            // its year at corpus cf8abf696; no shipped volume needs the fallback today).
+            publicationDate: header.publicationDate ?? header.publishedWhen,
+            header: header,
+            provenance: .sideloaded)
+    }
 
+    /// An entry from a volume's parsed header: the one way a volume the bundled catalogue lacks is described, whether the reader
+    /// added its file or the Office of the Historian has published it since the app was made (`NewVolumeRecord`).
+    ///
+    /// - Parameters:
+    ///   - volumeId: The volume's identifier.
+    ///   - filename: Its file's name.
+    ///   - subseries: The subseries it belongs to.
+    ///   - sizeBytes: The file's size.
+    ///   - publicationDate: The year it was printed, or what stands for it.
+    ///   - header: What the file's header says.
+    ///   - provenance: Where the volume comes from, which decides whether the app has an address to download it from.
+    /// - Returns: The entry, titled with the identifier where the header gives no title.
+    static func entry(volumeId: String, filename: String, subseries: String, sizeBytes: Int, publicationDate: String?,
+                      header: ParsedTEIHeader, provenance: VolumeOrigin) -> VolumeManifestEntry {
         // Whitespace-collapse to match `VolumeManifestEntry`'s own decoder: raw TEI indents the
         // title element, so an uncollapsed title arrives with embedded newlines.
         let title = header.title
@@ -82,19 +115,11 @@ public struct LocalVolumeCatalog: Sendable {
 
         return VolumeManifestEntry(
             volumeId: volumeId,
-            filename: url.lastPathComponent,
-            // The same filename→subseries derivation the manifest uses. A file that does not look
-            // like a FRUS volume id lands in its own group rather than being dropped — see
-            // `sideloadedSubseries`.
-            subseries: subseries(for: volumeId),
+            filename: filename,
+            subseries: subseries,
             title: title.isEmpty ? volumeId : title,
             dateRange: DateRange(earliest: header.earliestDate, latest: header.latestDate),
-            // Same two rules the manifest generator applies, so a side-loaded copy of a volume
-            // and the catalogued one do not describe themselves differently. The printed year
-            // wins where the volume prints one; `revisionDesc`'s publication date fills the gap
-            // where it does not (`frus1981-88v16` did, stating 2026-09-18 there, until OH printed
-            // its year at corpus cf8abf696; no shipped volume needs the fallback today).
-            publicationDate: header.publicationDate ?? header.publishedWhen,
+            publicationDate: publicationDate,
             // Was hardcoded `.published` behind a comment saying the TEI header carries no
             // publication status. It does — `revisionDesc/@status` — and `isPartiallyPublished`
             // is the one definition of that word, shared with the generator. The generator's
@@ -105,7 +130,7 @@ public struct LocalVolumeCatalog: Sendable {
             generalEditor: header.generalEditor,
             sizeBytes: sizeBytes,
             tags: header.tags,
-            provenance: .sideloaded
+            provenance: provenance
         )
     }
 

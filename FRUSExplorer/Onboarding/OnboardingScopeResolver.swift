@@ -81,7 +81,7 @@ struct OnboardingScopeResolver: Equatable, Sendable {
     /// Builds a resolver over the offerable subset of `manifestEntries`.
     ///
     /// - Parameter manifestEntries: the caller's current view of the manifest — the live
-    ///   flow passes `diffResult?.known ?? bundledEntries`, so a refreshed manifest wins
+    ///   flow passes `ManifestStore.catalogueEntries`, so a refreshed manifest wins
     ///   over the bundled one.
     init(manifestEntries: [VolumeManifestEntry]) {
         self.volumes = manifestEntries.filter { $0.sizeBytes >= Self.minimumVolumeSizeBytes }

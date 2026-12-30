@@ -29005,6 +29005,112 @@
     "volumeId" : "frus1969-76ve09p2"
   },
   {
+    "chapters" : [
+      {
+        "id" : "ch1",
+        "published" : "2009-07-10",
+        "title" : "American Republics Regional"
+      },
+      {
+        "id" : "ch2",
+        "published" : "2009-07-10",
+        "title" : "Argentina"
+      },
+      {
+        "id" : "ch3",
+        "published" : "2010-02-19",
+        "title" : "Bolivia"
+      },
+      {
+        "id" : "ch4",
+        "published" : "2009-07-10",
+        "title" : "Brazil"
+      },
+      {
+        "id" : "ch5",
+        "published" : "2009-07-10",
+        "title" : "Colombia"
+      },
+      {
+        "id" : "ch6",
+        "published" : "2009-07-10",
+        "title" : "Costa Rica"
+      },
+      {
+        "id" : "ch7",
+        "published" : "2009-07-10",
+        "title" : "Cuba"
+      },
+      {
+        "id" : "ch8",
+        "published" : "2009-07-10",
+        "title" : "Dominican Republic"
+      },
+      {
+        "id" : "ch9",
+        "published" : "2009-07-10",
+        "title" : "Ecuador"
+      },
+      {
+        "id" : "ch10",
+        "published" : "2009-07-10",
+        "title" : "Guatemala"
+      },
+      {
+        "id" : "ch11",
+        "published" : "2009-07-10",
+        "title" : "Guyana"
+      },
+      {
+        "id" : "ch12",
+        "published" : "2009-07-10",
+        "title" : "Haiti"
+      },
+      {
+        "id" : "ch13",
+        "published" : "2009-07-10",
+        "title" : "Jamaica"
+      },
+      {
+        "id" : "ch14",
+        "published" : "2009-07-10",
+        "title" : "Mexico"
+      },
+      {
+        "id" : "ch15",
+        "published" : "2009-07-10",
+        "title" : "Nicaragua"
+      },
+      {
+        "id" : "ch16",
+        "published" : "2009-07-10",
+        "title" : "Panama"
+      },
+      {
+        "id" : "ch17",
+        "published" : "2009-07-10",
+        "title" : "Paraguay"
+      },
+      {
+        "id" : "ch18",
+        "published" : "2009-07-10",
+        "title" : "Peru"
+      },
+      {
+        "id" : "ch19",
+        "published" : "2009-07-10",
+        "title" : "Soccer War"
+      },
+      {
+        "id" : "ch20",
+        "published" : "2009-07-10",
+        "title" : "Venezuela"
+      },
+      {
+        "id" : "ch21",
+        "title" : "Uruguay"
+      }
+    ],
     "dateRange" : {
       "earliest" : "1968-12-30T18:00:00-05:00",
       "latest" : "1973-08-19T10:15:00-05:00"
@@ -30921,6 +31027,47 @@
     "volumeId" : "frus1977-80v26"
   },
   {
+    "chapters" : [
+      {
+        "id" : "ch1",
+        "title" : "Western Europe Region"
+      },
+      {
+        "id" : "ch2",
+        "published" : "2025-08-22",
+        "title" : "Canada"
+      },
+      {
+        "id" : "ch3",
+        "published" : "2025-08-22",
+        "title" : "Federal Republic of Germany"
+      },
+      {
+        "id" : "ch4",
+        "title" : "France"
+      },
+      {
+        "id" : "ch5",
+        "title" : "Italy"
+      },
+      {
+        "id" : "ch6",
+        "published" : "2025-08-22",
+        "title" : "Nordic Countries"
+      },
+      {
+        "id" : "ch7",
+        "title" : "Portugal"
+      },
+      {
+        "id" : "ch8",
+        "title" : "Spain"
+      },
+      {
+        "id" : "ch9",
+        "title" : "United Kingdom"
+      }
+    ],
     "dateRange" : {
       "earliest" : "1977-01-31T03:55:00-05:00",
       "latest" : "1981-01-19T12:35:00-05:00"
@@ -31530,6 +31677,56 @@
     "volumeId" : "frus1981-88v13"
   },
   {
+    "chapters" : [
+      {
+        "id" : "ch1",
+        "title" : "South America Region"
+      },
+      {
+        "id" : "ch2",
+        "title" : "Argentina"
+      },
+      {
+        "id" : "ch3",
+        "title" : "Bolivia"
+      },
+      {
+        "id" : "ch4",
+        "title" : "Brazil"
+      },
+      {
+        "id" : "ch5",
+        "title" : "Chile"
+      },
+      {
+        "id" : "ch6",
+        "title" : "Colombia"
+      },
+      {
+        "id" : "ch7",
+        "published" : "2026-09-18",
+        "title" : "Ecuador"
+      },
+      {
+        "id" : "ch8",
+        "published" : "2026-09-18",
+        "title" : "Paraguay"
+      },
+      {
+        "id" : "ch9",
+        "title" : "Peru"
+      },
+      {
+        "id" : "ch10",
+        "published" : "2026-09-18",
+        "title" : "Uruguay"
+      },
+      {
+        "id" : "ch11",
+        "published" : "2026-09-18",
+        "title" : "Venezuela"
+      }
+    ],
     "dateRange" : {
       "earliest" : "1981-02-05T11:07:00-05:00",
       "latest" : "1988-12-30T15:35:00-05:00"

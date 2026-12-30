@@ -17,8 +17,8 @@ For help with the app, write to its developer, not to the Office of the Historia
 
 - [FRUS Explorer for iPad and iPhone — Quick Start](https://frusexplorer.app/quick-start-ios)
 - [FRUS Explorer for macOS — Quick Start](https://frusexplorer.app/quick-start-mac)
-- [FRUS Explorer for iPad and iPhone — User Manual](https://github.com/joshbotts/FRUS-Explorer/blob/1.1.1-release/Docs/iOS-User-Manual.md)
-- [FRUS Explorer for macOS — User Manual](https://github.com/joshbotts/FRUS-Explorer/blob/1.1.1-release/Docs/macOS-User-Manual.md)
+- [FRUS Explorer for iPad and iPhone — User Manual](https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/iOS-User-Manual.md)
+- [FRUS Explorer for macOS — User Manual](https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/macOS-User-Manual.md)
 
 A quick start takes you through a first session, with screenshots. A manual covers everything. In the app, **Settings → System → About** links to the quick start and manual for your device. You can also open the quick start from the Research tab on iPhone and iPad, or from **Help → FRUS Explorer Quick Start** on a Mac. The app also has a **FRUS Research Guide**, which introduces the series itself. On iPhone and iPad, find it on the Research tab, or in **Settings → System → About → FRUS Research Guide**. On a Mac, choose **Help → FRUS Research Guide**.
 

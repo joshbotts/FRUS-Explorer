@@ -1148,7 +1148,7 @@ public struct TripPacketDataSource: TripPacketReferenceDataSource {
     public let pipeline: IndexingPipeline
 
     /// The manifest entries the citation formatter reads — the same
-    /// `diffResult?.known ?? bundledEntries` set `CollectionContentResolver` hands the assembly.
+    /// `ManifestStore.catalogueEntries` that `CollectionContentResolver` hands the assembly.
     public let manifestMap: [String: VolumeManifestEntry]
 
     /// The house citation style — a pure struct, so held rather than re-made per call.

@@ -1730,7 +1730,11 @@ sheet opens. `testATapOnTheColophonOrAListOpensApparatusAtItsSwitch` taps the co
 with *Include colophon* in view and still on, Back leads to *Collection settings*, and the page still prints its
 colophon. Then it taps the Chronology, whose switch is in view and still on. **A test taps the words that stand lowest
 on the page, by their frame** (`tapLowest(_:on:)`), once the page has been drawn again with what was typed: the contents
-list prints a heading's words and a list's title too, above them, and the elements' order is not the page's. *Apparatus*
+list prints a heading's words and a list's title too, above them, and the elements' order is not the page's. It drags the
+page to them first where they're out of view. **A fast drag goes on as a fling,** and its
+length hardly matters: with the keyboard up, 214 points moved the page by 426 to 491 and 98 moved it by 438. In one of L198's
+three runs that left the heading above the page, where the test only ever dragged up. Since L192 each drag is slow, 200 points a
+second, and as long as what the words lack to the page's middle, up or down. *Apparatus*
 has no Done, so `tearDown` goes Back before it closes the sheet; without that it waited 30 s and left *Show Parts* on.
 The code before L191 marked none of the four, so there each tap was the page's own, which was read from the code and not
 run. **On L191's first build** (`7c4ca4a0`, not on the branch; 00:38 to 00:43 UTC on 2026-12-29) 7 of 9 passed: the
@@ -1836,6 +1840,31 @@ draws the first. **With the mend,** both passed on an iPhone 17 under 27.0 and 2
 60 points on an iPhone and 54 on the iPad, where *Not chosen* takes 42 and 38. The Mac draws the paper's menu too and no
 test opens it there: `MenuSecondLineAuditTests` (unit) holds its form, and the row read it in the check copy.
 
+**`MenuRowTouchTests` (L192, #2398, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad.** Three rows of the
+app's lists are a menu each: *Sort by Date*, under *Actions* at the foot of a collection's outline; *Suggested for…*, the
+first of the shortcuts in step 2 of Collection settings; and *Add Volumes By…*, under the name in a volume scope's editor.
+The suite taps six points of each: its words, beside them, the row's end, and close to its left, top and bottom edges. Each
+has to open the menu, one of whose choices is looked for. A tap just left of the row closes it, clear of the menu, which
+opens upward over the bar from *Add Volumes By…*'s margins, and inside the sheet that holds the row on an iPad, which a tap
+at the window's edge closes. The points are taken from the
+row's cell and not from the menu's own frame, since the margins that the list keeps round a row are outside it. The first
+two are read in the collection of highlights that `UITestProjectSeeder` writes (`FRUS_UI_TEST_SEED_PROJECT=highlights`).
+**An iPad in Full Screen Apps has *Sort* in its bar and no *Sort by Date* row,** so that test skips there. **On the code
+before L192** a `Menu` in a row answered on its icon and its words alone, and each test fails at its second point. **With
+the mend,** under iOS 27.0, all three passed on an iPhone 17 in 101 s, and two on an iPad Pro 13-inch (M5) in 66 s with the
+third skipped. An iPhone Air and an iPad Air 11-inch (M4) gave the same under 26.5.
+
+**`CollectionHighlightChoiceTests` (L192, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad.** It opens
+*Add Highlighted Passages…* over the same collection: six documents, and eight passages of the volumes' own words, three
+yellow, two green and two blue that the collection lacks, and one yellow that it has. It taps each row near its right
+end, since the whole row answers. A color chooses its passages, and says so as a switch does; with one of them let go by
+hand it says something else than on or off, and a tap on it chooses them all again. *Choose All* takes seven, and *Choose
+None* lets them go. The passage that the collection has says *In collection*, is left out by both, and goes in where it's
+tapped. After **Insert**, green has nothing left to choose and isn't offered. Every step is read from the button's own
+words. It needs no volume and no index: without them a passage's document goes by its id. **On the code before L192** the
+sheet has no color, so the test fails at its first assertion. **With the row,** it passed on an iPhone 17 in 38 s and on an
+iPad Pro 13-inch (M5) in 44 s under iOS 27.0, and on both of the Airs above under 26.5.
+
 **`CollectionListRowActionsTests` (L35, #2006, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad under
 iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTests`' cases (its entry above): under
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
@@ -1866,6 +1895,8 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/CollectionListExportTests \
   -only-testing FRUSExplorerUITests/CollectionExportSheetFitTests \
   -only-testing FRUSExplorerUITests/CollectionExportMenuTests \
+  -only-testing FRUSExplorerUITests/MenuRowTouchTests \
+  -only-testing FRUSExplorerUITests/CollectionHighlightChoiceTests \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
 
 xcodebuild test \
@@ -3029,8 +3060,10 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 
 Lane D added three, so the suite holds five, and one skips on an iPhone:
 - `testAMatrixCellOpensItsErasVolumes`, on an iPad only (it skips on an iPhone, naming why: an iPhone's axis draws no matrix), requires the cell `annotations.cell.people.1955-1968` to read "People tagged, 1955–1968: 114 of 114 volumes" and to open a list whose caption begins "1955–1968: 114 of 114 volumes. A volume counts when".
-- `testThePeopleBrowserSaysWhichVolumesTagPeople` opens the root's People row and requires the caption "People are tagged in 288 of 553 volumes, and only those volumes' people appear here. In the others, search for the names.", over the list or in its empty state, and its "Volumes that tag people" to open People tagged's page.
+- `testThePeopleBrowserSaysWhichVolumesTagPeople` opens the root's People row and requires the caption "People are tagged in 288 of 553 volumes. You’ll find a volume’s people here only if its editors tagged them. For the others, search for the names." (its words since row L205), over the list or in its empty state, and its "Volumes that tag people" to open People tagged's page.
 - `testPersonAnalyticsSaysWhichVolumesTagPeople` opens Person Analytics from Browse's Analysis Tools menu and requires the same line. On an iPhone, where it is a sheet, its link must close the sheet and open People tagged's page in Browse; on an iPad it opens as its own window (Trends), where Browse is in another window, and the line must offer no link (the Topic-index door's rule). The test closes the iPad's window with Done, and `tearDown` dismisses any sheet left open.
+
+**Each launch waits out the app's guide** (row L205). On a fresh install the first launch indexes the fixture, and the app opens its guide over the screen then. On 2026-12-30 it took the first test's taps on both devices, and that test failed on each.
 
 The tests keep screenshots of the axis, People tagged's page and both lists, the only way a run shows the era strips. The Mac's half, the Corpus Browser's sidebar item and pushed page, has no UI test; it was walked in the check copy. Run it with `VolumeAnnotationsSectionTests`, whose rows lane C turned into buttons.
 
@@ -3298,3 +3331,30 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 - **The app can come back on the tab where the simulator's last test left it,** whatever tab the launch names, so the second suite selects Browse before it looks for a tile. Under iOS 26.4 it opened on Settings, and both of its tests failed at the tile until it did (2026-12-28).
 - **Drag a settings page at 70% of its width, never at its edge.** At 97% a drag takes hold of the scroll bar, whose strip is 30 points wide. At the top of a long page it then moves nothing, and a walk at the largest text size stood still (measured under iOS 27.0).
 - **Times,** on 2026-12-28 with the Mac busy: on the iPhone 17 under 27.0, After an Update's test took 100 s, Browse's narrowed one 18 s and its search 48 s, on a fresh install; on the iPad Pro 13-inch (M5) under 27.2, 100 s, 19 s and 59 s.
+
+**`NewVolumeNoteTests` (rows L205 and L211, the owner's answers 933, 988, 994 and 1008) runs on an iPhone and an iPad, and nothing skips.** It launches the app as one made before the news that Browse tells: a volume the Office of the Historian has published since, or a chapter added to a volume that comes out in parts. No test waits for the network. Where the simulator has one, the app reads the Office's list as well, and finds the same volume with the same day.
+
+- **What a launch is given.** `FRUS_UI_TEST_UNLISTED_VOLUMES` takes a volume from the bundled list, and `FRUS_UI_TEST_CHAPTERS_TO_COME` takes chapters from those the list calls published. `FRUS_UI_TEST_NEW_VOLUME_DAY` has the device know the day from a launch before, and `FRUS_UI_TEST_NOW` sets the app's clock. `FRUS_UI_TEST_SHOW_WHATS_NEW=1` lets a note show under a UI test, and `FRUS_UI_TEST_FORGET_WHATS_NEW` says whether the launch forgets a note that was closed before.
+- **A volume, on its day.** Browse opens with *New in the series*, which names the volume and the day. **View Volume** opens the volume's page, whose line says what waits for an app update. The note is gone when the reader goes back, and at the next launch.
+- **A volume, the day before.** Browse has no note, and its search doesn't find the volume. The control is the same search on the day.
+- **Two chapters of a volume that isn't on the device.** The note names both and says to download the volume. The page names them too, has no **Update Volume**, and doesn't count the volume's documents, since the app's own count was made before the chapters.
+- **A chapter of a volume whose copy here is older,** `frus1977-80v27` by `FRUS_UI_TEST_SEED_VOLUME`. The note offers **Update**, and the page **Update Volume**. The test presses neither, as that would fetch the volume from the Office's repository.
+- **It needs a simulator without `frus1981-88v16`,** since the notes end in other words where the volume is on the device. The seeded copy of `frus1977-80v27` stays on the simulator, and no other test here speaks of that volume.
+- **The clock stands at noon in Washington on September 17 or 18, 2026,** so a chapter that the Office publishes after that is no news to any of the four.
+- **Each launch waits out the app's guide.** A seeded copy is indexed at once, and at a device's first index the app opens its guide over the screen. In the suite's first run on an iPhone it took the taps on Browse's search field.
+- **Each search uses words that one title alone has.** Browse's search is a list, which builds no row below the screen's foot. *Western Europe* finds 18 volumes, and the one the test wants is the last of them.
+
+**Measured on 2026-12-30,** each time after the app was removed. On an iPhone 17 under iOS 27.0, 4 tests, 4 passed, in 62, 45, 37 and 37 s. On an iPad Pro 13-inch (M5) under iOS 27.2, 4 of 4, in 65, 47, 41 and 41 s.
+
+```bash
+# one build, then the iPhone and the iPad
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```

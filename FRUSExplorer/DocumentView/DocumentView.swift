@@ -298,6 +298,11 @@ enum DocumentSheet: Identifiable {
 ///          to appear for good
 ///   3.34 — L173 (the owner's answer 794): *Remove Highlight* points at the highlight that was tapped, where it pointed
 ///          at the page
+///   3.35 — L197 (#2417): on an iPad with the rail beside the document, a bar under the text turns the page
+///          (`VolumePageBar`)
+///   3.36 — L197 (#2422): a summary being made says which part it's on, with *Stop* (`SummaryRunRow`), in the strip and,
+///          for a first one, where the strip will be. At the accessibility text sizes the summary there steps aside for it.
+///          A finished summary of a long document says *Summarized in parts*, for *in sections* (the owner's answer 981)
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -499,6 +504,13 @@ struct DocumentView: View {
     /// column's at regular width, as it was.
     private var railIsSheet: Bool { isPhone || horizontalSizeClass != .regular }
 
+    /// Whether a page is turned by the bar under the reader's column (``VolumePageBar``) and not by its edges: on an iPad
+    /// while the rail stands beside the document (L197, #2417).
+    ///
+    /// The bar doesn't follow *Edge-Tap Page Turn*, for the reason that the keyboard doesn't (``documentCommands``): the
+    /// setting is there because a touch near an edge can turn the page by accident, and a button can't be pressed so.
+    private var turnsPagesByBar: Bool { !railIsSheet && panelVisible }
+
     /// The width of the rail's column at regular width: the width Browse's two-pane gate budgets for it, which is
     /// the width SwiftUI's `.inspector` gave the rail before the column became the reader's own (R6a, F8).
     private static var railColumnWidth: CGFloat { BrowseTwoPaneMetrics.researchRailWidth }
@@ -578,6 +590,9 @@ struct DocumentView: View {
             vm?.summarizationError = failure.message
             appState.summarizeAgainFailure = nil
         }
+        // L197 (#2422): a summary of this document is being made, whichever page or sheet started it, as when this page was
+        // left meanwhile and is opened again. It takes the new summary, or says why there is none.
+        .onChange(of: vm?.summaryToFollow, initial: true) { vm?.followSummary(context: modelContext) }
         // R-5 P3: a review write anywhere (this sheet, Research, the hub) re-reads the row.
         .onChange(of: appState.revisionReviewToken) { _, _ in
             // R-5 P3b-7: the carousel is a snapshot ARRAY, not a `@Query`, so a summary made from
@@ -881,8 +896,7 @@ struct DocumentView: View {
 
     private func bootstrapViewModel() {
         guard vm == nil else { return }
-        let allVolumes = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let allVolumes = appState.manifestStore.catalogueEntries
         let volumeEntry = allVolumes.first { $0.volumeId == entry.volumeId }
         vm = DocumentViewModel(
             entry: entry,
@@ -947,7 +961,7 @@ struct DocumentView: View {
             await vm.loadPublicationYear(from: url)
         }
         Task {
-            await vm.load(volumeURL: url)
+            await vm.load(volumeURL: url, chaptersMissing: appState.chapterState(of: entry.volumeId).missingIds)
             if vm.renderModel != nil {
                 vm.recordReadingHistory(projectId: appState.activeProjectId, in: modelContext)
                 vm.loadSummaries(context: modelContext)
@@ -1325,7 +1339,7 @@ struct DocumentView: View {
 
     private var downloadedVolumeIds: Set<String> {
         guard let dm = appState.downloadManager else { return [] }
-        let known = appState.manifestStore.diffResult?.known ?? []
+        let known = appState.manifestStore.catalogueEntries
         return Set(known.compactMap { dm.isVolumeDownloaded($0.volumeId) ? $0.volumeId : nil })
     }
 
@@ -2050,9 +2064,16 @@ struct DocumentView: View {
             // document below the fold. One surface owns the summary at a time: the rail while it is
             // open, this strip on iPhone (where the rail is a transient sheet) and in Read mode.
             if let summary = vm.activeSummary, railIsSheet || !panelVisible {
-                SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count)
+                SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count, isOverThePage: true)
                     .padding(.horizontal, FRUSTheme.documentHorizontalPadding)
                     .padding(.top, 12)
+                Divider()
+            } else if let run = vm.summaryRun, railIsSheet || !panelVisible {
+                // L197 (#2422): a first summary is said here too, where it will stand. On an iPhone the rail's sheet
+                // closes as the prompt is chosen, and until then nothing on the screen said that one was being made.
+                SummaryRunRow(run: run)
+                    .padding(.horizontal, FRUSTheme.documentHorizontalPadding)
+                    .padding(.vertical, 10)
                 Divider()
             }
             if vm.effectiveIsEditorialNote ?? entry.isEditorialNote {
@@ -2161,6 +2182,11 @@ struct DocumentView: View {
             documentEdgeNavigationOverlay(vm: vm)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if turnsPagesByBar, vm.previousEntry != nil || vm.nextEntry != nil {
+                VolumePageBar(previous: vm.previousEntry, shown: vm.entryAsRead, next: vm.nextEntry,
+                              turn: navigateToAdjacentDocument)
+            }
             // The inline Summary/Notes/Tags accordion is retired (Phase D) — the shared Research rail
             // (the iPad's column / the `.researchRail` sheet) is now the one research surface.
         }
@@ -2250,7 +2276,8 @@ struct DocumentView: View {
     ///    on an iPhone and on an iPad at compact width (``railIsSheet``, L19 IPA-6), where
     ///    no column takes the edge. Research mode hides the zones entirely so taps near
     ///    the edges while annotating, selecting text, or using the research panel are
-    ///    never misread as page-turns.
+    ///    never misread as page-turns; the bar under the text turns the page there
+    ///    (``turnsPagesByBar``, L197).
     ///  - **An adjacent document exists** in that direction (`vm.previousEntry`/
     ///    `vm.nextEntry`, populated by `DocumentViewModel.loadAdjacentEntries`).
     ///    No zone is shown at the first/last document of a volume.
@@ -2872,7 +2899,10 @@ struct SummaryStripView: View {
     @Bindable var vm: DocumentViewModel
     let summary: GeneratedSummary
     let totalCount: Int
+    /// Whether the strip is pinned over the page, where it has the screen's height and no more, or in the rail, which scrolls.
+    var isOverThePage = false
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Both mounts sit inside `DocumentView`'s environment, which supplies these — the rail's copy
     // reaches them through the iPhone rail sheet, which the review sheet's own `AppState` read from
     // the same presentation already proves propagates.
@@ -2881,6 +2911,13 @@ struct SummaryStripView: View {
 
     /// Number of lines shown before the summary is collapsed behind "Show more".
     private static let collapsedLineLimit = 4
+
+    /// Whether this summary steps aside while another is being made, for the line and its *Stop* (L197, #2422). Over the
+    /// page at the accessibility text sizes the two don't both fit: at the largest, on an iPhone SE, the strip ran under the
+    /// page's title at one end and under the tab bar at the other. The rail shows both.
+    private var stepsAside: Bool {
+        isOverThePage && vm.summaryRun != nil && dynamicTypeSize.isAccessibilitySize
+    }
 
     /// Which prompt a regeneration would run, and the name this strip may print.
     private var promptResolution: SummarizationPrompt.Resolution {
@@ -2978,12 +3015,8 @@ struct SummaryStripView: View {
                     Button {
                         Task { await regenerate() }
                     } label: {
-                        // The label keeps its size while summarizing: swapping a word for a spinner
-                        // resized the row and slid every control right of it.
                         Text(String(localized: "summary.block.regenerate", defaultValue: "Regenerate"))
                             .font(.caption)
-                            .opacity(vm.isSummarizing ? 0 : 1)
-                            .overlay { if vm.isSummarizing { ProgressView().controlSize(.mini) } }
                     }
                     .buttonStyle(.borderless)
                     // Both mounts are alive at once on iPhone, so without this the second press is
@@ -2992,6 +3025,11 @@ struct SummaryStripView: View {
                     .accessibilityLabel(String(localized: "summary.block.regenerate.a11y",
                                                defaultValue: "Regenerate this summary"))
                 }
+            }
+            // L197 (#2422): which part the new summary is on, with its *Stop*. The word above only dims meanwhile, so
+            // that nothing beside it moves.
+            if let run = vm.summaryRun {
+                SummaryRunRow(run: run)
             }
             // The macOS twin prints this and iOS did not, so the same deleted prompt produced a
             // warning on one platform and a silent substitution on the other — which is exactly the
@@ -3015,44 +3053,46 @@ struct SummaryStripView: View {
                     .foregroundStyle(FRUSTheme.warningText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(summary.readerText)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineLimit(isExpanded ? nil : Self.collapsedLineLimit)
-                .fixedSize(horizontal: false, vertical: true)
-                .background {
-                    // Behind the (possibly clamped) text, try to fit the full text
-                    // into the same proposed height. If it doesn't fit, the visible
-                    // text is truncated and the "Show more" control should appear.
-                    ViewThatFits(in: .vertical) {
-                        Text(summary.readerText)
-                            .font(.callout)
-                            .hidden()
-                            .accessibilityHidden(true)
-                        Color.clear
-                            .onAppear { isTruncated = true }
-                            .accessibilityHidden(true)
+            if !stepsAside {
+                Text(summary.readerText)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(isExpanded ? nil : Self.collapsedLineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background {
+                        // Behind the (possibly clamped) text, try to fit the full text
+                        // into the same proposed height. If it doesn't fit, the visible
+                        // text is truncated and the "Show more" control should appear.
+                        ViewThatFits(in: .vertical) {
+                            Text(summary.readerText)
+                                .font(.callout)
+                                .hidden()
+                                .accessibilityHidden(true)
+                            Color.clear
+                                .onAppear { isTruncated = true }
+                                .accessibilityHidden(true)
+                        }
                     }
+                if isTruncated || isExpanded {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
+                    } label: {
+                        Text(isExpanded
+                             ? String(localized: "document.summary.showLess", defaultValue: "Show less")
+                             : String(localized: "document.summary.showMore", defaultValue: "Show more"))
+                            .font(.caption.weight(.medium))
+                    }
+                    .buttonStyle(.borderless)
                 }
-            if isTruncated || isExpanded {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
-                } label: {
-                    Text(isExpanded
-                         ? String(localized: "document.summary.showLess", defaultValue: "Show less")
-                         : String(localized: "document.summary.showMore", defaultValue: "Show more"))
-                        .font(.caption.weight(.medium))
+                if summary.wasChunked {
+                    Label(
+                        String(localized: "document.summary.chunked",
+                               defaultValue: "Summarized in parts"),
+                        systemImage: "info.circle"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
                 }
-                .buttonStyle(.borderless)
-            }
-            if summary.wasChunked {
-                Label(
-                    String(localized: "document.summary.chunked",
-                           defaultValue: "Summarized in sections"),
-                    systemImage: "info.circle"
-                )
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
             }
         }
         .padding(.vertical, 8)

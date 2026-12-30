@@ -234,6 +234,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          the app is still working to fill, and `beginGatheringPeople()`, which counts a grouping while it runs
 ///   4.46 — 2026-12-29 (row L188, the owner's answer 947): `pendingBrowseArchives` and `openBrowseArchives(_:from:)`, a
 ///          central file's page in Browse, from Archival Analytics' Flows
+///   4.47 — 2026-12-29 (row L205): `newVolumeWatch`, which looks again for what the Office of the Historian has published
 
 // MARK: - CloudKitSyncState
 
@@ -1232,7 +1233,7 @@ final class AppState {
         guard let store = semanticShardStore, let fetcher = semanticShardFetcher,
               let downloads = downloadManager else { return [] }
         let onDisk = Set(await store.volumeIDsOnDisk())
-        let known = manifestStore.diffResult?.known ?? manifestStore.bundledEntries
+        let known = manifestStore.catalogueEntries
         var awaiting: [String] = []
         for entry in known where scope == .entireCorpus
                                  || downloads.isVolumeDownloaded(entry.volumeId) {
@@ -1855,6 +1856,12 @@ final class AppState {
     /// `manifest.json` that the rest share.
     var manifestStore: ManifestStore
 
+    /// Looks again for a volume the Office of the Historian has published, while the app stays open (row L205). The launch sets it.
+    @ObservationIgnored var newVolumeWatch: NewVolumeWatch?
+
+    /// The chapters each volume's copy on this device holds, for ``chapterState(of:)`` (row L211).
+    @ObservationIgnored let chaptersInCopies = ChaptersInCopies()
+
     /// Holds the bundled `source-provenance-index.json` aggregate (Series Analytics
     /// SA-3a), the offline data source for the "Archival Sourcing Over Time"
     /// dashboard (SA-3b). Decoded from the bundle at init; `nil` if unavailable.
@@ -2103,7 +2110,7 @@ final class AppState {
         // if there were one, and a page would list nothing in place of saying what is wrong.
         guard let databaseURL, searchIndexFailure == nil else { return }
         crossReferenceStore = try? CrossReferenceStore(databaseURL: databaseURL,
-                                                       volumes: manifestStore.bundledEntries)
+                                                       volumes: manifestStore.citableEntries)
         personMentionStore = try? PersonMentionStore(databaseURL: databaseURL)
         let freshPageRangeStore = try? PageRangeStore(databaseURL: databaseURL)
         pageRangeStore = freshPageRangeStore
@@ -4061,7 +4068,7 @@ final class AppState {
     /// twice and writes the same number.
     func refreshUnindexedVolumeCount() {
         guard let dm = downloadManager else { return }
-        let entries = (manifestStore.diffResult?.known ?? manifestStore.bundledEntries)
+        let entries = manifestStore.catalogueEntries
             .map(\.volumeId)
         let indexed = indexedVolumeIds
         Task.detached(priority: .utility) { [weak self] in

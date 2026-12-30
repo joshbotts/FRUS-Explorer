@@ -1699,7 +1699,7 @@ struct ArchivalAnalyticsView: View {
         // The map is built by the shared builder (#835), not here: the coverage map IS the volume
         // set, so a second copy of this loop would be a second definition of what a scope means —
         // and the Archival Sourcing card scopes the same corpus by the same rule.
-        return ArchivalVolumeCoverage.map(from: store.diffResult?.known ?? store.bundledEntries,
+        return ArchivalVolumeCoverage.map(from: store.catalogueEntries,
                                           limitedTo: scope.map(Set.init))
     }
 
@@ -1713,7 +1713,7 @@ struct ArchivalAnalyticsView: View {
     /// of the 1969–76 subseries" would mean the eleven volumes they happen to hold.
     private var scopableVolumeIds: Set<String> {
         guard let store = appState?.manifestStore else { return [] }
-        let entries = store.diffResult?.known ?? store.bundledEntries
+        let entries = store.catalogueEntries
         return Set(entries.map(\.volumeId))
     }
 

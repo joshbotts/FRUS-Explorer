@@ -2242,6 +2242,205 @@ struct FootnoteMarkSelectionTests {
     }
 }
 
+// MARK: - DeadLinkMarkSelectionTests (#2370)
+
+/// A selection that starts or ends on the † after a dead cross-reference keeps its offsets, and with them Highlight and
+/// Excerpt (L197, #2370).
+///
+/// The reader draws † after a link whose target the series' files don't have. It prints none of the flat text
+/// (`<span class="cross-ref-broken-mark" data-skip="1">`), so an end on it had no offset, and `kSelectionJS` took the whole
+/// selection for one in a footnote: the edit menu kept Look Up in NARA and Note alone. An end on the † now stands after the
+/// link's own words, as an end on a footnote's mark stands after the text before it (`FootnoteMarkSelectionTests`).
+///
+/// The bundled list has 300 dead links. Five stand in a document's own text, in three documents, and 266 in the indexes of
+/// nineteen volumes; three of those have a target that is no address at all, and get no †. The other 29 are in footnotes,
+/// where a selection is a footnote's whatever it ends on, so a † there gives no offset still.
+///
+/// The fixtures are the volumes' own markup, converted for their volume with the app's own list, so that the † is drawn by
+/// the reader's rule and not by the test.
+///
+/// Version history:
+///   1.0 — L197 (#2370): initial implementation
+@Suite("A selection that takes in a dead link's dagger keeps Highlight and Excerpt (#2370)")
+@MainActor
+struct DeadLinkMarkSelectionTests {
+
+    /// `frus1904` d284, Hay to Tower, without its last paragraphs: the first of its two references is dead.
+    private static let letter = """
+    <div type="document" xml:id="d284" n="284">
+      <head><hi rend="italic">Mr. <persName type="from">Hay</persName> to Mr. <persName type="to">Tower</persName>.</hi></head>
+      <p><hi rend="smallcaps">Sir</hi>: The Department has received your No. 358, of May 13, relative to the rejection by your embassy of the application for a passport of Robert Allen Böker.</p>
+      <p>The Department has ruled: “If born after the father has in any way expatriated himself, the children born abroad are to all intents and purposes aliens, and not entitled to protection from the United States” (<ref target="frus1873p2v3#pg_1191">For. Rel. 1873, pt. 2, p. 1191</ref>); and again: “If the father has, at the time of the birth of a son, abandoned his citizenship in the United States, the son can make no claim to such citizenship.” (<ref target="frus1885#pg_396">For. Rel. 1885, p, 396</ref>.) See Van Dyne on Citizenship, page 34.</p>
+    </div>
+    """
+
+    /// Two entries of the index of `frus1961-63v10`, the volume with the most dead links: 99, each a *See* to an entry
+    /// that its file doesn't mark.
+    private static let index = """
+    <div type="document" xml:id="index">
+      <list>
+        <item>Alianza para el progreso. <hi rend="italic">See</hi> <ref target="#in1">Alliance for Progress</ref>.</item>
+        <item><persName>Allen, Ward P.</persName>, <ref target="#pg_1039">1039<hi rend="italic">n</hi></ref></item>
+      </list>
+    </div>
+    """
+
+    /// The end of a sentence of `frus1933v04` d68, whose footnote 8 cites a page that the series' files don't have.
+    private static let footnote = """
+    <div type="document" xml:id="d68" n="68">
+      <p>and one clause of Bryan peace treaties.<note n="8" xml:id="d68fn8">See <ref target="frus1900-18Index#pg_420"><hi rend="italic">ibid.</hi>, General Index, 1900–1918, p. 420</ref>.</note></p>
+    </div>
+    """
+
+    /// A page on the screen, its flat text, and the model a highlight's words are taken from.
+    private struct Page {
+        let harness: OffsetEngineTestHarness
+        let flat: String
+        let model: FRUSDocumentRenderModel
+
+        /// The UTF-16 offset of `needle` in the flat text.
+        func offset(of needle: String) throws -> Int {
+            let range = try #require(flat.range(of: needle), "\"\(needle)\" is not in the flat text")
+            return flat.utf16.distance(from: flat.utf16.startIndex, to: range.lowerBound)
+        }
+        /// The offset just after `needle`.
+        func offset(after needle: String) throws -> Int { try offset(of: needle) + needle.utf16.count }
+    }
+
+    /// Converts a fixture as the reader of its volume does, with the app's list of dead links or with none.
+    private func model(_ fixture: String, of volume: String, marksDeadLinks: Bool = true) async throws -> FRUSDocumentRenderModel {
+        let dead = try #require(BrokenRefsIndexStore.shared, "the app's list of dead links did not load")
+        return try await ListShapeFixtures.renderModel(fixture, converter: ASTToRenderNodeConverter(
+            readerOf: volume, lookups: ReaderLookups(persons: [], terms: []), brokenRefs: marksDeadLinks ? dead : nil))
+    }
+
+    /// Draws a fixture on the reader's own page, and requires the † on it.
+    private func page(_ fixture: String, of volume: String) async throws -> Page {
+        let model = try await self.model(fixture, of: volume)
+        let harness = OffsetEngineTestHarness()
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+        let marks = try await harness.evaluateString("Array.from(document.querySelectorAll('.cross-ref-broken-mark')).map(m => m.textContent).join('')")
+        let daggers = try #require(marks)
+        #expect(!daggers.isEmpty && daggers.allSatisfy { $0 == "\u{2020}" }, "the reader drew \(daggers) for the dead link")
+        return Page(harness: harness, flat: buildFlatText(from: model), model: model)
+    }
+
+    /// Selects between two places and returns what the page tells the app. A place is a JavaScript expression for a node
+    /// and an offset in it: `text(words, n)`, or one of the † `mark`'s (`inside`, `onIt` and `under` a pointer).
+    private func select(_ page: Page, mark: String = ".frus-document", prepare: String = "",
+                        from: String, to: String) async throws -> SelectionPayload {
+        let payload = try await page.harness.selectionPayload {
+            let said = try await page.harness.evaluateString("""
+                (() => {
+                  \(prepare);
+                  const mark = document.querySelector('\(mark) .cross-ref-broken-mark');
+                  if (!mark) return 'the mark is not on the page';
+                  const text = (words, n) => {
+                    const walker = document.createTreeWalker(document.querySelector('.frus-document'), NodeFilter.SHOW_TEXT,
+                      { acceptNode: t => t.parentElement.closest('[data-skip="1"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+                    let t = walker.nextNode();
+                    while (t && !t.nodeValue.includes(words)) t = walker.nextNode();
+                    return t && [t, t.nodeValue.indexOf(words) + n];
+                  };
+                  const inside = (n) => [mark.firstChild, n];
+                  const onIt = (n) => [mark, n];
+                  const under = (share) => {
+                    mark.scrollIntoView({ block: 'center' });
+                    const b = mark.getBoundingClientRect();
+                    const caret = document.caretRangeFromPoint(b.left + b.width * share, b.top + b.height / 2);
+                    return caret && [caret.startContainer, caret.startOffset];
+                  };
+                  const from = \(from), to = \(to);
+                  if (!from || !to) return 'an end of the selection is not on the page';
+                  getSelection().removeAllRanges();
+                  getSelection().setBaseAndExtent(from[0], from[1], to[0], to[1]);
+                  return 'ok';
+                })()
+                """)
+            #expect(said == "ok", "\(said ?? "the script returned nothing")")
+        }
+        return try #require(payload, "the page told the app nothing of the selection")
+    }
+
+    /// The four places on a mark that a selection can name, and the two where a finger or a pointer let go of its last
+    /// letter would put the end.
+    private static let places = [
+        ("before the † in its text", "inside(0)"), ("after the † in its text", "inside(1)"),
+        ("on the mark, before its text", "onIt(0)"), ("on the mark, after its text", "onIt(mark.childNodes.length)"),
+        ("under a pointer at the mark's middle", "under(0.5)"), ("under a pointer at its right edge", "under(0.95)"),
+    ]
+
+    /// Each selection starts one character further on, so that what the page said of the one before can't pass for its own.
+    @Test("A selection in a document that ends on the † ends after the link's words, and keeps the edit menu's seven actions")
+    func aSelectionEndingOnTheDagger() async throws {
+        let page = try await self.page(Self.letter, of: "frus1904")
+        page.harness.webView.onSelectionVerb = { _ in }
+        let begins = try page.offset(of: "The Department has ruled"), stands = try page.offset(after: "p. 1191")
+        #expect(stands == (try page.offset(of: "); and again")), "the † must add nothing to the flat text")
+        for (step, place) in Self.places.enumerated() {
+            let selection = try await select(page, from: "text('The Department has ruled', \(step))", to: place.1)
+            #expect(selection.hasOffsets, "\(place.0): start \(selection.start), end \(selection.end), so it was taken for a footnote's")
+            #expect(selection.start == begins + step, "\(place.0)")
+            #expect(selection.end == stands, "\(place.0): it must end after the link's words")
+            guard step == 0, selection.hasOffsets else { continue }
+            let excerpt = try #require(flatTextExcerpt(from: page.model, start: selection.start, end: selection.end))
+            #expect(excerpt.hasPrefix("The Department has ruled") && excerpt.hasSuffix("(For. Rel. 1873, pt. 2, p. 1191"), "\(excerpt)")
+            let group = try #require(page.harness.webView.selectionGroup(), "the web view added no items")
+            #expect(group.children.count == SelectionVerb.allInOrder.count, "the edit menu has \(group.children.count) of the reader's actions")
+        }
+    }
+
+    @Test("A selection that starts on the † starts at the text after it")
+    func aSelectionStartingOnTheDagger() async throws {
+        let page = try await self.page(Self.letter, of: "frus1904")
+        let after = try page.offset(of: "); and again")
+        for (step, place) in Self.places.enumerated() {
+            let selection = try await select(page, from: place.1, to: "text('); and again', \(8 + step))")
+            #expect(selection.hasOffsets, "\(place.0): start \(selection.start), end \(selection.end)")
+            #expect(selection.start == after, "\(place.0)")
+            #expect(selection.end == after + 8 + step, "\(place.0)")
+        }
+    }
+
+    @Test("So does one on a page of a volume's index, where most of the dead links are")
+    func aSelectionInAnIndex() async throws {
+        let page = try await self.page(Self.index, of: "frus1961-63v10")
+        let begins = try page.offset(of: "Alianza"), stands = try page.offset(after: "Alliance for Progress")
+        for (step, place) in Self.places.enumerated() {
+            let selection = try await select(page, from: "text('Alianza', \(step))", to: place.1)
+            #expect(selection.hasOffsets, "\(place.0): start \(selection.start), end \(selection.end)")
+            #expect(selection.start == begins + step && selection.end == stands, "\(place.0): \(selection.start) to \(selection.end)")
+        }
+    }
+
+    /// A † in a footnote gives no offset, which is what sends a footnote's selection to Look Up in NARA: in the note's
+    /// popover, which stands inside the document, and in the Footnotes list under it.
+    @Test("A selection that ends on a † in a footnote is still a footnote's")
+    func aDaggerInAFootnote() async throws {
+        let page = try await self.page(Self.footnote, of: "frus1933v04")
+        let popover = try await select(page, mark: "aside.footnote", prepare: "document.querySelector('aside.footnote').showPopover()",
+                                       from: "text('Bryan peace', 0)", to: "inside(1)")
+        #expect(!popover.hasOffsets, "in the popover: start \(popover.start), end \(popover.end)")
+        let list = try await select(page, mark: ".footnotes-section", from: "text('Bryan peace', 1)", to: "inside(1)")
+        #expect(!list.hasOffsets, "in the Footnotes list: start \(list.start), end \(list.end)")
+    }
+
+    /// The † prints nothing a highlight's place counts, so a stored highlight stands where it stood, and no volume is
+    /// indexed again.
+    @Test("The † adds nothing to the text that a highlight's place counts")
+    func theDaggerIsNoText() async throws {
+        for (fixture, volume) in [(Self.letter, "frus1904"), (Self.index, "frus1961-63v10"), (Self.footnote, "frus1933v04")] {
+            let marked = try await model(fixture, of: volume), plain = try await model(fixture, of: volume, marksDeadLinks: false)
+            #expect(HTMLTemplate.build(model: marked, colorScheme: .light).contains("class=\"cross-ref-broken-mark\""), "\(volume)")
+            #expect(!HTMLTemplate.build(model: plain, colorScheme: .light).contains("class=\"cross-ref-broken-mark\""), "\(volume)")
+            #expect(buildFlatText(from: marked) == buildFlatText(from: plain), "\(volume)")
+            #expect(ASTToRenderNodeConverter.renderingVersion(for: marked) == ASTToRenderNodeConverter.renderingVersion(for: plain), "\(volume)")
+            let page = try await self.page(fixture, of: volume)
+            #expect(try await page.harness.evalFlatText() == page.flat, "\(volume): the page's text and the app's differ")
+        }
+    }
+}
+
 // MARK: - FigureReaderTests (#1516)
 
 /// The reader's own page, in a real web view, drawing figures: the image through the scheme
