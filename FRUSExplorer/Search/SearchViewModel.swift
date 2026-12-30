@@ -2180,13 +2180,16 @@ final class SearchViewModel {
     ///   - params: The hand-off's parameters.
     ///   - savedSearch: The saved search they are, where the hand-off opens one.
     ///   - set: The set the search runs inside, where the hand-off names one (row L194).
+    ///   - asQuestion: Whether its words are a question to ask on Meaning: one from the search log, where this device can ask
+    ///     one (`SearchHandoff.isQuestion`).
     /// - Returns: `true` when the caller must run the search now, through `SearchView.runSearch()`.
-    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) -> Bool {
+    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
+                      asQuestion: Bool = false) -> Bool {
         let namesASearch = params.namesASearchToRun
         // A held list's own engine, which comes back with its rows when the hand-off runs nothing (#1577
         // lane 4): the picker then names the engine of the rows it sits over.
         let heldListEngine = pinnedBase?.direction.baseEngine
-        if namesASearch { searchMode = .keywords }
+        if namesASearch { searchMode = asQuestion ? .meaning : .keywords }
         applyParameters(params, savedSearch: savedSearch, inside: set)
         if !namesASearch, let heldListEngine { searchMode = heldListEngine }
         return namesASearch

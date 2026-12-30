@@ -51,6 +51,7 @@ import SwiftData
 ///   1.3 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.4 — 2026-12-28 (row L184, the owner's answer 940): a question's row counts its closest matches, by the log's one
 ///          count line (`RecordedSearch.countLine(_:scopeSignature:locale:)`), which took the place of this view's own
+///   1.5 — 2026-12-30 (row L194, the owner's answer 951): a question's row asks it again (`AppState.openLoggedSearch`)
 struct HistoryView: View {
 
     @Environment(AppState.self) private var appState
@@ -500,15 +501,15 @@ struct HistoryView: View {
     }
 
     /// Re-runs the search: on macOS in the Search window (which inherits this window's
-    /// provenance), on iOS in the Search tab of this same scene.
+    /// provenance), on iOS in the Search tab of this same scene. A question is asked again.
     private func runSearch(_ row: HistoryPaneSnapshot.SearchRow) {
         #if os(macOS)
-        appState.openSearch(SearchParameters(keywords: row.queryText), from: nil)
+        appState.openLoggedSearch(row.queryText, scopeSignature: row.scopeSignature, from: nil)
         appState.bindTool(.search, to: appState.provenance(of: .history))
         openWindow.fronting(id: "frus.search")
         bringMacWindowToFront(id: "frus.search")   // #369 BUG-9: match the sibling producers
         #else
-        appState.openSearch(SearchParameters(keywords: row.queryText), from: sceneID)
+        appState.openLoggedSearch(row.queryText, scopeSignature: row.scopeSignature, from: sceneID)
         appState.openTab(.search, from: sceneID)
         #endif
     }

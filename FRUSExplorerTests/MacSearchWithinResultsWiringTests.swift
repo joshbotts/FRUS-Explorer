@@ -209,11 +209,11 @@ struct MacSearchWithinResultsWiringTests {
         let drop = Self.squeezedCode(try Self.declaration("private func dropBase() {", in: Self.model))
         #expect(drop.contains(Self.squeezed("pinnedBase = nil")) && drop.contains(Self.squeezed("historyAnchor = base.historyAnchor")))
         let handoff = Self.squeezedCode(try Self.declaration(
-            "func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) {",
+            "func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,",
             in: Self.model))
         #expect(handoff.contains(Self.squeezed("""
             let heldListEngine = pinnedBase?.direction.baseEngine
-            if namesASearch { searchMode = .keywords }
+            if namesASearch { searchMode = asQuestion ? .meaning : .keywords }
             applyParameters(params, savedSearch: savedSearch, inside: set)
             if !namesASearch, let heldListEngine { searchMode = heldListEngine }
             """)), "a hand-off that runs nothing leaves the field's engine over the list's rows")

@@ -723,9 +723,7 @@ struct MacSearchWindowView: View {
             // `.onChange` only fires on subsequent value changes — it misses the
             // initial `pendingSearch` that was already set when the Window scene
             // created a fresh `MacSearchWindowView` instance.
-            if let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) {
-                searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set)
-            }
+            if let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) { take(search) }
             // #1299: Find ▸ Search Tips… usually opens this window as well, so its request is read here too.
             if appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil {
                 searchVM.showTips = true
@@ -759,7 +757,7 @@ struct MacSearchWindowView: View {
         }
         .onChange(of: appState.pendingSearch) { _, _ in
             guard let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) else { return }
-            searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set)
+            take(search)
         }
         .onChange(of: appState.pendingSearchTips) { _, _ in
             guard appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil else { return }
@@ -2384,6 +2382,15 @@ struct MacSearchWindowView: View {
             }
             )
         }
+    }
+
+    /// Takes a search that another screen opened here, which the window's search task then runs.
+    ///
+    /// A question from the log goes to Meaning, once there is an engine to ask: for a moment after launch there isn't, nor a
+    /// picker, and its words are looked for then, as every row's were (row L194).
+    private func take(_ search: SearchHandoff) {
+        searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,
+                              asQuestion: search.isQuestion && appState.semanticQuerySearcher != nil)
     }
 
     /// Builds the Meaning engine from the booted semantic stack, or `nil` when unavailable.

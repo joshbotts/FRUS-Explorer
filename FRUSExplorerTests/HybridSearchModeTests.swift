@@ -1692,12 +1692,14 @@ struct SearchResultRouteTests {
     func bothSurfacesWireTheHandoffAndTheChecklistLine() throws {
         let ios = try Self.source("FRUSExplorer/Search/SearchView.swift")
         let consume = try Self.declaration("private func consumePendingSearch() {", in: ios, path: "SearchView.swift")
-        #expect(consume.contains("if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch) {"))
+        #expect(consume.contains("if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,"))
         #expect(!consume.contains("vm.applyParameters("))
 
         let mac = try Self.source("FRUSExplorer/App/SearchSheet.swift")
-        let handoff = "searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)"
-        #expect(mac.components(separatedBy: handoff).count - 1 == 2,
+        let handoff = "searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,"
+        #expect(mac.components(separatedBy: handoff).count - 1 == 1)
+        #expect(mac.components(separatedBy: "appState.consumeHandoff(\\.pendingSearch, for: .macSearch)").count - 1 == 2
+                    && mac.components(separatedBy: " take(search)").count - 1 == 2,
                 "the Mac window reads a hand-off in two places: when it opens and while it is open")
         #expect(!mac.contains("searchVM.applyParameters(search.parameters"))
 

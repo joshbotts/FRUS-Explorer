@@ -1898,10 +1898,13 @@ final class MacSearchViewModel {
     ///   - params: The hand-off's parameters.
     ///   - savedSearch: The saved search they are, where the hand-off opens one.
     ///   - set: The set the search runs inside, where the hand-off names one (row L194).
-    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) {
+    ///   - asQuestion: Whether its words are a question to ask on Meaning: one from the search log, where this Mac can ask
+    ///     one (`SearchHandoff.isQuestion`).
+    func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
+                      asQuestion: Bool = false) {
         let namesASearch = params.namesASearchToRun
         let heldListEngine = pinnedBase?.direction.baseEngine
-        if namesASearch { searchMode = .keywords }
+        if namesASearch { searchMode = asQuestion ? .meaning : .keywords }
         applyParameters(params, savedSearch: savedSearch, inside: set)
         if !namesASearch, let heldListEngine { searchMode = heldListEngine }
     }

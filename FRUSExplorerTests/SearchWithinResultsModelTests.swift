@@ -1445,6 +1445,7 @@ private final class WordsHold: @unchecked Sendable {
 ///
 /// Version history:
 ///   1.0 — 2026-12-28 (row L184, #2348, #2351 and the owner's answer 938): initial implementation
+///   1.1 — 2026-12-30 (row L194, the owner's answers 951 and 1021): a question's row asks it again
 @Suite("The search log keeps what ran, under the filters it ran with, through the iPhone and iPad view model")
 @MainActor
 struct SearchLogKeepsWhatRanTests {
@@ -1485,6 +1486,90 @@ struct SearchLogKeepsWhatRanTests {
         vm.semanticBackend = engine
         let (container, context, defaults) = try makeTrail()
         return Screen(dir: dir, vm: vm, engine: engine, context: context, container: container, defaults: defaults)
+    }
+
+    // MARK: A row asked again (row L194)
+
+    /// The rows of the log that a question left, by how it was asked, and the ones that words left.
+    @Test("A question's row is handed to Search as a question, its words alone, however it was first asked; a row of words is not")
+    func whatARowHandsOver() throws {
+        let filtered = SearchParameters(yearKeys: ["1953"], documentIds: [LayerFixture.key(3)])
+        let questions = [
+            "asked of the series": SearchScopeSignature.semanticSignature(for: SearchParameters(), route: .meaning, askedOf: nil),
+            "by 1.0, which signed no filters": SearchScopeSignature.semanticRouteSignature,
+            "asked inside a corpus, with a filter": SearchScopeSignature.semanticSignature(for: filtered, route: .meaning, askedOf: nil),
+            "asked of a held list": SearchScopeSignature.semanticSignature(rankingInside: [LayerFixture.key(3)], filteredBy: filtered) + ";base=words",
+        ]
+        let words: [String: String?] = [
+            "words": SearchScopeSignature.signature(for: SearchParameters(keywords: "containment")),
+            "words inside a held list": SearchScopeSignature.layered(nil, parameters: filtered, basePart: "base=question"),
+            "words of a build that signed nothing": nil,
+        ]
+        func handed(_ signature: String?) throws -> SearchHandoff {
+            let app = AppState()
+            app.openLoggedSearch("the doctrine of containment", scopeSignature: signature, from: SceneID("window"))
+            return try #require(app.consumeHandoff(\.pendingSearch, for: SceneID("window")))
+        }
+        for (how, signature) in questions {
+            #expect(try handed(signature) == SearchHandoff(parameters: SearchParameters(keywords: "the doctrine of containment"),
+                                                           savedSearch: nil, isQuestion: true), "\(how)")
+        }
+        for (how, signature) in words {
+            #expect(try handed(signature) == SearchHandoff(parameters: SearchParameters(keywords: "the doctrine of containment"),
+                                                           savedSearch: nil), "\(how)")
+        }
+    }
+
+    /// Until row L194 the row of a question searched for its words, which are rarely all in one document.
+    @Test("A question of the log is asked on Meaning, without the filters on the screen, and waits for the model where there is none")
+    func aQuestionOfTheLogIsAskedAgain() async throws {
+        let screen = try await makeScreen()
+        defer { try? FileManager.default.removeItem(at: screen.dir) }
+        let vm = screen.vm
+        // The screen as the last search left it: words, inside one year.
+        vm.keywords = "containment"
+        vm.facetYearKeys = ["1953"]
+        await screen.run()
+        try #require(vm.searchMode == .keywords && vm.results.count == 1, "precondition: 1953's one document")
+
+        let question = SearchParameters(keywords: "how did the embassy report")
+        #expect(vm.applyHandoff(question, asQuestion: true), "a question is a search to run")
+        #expect(vm.searchMode == .meaning && vm.keywords == "how did the embassy report" && vm.facetYearKeys == nil)
+        await screen.run()
+        #expect(screen.engine.asked == 1 && vm.semanticNeedsModel && vm.results.isEmpty, "Search offers the model")
+        // The model arrives, and the page runs the same search again (`SemanticMeaningEmptyState.onModelReady`).
+        screen.engine.hasModel = true
+        await screen.run()
+        #expect(!vm.semanticNeedsModel && vm.results.count == LayerFixture.count)
+        #expect(try screen.rows().map(\.queryText) == ["containment", "how did the embassy report"])
+
+        // Any other hand-off is a search for words, whatever the picker shows; and one with nothing to find leaves it alone.
+        #expect(vm.applyHandoff(SearchParameters(keywords: "containment")))
+        #expect(vm.searchMode == .keywords)
+        #expect(!vm.applyHandoff(SearchParameters(volumeIds: [LayerFixture.volume]), asQuestion: true))
+        #expect(vm.searchMode == .keywords)
+    }
+
+    /// The two screens that list the log, and the two that take a search from another screen. The Mac's are compiled for the
+    /// Mac alone, so all four are read.
+    @Test("Both screens that list the log open its rows by one rule, and both of Search's ask a question only where there's an engine to ask")
+    func theLogsRowsAreWired() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8).split(separator: "\n")
+                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        }
+        for (path, calls) in [("FRUSExplorer/History/HistoryView.swift", 2), ("FRUSExplorer/App/HistoryWindowView.swift", 1)] {
+            let source = try code(path)
+            #expect(source.components(separatedBy: ".openLoggedSearch(").count - 1 == calls, "\(path)")
+            #expect(source.components(separatedBy: "scopeSignature: \(calls == 2 ? "row" : "entry").scopeSignature").count - 1 == calls, "\(path)")
+            #expect(!source.contains("SearchParameters("), "\(path) builds a search of its own from a row")
+        }
+        for path in ["FRUSExplorer/Search/SearchView.swift", "FRUSExplorer/App/SearchSheet.swift"] {
+            #expect(try code(path).components(separatedBy: "asQuestion: search.isQuestion && appState.semanticQuerySearcher != nil").count == 2, "\(path)")
+        }
+        #expect(try code("FRUSExplorer/App/MacSearchViewModel.swift")
+            .contains("if namesASearch { searchMode = asQuestion ? .meaning : .keywords }"), "the Mac's view model")
     }
 
     // MARK: A question with no search model (#2348)

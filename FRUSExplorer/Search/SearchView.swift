@@ -1384,8 +1384,11 @@ struct SearchView: View {
         // Anything the service will execute, this has to be willing to start: the rule is
         // `SearchParameters.namesASearchToRun`, written out here until #1596 (it was the fifth
         // enumeration of one rule, and missed subject-only hand-offs until #1022). A hand-off it
-        // admits also sets the picker to Keywords, since its parameters are the keyword engine's.
-        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set) {
+        // admits also sets the picker to Keywords, since its parameters are the keyword engine's. A question from
+        // the log goes to Meaning, once there is an engine to ask: for a moment after launch there isn't, nor a picker, and
+        // its words are looked for then, as every row's were (row L194).
+        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,
+                           asQuestion: search.isQuestion && appState.semanticQuerySearcher != nil) {
             Task { await runSearch() }
         }
     }
