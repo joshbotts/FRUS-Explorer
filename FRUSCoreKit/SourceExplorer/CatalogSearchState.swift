@@ -21,9 +21,30 @@ import Foundation
 ///
 /// Both views hold one, and neither writes an answer by any other way.
 ///
+/// ## What the page says before the answer
+/// ``content(hasKey:)`` is what both views draw, and it says nothing it doesn't know. A key that hasn't been read yet isn't a missing
+/// one, and an empty ``results`` before the catalog has answered isn't "No matching record found" (row L187, issue 2391).
+///
 /// Version history:
 ///   1.0 — 2026-12-23: row L175
+///   1.1 — 2026-12-28 (row L187, issue 2391): ``content(hasKey:)`` and ``hasAnswered``
 struct CatalogSearchState {
+
+    /// What the NARA Catalog's part of the page shows.
+    enum Content: Equatable {
+        /// Nothing is known yet: whether a key is saved, or what the catalog has. A spinner, with no words.
+        case waiting
+        /// No key is saved, so nothing can be asked.
+        case needsKey
+        /// A request is out.
+        case searching
+        /// The newest request failed, in the words the reader is shown.
+        case failed(String)
+        /// Records were found.
+        case records
+        /// The catalog answered with no record.
+        case nothingFound
+    }
 
     /// The records found, best first.
     private(set) var results: [NARACatalogResult] = []
@@ -39,6 +60,21 @@ struct CatalogSearchState {
     /// The view kept the fact itself and never cleared it, so after one search every later document of such a library had a second
     /// box, which said that no record was found where none was looked for.
     private(set) var hasAsked = false
+    /// Whether the catalog has answered about this document, with records or with none. Until it has, empty ``results`` mean nothing.
+    private(set) var hasAnswered = false
+
+    /// What to show, by the one rule both views draw.
+    ///
+    /// - Parameter hasKey: Whether a key is saved, or `nil` until the Keychain has answered. On iPhone and iPad it began as `false` and
+    ///   was read last, so "NARA Catalog API Key Required" stood over a saved key while the app read its index.
+    func content(hasKey: Bool?) -> Content {
+        guard let hasKey else { return .waiting }
+        guard hasKey else { return .needsKey }
+        if isSearching { return .searching }
+        if let error { return .failed(error) }
+        if !results.isEmpty { return .records }
+        return hasAnswered ? .nothingFound : .waiting
+    }
 
     /// The newest request's number.
     private var latest = 0
@@ -78,9 +114,11 @@ struct CatalogSearchState {
         switch outcome {
         case .success(let found):
             results = found
+            hasAnswered = true
             isAutomatic = pendingIsAutomatic
         case .failure(let failure):
-            error = failure.localizedDescription
+            // The client throws the app's own errors. Were another to come, its text would be the system's (row L198).
+            error = ((failure as? any ReadableError) ?? NARACatalogError.decodingError).errorDescription
         }
     }
 

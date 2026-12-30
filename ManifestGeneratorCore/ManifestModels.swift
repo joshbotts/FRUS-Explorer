@@ -30,6 +30,7 @@ import Foundation
 /// Version history:
 ///   1.0 — Session 02: initial implementation
 ///   1.1 — #1504: `documentCount` removed
+///   1.2 — 2026-12-29 (row L211): `chapters`, for a volume that comes out in parts
 public struct VolumeManifestEntry: Codable, Sendable, Equatable {
     public let volumeId: String
     public let filename: String
@@ -42,12 +43,15 @@ public struct VolumeManifestEntry: Codable, Sendable, Equatable {
     public let generalEditor: String?
     public let sizeBytes: Int               // GitHub API size, or the local file's in overlay mode
     public let tags: [String]              // Volume-level tag slugs; [] is valid
+    /// The volume's chapters, published and still to come, where the Office of the Historian publishes it in parts. `nil`, and
+    /// absent from the file, for every other volume.
+    public let chapters: [VolumeChapter]?
 
     public init(
         volumeId: String, filename: String, subseries: String, title: String,
         dateRange: DateRange, publicationDate: String?, status: VolumeStatus,
         editors: [String], generalEditor: String?,
-        sizeBytes: Int, tags: [String]
+        sizeBytes: Int, tags: [String], chapters: [VolumeChapter]? = nil
     ) {
         self.volumeId = volumeId
         self.filename = filename
@@ -60,6 +64,30 @@ public struct VolumeManifestEntry: Codable, Sendable, Equatable {
         self.generalEditor = generalEditor
         self.sizeBytes = sizeBytes
         self.tags = tags
+        self.chapters = chapters
+    }
+}
+
+/// A chapter of a volume that the Office of the Historian publishes in parts (row L211).
+///
+/// The app decodes it as FRUSCoreKit's `VolumeChapter`, and tells a reader of a chapter that came out after the app was made by
+/// what this says of it (`NewVolumeCatalog`).
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L211): initial implementation
+public struct VolumeChapter: Codable, Sendable, Equatable {
+    /// The chapter's `xml:id` in the volume's text: `ch2`.
+    public let id: String
+    /// Its title, as the text prints it: *Argentina*.
+    public let title: String?
+    /// The day the Office published it, as the header gives it: `2026-09-18`. `nil` for a chapter still to come.
+    public let published: String?
+
+    /// Creates a chapter.
+    public init(id: String, title: String?, published: String?) {
+        self.id = id
+        self.title = title
+        self.published = published
     }
 }
 

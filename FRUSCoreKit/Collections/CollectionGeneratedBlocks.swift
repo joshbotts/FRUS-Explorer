@@ -2614,8 +2614,8 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
 ///   gives: a side-loaded volume, or one newer than the file.
 ///
 /// **The words.** The two sentences for several volumes are the owner's (Wave 6 prep, decision 6, "The browser's line,
-/// adapted"), after the People browser's caption (`AnnotationsAxisViews.swift`, *People are tagged in 288 of 553
-/// volumes, and only those volumes' people appear here.*); the one-volume form, and each other layer's words in the same
+/// adapted"), after the People browser's caption as it was until row L205 (`AnnotationsAxisViews.swift`, *People are tagged
+/// in 288 of 553 volumes, and only those volumes' people appear here.*); the one-volume form, and each other layer's words in the same
 /// shape, are the row's. The owner reviews them in `Docs/EditableContent/`.
 ///
 /// Version history:

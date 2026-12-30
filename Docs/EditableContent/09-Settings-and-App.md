@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 476 blocks · no ⚑ wording issues
+**In this file:** 532 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -19,21 +19,21 @@ Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md`
 #### Settings-sync toggle detail
 <!-- S-5b made the "single edit point" claim on the three keys below actually true: the macOS Sync pane used to hardcode its own near-identical copy (and had drifted — "shares those settings" vs "shares the settings above"). Both platforms now render `SyncSettingsSection`. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1628–1629 | key: settings.sync.toggle.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1629–1630 | key: settings.sync.toggle.detail | shared: iOS+macOS (single edit point) -->
 
 Word Cloud’s filters, thresholds, and hidden words; your citation style; how documents open; and Log Research Sessions.
 
 <!-- END SOURCE: settings.sync.toggle.detail -->
 
 #### Settings-sync unavailable notice
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1640–1641 | key: settings.sync.unavailable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1641–1642 | key: settings.sync.unavailable | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t open your iCloud data when it started, so you can’t turn this on now. Quit the app and open it again.
 
 <!-- END SOURCE: settings.sync.unavailable -->
 
 #### iCloud Sync section footer
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.footerText | lines: 1650–1651 | key: settings.sync.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.footerText | lines: 1651–1652 | key: settings.sync.footer | shared: iOS+macOS (single edit point) -->
 
 Your research syncs through iCloud whether this is on or off. The switch is only for the settings above. When you turn it on, this device takes any settings already in iCloud, and shares its own changes with your other devices that have it on.
 
@@ -267,7 +267,7 @@ Your volumes in the app’s catalog match their published copies.
 
 #### Under Check for Corrections, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentSection.listButtons | lines: 167–168 | key: settings.hub.corrections.detail | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentSection.listButtons | lines: 166–167 | key: settings.hub.corrections.detail | shared: iOS only (iPhone and iPad) -->
 
 Lists your volumes that differ from the published copies.
 
@@ -285,7 +285,7 @@ Check your volumes against the published copies
 
 *Since build 51 (#1660, the owner's answers of 2026-10-16) a listed volume's row stays after Update or Update All and shows where its update stands; a failed update offers Retry with its reason; a side-loaded copy's row says Update replaces it; and when the published list cannot be read, a row under the two buttons says why. One shared view on every platform, so each block below is a single edit point.*
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy | lines: 368–384 | keys: settings.hub.corrections.status.queued, settings.hub.corrections.status.downloading, settings.hub.corrections.status.alreadyDownloading, settings.hub.corrections.status.indexing, settings.hub.corrections.status.updated, settings.hub.corrections.retry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy | lines: 375–391 | keys: settings.hub.corrections.status.queued, settings.hub.corrections.status.downloading, settings.hub.corrections.status.alreadyDownloading, settings.hub.corrections.status.indexing, settings.hub.corrections.status.updated, settings.hub.corrections.retry | shared: iOS+macOS (single edit point) -->
 
 **Waiting in the queue:** Queued
 
@@ -301,13 +301,13 @@ Check your volumes against the published copies
 
 <!-- END SOURCE: settings.hub.corrections.status -->
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.sideloaded | lines: 387–388 | key: settings.hub.corrections.sideloaded | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.sideloaded | lines: 394–395 | key: settings.hub.corrections.sideloaded | shared: iOS+macOS (single edit point) -->
 
 You added this copy from your own file. Update replaces it with the published volume.
 
 <!-- END SOURCE: settings.hub.corrections.sideloaded -->
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.failure(_:) | lines: 398–415 | keys: settings.hub.corrections.failed.offline, settings.hub.corrections.failed.timedOut, settings.hub.corrections.failed.server, settings.hub.corrections.failed.other, settings.hub.corrections.failed.indexing, settings.hub.corrections.failed.noURL | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.failure(_:) | lines: 404–437 | keys: settings.hub.corrections.failed.offline, settings.hub.corrections.failed.timedOut, settings.hub.corrections.failed.server, settings.hub.corrections.failed.dropped, settings.hub.corrections.failed.unreachable, settings.hub.corrections.failed.noSpace, settings.hub.corrections.failed.other.v2, settings.hub.corrections.failed.indexing.noSpace, settings.hub.corrections.failed.indexing.v2, settings.hub.corrections.failed.noURL | shared: iOS+macOS (single edit point) -->
 
 **No connection:** The download failed because this device isn’t connected to the internet.
 
@@ -315,37 +315,45 @@ You added this copy from your own file. Update replaces it with the published vo
 
 **GitHub sent no volume:** The download failed because GitHub didn’t send the volume.
 
-**Any other cause, a connection that drops partway among them:** The download failed: \(download.description)
+**The connection dropped partway:** The download failed because the connection dropped. Try again.
 
-**The re-index failed:** The volume downloaded, but the app couldn’t index it: \(description)
+**GitHub couldn’t be reached:** The download failed because the app couldn’t reach GitHub. Check your connection and try again.
+
+**No space for the file:** The download failed because there isn’t enough space on this device. Free up some space, then try again.
+
+**Any other cause:** The download failed. Try again.
+
+**It downloaded, and there’s no space to index it:** The volume downloaded, but there isn’t enough space on this device to index it. Free up some space, then choose Retry.
+
+**It downloaded, and couldn’t be indexed:** The volume downloaded, but the app couldn’t index it. Choose Retry to download and index it again.
 
 **No catalogue address (not expected, since every listed volume has one):** This volume has no published copy to download.
 
-*(Interpolated with the system's description of the error. These are the lines you picked on December 6, 2026, which reached the app with row L174. Until then a connection that dropped partway read “no connection” too, on a device that was online.)*
+*(The first three you picked on December 6, 2026. The rest are yours of December 29, 2026 (977), and until then ended in the system’s own words for the error.)*
 
 <!-- END SOURCE: settings.hub.corrections.failed -->
 
 *L20 (#1920, HCD-3): a volume's own page shows the download lines above, with **Retry** (`settings.hub.corrections.retry`) in Download Volume's place, when its download fails with its retries spent, on iPhone and iPad and in the Mac's Corpus Browser, and VoiceOver hears the line as it arrives. Until L20 such a download vanished, and the Mac's page stayed on Downloading….*
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.listProblem(_:) | lines: 420–446 | keys: settings.hub.corrections.listProblem, settings.hub.corrections.listProblem.offline, settings.hub.corrections.listProblem.rateLimited, settings.hub.corrections.listProblem.rateLimited.noTime, settings.hub.corrections.listProblem.server, settings.hub.corrections.listProblem.unreadable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentModel.swift | KeepingCurrentCopy.listProblem(_:) | lines: 442–466 | keys: settings.hub.corrections.listProblem, settings.hub.corrections.listProblem.offline, settings.hub.corrections.listProblem.rateLimited, settings.hub.corrections.listProblem.rateLimited.noTime, settings.hub.corrections.listProblem.server, settings.hub.corrections.listProblem.unreachable, settings.hub.corrections.listProblem.unreadable.v2 | shared: iOS+macOS (single edit point) -->
 
-**The row's label:** Couldn’t read the published list
+**The row’s label:** Couldn’t read the published list
 
 **Offline:** This device is offline. Checking compares your volumes with the list on GitHub.
 
-**GitHub's request limit, when it says when it lifts:** GitHub limits how often it answers one network, and this network has reached the limit. Try again after \(time).
+**GitHub’s request limit, when it says when it lifts:** GitHub limits how often it answers one network, and this network has reached the limit. Try again after \(time).
 
-**GitHub's request limit, when it does not:** GitHub limits how often it answers one network, and this network has reached the limit. Try again later.
+**GitHub’s request limit, when it does not:** GitHub limits how often it answers one network, and this network has reached the limit. Try again later.
 
 **GitHub answered with an error:** GitHub answered with error \(status). Try again later.
 
-**No reason was recorded:** The list on GitHub could not be read.
+**GitHub couldn’t be reached:** The app couldn’t reach GitHub, which has the list. Check your connection and try again.
 
-*(Any other failure shows the system's own description of it.)*
+**What GitHub sent isn’t the list:** The app couldn’t read what GitHub sent. Try again later.
 
 <!-- END SOURCE: settings.hub.corrections.listProblem -->
 
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentRow.control | lines: 278–283 | keys: settings.hub.corrections.update.a11y, settings.hub.corrections.retry.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentRow.control | lines: 275–280 | keys: settings.hub.corrections.update.a11y, settings.hub.corrections.retry.a11y | shared: iOS+macOS (single edit point) -->
 
 **VoiceOver, a row's Update:** Update \(volumeId)
 
@@ -355,7 +363,7 @@ You added this copy from your own file. Update replaces it with the published vo
 
 #### Storage & Index footer
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | storageAndIndexSection footer | lines: 574–575 | key: settings.hub.storageIndex.footer | shared: iOS (macOS carries the same text separately) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | storageAndIndexSection footer | lines: 578–579 | key: settings.hub.storageIndex.footer | shared: iOS (macOS carries the same text separately) -->
 
 Removing volumes or rebuilding the index doesn’t touch your notes, highlights, or tags. The whole series takes about 3.3 GB for its volumes, and 3 to 3.5 GB for its search index.
 
@@ -429,7 +437,7 @@ Nothing was deleted or rebuilt.
 
 #### Free Up Space — removal confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | MacManageStorageSheet / FreeUpSpaceSheet confirmation | lines: 1757–1758 | key: settings.hub.freeUp.confirm.message | shared: iOS+macOS (single edit point — the Mac adopted these keys when its missing confirmation was added) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | MacManageStorageSheet / FreeUpSpaceSheet confirmation | lines: 1765–1766 | key: settings.hub.freeUp.confirm.message | shared: iOS+macOS (single edit point — the Mac adopted these keys when its missing confirmation was added) -->
 
 The app deletes these volumes’ files and their part of the search index. Any highlights and tags on them are kept, and you can download the volumes again.
 
@@ -437,7 +445,7 @@ The app deletes these volumes’ files and their part of the search index. Any h
 
 #### Free Up Space — size-estimate note
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet | lines: 1717–1718 | key: settings.hub.freeUp.estimateNote | shared: iOS (macOS carries the same text separately) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet | lines: 1725–1726 | key: settings.hub.freeUp.estimateNote | shared: iOS (macOS carries the same text separately) -->
 
 Each size is the volume’s files plus an estimate of its share of the search index. Removing one volume frees only its files. With two or more, the app frees the index’s share too.
 
@@ -445,7 +453,7 @@ Each size is the volume’s files plus an estimate of its share of the search in
 
 #### Free Up Space… — nothing chosen yet
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1780–1781 | key: settings.hub.freeUp.selectPrompt | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1785–1786 | key: settings.hub.freeUp.selectPrompt | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
 
 Select volumes to see how much space they take.
 
@@ -453,7 +461,7 @@ Select volumes to see how much space they take.
 
 #### Free Up Space… — what the chosen volumes would free
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1786–1787 | key: settings.hub.freeUp.recovery | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1791–1792 | key: settings.hub.freeUp.recovery | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
 
 Frees up to about \(ByteCountFormatter.string(fromByteCount: Int64(plan.estimatedRecovery(for: selected)), countStyle: .file))
 
@@ -461,7 +469,7 @@ Frees up to about \(ByteCountFormatter.string(fromByteCount: Int64(plan.estimate
 
 #### Free Up Space…, on the Mac — while it removes them
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1833–1834 | key: settings.hub.freeUp.removing | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1838–1839 | key: settings.hub.freeUp.removing | shared: macOS only -->
 
 Removing volumes…
 
@@ -469,7 +477,7 @@ Removing volumes…
 
 #### Under Free Up Space…, on iPhone and iPad, with no volume to list
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.freeUpSpaceDetail | lines: 583–584 | key: settings.hub.freeUp.detail.none | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.freeUpSpaceDetail | lines: 587–588 | key: settings.hub.freeUp.detail.none | shared: iOS only (iPhone and iPad) -->
 
 No volumes to remove. This lists only volumes the app can download again that have no notes, collections, or summaries.
 
@@ -485,7 +493,7 @@ The app didn’t finish indexing these volumes, so a search may miss some of the
 
 #### Needs Attention — a volume’s row
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.needsAttentionSection | lines: 448–449 | key: settings.hub.interrupted.row | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.needsAttentionSection | lines: 449–450 | key: settings.hub.interrupted.row | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
 
 Indexing didn’t finish.
 
@@ -493,7 +501,7 @@ Indexing didn’t finish.
 
 #### Needs Attention — the button for all of them
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.needsAttentionSection | lines: 476–477 | key: settings.hub.interrupted.all | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.needsAttentionSection | lines: 477–478 | key: settings.hub.interrupted.all | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
 
 Re-index All
 
@@ -553,13 +561,13 @@ Measuring…
 
 <!-- END SOURCE: settings.hub.loading -->
 
-<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | StorageHeroContent.unmeasuredValue | lines: 313–313 | key: settings.hub.hero.unmeasured | shared: iOS+macOS (single edit point) — the hero's size before a measurement, or after one fails with no earlier one -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | StorageHeroContent.unmeasuredValue | lines: 322–322 | key: settings.hub.hero.unmeasured | shared: iOS+macOS (single edit point) — the hero's size before a measurement, or after one fails with no earlier one -->
 
 —
 
 <!-- END SOURCE: settings.hub.hero.unmeasured -->
 
-<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | DownloadedVolumesListModel.heroContent | lines: 551–552 | key: settings.hub.measureFailed | the hero's sentence after a measurement fails with no earlier one, and what VoiceOver reads for its dash then | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift, FRUSExplorer/Settings/MacVolumesStorageHub.swift (the failure row's label) -->
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | DownloadedVolumesListModel.heroContent | lines: 563–564 | key: settings.hub.measureFailed | the hero's sentence after a measurement fails with no earlier one, and what VoiceOver reads for its dash then | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift, FRUSExplorer/Settings/MacVolumesStorageHub.swift (the failure row's label) -->
 
 Could not measure storage
 
@@ -567,7 +575,7 @@ Could not measure storage
 
 #### Download options footer (iOS only)
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | optionsSection footer | lines: 689–690 | key: settings.hub.options.footer | shared: iOS only — absorbed the retired iCloud-Backup exclusion note -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | optionsSection footer | lines: 693–694 | key: settings.hub.options.footer | shared: iOS only — absorbed the retired iCloud-Backup exclusion note -->
 
 Volume files are large, so Wi-Fi is best. iCloud Backup leaves them out, because the app can download them again. If you added a volume from your own file, keep that file.
 
@@ -575,7 +583,7 @@ Volume files are large, so Wi-Fi is best. iCloud Backup leaves them out, because
 
 #### Allow Cellular Downloads — what VoiceOver says it does
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.advancedSection | lines: 670–671 | key: settings.volumes.allowCellular.a11y | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.advancedSection | lines: 674–675 | key: settings.volumes.allowCellular.a11y | shared: iOS only (iPhone and iPad) -->
 
 When this is off, the app downloads volumes and the search model only over Wi-Fi. Match files, about 294 KB each, can still download over cellular.
 
@@ -658,7 +666,7 @@ Import failed
 
 #### Sideload XML File… — a file that isn’t a FRUS volume
 
-<!-- SOURCE: FRUSCoreKit/Settings/SideloadValidator.swift | SideloadError.errorDescription | lines: 41–42 | key: sideload.error.notFRUS.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Settings/SideloadValidator.swift | SideloadError.errorDescription | lines: 43–44 | key: sideload.error.notFRUS.v2 | shared: iOS+macOS (single edit point) -->
 
 This file doesn’t appear to be a FRUS volume.
 
@@ -666,7 +674,7 @@ This file doesn’t appear to be a FRUS volume.
 
 #### Sideload XML File… — a volume that’s here already
 
-<!-- SOURCE: FRUSCoreKit/Settings/SideloadValidator.swift | SideloadError.errorDescription | lines: 44–45 | key: sideload.error.duplicate | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Settings/SideloadValidator.swift | SideloadError.errorDescription | lines: 46–47 | key: sideload.error.duplicate | shared: iOS+macOS (single edit point) -->
 
 You already have \(id). To replace it, remove it first.
 
@@ -674,11 +682,11 @@ You already have \(id). To replace it, remove it first.
 
 #### Sideload XML File… — a file the app couldn’t copy
 
-<!-- SOURCE: FRUSCoreKit/Settings/SideloadValidator.swift | SideloadError.errorDescription | lines: 47–48 | key: sideload.error.copy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Settings/SideloadValidator.swift | SideloadError.errorDescription | lines: 49–50 | key: sideload.error.copy.v2 | shared: iOS+macOS (single edit point) -->
 
-The app couldn’t copy the file: \(error.localizedDescription)
+The app couldn’t copy the file. Make sure this device has free space, then add it again.
 
-<!-- END SOURCE: sideload.error.copy -->
+<!-- END SOURCE: sideload.error.copy.v2 -->
 
 #### Sideload XML File… — what to do about it
 
@@ -714,7 +722,7 @@ This is a free key from the National Archives. Source Explorer and Look Up in NA
 
 #### Zotero — about
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView About section | lines: 520–521 | key: settings.zotero.about.body | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView About section | lines: 516–517 | key: settings.zotero.about.body | shared: iOS+macOS (single edit point) -->
 
 Send FRUS documents to your Zotero library with your tags and research notes attached. Zotero syncs them to all your devices. On iPhone and iPad, this is the only way to bring your tags and notes into Zotero.
 
@@ -726,7 +734,7 @@ Send FRUS documents to your Zotero library with your tags and research notes att
 
 #### Recovery ladder footer
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | recoverySection footer | lines: 425–426 | key: settings.dataRecovery.recovery.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | recoverySection footer | lines: 426–427 | key: settings.dataRecovery.recovery.footer | shared: iOS+macOS (single edit point) -->
 
 If sync is the problem, try Fix iCloud Sync first. It deletes nothing from iCloud, but changes this device hasn’t uploaded are lost. Reset This Device keeps your research. Erase Everything deletes it.
 
@@ -736,7 +744,7 @@ If sync is the problem, try Fix iCloud Sync first. It deletes nothing from iClou
 
 *Added by lane SYNC (#1531), and reworded by row L174. Shown in place of the footer above while an upload from this device has failed and none has succeeded since: then Fix iCloud Sync would discard the changes that never reached iCloud. Reset This Device does not touch them.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoveryFooter | lines: 428–429 | key: settings.dataRecovery.recovery.footer.unrecovered | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoveryFooter | lines: 429–430 | key: settings.dataRecovery.recovery.footer.unrecovered | shared: iOS+macOS (single edit point) -->
 
 This device has changes that haven’t reached iCloud, and Fix iCloud Sync would discard them. Reset This Device keeps your research. Erase Everything deletes it.
 
@@ -746,7 +754,7 @@ This device has changes that haven’t reached iCloud, and Fix iCloud Sync would
 
 *Added by row L174 (your answers 791 and 815). Shown in place of the footer above while Fix iCloud Sync is off: iCloud’s copy is missing, or the app can’t use the iCloud account. The row says which, in the two lines below.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoveryFooter | lines: 421–422 | key: settings.dataRecovery.recovery.footer.nothingToDownload | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoveryFooter | lines: 422–423 | key: settings.dataRecovery.recovery.footer.nothingToDownload | shared: iOS+macOS (single edit point) -->
 
 Reset This Device keeps your research. Erase Everything deletes it.
 
@@ -754,7 +762,7 @@ Reset This Device keeps your research. Erase Everything deletes it.
 
 #### Fix iCloud Sync — confirmation message
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | fixSync confirmation | lines: 349–350 | key: settings.dataRecovery.fixSync.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | fixSync confirmation | lines: 350–351 | key: settings.dataRecovery.fixSync.message | shared: iOS+macOS (single edit point) -->
 
 This clears the local copy of your synced data and downloads it again. Nothing in iCloud is deleted, but unsynced local data could be lost. The app returns to onboarding while it restores. The clearing happens the next time the app starts, so quit and reopen it.
 
@@ -764,7 +772,7 @@ This clears the local copy of your synced data and downloads it again. Nothing i
 
 *Added by lane SYNC (#1531). While an upload from this device has failed and none has succeeded since, the confirmation opens with this paragraph and then shows the message above, unchanged. %@ is the date and time of the first failed upload, as the device writes dates. It shows whether the failure began in this session or an earlier one.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncMessage | lines: 353–354 | key: settings.dataRecovery.fixSync.warning %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncMessage | lines: 354–355 | key: settings.dataRecovery.fixSync.warning %@ | shared: iOS+macOS (single edit point) -->
 
 Warning: no upload from this device has succeeded since %@, so it holds changes that are not in iCloud yet. Fix iCloud Sync would discard them.
 
@@ -774,7 +782,7 @@ Warning: no upload from this device has succeeded since %@, so it holds changes 
 
 *Added by lane SYNC (#1531). Replaces “Re-download from iCloud at next launch” under the Fix iCloud Sync row in the same state, so the cost shows before the row is tapped.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 410–411 | key: settings.dataRecovery.fixSync.detail.unrecovered | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 411–412 | key: settings.dataRecovery.fixSync.detail.unrecovered | shared: iOS+macOS (single edit point) -->
 
 Would discard changes not yet in iCloud
 
@@ -784,7 +792,7 @@ Would discard changes not yet in iCloud
 
 *Added by row L174 (your answer 791). The row is dimmed then, since Fix iCloud Sync would clear what may be the only copy.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 398–399 | key: settings.dataRecovery.fixSync.detail.copyMissing | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 399–400 | key: settings.dataRecovery.fixSync.detail.copyMissing | shared: iOS+macOS (single edit point) -->
 
 Off while the app can’t find your research in iCloud
 
@@ -792,7 +800,7 @@ Off while the app can’t find your research in iCloud
 
 #### Fix iCloud Sync — the row’s line while the app can’t use the account
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 401–402 | key: settings.dataRecovery.fixSync.detail.accountUnavailable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 402–403 | key: settings.dataRecovery.fixSync.detail.accountUnavailable | shared: iOS+macOS (single edit point) -->
 
 Off while the app can’t use your iCloud account
 
@@ -802,7 +810,7 @@ Off while the app can’t use your iCloud account
 
 *Added by row L174 (your answer 792). The row shows it from the moment the reader confirms until the app has been reopened, with the button **Cancel Fix iCloud Sync** under it.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 395–396 | key: settings.dataRecovery.fixSync.detail.waiting | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.fixSyncRowDetail | lines: 396–397 | key: settings.dataRecovery.fixSync.detail.waiting | shared: iOS+macOS (single edit point) -->
 
 Quit the app and open it again to finish
 
@@ -810,7 +818,7 @@ Quit the app and open it again to finish
 
 #### Reset This Device — confirmation message
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | resetDevice confirmation | lines: 296–297 | key: settings.dataRecovery.resetDevice.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | resetDevice confirmation | lines: 297–298 | key: settings.dataRecovery.resetDevice.message | shared: iOS+macOS (single edit point) -->
 
 Your notes, highlights, tags, collections, and projects stay on this device. You’ll need to download your volumes again, and to add again any that came from your own files. The app goes back to its welcome.
 
@@ -820,7 +828,7 @@ Your notes, highlights, tags, collections, and projects stay on this device. You
 
 *Row L174 (your answer 815). Until then the row and the question said that your research stays in iCloud and comes back, but it never leaves the device, and a reader who doesn’t use iCloud has none there.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoverySection | lines: 275–276 | key: settings.dataRecovery.resetDevice.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoverySection | lines: 276–277 | key: settings.dataRecovery.resetDevice.detail | shared: iOS+macOS (single edit point) -->
 
 Removes your volumes and the search index, and keeps your research
 
@@ -828,7 +836,7 @@ Removes your volumes and the search index, and keeps your research
 
 #### Broken Cross-References report footer
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | reports section footer | lines: 747–748 | key: settings.export.brokenRefs.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | reports section footer | lines: 752–753 | key: settings.export.brokenRefs.footer | shared: iOS+macOS (single edit point) -->
 
 Every cross-reference in the printed FRUS volumes that points to a document, page, or volume the corpus does not contain. The list covers the whole corpus. The CSV lists a broken target once for each document that cites it, or once for the volume when the reference is outside any document.
 
@@ -838,7 +846,7 @@ Every cross-reference in the printed FRUS volumes that points to a document, pag
 
 *Added by row L174 (your answer 823). Shown in place of the files it couldn’t make, where the screen used to say “Preparing export…” for good. If one of the two was made, it’s offered above this.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | BrokenReferencesReportView | lines: 769–770 | key: settings.export.brokenRefs.failed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | BrokenReferencesReportView | lines: 774–775 | key: settings.export.brokenRefs.failed | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t make these files. Make sure this device has free space, then open Broken Cross-References again.
 
@@ -1522,25 +1530,27 @@ This file names format version \(version), which no version of FRUS Explorer has
 <!-- END SOURCE: settings.import.error.unknownVersion -->
 
 #### Import from JSON — This file is not a research export from Export as JSON, or…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 817–818 | key: settings.import.error.notAnExport | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 815–816 | key: settings.import.error.notAnExport | shared: iOS+macOS (single edit point) -->
 
 This file is not a research export from Export as JSON, or it is damaged.
 
 <!-- END SOURCE: settings.import.error.notAnExport -->
 
-#### Import from JSON — The file could not be read: \(…)
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.unreadable | lines: 826–826 | key: settings.import.error.unreadable | shared: iOS+macOS (single edit point) -->
+#### Import from JSON — The app couldn’t compare this file with your research…
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 820–821 | key: settings.import.error.notCompared | shared: iOS+macOS (single edit point) -->
 
-The file could not be read: \(detail)
+*Where the file was read, and what the library holds couldn’t be. A file that can’t be opened says `failure.file.open`, in *When something fails*, below.*
 
-<!-- END SOURCE: settings.import.error.unreadable -->
+The app couldn’t compare this file with your research, so it imported nothing. Make sure this device has free space, then try again.
 
-#### Import from JSON — The import stopped: \(…) What it saved before it…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stopped | lines: 831–832 | key: settings.import.error.stopped | shared: iOS+macOS (single edit point) -->
+<!-- END SOURCE: settings.import.error.notCompared -->
 
-The import stopped: \(detail) What it saved before it stopped is kept, and importing the file again adds the rest.
+#### Import from JSON — The import stopped partway. The app kept what it had saved…
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stopped | lines: 828–829 | key: settings.import.error.stopped.v2 | shared: iOS+macOS (single edit point) -->
 
-<!-- END SOURCE: settings.import.error.stopped -->
+The import stopped partway. The app kept what it had saved. Make sure this device has free space, then import the file again to add the rest.
+
+<!-- END SOURCE: settings.import.error.stopped.v2 -->
 
 #### Erase Everything — warning
 
@@ -1558,7 +1568,7 @@ This deletes every downloaded volume, the search index, and all of your research
 
 #### Erase Everything — first confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1523–1524 | key: settings.erase.confirm1.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1517–1518 | key: settings.erase.confirm1.message | shared: iOS+macOS (single edit point) -->
 
 Everything listed above will be deleted from this device and from iCloud.
 
@@ -1566,7 +1576,7 @@ Everything listed above will be deleted from this device and from iCloud.
 
 #### Erase Everything — first confirmation, while the app can’t use iCloud
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView.firstQuestion(reachesICloud:) | lines: 1525–1526 | key: settings.erase.confirm1.message.unreachable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView.firstQuestion(reachesICloud:) | lines: 1519–1520 | key: settings.erase.confirm1.message.unreachable | shared: iOS+macOS (single edit point) -->
 
 This deletes the volumes and research you see in the app. What’s in iCloud and on your other devices stays for now.
 
@@ -1574,7 +1584,7 @@ This deletes the volumes and research you see in the app. What’s in iCloud and
 
 #### Erase Everything — final confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1466–1467 | key: settings.erase.confirm2.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1465–1466 | key: settings.erase.confirm2.message | shared: iOS+macOS (single edit point) -->
 
 Export your research data first if you might want it back.
 
@@ -1582,7 +1592,7 @@ Export your research data first if you might want it back.
 
 #### Erase Everything — the footer
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1476–1477 | key: settings.erase.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1470–1471 | key: settings.erase.footer | shared: iOS+macOS (single edit point) -->
 
 The app asks you twice. Afterwards it goes back to its welcome.
 
@@ -1590,7 +1600,7 @@ The app asks you twice. Afterwards it goes back to its welcome.
 
 #### Erase Everything — its row in Data & Recovery
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.eraseRowDetail(reachesICloud:) | lines: 437–438 | key: settings.dataRecovery.erase.detail.trail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.eraseRowDetail(reachesICloud:) | lines: 438–439 | key: settings.dataRecovery.erase.detail.trail | shared: iOS+macOS (single edit point) -->
 
 Every note, tag, collection, project, and recorded session, on every device
 
@@ -1598,7 +1608,7 @@ Every note, tag, collection, project, and recorded session, on every device
 
 #### Erase Everything — its row, while the app can’t use iCloud
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.eraseRowDetail(reachesICloud:) | lines: 439–440 | key: settings.dataRecovery.erase.detail.unreachable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.eraseRowDetail(reachesICloud:) | lines: 440–441 | key: settings.dataRecovery.erase.detail.unreachable | shared: iOS+macOS (single edit point) -->
 
 Every note, tag, collection, project, and recorded session in the app now
 
@@ -1612,7 +1622,7 @@ Every note, tag, collection, project, and recorded session in the app now
 
 *Row L174 (your answer 815), from your words of December 3. It names the queries you saved in Corpus Analytics, which it now deletes, and the prompts you wrote, and says that your NARA and Zotero keys stay. %@ is one of the two sentences below.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView.inventory(reachesICloud:) | lines: 1515–1516 | key: settings.erase.warning.inventory.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView.inventory(reachesICloud:) | lines: 1509–1510 | key: settings.erase.warning.inventory.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 This deletes every volume on this device and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, saved Corpus Analytics queries, working corpora, custom volume scopes, Archives Visits, project leads, collection templates, the summarization prompts you wrote, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. %@ Your app preferences are kept, and so are your NARA and Zotero keys. This cannot be undone.
 
@@ -1620,7 +1630,7 @@ This deletes every volume on this device and the search index. It deletes all of
 
 #### Erase All Data — what it means for your other devices
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView.inventory(reachesICloud:) | lines: 1511–1512 | key: settings.erase.warning.otherDevices | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView.inventory(reachesICloud:) | lines: 1505–1506 | key: settings.erase.warning.otherDevices | shared: iOS+macOS (single edit point) -->
 
 Erasing your data here will erase it from your other devices too.
 
@@ -1630,7 +1640,7 @@ Erasing your data here will erase it from your other devices too.
 
 *Shown when the device is signed out of iCloud, when iCloud is off for the app, or when the app couldn’t open the research that syncs.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView.inventory(reachesICloud:) | lines: 1513–1514 | key: settings.erase.warning.otherDevices.unreachable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView.inventory(reachesICloud:) | lines: 1507–1508 | key: settings.erase.warning.otherDevices.unreachable | shared: iOS+macOS (single edit point) -->
 
 The app can’t use iCloud on this device, so what’s in iCloud and on your other devices stays for now. It can come back here once the app can use iCloud again.
 
@@ -1640,7 +1650,7 @@ The app can’t use iCloud on this device, so what’s in iCloud and on your oth
 
 #### When iCloud has not been told about a record type yet
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | lines: 681–682 | key: settings.dataRecovery.schema.about.pending -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | lines: 686–687 | key: settings.dataRecovery.schema.about.pending -->
 
 iCloud has to be told about each kind of record the app saves before it will accept one. Some additions in this version have not been published yet. Records that use them will not upload until they are. Everything else keeps syncing. This is a problem with the app, not with your account. There is nothing you can do here except report it.
 
@@ -1652,37 +1662,37 @@ iCloud has to be told about each kind of record the app saves before it will acc
 
 *Added by #1539. A read-only row in Data & Recovery's Diagnostics section, on iPhone, iPad and Mac (one shared view), saying what this device's language analysis can do in this session. The row's title, then its trailing value and detail line for each state: while the app is still checking, when all three parts work, and when one or more does not.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.body | lines: 838–839 | key: settings.dataRecovery.languageAnalysis | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.body | lines: 843–844 | key: settings.dataRecovery.languageAnalysis | shared: iOS+macOS (single edit point) -->
 
 Language Analysis
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 995–996 | key: settings.dataRecovery.languageAnalysis.value.checking | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1000–1001 | key: settings.dataRecovery.languageAnalysis.value.checking | shared: iOS+macOS (single edit point) -->
 
 Checking
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.value.checking -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 997–998 | key: settings.dataRecovery.languageAnalysis.detail.checking | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1002–1003 | key: settings.dataRecovery.languageAnalysis.detail.checking | shared: iOS+macOS (single edit point) -->
 
 Finding out what this device’s language analysis can do.
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.detail.checking -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1002–1003 | key: settings.dataRecovery.languageAnalysis.value.working | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1007–1008 | key: settings.dataRecovery.languageAnalysis.value.working | shared: iOS+macOS (single edit point) -->
 
 Working
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.value.working -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1004–1005 | key: settings.dataRecovery.languageAnalysis.detail.working | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1009–1010 | key: settings.dataRecovery.languageAnalysis.detail.working | shared: iOS+macOS (single edit point) -->
 
 Dictionary forms, parts of speech, and names all work on this device.
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.detail.working -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1007–1008 | key: settings.dataRecovery.languageAnalysis.value.limited | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1012–1013 | key: settings.dataRecovery.languageAnalysis.value.limited | shared: iOS+macOS (single edit point) -->
 
 Limited
 
@@ -1690,25 +1700,25 @@ Limited
 
 *Interpolated with the parts that are not working, joined as a list from the three names below — for example “dictionary forms” or “dictionary forms and names”.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1010–1011 | key: settings.dataRecovery.languageAnalysis.detail.limited %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.init | lines: 1015–1016 | key: settings.dataRecovery.languageAnalysis.detail.limited %@ | shared: iOS+macOS (single edit point) -->
 
 Not working right now: %@. The app checks again each time you come back to it.
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.detail.limited %@ -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1023–1024 | key: settings.dataRecovery.languageAnalysis.capability.lemmas | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1028–1029 | key: settings.dataRecovery.languageAnalysis.capability.lemmas | shared: iOS+macOS (single edit point) -->
 
 dictionary forms
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.capability.lemmas -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1027–1028 | key: settings.dataRecovery.languageAnalysis.capability.classes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1032–1033 | key: settings.dataRecovery.languageAnalysis.capability.classes | shared: iOS+macOS (single edit point) -->
 
 parts of speech
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.capability.classes -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1031–1032 | key: settings.dataRecovery.languageAnalysis.capability.names | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisSummary.missingCapabilities | lines: 1036–1037 | key: settings.dataRecovery.languageAnalysis.capability.names | shared: iOS+macOS (single edit point) -->
 
 names
 
@@ -1718,19 +1728,19 @@ names
 
 *Added by #1608. The row under Language Analysis, on iPhone, iPad and Mac (one shared view). It copies what the language check has logged since the app opened, so a tester can paste it into a report: an iPhone’s own log held those lines for about nine hours when it was read on 2026-10-11, and reading that log takes a Mac. Three strings: the button’s title; its title for two seconds after it is pressed, which is also what VoiceOver is told; and its explanation, which is the pointer’s tooltip on the Mac and VoiceOver’s hint on iPhone and iPad. The copied text is not in these files. It is the log’s own lines, each with its time, under the app’s version and build, the system’s version and the device’s model, and it is not translated.*
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.copyLabel | lines: 857–858 | key: settings.dataRecovery.languageAnalysis.copy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.copyLabel | lines: 862–863 | key: settings.dataRecovery.languageAnalysis.copy | shared: iOS+macOS (single edit point) -->
 
 Copy Language Analysis Record
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.copy -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.copiedLabel | lines: 863–863 | key: settings.dataRecovery.languageAnalysis.copied | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.copiedLabel | lines: 868–868 | key: settings.dataRecovery.languageAnalysis.copied | shared: iOS+macOS (single edit point) -->
 
 Copied
 
 <!-- END SOURCE: settings.dataRecovery.languageAnalysis.copied -->
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.body | lines: 850–851 | key: settings.dataRecovery.languageAnalysis.copy.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | LanguageAnalysisRow.body | lines: 855–856 | key: settings.dataRecovery.languageAnalysis.copy.help | shared: iOS+macOS (single edit point) -->
 
 Copies what the language check has found since the app opened, with the app’s and the system’s versions. Paste it into a bug report.
 
@@ -1791,7 +1801,7 @@ No prompts yet. Create one with New Prompt… on the Summarization screen.
 
 *Settings ▸ Display's Reading Width, beside Document Text Size (#1665, the owner's decisions 20 and 50 of 2026-10-15 and 2026-10-16). Three steps on two ladders: on iPhone 60, 70 and 87ch, on iPad and the Mac 70, 87 and 120ch, so each footer below states its device's figures — the mean characters a line at Medium text, measured on the Long Telegram (`ReadingWidth`). A footer's figures change only with a rung, and `ReadingWidthTests` measures them again.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1767–1777 | keys: settings.display.readingWidth.label, settings.display.readingWidth.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1768–1778 | keys: settings.display.readingWidth.label, settings.display.readingWidth.a11y | shared: iOS+macOS (single edit point) -->
 
 **The control's name:** Reading Width
 
@@ -1799,7 +1809,7 @@ No prompts yet. Create one with New Prompt… on the Summarization screen.
 
 <!-- END SOURCE: settings.display.readingWidth.control -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1780–1781 | key: settings.display.readingWidth.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1781–1782 | key: settings.display.readingWidth.header | shared: iOS+macOS (single edit point) -->
 
 Reading Width
 
@@ -1811,13 +1821,13 @@ Reading Width
 
 <!-- END SOURCE: settings.display.readingWidth.steps -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1735–1736 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1736–1737 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
 
 How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard, and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.
 
 <!-- END SOURCE: settings.display.readingWidth.footer.phone -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1738–1739 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1739–1740 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
 
 How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard, and 145 at Wide, at Medium text. A narrower window, or the Research rail beside the document, makes them shorter.
 
@@ -1825,7 +1835,7 @@ How long a document’s lines may grow: about 77 characters at Narrow, 100 at St
 
 #### Display — Text Size’s footer
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1762–1763 | key: settings.display.textSize.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1763–1764 | key: settings.display.textSize.footer | shared: iOS+macOS (single edit point) -->
 
 Changes the size of a document’s text, its headings and footnotes included.
 
@@ -1835,7 +1845,7 @@ Changes the size of a document’s text, its headings and footnotes included.
 
 #### Reading mode — footer (iPad and Mac)
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1872–1873 | key: settings.display.reading.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1873–1874 | key: settings.display.reading.footer -->
 
 “Remember Last” reopens documents in the mode you used last, Read or Research. Research mode shows the Research rail in a side panel beside the document. Read mode hides the rail so you can just read. The rail toggle inside a document always wins for that document.
 
@@ -1845,7 +1855,7 @@ Changes the size of a document’s text, its headings and footnotes included.
 
 #### Reading mode — footer (iPhone)
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1869–1870 | key: settings.display.reading.footer.iphone -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1870–1871 | key: settings.display.reading.footer.iphone -->
 
 The Research rail opens as a bottom sheet from the toolbar’s Research button. It never opens on its own, so it cannot cover a document you only meant to read. Edge-Tap Page Turn moves you between documents while the rail is closed.
 
@@ -1855,7 +1865,7 @@ The Research rail opens as a bottom sheet from the toolbar’s Research button. 
 
 #### Custom volume scopes — the coverage-years facet
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 975–976 | key: settings.scopes.facet.coverage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 978–979 | key: settings.scopes.facet.coverage.footer -->
 
 Adds volumes whose coverage overlaps the years you set. You can also narrow by editor. Leave both years blank to add by editor name alone. Volumes with no coverage dates never match a year range.
 
@@ -2007,7 +2017,7 @@ Tips will appear again as you reach the controls they point at.
 
 <!-- END SOURCE: settings.display.tips.reset.done -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1903–1904 | key: settings.display.tips.footer | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1904–1905 | key: settings.display.tips.footer | shared: iOS only (iPhone and iPad) -->
 
 Tips point out controls that are easy to miss, such as the page-turn edges and the ways to read a result set. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back.
 
@@ -2015,7 +2025,7 @@ Tips point out controls that are easy to miss, such as the page-turn edges and t
 
 #### Footer — Tips point out controls that are easy to miss, on the Mac
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1900–1901 | key: settings.display.tips.footer.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1901–1902 | key: settings.display.tips.footer.mac | shared: macOS only -->
 
 Tips point out controls that are easy to miss, such as the rows in Search’s Facets and the reference list in the cross-reference graph. A tip stops appearing once you use its control, close it, or have seen it three times. This brings them all back.
 
@@ -2030,7 +2040,7 @@ Tips point out controls that are easy to miss, such as the rows in Search’s Fa
 ### Storage hub — the reindex and maintenance controls
 
 #### No volumes on this device yet. Download them from GitHub,…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 414–415 | key: settings.hub.downloaded.empty.iOS.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 418–419 | key: settings.hub.downloaded.empty.iOS.v2 -->
 
 No volumes on this device yet. Download them from GitHub, or add an XML file you already have.
 
@@ -2038,21 +2048,21 @@ No volumes on this device yet. Download them from GitHub, or add an XML file you
 
 #### Add Volumes, on iPhone and iPad — while the device is offline
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.addVolumesSection | lines: 391–392 | key: settings.hub.offline.detail | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.addVolumesSection | lines: 395–396 | key: settings.hub.offline.detail | shared: iOS only (iPhone and iPad) -->
 
 Downloads start when you reconnect.
 
 <!-- END SOURCE: settings.hub.offline.detail -->
 
 #### No volumes on this Mac yet. Download them from GitHub, or…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 399–400 | key: settings.hub.downloaded.empty.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 400–401 | key: settings.hub.downloaded.empty.v2 -->
 
 No volumes on this Mac yet. Download them from GitHub, or add an XML file you already have.
 
 <!-- END SOURCE: settings.hub.downloaded.empty.v2 -->
 
 #### \(HubCopy.volumes(failures)) could not be indexed
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 557–558 | key: settings.hub.indexFailures.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 558–559 | key: settings.hub.indexFailures.v2 -->
 
 The app couldn’t index \(HubCopy.volumes(failures))
 
@@ -2060,7 +2070,7 @@ The app couldn’t index \(HubCopy.volumes(failures))
 
 #### Under it, on the Mac
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.storageAndIndexSection | lines: 559–560 | key: settings.hub.indexFailures.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.storageAndIndexSection | lines: 560–561 | key: settings.hub.indexFailures.detail | shared: macOS only -->
 
 Try Index Remaining again. If it keeps failing, choose Rebuild From Scratch.
 
@@ -2068,14 +2078,14 @@ Try Index Remaining again. If it keeps failing, choose Rebuild From Scratch.
 
 #### Under it, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.storageAndIndexSection | lines: 565–566 | key: settings.hub.indexFailures.detail.iOS | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.storageAndIndexSection | lines: 569–570 | key: settings.hub.indexFailures.detail.iOS | shared: iOS only (iPhone and iPad) -->
 
 Try Index Remaining again. If it keeps failing, choose Rebuild From Scratch.
 
 <!-- END SOURCE: settings.hub.indexFailures.detail.iOS -->
 
 #### Only volumes not yet fully indexed.
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 537–538 | key: settings.hub.indexRemaining.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 541–542 | key: settings.hub.indexRemaining.detail.v2 -->
 
 *The line under **Index Remaining** in Volumes & Storage ▸ Storage & Index on iPhone and iPad. The button indexes each downloaded volume the index holds no document of, and since #1689 each one whose indexing stopped before the app finished writing it to the index, which can hold some of its documents and not the rest. Until then it passed the second kind over, and the line read "Only volumes not yet indexed." (`settings.hub.indexRemaining.detail`).*
 
@@ -2084,7 +2094,7 @@ Only volumes not yet fully indexed.
 <!-- END SOURCE: settings.hub.indexRemaining.detail.v2 -->
 
 #### Index volumes not yet fully indexed
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 528–529 | key: settings.hub.indexRemaining.a11y.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 529–530 | key: settings.hub.indexRemaining.a11y.v2 -->
 
 *What VoiceOver calls the Mac's **Index Remaining** button; its tooltip is the next block. Since #1689 the button also takes a volume whose indexing stopped before the app finished writing it to the index, so its name no longer reads "Index volumes that have not been indexed yet" (`settings.hub.indexRemaining.a11y`).*
 
@@ -2093,21 +2103,21 @@ Index volumes not yet fully indexed
 <!-- END SOURCE: settings.hub.indexRemaining.a11y.v2 -->
 
 #### Indexes only the volumes that still need it, and leaves t…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 530–531 | key: settings.hub.indexRemaining.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 531–532 | key: settings.hub.indexRemaining.help.v2 -->
 
 Indexes only the volumes that still need it, and leaves the rest untouched
 
 <!-- END SOURCE: settings.hub.indexRemaining.help.v2 -->
 
 #### Deletes what the app has built for searching and builds i…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 547–548 | key: settings.hub.rebuild.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 548–549 | key: settings.hub.rebuild.help.v2 -->
 
 Deletes what the app has built for searching and builds it again from every downloaded volume. Use this if search results look wrong, or if leftovers remain from volumes you deleted.
 
 <!-- END SOURCE: settings.hub.rebuild.help.v2 -->
 
 #### Rebuilds what Spotlight knows about your documents. Quick…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 605–606 | key: settings.hub.spotlight.help.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 606–607 | key: settings.hub.spotlight.help.v2 -->
 
 Rebuilds what Spotlight knows about your documents. Quicker than a full reindex, because it reuses text the app has already read.
 
@@ -2116,7 +2126,7 @@ Rebuilds what Spotlight knows about your documents. Quicker than a full reindex,
 ### Storage hub — index health
 
 #### The app updates the index by itself when a new version im…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 601–602 | key: settings.storage.indexHealth.footer.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | lines: 605–606 | key: settings.storage.indexHealth.footer.v2 -->
 
 The app updates the index by itself when a new version improves how indexing works. Check Integrity runs a full check whenever you ask for one.
 
@@ -2124,7 +2134,7 @@ The app updates the index by itself when a new version improves how indexing wor
 
 #### Under the Spotlight Index’s rebuild, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.advancedSection | lines: 620–621 | key: settings.hub.spotlight.detail | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | VolumesStorageHubView.advancedSection | lines: 624–625 | key: settings.hub.spotlight.detail | shared: iOS only (iPhone and iPad) -->
 
 Rebuilds what Spotlight knows about your documents.
 
@@ -2175,7 +2185,7 @@ The server refused the download (error %lld). Try again later.
 
 #### Chronology, Corpus Analytics, Person Analytics, Cross-Ref…
 <!-- L93 (the owner's answer 146): `.v4`, *Series Maps* where it listed *Semantic Analytics*, a new key for a new meaning. -->
-<!-- SOURCE: FRUSExplorer/Browser/BrowserView.swift | lines: 523–524 | key: browse.analysisTools.help.v4 -->
+<!-- SOURCE: FRUSExplorer/Browser/BrowserView.swift | lines: 529–530 | key: browse.analysisTools.help.v4 -->
 
 Chronology, Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archival Analytics, Series Maps, and the corpus Word Cloud
 
@@ -2216,7 +2226,7 @@ The colors show who holds the records, not the eleven kinds of source note above
 <!-- END SOURCE: series.provenance.topCollections.method.v5 -->
 
 #### Digitized Scans
-<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2311–2312 | key: source.explorer.scans.header.v2 -->
+<!-- SOURCE: FRUSExplorer/SourceExplorer/MacSourceExplorerView.swift | lines: 2313–2314 | key: source.explorer.scans.header.v2 -->
 
 Digitized Scans
 
@@ -2232,7 +2242,7 @@ Digitized Scans
 *Footers, empty states and confirmations across Settings that §6 does not carry — Tags, Projects, Volume Scopes, Search, Display, Summarization, Connections (NARA and Zotero), Data & Recovery, the storage hubs, vector and model storage, index health and the research data export. Settings is assembled from more than one view file, so several strings are declared twice; the SOURCE line names every file that carries one.*
 
 #### Footer — Adds all \(…) generated summaries to the JSON export. Off…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.summariesFooter(_:) | lines: 879–886 | keys: settings.export.includeSummaries.footer.none, settings.export.includeSummaries.footer.one, settings.export.includeSummaries.footer.many -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.summariesFooter(_:) | lines: 967–974 | keys: settings.export.includeSummaries.footer.none, settings.export.includeSummaries.footer.one, settings.export.includeSummaries.footer.many -->
 
 **None:** You have no generated summaries to add yet.
 
@@ -2257,7 +2267,7 @@ A complete copy of the search index, for analysis with your own tools. With the 
 <!-- END SOURCE: settings.export.database.footer -->
 
 #### Under Export Research Database…, when the copy fails its check
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.integrityProblem | lines: 704–705 | key: settings.export.database.integrity.v2 %@ %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.integrityProblem | lines: 706–707 | key: settings.export.database.integrity.v2 %@ %@ | shared: macOS only -->
 
 *%1$@ is the copy’s size, and %2$@ what SQLite found wrong.*
 
@@ -2270,42 +2280,42 @@ Diagnostic: %2$@
 *The line under Export Research Database… on the Mac (#1910): the index version the copy will carry, which a tool that reads the copy may require, or why the button waits. The Mac shows one of the five at a time, and the done line after a copy that verified.*
 
 #### The copy will carry index version \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 681–682 | key: settings.export.database.indexVersion | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 683–684 | key: settings.export.database.indexVersion | shared: macOS only -->
 
 The copy will carry index version \(installed).
 
 <!-- END SOURCE: settings.export.database.indexVersion -->
 
 #### The copy will carry index version \(…), not this build’s \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 678–679 | key: settings.export.database.indexVersion.older | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 680–681 | key: settings.export.database.indexVersion.older | shared: macOS only -->
 
 The copy will carry index version \(installed), not this build’s \(current).
 
 <!-- END SOURCE: settings.export.database.indexVersion.older -->
 
 #### The index is being updated to version \(…). You can export it…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 667–668 | key: settings.export.database.indexVersion.updatingTo | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 669–670 | key: settings.export.database.indexVersion.updatingTo | shared: macOS only -->
 
 The index is being updated to version \(current). You can export it when the update is done.
 
 <!-- END SOURCE: settings.export.database.indexVersion.updatingTo -->
 
 #### The index is being updated. You can export it when the update is done.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 670–671 | key: settings.export.database.indexVersion.updating | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 672–673 | key: settings.export.database.indexVersion.updating | shared: macOS only -->
 
 The index is being updated. You can export it when the update is done.
 
 <!-- END SOURCE: settings.export.database.indexVersion.updating -->
 
 #### The index has no version recorded yet.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 674–675 | key: settings.export.database.indexVersion.none | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 676–677 | key: settings.export.database.indexVersion.none | shared: macOS only -->
 
 The index has no version recorded yet.
 
 <!-- END SOURCE: settings.export.database.indexVersion.none -->
 
 #### Exported \(…), index version \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.doneLine | lines: 691–692 | key: settings.export.database.done.withVersion | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.doneLine | lines: 693–694 | key: settings.export.database.done.withVersion | shared: macOS only -->
 
 Exported \(size), index version \(version).
 
@@ -2314,102 +2324,129 @@ Exported \(size), index version \(version).
 *On the Mac each of the three file exports is also saved where the reader chooses (R6a, F3): the JSON in a save panel, and the notes and the query log in a new folder inside the folder an open panel chooses, numbered when one of the name is there. The share menu stays beside each, and a line under the row says where the files went. iOS keeps its share sheet.*
 
 #### Export as JSON…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.jsonExportRow | lines: 430–430 | key: settings.export.json.action.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.jsonExportRow | lines: 435–435 | key: settings.export.json.action.mac | shared: macOS only -->
 
 Export as JSON…
 
 <!-- END SOURCE: settings.export.json.action.mac -->
 
 #### Share…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.shareTitle | lines: 416–416 | key: settings.export.share | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.shareTitle | lines: 421–421 | key: settings.export.share | shared: macOS only -->
 
 Share…
 
 <!-- END SOURCE: settings.export.share -->
 
 #### Export Notes as Markdown (\(…))…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 482–483 | key: settings.export.markdown.action.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 487–488 | key: settings.export.markdown.action.mac | shared: macOS only -->
 
 Export Notes as Markdown (\(markdownExportURLs.count))…
 
 <!-- END SOURCE: settings.export.markdown.action.mac -->
 
 #### FRUS Research Notes
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 475–476 | key: settings.export.markdown.folderName | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 480–481 | key: settings.export.markdown.folderName | shared: macOS only -->
 
 FRUS Research Notes
 
 <!-- END SOURCE: settings.export.markdown.folderName -->
 
 #### Choose a folder. Your notes are saved in a new folder inside…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 477–478 | key: settings.export.markdown.panelMessage | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 482–483 | key: settings.export.markdown.panelMessage | shared: macOS only -->
 
 Choose a folder. Your notes are saved in a new folder inside it, “FRUS Research Notes,” one Markdown file per note.
 
 <!-- END SOURCE: settings.export.markdown.panelMessage -->
 
 #### Export Query Log as a Method Appendix…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 528–529 | key: settings.export.appendix.action.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 533–534 | key: settings.export.appendix.action.mac | shared: macOS only -->
 
 Export Query Log as a Method Appendix…
 
 <!-- END SOURCE: settings.export.appendix.action.mac -->
 
 #### FRUS Query Log
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 521–522 | key: settings.export.appendix.folderName | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 526–527 | key: settings.export.appendix.folderName | shared: macOS only -->
 
 FRUS Query Log
 
 <!-- END SOURCE: settings.export.appendix.folderName -->
 
 #### Choose a folder. The query log is saved in a new folder inside…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 523–524 | key: settings.export.appendix.panelMessage | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 528–529 | key: settings.export.appendix.panelMessage | shared: macOS only -->
 
 Choose a folder. The query log is saved in a new folder inside it, “FRUS Query Log,” as a Markdown table and a CSV.
 
 <!-- END SOURCE: settings.export.appendix.panelMessage -->
 
 #### Export Here
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.saveFolderExport | lines: 392–392 | key: settings.export.folder.prompt | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.saveFolderExport | lines: 396–396 | key: settings.export.folder.prompt | shared: macOS only -->
 
 Export Here
 
 <!-- END SOURCE: settings.export.folder.prompt -->
 
 #### Saved “\(…)” in \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFileLine | lines: 816–817 | key: settings.export.saved.file | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFileLine | lines: 861–862 | key: settings.export.saved.file | shared: macOS only -->
 
 Saved “\(name)” in \(folder).
 
 <!-- END SOURCE: settings.export.saved.file -->
 
 #### Saved %1$@ file in a new folder, “%2$@,” in %3$@.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 828–829 | key: settings.export.saved.folder.one %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 873–874 | key: settings.export.saved.folder.one %@ | shared: macOS only -->
 
 Saved %1$@ file in a new folder, “%2$@,” in %3$@.
 
 <!-- END SOURCE: settings.export.saved.folder.one %@ -->
 
 #### Saved %1$@ files in a new folder, “%2$@,” in %3$@.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 830–831 | key: settings.export.saved.folder.many %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 875–876 | key: settings.export.saved.folder.many %@ | shared: macOS only -->
 
 Saved %1$@ files in a new folder, “%2$@,” in %3$@.
 
 <!-- END SOURCE: settings.export.saved.folder.many %@ -->
 
-#### Couldn’t save the export: \(…)
-*In Data & Recovery, under the export, and in a collection’s Export Complete window, under the file’s name (your answer 776). The rest is the Mac’s own reason: “You don’t have permission to save the file “Berlin Crisis.docx” in the folder “Research”.”*
+#### A file that couldn’t be saved — the disk is full
+*In Data & Recovery, under the export; in a collection’s Export Complete window, under the file’s name; and in the alert over a chart, a map, a word cloud, a citation or a catalog record. The app puts the period inside the quotation mark: “There isn’t enough space on “Stick.” Free up some space there, or choose another folder.” `%@` is the disk’s name.*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 837–838 | key: settings.export.saveFailed | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 899–900 | key: failure.save.noSpace %@ | shared: macOS only -->
 
-Couldn’t save the export: \(error.localizedDescription)
+There isn’t enough space on “%@”. Free up some space there, or choose another folder.
 
-<!-- END SOURCE: settings.export.saveFailed -->
+<!-- END SOURCE: failure.save.noSpace %@ -->
+
+#### A file that couldn’t be saved — the app may not write in the folder
+*The same places. `%@` is the folder’s name, as Finder shows it.*
+
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 905–906 | key: failure.save.notAllowed %@ | shared: macOS only -->
+
+The app can’t save in “%@”. Choose another folder.
+
+<!-- END SOURCE: failure.save.notAllowed %@ -->
+
+#### A file that couldn’t be saved — the file it would replace is locked
+*The same places, where the file the reader chose to replace is locked. `%@` is its name.*
+
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.lockedLine | lines: 924–925 | key: failure.save.locked %@ | shared: macOS only -->
+
+“%@” is locked, so the app can’t replace it. Unlock the file in Finder, or save under another name.
+
+<!-- END SOURCE: failure.save.locked %@ -->
+
+#### A file that couldn’t be saved — anything else
+*The same places, for any other cause: a folder that has gone, for one.*
+
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 909–910 | key: failure.save.other %@ | shared: macOS only -->
+
+The app couldn’t save in “%@”. Make sure the folder is still there, or choose another one.
+
+<!-- END SOURCE: failure.save.other %@ -->
 
 #### The alert when a file can’t be saved
 *Over a document’s BibTeX or Zotero file, and over a catalog record from Source Explorer (your answer 776). Under it the alert gives the Mac’s own reason, as above. The Zotero file’s alert was titled “Could Not Save File.”*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.saveOrSayWhy | lines: 859–859 | key: export.save.failed.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.saveOrSayWhy | lines: 947–947 | key: export.save.failed.title | shared: macOS only -->
 
 Couldn’t Save the File
 
@@ -2465,7 +2502,7 @@ This counts the requests from this device that NARA answered in the last 30 days
 <!-- END SOURCE: settings.connections.nara.usage.footer -->
 
 #### Alert message — This disconnects every device that shares your iCloud…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 583–584 | key: settings.connections.zotero.disconnect.message -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 576–577 | key: settings.connections.zotero.disconnect.message -->
 
 This disconnects every device that shares your iCloud Keychain. You can no longer send documents with your tags and notes, and sending a collection saves a file, which Zotero can import on a Mac. Anything already sent stays in your Zotero library.
 
@@ -2497,7 +2534,7 @@ Connected. The app can send documents, tags, and notes to your Zotero library.
 
 #### Zotero — under the status
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 515–516 | key: settings.connections.zotero.status.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.body | lines: 511–512 | key: settings.connections.zotero.status.footer | shared: iOS+macOS (single edit point) -->
 
 The app keeps your key in your keychain, and iCloud Keychain shares it with your other devices.
 
@@ -2505,14 +2542,14 @@ The app keeps your key in your keychain, and iCloud Keychain shares it with your
 
 #### Zotero — under Account, connected
 
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 617–618 | key: settings.connections.zotero.account.footer.on | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 610–611 | key: settings.connections.zotero.account.footer.on | shared: iOS+macOS (single edit point) -->
 
 While you’re connected, a document’s Share button offers Send to Zotero Library, and a collection you send goes straight there instead of to a file.
 
 <!-- END SOURCE: settings.connections.zotero.account.footer.on -->
 
 #### Footer — The key is checked with Zotero before it’s stored, so a bad…
-<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 619–620 | key: settings.connections.zotero.account.footer.off -->
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountSection | lines: 612–613 | key: settings.connections.zotero.account.footer.off -->
 
 The key is checked with Zotero before it’s stored, so a bad paste is caught here rather than the first time you try to send something.
 
@@ -2588,14 +2625,14 @@ Office of the Historian Tag…
 
 #### Add Volumes By… — what VoiceOver says choosing a subject or a tag does
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | SubjectFacetPicker.catalogList | lines: 790–791 | key: settings.scopes.facet.add.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | SubjectFacetPicker.catalogList | lines: 793–794 | key: settings.scopes.facet.add.hint | shared: iOS+macOS (single edit point) -->
 
 Adds these volumes to the scope
 
 <!-- END SOURCE: settings.scopes.facet.add.hint -->
 
 #### Alert message — Nothing has been deleted yet… (iPhone)
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 379–380 | key: settings.dataRecovery.fixSync.relaunch.message.iPhone | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 380–381 | key: settings.dataRecovery.fixSync.relaunch.message.iPhone | shared: iOS only -->
 
 *Under the heading “Quit and Reopen to Finish”, right after the reader confirms Fix iCloud Sync, on iPhone. Reworded by row L174 (your answers 792 and 815): the reader stays in Settings and sees it, where the welcome took its place. The iPad and the Mac have the next two.*
 
@@ -2605,7 +2642,7 @@ Nothing has been deleted yet. The next time the app starts, it clears this devic
 
 #### Alert message — Nothing has been deleted yet… (iPad)
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 382–383 | key: settings.dataRecovery.fixSync.relaunch.message.iPad | shared: iPadOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 383–384 | key: settings.dataRecovery.fixSync.relaunch.message.iPad | shared: iPadOS only -->
 
 Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost. To quit, open the App Switcher and swipe up on each of the app’s windows.
 
@@ -2613,7 +2650,7 @@ Nothing has been deleted yet. The next time the app starts, it clears this devic
 
 #### Alert message — Nothing has been deleted yet… (Mac)
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 385–386 | key: settings.dataRecovery.fixSync.relaunch.message.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.relaunchMessage | lines: 386–387 | key: settings.dataRecovery.fixSync.relaunch.message.mac | shared: macOS only -->
 
 Nothing has been deleted yet. The next time the app starts, it clears this device’s copy of your research and downloads iCloud’s. Anything that hasn’t reached iCloud by then is lost.
 
@@ -2621,28 +2658,28 @@ Nothing has been deleted yet. The next time the app starts, it clears this devic
 
 #### The button that withdraws a Fix iCloud Sync that’s waiting
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoverySection | lines: 236–237 | key: settings.dataRecovery.fixSync.cancelRequest | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.recoverySection | lines: 237–238 | key: settings.dataRecovery.fixSync.cancelRequest | shared: iOS+macOS (single edit point) -->
 
 Cancel Fix iCloud Sync
 
 <!-- END SOURCE: settings.dataRecovery.fixSync.cancelRequest -->
 
 #### Footer — Records that use these will fail to upload until the…
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 623–624 | key: settings.dataRecovery.schema.awaiting.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 628–629 | key: settings.dataRecovery.schema.awaiting.footer -->
 
 Records that use these will fail to upload until the developer publishes the schema update in the CloudKit Dashboard. Everything else syncs normally.
 
 <!-- END SOURCE: settings.dataRecovery.schema.awaiting.footer -->
 
 #### Footer — Fields the app declares but nothing writes yet. They cannot…
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 643–644 | key: settings.dataRecovery.schema.reserved.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 648–649 | key: settings.dataRecovery.schema.reserved.footer -->
 
 Fields the app declares but nothing writes yet. They cannot be published until a future version records one, and nothing syncs differently because of them.
 
 <!-- END SOURCE: settings.dataRecovery.schema.reserved.footer -->
 
 #### iCloud has to be told about each kind of record the app…
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.explanation | lines: 678–679 | key: settings.dataRecovery.schema.about.current -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.explanation | lines: 683–684 | key: settings.dataRecovery.schema.about.current -->
 
 iCloud has to be told about each kind of record the app saves before it will accept one. Everything this version saves has been published, so nothing is being held back for this reason.
 
@@ -2650,7 +2687,7 @@ iCloud has to be told about each kind of record the app saves before it will acc
 
 #### Data & Recovery — the iCloud Schema row, up to date
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.schemaRow | lines: 208–209 | key: settings.dataRecovery.schema.detail.current | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | DataRecoveryView.schemaRow | lines: 209–210 | key: settings.dataRecovery.schema.detail.current | shared: iOS+macOS (single edit point) -->
 
 Published \(CloudKitSchemaInventory.deployedDay()), and matches this version of the app
 
@@ -2658,7 +2695,7 @@ Published \(CloudKitSchemaInventory.deployedDay()), and matches this version of 
 
 #### iCloud Schema — under Last published
 
-<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 595–596 | key: settings.dataRecovery.schema.lastPublished.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/DataRecoveryView.swift | SchemaDeployStatusView.body | lines: 600–601 | key: settings.dataRecovery.schema.lastPublished.detail | shared: iOS+macOS (single edit point) -->
 
 Build \(CloudKitSchemaInventory.deployedThroughBuild)
 
@@ -2906,7 +2943,7 @@ Fields
 <!-- END SOURCE: prompt.editor.schema.header -->
 
 #### Tooltip (macOS) / VoiceOver hint (iOS) — Copies a record of this index to cite with your research:…
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.researchStateButton | lines: 212–213 | key: indexHealth.researchState.help -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.researchStateButton | lines: 216–217 | key: indexHealth.researchState.help -->
 
 Copies a record of this index to cite with your research: the app’s version, the index’s version, the volumes in it, and the versions of its subjects and match files.
 
@@ -2914,14 +2951,14 @@ Copies a record of this index to cite with your research: the app’s version, t
 
 #### Index health — an earlier version of the app built the index
 
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.statusDetail | lines: 167–168 | key: indexHealth.detail.pending.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.statusDetail | lines: 171–172 | key: indexHealth.detail.pending.v2 | shared: iOS+macOS (single edit point) -->
 
 An earlier version of the app built this index. The app updates it by itself.
 
 <!-- END SOURCE: indexHealth.detail.pending.v2 -->
 
 #### Tooltip (macOS) / VoiceOver hint (iOS) — Read the whole search index and list any problems in it…
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityButton | lines: 266–267 | key: indexHealth.integrity.help -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityButton | lines: 271–272 | key: indexHealth.integrity.help -->
 
 Read the whole search index and list any problems in it. With a large library, this can take a minute or more.
 
@@ -2929,7 +2966,7 @@ Read the whole search index and list any problems in it. With a large library, t
 
 #### Check Integrity — what to do about problems
 
-<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityResultRows | lines: 290–291 | key: settings.storage.integrity.suggestion | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.integrityResultRows | lines: 297–298 | key: settings.storage.integrity.suggestion | shared: iOS+macOS (single edit point) -->
 
 To fix these problems, choose Rebuild From Scratch, under Storage & Index.
 
@@ -2942,29 +2979,29 @@ Compares your volumes with the published copies, and lists any that differ
 
 <!-- END SOURCE: settings.hub.corrections.help -->
 
-#### Tooltip — Re-reads the FRUS repository’s volume list, refreshing each…
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentSection.listButtons | lines: 149–150 | key: settings.hub.catalog.help.v2 | shared: macOS only -->
+#### Tooltip — Re-reads the FRUS repository’s volume list, adding any volume…
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentSection.listButtons | lines: 148–149 | key: settings.hub.catalog.help.v3 | shared: macOS only -->
 
-Re-reads the FRUS repository’s volume list, refreshing each volume’s download link and size and dropping any the Office of the Historian has withdrawn
+Re-reads the FRUS repository’s volume list, adding any volume the Office of the Historian has published since, refreshing each volume’s download link and size, and dropping any the Office has withdrawn
 
-<!-- END SOURCE: settings.hub.catalog.help.v2 -->
+<!-- END SOURCE: settings.hub.catalog.help.v3 -->
 
 #### Tooltip — Lists volumes the app can download again that have no…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.storageAndIndexSection | lines: 513–514 | key: settings.hub.freeUp.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacVolumesStorageHub.storageAndIndexSection | lines: 514–515 | key: settings.hub.freeUp.help | shared: macOS only -->
 
 Lists volumes the app can download again that have no notes, collections, or summaries, so you can remove them
 
 <!-- END SOURCE: settings.hub.freeUp.help -->
 
 #### Tooltip — This volume has notes, collections, or summaries, so Free…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacAllVolumesSheet.row | lines: 1286–1287 | key: settings.hub.protected.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacAllVolumesSheet.row | lines: 1291–1292 | key: settings.hub.protected.help | shared: macOS only -->
 
 This volume has notes, collections, or summaries, so Free Up Space doesn’t list it.
 
 <!-- END SOURCE: settings.hub.protected.help -->
 
 #### Empty state — The app downloads every volume in the series that isn’t…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.body | lines: 1419–1420 | key: settings.hub.browse.corpus.body | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.body | lines: 1424–1425 | key: settings.hub.browse.corpus.body | shared: macOS only -->
 
 The app downloads every volume in the series that isn’t already on this Mac.
 
@@ -2972,7 +3009,7 @@ The app downloads every volume in the series that isn’t already on this Mac.
 
 #### Download from GitHub… — under Subseries
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.body | lines: 1387–1388 | key: settings.hub.browse.subseries.detail | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.body | lines: 1392–1393 | key: settings.hub.browse.subseries.detail | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
 
 Choose one or more subseries, each named for the year or years it covers.
 
@@ -2980,14 +3017,14 @@ Choose one or more subseries, each named for the year or years it covers.
 
 #### Download from GitHub… — the summary for the whole series
 
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.selectionSummary | lines: 1607–1608 | key: settings.hub.browse.summary.corpus | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.selectionSummary | lines: 1612–1613 | key: settings.hub.browse.summary.corpus | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
 
 The series has \(HubCopy.volumes(allVolumes.count)). The app downloads the ones you don’t have.
 
 <!-- END SOURCE: settings.hub.browse.summary.corpus -->
 
 #### \(…) · \(…) of XML, plus about as much again in search index.…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.corpusDetail | lines: 1600–1601 | key: settings.hub.browse.corpus.detail | shared: iOS+macOS (one text on both hubs since #1483; VolumesStorageHubView.swift declares it too, in DownloadVolumesBrowseView.scopeFooter) | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacDownloadVolumesSheet.corpusDetail | lines: 1605–1606 | key: settings.hub.browse.corpus.detail | shared: iOS+macOS (one text on both hubs since #1483; VolumesStorageHubView.swift declares it too, in DownloadVolumesBrowseView.scopeFooter) | same text also in: FRUSExplorer/Settings/VolumesStorageHubView.swift -->
 
 \(HubCopy.volumes(allVolumes.count)) · \(xml) of XML, plus about as much again in search index. Downloads run in the background and resume across launches.
 
@@ -2996,14 +3033,14 @@ The series has \(HubCopy.volumes(allVolumes.count)). The app downloads the ones 
 *The Entire Corpus card’s detail in the Mac’s download sheet, and the footer under the iPhone and iPad picker. The Mac took the second sentence on 2026-10-01: its downloads use the same background transfer and keep the volumes still waiting in their queue. That was checked in the code, not yet tried on a Mac, and a volume that is mid-download when the app quits comes back only if macOS kept that transfer going. On the Mac the panel below the card, the block above this one, says it too.*
 
 #### Select volumes to remove. Volumes with notes, collections,…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1732–1733 | key: settings.hub.freeUp.subtitle | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1737–1738 | key: settings.hub.freeUp.subtitle | shared: macOS only -->
 
 Select volumes to remove. Volumes with notes, collections, or summaries aren’t listed, nor are volumes the app can’t download again.
 
 <!-- END SOURCE: settings.hub.freeUp.subtitle -->
 
 #### Empty state — Free Up Space lists only volumes the app can download…
-<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1751–1752 | key: settings.hub.freeUp.none.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | MacManageStorageSheet.body | lines: 1756–1757 | key: settings.hub.freeUp.none.detail | shared: macOS only -->
 
 Free Up Space lists only volumes the app can download again that have no notes, collections, or summaries. To remove any other volume, use the full list in Volumes & Storage.
 
@@ -3228,14 +3265,14 @@ This search supplies the documents for %@ smart collections, which will have non
 <!-- #1756: re-keyed from settings.display.chartColors.footer. The count is of colors, the gray
      "Other volumes" among them, so the default of 8 names seven volumes; the row above it reads
      "Colors per chart: %lld" (settings.display.chartColors.value.v2), where it said volumes. -->
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1799–1800 | key: settings.display.chartColors.footer.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1800–1801 | key: settings.display.chartColors.footer.v2 -->
 
 How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. To change it for one chart, use Colors per chart in that chart’s menu.
 
 <!-- END SOURCE: settings.display.chartColors.footer.v2 -->
 
 #### Footer — Used when you copy or share a citation. Cite, in the…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1825–1826 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1826–1827 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
 
 Used when you copy or share a citation. Cite, in the Research rail, opens with it and lets you compare the others. New collections start with it too, and each can choose its own.
 
@@ -3243,21 +3280,21 @@ Used when you copy or share a citation. Cite, in the Research rail, opens with i
 
 #### Display — Citations’ footer, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1828–1829 | key: settings.display.citationStyle.footer | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1829–1830 | key: settings.display.citationStyle.footer | shared: iOS only (iPhone and iPad) -->
 
 Used when you copy or share a citation. New collections start with it too, and each can choose its own.
 
 <!-- END SOURCE: settings.display.citationStyle.footer -->
 
 #### VoiceOver hint — When on, tapping near the left or right edge of a document…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1860–1861 | key: settings.display.edgeTapNavigation.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1861–1862 | key: settings.display.edgeTapNavigation.a11y | shared: iOS only -->
 
 When on, tapping near the left or right edge of a document opens the previous or next one — available whenever the Research rail is closed
 
 <!-- END SOURCE: settings.display.edgeTapNavigation.a11y -->
 
 #### Footer — Search starts with these, and at least one stays on. You…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1963–1964 | key: settings.search.scope.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1964–1965 | key: settings.search.scope.footer -->
 
 Search starts with these, and at least one stays on. You can change them in its filters. If Search is already open, it keeps the settings it has until you change them there. Meaning search ignores them and covers only the documents.
 
@@ -3265,7 +3302,7 @@ Search starts with these, and at least one stays on. You can change them in its 
 
 #### Search — under Research Notes
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1985–1986 | key: settings.search.scope.notes.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1986–1987 | key: settings.search.scope.notes.detail | shared: iOS+macOS (single edit point) -->
 
 Find documents by the words in your notes on them.
 
@@ -3273,7 +3310,7 @@ Find documents by the words in your notes on them.
 
 #### Search — the Research Notes switch’s name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1982–1983 | key: settings.search.scope.notes.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1983–1984 | key: settings.search.scope.notes.a11y | shared: iOS+macOS (single edit point) -->
 
 Search your research notes by default
 
@@ -3281,7 +3318,7 @@ Search your research notes by default
 
 #### Search — under AI Summaries
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1997–1998 | key: settings.search.scope.summaries.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1998–1999 | key: settings.search.scope.summaries.detail | shared: iOS+macOS (single edit point) -->
 
 Find documents by the words in their AI summaries.
 
@@ -3289,7 +3326,7 @@ Find documents by the words in their AI summaries.
 
 #### Search — the AI Summaries switch’s name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1994–1995 | key: settings.search.scope.summaries.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1995–1996 | key: settings.search.scope.summaries.a11y | shared: iOS+macOS (single edit point) -->
 
 Search AI summaries by default
 
@@ -3305,14 +3342,14 @@ Documents Only leaves out editorial notes and the front matter that a volume’s
 <!-- END SOURCE: settings.search.typeFilter.footer -->
 
 #### Footer — The documents you’ve reclassified as editorial notes, and…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2033–2034 | key: settings.search.classificationCorrections.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2034–2035 | key: settings.search.classificationCorrections.footer -->
 
 The documents you’ve reclassified as editorial notes, and the editorial notes you’ve reclassified as documents. Search’s filters, badges, counts, and exports follow your corrections. The charts in the FRUS Research Guide don’t.
 
 <!-- END SOURCE: settings.search.classificationCorrections.footer -->
 
 #### Footer — How many lines of a document’s text each search result shows.…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2048–2049 | key: settings.search.snippet.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2049–2050 | key: settings.search.snippet.footer -->
 
 How many lines of a document’s text each search result shows. Search and Add Documents can each use a different number.
 
@@ -3320,7 +3357,7 @@ How many lines of a document’s text each search result shows. Search and Add D
 
 #### Search — the preview length’s name
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2038–2039 | key: settings.search.snippet.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 2039–2040 | key: settings.search.snippet.label | shared: iOS+macOS (single edit point) -->
 
 Preview length
 
@@ -3335,39 +3372,39 @@ This is a record of the app’s syncs with iCloud, kept on this device. It lists
 
 #### The Sync Log’s title
 
-<!-- SOURCE: FRUSExplorer/Settings/SyncDiagnosticsView.swift | SyncDiagnosticsView.body | lines: 92–92 | key: settings.syncDiag.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SyncDiagnosticsView.swift | SyncDiagnosticsView.body | lines: 94–94 | key: settings.syncDiag.title | shared: iOS+macOS (single edit point) -->
 
 Sync Log
 
 <!-- END SOURCE: settings.syncDiag.title -->
 
 #### Footer — Merging needs a second tag to merge into. Deleting removes…
-<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 201–202 | key: tag.editor.manage.footer.only -->
+<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 202–203 | key: tag.editor.manage.footer.only -->
 
 Merging needs a second tag to merge into. Deleting removes this tag from every note and document that carries it; nothing else is deleted.
 
 <!-- END SOURCE: tag.editor.manage.footer.only -->
 
 #### Footer — Merging re-tags everything here with the tag you choose…
-<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 203–204 | key: tag.editor.manage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/TagEditorView.swift | TagEditorView.editorForm | lines: 204–205 | key: tag.editor.manage.footer -->
 
 Merging re-tags everything here with the tag you choose, then removes this one. Deleting removes this tag from every note and document that carries it; nothing else is deleted.
 
 <!-- END SOURCE: tag.editor.manage.footer -->
 
-#### Re-read the published list to refresh sizes and download…
-<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentSection.listButtons | lines: 194–195 | key: settings.hub.catalog.detail.v2 | shared: iOS only -->
+#### Re-read the published list for new volumes, and to refresh…
+<!-- SOURCE: FRUSExplorer/Settings/KeepingCurrentSection.swift | KeepingCurrentSection.listButtons | lines: 191–192 | key: settings.hub.catalog.detail.v3 | shared: iOS only -->
 
-Re-read the published list to refresh sizes and download links.
+Re-read the published list for new volumes, and to refresh sizes and download links.
 
-<!-- END SOURCE: settings.hub.catalog.detail.v2 -->
+<!-- END SOURCE: settings.hub.catalog.detail.v3 -->
 
 #### \(…) · \(…) of XML, plus about as much again in search index.… (iOS)
 
 *One text on both hubs since #1483 (2026-10-01): its one block, `settings.hub.browse.corpus.detail`, is with the Mac hub’s earlier in §18.13, and an edit there is applied to this footer too.*
 
 #### Empty state — Free Up Space lists only volumes the app can download…
-<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet.body | lines: 1704–1705 | key: settings.hub.freeUp.none.detail.iOS | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumesStorageHubView.swift | FreeUpSpaceSheet.body | lines: 1712–1713 | key: settings.hub.freeUp.none.detail.iOS | shared: iOS only -->
 
 Free Up Space lists only volumes the app can download again that have no notes, collections, or summaries. To remove any other volume, use the full list in Volumes & Storage.
 
@@ -3442,7 +3479,7 @@ Closing this doesn’t stop a run. Progress and the result appear on the Summari
 
 *Shown whenever CloudKit reports no iCloud account: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. CloudKit reports it both for a device not signed in to iCloud and for one signed in with iCloud turned off for FRUS Explorer, which the run of 2026-11-29 measured, so the app can’t tell which, and the line names both. Until L116 it read “Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.” (`cloudkit.account.noAccount`), which told a reader who was signed in the wrong cause. The banner shows two lines of it: at 81 characters it fits on an iPhone SE, and a longer text is cut off with “…” there.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1107–1108 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1110–1111 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
 
 This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.
 
@@ -3450,7 +3487,7 @@ This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explor
 
 #### Account Issue — iCloud is restricted on this device
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1110–1111 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1113–1114 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
 
 Screen Time or a device manager is restricting iCloud on this device.
 
@@ -3460,7 +3497,7 @@ Screen Time or a device manager is restricting iCloud on this device.
 
 *Shown when CloudKit can’t determine the iCloud account’s status: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. The app checks the account again by itself at launch and each time it comes back to the foreground, so the line asks the reader only to be online. Until L136 it read “Could not determine iCloud account status. Check your network connection and try again.” (`cloudkit.account.couldNotDetermine`), which needed three lines on an iPhone SE and was cut off there. These are your words (answer 597). The banner shows two lines of it, and `SyncStatusBannerLineFitTests` fails a text that needs a third on an iPhone SE.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1113–1114 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1116–1117 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t check your iCloud account. Make sure you’re online.
 
@@ -3484,7 +3521,7 @@ This build is using a separate local store, so nothing you add here will sync. A
 <!-- END SOURCE: storeSchema.alert.recovery -->
 
 #### The app couldn’t open the research that syncs with iCloud,…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 627–630 | key: statusBar.sync.disabled.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 626–629 | key: statusBar.sync.disabled.help | shared: macOS only -->
 
 The app couldn’t open the research that syncs with iCloud, so it’s keeping a separate set on this device. Your earlier notes and collections don’t show here, and what you add now won’t sync. Update the app if you can, then quit it and open it again. If that doesn’t help, use Export as JSON to save what you’ve added, then choose Fix iCloud Sync, both in Data & Recovery. That clears both sets from this device and downloads what iCloud has, so any earlier work that never reached iCloud is lost.
 
@@ -3492,21 +3529,21 @@ The app couldn’t open the research that syncs with iCloud, so it’s keeping a
 
 #### The Mac’s status bar — iCloud’s copy is missing
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 667–667 | key: statusBar.sync.zoneMissing | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 664–664 | key: statusBar.sync.zoneMissing | shared: macOS only -->
 
 iCloud Copy Missing
 
 <!-- END SOURCE: statusBar.sync.zoneMissing -->
 
 #### Tooltip — The app can’t find your research in iCloud, so nothing…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 674–675 | key: statusBar.sync.zoneMissing.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 671–672 | key: statusBar.sync.zoneMissing.help | shared: macOS only -->
 
 The app can’t find your research in iCloud, so nothing syncs. This device may hold the only copy, so first save it with Export as JSON, in Data & Recovery. Then quit the app and open it again. Don’t use Fix iCloud Sync, which would clear this device’s copy.
 
 <!-- END SOURCE: statusBar.sync.zoneMissing.help -->
 
 #### This last step makes searches faster. With a large library…
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | MacIndexingQueuePanel.body | lines: 940–941 | key: indexing.queue.mac.finalizing.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | MacIndexingQueuePanel.body | lines: 937–938 | key: indexing.queue.mac.finalizing.detail | shared: macOS only -->
 
 *Under “Finalizing index…” in the Mac's status bar, on the last step of indexing. Until row L169 (your answer 728) it read “Merging FTS5 segments for” and a count of documents, “This may take 30–60 seconds.”*
 
@@ -3596,13 +3633,13 @@ Sync Stopped
 
 <!-- END SOURCE: settings.icloud.stopped -->
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 717–717 | key: statusBar.sync.stopped | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 714–714 | key: statusBar.sync.stopped | shared: macOS only -->
 
 Sync Stopped
 
 <!-- END SOURCE: statusBar.sync.stopped -->
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 727–728 | key: statusBar.sync.stopped.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.cloudKitStatusChip | lines: 724–725 | key: statusBar.sync.stopped.title | shared: macOS only -->
 
 iCloud Sync Stopped
 
@@ -3610,7 +3647,7 @@ iCloud Sync Stopped
 
 #### The button in the Mac’s sync popover
 
-<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.syncDetailPopover | lines: 778–779 | key: statusBar.sync.error.diagnostics | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/SupportingViews.swift | StatusBarView.syncDetailPopover | lines: 775–776 | key: statusBar.sync.error.diagnostics | shared: macOS only -->
 
 Open Sync Log
 
@@ -3714,13 +3751,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5586–5586 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5619–5619 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5628–5629 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5661–5662 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 
@@ -3858,13 +3895,13 @@ Reset view
 
 #### `personNotFound.dismiss` and `personNotFound.dismiss.mac`
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.personNotFoundSheet | lines: 1987–1988 | key: personNotFound.dismiss | shared: iOS (the Mac’s is personNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1841 -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.personNotFoundSheet | lines: 2001–2002 | key: personNotFound.dismiss | shared: iOS (the Mac’s is personNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1841 -->
 
 Done
 
 <!-- END SOURCE: personNotFound.dismiss -->
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 388–388 | key: personNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:331 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 391–391 | key: personNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:331 -->
 
 OK
 
@@ -3874,13 +3911,13 @@ OK
 
 #### `glossNotFound.dismiss` and `glossNotFound.dismiss.mac`
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.glossNotFoundSheet | lines: 2020–2021 | key: glossNotFound.dismiss | shared: iOS (the Mac’s is glossNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1874 -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.glossNotFoundSheet | lines: 2034–2035 | key: glossNotFound.dismiss | shared: iOS (the Mac’s is glossNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1874 -->
 
 Done
 
 <!-- END SOURCE: glossNotFound.dismiss -->
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 398–398 | key: glossNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:341 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 401–401 | key: glossNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:341 -->
 
 OK
 
@@ -3890,13 +3927,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5339–5339| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5357–5357| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4731–4731| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4749–4749| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 
@@ -3905,3 +3942,401 @@ Search…
 *The Find menu item that opens Search. In the keyboard menu on iPhone and iPad it switches to the Search tab and reads “Search”; on the Mac it opens the Search window, so it ends in an ellipsis.*
 
 ---
+
+### 18.16 When something fails (row L198)
+
+*What the app says when something fails, in its own words, where it gave the system’s own sentence (“The operation couldn’t be completed. (NSSQLiteErrorDomain error 13.)”) or nothing: your answers 977 and 978 of December 29, 2026. Each says what failed and what to do. The ones with a place of their own are there: a download’s and an update’s under After an Update, a file that couldn’t be saved on the Mac under Data & Recovery, and Source Explorer’s in `06-Archives.md`.*
+
+#### A file the reader chose — it couldn’t be opened
+*Import Collection… and Import from JSON…, a collection’s file opened from Files or Finder, and Sideload XML File….*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.fileNotOpened | lines: 63–64 | key: failure.file.open | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t open this file. Make sure it’s still there. If it’s in iCloud, download it first.
+
+<!-- END SOURCE: failure.file.open -->
+
+#### Import Collection… — it isn’t a collection’s file, or it isn’t whole
+*The alert *Couldn’t Import Collection*, or *Couldn’t Open Collection*.*
+
+<!-- SOURCE: FRUSExplorer/Collections/NativeCollectionFormat+App.swift | CollectionImportError.errorDescription | lines: 50–51 | key: collection.import.error.damaged | shared: iOS+macOS (single edit point) -->
+
+This file isn’t a FRUS Explorer collection, or it’s damaged.
+
+<!-- END SOURCE: collection.import.error.damaged -->
+
+#### Import Collection… — it couldn’t be saved
+<!-- SOURCE: FRUSExplorer/Collections/NativeCollectionFormat+App.swift | CollectionImportError.errorDescription | lines: 53–54 | key: collection.import.error.notSaved | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t save the collection, so nothing was added. Make sure this device has free space, then try again.
+
+<!-- END SOURCE: collection.import.error.notSaved -->
+
+#### Create Static Snapshot — it couldn’t be saved
+*The alert *Couldn’t Create Snapshot*.*
+
+<!-- SOURCE: FRUSExplorer/Collections/SmartCollectionSnapshot+App.swift | SmartCollectionSnapshot.sentence(for:) | lines: 120–121 | key: collection.snapshot.error.notSaved | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t save the snapshot, so nothing was added. Make sure this device has free space, then try again.
+
+<!-- END SOURCE: collection.snapshot.error.notSaved -->
+
+#### A smart collection — its saved search couldn’t be run
+*A smart collection’s preview, its export, Create Static Snapshot and Add to Archives Visit….*
+
+<!-- SOURCE: FRUSExplorer/Collections/SmartCollectionSnapshot+App.swift | CollectionSearchError.errorDescription | lines: 137–138 | key: collection.resolve.error.search | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t run this collection’s saved search. Try again in a moment, or index the volumes again if this keeps happening.
+
+<!-- END SOURCE: collection.resolve.error.search -->
+
+#### The search index — a search
+**Search Error*, in Search on each platform and in a collection’s Add Documents; and under *No Lines*, where the Concordance can’t be read.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.indexNotSearched | lines: 71–72 | key: failure.index.search | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t search this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
+
+<!-- END SOURCE: failure.index.search -->
+
+#### The search index — a citation
+**Lookup Error*, in Citation Lookup.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.citationNotLookedFor | lines: 77–78 | key: failure.index.citation | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t look for this citation in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
+
+<!-- END SOURCE: failure.index.citation -->
+
+#### The search index — one citation of a list
+*Beside one citation of a pasted block, and of a list in Add Documents.*
+
+<!-- SOURCE: FRUSCoreKit/Citation/CitationBlockSplitter.swift | BatchCitationRunner.notLookedUp | lines: 359–360 | key: citation.notLookedUp | shared: iOS+macOS (single edit point) -->
+
+Not looked up: the app couldn’t read its index.
+
+<!-- END SOURCE: citation.notLookedUp -->
+
+#### The search index — a citation, with no index
+*Beside each citation in Add Documents, where the index wouldn’t open at all.*
+
+<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.resolveCitations | lines: 1087–1088 | key: collection.addDocs.citations.indexFailed | shared: iOS+macOS (single edit point) -->
+
+Not looked up: the app couldn’t open its search index.
+
+<!-- END SOURCE: collection.addDocs.citations.indexFailed -->
+
+#### The search index — what cites an archival collection
+*A collection’s page in Source Explorer, in place of how many documents cite it.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.sourceNotesNotRead | lines: 83–84 | key: failure.index.sourceNotes | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read the source notes in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
+
+<!-- END SOURCE: failure.index.sourceNotes -->
+
+#### The search index — a volume's documents, in a list to choose from
+*In a collection’s Add Documents, under Browse; and on the Mac in the Cross-Reference Graph’s Browse Documents, under the title in the block after this one.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeDocumentsNotRead | lines: 89–90 | key: failure.index.volumeDocuments | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
+
+<!-- END SOURCE: failure.index.volumeDocuments -->
+
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.documentPickerList | lines: 423–423 | key: xref.picker.unread.title | macOS -->
+
+Couldn’t Read the Documents
+
+<!-- END SOURCE: xref.picker.unread.title -->
+
+#### A volume that couldn’t be indexed — the device is full
+*Under Index Now in Browse, and on the volume’s page in the Mac’s Corpus Browser.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 112–113 | key: failure.index.volume.noSpace | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t index this volume, because there isn’t enough space on this device. Free up some space, then try again.
+
+<!-- END SOURCE: failure.index.volume.noSpace -->
+
+#### A volume that couldn’t be indexed — anything else
+*The same places.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 114–115 | key: failure.index.volume.other | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t index this volume. Try again. If it keeps failing, choose Rebuild From Scratch in Settings → Volumes & Storage.
+
+<!-- END SOURCE: failure.index.volume.other -->
+
+#### A volume’s file — it couldn’t be opened
+*The same places, and in the reader for a document that won’t open.*
+
+<!-- SOURCE: FRUSCoreKit/TEI/FRUSDocumentParser.swift | FRUSParserError.errorDescription | lines: 1019–1020 | key: volume.file.unreadable | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t open this volume’s file. Try again. If that fails too, remove the volume in Settings → Volumes & Storage, then download it or add it again.
+
+<!-- END SOURCE: volume.file.unreadable -->
+
+#### A volume’s file — it’s damaged
+*The same places.*
+
+<!-- SOURCE: FRUSCoreKit/TEI/FRUSDocumentParser.swift | FRUSParserError.errorDescription | lines: 1022–1023 | key: volume.file.damaged | shared: iOS+macOS (single edit point) -->
+
+This volume’s file is damaged. Remove the volume in Settings → Volumes & Storage, then download it or add it again.
+
+<!-- END SOURCE: volume.file.damaged -->
+
+#### The Mac’s Corpus Browser — the page’s title
+*Over one of the last two sentences above, with a **Retry** button (`settings.hub.corrections.retry`) under it.*
+
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.Attempt.failedTitle | lines: 1758–1758 | key: corpus.volume.failed.title | shared: macOS only -->
+
+Couldn’t Open This Volume
+
+<!-- END SOURCE: corpus.volume.failed.title -->
+
+#### The Mac’s Corpus Browser — the page’s title after Index
+*When the reader chose **Index**, over whichever of the four sentences above says why it failed. **Retry** indexes it again.*
+
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.Attempt.failedTitle | lines: 1756–1756 | key: corpus.volume.notIndexed.title | shared: macOS only -->
+
+Couldn’t Index This Volume
+
+<!-- END SOURCE: corpus.volume.notIndexed.title -->
+
+#### Volumes & Storage — the folder couldn’t be read
+*Under *Could not measure storage*.*
+
+<!-- SOURCE: FRUSExplorer/Settings/StorageHubModel.swift | DownloadedVolumesListModel.measure | lines: 498–499 | key: settings.hub.measureFailed.detail | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read the folder that holds your volumes. It tries again each time you open this page.
+
+<!-- END SOURCE: settings.hub.measureFailed.detail -->
+
+#### Volumes & Storage — Compact Database
+*The row under Compact Database, and the line below it.*
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | IndexCompaction.failedRow | lines: 759–759 | key: settings.storage.compact.failed | shared: iOS+macOS (single edit point) -->
+
+Couldn’t compact the database
+
+<!-- END SOURCE: settings.storage.compact.failed -->
+
+<!-- SOURCE: FRUSExplorer/Settings/SettingsComponents.swift | IndexCompaction.failedRow | lines: 760–761 | key: settings.storage.compact.failed.detail | shared: iOS+macOS (single edit point) -->
+
+Nothing was lost, and searches work as before. Make sure this device has free space, then try again.
+
+<!-- END SOURCE: settings.storage.compact.failed.detail -->
+
+#### Volumes & Storage — Check Integrity couldn’t finish
+*Under Check Integrity.*
+
+<!-- SOURCE: FRUSExplorer/Settings/IndexHealthView.swift | IndexHealthView.checkUnfinished | lines: 330–331 | key: settings.storage.integrity.unfinished | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read the whole index, so it may be damaged. Check it again. If that fails too, choose Rebuild From Scratch, under Storage & Index.
+
+<!-- END SOURCE: settings.storage.integrity.unfinished -->
+
+#### Volumes & Storage — the Spotlight index
+*Under *Spotlight rebuild failed*.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.spotlightNotRebuilt(_:) | lines: 98–99 | key: settings.hub.spotlight.failed.detail | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t give Spotlight your documents. Try again in a moment. Searches in the app work as before.
+
+<!-- END SOURCE: settings.hub.spotlight.failed.detail -->
+
+#### Data & Recovery — the export couldn’t be prepared, on a full device
+*In Data & Recovery, in place of Export as JSON.*
+
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.notPrepared(_:) | lines: 720–721 | key: settings.export.json.error.noSpace | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t prepare the export, because there isn’t enough space on this device. Free up some space, then open this page again.
+
+<!-- END SOURCE: settings.export.json.error.noSpace -->
+
+#### Data & Recovery — the export couldn’t be prepared
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.notPrepared(_:) | lines: 722–723 | key: settings.export.json.error.other | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t prepare the export. Open this page again to try once more.
+
+<!-- END SOURCE: settings.export.json.error.other -->
+
+#### Export Research Database… — the index couldn’t be read
+*Under Export Research Database….*
+
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 979–980 | key: export.database.error.source.v2 | shared: macOS only -->
+
+The app couldn’t read its search index to copy it. Try again in a moment.
+
+<!-- END SOURCE: export.database.error.source.v2 -->
+
+#### Export Research Database… — the disk is full
+*The disk’s name stands in the quotation marks.*
+
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 982–983 | key: export.database.error.noSpace %@ | shared: macOS only -->
+
+There isn’t enough space on “\(disk)” for the copy. Free up some space there, or choose another folder.
+
+<!-- END SOURCE: export.database.error.noSpace %@ -->
+
+#### Export Research Database… — anything else
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 991–992 | key: export.database.error.unfinished | shared: macOS only -->
+
+The app couldn’t finish the copy, so nothing was saved. Try again, or choose another folder.
+
+<!-- END SOURCE: export.database.error.unfinished -->
+
+#### An export — the file couldn’t be made, on a full device
+*A collection’s export, a chart’s, a map’s and a word cloud’s.*
+
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2840–2841 | key: export.error.write.noSpace | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t make the file, because there isn’t enough space on this device. Free up some space, then export again.
+
+<!-- END SOURCE: export.error.write.noSpace -->
+
+#### An export — the file couldn’t be made
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2842–2843 | key: export.error.write.other | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t make the file. Try exporting it again.
+
+<!-- END SOURCE: export.error.write.other -->
+
+#### A volume scope — it couldn’t be saved
+*The alert over the scope’s editor.*
+
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.save | lines: 635–636 | key: settings.scopes.save.failed.detail | shared: iOS+macOS (single edit point) -->
+
+The volumes you chose are still selected here. Make sure this device has free space, then save the scope again.
+
+<!-- END SOURCE: settings.scopes.save.failed.detail -->
+
+#### A summary — it may work later
+**Summarization Failed*, over a document; and beside a changed document’s Summarize Again and a headnote’s Regenerate.*
+
+<!-- SOURCE: FRUSExplorer/Summarization/SummarizationModels.swift | SummarizationError.sentence(forModel:) | lines: 211–212 | key: summ.error.unfinished | shared: iOS+macOS (single edit point) -->
+
+Apple Intelligence couldn’t finish this summary. Try again in a moment.
+
+<!-- END SOURCE: summ.error.unfinished -->
+
+#### A summary — the language
+<!-- SOURCE: FRUSExplorer/Summarization/SummarizationModels.swift | SummarizationError.sentence(forModel:) | lines: 201–202 | key: summ.error.language | shared: iOS+macOS (single edit point) -->
+
+Apple Intelligence can’t summarize this document, because it doesn’t support the document’s language or this device’s.
+
+<!-- END SOURCE: summ.error.language -->
+
+#### A summary — the prompt is too long
+<!-- SOURCE: FRUSExplorer/Summarization/SummarizationModels.swift | SummarizationError.sentence(forModel:) | lines: 206–207 | key: summ.error.promptTooLong | shared: iOS+macOS (single edit point) -->
+
+This prompt and this document together are too long for Apple Intelligence. Choose a shorter prompt, then try again.
+
+<!-- END SOURCE: summ.error.promptTooLong -->
+
+#### A summary — it was written, and couldn’t be saved
+<!-- SOURCE: FRUSExplorer/Summarization/SummarizationModels.swift | SummarizationError.errorDescription | lines: 152–153 | key: summ.error.notSaved | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t save the summary. Make sure this device has free space, then try again.
+
+<!-- END SOURCE: summ.error.notSaved -->
+
+#### An export’s summaries — they stopped partway
+*A collection’s export that writes its missing summaries first.*
+
+<!-- SOURCE: FRUSExplorer/Collections/CollectionContentResolver.swift | CollectionSummaryExportError.errorDescription | lines: 1109–1110 | key: export.summaries.stoppedPartway | shared: iOS+macOS (single edit point) -->
+
+Apple Intelligence couldn’t write every summary this export prints. The app kept the ones it finished. Export again to go on from there.
+
+<!-- END SOURCE: export.summaries.stoppedPartway -->
+
+#### A reset that left something — Erase Everything’s title
+*An alert over the welcome, after Erase Everything. Whichever of the three sentences are true follow, and then what to do.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 109–109 | key: reset.shortfall.erase.title | shared: iOS+macOS (single edit point) -->
+
+Not Everything Was Erased
+
+<!-- END SOURCE: reset.shortfall.erase.title -->
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 122–123 | key: reset.shortfall.erase.index | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t clear its search index, so text from your volumes and notes may still be on this device.
+
+<!-- END SOURCE: reset.shortfall.erase.index -->
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 128–129 | key: reset.shortfall.research | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t erase all of your research, so some of it may still be on this device and in iCloud.
+
+<!-- END SOURCE: reset.shortfall.research -->
+
+*After Reset This Device too.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 132–133 | key: reset.shortfall.volumes | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t delete all of your volumes.
+
+<!-- END SOURCE: reset.shortfall.volumes -->
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 136–137 | key: reset.shortfall.erase.whatToDo | shared: iOS+macOS (single edit point) -->
+
+Quit the app and open it again. Then choose Erase Everything again, in Settings → Data & Recovery.
+
+<!-- END SOURCE: reset.shortfall.erase.whatToDo -->
+
+#### A reset that left something — Reset This Device’s titles
+*After Reset This Device, where the search index stayed.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 111–111 | key: reset.shortfall.device.title | shared: iOS+macOS (single edit point) -->
+
+The Search Index Wasn’t Cleared
+
+<!-- END SOURCE: reset.shortfall.device.title -->
+
+*Where only a volume’s file stayed.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.title | lines: 113–113 | key: reset.shortfall.device.volumes.title | shared: iOS+macOS (single edit point) -->
+
+Some Volumes Weren’t Deleted
+
+<!-- END SOURCE: reset.shortfall.device.volumes.title -->
+
+*The rest of Reset This Device’s message.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 124–125 | key: reset.shortfall.device.index | shared: iOS+macOS (single edit point) -->
+
+Text from your volumes may still be on this device.
+
+<!-- END SOURCE: reset.shortfall.device.index -->
+
+<!-- SOURCE: FRUSExplorer/Settings/ResetService.swift | ResetShortfall.message | lines: 138–139 | key: reset.shortfall.device.whatToDo | shared: iOS+macOS (single edit point) -->
+
+Quit the app and open it again. Then choose Reset This Device again, in Settings → Data & Recovery.
+
+<!-- END SOURCE: reset.shortfall.device.whatToDo -->
+
+#### Zotero — connected, with no name
+*The page’s first line and Account’s first row, where Zotero gives no name with the key.*
+
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.statusLine(isConnected:username:) | lines: 624–624 | key: settings.connections.zotero.status.on.unnamed | shared: iOS+macOS (single edit point) -->
+
+Connected to your library
+
+<!-- END SOURCE: settings.connections.zotero.status.on.unnamed -->
+
+<!-- SOURCE: FRUSExplorer/Settings/ConnectionsView.swift | ZoteroConnectionView.accountRow(username:) | lines: 632–632 | key: settings.zotero.connectedTo | shared: iOS+macOS (single edit point) -->
+
+Connected to
+
+<!-- END SOURCE: settings.zotero.connectedTo -->
+
+#### A smart collection — where its documents come from
+*Not a failure: under a smart collection’s link to its saved search, in its settings.*
+
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.explanation | lines: 2864–2865 | key: collection.editor.smart.explanation.v2 | shared: iOS+macOS (single edit point) -->
+
+This collection takes its documents from the saved search each time you preview or export it. It leaves out any documents, headings, notes, and passages you added before you linked it.
+
+<!-- END SOURCE: collection.editor.smart.explanation.v2 -->

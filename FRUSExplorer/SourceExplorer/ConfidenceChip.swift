@@ -44,6 +44,46 @@ struct ConfidenceChip: View {
     }
 }
 
+// MARK: - CountryRollLink
+
+/// One roll of a country's series, as both Source Explorer views list it: a link by its title in the NARA Catalog, with the days
+/// that it covers under it where the title misprints a year (`SourceExplorerCopy.misprintedRollTitle(_:locale:)`).
+///
+/// Each view drew its own link until row L187. The two are hand-kept twins, and a line added to one has been missed in the other.
+///
+/// It's as tall as its words need, however little height it's offered, as `ChipHeading` is. With the line under it, a title gave way when
+/// its row shared out the height: at the largest text size "Aug. 24-Nov. 20, 1661" was cut at "Aug. 24-…".
+///
+/// Version history:
+///   1.0 — 2026-12-28 (row L187): initial implementation
+struct CountryRollLink: View {
+
+    /// The roll.
+    let roll: CountryRoll
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Button {
+                if let url = URL(string: roll.catalogURL) { openURL(url) }
+            } label: {
+                Label(roll.title, systemImage: "film")
+            }
+            #if os(macOS)
+            .buttonStyle(.link)
+            #endif
+            if let note = SourceExplorerCopy.misprintedRollTitle(roll) {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .takesItsOwnTouches()
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 // MARK: - ChipHeading
 
 /// A title with the chips that qualify it, each with the room its words need.

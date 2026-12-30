@@ -101,8 +101,6 @@ struct DocumentChangeReviewSheet: View {
     /// The document's text for a summariser, through the shared recipe, or nil when it could not
     /// be obtained (R-5 P3b-7). Loaded once per sheet.
     @State private var summarizerText: String?
-    /// Whether another summary is being made right now.
-    @State private var isSummarizingAgain = false
     /// What to say about the last attempt. Shown IN the section: the sheet is modal, so the
     /// document's own failure alert cannot present over it — the same reason P3b-6 put an inline
     /// error in the iOS summary strip.
@@ -286,6 +284,7 @@ struct DocumentChangeReviewSheet: View {
                     Label(String(localized: "document.review.markReviewed", defaultValue: "Mark Reviewed"),
                           systemImage: "checkmark.circle")
                 }
+                .rowIconDims()
                 .disabled(stamping)
                 .accessibilityIdentifier("document.review.markReviewed")
             }
@@ -653,20 +652,20 @@ struct DocumentChangeReviewSheet: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button {
-                Task { await summarizeAgain(using: resolution) }
-            } label: {
-                Label {
-                    Text(String(localized: "document.review.other.summarizeAgain",
-                                defaultValue: "Summarize Again"))
-                        .opacity(isSummarizingAgain ? 0 : 1)
-                        .overlay { if isSummarizingAgain { ProgressView().controlSize(.small) } }
-                } icon: {
-                    Image(systemName: "sparkles")
+            // L197 (#2422): the line in the button's place while a summary is being made, whether this sheet started it or
+            // the document's own page did.
+            if let run = summaryRun {
+                SummaryRunRow(run: run)
+            } else {
+                Button {
+                    Task { await summarizeAgain(using: resolution) }
+                } label: {
+                    Label(String(localized: "document.review.other.summarizeAgain",
+                                 defaultValue: "Summarize Again"),
+                          systemImage: "sparkles")
                 }
+                .accessibilityIdentifier("document.review.other.summarizeAgain")
             }
-            .disabled(isSummarizingAgain)
-            .accessibilityIdentifier("document.review.other.summarizeAgain")
         }
         if let summarizeOutcome {
             Text(summarizeOutcome)
@@ -674,6 +673,11 @@ struct DocumentChangeReviewSheet: View {
                 .foregroundStyle(summarizeFailed ? FRUSTheme.warningText : .secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// The summary of this document being made now, or `nil` when none is.
+    private var summaryRun: SummaryRun? {
+        SummaryRuns.shared.run(volumeId: volumeId, documentId: documentId)
     }
 
     /// Whether another summary can actually be made. The control is ABSENT, not disabled, when it
@@ -723,31 +727,34 @@ struct DocumentChangeReviewSheet: View {
     /// reload: `vm.summaries` is a snapshot array, not a `@Query`, so without it the reader would
     /// close this sheet onto a carousel that does not contain the summary they just made.
     private func summarizeAgain(using resolution: SummarizationPrompt.Resolution) async {
-        guard !isSummarizingAgain,
+        guard summaryRun == nil,
               let service = appState.summarizationService,
               let prompt = resolution.prompt,
               let text = summarizerText, !text.isEmpty else { return }
         // The snapshot is taken on the main actor: `Resolution` carries live `@Model` references
         // and is deliberately not `Sendable`.
         let snapshot = SummarizationPromptSnapshot(from: prompt)
-        isSummarizingAgain = true
         summarizeOutcome = nil
         summarizeFailed = false
-        defer { isSummarizingAgain = false }
-        do {
-            try await service.summarizeDiscarding(
-                documentId: documentId,
-                volumeId: volumeId,
-                documentText: text,
-                prompt: snapshot,
-                provider: AppleIntelligenceProvider.shared,
-                activeProjectId: appState.activeProjectId)
+        let run = SummaryRuns.shared.start(
+            volumeId: volumeId,
+            documentId: documentId,
+            documentText: text,
+            prompt: snapshot,
+            provider: AppleIntelligenceProvider.shared,
+            service: service,
+            activeProjectId: appState.activeProjectId)
+        switch await run.ended() {
+        case .finished:
             summarizeOutcome = String(localized: "document.review.other.summarizeAgain.done",
                                       defaultValue: "A new summary was added. The earlier ones are kept — step through them in the document’s Summary panel.")
             appState.revisionReviewToken += 1
-        } catch {
+        case .stopped:
+            // The reader stopped it, and it left nothing (L197).
+            break
+        case .failed(let reason):
             summarizeFailed = true
-            summarizeOutcome = error.localizedDescription
+            summarizeOutcome = reason
             // Also durably, on the object that outlives this sheet. The reader may have pressed
             // Done and walked away — this run takes minutes on a long document — and the inline
             // copy above dies with the sheet's `@State`. Success already survives dismissal by
@@ -755,9 +762,9 @@ struct DocumentChangeReviewSheet: View {
             // asymmetric and only the failure is silent.
             appState.summarizeAgainFailure = AppState.SummarizeAgainFailure(
                 volumeId: volumeId, documentId: documentId,
-                message: error.localizedDescription)
+                message: reason)
             #if DEBUG
-            print("[DocumentChangeReviewSheet] Summarize Again failed: \(error)")
+            print("[DocumentChangeReviewSheet] Summarize Again failed: \(reason)")
             #endif
         }
     }

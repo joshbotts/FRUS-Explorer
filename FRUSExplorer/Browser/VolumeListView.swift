@@ -58,8 +58,8 @@ public struct VolumeListSpec: Hashable, Sendable {
     /// Whether the list begins with its title on an iPad at a regular width, where nothing else on the
     /// screen is sure to give it (``BrowsePageName``, row L101). A custom scope's list sets it, since its
     /// caption names no scope, and so does every list an editors' annotation layer opens, whose caption
-    /// names neither the layer nor the half or the era (row L103); an axis whose caption names what the
-    /// list is of leaves it off.
+    /// names neither the layer nor the half or the era (row L103), and each of Archives' two, for a type of
+    /// source and for a class (row L188); an axis whose caption names what the list is of leaves it off.
     public let namesItselfInPage: Bool
 
     /// Creates a spec.
@@ -173,8 +173,7 @@ struct VolumeListView: View {
                                     isDownloaded: vm.isDownloaded(entry.volumeId),
                                     isIndexed: vm.isIndexed(entry.volumeId),
                                     isDownloading: appState.downloadQueue.contains(entry.volumeId),
-                                    documentCount: appState.administrationProfilesStore
-                                        .documentCount(forVolumeId: entry.volumeId)
+                                    documentCount: appState.documentCount(ofVolume: entry.volumeId)
                                 )
                                 if let accessory = spec.accessories[entry.volumeId] {
                                     Text(accessory)

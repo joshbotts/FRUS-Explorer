@@ -66,7 +66,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -99,7 +99,7 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents most cited in the series, using their short form volume and id.
+> Labels name the 10 documents most cited in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels.whole %@`
 
@@ -165,7 +165,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -202,7 +202,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
+> Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels.ranks %@ %@`
 
@@ -268,7 +268,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -305,7 +305,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 10 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -371,7 +371,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -408,7 +408,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name the 3 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 3 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -462,7 +462,7 @@ The metadata's method also holds these lines, which no table's does.
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name 3 of the 10 documents most cited in the series: those ranked 2, 3, and 7. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
+> Labels name 3 of the 10 documents most cited in the series: those ranked 2, 3, and 7. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels.whole.ranks %@ %@ %@`
 
@@ -516,7 +516,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.part %@ %@` · `seriesMaps.graph.export.frame.place %@ %@ %@ %@ %@ %@`
 
-> Labels name the 2 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 2 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -628,7 +628,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -665,7 +665,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 10 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 
@@ -731,7 +731,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
 # Files: made on December 19, 2026, from the FRUS volumes as published that day, with the documents in the semantic map’s order.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -768,7 +768,7 @@ A line of the figure's method · `seriesMaps.export.corpus.counted %@ %@` · `se
 
 A line of the figure's method · `seriesMaps.graph.export.frame.whole`
 
-> Labels name the 10 documents in the scope most cited from anywhere in the series, using their short form volume and id.
+> Labels name the 10 documents in the scope most cited from anywhere in the series, each by the name historians use or by its short form volume and id.
 
 A line of the figure's method · `seriesMaps.graph.export.labels %@`
 

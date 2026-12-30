@@ -329,7 +329,7 @@ public struct PersonMentionRanking: Sendable, Identifiable {
 ///          dated core join), `topPeopleByMentions(inYearRange:limit:)` (most-mentioned
 ///          rollups in a coverage window), `rollupsMatchingName(_:limit:)` (the picker
 ///          search, gone since 1.12), and `datedDocumentTotalsByYear()` (the dated-only `% of documents`
-///          denominator). All read-only over the existing tables — no schema change.
+///          denominator, gone since 1.13). All read-only over the existing tables — no schema change.
 ///   1.6 — CA-8 (analytics CA-track): person co-mention read path —
 ///          `topCoMentionedPeople(forRollupId:limit:)` (the ego partners, bounded to the
 ///          focus person's document set + a disclosed top-N cap),
@@ -362,6 +362,9 @@ public struct PersonMentionRanking: Sendable, Identifiable {
 ///          first in order of volume (#2429); ``spellings()``, every name the volumes print, which People and the list a
 ///          person is merged from look through (#2350); and Person Analytics' fields ask ``peopleMatchingName(_:limit:)``,
 ///          so `rollupsMatchingName(_:limit:)`, which looked at people's main names alone, is gone. Read-only
+///   1.13 — 2026-12-29: L206 (the owner's answer 954) — ``datedDocumentsInTaggedVolumesByYear(volumeIds:)``, what a
+///          person's share is of, and the years their line is drawn through. It takes the place of
+///          `datedDocumentTotalsByYear`, which counted every dated document, and `datedYearsInTaggedVolumes`. Read-only
 public actor PersonMentionStore {
 
     // nonisolated(unsafe): deinit is nonisolated and must close the handle.
@@ -1143,64 +1146,42 @@ public actor PersonMentionStore {
             }, nil, nil, nil)
     }
 
-    /// Count of **dated** documents per year — the `% of documents` denominator (CA-5).
+    /// How many dated documents each year has in the volumes whose editors tagged people: what a person's share is of
+    /// (row L206, the owner's answer 954), and the years a person's line is drawn through (`ChartLine`, row L176).
     ///
-    /// Counts `document_dates` rows (one per `(volume, document)`) whose `date_iso` has a
-    /// four-digit year. CRITICAL (the CA-4 population lesson): this denominator and the
-    /// normalized numerator (documents mentioning a person in year Y, drawn from the SAME
-    /// dated core join) are BOTH dated-only, so a within-year share can never exceed 100%.
-    /// Do **not** substitute `CorpusAnalyticsService.documentTotalsByYear`, which applies a
-    /// volume-start-year fallback for undated documents — that inflated denominator would
-    /// mismatch this dated-only numerator.
+    /// The app can name a person only where a volume's editors tagged them, which 288 of the series' 553 volumes do. Until
+    /// row L206 a share was of every dated document of its year, so Stalin stood at 2.1% of 1943, where 622 of that year's
+    /// 8,202 documents are in a volume that could have named him, and 175 of them do: 28.1%.
     ///
-    /// - Returns: `year → dated-document count`.
-    public func datedDocumentTotalsByYear(volumeIds: [String]? = nil) throws -> [Int: Int] {
+    /// Few volumes for the years before 1952 tag people. 18,019 documents are dated from 1940 to 1942, and none of them is
+    /// in a volume that does, so none of those years is here, and none can say that no document names someone.
+    ///
+    /// Only documents with a date of their own count, as in ``mentioningDocumentTrajectories(rollupIds:volumeIds:)``, so a
+    /// share never passes 100%. `CorpusAnalyticsService.documentTotalsByYear` can't take its place: it counts a document
+    /// with no date in the first year its volume covers.
+    ///
+    /// - Parameter volumeIds: The scope's volumes, or `nil` for every one indexed.
+    /// - Returns: The documents, by year. A year with none is left out.
+    public func datedDocumentsInTaggedVolumesByYear(volumeIds: [String]? = nil) throws -> [Int: Int] {
         let scope = Self.normalizedScope(volumeIds)
         let sql = """
             SELECT CAST(substr(date_iso, 1, 4) AS INTEGER) AS yr, COUNT(*)
             FROM document_dates
             WHERE date_iso IS NOT NULL AND length(date_iso) >= 4
+              AND volume_id IN (SELECT DISTINCT volume_id FROM person_mentions)
               \(Self.volumeScopeClause(scope, alias: "document_dates"))
             GROUP BY yr
             """
         let stmt = try prepare(sql)
         defer { sqlite3_finalize(stmt) }
         _ = Self.bindVolumeScope(scope, to: stmt, from: 1)
-        var totals: [Int: Int] = [:]
+        var documents: [Int: Int] = [:]
         while step(stmt) {
             let year = Int(sqlite3_column_int64(stmt, 0))
             guard year > 0 else { continue }
-            totals[year] = Int(sqlite3_column_int64(stmt, 1))
+            documents[year] = Int(sqlite3_column_int64(stmt, 1))
         }
-        return totals
-    }
-
-    /// The years some dated document is from in a volume whose editors tagged people: where a line of a person's
-    /// documents stands at zero when none names them, and breaks when there are none (`ChartLine`, row L176).
-    ///
-    /// Few volumes for the years before 1952 tag people. 18,019 documents are dated from 1940 to 1942, and none of them is
-    /// in a volume that does, so none of those years can say that no document names someone.
-    ///
-    /// - Parameter volumeIds: The scope's volumes, or `nil` for every one indexed.
-    /// - Returns: The years.
-    public func datedYearsInTaggedVolumes(volumeIds: [String]? = nil) throws -> Set<Int> {
-        let scope = Self.normalizedScope(volumeIds)
-        let sql = """
-            SELECT DISTINCT CAST(substr(date_iso, 1, 4) AS INTEGER)
-            FROM document_dates
-            WHERE date_iso IS NOT NULL AND length(date_iso) >= 4
-              AND volume_id IN (SELECT DISTINCT volume_id FROM person_mentions)
-              \(Self.volumeScopeClause(scope, alias: "document_dates"))
-            """
-        let stmt = try prepare(sql)
-        defer { sqlite3_finalize(stmt) }
-        _ = Self.bindVolumeScope(scope, to: stmt, from: 1)
-        var years: Set<Int> = []
-        while step(stmt) {
-            let year = Int(sqlite3_column_int64(stmt, 0))
-            if year > 0 { years.insert(year) }
-        }
-        return years
+        return documents
     }
 
     /// Count of **dated** documents that mention any member of each rollup, per year — what the
@@ -1208,7 +1189,7 @@ public actor PersonMentionStore {
     ///
     /// A person may be mentioned by several refs in one document; this counts each
     /// `(rollup × dated document × year)` at most once (`COUNT(DISTINCT document)`), so the
-    /// numerator is a *document* share directly comparable to `datedDocumentTotalsByYear` —
+    /// numerator is a *document* share directly comparable to ``datedDocumentsInTaggedVolumesByYear(volumeIds:)`` —
     /// both dated-only, share ≤ 100%. Documents with no `document_dates` row cannot be placed on
     /// the year axis; the inner join drops them, and the view says so.
     ///
@@ -1703,7 +1684,7 @@ public actor PersonMentionStore {
 ///   1.0 — initial implementation
 ///   1.1 — 2026-12-23 (row L176, the owner's answer 838): `errorDescription`, the reader's words, which the network of
 ///         people shows. Foundation's own printed the type's name and the case's number
-public enum PersonMentionError: Error, Sendable, LocalizedError, CustomStringConvertible {
+public enum PersonMentionError: Error, Sendable, ReadableError, CustomStringConvertible {
     case databaseOpenFailed(message: String)
     case sqliteError(code: Int32, message: String)
     /// The index holds no people: none of its volumes lists any, or the people have not been gathered yet (#2210).

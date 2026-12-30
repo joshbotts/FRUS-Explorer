@@ -1546,13 +1546,13 @@ struct ArchivalCollectionsDataTests {
             falls outside 1951–59 as surely as outside 1910–49.
             """)
 
-        // The other key is cited from both sides of the renumbering, so its union spans it and
-        // no schedule may speak. Silence is the designed outcome, not a gap.
+        // The other key is cited from both sides of the renumbering, so its union spans it, and it reads what the two
+        // schedules agree on (row L188, the owner's answer 970). Its subject changed in 1950 and its country didn't.
         let straddling = try #require(rows.first { $0.id == "893.00" })
-        #expect(straddling.gloss == nil, """
-            1948–1958 crosses the 1950 renumbering, where the same digits mean different things, \
-            so a label here would be a confident guess. Note the LAST volume citing this key \
-            covers 1948–1949 and would resolve on its own: the span has to widen across every \
+        #expect(straddling.gloss == "China", """
+            1948–1958 crosses the 1950 renumbering, where the same digits can mean different things, \
+            so the subject would be a confident guess. Note the LAST volume citing this key \
+            covers 1948–1949 and would give one on its own: the span has to widen across every \
             contributor rather than track the most recent.
             """)
     }
@@ -1587,8 +1587,8 @@ struct ArchivalCollectionsDataTests {
         // strength of evidence the rest of the row contradicts.
         let straddling = try #require(rows.first { $0.id == "893.00" })
         #expect(straddling.value == 12)
-        #expect(straddling.gloss == nil, """
-            1938–1958 crosses 1950. The band-0 half alone resolves cleanly, which is exactly why \
+        #expect(straddling.gloss == "China", """
+            1938–1958 crosses 1950. The band-0 half alone resolves to China's political affairs, which is exactly why \
             the span is unioned across every band being ranked rather than taken from the first.
             """)
     }
@@ -1645,10 +1645,10 @@ struct ArchivalCollectionsDataTests {
            "countryArrangedClasses":["8"],"countries":{"91":"Iran"},"subjects":{}},
           {"id":"1951-1959","startYear":1951,"endYear":1959,"source":"test",
            "classes":{"8":"Other Internal Affairs"},"relationsClasses":["6"],
-           "countryArrangedClasses":["8"],"countries":{"91":"Iran"},"subjects":{}}]}
+           "countryArrangedClasses":["8"],"countries":{"91":"India"},"subjects":{}}]}
         """
         let table = try JSONDecoder().decode(DecimalClassLabelTable.self, from: Data(json.utf8))
-        // Both volumes have a coverage MIDPOINT in 1948–1960, so both land in band 1 and one
+        // 91 was Iran's and is India's, so the two agree on nothing. Both volumes have a coverage MIDPOINT in 1948–1960, so both land in band 1 and one
         // band's own span has to cross the renumbering — the case a per-band union could not
         // otherwise reach.
         let index = try Self.usage(
@@ -1673,9 +1673,10 @@ struct ArchivalCollectionsDataTests {
 
     /// The ranking reads a key through the shipped table over the coverage of the volumes citing it, so under the
     /// later schedules a conference's file and a subject heading rank with no place beside them (plan of record row
-    /// L158): `396.1-GE`, the Geneva Conference of 1954, read as the Philippines, `601.6111`, the Soviet Union's
-    /// diplomatic representation in the United States, as Outer Space, and `400.119`, an export trade's file, as the
-    /// World (the owner's answer 708). The Antarctic's own file keeps its name.
+    /// L158): `396.1-GE`, the Geneva Conference of 1954, read as the Philippines, and `601.6111`, the Soviet Union's
+    /// diplomatic representation in the United States, as Outer Space. The Antarctic's own file keeps its name. An export
+    /// trade's file, `400.119`, read as the World and then had no name (the owner's answer 708), and ranks by the country
+    /// whose exports it's on since row L187 (answer 934).
     @Test("Under the later schedules, a conference's file and a subject heading rank with no place (L158)")
     func laterSchedulesRankAConferencesFileWithNoPlace() throws {
         let root = URL(fileURLWithPath: #filePath)
@@ -1694,12 +1695,15 @@ struct ArchivalCollectionsDataTests {
             labels: labels)
         let rows = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses,
                                 weight: .documents, hidingUmbrella: false).rows
-        for key in ["396.1-GE", "601.6111", "400.119"] {
+        for key in ["396.1-GE", "601.6111"] {
             let row = try #require(rows.first { $0.id == key })
             #expect(row.gloss == nil, "\(key) ranks beside \(row.gloss ?? "nil"), a place its file is not about")
             #expect(row.glossAlternates.isEmpty, "\(key) lists \(row.glossAlternates) beside no name")
         }
         #expect(rows.first { $0.id == "702.022" }?.gloss == "Antarctic")
+        let exports = try #require(rows.first { $0.id == "400.119" })
+        #expect(exports.gloss == "United States — Export controls")
+        #expect(exports.glossAlternates.isEmpty, "400.119 lists \(exports.glossAlternates), and it's on one country's exports")
     }
 
     /// The ranking reads a head of 00 in a relations class as the World alone (plan of record row L158; the owner's

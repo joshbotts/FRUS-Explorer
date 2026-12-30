@@ -6,7 +6,7 @@ What a reader gets from the semantic map's Export menu: the figure, whose plate 
 
 Read from the bundled files: semantic-map-index.json (generated 2026-10-15), the series maps' index (generated 2026-12-19, corpus e971439b), the semantic vectors' index, administration-profiles-index.json and presidential-handovers.json.
 
-Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.
+Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera, each taken as 5.6 points a letter where the app measures its font; and the device has indexed the working corpus's three volumes.
 
 Every export here was taken under one fixed host: FRUS Explorer 1.1, in English (United States), on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces. Under each paragraph are its number (¶), what it is on the plate, and the keys of the strings it was built from, in order; a string of one short word, such as a count's noun, is named only where it stands alone.
 
@@ -69,7 +69,7 @@ In a CSV's file, each line that begins with # is the #, then the line's text in 
 # The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -174,7 +174,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -283,7 +283,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -327,7 +327,7 @@ A line of the figure's method · `semanticMap.lens.cluster.caption`
 
 A line of the figure's method · `semanticMap.export.frame.whole`
 
-> Region names shown: the 12 of 140 that fit this figure. FRUS Explorer’s own window may show others.
+> Region names shown: the 11 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
 A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
 
@@ -392,7 +392,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -500,7 +500,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -768,7 +768,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -812,7 +812,7 @@ A line of the figure's method · `semanticMap.lens.cluster.caption`
 
 A line of the figure's method · `semanticMap.export.frame.whole`
 
-> Region names shown: the 12 of 140 that fit this figure. FRUS Explorer’s own window may show others.
+> Region names shown: the 11 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
 A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`
 
@@ -877,7 +877,7 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # The map’s data holds each document’s position and region, but no titles. So an export from it can name regions and counts, but not a document.
 # Each color marks several of the semantic map’s regions, so a color alone does not say which.
 # FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+# FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -921,6 +921,6 @@ A line of the figure's method · `semanticMap.lens.cluster.caption`
 
 A line of the figure's method · `semanticMap.export.frame.whole`
 
-> Region names shown: the 6 of 140 that fit this figure. FRUS Explorer’s own window may show others.
+> Region names shown: the 5 of 140 that fit this figure. FRUS Explorer’s own window may show others.
 
 A line of the figure's method · `semanticMap.export.caveat.frame.labels.some.many`

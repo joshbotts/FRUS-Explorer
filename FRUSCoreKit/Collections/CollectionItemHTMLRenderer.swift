@@ -172,6 +172,8 @@ import Foundation
 ///          `collectionExportCSS`). `marksParts` marks what the outline and Apparatus print too (#2426): a section's
 ///          heading and a note, each with its row (``entryIds``, `CollectionRowPart`), and the app's own lists, the
 ///          project's lines, the query log and the colophon (`CollectionApparatusPart`)
+///   1.32 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote print in `<strong>`,
+///          and none of its marks prints (`StructuredSummaryDisplay.pieces(_:)`)
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -667,7 +669,8 @@ public struct CollectionItemHTMLRenderer {
 
     /// A stored summary's paragraphs, escaped, without their `<p>`: a structured summary's fields, each
     /// opening with its label in `<strong>` (`StructuredSummaryDisplay`), else the text's own
-    /// paragraphs (split at blank lines and trimmed), as they printed before 2026-10-31.
+    /// paragraphs (split at blank lines and trimmed), as they printed before 2026-10-31, with the words the
+    /// model set in bold in `<strong>` (L197).
     ///
     /// - Parameters:
     ///   - text: The summary's stored text.
@@ -683,7 +686,10 @@ public struct CollectionItemHTMLRenderer {
         return text
             .components(separatedBy: "\n\n")
             .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            .map { escaped($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            .map { paragraph in
+                StructuredSummaryDisplay.pieces(paragraph.trimmingCharacters(in: .whitespacesAndNewlines))
+                    .map { $0.isBold ? "<strong>\(escaped($0.text))</strong>" : escaped($0.text) }.joined()
+            }
     }
 
     /// The placeholder card emitted (preview only) for a `.summaryOnly` document with no

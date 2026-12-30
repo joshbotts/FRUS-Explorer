@@ -102,7 +102,7 @@ extension ManifestStore {
     /// - Returns: An entry with an address, or `nil`.
     func downloadableEntry(forVolumeId volumeId: String) -> VolumeManifestEntry? {
         if let listed = entry(forVolumeId: volumeId), listed.downloadUrl != nil { return listed }
-        return bundledEntries.first { $0.volumeId == volumeId && $0.downloadUrl != nil }
+        return citableEntries.first { $0.volumeId == volumeId && $0.downloadUrl != nil }
     }
 }
 

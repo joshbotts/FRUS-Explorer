@@ -34,6 +34,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — B-5 (W-8 residue): initial implementation
+///   1.1 — 2026-12-29 (row L187): an enclosure's rolls are those of its own day
 @Suite("Enclosures have their own archival home")
 struct EnclosureDualHomeTests {
 
@@ -251,6 +252,60 @@ struct EnclosureDualHomeTests {
         let keys = homes.map { "\($0.part.key)|\($0.classification.category.rawValue)" }
         #expect(keys.count == Set(keys).count, "duplicate rows: \(keys)")
         #expect(!homes.isEmpty, "the fixture must place, or this proves nothing")
+    }
+
+    // MARK: - Its own day
+
+    /// The enclosures of one letter, and the rolls each should have.
+    struct Enclosures: Sendable, CustomTestStringConvertible {
+        /// The letter's volume and document.
+        let id: String
+        /// Its enclosures' openers, as the volume prints them: the number, the header and the dateline.
+        let openers: [IndexingPipeline.EnclosureOpener]
+        /// The rolls of each enclosure that has any, by the bundled index, in the order they're printed.
+        let rolls: [[String]]
+        var testDescription: String { id }
+
+        init(_ id: String, _ openers: [(label: String?, header: String, dateline: String)], _ rolls: [[String]]) {
+            self.id = id
+            self.openers = openers.map { IndexingPipeline.EnclosureOpener(label: $0.label, header: $0.header, dateline: $0.dateline) }
+            self.rolls = rolls
+        }
+    }
+
+    /// The last date printed under an enclosure's number served every enclosure of that number until row L187, and most have no number.
+    /// It gave 24 enclosures of 21 letters another's rolls, every roll of the consulate, or none.
+    @Test("An enclosure's rolls are those of the day its own dateline prints (L187)", arguments: [
+        // The last prints no year, so this had all 66 rolls filed under London, 1790 to 1906.
+        Enclosures("frus1863p1 d60", [
+            (nil, "Mr. Adams to Earl Russell.", "Legation of the United States, London, January 16, 1863."),
+            (nil, "Mr. Morse to Mr. Adams.", "Consulate of the United States, London, January 16, 1863."),
+            (nil, "Mr. Morgan to the Collector.", "Sunday, January 18, 1863."),
+            (nil, "Mr. Goulburn to Mr. Hamilton.", "5 Prince’s Terrace, Sunday, January 18—12.30 p.m."),
+        ], [["211606506"]]),
+        // An appendix numbers its papers from 1 again. Hastings's letter had the roll that ends in March 1879, which is Scott's.
+        Enclosures("frus1880 d389", [
+            ("3", "Mr. Hastings to Mr. Comly.", "United States Consulate, Honolulu, July 21, 1880."),
+            ("1", "Circular letter of Mr. Consul Scott to several Hawaiian mercantile houses.",
+             "Consulate of the United States, Honolulu, Hawaiian Islands, September 29, 1877."),
+            ("3", "Messrs. Castle & Cooke to Mr. Scott.", "Honolulu, Hawaiian Islands, October 1, 1877."),
+        ], [["211062135"], ["211061549"]]),
+        // By its title, the roll that Dudley's letter had begins on the next day, December 19, and the one before it ends too soon.
+        Enclosures("frus1866p1 d33", [
+            (nil, "Mr. Adams to Lord Clarendon.", "Legation of the United States, London, December 28, 1865."),
+            (nil, "Mr. Dudley to Mr. Adams.", "United States Consulate, Liverpool, December 18, 1865."),
+            (nil, "The Earl of Clarendon to Mr. Adams.", "Foreign Office, December 30, 1865."),
+        ], []),
+        // One that prints no full date keeps the last one's, which puts it on the right roll.
+        Enclosures("frus1863p2 d257", [
+            (nil, "D.", "French Consulate, Ningpo, August, 1862."),
+            (nil, "[Untitled]", "Peking, November 5, 1862."),
+        ], [["216890434"]]),
+    ])
+    func anEnclosuresRollsAreOfItsOwnDay(_ letter: Enclosures) throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        let found = CentralFilesClassifier.enclosureRolls(openers: letter.openers, index: index)
+        #expect(found.map { $0.rolls.map(\.naId) } == letter.rolls)
     }
 
     // MARK: - Row identity

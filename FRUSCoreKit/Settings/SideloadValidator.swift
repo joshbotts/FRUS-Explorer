@@ -26,10 +26,12 @@ import FoundationXML
 ///   1.1 — Session 2026-11-08 (FRUS Explorer Light, S21a): moved into FRUSCoreKit, public, unchanged
 ///   1.2 — L174 (the owner's answer 803): the four read as the app's other messages do. `notFRUSVolume`'s reason, the name
 ///          of the file's first element, is for a log and is no longer shown
-public enum SideloadError: LocalizedError {
+///   1.3 — 2026-12-29 (row L198, the owner's answer 977): `copyFailed` says what to do, where it gave the system's sentence
+public enum SideloadError: ReadableError {
     case notXML
     case notFRUSVolume(reason: String)
     case duplicateVolume(volumeId: String)
+    /// The file couldn't be copied into the library: what stopped it, for a log's code alone.
     case copyFailed(underlying: Error)
 
     public var errorDescription: String? {
@@ -43,10 +45,15 @@ public enum SideloadError: LocalizedError {
         case .duplicateVolume(let id):
             return String(localized: "sideload.error.duplicate",
                           defaultValue: "You already have \(id). To replace it, remove it first.")
-        case .copyFailed(let error):
-            return String(localized: "sideload.error.copy",
-                          defaultValue: "The app couldn’t copy the file: \(error.localizedDescription)")
+        case .copyFailed:
+            return String(localized: "sideload.error.copy.v2",
+                          defaultValue: "The app couldn’t copy the file. Make sure this device has free space, then add it again.")
         }
+    }
+
+    public var errorBeneath: (any Error)? {
+        if case .copyFailed(let underlying) = self { return underlying }
+        return nil
     }
 }
 

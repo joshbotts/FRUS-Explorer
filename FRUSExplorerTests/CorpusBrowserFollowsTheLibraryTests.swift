@@ -389,12 +389,12 @@ private struct WiredLibrary {
                 appState.keepingCurrent.downloadStateDidChange(state)
             },
             onVolumeDownloaded: { [appState] volumeId in
-                let failure: String?
+                let failure: FailureCause?
                 do {
                     try await pipeline.indexVolume(volumeId)
                     failure = nil
                 } catch {
-                    failure = error.localizedDescription
+                    failure = FailureCause(error)
                 }
                 await MainActor.run { appState.keepingCurrent.indexingDidFinish(volumeId, failure: failure) }
             },
@@ -514,7 +514,7 @@ struct VolumeFilesSignalTests {
         #expect(!heard(read, during: { appState.recordDownloadOutcome("frus1900", outcome: .cancelled) }))
         #expect(!heard(read, during: {
             appState.recordDownloadOutcome("frus1900",
-                                           outcome: .failed(DownloadFailure(urlErrorCode: .timedOut, description: "")))
+                                           outcome: .failed(DownloadFailure(URLError(.timedOut))))
         }))
         #expect(heard(read, during: { appState.volumeFilesDidChange() }))
     }
@@ -603,7 +603,7 @@ struct VolumeFilesSignalTests {
         // A landing and a failure are no cancel, and a whole pass's end, which names no volume, is no volume's pass.
         appState.recordDownloadOutcome("frus1900", outcome: .succeeded)
         appState.recordDownloadOutcome("frus1900",
-                                       outcome: .failed(DownloadFailure(urlErrorCode: .timedOut, description: "")))
+                                       outcome: .failed(DownloadFailure(URLError(.timedOut))))
         appState.markVolumeIndexed("")
         #expect(appState.cancelledDownloads == ["frus1900": 2])
         #expect(appState.finishedIndexingPasses == ["frus1900": 2])

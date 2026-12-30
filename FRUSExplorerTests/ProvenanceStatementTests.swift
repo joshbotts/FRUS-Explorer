@@ -62,11 +62,11 @@ struct ProvenanceStatementTests {
         #expect(ProvenanceStatement.lines(for: [.frusText])
                 == ["FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it."])
         let read = "FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it."
-        let computed = "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record."
+        let computed = "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record."
         #expect(ProvenanceStatement.lines(for: [.frusText, .appWordLists]) == [read, computed])
         #expect(ProvenanceStatement.lines(for: [.frusText, .appWordLists, .appModel]) == [read, computed])
         #expect(ProvenanceStatement.lines(for: [.frusText, .naraCatalog, .appModel])
-                == [read, "FRUS Explorer also matched the volumes to the National Archives catalog. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.", computed])
+                == [read, "FRUS Explorer also matched the volumes to the National Archives catalog. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.", computed])
         // The reader's own work is another source too, and no set of two or more keeps the first sentence's claim.
         for other in ProvenanceSource.allCases where other != .frusText {
             #expect(!ProvenanceStatement.lines(for: [.frusText, other]).joined().contains("no other source"), "\(other)")

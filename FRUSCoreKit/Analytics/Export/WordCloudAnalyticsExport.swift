@@ -116,7 +116,7 @@ public enum WordCloudAnalyticsExport {
         }
         // And how much of a saved search was counted (L172), which the scope's name does not say.
         if let searchCut {
-            caveats.append(searchCut.exportSentence(locale: locale))
+            caveats.append(searchCut.exportSentence(countingDocuments: counted?.documentCount, locale: locale))
         }
         caveats += [
             String(format: String(localized: "wordcloud.export.caveat.stopwords %@ %@",
@@ -278,7 +278,10 @@ public enum WordCloudAnalyticsExport {
             // every other scope.
             coverage?.coverageDescription(for: host.place),
             // How much of a saved search was counted (L172), as a segment: the sentence without its period.
-            searchCut.map { String($0.exportSentence(locale: host.locale).dropLast()) },
+            searchCut.map {
+                String($0.exportSentence(countingDocuments: ranking == nil ? nil : result.series?.documentCount,
+                                         locale: host.locale).dropLast())
+            },
             lensCaptionSegment(lens, label: lensLabel),
             hiddenByHand > 0
                 ? CountCopy.phrase(hiddenByHand,
@@ -703,6 +706,7 @@ public enum WordCloudAnalyticsExport {
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (row L172): initial implementation
+///   1.1 — 2026-12-29 (row L188, #2406): under Distinctive, how many of those results are documents, which is what it counts
 public struct SavedSearchCut: Equatable, Sendable {
 
     /// The most of a saved search's results its word cloud counts, and the semantic map places: 1,000. It was the length of
@@ -727,21 +731,47 @@ public struct SavedSearchCut: Equatable, Sendable {
 
     /// Under the cloud's title: "Counts the first 1,000 of this search’s 6,987 results."
     ///
-    /// - Parameter locale: The locale that groups the counts; the reader's own unless a test or a host passes one.
+    /// Distinctive leaves out the results that are front matter, so its count of documents stood lower than the 1,000 this
+    /// sentence gave (#2406). Told how many it counts, the sentence says so: "Counts the 981 documents among the first 1,000
+    /// of this search’s 6,987 results."
+    ///
+    /// - Parameters:
+    ///   - documents: How many documents Distinctive counts, or `nil` under Frequency, which counts every result.
+    ///   - locale: The locale that groups the counts; the reader's own unless a test or a host passes one.
     /// - Returns: The sentence.
-    public func sentence(locale: Locale = .autoupdatingCurrent) -> String {
-        String(format: String(localized: "wordcloud.scope.searchCut %@ %@",
-                              defaultValue: "Counts the first %1$@ of this search’s %2$@ results."),
-               counted.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
+    public func sentence(countingDocuments documents: Int? = nil, locale: Locale = .autoupdatingCurrent) -> String {
+        let first = counted.formatted(.number.locale(locale)), all = total.formatted(.number.locale(locale))
+        guard let documents, documents < counted else {
+            return String(format: String(localized: "wordcloud.scope.searchCut %@ %@",
+                                         defaultValue: "Counts the first %1$@ of this search’s %2$@ results."), first, all)
+        }
+        return CountCopy.phrase(
+            documents,
+            one: String(localized: "wordcloud.scope.searchCut.documents.one",
+                        defaultValue: "Counts the %1$@ document among the first %2$@ of this search’s %3$@ results."),
+            many: String(localized: "wordcloud.scope.searchCut.documents.many",
+                         defaultValue: "Counts the %1$@ documents among the first %2$@ of this search’s %3$@ results."),
+            then: [first, all], locale: locale)
     }
 
     /// In a file, whose reader has no search on screen: "Counts the first 1,000 of the saved search’s 6,987 results."
     ///
-    /// - Parameter locale: The locale that groups the counts; the reader's own unless a test or a host passes one.
+    /// - Parameters:
+    ///   - documents: How many documents Distinctive counts, or `nil` under Frequency, as for the sentence on screen.
+    ///   - locale: The locale that groups the counts; the reader's own unless a test or a host passes one.
     /// - Returns: The sentence.
-    public func exportSentence(locale: Locale = .autoupdatingCurrent) -> String {
-        String(format: String(localized: "wordcloud.export.caveat.searchCut %@ %@",
-                              defaultValue: "Counts the first %1$@ of the saved search’s %2$@ results."),
-               counted.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
+    public func exportSentence(countingDocuments documents: Int? = nil, locale: Locale = .autoupdatingCurrent) -> String {
+        let first = counted.formatted(.number.locale(locale)), all = total.formatted(.number.locale(locale))
+        guard let documents, documents < counted else {
+            return String(format: String(localized: "wordcloud.export.caveat.searchCut %@ %@",
+                                         defaultValue: "Counts the first %1$@ of the saved search’s %2$@ results."), first, all)
+        }
+        return CountCopy.phrase(
+            documents,
+            one: String(localized: "wordcloud.export.caveat.searchCut.documents.one",
+                        defaultValue: "Counts the %1$@ document among the first %2$@ of the saved search’s %3$@ results."),
+            many: String(localized: "wordcloud.export.caveat.searchCut.documents.many",
+                         defaultValue: "Counts the %1$@ documents among the first %2$@ of the saved search’s %3$@ results."),
+            then: [first, all], locale: locale)
     }
 }

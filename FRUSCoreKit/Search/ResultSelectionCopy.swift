@@ -231,7 +231,7 @@ public enum ResultSelectionCopy {
                       CountCopy.documents(documents, locale: locale))
     }
 
-    /// What an Add to Collection did: "Added 31 documents to “Chile.” 6 were already in it."
+    /// What an Add to Collection did: "Added 31 documents to “Chile.” It already had the other 6."
     ///
     /// - Parameters:
     ///   - inserted: Documents added.
@@ -256,10 +256,10 @@ public enum ResultSelectionCopy {
         guard alreadyPresent > 0 else { return added }
         return added + " " + CountCopy.phrase(
             alreadyPresent,
-            one: String(localized: "search.selection.outcome.already.one %@",
-                        defaultValue: "%@ was already in it."),
-            many: String(localized: "search.selection.outcome.already.many %@",
-                         defaultValue: "%@ were already in it."),
+            one: String(localized: "search.selection.outcome.already.one.v2",
+                        defaultValue: "It already had the other one."),
+            many: String(localized: "search.selection.outcome.already.many.v2 %@",
+                         defaultValue: "It already had the other %@."),
             locale: locale)
     }
 

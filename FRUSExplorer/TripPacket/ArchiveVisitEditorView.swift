@@ -1739,8 +1739,7 @@ struct ArchiveVisitEditorView: View {
         }
         isDeriving = true
         defer { if !Task.isCancelled { isDeriving = false } }
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         let dataSource = TripPacketDataSource(
             pipeline: pipeline,
             manifestMap: Dictionary(manifest.map { ($0.volumeId, $0) },

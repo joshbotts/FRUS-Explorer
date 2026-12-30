@@ -200,7 +200,7 @@ struct SemanticModeStrip: View {
     /// What the ⓘ does, for VoiceOver's hint.
     static var wholeCaptionHelp: String {
         String(localized: "search.meaning.strip.more.help",
-               defaultValue: "Shows the strip's whole text at your text size")
+               defaultValue: "Shows the strip’s whole text at your text size")
     }
 
     /// The title of the sheet the ⓘ opens.

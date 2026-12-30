@@ -178,7 +178,7 @@ struct ZoteroAccountStoreTests {
             try DebugStoreSeparationTests.appSource("FRUSExplorer/Settings/ConnectionsView.swift")), as: UTF8.self)
         #expect(code.components(separatedBy: "ConnectionKeychainCopy.notSaved").count == 3)
         #expect(code.components(separatedBy: "ConnectionKeychainCopy.notRemoved").count == 3)
-        #expect(code.components(separatedBy: "error.localizedDescription").count == 2,
-                "only Zotero's own answers may print an error's description here")
+        // Zotero's own answers have sentences of the app's, and nothing here prints another error's (row L198).
+        #expect(!code.contains("localizedDescription"))
     }
 }

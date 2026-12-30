@@ -529,9 +529,7 @@ struct BrowseCatalogueLevel: View {
     var body: some View {
         VolumeCatalogueView(
             entries: vm.allVolumes,
-            documentCount: { [store = appState.administrationProfilesStore] id in
-                store.documentCount(forVolumeId: id)
-            },
+            documentCount: { [appState] id in appState.documentCount(ofVolume: id) },
             status: { [vm, appState] id in
                 VolumeCatalogueStatus(
                     isDownloaded: vm.isDownloaded(id),

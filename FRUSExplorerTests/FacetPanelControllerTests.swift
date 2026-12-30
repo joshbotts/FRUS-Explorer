@@ -217,7 +217,7 @@ struct FacetPanelControllerTests {
         await controller.load(.volumes, parameters: SearchParameters(keywords: "x"),
                               service: nil)
         #expect(controller.facets == nil)
-        #expect(controller.failure == nil, "an absent dependency is not an error to paint")
+        #expect(!controller.failed, "an absent dependency is not an error to paint")
     }
 
     // MARK: - Invalidation

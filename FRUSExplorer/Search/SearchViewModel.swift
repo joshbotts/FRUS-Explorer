@@ -1206,8 +1206,8 @@ final class SearchViewModel {
     /// volume ID, for the volume/subseries pickers in `SearchFilterView`.
     ///
     /// - Parameters:
-    ///   - allEntries: Every known volume (typically `manifestStore.diffResult?.known
-    ///     ?? manifestStore.bundledEntries`).
+    ///   - allEntries: Every volume of the catalogue (typically
+    ///     `ManifestStore.catalogueEntries`).
     ///   - indexedIds: The set of volume IDs that have been indexed
     ///     (`AppState.indexedVolumeIds`).
     func loadAvailableVolumes(allEntries: [VolumeManifestEntry], indexedIds: Set<String>) {
@@ -1860,9 +1860,9 @@ final class SearchViewModel {
             // version, and leaving it unchanged would strand them on the previous query's answer.
             executedSearchVersion &+= 1
             userTagCountScope = nil
-            // A query the parse refused reads as a message pointing at Search Tips rather than as
-            // "FTS5Error error 5"; every other failure keeps its own description (#1299).
-            searchError = SearchQueryRefusal.readable(error, for: params).localizedDescription
+            // A query the parse refused reads as a message rather than as "FTS5Error error 5" (#1299), and anything the
+            // index answered in the app's words too (row L198).
+            searchError = SearchQueryRefusal.sentence(for: error, searching: params)
             #if DEBUG
             print("[SearchView] Search error: \(error)")
             #endif

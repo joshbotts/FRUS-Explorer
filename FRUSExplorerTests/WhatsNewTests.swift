@@ -279,7 +279,7 @@ struct WhatsNewTests {
         let row = try Self.source("FRUSExplorer/Browser/WhatsNewRow.swift")
         #expect(row.contains("@AppStorage(WhatsNewLedger.key) private var doneStored"),
                 "the row no longer keeps its record in the device's settings, so a dismissal may not outlast a launch")
-        #expect(row.contains("doneStored = WhatsNewLedger.adding([note.id], to: doneStored)"),
+        #expect(row.contains("doneStored = WhatsNewLedger.adding(shown.ids, to: doneStored)"),
                 "the row records a dismissal some other way than this test does")
     }
 
@@ -297,6 +297,21 @@ struct WhatsNewTests {
         let body = onboarding[completion.upperBound...].prefix(2_000)
         #expect(body.contains("WhatsNewLedger.markAllDone()"),
                 "completeOnboarding() no longer marks the bundled notes done, so a new reader would see them as news")
+    }
+
+    @Test("Only a UI test that asks for it forgets what the device is done with")
+    func forgettingForAUITest() {
+        Self.withDefaults { defaults in
+            WhatsNewLedger.markDone(["x"], in: defaults)
+            for environment in [[:], ["FRUS_UI_TEST_MODE": "1"], ["FRUS_UI_TEST_FORGET_WHATS_NEW": "1"],
+                                ["FRUS_UI_TEST_MODE": "1", "FRUS_UI_TEST_FORGET_WHATS_NEW": "0"]] {
+                WhatsNewLedger.forgetForUITest(environment: environment, defaults: defaults)
+                #expect(defaults.string(forKey: WhatsNewLedger.key) == "x", "\(environment)")
+            }
+            WhatsNewLedger.forgetForUITest(environment: ["FRUS_UI_TEST_MODE": "1", "FRUS_UI_TEST_FORGET_WHATS_NEW": "1"],
+                                           defaults: defaults)
+            #expect(defaults.string(forKey: WhatsNewLedger.key) == nil)
+        }
     }
 
     @Test("A UI test and a capture don't show the notice, unless a test asks for it")

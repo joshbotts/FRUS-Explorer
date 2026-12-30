@@ -39,6 +39,8 @@ import SwiftUI
 ///   1.3 — L174 (the owner's answer 801): the status row no longer gives the index's format version; and where a row has no
 ///         room for the status and both buttons, the buttons stand under it (the owner's answer 852)
 ///   1.4 — L170: that layout and the buttons' words moved to `FlowLayout.swift`, for a headnote's buttons and All Notes' filters
+///   1.5 — 2026-12-29 (row L198): a check that couldn't read the index to its end says so in the app's words; what to do about the
+///         problems a check finds stands before their list, which can be copied; and Check Integrity's icon dims with its words
 struct IndexHealthView: View {
 
     @Environment(AppState.self) private var appState
@@ -52,6 +54,8 @@ struct IndexHealthView: View {
     /// Result of the most recent integrity check: `nil` before the first run,
     /// empty when no problems were found, else one string per problem.
     @State private var integrityCheckResult: [String]? = nil
+    /// Whether the last check couldn't read the index to its end, which is no list of problems (row L198).
+    @State private var integrityCheckFailed = false
 
     // MARK: - Derived status
 
@@ -256,6 +260,7 @@ struct IndexHealthView: View {
             .font(.callout)
         }
         .buttonStyle(.bordered)
+        .rowIconDims()
         .disabled(actionsDisabled
                   || integrityCheckRunning
                   || status == .updating
@@ -271,7 +276,11 @@ struct IndexHealthView: View {
 
     @ViewBuilder
     private var integrityResultRows: some View {
-        if let result = integrityCheckResult {
+        if integrityCheckFailed {
+            Label(Self.checkUnfinished, systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.red)
+                .font(.callout)
+        } else if let result = integrityCheckResult {
             if result.isEmpty {
                 Label(
                     String(localized: "settings.storage.integrity.ok",
@@ -281,16 +290,20 @@ struct IndexHealthView: View {
                 .foregroundStyle(.green)
                 .font(.callout)
             } else {
+                // What to do comes first. SQLite names each damaged page, up to a hundred of them, so under the list it was
+                // screens away. The list is SQLite's own and there for a report, so it's one text, which can be copied whole.
                 VStack(alignment: .leading, spacing: 4) {
-                    ForEach(result, id: \.self) { problem in
-                        Label(problem, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.red)
-                            .font(.callout)
-                    }
-                    Text(String(localized: "settings.storage.integrity.suggestion",
-                                defaultValue: "To fix these problems, choose Rebuild From Scratch, under Storage & Index."))
+                    Label(
+                        String(localized: "settings.storage.integrity.suggestion",
+                               defaultValue: "To fix these problems, choose Rebuild From Scratch, under Storage & Index."),
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .foregroundStyle(.red)
+                    .font(.callout)
+                    Text(verbatim: result.joined(separator: "\n"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
                 }
             }
         }
@@ -301,11 +314,20 @@ struct IndexHealthView: View {
         guard let pipeline = appState.indexingPipeline else { return }
         integrityCheckRunning = true
         integrityCheckResult = nil
+        integrityCheckFailed = false
         do {
             integrityCheckResult = try await pipeline.checkIndexIntegrity()
         } catch {
-            integrityCheckResult = [error.localizedDescription]
+            FailureWords.note(error, "Checking the index")
+            integrityCheckFailed = true
         }
         integrityCheckRunning = false
+    }
+
+    /// What a check says that couldn't read the index to its end (row L198, the owner's answer 977). The system's sentence stood
+    /// in the list of problems until then.
+    static var checkUnfinished: String {
+        String(localized: "settings.storage.integrity.unfinished",
+               defaultValue: "The app couldn’t read the whole index, so it may be damaged. Check it again. If that fails too, choose Rebuild From Scratch, under Storage & Index.")
     }
 }

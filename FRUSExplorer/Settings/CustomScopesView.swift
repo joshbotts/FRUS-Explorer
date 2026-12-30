@@ -249,7 +249,7 @@ struct CustomScopeEditorView: View {
     /// The whole manifest (known entries, falling back to the bundled manifest before the
     /// first live fetch), grouped by subseries in chronological order.
     private var subseriesGroups: [(subseries: String, volumes: [VolumeManifestEntry])] {
-        let all = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let all = appState.manifestStore.catalogueEntries
         let filtered = filterText.isEmpty
             ? all
             : all.filter {
@@ -372,7 +372,7 @@ struct CustomScopeEditorView: View {
 
     /// All manifest entries (the facet pickers' universe — whole manifest, §8-Q1(a)).
     private var allManifestEntries: [VolumeManifestEntry] {
-        appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        appState.manifestStore.catalogueEntries
     }
 
     /// Handles a person facet pick: resolves the person's mention volumes via the #264
@@ -631,7 +631,10 @@ struct CustomScopeEditorView: View {
             // Never dismiss over a failed save (#366). Dismissing returns the user to a list
             // that does not contain their work and says nothing about why — the same silent
             // shape as #862, arrived at from the other direction.
-            saveError = error.localizedDescription
+            saveError = FailureWords.sentence(for: error, "Saving a volume scope") { _ in
+                String(localized: "settings.scopes.save.failed.detail",
+                       defaultValue: "The volumes you chose are still selected here. Make sure this device has free space, then save the scope again.")
+            }
             #if DEBUG
             print("[CustomScopeEditorView] save failed: \(error)")
             #endif

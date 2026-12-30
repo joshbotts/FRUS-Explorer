@@ -762,7 +762,7 @@ struct FRUSExplorerApp: App {
             return false
         }
         let snapshot = SummarizationPromptSnapshot(from: prompt)
-        let manifest = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         var urls: [String: URL] = [:]
         for entry in manifest where downloadManager.isVolumeDownloaded(entry.volumeId) {
             urls[entry.volumeId] = downloadManager.volumeURL(for: entry.volumeId)
@@ -982,6 +982,8 @@ struct FRUSExplorerApp: App {
         // A UI test's launch opens a volume's page as a new reader's does, its described sections
         // folded, whatever an earlier test opened (L78, #2121). Nothing outside a UI test.
         VolumeSectionFolds.forgetForUITest(environment: ProcessInfo.processInfo.environment)
+        // And one that asks sees the notes in Browse as a new reader does, whatever an earlier run closed (row L205).
+        WhatsNewLedger.forgetForUITest(environment: ProcessInfo.processInfo.environment)
         // One AppState for the scenes and the handler (L11): made here, never read from `appState`.
         let state = AppState()
         _appState = State(initialValue: state)
@@ -1118,7 +1120,7 @@ struct FRUSExplorerApp: App {
                    let store = appState.crossReferenceStore {
                     let downloaded: Set<String> = {
                         guard let dm = appState.downloadManager else { return [] }
-                        let known = appState.manifestStore.diffResult?.known ?? []
+                        let known = appState.manifestStore.catalogueEntries
                         return Set(known.compactMap {
                             dm.isVolumeDownloaded($0.volumeId) ? $0.volumeId : nil
                         })
@@ -2164,6 +2166,8 @@ struct FRUSExplorerApp: App {
                 #endif
                 .onChange(of: appState.isOnline) { _, isOnline in
                     guard let dm = appState.downloadManager else { return }
+                    // Row L205: an app that opened offline hasn't asked for the Office's list.
+                    if isOnline { appState.lookForNewVolumes() }
                     Task {
                         if isOnline {
                             await dm.resumeQueuedDownloads()
@@ -2266,6 +2270,8 @@ struct FRUSExplorerApp: App {
                 // the app is running local-only on a different store than the one holding the
                 // data. A pass-through on release builds. See `storeSchemaMismatchAlert(_:)`.
                 .storeSchemaMismatchAlert(appState)
+                // What a reset couldn't take from the device (row L198, issue 2357), over the welcome it leaves.
+                .resetShortfallAlert(appState)
         }
         #if os(macOS)
         .defaultSize(width: 1200, height: 800)
@@ -2493,9 +2499,14 @@ struct FRUSExplorerApp: App {
             }
 
             let file = try NativeCollectionSerializer.decode(data)
-            let imported = NativeCollectionSerializer.apply(file, into: context)
-            if let pid = appState.activeProjectId { imported.projectIds = [pid] }
-            try context.save()
+            // Row L198: all of it, or nothing.
+            let imported = try context.addingAllOrNothing {
+                let imported = NativeCollectionSerializer.apply(file, into: context)
+                if let pid = appState.activeProjectId { imported.projectIds = [pid] }
+                return imported
+            } save: {
+                try context.save()
+            }
             // The notes it brought are searchable at once, as an Import Collection… import's are. This is the path a
             // shared file most often arrives by, and it was the one left out (the 2026-09-28 audit, review round 1).
             if let pipeline = appState.indexingPipeline {
@@ -2510,7 +2521,7 @@ struct FRUSExplorerApp: App {
             #if DEBUG
             print("[FRUSExplorerApp] .fruscollection import failed: \(error)")
             #endif
-            collectionOpenError = error.localizedDescription
+            collectionOpenError = CollectionImportError.sentence(for: error)
         }
     }
 
@@ -2850,6 +2861,10 @@ struct FRUSExplorerApp: App {
         // Retained so any in-session index rebuild can reopen the read-only stores against them (#275).
         appState.databaseURL = dbURL
         appState.volumesDirectory = volumesDir
+        // Row L205: what the device has read of the volumes published since this version was made, before the files on disk are
+        // matched against the catalogue, or one the reader downloaded would be taken for a file of their own.
+        appState.manifestStore.openNewVolumes(keptIn: dbURL.deletingLastPathComponent().appendingPathComponent("new-volumes.json"),
+                                              volumesDirectory: volumesDir)
         // Side-loaded volumes take their titles from sidecars only `reconcileSideloadedVolumes()`
         // reads. Without this a relaunch with no indexing batch listed them by raw id until a hub
         // action or a batch's end reached it. After the storage-row seam above, so a UI test's rows
@@ -3018,7 +3033,7 @@ struct FRUSExplorerApp: App {
             // use O(1) Set lookup instead of per-volume SQLite queries in the render loop.
             appState.seedIndexedVolumeIds(pipeline: pipeline)
             appState.crossReferenceStore = try? CrossReferenceStore(databaseURL: dbURL,
-                                                                    volumes: appState.manifestStore.bundledEntries)
+                                                                    volumes: appState.manifestStore.citableEntries)
             appState.personMentionStore = try? PersonMentionStore(databaseURL: dbURL)
             appState.searchService = SearchService(
                 fts5Store: store,
@@ -3424,12 +3439,13 @@ struct FRUSExplorerApp: App {
                     guard let pipeline = await appState.indexingPipeline else { return }
                     // #1660: Keeping Current's row for an updated volume reads Updated, or why not,
                     // when this ends.
-                    let indexFailure: String?
+                    let indexFailure: FailureCause?
                     do {
                         try await pipeline.indexVolume(volumeId)
                         indexFailure = nil
                     } catch {
-                        indexFailure = error.localizedDescription
+                        FailureWords.note(error, "Indexing a downloaded volume")
+                        indexFailure = FailureCause(error)
                     }
                     await MainActor.run {
                         appState.keepingCurrent.indexingDidFinish(volumeId, failure: indexFailure)
@@ -3553,6 +3569,8 @@ struct FRUSExplorerApp: App {
         if appState.isOnline {
             Task { await appState.manifestStore.fetchLiveManifest() }
         }
+        // Row L205: and again as the app comes to the front and as a day begins, for a volume whose day comes while the app is open.
+        appState.newVolumeWatch = NewVolumeWatch { [weak appState = appState] in appState?.lookForNewVolumes() }
 
         if appState.isOnline {
             await dm.resumeQueuedDownloads()
@@ -3564,7 +3582,7 @@ struct FRUSExplorerApp: App {
         if let scope = appState.pendingDownloadScope {
             appState.pendingDownloadScope = nil
             let manifestStore = appState.manifestStore
-            let allEntries = manifestStore.diffResult?.known ?? manifestStore.bundledEntries
+            let allEntries = manifestStore.catalogueEntries
             let toEnqueue: [VolumeManifestEntry]
             switch scope {
             case .corpus:

@@ -231,7 +231,7 @@ final class AnnotationsAxisBrowseTests: XCTestCase {
         let caption = element("people.tagging.caption")
         XCTAssertTrue(caption.waitForExistence(timeout: 15), "The People browser does not say which volumes tag people.")
         XCTAssertEqual(caption.label,
-                       "People are tagged in 288 of 553 volumes, and only those volumes' people appear here. In the others, search for the names.")
+                       "People are tagged in 288 of 553 volumes. You’ll find a volume’s people here only if its editors tagged them. For the others, search for the names.")
         keepScreenshot(named: "The People browser's caption")
 
         let link = element("people.tagging.link")

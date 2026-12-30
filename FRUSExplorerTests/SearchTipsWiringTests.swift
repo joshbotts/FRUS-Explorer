@@ -296,7 +296,8 @@ struct SearchTipsWiringTests {
         let shown = try Self.block(after: header, in: body)
         #expect(shown.contains("searchErrorView(searchError)"))
         let view = try Self.declaration("private func searchErrorView(_ searchError: any Error) -> some View {", in: sheet)
-        #expect(view.contains("Text(searchError.localizedDescription)"))
+        // Through the view model since row L198 (issue 2403): the error's own text can be the system's.
+        #expect(view.contains("Text(MacSearchViewModel.text(of: searchError))"))
     }
 
     /// The branch above shows ANY standing error, so an error must not outlive the search that set it. A rebuilt

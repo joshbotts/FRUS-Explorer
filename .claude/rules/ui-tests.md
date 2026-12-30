@@ -51,7 +51,7 @@ is the index, not the entry.
 | `CollectionInspectorOpenDocumentTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips |
 | `CollectionHeadnoteWriterChipTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s |
 | `CollectionHeadnoteWriteYourOwnTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17, and iPad Pro 13-inch (M5) under `OS=27.2`, each booted first | 3 tests, 3 passed on each; never skips; needs Apple Intelligence on the simulator's Mac; pass both allowance flags at 900 |
-| `CollectionSettingsColumnTests` (in `CollectionEditorTitleTests.swift`) | iPad Pro 13-inch (M5), in Full Screen Apps | 7 tests, 7 passed; an iPhone skips; boot the iPad first; allow 900 s a test |
+| `CollectionSettingsColumnTests` (in `CollectionEditorTitleTests.swift`) | iPad Pro 13-inch (M5), in Full Screen Apps | 9 tests, 9 passed; an iPhone skips; boot the iPad first; allow 900 s a test |
 | `CollectionOpeningCardTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5), in portrait | 3 tests, 3 passed on each; never skips; allow 900 s a test |
 | `CollectionListExportTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `CollectionExportSheetFitTests` (in `CollectionEditorTitleTests.swift`) | iPhone 17 and iPhone SE (3rd generation), `OS=27.0` | 3 tests, 3 passed on each; iPhone-only, self-skips at iPad width; allow 600 s a test |
@@ -74,6 +74,7 @@ is the index, not the entry.
 | `VolumeRemovalTests` | an iPad on iOS 27 and one on iOS 26, full screen | 8 tests, 0 skipped; an iPhone skips the 2 popover-anchor tests |
 | `UpdateReviewNewDocumentsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s |
 | `BrowseFilterWordsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
+| `NewVolumeNoteTests` | iPhone 17 and iPad Pro 13-inch (M5), each without `frus1981-88v16` | 4 tests, 4 passed on each; never skips; allow 600 s a test |
 | `DownloadCancelAllTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; allow 600 s a test |
 | `OnboardingBackCancelsDownloadsTests` (in `VolumeRemovalTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; allow 600 s a test |
 | `OnboardingTextSizeFitTests` (in `VolumeRemovalTests.swift`) | iPhone SE (3rd generation) and iPhone 17, `OS=27.0` | 5 tests, 5 passed on each; never skips; allow 600 s a test |
@@ -87,6 +88,8 @@ is the index, not the entry.
 | `BrowseWithinScopeTests` | iPad Pro 11-inch (M5) and iPhone 17 Pro, both `OS=26.4` | 3 passed on each; neither is a control |
 | `SummarizationPromptCopyTests` | iPhone 17 or iPad Pro 11-inch (M5) | 1 test, 1 passed on each; never skips; its test must stay the pane's first action |
 | `AnalyticsCompareFromTableTests` | iPhone 17 or iPad mini (A17 Pro), `OS=27.0` | 1 test, 1 passed on each; never skips; needs no index |
+| `ArchivalFlowsFilesTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; needs no volume; the iPad under 27.2 |
+| `ChartStopsTests` (same file) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; needs no volume; the iPad under 27.2 |
 | `TabShellBannerClearanceTests` | iPhone 17 and iPad Pro 11-inch (M5); its People tagged scenario on iPad Pro 13-inch (M5) as well | 7 tests: 1 skipped on the iPhone, 0 on the iPad; allow 600 s a test on an iPad, and run the People tagged scenario alone on an iPad booted for it (#1620) |
 | `SearchResultAddToCollectionTests` | iPhone 17 and iPad Pro 13-inch (M5) | 2 tests, 2 passed on each; never skips; only the iPad's wide sheet guards the picker row's tap |
 | `SearchResultVoiceOverTests` | iPhone 17 and iPad Pro 13-inch (M5) | 4 tests; nothing skips under iOS 27 (three skip below it); run each test alone, on a simulator shut down before it: 1 passed each; a run of the whole suite passes its first test and skips the other three; allow 600 s a test |
@@ -98,7 +101,7 @@ is the index, not the entry.
 | `ChronologyFirstRangeTests` (in `ChronologyRangeTests.swift`) | iPhone 17 and iPad Pro 13-inch (M5) | 1 test, 1 passed on each; never skips; the iPhone's run is a control; on the iPad run it on a fresh boot; allow 600 s |
 | `WorkingCorpusCloudUITests` | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; allow 600 s a test |
 | `WorkingCorpusCombineUITests` | iPhone 17 and iPad Pro 13-inch (M5) | 3 tests, 3 passed on each; never skips; allow 600 s a test |
-| `SeriesMapsViewsTests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps; iPhone 17, `OS=27.0`; and iPhone SE (3rd generation), `OS=27.0`, by its id (`0D979960…`, named *A5L4 iPhone SE (3rd generation)* on this Mac) | 5 tests: on the iPad all five run, each alone on a fresh boot; on an iPhone the narrowed window's case skips, so no one device is the guard; an iPad in Full Screen Apps skips that case too, and a skip is not a pass; the case of *Dates* runs under 26.5 too; allow 600 s a test, and 900 for the views and the dates on an iPhone (#2252) |
+| `SeriesMapsViewsTests` | iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps; iPhone 17, `OS=27.0`; and iPhone SE (3rd generation), `OS=27.0`, by its id (`0D979960…`, named *A5L4 iPhone SE (3rd generation)* on this Mac) | 7 tests: on the iPad 5 run, each alone on a fresh boot of an erased simulator, and the iPhone's two skip; on an iPhone 6 run and the narrowed window's case skips, so no one device is the guard; an iPad in Full Screen Apps skips that case too, and a skip is not a pass; the case of *Dates* runs under 26.5 too; allow 900 s a test (#2252) |
 | `ResearchRailMapsTests` | iPhone 17 and iPad Pro 13-inch (M5), each iPad test alone on a fresh boot | 4 tests, 4 passed on each; never skips; allow 600 s |
 | `SemanticMapReaderSetScopeTests` (in `WorkingCorpusCloudUITests.swift`) | iPad Pro 13-inch (M5), alone on a fresh boot, and iPhone 17 | 1 test, 1 passed on each; never skips; allow 600 s |
 | `SearchBulkActionsTests` | iPhone 17 and iPad Pro 13-inch (M5) | 5 tests, 5 passed on each; never skips; allow 600 s a test when the Mac is busy; on a simulator just booted, run one test first |

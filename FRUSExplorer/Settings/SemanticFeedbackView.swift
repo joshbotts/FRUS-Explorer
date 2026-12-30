@@ -132,6 +132,7 @@ struct SemanticFeedbackView: View {
                                      defaultValue: "Prepare Feedback File"),
                               systemImage: "doc.badge.arrow.up")
                     }
+                    .rowIconDims()
                     .disabled((summary?.total ?? 0) == 0)
                 }
 

@@ -30,7 +30,7 @@ extension CrossReferenceStore {
     ///
     /// - Parameters:
     ///   - databaseURL: The search index's database.
-    ///   - volumes: The bundled catalogue (`ManifestStore.bundledEntries`), from which a graph node
+    ///   - volumes: The catalogue (`ManifestStore.citableEntries`), from which a graph node
     ///     the device holds no row for takes its volume's span and a page node its title (#1799).
     /// - Throws: `CrossReferenceError.databaseOpenFailed` if SQLite cannot open the file.
     init(databaseURL: URL, volumes: [VolumeManifestEntry] = []) throws {

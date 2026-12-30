@@ -176,10 +176,11 @@ public struct ZoteroKeyInfo: Decodable, Sendable {
 ///   1.1 — FRUS Explorer Light's S22c: in FRUSCoreKit, public, as a host's send reads it
 ///   1.2 — FRUS Explorer Light's follow-up for S22e: what `rateLimited`'s seconds can be
 ///   1.3 — L108 of the plan of record from 2026-12-05 (#2044): `unavailable`, a 503 during Zotero's maintenance
-public enum ZoteroAPIError: Error, LocalizedError, Sendable {
+public enum ZoteroAPIError: Error, ReadableError, Sendable {
     case missingCredentials
     case invalidKey
     case insufficientPermissions
+    /// Zotero couldn't be reached: what a log may hold of why (`FailureCause.trace(of:)`), or the client's own words.
     case network(String)
     /// Any other answer that is not a 2xx: a 503 with no `Retry-After` among them.
     case http(Int)

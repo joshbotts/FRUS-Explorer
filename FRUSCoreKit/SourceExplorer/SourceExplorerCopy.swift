@@ -10,6 +10,11 @@ import Foundation
 #if canImport(SourceNoteKit)
 import SourceNoteKit
 #endif
+// SemanticVectorsKit is a module of its own in a package; Xcode compiles its sources into the app target, where the import is
+// compiled out.
+#if canImport(SemanticVectorsKit)
+import SemanticVectorsKit
+#endif
 
 // MARK: - SourceExplorerCopy
 
@@ -24,6 +29,7 @@ import SourceNoteKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L175 (the owner's answers 806 to 809)
+///   1.1 — 2026-12-28 (row L187, the owner's answer 957): the days a roll covers, where its title in the Catalog misprints a year
 public enum SourceExplorerCopy {
 
     // MARK: - What kind of source it is
@@ -241,6 +247,35 @@ public enum SourceExplorerCopy {
     public static var countrySeriesIntro: String {
         String(localized: "source.explorer.countrySeries.intro",
                defaultValue: "This document is older than the Department’s Numerical File, which began in August 1906. The app matched its dateline and FRUS chapter to the digitized series below, and says how likely each one is. Open a roll and look for the document’s date.")
+    }
+
+    /// Under a roll whose title in the NARA Catalog misprints a year: the days that it covers, or `nil` for any other roll (row
+    /// L187).
+    ///
+    /// A page shows a roll by the Catalog's own title. General Read's letter from Athens of August 3, 1876 (`frus1876` d174) is on
+    /// the roll titled `Feb. 26-Aug. 19, 1878`, so without this the reader is sent to a year that isn't the letter's, with nothing
+    /// to say why. Most of these titles are plainer, such as `Aug. 24-Nov. 20, 1661`.
+    ///
+    /// A roll whose dates run backwards has none, whatever its mark: the generator couldn't tell which of its years is wrong, so
+    /// neither can the page, and a range drawn from the two would hide it.
+    ///
+    /// - Parameters:
+    ///   - roll: The roll.
+    ///   - locale: The locale that names its days.
+    /// - Returns: The sentences, or `nil`.
+    public static func misprintedRollTitle(_ roll: CountryRoll, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard roll.titleMisprintsYear == true, let first = roll.startISO.flatMap(day(iso:)),
+              let last = roll.endISO.flatMap(day(iso:)), first <= last else { return nil }
+        return String(format: String(localized: "source.explorer.countrySeries.misprintedTitle %@",
+                                     defaultValue: "The NARA Catalog’s title for this roll misprints a year. The roll covers %@."),
+                      SemanticMapDateRange(first, last).name(locale: locale))
+    }
+
+    /// A day written `yyyy-MM-dd`, as days since January 1, 1970, or `nil` where it isn't one.
+    private static func day(iso: String) -> Int32? {
+        let parts = iso.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+        return SeriesMapArtifacts.day(year: parts[0], month: parts[1], day: parts[2])
     }
 
     // MARK: - Digitized rolls and scans

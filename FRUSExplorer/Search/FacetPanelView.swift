@@ -150,9 +150,9 @@ final class FacetPanelController {
     /// breakdown describes.
     private(set) var loadedQuery: String = ""
 
-    /// The last error, if a section failed. Kept per-panel rather than per-section: a
+    /// Whether the last section computed failed. Kept per-panel rather than per-section: a
     /// failure here is a database error, not a per-facet condition.
-    private(set) var failure: String?
+    private(set) var failed = false
 
     /// The match size immediately before the last facet narrow, so a count line can say what
     /// it narrowed *from*.
@@ -261,7 +261,7 @@ final class FacetPanelController {
         loadedSections = []
         loadedQuery = ""
         loadingSections = []
-        failure = nil
+        failed = false
         // A narrow hands its pre-count forward exactly once; any other new search clears it,
         // so "narrowed from" never survives into a query it does not describe.
         narrowedFrom = pendingNarrowedFrom
@@ -400,12 +400,13 @@ final class FacetPanelController {
             loadedSections.insert(section)
             loadedQuery = (parameters.keywords ?? parameters.phrase ?? "")
                 .trimmingCharacters(in: .whitespaces)
-            failure = nil
+            failed = false
         } catch {
             // A filter-only query with no filters throws `emptyQuery`; that is not a facet
             // failure and should not paint an error into the panel.
             if case FTS5Error.emptyQuery = error { return }
-            failure = String(describing: error)
+            FailureWords.note(error, "Counting a facet")
+            failed = true
         }
     }
 
@@ -560,7 +561,7 @@ struct FacetPanelView: View {
             VStack(alignment: .leading, spacing: 12) {
                 preamble
                 if isChecklistHiding { checklistNote }
-                if let failure = controller.failure { failureNote(failure) }
+                if controller.failed { failureNote }
 
                 section(.years, title: String(localized: "facets.years", defaultValue: "Years"))
                 section(.volumes, title: String(localized: "facets.volumes", defaultValue: "Volumes"))
@@ -671,14 +672,14 @@ struct FacetPanelView: View {
             .padding(.horizontal)
     }
 
-    private func failureNote(_ message: String) -> some View {
+    /// The line alone. SQLite's own words were behind it as a tooltip, which VoiceOver reads, until row L198 (issue 2403).
+    private var failureNote: some View {
         Label(
             String(localized: "facets.failure",
                    defaultValue: "This breakdown could not be computed."),
             systemImage: "exclamationmark.triangle")
             .font(.caption2)
             .foregroundStyle(.secondary)
-            .help(message)
             .padding(.horizontal)
     }
 

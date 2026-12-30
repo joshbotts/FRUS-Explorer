@@ -82,6 +82,8 @@ import Charts
 ///         touch, and say so where the reader's own years cut one (`SeriesDecades`); and where there's one decade the
 ///         first draws a bar, where it was blank. The caption over the kinds of collection says "the whole series" of the
 ///         Central Decimal File's lead alone, where it said it of the count under any scope
+///   1.16 — 2026-12-29 (row L188, #2401): VoiceOver stops at each decade of both charts by decade, and hears its parts from
+///         the largest, or its source notes; and the categories' menu has one arrow on the Mac
 struct SourceProvenanceDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -150,7 +152,7 @@ struct SourceProvenanceDashboard: View {
     /// when a live refresh has happened, else the bundled set, else empty.
     private var entries: [VolumeManifestEntry] {
         guard let store = appState?.manifestStore else { return [] }
-        return store.diffResult?.known ?? store.bundledEntries
+        return store.catalogueEntries
     }
 
     /// The pure derivation driving every chart, over the in-scope volumes (empty/zeroed when
@@ -352,6 +354,7 @@ struct SourceProvenanceDashboard: View {
                         .font(.caption2)
                 }
             }
+            .menuIndicator(.hidden)
             .accessibilityLabel(String(localized: "series.provenance.filter.a11y",
                                        defaultValue: "Provenance categories shown"))
             .accessibilityValue(hiddenCategories.isEmpty
@@ -451,16 +454,14 @@ struct SourceProvenanceDashboard: View {
     /// `shares` holds a row for every shown category in every decade, zero where the category has
     /// no notes, which is what closes the stack: a band with no point in the decade before its
     /// first notes began as a vertical edge and left a white wedge under the bands above it
-    /// (`SourceProvenanceData.shareByDecade`). The zero rows are drawn and not read out. VoiceOver
-    /// is given the rows the table lists (`SourceProvenanceData.listed(_:)`), so it has no
-    /// "Subject-Numeric File, 1950s, 0%" that it did not have before the rows were added.
+    /// (`SourceProvenanceData.shareByDecade`). The zero rows are drawn and not read out: VoiceOver
+    /// stops once at each decade, and hears its parts from the largest (`SeriesDecadeChart.stops(_:in:)`).
     ///
     /// - Parameters:
     ///   - shares: `SourceProvenanceData.shareByDecade(in:excluding:)`'s rows.
     ///   - domain: The coverage years the x axis spans.
     static func provenanceMixChart(_ shares: [SourceProvenanceData.CategoryDecadeShare],
                                    domain: ClosedRange<Int>) -> some View {
-        let listed = Set(SourceProvenanceData.listed(shares).map(\.id))
         let decades = SeriesDecades(shares.map(\.decade), for: domain)
         return Chart {
             ForEach(shares) { point in
@@ -472,12 +473,6 @@ struct SourceProvenanceDashboard: View {
                     String(localized: "series.provenance.category.legend", defaultValue: "Provenance"),
                     point.category.displayName
                 ))
-                .accessibilityLabel(Text(String(
-                    localized: "series.provenance.trend.a11y.label",
-                    defaultValue: "\(point.category.displayName), \(String(point.decade))s"
-                )))
-                .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
-                .accessibilityHidden(!listed.contains(point.id))
             }
         }
         .provenanceCategoryColorScale()
@@ -489,6 +484,8 @@ struct SourceProvenanceDashboard: View {
         }
         .chartXAxisLabel(String(localized: "series.provenance.trend.x", defaultValue: "Coverage decade"))
         .chartYAxisLabel(String(localized: "series.provenance.trend.y", defaultValue: "Share of source notes"))
+        .chartStops([SeriesDecadeChart.stops(shares.map { (decade: $0.decade, name: $0.category.displayName, share: $0.share) }, in: decades)],
+                    byDecade: true)
         .seriesChartHeight(300)
     }
 
@@ -577,17 +574,15 @@ struct SourceProvenanceDashboard: View {
                         x: String(localized: "series.provenance.density.x", defaultValue: "Coverage decade"),
                         y: String(localized: "series.provenance.density.y", defaultValue: "Source notes"), in: decades)
                     .foregroundStyle(Color.accentColor)
-                    .accessibilityLabel(Text(String(
-                        localized: "series.provenance.density.a11y.label",
-                        defaultValue: "\(String(item.decade))s"
-                    )))
-                    .accessibilityValue(Text(item.totalNotes, format: .number))
                 }
             }
             .chartXScale(domain: decades.barAxis)
             .chartXAxis { SeriesDecadeChart.axis(decades) }
             .chartXAxisLabel(String(localized: "series.provenance.density.x", defaultValue: "Coverage decade"))
             .chartYAxisLabel(String(localized: "series.provenance.density.y", defaultValue: "Source notes"))
+            .chartStops([ChartStop.stops(over: SeriesDecadeChart.years(decades), byDecade: true) { years in
+                density.first { years.contains($0.decade) }.map { ArchivalCounts.sourceNotes($0.totalNotes) }
+            }], byDecade: true)
             .seriesChartHeight(240)
         }
     }

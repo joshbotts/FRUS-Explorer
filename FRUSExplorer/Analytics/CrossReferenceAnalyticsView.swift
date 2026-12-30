@@ -227,6 +227,8 @@ private struct HeatCell: Identifiable, Equatable {
 ///          chart is empty for the years and the scope chosen; a chart whose read failed says so; an export names the
 ///          years only once they are narrowed; and references are "received" and "made", never a degree. A window that
 ///          comes back while the app starts loads as soon as there is a store
+///   1.13 — 2026-12-29 (row L188, #2383): the axis of References per Document leaves out a label that has no room, where
+///          an iPhone cut every one after 9 to "…"; and a section's message stands in the middle of the Mac's window
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
 /// This surface takes no parameters, so a window value carries no information and every value is
@@ -1064,6 +1066,16 @@ struct CrossReferenceAnalyticsView: View {
             range: [Color.accentColor, Color.orange]
         )
         .chartLegend(showOutDegree ? .visible : .hidden)
+        // A label with no room is left out, where an iPhone cut every one after 9 to "…" (#2383). A range goes before a single
+        // number, so that the bar after 9 says it's 10–19.
+        .chartXAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel(collisionResolution: .greedy(priority: (value.as(String.self) ?? "").count > 1 ? 1 : 0,
+                                                            minimumSpacing: 4))
+            }
+        }
         // #268: the in-degree histogram — (bucket, inbound documents). The outbound overlay is
         // a SECOND VALUE COLUMN, not interleaved rows, so the split API does not apply; the
         // descriptor carries the chart's primary series, and the table remains the full record.
@@ -1437,6 +1449,7 @@ struct CrossReferenceAnalyticsView: View {
             systemImage: "point.3.connected.trianglepath.dotted",
             description: Text(text)
         )
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Matrix helpers

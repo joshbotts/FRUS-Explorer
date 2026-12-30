@@ -92,6 +92,7 @@ import SwiftUI
 ///          after the reader had indexed one
 ///   1.9 — 2026-12-23 (row L176, the owner's answer 838): Volume Connections says whose citations it draws, in its
 ///          footer, to VoiceOver and at the pointer; with no index a volume's graph says so in the words every page has
+///   1.10 — 2026-12-29 (row L198): Browse Documents says when the index couldn't be read for the volume's list
 struct CrossReferenceGraphWindowView: View {
 
     /// Which window this is: a document's own, or the one that belongs to none (UI review M-2, #2211).
@@ -119,8 +120,8 @@ struct CrossReferenceGraphWindowView: View {
         /// (#1500): the window is titled from its centre, which the graph's Explore connections and
         /// Back move.
         case volumeGraph(VolumeConnectionGraphViewModel)
-        /// User chose to browse documents; document list is loaded.
-        case documentList(volumeId: String, documents: [DocumentBrowserEntry])
+        /// User chose to browse documents; the list is loaded, or is `nil` where the index couldn't be read for it.
+        case documentList(volumeId: String, documents: [DocumentBrowserEntry]?)
     }
 
     @State private var stage: PickerStage = .selectVolume
@@ -145,7 +146,7 @@ struct CrossReferenceGraphWindowView: View {
     // MARK: - Helpers
 
     private var allEntries: [VolumeManifestEntry] {
-        appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        appState.manifestStore.catalogueEntries
     }
 
     /// The volumes the picker lists: those the index holds, the newest subseries first.
@@ -162,8 +163,7 @@ struct CrossReferenceGraphWindowView: View {
     }
 
     private var downloadedVolumeIds: Set<String> {
-        let entries = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let entries = appState.manifestStore.catalogueEntries
         return Set(entries.compactMap { entry -> String? in
             appState.downloadManager?.isVolumeDownloaded(entry.volumeId) == true
                 ? entry.volumeId : nil
@@ -413,21 +413,24 @@ struct CrossReferenceGraphWindowView: View {
 
     // MARK: - Stage 2b — Document list
 
-    private func documentPickerList(_ docs: [DocumentBrowserEntry]) -> some View {
+    /// The volume's documents, or why there are none: until row L198 a list that couldn't be read said that no documents were
+    /// found in the index.
+    private func documentPickerList(_ docs: [DocumentBrowserEntry]?) -> some View {
         Group {
-            if docs.isEmpty {
+            if docs?.isEmpty ?? true {
                 ContentUnavailableView(
-                    String(localized: "xref.picker.noDocs.title",
-                           defaultValue: "No Documents"),
-                    systemImage: "doc.text",
-                    description: Text(
-                        String(localized: "xref.picker.noDocs.detail",
-                               defaultValue: "No documents were found for this volume in the index.")
-                    )
+                    docs == nil
+                        ? String(localized: "xref.picker.unread.title", defaultValue: "Couldn’t Read the Documents")
+                        : String(localized: "xref.picker.noDocs.title", defaultValue: "No Documents"),
+                    systemImage: docs == nil ? "exclamationmark.triangle" : "doc.text",
+                    description: Text(docs == nil
+                        ? FailureWords.volumeDocumentsNotRead
+                        : String(localized: "xref.picker.noDocs.detail",
+                                 defaultValue: "No documents were found for this volume in the index."))
                 )
             } else {
                 List {
-                    ForEach(docs) { doc in
+                    ForEach(docs ?? []) { doc in
                         Button {
                             pickedDocument = doc
                             // Transitioning to targeted mode is handled by body's if-let above.
@@ -480,8 +483,13 @@ struct CrossReferenceGraphWindowView: View {
 
     private func loadDocuments(for volumeId: String) async {
         guard let pipeline = appState.indexingPipeline else { return }
-        // #1690: in the volume's reading order, a section's own text before its documents, as Browse lists it.
-        let docs = (try? await pipeline.indexedDocumentsInReadingOrder(forVolume: volumeId)) ?? []
+        var docs: [DocumentBrowserEntry]?
+        do {
+            // #1690: in the volume's reading order, a section's own text before its documents, as Browse lists it.
+            docs = try await pipeline.indexedDocumentsInReadingOrder(forVolume: volumeId)
+        } catch {
+            FailureWords.note(error, "Listing a volume’s documents to graph")
+        }
         withAnimation { stage = .documentList(volumeId: volumeId, documents: docs) }
     }
 }

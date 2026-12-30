@@ -295,8 +295,7 @@ struct CorpusView: View {
                                 isDownloaded: vm.isDownloaded(entry.volumeId),
                                 isIndexed: vm.isIndexed(entry.volumeId),
                                 isDownloading: appState.downloadQueue.contains(entry.volumeId),
-                                documentCount: appState.administrationProfilesStore
-                                    .documentCount(forVolumeId: entry.volumeId)
+                                documentCount: appState.documentCount(ofVolume: entry.volumeId)
                             )
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -478,7 +477,7 @@ struct CorpusView: View {
                                       defaultValue: "Annotations"),
                         systemImage: "pencil.line",
                         spokenLabel: String(localized: "browser.corpus.tile.annotations.a11y",
-                                            defaultValue: "Browse by editors' annotations"),
+                                            defaultValue: "Browse by editors’ annotations"),
                         accessibilityIdentifier: "browse.root.annotationsTile",
                         isOpen: isOpen(.annotations)
                     ) {

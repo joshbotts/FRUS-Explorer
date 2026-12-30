@@ -571,7 +571,7 @@ struct CollectionPreviewView: View {
         // Missing volumes with no manifest entry can never be downloaded — surfaced as
         // a "not available" note instead of a dead Download affordance.
         let manifestVolumeIds = Set(
-            (appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries)
+            appState.manifestStore.catalogueEntries
                 .map(\.volumeId))
         let unavailable = missing.filter { !manifestVolumeIds.contains($0) }
 
@@ -638,7 +638,7 @@ struct CollectionPreviewView: View {
             if Task.isCancelled { return }
             missingVolumeIds = missing
             unavailableVolumeIds = unavailable
-            resolveError = error.localizedDescription
+            resolveError = CollectionSearchError.sentence(for: error)
         }
     }
 
@@ -686,8 +686,7 @@ struct CollectionPreviewView: View {
     /// "Downloading…". Arrival is observed by the always-on `pollForVolumeArrivals`.
     private func downloadMissingVolumes() {
         guard let dm = appState.downloadManager else { return }
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         var enqueuedAny = false
         for volumeId in missingVolumeIds.subtracting(unavailableVolumeIds) {
             // #777: `manifest` is the catalogue, so a side-loaded volume never appears here —
@@ -714,7 +713,7 @@ struct CollectionPreviewView: View {
         guard let dm = appState.downloadManager else { return }
         // Volumes absent from the manifest can never arrive; wait only on those that can.
         let manifestVolumeIds = Set(
-            (appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries)
+            appState.manifestStore.catalogueEntries
                 .map(\.volumeId))
         let waiting = missingVolumeIds.filter { manifestVolumeIds.contains($0) }
         guard !waiting.isEmpty else { return }

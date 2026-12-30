@@ -28,7 +28,7 @@ measured failure).
 
 | Tool | Writes | Reads, beyond the corpus at `VOLUMES_DIR` |
 |---|---|---|
-| `ManifestGenerator` | `manifest.json` | GitHub TEI headers, or `VOLUMES_DIR=` for the offline overlay |
+| `ManifestGenerator` | `manifest.json` | GitHub TEI headers, and the whole file of a volume that comes out in parts; or `VOLUMES_DIR=` for the offline overlay |
 | `TaxonomyGenerator` | `volume-tag-taxonomy.json` | the HistoryAtState/tags repository, then history.state.gov; then the committed overlay beside the tool |
 | `CentralFilesIndexGenerator` (four keyed modes, five offline ones) | `central-files-index.json` | NARA Catalog (`CATALOG_API_KEY`) or the record-group harvest |
 | `VolumeSourcesIndexGenerator` | `volume-sources-index.json` | `central-files-index.json`; optionally the Catalog |
@@ -52,7 +52,7 @@ measured failure).
 | `PresidentialLibraryCatalogGenerator` | `presidential-library-catalog.json` | NARA Catalog (`CATALOG_API_KEY`), or its cache with `PROJECT_ONLY=1` |
 | `RecordGroupCatalogGenerator` | `Planning/nara-record-group-catalog/` | NARA's public S3 export; start with `PROBE=1` |
 | `DecimalClassLabelGenerator` | `decimal-class-labels.json` | the Department's manuals in `SCHEDULE_DIR` |
-| `SubjectNumericLabelGenerator` | `subject-numeric-labels.json` | the handbooks in `SCHEDULE_DIR`, the usage index, `decimal-class-labels.json` |
+| `SubjectNumericLabelGenerator` | `subject-numeric-labels.json` | the handbooks in `SCHEDULE_DIR`, the usage index, `external-citation-index.json`, `decimal-class-labels.json` |
 | `PersonAuthorityIndexGenerator` | `person-authority-index.json` | the people registry, `persons-complete.xml`, the merge audit; then the committed corrections and Wikidata snapshot beside the tool (`tools/person-authority-facts/` refreshes the snapshot) |
 | `POCOMIndexGenerator` | `pocom-index.json` | the POCOM register; run it after `PersonAuthorityIndexGenerator` |
 | `DocumentSubjectIndexGenerator` | `document-subject-index.json` | the corrected subject export only, no TEI |
@@ -60,7 +60,7 @@ measured failure).
 | `SemanticVectorsGenerator` | `semantic-vectors-*`, the shards and their manifest, `semantic-map*` | the chunk-vector store, `tools/semantic-map/build_layout.py`'s layout |
 | `CloudVectorsGenerator` | `cloud-vectors-core.json`, `cloud-vectors-volumes.json`, `keyness-baseline.json`, `keyness-baseline-printed.json` | the lexicon and stopword payloads |
 | `EarlyEraNERControl`, `tools/semantic-harvest/*.py` | the #234 detector stores and scores | the R-0 text layer |
-| `tools/series-maps/build_series_maps.py` | `Planning/series-maps/`: the series maps' six images and `figures.json`, for the website and slides; and `WORK_DIR/data/`, each document's days, the links and the graph's layout in the semantic map's row order, which `SeriesMapsGenerator` packs | `CORPUS_COMMIT` (required); `semantic-map.bin` and `resolved-edge-index.json`, which it refuses unless they were made from the corpus it reads |
+| `tools/series-maps/build_series_maps.py` | `Planning/series-maps/`: the series maps' six images and `figures.json`, for the website and slides; and `WORK_DIR/data/`, each document's days, the links and the graph's layout in the semantic map's row order, which `SeriesMapsGenerator` packs | `CORPUS_COMMIT` (required); `semantic-map.bin` and `resolved-edge-index.json`, which it refuses unless they were made from the corpus it reads; the names in `SeriesDocumentNames.swift` |
 | `SeriesMapsGenerator` | `series-dates.bin`, `series-links.bin`, `series-layout.bin` and `series-maps-index.json`, which the chronology and the graph beside the semantic map draw (#2119) | the tool's data (`SERIES_MAPS_DATA`), and the bundled vectors' index and map index, whose rows and identity it refuses data without |
 
 Rules that span entries:
@@ -103,3 +103,5 @@ Rules that span entries:
   themselves, and a change to either is an index version. A `collection-usage-index.json` that
   counts differently owes a regeneration: `ShippedLabelTableTests`, a package suite, recounts the
   table's `coverage` block over the usage index in the repository and fails when a figure differs.
+  An `external-citation-index.json` with other class keys owes one too, since the endings that only
+  footnotes write are named from it (L187, #2362), and no test says so.

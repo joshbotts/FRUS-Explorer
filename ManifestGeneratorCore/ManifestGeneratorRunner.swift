@@ -15,7 +15,8 @@ import TEIHeaderKit
 /// 1. Fetch the GitHub volume listing (`GitHubClient`)
 /// 2. For each volume, stream-fetch its `<teiHeader>` (`TEIHeaderFetcher`)
 /// 3. Parse the header (`TEIHeaderParser`)
-/// 4. Assemble a `VolumeManifestEntry` from parsed header + GitHub metadata
+/// 4. Assemble a `VolumeManifestEntry` from parsed header + GitHub metadata, and for a volume that comes out in parts its
+///    chapters, from the whole of its text (`VolumeChapterParser`)
 /// 5. Write all entries to `manifest.json` (`ManifestWriter`), only when every volume of the
 ///    listing has one (#2022): otherwise write nothing, name each volume that has none, and exit 1
 ///
@@ -31,7 +32,7 @@ import TEIHeaderKit
 /// wired to the `VOLUMES_DIR` env var), the runner does NOT hit GitHub. Instead it loads
 /// the existing manifest at `outputPath` as the base and, for each entry, re-parses the local
 /// `<teiHeader>` at `VOLUMES_DIR/<entry.filename>`, overriding the fields that header — or the file
-/// itself — is authoritative for: `publicationDate`, `dateRange`, `status`, `tags` and `sizeBytes`.
+/// itself — is authoritative for: `publicationDate`, `dateRange`, `status`, `tags`, `sizeBytes` and `chapters`.
 /// Every other field is preserved byte-for-byte.
 ///
 /// **The list has grown twice, each time after a field went stale unnoticed.** `status` joined in
@@ -57,6 +58,8 @@ import TEIHeaderKit
 ///         any volume of the listing did not reach the manifest, where it wrote the rest and
 ///         exited 0; a 429 or a 5xx is tried again after 2, 4 and 8 seconds first. The pass is
 ///         `runOnline`, its listing, header fetch and pause handed in, so a test drives it
+///   1.5 — 2026-12-29 (row L211): `chapters`, in both modes, for the volumes that come out in parts. The online run reads
+///         those volumes' files whole, three of 553, and every other's header alone as before
 public struct ManifestGeneratorRunner {
 
     /// The publication date to record: the printed year if the volume states one, else the date
@@ -186,7 +189,7 @@ public struct ManifestGeneratorRunner {
     ///
     /// When `localVolumesDirectory` is non-nil, runs the offline **local overlay mode**
     /// (see the type doc-comment); otherwise runs the GitHub pipeline,
-    /// ``runOnline(outputPath:concurrencyLimit:listing:fetchHeader:pause:)``, over the live
+    /// ``runOnline(outputPath:concurrencyLimit:listing:fetchHeader:fetchVolume:pause:)``, over the live
     /// listing and headers, and exits 1 when it throws.
     ///
     /// - Parameters:
@@ -211,6 +214,7 @@ public struct ManifestGeneratorRunner {
                 concurrencyLimit: concurrencyLimit,
                 listing: { try await GitHubClient().fetchVolumeEntries() },
                 fetchHeader: { url in try await TEIHeaderFetcher.fetch(from: url) },
+                fetchVolume: { url in try await GitHubClient().fetchVolumeFile(at: url) },
                 pause: { duration in try? await Task.sleep(for: duration) })
         } catch {
             print("[ManifestGenerator] ✗ \(error)")
@@ -236,6 +240,8 @@ public struct ManifestGeneratorRunner {
     ///   - listing: Reads the listing of `volumes/` (`GitHubClient.fetchVolumeEntries()`).
     ///   - fetchHeader: Reads one volume's `<teiHeader>` from its download URL
     ///     (`TEIHeaderFetcher.fetch(from:session:)`).
+    ///   - fetchVolume: Reads the whole of one volume's file, asked for only where the header says the volume comes out in
+    ///     parts (`GitHubClient.fetchVolumeFile(at:)`).
     ///   - pause: Waits before a fetch is tried again (`Task.sleep(for:)`).
     /// - Throws: ``RunError``.
     static func runOnline(
@@ -243,6 +249,7 @@ public struct ManifestGeneratorRunner {
         concurrencyLimit: Int,
         listing: () async throws -> [GitHubVolumeEntry],
         fetchHeader: @escaping @Sendable (URL) async throws -> Data,
+        fetchVolume: @escaping @Sendable (URL) async throws -> Data,
         pause: @escaping @Sendable (Duration) async -> Void
     ) async throws {
         print("[ManifestGenerator] Starting manifest generation…")
@@ -268,7 +275,7 @@ public struct ManifestGeneratorRunner {
             // Seed the group with up to `concurrencyLimit` tasks.
             while inFlight < concurrencyLimit, let entry = iterator.next() {
                 group.addTask {
-                    await process(githubEntry: entry, fetchHeader: fetchHeader, pause: pause)
+                    await process(githubEntry: entry, fetchHeader: fetchHeader, fetchVolume: fetchVolume, pause: pause)
                 }
                 inFlight += 1
             }
@@ -281,7 +288,7 @@ public struct ManifestGeneratorRunner {
                 }
                 if let next = iterator.next() {
                     group.addTask {
-                        await process(githubEntry: next, fetchHeader: fetchHeader, pause: pause)
+                        await process(githubEntry: next, fetchHeader: fetchHeader, fetchVolume: fetchVolume, pause: pause)
                     }
                 }
             }
@@ -339,9 +346,9 @@ public struct ManifestGeneratorRunner {
         return (attributes[.size] as? NSNumber)?.intValue
     }
 
-    /// Offline pass that re-derives `publicationDate`, `dateRange`, `status`, `tags` and
-    /// `sizeBytes` on each existing manifest entry from the local file — the fields it is
-    /// authoritative for — preserving all other fields. (This said "ONLY publicationDate,
+    /// Offline pass that re-derives `publicationDate`, `dateRange`, `status`, `tags`,
+    /// `sizeBytes` and `chapters` on each existing manifest entry from the local file — the fields it
+    /// is authoritative for — preserving all other fields. (This said "ONLY publicationDate,
     /// dateRange and status" until two fields after #1284 made it false.)
     ///
     /// - Parameters:
@@ -381,11 +388,13 @@ public struct ManifestGeneratorRunner {
             }
 
             let header: ParsedTEIHeader
+            let chapters: [VolumeChapter]?
             do {
                 // Files are a few MB; reading the whole file and feeding the same parser the
                 // GitHub path uses keeps behavior identical. The parser only needs the header.
                 let data = try Data(contentsOf: fileURL)
                 header = try TEIHeaderParser.parse(data)
+                chapters = try VolumeChapterParser.chapters(of: header, in: data, volumeId: entry.volumeId)
             } catch {
                 print("[ManifestGenerator] ✗ Parse failed for \(entry.filename): \(error) — leaving unchanged")
                 parseErrors += 1
@@ -427,7 +436,8 @@ public struct ManifestGeneratorRunner {
                 // Cosmetic on screen, but a manifest whose byte count disagrees with the file
                 // beside it is a manifest a reader cannot use to check anything.
                 sizeBytes: Self.fileSize(at: fileURL) ?? entry.sizeBytes,
-                tags: header.tags
+                tags: header.tags,
+                chapters: chapters
             )
             if newEntry != entry { changed += 1 }
             updated.append(newEntry)
@@ -453,17 +463,17 @@ public struct ManifestGeneratorRunner {
 
     // MARK: - Per-Volume Processing
 
-    /// Reads one volume's header, trying it again after each of ``retryPauses`` while it answers a
+    /// Reads one volume's header, or its whole file, trying it again after each of ``retryPauses`` while it answers a
     /// 429 or a 5xx (`TEIHeaderFetcher.isWorthRetrying(_:)`, #2022). Any other failure counts at
     /// once: a 404 or a header that is not there answers the same way every time.
     ///
     /// - Parameters:
     ///   - url: The volume's download URL.
     ///   - name: The volume's file name, for the log and the failure.
-    ///   - fetch: Reads a `<teiHeader>` from a download URL.
+    ///   - fetch: Reads a `<teiHeader>`, or a whole file, from a download URL.
     ///   - pause: Waits before a fetch is tried again.
-    /// - Returns: The header's bytes, or the failure naming the last attempt's error.
-    private static func readHeader(
+    /// - Returns: What `fetch` read, or the failure naming the last attempt's error.
+    private static func read(
         from url: URL,
         name: String,
         fetch: @Sendable (URL) async throws -> Data,
@@ -494,11 +504,13 @@ public struct ManifestGeneratorRunner {
     /// - Parameters:
     ///   - githubEntry: The volume's entry in the listing.
     ///   - fetchHeader: Reads a `<teiHeader>` from a download URL.
+    ///   - fetchVolume: Reads a whole file from a download URL.
     ///   - pause: Waits before a fetch is tried again.
     /// - Returns: The entry, or the failure the refusal names.
     private static func process(
         githubEntry: GitHubVolumeEntry,
         fetchHeader: @Sendable (URL) async throws -> Data,
+        fetchVolume: @Sendable (URL) async throws -> Data,
         pause: @Sendable (Duration) async -> Void
     ) async -> Result<VolumeManifestEntry, VolumeFailure> {
         guard let url = URL(string: githubEntry.downloadUrl) else {
@@ -516,7 +528,7 @@ public struct ManifestGeneratorRunner {
 
         // Fetch the teiHeader bytes, a 429 or a 5xx tried again (#2022).
         let headerData: Data
-        switch await readHeader(from: url, name: githubEntry.name, fetch: fetchHeader, pause: pause) {
+        switch await read(from: url, name: githubEntry.name, fetch: fetchHeader, pause: pause) {
         case .success(let data): headerData = data
         case .failure(let failure): return .failure(failure)
         }
@@ -528,6 +540,21 @@ public struct ManifestGeneratorRunner {
         } catch {
             print("[ManifestGenerator] ✗ Parse failed for \(githubEntry.name): \(error)")
             return .failure(VolumeFailure(filename: githubEntry.name, reason: "parse failed: \(error)"))
+        }
+
+        // The chapters of a volume that comes out in parts: their titles stand in the text, past the header.
+        var chapters: [VolumeChapter]?
+        if header.isPartiallyPublished {
+            switch await read(from: url, name: githubEntry.name, fetch: fetchVolume, pause: pause) {
+            case .failure(let failure): return .failure(failure)
+            case .success(let volume):
+                do {
+                    chapters = try VolumeChapterParser.chapters(of: header, in: volume, volumeId: parsed.volumeId)
+                } catch {
+                    print("[ManifestGenerator] ✗ Chapters not read for \(githubEntry.name): \(error)")
+                    return .failure(VolumeFailure(filename: githubEntry.name, reason: "chapters not read: \(error)"))
+                }
+            }
         }
 
         #if DEBUG
@@ -548,7 +575,8 @@ public struct ManifestGeneratorRunner {
             editors: header.editors,
             generalEditor: header.generalEditor,
             sizeBytes: githubEntry.size,
-            tags: header.tags
+            tags: header.tags,
+            chapters: chapters
         ))
     }
 }

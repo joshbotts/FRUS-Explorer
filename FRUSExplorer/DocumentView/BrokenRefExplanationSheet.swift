@@ -31,7 +31,7 @@ struct BrokenRefExplanationSheet: View {
         case "unknownPage":
             return String(localized: "The page this reference cites could not be found in the cited volume.")
         case "unknownVolume":
-            return String(localized: "The referenced volume isn't part of this collection.")
+            return String(localized: "The referenced volume isn’t part of this collection.")
         case "emptyTarget":
             return String(localized: "This cross-reference has no destination.")
         default:   // unknownAnchor and any future reason
@@ -70,7 +70,7 @@ struct BrokenRefExplanationSheet: View {
                 }
 
                 Section {
-                    Text(String(localized: "Flagged by FRUS Explorer's corpus-wide cross-reference validation."))
+                    Text(String(localized: "Flagged by FRUS Explorer’s corpus-wide cross-reference validation."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

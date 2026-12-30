@@ -681,10 +681,10 @@ struct LibraryPlaceSentenceTests {
         #expect(notes(cloud(.server, true, settings)) == [
             "Counted in the full text of this collection’s 3 documents, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the server that made the export.",
             "The cloud shows every term counted.",
-            "None is listed: the Word Cloud’s settings on the server that made this export count words differently from the FRUS corpus reference, so the two cannot be compared.",
+            "None is listed: the Word Cloud’s settings on the server that made this export count words differently from FRUS Explorer’s count of the whole FRUS series, so the two cannot be compared.",
         ])
         #expect(notes(cloud(.server, true, reference)).last
-                == "None is listed: the server that made this export could not compare its count with the FRUS corpus reference.")
+                == "None is listed: the server that made this export could not compare its count with the whole FRUS series.")
         // A count as printed keeps the device's line wherever it is made, as every note on words counted as printed
         // does; the other reasons name no place.
         #expect(notes(cloud(.server, false, nil)) == notes(cloud(.device, false, nil)))

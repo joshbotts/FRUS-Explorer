@@ -25,7 +25,7 @@ import SourceNoteKit
 ///   1.2 — L44 (J11): `summaryPromptMissing` names the screen that holds the prompt
 ///   1.3 — L174 (the owner's answer 787): `savedSearchTagDeleted`
 ///   1.4 — L174 (the owner's answer 789): `summaryPromptsNotFound`
-public enum CollectionResolveError: Error, LocalizedError, Equatable {
+public enum CollectionResolveError: Error, ReadableError, Equatable {
     /// The FTS5-backed `SearchService` was unavailable while resolving a smart collection.
     case searchServiceUnavailable
     /// The smart collection's linked `SavedSearch` no longer exists.

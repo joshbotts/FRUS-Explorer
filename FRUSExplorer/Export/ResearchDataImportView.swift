@@ -26,8 +26,8 @@ struct ResearchImportRequest: Identifiable {
     enum Source {
         /// The file the reader picked.
         case file(URL)
-        /// The picker's failure, described.
-        case problem(String)
+        /// The picker failed, and gave no file.
+        case problem
     }
 
     let id = UUID()
@@ -214,8 +214,8 @@ struct ResearchImportSheet: View {
     private func read() async {
         guard case .reading = phase else { return }
         switch request.source {
-        case .problem(let message):
-            phase = .failed(ResearchImportCopy.unreadable(message))
+        case .problem:
+            phase = .failed(FailureWords.fileNotOpened)
         case .file(let url):
             let read = await Task.detached(priority: .userInitiated) {
                 Result { try ResearchDataImporter.readFile(at: url) }
@@ -244,7 +244,7 @@ struct ResearchImportSheet: View {
                 if outcome.reviewLedgerChanged { appState.revisionReviewToken += 1 }
                 phase = .done(outcome)
             } catch {
-                phase = .stopped(ResearchImportCopy.stopped(error.localizedDescription))
+                phase = .stopped(FailureWords.sentence(for: error, "Importing research") { _ in ResearchImportCopy.stopped })
             }
         }
     }
@@ -811,24 +811,21 @@ enum ResearchImportCopy {
         case ResearchImportFile.FormatError.unknownFormatVersion(let version):
             return String(localized: "settings.import.error.unknownVersion",
                           defaultValue: "This file names format version \(version), which no version of FRUS Explorer has written.")
-        case ResearchDataImporter.ReadError.unreadable(let detail):
-            return unreadable(detail)
         case is DecodingError:
             return String(localized: "settings.import.error.notAnExport",
                           defaultValue: "This file is not a research export from Export as JSON, or it is damaged.")
         default:
-            return unreadable(error.localizedDescription)
+            // The file was read. What failed is the plan, which saves the reader's own edits and reads their library first.
+            return FailureWords.sentence(for: error, "Comparing a file with the library") { _ in
+                String(localized: "settings.import.error.notCompared",
+                       defaultValue: "The app couldn’t compare this file with your research, so it imported nothing. Make sure this device has free space, then try again.")
+            }
         }
     }
 
-    /// A file that could not be opened.
-    static func unreadable(_ detail: String) -> String {
-        String(localized: "settings.import.error.unreadable", defaultValue: "The file could not be read: \(detail)")
-    }
-
-    /// An import that stopped part-way.
-    static func stopped(_ detail: String) -> String {
-        String(localized: "settings.import.error.stopped",
-               defaultValue: "The import stopped: \(detail) What it saved before it stopped is kept, and importing the file again adds the rest.")
+    /// An import that stopped partway (row L198, the owner's answer 977).
+    static var stopped: String {
+        String(localized: "settings.import.error.stopped.v2",
+               defaultValue: "The import stopped partway. The app kept what it had saved. Make sure this device has free space, then import the file again to add the rest.")
     }
 }

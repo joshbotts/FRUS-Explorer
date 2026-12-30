@@ -724,7 +724,7 @@ struct AnalyticsAudioGraphTests {
     // MARK: Person Analytics
 
     private typealias Person = (rollupId: Int, name: String,
-                                points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double)])
+                                points: [(period: Int, documents: Int, datedTotal: Int?, plotted: Double?)])
 
     /// Acheson at 12.4% and 12%, Dulles at 6.25%: shares as the trajectory holds them, fractions.
     private static let shares: [Person] = [
@@ -778,6 +778,25 @@ struct AnalyticsAudioGraphTests {
             compared += 1
         }
         #expect(compared == 2)
+    }
+
+    /// Row L206, the owner's answer 960: a year with too few documents for a share keeps its row, with an empty Plotted
+    /// cell. The graph has no point there. Read back by its columns, the whole table would be refused.
+    @Test("A year with no share has a row and no tone, and leaves the other years theirs")
+    func aYearWithNoShareHasNoTone() throws {
+        let people: [Person] = [
+            (rollupId: 185, name: "Lansing", points: [
+                (period: 1919, documents: 153, datedTotal: 1_013, plotted: 153.0 / 1_013),
+                (period: 1920, documents: 3, datedTotal: 7, plotted: nil)]),
+            (rollupId: 9, name: "Polk", points: [(period: 1920, documents: 1, datedTotal: 7, plotted: nil)]),
+        ]
+        let table = AnalyticsChartTables.personTrajectoryTable(
+            title: "Mention Trajectories", periodColumn: "Year", series: people, isNormalized: true, locale: Self.american)
+        #expect(table.rows.map { $0.cells[5] } == ["15.1", "", ""])
+        #expect(AXChartDescriptorBuilder.seriesSplit(from: table, seriesColumn: 0, labelColumn: 2, valueColumn: 5) == nil)
+        #expect(table.audioGraph?.series.map { $0.points.count } == [1, 0])
+        #expect(try built(table).series.map { $0.name } == ["Lansing"], "someone with no share to play has no series")
+        #expect(try described(table) == [[15.1]])
     }
 
     @Test("One person charted is spoken as that person, not as the chart")
@@ -1197,5 +1216,162 @@ struct CompareLinePatternTests {
         let scaleBody = flat(code[try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: scale.upperBound))])
         #expect(scaleBody == "(committedTerms, committedTerms.indices.map { ChartSeriesPalette.linePattern(at: $0) })",
                 "the pattern scale is not the committed terms in chip order: \(scaleBody)")
+    }
+}
+
+// MARK: - ChartStopWordsTests
+
+/// What VoiceOver hears at each stop of *About the Series*' charts over years (row L188, #2401): the decade, and what the
+/// chart shows for it. The stops themselves are the kit's (`ChartStopTests`).
+///
+/// Version history:
+///   1.0 — 2026-12-29: row L188
+@Suite("What a chart over years says at each decade (L188, #2401)")
+@MainActor
+struct ChartStopWordsTests {
+
+    /// Over the whole plot the last stops stood decades to the right of their bars, and from each year to the next the last year's
+    /// had no width.
+    @Test("Each stop stands over its own marks, the years at both ends of the axis among them")
+    func places() {
+        func places(_ years: ClosedRange<Int>, byDecade: Bool, axis: ClosedRange<Int>, past: Bool) -> [ClosedRange<CGFloat>] {
+            ChartStop.stops(over: years, byDecade: byDecade) { _ in "9 documents" }.map { stop in
+                stop.place(byDecade: byDecade, width: 400) { year in
+                    guard past || axis.contains(year) else { return nil }
+                    return CGFloat(year - axis.lowerBound) / CGFloat(axis.count - 1) * 400
+                }
+            }
+        }
+        // Whether or not a chart says where a year past the end of its axis would be.
+        for past in [true, false] {
+            #expect(places(1958...1962, byDecade: false, axis: 1958...1962, past: past) == [0...50, 50...150, 150...250, 250...350, 350...400])
+            #expect(places(1945...1985, byDecade: false, axis: 1945...1985, past: past) == [0...45, 45...145, 145...245, 245...345, 345...400])
+            let decades = places(1945...1985, byDecade: true, axis: WholeDecades.axis(for: 1945...1985), past: past)
+            #expect(decades == [0...80, 80...160, 160...240, 240...320, 320...400], "each as wide as the others, about its bar")
+            #expect(places(1953...1953, byDecade: false, axis: 1952...1954, past: past) == [100...300], "a year alone, on an axis with one to each side")
+        }
+        let alone = ChartStop(years: 1953...1953, name: "1953", value: "1 document")
+        #expect(alone.place(byDecade: false, width: 400) { _ in 0 } == 0...400, "an axis of one year has one place, the whole of it")
+    }
+
+    @Test("The lag chart says how many volumes and how far their lags reach, and its target when it changed")
+    func lagAndTarget() {
+        #expect(SeriesProductionCounts.lags([31, 3, 12]) == "3 volumes, lag 3 to 31 years")
+        #expect(SeriesProductionCounts.lags([24]) == "1 volume, lag 24 years")
+        #expect(SeriesProductionCounts.lags([1, 1]) == "2 volumes, lag 1 year")
+        #expect(SeriesProductionCounts.lags([]) == nil, "a decade with no volume is no stop")
+
+        let targets = SeriesProductionCounts.targets(PublicationLagTarget.stepPoints(in: 1861...2026), name: "Target")
+        #expect(targets.map(\.value) == ["From 1961, target 15 years", "From 1972, target 20 years", "From 1985, target 30 years"],
+                "the line's last point is where the chart ends, and no change")
+        #expect(targets.map(\.years) == [1961...1971, 1972...1984, 1985...2026], "each stands until the next")
+        #expect(SeriesProductionCounts.targets([], name: "Target").isEmpty)
+    }
+
+    @Test("The running total says how far it has come")
+    func runningTotal() {
+        #expect(SeriesProductionCounts.toDate(1_214) == "1,214 volumes to date")
+        #expect(SeriesProductionCounts.toDate(1) == "1 volume to date")
+    }
+
+    @Test("A chart of shares gives each decade once, with its parts from the largest")
+    func shares() {
+        let parts: [(decade: Int, name: String, share: Double)] = [
+            (1950, "Lot Files", 0.124), (1950, "Central Decimal File", 0.612), (1950, "Foreign Archives", 0.004), (1950, "Other Sources", 0),
+            (1970, "Presidential and Other Libraries", 1)]
+        let decades = SeriesDecades(parts.map(\.decade), for: 1953...1977)
+        let stops = SeriesDecadeChart.stops(parts, in: decades)
+        #expect(stops.map(\.name) == ["1950s", "1970s"], "the 1960s have no part, and so no stop")
+        #expect(stops.map(\.value) == ["Central Decimal File 61%, Lot Files 12%", "Presidential and Other Libraries 100%"],
+                "no part is read as 0%")
+        #expect(SeriesDecadeChart.years(decades) == 1950...1979, "each decade drawn is whole, whatever years were chosen")
+        #expect(SeriesDecadeChart.stops([], in: SeriesDecades([Int](), for: 1861...1993)).isEmpty)
+    }
+}
+
+// MARK: - ChartsOverYearsTests
+
+/// Every chart in the app has stops of its own for VoiceOver, or is on this suite's list with what its axis holds.
+///
+/// Over years as plain numbers Swift Charts makes stops that say "1,940 to 1,960" (#2401). The charts that needed the app's own were
+/// first looked for by eye, and the timeline over a search's results was missed.
+///
+/// Version history:
+///   1.0 — 2026-12-29: row L188
+@Suite("A chart over years has stops for VoiceOver (L188, #2401)")
+struct ChartsOverYearsTests {
+
+    /// The charts with no stops of their own, by file and declaration, each with what is along the axis that isn't a count. An exact
+    /// list: a chart over years as numbers doesn't belong here.
+    private static let withoutStops = [
+        "AdministrationProfilesDashboard.swift documentsChart": "administrations, by name",
+        "AdministrationProfilesDashboard.swift volumesPerYearChart": "administrations, by name",
+        "AnalyticsView.swift compareDateChart": "dates",
+        "AnalyticsView.swift dayChartSection": "dates",
+        "AnalyticsView.swift monthChartSection": "dates",
+        "AnalyticsView.swift subseriesChartSection": "subseries, by name",
+        "AnalyticsView.swift volumeChartSection": "volumes, by name",
+        "ArchivalAnalyticsView.swift libraryBandsCard": "filing eras, by name",
+        "ArchivalAnalyticsView.swift libraryCompositionChart": "kinds of source, by name",
+        "ArchivalAnalyticsView.swift rankingChart": "collections or central files, by name",
+        "ChronologyView.swift distributionChart": "dates",
+        "CollectionDetailView.swift citedOverTimeSection": "eras, by name",
+        "CrossReferenceAnalyticsView.swift chart": "documents, by name",
+        "CrossReferenceAnalyticsView.swift distributionChart": "how many references, by ranges with names",
+        "PersonAnalyticsView.swift rankingChartBody": "people, by name",
+        "SeriesGeographyDashboard.swift regionTotalsBars": "regions, by name",
+        "SeriesGeographyDashboard.swift topCountriesChart": "countries, by name",
+        "SourceProvenanceDashboard.swift compositionChart": "kinds of source, by name",
+    ]
+
+    @Test("Each chart has stops, or is on the list of those whose axes hold names or dates")
+    func everyChart() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var with: [String] = []
+        var without: [String] = []
+        for file in AppSourceTree.swiftFiles(in: root, directories: ["FRUSExplorer"]) {
+            for chart in Self.charts(in: try String(contentsOf: file, encoding: .utf8)) {
+                let name = "\(file.lastPathComponent) \(chart.declaration)"
+                if chart.modifiers.contains(".chartStops(") { with.append(name) } else { without.append(name) }
+            }
+        }
+        #expect(without.sorted() == Self.withoutStops.keys.sorted(), "a chart over years needs `.chartStops`; one over names or dates, a line above")
+        #expect(with.count == 11, "\(with)")
+    }
+
+    /// On a Mac every stop stood in its chart's corner, a point wide, with the right words. Where a chart's plot is comes after the chart
+    /// is drawn, and was kept in a state that only the closures VoiceOver runs had read, so nothing drew them again when it was set.
+    ///
+    /// Only the source can say so here: a unit test's host makes nothing for VoiceOver, and in a UI test it's on from the start, so the
+    /// closures had always run.
+    @Test("Where the stops stand is read as the chart is drawn, and not only once VoiceOver asks")
+    func placesAreReadAsTheChartIsDrawn() throws {
+        let chrome = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Analytics/AnalyticsChartChrome.swift")
+        let source = try String(contentsOf: chrome, encoding: .utf8)
+        let layout = try #require(source.range(of: "private struct ChartStopsLayout"))
+        let start = try #require(source.range(of: "func body(content: Content)", range: layout.upperBound..<source.endIndex))
+        let body = try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound))
+        let read = try #require(body.range(of: "let known = places\n"), "the state isn't read in the body")
+        let drawn = try #require(body.range(of: "        content\n")), asked = try #require(body.range(of: ".accessibilityChildren {"))
+        #expect(read.upperBound <= drawn.lowerBound)
+        #expect(!body[asked.upperBound...].contains("places"), "and is read there alone")
+        #expect(body[asked.upperBound...].contains(".accessibilityElement(children: .contain)"), "a chart's only stop would be the whole chart")
+    }
+
+    /// Every `Chart` in a source: the function or computed property it's in, and its modifiers.
+    private static func charts(in source: String) -> [(declaration: String, modifiers: Substring)] {
+        ["Chart {", "Chart("].flatMap { source.ranges(of: $0) }.compactMap { found in
+            let before = found.lowerBound == source.startIndex ? " " : source[source.index(before: found.lowerBound)]
+            let lines = source[..<found.lowerBound].split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard !(before.isLetter || before.isNumber || "._".contains(before)), lines.last?.contains("//") != true,
+                  let marks = WindowTargetingTests.balancedBlock(in: source, from: found.lowerBound) else { return nil }
+            let declaration = lines.reversed().lazy.compactMap { line -> String? in
+                guard !line.hasPrefix("//"),
+                      let word = line.range(of: "func ") ?? (line.hasSuffix("{") && !line.contains("=") ? line.range(of: "var ") : nil) else { return nil }
+                return String(line[word.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "_" })
+            }.first
+            return (declaration ?? "?", AnalyticsMenusTests.modifiers(in: source, from: marks.endIndex))
+        }
     }
 }

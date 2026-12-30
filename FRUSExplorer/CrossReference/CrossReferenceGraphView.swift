@@ -15,8 +15,10 @@ import TipKit
 /// What the compact-width (iPhone) graph sheet shows: the reference list or the
 /// canvas. The list is the default — it is the more usable presentation on a
 /// small screen — with the canvas one tap away.
-private enum CompactGraphContent {
+enum CompactGraphContent {
+    /// The canvas.
     case graph
+    /// The reference list.
     case list
 }
 #endif
@@ -173,6 +175,8 @@ private enum CompactGraphContent {
 ///   2.19 — 2026-12-23 (row L176, the owner's answer 838): a graph that couldn't be read is titled *The Graph Didn’t
 ///          Load* (`failedTitle`), as the other two are; the ⓘ explains Depth in the control's own words (`depthHelp`),
 ///          and iPhone's leaves out the advice to resize a window; VoiceOver says the reference list's *hops*
+///   2.20 — 2026-12-29 (row L188, #2382): the layout and the depth are in a bar of their own (``GraphControlBar``), as menus
+///          where the row can't hold their names, which every iPhone cut
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -308,7 +312,11 @@ struct CrossReferenceGraphView: View {
             VStack(spacing: 0) {
                 if !vm.history.isEmpty { breadcrumbBar }
                 if vm.hasUndownloadedSources { undownloadedBanner }
-                filterToolbar
+                #if os(iOS)
+                GraphControlBar(vm: vm, content: $compactContentMode)
+                #else
+                GraphControlBar(vm: vm)
+                #endif
 
                 if vm.isLoading {
                     Spacer()
@@ -515,7 +523,7 @@ struct CrossReferenceGraphView: View {
     /// (`ArchiveVisitEditorView`'s). `nil` when the device has no index to read it from.
     private func visitPreview(of capture: CrossReferenceGraphCapture) async -> CrossReferenceGraphVisitPreview? {
         guard let pipeline = appState.indexingPipeline else { return nil }
-        let manifest = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         let dataSource = TripPacketDataSource(
             pipeline: pipeline,
             manifestMap: Dictionary(manifest.map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first }))
@@ -1478,8 +1486,7 @@ struct CrossReferenceGraphView: View {
 
     /// Manifest entry for `volumeId`, if the manifest knows it.
     private func manifestEntry(for volumeId: String) -> VolumeManifestEntry? {
-        let entries = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let entries = appState.manifestStore.catalogueEntries
         return entries.first { $0.volumeId == volumeId }
     }
 
@@ -1567,101 +1574,6 @@ struct CrossReferenceGraphView: View {
         }
         .background(.bar)
         .overlay(alignment: .bottom) { Divider() }
-    }
-
-    // MARK: - Degree Toolbar
-
-    private var filterToolbar: some View {
-        HStack(spacing: 8) {
-            Picker(
-                String(localized: "graph.layout.a11y", defaultValue: "Graph layout"),
-                selection: Binding(
-                    get: { vm.layoutMode },
-                    set: {
-                        TimelineLayoutTip().invalidate(reason: .actionPerformed)
-                        vm.setLayoutMode($0, reduceMotion: reduceMotion)
-                    }
-                )
-            ) {
-                Text(String(localized: "graph.layout.timeline", defaultValue: "Timeline"))
-                    .tag(GraphLayoutMode.timeline)
-                Text(String(localized: "graph.layout.network", defaultValue: "Network"))
-                    .tag(GraphLayoutMode.network)
-            }
-            .popoverTip(TimelineLayoutTip())
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: 170)
-            .disabled(!vm.timelineEligible)
-            .help(String(localized: "graph.layout.help",
-                         defaultValue: "Timeline places each document at its date. Network places documents by their connections. Timeline is dimmed when too few documents have dates."))
-
-            Divider()
-                .frame(height: 16)
-
-            Text(String(localized: "graph.degree.depthLabel", defaultValue: "Depth:"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            Picker(
-                String(localized: "graph.degree.a11y", defaultValue: "Reference depth"),
-                selection: Binding(
-                    get: { vm.graphDegree },
-                    set: { vm.graphDegree = $0 }
-                )
-            ) {
-                Text(String(localized: "graph.degree.oneHop", defaultValue: "1 hop"))
-                    .tag(1)
-                    .help(String(localized: "graph.degree.1.help",
-                                 defaultValue: "Direct inbound and outbound references only"))
-                Text(String(localized: "graph.degree.twoHops", defaultValue: "2 hops"))
-                    .tag(2)
-                    .help(String(localized: "graph.degree.2.help",
-                                 defaultValue: "Add references to and from each direct neighbor"))
-                Text(String(localized: "graph.degree.threeHops", defaultValue: "3 hops"))
-                    .tag(3)
-                    .help(String(localized: "graph.degree.3.help",
-                                 defaultValue: "Extend one further hop from each 2nd-degree node"))
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: 190)
-            .help(String(localized: "graph.degree.picker.help",
-                         defaultValue: "Choose how many hops of cross-references to display"))
-
-            if vm.autoExpandedSparseGraph {
-                Text(String(localized: "graph.autoExpanded.note",
-                            defaultValue: "Few direct references, so this shows 2 hops"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer()
-
-            #if os(iOS)
-            if horizontalSizeClass == .compact {
-                Picker(
-                    String(localized: "graph.content.a11y", defaultValue: "Content style"),
-                    selection: $compactContentMode
-                ) {
-                    Image(systemName: "list.bullet")
-                        .tag(CompactGraphContent.list)
-                        .accessibilityLabel(String(localized: "graph.content.list",
-                                                   defaultValue: "List"))
-                    Image(systemName: "point.3.connected.trianglepath.dotted")
-                        .tag(CompactGraphContent.graph)
-                        .accessibilityLabel(String(localized: "graph.content.graph",
-                                                   defaultValue: "Graph"))
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 100)
-            }
-            #endif
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 6)
     }
 
     /// Toolbar button toggling the reference-list side panel (regular widths).
@@ -2241,6 +2153,176 @@ struct CrossReferenceGraphView: View {
                                   anchor: .top)
             }
         }
+    }
+}
+
+// MARK: - GraphControlBar
+
+/// The bar over the graph: its layout and its depth, and on a narrow screen the choice of list or graph.
+///
+/// The two are segments where the row holds all five names whole, and menus where it doesn't, as on every iPhone held upright,
+/// which cut all five (#2382). At the largest text sizes the menus themselves need two rows.
+///
+/// A row that's chosen has room for each control at its own width, so each keeps it. Left to share the row out equally, the
+/// depth broke "1 hop" over three lines on an iPhone SE, beside room that nothing used. The segments' own width is the one the
+/// system gives them, with every name whole: at a width worked out here, the names and six points, an iPad's narrow window
+/// showed "Netwo…" and "3 ho…".
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L188): out of ``CrossReferenceGraphView``, so that a test can measure it at every width
+struct GraphControlBar: View {
+
+    /// The graph, whose layout and depth these set.
+    let vm: CrossReferenceGraphViewModel
+    #if os(iOS)
+    /// What a narrow screen shows.
+    @Binding var content: CompactGraphContent
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    layoutControl(asMenu: false)
+                    Divider().frame(height: 16)
+                    depthControl(asMenu: false)
+                    sparseGraphNoteInRow
+                    contentPicker
+                }
+                HStack(spacing: 12) {
+                    layoutControl(asMenu: true).fixedSize()
+                    Divider().frame(height: 16)
+                    depthControl(asMenu: true).fixedSize()
+                    sparseGraphNoteInRow
+                    contentPicker
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) { layoutControl(asMenu: true); Spacer(minLength: 0); contentPicker }
+                    depthControl(asMenu: true)
+                }
+            }
+            if vm.autoExpandedSparseGraph, isNarrow { sparseGraphNote.fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 6)
+    }
+
+    /// Whether the bar is an iPhone's or a narrow iPad window's, where the note about the depth has a line of its own.
+    private var isNarrow: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
+
+    /// Timeline or Network.
+    @ViewBuilder
+    private func layoutControl(asMenu: Bool) -> some View {
+        let label = String(localized: "graph.layout.a11y", defaultValue: "Graph layout")
+        let choices = [(name: String(localized: "graph.layout.timeline", defaultValue: "Timeline"), tag: GraphLayoutMode.timeline),
+                       (name: String(localized: "graph.layout.network", defaultValue: "Network"), tag: GraphLayoutMode.network)]
+        let chosen = Binding(
+            get: { vm.layoutMode },
+            set: {
+                TimelineLayoutTip().invalidate(reason: .actionPerformed)
+                vm.setLayoutMode($0, reduceMotion: reduceMotion)
+            })
+        Group {
+            if asMenu {
+                ChoiceMenu(label: label, choices: choices, chosen: chosen)
+            } else {
+                Picker(label, selection: chosen) {
+                    ForEach(choices, id: \.tag) { choice in Text(choice.name).tag(choice.tag) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: isNarrow ? nil : 170)
+                .fixedSize()
+            }
+        }
+        .popoverTip(TimelineLayoutTip())
+        .disabled(!vm.timelineEligible)
+        .help(String(localized: "graph.layout.help",
+                     defaultValue: "Timeline places each document at its date. Network places documents by their connections. Timeline is dimmed when too few documents have dates."))
+    }
+
+    /// How many hops of references are drawn.
+    @ViewBuilder
+    private func depthControl(asMenu: Bool) -> some View {
+        let label = String(localized: "graph.degree.a11y", defaultValue: "Reference depth")
+        let choices = [(name: String(localized: "graph.degree.oneHop", defaultValue: "1 hop"), tag: 1,
+                        help: String(localized: "graph.degree.1.help", defaultValue: "Direct inbound and outbound references only")),
+                       (name: String(localized: "graph.degree.twoHops", defaultValue: "2 hops"), tag: 2,
+                        help: String(localized: "graph.degree.2.help", defaultValue: "Add references to and from each direct neighbor")),
+                       (name: String(localized: "graph.degree.threeHops", defaultValue: "3 hops"), tag: 3,
+                        help: String(localized: "graph.degree.3.help", defaultValue: "Extend one further hop from each 2nd-degree node"))]
+        let chosen = Binding(get: { vm.graphDegree }, set: { vm.graphDegree = $0 })
+        HStack(spacing: 8) {
+            Text(String(localized: "graph.degree.depthLabel", defaultValue: "Depth:"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            if asMenu {
+                ChoiceMenu(label: label, choices: choices.map { (name: $0.name, tag: $0.tag) }, chosen: chosen)
+            } else {
+                Picker(label, selection: chosen) {
+                    ForEach(choices, id: \.tag) { choice in Text(choice.name).tag(choice.tag).help(choice.help) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: isNarrow ? nil : 190)
+                .fixedSize()
+            }
+        }
+        .help(String(localized: "graph.degree.picker.help",
+                     defaultValue: "Choose how many hops of cross-references to display"))
+    }
+
+    /// The note that the graph opened at two hops, in the row where there's room for one, or the row's empty middle.
+    @ViewBuilder
+    private var sparseGraphNoteInRow: some View {
+        if vm.autoExpandedSparseGraph, !isNarrow {
+            // It takes what the controls leave, and asks for nothing, so that it doesn't turn them into menus.
+            sparseGraphNote.lineLimit(1).frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        } else {
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var sparseGraphNote: some View {
+        Text(String(localized: "graph.autoExpanded.note",
+                    defaultValue: "Few direct references, so this shows 2 hops"))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    /// On a narrow screen, the references as a list or as the graph.
+    @ViewBuilder
+    private var contentPicker: some View {
+        #if os(iOS)
+        if isNarrow {
+            Picker(
+                String(localized: "graph.content.a11y", defaultValue: "Content style"),
+                selection: $content
+            ) {
+                Image(systemName: "list.bullet")
+                    .tag(CompactGraphContent.list)
+                    .accessibilityLabel(String(localized: "graph.content.list",
+                                               defaultValue: "List"))
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                    .tag(CompactGraphContent.graph)
+                    .accessibilityLabel(String(localized: "graph.content.graph",
+                                               defaultValue: "Graph"))
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            // No wider than the width the row is measured by, or it takes what "Depth:" needs.
+            .frame(idealWidth: 88, maxWidth: 88)
+        }
+        #endif
     }
 }
 

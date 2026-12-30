@@ -26,6 +26,9 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L175
+///   1.1 — 2026-12-28 (row L187, #2391): what the page says before the key is known and before the catalog has answered
+///   1.2 — 2026-12-30 (row L198, #2403): the stand-in is an error of the app's own, as the client throws, and one that isn't has
+///         the app's sentence
 @Suite("NARA Catalog answers (L175)")
 struct CatalogSearchStateTests {
 
@@ -34,7 +37,8 @@ struct CatalogSearchStateTests {
                           scopeNote: nil, recordGroupNumber: "59", seriesTitle: nil, dateRange: nil)
     }
 
-    private struct Cancelled: LocalizedError { var errorDescription: String? { "cancelled" } }
+    /// An error of the app's own, as the client throws: the page says its sentence.
+    private struct Cancelled: ReadableError { var errorDescription: String? { "cancelled" } }
 
     @Test("An answer that comes after another document is opened is dropped")
     func lateAnswerIsDropped() {
@@ -69,6 +73,19 @@ struct CatalogSearchStateTests {
         #expect(state.error == "cancelled" && !state.isSearching)
         _ = state.beginRequest()
         #expect(state.error == nil && state.isSearching)
+    }
+
+    /// The page said any error's own text until row L198 (#2403), and the text of an error that isn't the app's is the system's.
+    @Test("An error that isn't the app's own has the app's sentence, and never its own text")
+    func anErrorOfTheSystemsHasTheAppsSentence() {
+        struct Systems: LocalizedError {
+            var errorDescription: String? { "The operation couldn’t be completed. (NSURLErrorDomain error -1005.)" }
+        }
+        var state = CatalogSearchState()
+        state.beginLoad()
+        state.finish(state.beginRequest(), with: .failure(Systems()))
+        #expect(state.content(hasKey: true)
+                == .failed("The app couldn’t read the NARA Catalog’s answer. Try again later."))
     }
 
     /// The reader's own search runs in a task that nothing cancels, and it can also be started while the app's lookup is out.
@@ -130,5 +147,38 @@ struct CatalogSearchStateTests {
         #expect(state.results.map(\.naId) == ["1"] && !state.isSearching)
         state.finish(pending, with: .failure(Cancelled()))
         #expect(state.error == nil && state.results.map(\.naId) == ["1"])
+    }
+
+    /// iPhone and iPad asked for a key that was saved until the index had been read, and the Mac, which read the key first, said that no
+    /// record was found before it had looked (#2391).
+    @Test("The page says nothing it doesn't know: not of the key, and not of what the catalog has")
+    func contentIsWhatIsKnown() {
+        var state = CatalogSearchState()
+        state.beginLoad()
+        #expect(state.content(hasKey: nil) == .waiting, "the key hasn't been read")
+        #expect(state.content(hasKey: false) == .needsKey)
+        #expect(state.content(hasKey: true) == .waiting, "a key is saved, and the catalog hasn't been asked")
+
+        let empty = state.beginRequest()
+        #expect(state.content(hasKey: true) == .searching)
+        state.finish(empty, with: .success([]))
+        #expect(state.content(hasKey: true) == .nothingFound, "the control: the catalog answered with none")
+
+        state.finish(state.beginRequest(), with: .failure(Cancelled()))
+        #expect(state.content(hasKey: true) == .failed("cancelled"))
+        state.finish(state.beginRequest(), with: .success([record("1")]))
+        #expect(state.content(hasKey: true) == .records)
+        #expect(state.content(hasKey: false) == .needsKey, "the key was taken out of Settings")
+
+        // The next document hasn't been asked about, so an answer for the last one says nothing of it.
+        state.beginLoad()
+        #expect(state.content(hasKey: true) == .waiting)
+        // The same document again: a request that its new load disowned was never answered, and one that was answered is.
+        _ = state.beginRequest()
+        state.beginLoad(keepingAnswer: true)
+        #expect(state.content(hasKey: true) == .waiting, "no answer came, so none can be told")
+        state.finish(state.beginRequest(), with: .success([]))
+        state.beginLoad(keepingAnswer: true)
+        #expect(state.content(hasKey: true) == .nothingFound)
     }
 }

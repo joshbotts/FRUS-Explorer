@@ -68,6 +68,24 @@ struct CountryRollReparseTests {
         #expect(outcome.index.countrySeries[1].rolls == [Self.britain])
     }
 
+    /// The mark for a misprinted year (L187) comes from the build, as the dates do, and isn't counted as a roll that moved.
+    @Test("A roll whose title misprints a year takes its mark, and hasn't moved")
+    func misprintedTitleIsMarkedAgain() throws {
+        // Lord Lyons's notes of the autumn of 1861, whose title reads 1661.
+        let lyons = CountryRoll(
+            naId: "188052974", title: "Aug. 24-Nov. 20, 1661", geoKeys: ["great britain"],
+            startISO: "1861-08-24", endISO: "1861-11-20", catalogURL: "https://catalog.archives.gov/id/188052974",
+            fileUnitNaId: "183303919", fileUnitTitle: "Notes from the British Legation in the United States to the Department of State, 1791-1906")
+        let outcome = try CountryRollReparse.reparse(
+            Self.index(despatches: [lyons], category: CountrySeriesCategory.notesFrom.rawValue))
+        #expect(outcome.changes.isEmpty)
+        #expect(outcome.misprintedTitles == 1)
+        #expect(outcome.index.countrySeries[0].rolls.map(\.titleMisprintsYear) == [true])
+        #expect(outcome.index.countrySeries[1].rolls.map(\.titleMisprintsYear) == [nil], "Great Britain's instructions, rightly titled")
+        // And a second read leaves it as it is.
+        #expect(try CountryRollReparse.reparse(outcome.index).index == outcome.index)
+    }
+
     /// Argentina's despatches, January 1864 to May 1866, as the bundled index stored them until L138 (#2258): keyed
     /// by their file unit's whole title, whose spelled-out *United States* the parser's lead did not strip.
     static let argentina = CountryRoll(

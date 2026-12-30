@@ -1257,7 +1257,11 @@ enum RenderedText {
 
     /// The lines Vision reads in `view` drawn `width` points wide with a 4 pt margin, top to bottom.
     static func recognizedLines(in view: some View, width: CGFloat) throws -> [String] {
-        let image = try image(of: view.padding(4), width: width + 8, scale: 4)
+        try recognizedLines(in: image(of: view.padding(4), width: width + 8, scale: 4))
+    }
+
+    /// The lines Vision reads in `image`, top to bottom.
+    static func recognizedLines(in image: CGImage) throws -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false

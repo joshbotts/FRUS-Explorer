@@ -147,9 +147,9 @@ struct ResultSelectionCopyTests {
     @Test("An add says how many went in and how many were there already")
     func addOutcome() {
         #expect(ResultSelectionCopy.added(31, alreadyPresent: 6, to: "Chile", locale: Self.enUS)
-                == "Added 31 documents to “Chile.” 6 were already in it.")
+                == "Added 31 documents to “Chile.” It already had the other 6.")
         #expect(ResultSelectionCopy.added(1, alreadyPresent: 1, to: "Chile", locale: Self.enUS)
-                == "Added 1 document to “Chile.” 1 was already in it.")
+                == "Added 1 document to “Chile.” It already had the other one.")
         #expect(ResultSelectionCopy.added(1_200, alreadyPresent: 0, to: "Chile", locale: Self.enUS)
                 == "Added 1,200 documents to “Chile.”")
         #expect(ResultSelectionCopy.added(0, alreadyPresent: 6, to: "Chile", locale: Self.enUS)
@@ -165,7 +165,7 @@ struct ResultSelectionCopyTests {
     ])
     func aNameThatEndsInItsOwnMark(_ name: String) {
         #expect(ResultSelectionCopy.added(31, alreadyPresent: 6, to: name, locale: Self.enUS)
-                == "Added 31 documents to “\(name)” 6 were already in it.")
+                == "Added 31 documents to “\(name)” It already had the other 6.")
         #expect(ResultSelectionCopy.added(1, alreadyPresent: 0, to: name, locale: Self.enUS)
                 == "Added 1 document to “\(name)”")
         #expect(ResultSelectionCopy.added(0, alreadyPresent: 6, to: name, locale: Self.enUS)

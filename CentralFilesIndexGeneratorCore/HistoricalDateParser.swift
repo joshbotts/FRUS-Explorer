@@ -77,6 +77,7 @@ public struct DateRangeISO: Sendable, Equatable {
 ///         where it had borrowed the end's year: Venezuela's last roll of notes, of 1896 to 1906, was one of 1906 alone
 ///   1.4 — 2026-12-23 (L175, the owner's answer 821): eleven titles more. Seven of the rolls were on the lists of 33 letters
 ///         from outside the dates they cover, each beside the right one
+///   1.5 — 2026-12-28 (L187): `printedDays(in:)`, a title's days with its years as they're printed
 public enum HistoricalDateParser {
 
     /// Plausible year band for pre-1910 Central Files titles. Years outside flag a typo.
@@ -148,6 +149,29 @@ public enum HistoricalDateParser {
             .filter { monthNumber(ns.substring(with: $0.range(at: 1))) != nil }
             .count
         return named + (numericMDY?.numberOfMatches(in: text, range: full) ?? 0)
+    }
+
+    /// A month and its day, with the year where one follows them.
+    private static let printedDay =
+        try? NSRegularExpression(pattern: #"([A-Za-z]+)(?:[.,]\s*|\s+)(\d{1,2})(?!\d)(?:\s*[,.]?\s*(\d{4}))?"#)
+
+    /// The days `text` names by month and day, in order, each with the year printed after it, where there is one: `Feb.
+    /// 26-Aug. 19, 1878` gives 26 February with none, and 19 August with 1878. The catalogue's OCR is read as
+    /// `parse(_:)` reads it, but a year stands as it's printed, however unlikely, so that a title's misprint can be told
+    /// (`CountrySeriesIndexBuilder.titleMisprintsYear(_:)`, L187).
+    ///
+    /// - Returns: Each day as `MM-dd`, with its year.
+    static func printedDays(in text: String) -> [(monthDay: String, year: Int?)] {
+        let text = correctingOCR(text)
+        let ns = text as NSString
+        let matches = printedDay?.matches(in: text, range: NSRange(location: 0, length: ns.length)) ?? []
+        return matches.compactMap { match in
+            guard let month = monthNumber(ns.substring(with: match.range(at: 1))),
+                  let day = Int(ns.substring(with: match.range(at: 2))) else { return nil }
+            let year = match.range(at: 3)
+            return (monthDay: String(format: "%02d-%02d", month, day),
+                    year: year.location == NSNotFound ? nil : Int(ns.substring(with: year)))
+        }
     }
 
     // MARK: - The catalogue's OCR

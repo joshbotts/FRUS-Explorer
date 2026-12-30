@@ -98,6 +98,8 @@ import Foundation
 ///   2.5 — 2026-12-23 (row L176): ``everyYear``, what the CSV's year line says of a chart whose years could be narrowed
 ///          and haven't been; ``valueModeCaveat`` says that a share is of the documents in the volumes counted, which
 ///          in a scope are the scope's; and ``wholeDecades``, for a chart by decade whose years cut one
+///   2.6 — 2026-12-29 (row L206): ``valuesStatement``, a surface's own account of what a share is, which Person Analytics
+///          gives, since its shares are of the documents that could name a person
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `“sovereignty” and “independence” — by Year`.
@@ -130,6 +132,10 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// 1950–1969 for 1953–1961. `nil` everywhere else. The CSV's year line gives them after the years chosen, and a
     /// figure's plate says so in a sentence (``plateWholeDecades(_:)``).
     public var wholeDecades: ClosedRange<Int>? = nil
+    /// A surface's own account of its values and what a share is, replacing ``valueModeCaveat``'s when set (row L206, the
+    /// owner's answer 954). The default divides by all of a period's documents and speaks of a term. A person's share is of
+    /// the documents in volumes whose editors tagged people.
+    public var valuesStatement: String? = nil
     /// Whether this artifact places documents on a timeline at all.
     ///
     /// `true` for every chart in the three analytics dashboards, which is why the dating rule and the
@@ -316,15 +322,15 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// A count of the volumes the host offers claims the whole series only with the day the host checked it online:
     /// the owner's rule, "claims to represent "the whole series" are only valid when accompanied with a date" (answer
     /// 260). The app's catalog is the bundled manifest, filtered by the live listing once the app has read it
-    /// (`ManifestDiffResult.known`), so it can only shrink: a volume published after this version was built is never in
-    /// it, and nothing downloads one. What the listing named, and when, is all the host knows of the series beyond its
-    /// own build.
+    /// (`ManifestDiffResult.known`), with the volumes published since this version was built, each from its own day (row
+    /// L205). What the listing named, and when, says whether that is all of the series: a new volume's file may be there and
+    /// not yet read, or give no day.
     ///
     /// **Published means 20,000 bytes or more.** The listing also names placeholders for volumes not yet published,
     /// files of a few kilobytes. The download browser drops a file under 20,000 bytes, and so does the app's read of the
     /// listing (`GitHubLiveEntry.volumes(inListing:)`), so a host passes ``Listing/publishedVolumeIds`` without them
-    /// (`ManifestDiffResult.listedVolumeIds`). A placeholder that grew past the floor would make a complete device read
-    /// as incomplete: a wrong "not the entire FRUS series", never a wrong "whole series".
+    /// (`ManifestDiffResult.listedVolumeIds`), or a file that waits for its day. A placeholder that grew past the floor would
+    /// make a complete device read as incomplete: a wrong "not the entire FRUS series", never a wrong "whole series".
     public struct SeriesCatalog: Sendable, Equatable {
 
         /// The live listing as the host last read it.
@@ -750,9 +756,11 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     }
 
     /// The value-mode caveat, spelled out for both modes rather than only for shares; `nil` for a file with no share in
-    /// it (``explainsShares``). "In the volumes counted", since a scope narrows both sides of a share (row L176).
+    /// it (``explainsShares``). "In the volumes counted", since a scope narrows both sides of a share (row L176). A surface
+    /// whose shares are of something else says so itself (``valuesStatement``).
     public var valueModeCaveat: String? {
         guard let valueMode, explainsShares else { return nil }
+        if let valuesStatement { return valuesStatement }
         return String(format: String(localized: "analytics.export.caveat.values %@",
                                      defaultValue: "Values: %@. A share is the period’s matching documents divided by all of its documents in the volumes counted, so a term does not seem to rise only because there are more documents."),
                       valueMode)

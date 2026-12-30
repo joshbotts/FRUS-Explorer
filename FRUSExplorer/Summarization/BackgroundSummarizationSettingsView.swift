@@ -540,11 +540,10 @@ struct BackgroundSummarizationSettingsView: View {
                         : String(localized: "bg.summarizer.control.start", defaultValue: "Start"),
                     systemImage: isRunning ? "stop.fill" : "play.fill"
                 )
-                // Dim the label when Start is disabled (e.g. a custom scope with no indexed
-                // members, #367) so an explicit accent tint doesn't make a disabled control
-                // read as tappable.
-                .foregroundStyle(isRunning ? .red : (canStart ? Color.accentColor : Color.secondary))
+                // Stop alone takes a color of its own. A disabled Start dims, icon and words (#367, issue 2408).
+                .foregroundStyle(isRunning ? AnyShapeStyle(.red) : AnyShapeStyle(.foreground))
             }
+            .rowIconDims()
             .disabled(!canStart && !isRunning)
         } footer: {
             // The North Star's rule: a start-disabled state surfaces as a footer reason, not as a
@@ -661,8 +660,7 @@ struct BackgroundSummarizationSettingsView: View {
 
     private var downloadedVolumes: [VolumeManifestEntry] {
         guard let dm = appState.downloadManager else { return [] }
-        let all = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let all = appState.manifestStore.catalogueEntries
         return all.filter { dm.isVolumeDownloaded($0.volumeId) }
     }
 
@@ -746,8 +744,7 @@ struct BackgroundSummarizationSettingsView: View {
               let prompt = allPrompts.first(where: { $0.id == promptId }),
               let dm = appState.downloadManager else { return }
 
-        let all = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let all = appState.manifestStore.catalogueEntries
         var urls: [String: URL] = [:]
         for entry in all where dm.isVolumeDownloaded(entry.volumeId) {
             urls[entry.volumeId] = dm.volumeURL(for: entry.volumeId)

@@ -61,6 +61,7 @@ import Charts
 ///          touch, the 1860s among them, and says so where the reader's own years cut one (`SeriesDecades`); and where it
 ///          has one decade it draws a bar, where it was blank. The caption over the regions' bars no longer says "across the
 ///          whole series", which it said under any scope; and on an iPhone those bars have no legend to repeat their names
+///   1.12 — 2026-12-29 (row L188, #2401): VoiceOver stops at each decade, and hears its regions from the largest
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -108,7 +109,7 @@ struct SeriesGeographyDashboard: View {
     /// (defensive — `AppState` absent). The full set drives the scope bar's menu.
     private var entries: [VolumeManifestEntry] {
         guard let store = appState?.manifestStore else { return [] }
-        return store.diffResult?.known ?? store.bundledEntries
+        return store.catalogueEntries
     }
 
     /// The volumes these charts count, and the live listing as FRUS Explorer last read it: what an export's
@@ -244,7 +245,8 @@ struct SeriesGeographyDashboard: View {
     /// decade (`SeriesDecades.isOne`). Static and internal so a test draws the chart the card shows.
     ///
     /// Every region has a row in every decade, a zero where it has no volume, so that the stack has no hole in it
-    /// (`SeriesGeographyData.stacked(_:)`). VoiceOver is given the rows that the table lists.
+    /// (`SeriesGeographyData.stacked(_:)`). VoiceOver stops once at each decade, and hears its regions from the largest
+    /// (`SeriesDecadeChart.stops(_:in:)`).
     ///
     /// - Parameters:
     ///   - shares: `SeriesGeographyData.regionShareByDecade(in:)`'s rows.
@@ -262,12 +264,6 @@ struct SeriesGeographyDashboard: View {
                     String(localized: "series.geography.region.legend", defaultValue: "Region"),
                     point.region.displayName
                 ))
-                .accessibilityLabel(Text(String(
-                    localized: "series.geography.trend.a11y.label",
-                    defaultValue: "\(point.region.displayName), \(String(point.decade))s"
-                )))
-                .accessibilityValue(Text(point.share, format: FloatingPointFormatStyle<Double>.Percent.percent.precision(.fractionLength(0))))
-                .accessibilityHidden(point.share == 0)
             }
         }
         .chartForegroundStyleScale(domain: GeographicRegion.ordered.map(\.displayName))
@@ -279,6 +275,8 @@ struct SeriesGeographyDashboard: View {
         }
         .chartXAxisLabel(String(localized: "series.geography.trend.x", defaultValue: "Coverage decade"))
         .chartYAxisLabel(String(localized: "series.geography.trend.y", defaultValue: "Share of volumes"))
+        .chartStops([SeriesDecadeChart.stops(shares.map { (decade: $0.decade, name: $0.region.displayName, share: $0.share) }, in: decades)],
+                    byDecade: true)
         .seriesChartHeight(280)
     }
 

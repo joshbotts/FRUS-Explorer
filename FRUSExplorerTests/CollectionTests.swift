@@ -2493,7 +2493,7 @@ struct CollectionTests {
         }
     }
 
-    @Test("AddDocuments citations: a matcher error buckets the line as unresolved")
+    @Test("AddDocuments citations: a matcher error leaves the line unresolved, and says that it wasn't looked up")
     func citationLineMatchError() async {
         struct StubError: LocalizedError {
             var errorDescription: String? { "index unavailable" }
@@ -2501,8 +2501,11 @@ struct CollectionTests {
         let resolver = CollectionCitationLineResolver(
             parse: { CitationParser().parse($0) },
             match: { _ in throw StubError() })
+        // Row L198 (issue 2403): the row read "No match — " and the error's own text, which was the system's.
         let outcome = await resolver.resolve(line: "FRUS, 1969-76, vol. I, doc. 12")
-        #expect(outcome == .unresolved(reason: "index unavailable"))
+        #expect(outcome == .unresolved(reason: "Not looked up: the app couldn’t read its index."))
+        let lines = await resolver.resolve(text: "FRUS, 1969-76, vol. I, doc. 12\nnothing to read here")
+        #expect(lines.map(\.wasLookedUp) == [false, true], "the second can't be read as a citation, and nothing failed")
     }
 
     @Test("AddDocuments citations: a volume-only candidate outranking the document hit downgrades to ambiguous")
@@ -11975,6 +11978,19 @@ struct TableCaptionExportTests {
         #expect(faces(in: prose, over: NSRange(location: 0, length: prose.length)) == ["Helvetica"])
     }
 
+    /// The PDF's twin of `CollectionRenderingPinTests.theModelsBold` (L197, the owner's answer 982).
+    @Test("PDF prints the words a model set in bold in a plain summary in bold, without its marks")
+    @MainActor
+    func pdfPrintsTheModelsBold() {
+        let headnote = PDFCollectionExporter().summaryAttributedString("1. **Topics:** Laos.\n2. **Outcome:** none.", format: .general,
+                                                                       fontSize: 10, italic: true, gray: 0.15)
+        #expect(headnote.string == "1. Topics: Laos.\n2. Outcome: none.")
+        let text = headnote.string as NSString
+        #expect(faces(in: headnote, over: text.range(of: "Topics:")) == ["Helvetica-BoldOblique"])
+        #expect(faces(in: headnote, over: text.range(of: "Outcome:")) == ["Helvetica-BoldOblique"])
+        #expect(faces(in: headnote, over: text.range(of: " Laos.\n2. ")) == ["Helvetica-Oblique"])
+    }
+
     /// The PDF's twin of `docxBreaksAMultiLineCaption`: `inlineAttributedString` sets a `.lineBreak` as a newline.
     @Test("PDF prints ve07 d85's three-line caption as three lines above its rows, note a's marker after the title")
     @MainActor
@@ -14634,7 +14650,7 @@ struct SmartCollectionRuleTests {
             let resolve = try #require(text.range(of: "let docs = try await TripPacketSeed.resolve(", range: range),
                                        "\(menu) does not resolve the collection through the seed")
             let shown = try #require(text.range(of: "} catch {\n", range: range), "\(menu) catches nothing")
-            let message = try #require(text.range(of: "addToVisitError = error.localizedDescription", range: range),
+            let message = try #require(text.range(of: "addToVisitError = CollectionSearchError.sentence(for: error)", range: range),
                                        "\(menu) drops the seed's error")
             #expect(resolve.upperBound < shown.lowerBound && shown.upperBound < message.lowerBound)
         }

@@ -89,8 +89,8 @@ struct CorpusScaleLiteralsTests {
         let sites: [(file: String, key: String)] = [
             // The first run's words are FRUSCoreKit's since row Copy-6m, beside the app's folder.
             ("../FRUSCoreKit/Onboarding/OnboardingCopy.swift", "onboarding.scope.caption.corpus.v3 %@"),
-            ("Browser/SubjectIndexView.swift", "subjects.index.coverage.v2.many"),
-            ("Theme/FRUSTheme.swift", "archival.info.flows.detail.v3"),
+            ("Browser/SubjectIndexView.swift", "subjects.index.coverage.v3.many"),
+            ("Theme/FRUSTheme.swift", "archival.info.flows.detail.v4"),
             ("SeriesAnalytics/AdministrationProfilesDashboard.swift", "series.admin.caveats.body.v2.many"),
             ("SeriesAnalytics/SeriesAnalyticsCopy.swift", "series.chart.cumulative.caption.v2.many"),
             ("SeriesAnalytics/SeriesProductionDashboard.swift", "series.caveats.body.v2.many"),
