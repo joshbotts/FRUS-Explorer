@@ -343,6 +343,7 @@ struct WorkingCorpusCloudChoice: Equatable {
 ///   1.0 — 2026-11-30: L77 — initial implementation
 ///   1.1 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
 ///          (`personMentionStore`), as Search does when it is opened
+///   1.2 — 2026-12-30 (row L194): `savedSearch(readFor:id:)`, which Corpus Analytics' reader asks too
 @MainActor
 struct SemanticMapScopeReader {
 
@@ -394,20 +395,7 @@ struct SemanticMapScopeReader {
     /// - Returns: The reading.
     func read(_ kind: SemanticMapScopeRecord.Kind, id: UUID) async -> SemanticMapScopeReading {
         if let reading = readWithoutSearching(kind, id: id) { return reading }
-        let searchId: UUID
-        switch kind {
-        case .collection:
-            // `readWithoutSearching` answered every collection but one linked to a saved search.
-            guard let linked = fetch(Collection.self, #Predicate<Collection> { $0.id == id })?.savedSearchId else {
-                return gone(kind)
-            }
-            searchId = linked
-        case .savedSearch:
-            searchId = id
-        case .tag, .workingCorpus:
-            return gone(kind)
-        }
-        guard let saved = fetch(SavedSearch.self, #Predicate<SavedSearch> { $0.id == searchId }) else {
+        guard let saved = savedSearch(readFor: kind, id: id) else {
             return SemanticMapScopeReading(kind: kind, documentKeys: [],
                                            source: kind == .collection ? .linkedSearchGone : .gone)
         }
@@ -428,6 +416,23 @@ struct SemanticMapScopeReader {
             #endif
             return SemanticMapScopeReading(kind: kind, documentKeys: [], source: .searchFailed)
         }
+    }
+
+    /// The saved search that a set ``readWithoutSearching(_:id:)`` has no answer for is read by: itself, or the one a
+    /// collection follows. `nil` where that search has gone.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind of set.
+    ///   - id: Its record's id.
+    /// - Returns: The search.
+    func savedSearch(readFor kind: SemanticMapScopeRecord.Kind, id: UUID) -> SavedSearch? {
+        let searchId: UUID? = switch kind {
+        case .savedSearch: id
+        case .collection: fetch(Collection.self, #Predicate<Collection> { $0.id == id })?.savedSearchId
+        case .tag, .workingCorpus: nil
+        }
+        guard let searchId else { return nil }
+        return fetch(SavedSearch.self, #Predicate<SavedSearch> { $0.id == searchId })
     }
 
     /// A set's name as its item in the map's menu reads it, or `nil` for one whose record has gone.

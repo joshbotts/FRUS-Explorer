@@ -20,6 +20,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L176
+///   1.1 — 2026-12-30 (row L194, the owner's answers 1018 and 1023): a chart of one of the reader's sets, or of a search
 @Suite("Corpus Analytics says what isn't there, and what its numbers are of (L176)")
 struct CorpusAnalyticsCopyTests {
 
@@ -109,9 +110,9 @@ struct CorpusAnalyticsCopyTests {
         let alone = try #require(CorpusDispersion.make(volumeCounts: [4], indexedVolumeCount: 1))
         #expect(CorpusAnalyticsCopy.volumesLine(alone, scoped: true) == nil)
         #expect(CorpusAnalyticsCopy.volumesLine(alone, scoped: false) == "Found in 1 of 1 indexed volume.")
-        // The view hands it the volumes the search looked in.
+        // The view hands it the volumes the search looked in (`CorpusChartScopeTests` drives the rule).
         let view = try Self.view()
-        #expect(view.contains("scopeVolumeIds.map { appState.indexedVolumeIds.intersection($0) } ?? appState.indexedVolumeIds"),
+        #expect(view.contains("indexedVolumeCount: chartScope.searchedVolumeCount(indexed: appState.indexedVolumeIds)"),
                 "the volumes are no longer counted out of the scope's")
     }
 
@@ -127,6 +128,82 @@ struct CorpusAnalyticsCopyTests {
             == "The chart divides each decade’s matches by all of that decade’s documents in this scope’s indexed volumes.")
     }
 
+    // MARK: - A chart of a set (L194)
+
+    /// `count` documents in as many volumes, the first `indexed` of them in volumes this device has indexed.
+    private static func reading(_ kind: ReaderSetRecord.Kind?, _ count: Int, indexed: Int? = nil,
+                                _ source: SemanticMapScopeReading.Source = .record) -> CorpusAnalyticsSetReading {
+        CorpusAnalyticsSetReading(kind: kind, documentKeys: (0..<count).map { "v\($0)/d1" }, source: source,
+                                  indexedVolumeIds: Set((0..<(indexed ?? count)).map { "v\($0)" }))
+    }
+
+    @Test("Under the button, a chart of a set says how many of its documents it counts, and how many it can't")
+    func countedSet() {
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(.workingCorpus, 282)) == "Counts the working corpus’s 282 documents.")
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(.collection, 6)) == "Counts the collection’s 6 documents.")
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(.tag, 1)) == "Counts the tag’s 1 document.")
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(.savedSearch, 1_900)) == "Counts the saved search’s \(1_900.formatted()) documents.")
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(nil, 35)) == "Counts the 35 documents your search looked in.")
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(nil, 1)) == "Counts the 1 document your search looked in.")
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(.workingCorpus, 282, indexed: 119))
+            == "Counts 119 of the working corpus’s 282 documents. The rest are in volumes you haven’t indexed.")
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(.collection, 6, indexed: 5))
+            == "Counts 5 of the collection’s 6 documents. The other one is in a volume you haven’t indexed.")
+        // With nothing to count, the chart's place says why, and the line nothing.
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(.collection, 6, indexed: 0)) == nil)
+        #expect(CorpusAnalyticsCopy.countedSet(Self.reading(.tag, 0)) == nil)
+    }
+
+    @Test("A set with nothing to count says why in the chart's place, and what to do")
+    func nothingToCount() {
+        func said(_ reading: CorpusAnalyticsSetReading) -> CorpusAnalyticsCopy.Message? { CorpusAnalyticsCopy.nothingToCount(reading) }
+        func nothing(_ detail: String) -> CorpusAnalyticsCopy.Message { .init(title: "Nothing to Count", detail: detail) }
+        let another = " Choose another scope above the chart."
+        for (kind, name) in [(ReaderSetRecord.Kind.workingCorpus, "working corpus"), (.collection, "collection"), (.tag, "tag"), (.savedSearch, "saved search")] {
+            #expect(said(Self.reading(kind, 0, .gone)) == nothing("This \(name) has been deleted, here or on another device." + another))
+        }
+        #expect(said(Self.reading(.collection, 6, indexed: 0))
+            == nothing("This collection’s 6 documents are in volumes you haven’t indexed. Index those volumes, or choose another scope above the chart."))
+        #expect(said(Self.reading(.tag, 1, indexed: 0))
+            == nothing("This tag’s 1 document is in a volume you haven’t indexed. Index that volume, or choose another scope above the chart."))
+        #expect(said(Self.reading(.tag, 0)) == nothing("This tag isn’t on any document." + another))
+        #expect(said(Self.reading(.collection, 0)) == nothing("This collection has no documents." + another))
+        #expect(said(Self.reading(.workingCorpus, 0)) == nothing("This working corpus has no documents." + another))
+        #expect(said(Self.reading(.savedSearch, 0, .search(searchedVolumes: 3, keptFirst: nil)))
+            == nothing("This saved search finds nothing in the volumes you’ve indexed." + another))
+        #expect(said(Self.reading(.collection, 0, .linkedSearchGone))
+            == nothing("The saved search this collection follows has been deleted." + another))
+        #expect(said(Self.reading(.savedSearch, 0, .searchFailed)) == .init(
+            title: "This Chart Didn’t Load",
+            detail: "The saved search couldn’t run, because the search index didn’t answer. Close Corpus Analytics and open it again."))
+        // A set with documents, and a search that looked in none, which No Results speaks of.
+        #expect(said(Self.reading(.workingCorpus, 282, indexed: 1)) == nil)
+        #expect(said(Self.reading(nil, 0)) == nil)
+    }
+
+    @Test("Beside the link and under the shares, a set is called what it is, and its volumes are the ones its documents are in")
+    func linesOfASet() throws {
+        // “withdraw” in Berlin airlift: 52 documents in 22 of its 66 volumes, the top three with 23 of them.
+        let berlin = try #require(CorpusDispersion.make(volumeCounts: [9, 8, 6] + Array(repeating: 2, count: 10) + Array(repeating: 1, count: 9),
+                                                        indexedVolumeCount: 66))
+        #expect(berlin.volumes == 22)
+        #expect(CorpusAnalyticsCopy.volumesLine(berlin, of: Self.reading(.workingCorpus, 66))
+            == "Found in 22 of the working corpus’s 66 volumes. Three of them hold \(berlin.topThreePercent)% of these documents.")
+        let four = try #require(CorpusDispersion.make(volumeCounts: [1, 1, 1, 1], indexedVolumeCount: 4))
+        #expect(CorpusAnalyticsCopy.volumesLine(four, of: Self.reading(.workingCorpus, 9, indexed: 4))
+            == "Found in 4 of the working corpus’s 4 indexed volumes. Three of them hold 75% of these documents.")
+        let six = try #require(CorpusDispersion.make(volumeCounts: [1, 1], indexedVolumeCount: 10))
+        #expect(CorpusAnalyticsCopy.volumesLine(six, of: Self.reading(nil, 10)) == "Found in 2 of your search’s 10 volumes.")
+        // A set in one volume, as a scope of one: the volume is all there is.
+        let one = try #require(CorpusDispersion.make(volumeCounts: [3], indexedVolumeCount: 1))
+        #expect(CorpusAnalyticsCopy.volumesLine(one, of: Self.reading(.tag, 1)) == nil)
+
+        #expect(CorpusAnalyticsCopy.shareCaption(byDecade: false, scoped: true, inSet: true)
+            == "The chart divides each year’s matches by all of that year’s documents in this scope.")
+        #expect(CorpusAnalyticsCopy.shareCaption(byDecade: true, scoped: true, inSet: true)
+            == "The chart divides each decade’s matches by all of that decade’s documents in this scope.")
+    }
+
     /// *Berlin* by decade in 1953–1961: bars that count 5,042 documents, beside a link to 2,833.
     @Test("By Decade says that it counts whole decades, under the chart and over the table, when the years cut one")
     func wholeDecades() throws {
@@ -136,8 +213,8 @@ struct CorpusAnalyticsCopyTests {
             == "By Decade counts whole decades, so this table includes years outside 1953–1961.")
         #expect(CorpusAnalyticsCopy.wholeDecades(outside: 1955...1955, inTable: false).hasSuffix("years outside 1955."))
         let view = try Self.view()
-        #expect(view.contains("chartAxis == .byDecade && yearRangeIsCustom && WholeDecades.areCut(by: chosenYears)"),
-                "the line is for years the reader chose")
+        #expect(view.contains("chartAxis == .byDecade && years.areNarrowed && WholeDecades.areCut(by: chosenYears)"),
+                "the line is for years that leave some of the scope's out")
         #expect(view.components(separatedBy: "wholeDecadesNote(inTable: false)").count - 1 == 2, "one term, and a comparison")
         #expect(view.components(separatedBy: "wholeDecadesNote(inTable: true)").count - 1 == 1)
         #expect(view.contains("decadesAreCut: decadesAreCut"), "a saved file no longer says it")

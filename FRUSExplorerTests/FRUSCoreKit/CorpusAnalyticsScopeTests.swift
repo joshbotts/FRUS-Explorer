@@ -26,7 +26,9 @@ import FTS5Store
 ///
 ///     frus1946v01  d1 1945 embargo ×2 · d2 1946 embargo · d3 1946 — · d4 no date, embargo · preface 1971 embargo
 ///     frus1948v02  d1 1948-03-01 embargo · d2 1948-03-31 — · d3 1949 embargo · d4 1851 embargo
-private enum ScopeFixture {
+///
+/// The app's suites of the chart's scope read it too (`CorpusChartScopeTests.swift`), beside the reader's records.
+enum ScopeFixture {
     static let first = "frus1946v01", second = "frus1948v02"
 
     private static func document(_ id: String, _ day: String?, _ body: String) -> String {

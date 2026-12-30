@@ -154,6 +154,7 @@ struct FeatureInfoItem: Identifiable {
 ///         quotation mark
 ///   1.16 — 2026-12-29 (row L188, the owner's answer 947): Flows draws the central files, so its rows say where the years
 ///         before 1945 are, what the unprinted layer alone leaves out, and how a file gets its name
+///   1.17 — 2026-12-30 (row L194, the owner's answer 1023): Corpus Analytics' has a row on charting the reader's own research
 struct FeatureInfoButton<Footer: View>: View {
     /// Popover heading and the button's accessibility label.
     let heading: String
@@ -305,6 +306,10 @@ extension FeatureInfoButton where Footer == EmptyView {
                     title: String(localized: "analytics.info.dating.title", defaultValue: "How dates are determined"),
                     detail: String(localized: "analytics.info.dating.body.v3",
                                    defaultValue: "Each document sits at its editor-annotated date. Where the editors date it to a range, it sits at the range’s first day. That’s about 5% of the series’ documents and pages, and some of those ranges run for years. A page with no date, most often a chapter’s opening page or front matter, sits at the first year its volume covers on By Year and By Decade and is left out of By Month and By Day.")),
+                FeatureInfoItem(
+                    title: String(localized: "analytics.info.ownResearch.title", defaultValue: "Charting your own research"),
+                    detail: String(localized: "analytics.info.ownResearch.body",
+                                   defaultValue: "Under the scope’s button you can choose one of your tags, collections, working corpora, or saved searches. The chart then counts that set’s documents alone, and % of documents is a share of those. It can count a document only if you’ve indexed its volume, so a line under the button says when some are missing. The chart keeps up with a tag or a collection as you change it. When you open the chart from a search, it counts the documents that the search looked in.")),
                 FeatureInfoItem(
                     title: String(localized: "analytics.info.searchCount.title",
                                   defaultValue: "Why Search’s count can differ"),
