@@ -169,7 +169,7 @@ struct CollectionSettingsStop: ViewModifier {
     /// The control's `id`, unique in the popover.
     let id: String
     /// Whether the control has its `id` outside the popover too: a switch of step 2's, which the iPad's screen of the step
-    /// brings into view when the reader points at what it prints (L191).
+    /// brings into view when the reader points at what it prints (L191), or *Number the documents* (L193).
     var keepsID = false
 
     /// The popover's follower of keyboard focus, or `nil` outside the popover.
@@ -239,9 +239,9 @@ struct CollectionSettingsEditorStop: ViewModifier {
 
 extension View {
     /// Marks this control as a stop the Mac's ⚙ popover brings into view when the keyboard moves focus to it (L92),
-    /// under `id`, unique in the popover.
-    func collectionSettingsStop(_ id: String) -> some View {
-        modifier(CollectionSettingsStop(id: id))
+    /// under `id`, unique in the popover. `keepsID` where pointing in the preview brings it into view on the iPad too (L193).
+    func collectionSettingsStop(_ id: String, keepsID: Bool = false) -> some View {
+        modifier(CollectionSettingsStop(id: id, keepsID: keepsID))
     }
 
     /// Marks this switch of step 2's as the control of `part` (L191), which a click on the part in the preview brings into
@@ -1548,11 +1548,9 @@ struct CollectionCitationsRows: View {
     /// In place: whether the fields are open.
     @State private var wordingOpen = false
 
-    /// A row that pointing in the preview brings into view, by the `id` the row carries.
-    enum Row: Hashable {
-        /// *Number the documents* (L193), which a click on a document's number opens the settings at.
-        case numbering
-    }
+    /// The `id`, and the accessibility identifier, of *Number the documents* (L193), which a click on a document's number in the
+    /// preview opens the settings at. One `id` serves the scroll and the keyboard's stop, as a switch of step 2's does.
+    nonisolated static let numberingControlID = "composition.numbersDocuments.toggle"
 
     var body: some View {
         Section {
@@ -1573,9 +1571,8 @@ struct CollectionCitationsRows: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .accessibilityIdentifier("composition.numbersDocuments.toggle")
-            .collectionSettingsStop("composition.numbersDocuments.toggle")
-            .id(Row.numbering)
+            .accessibilityIdentifier(Self.numberingControlID)
+            .collectionSettingsStop(Self.numberingControlID, keepsID: true)
 
             switch presentation {
             case .pushed:

@@ -7332,7 +7332,7 @@ Under each document, the documents it cites that are also part of this collectio
 <!-- END SOURCE: composition.seeAlso.subtitle -->
 
 #### Number the documents (L193)
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCitationsRows.body | lines: 1569–1637 | keys: composition.numbersDocuments, composition.numbersDocuments.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCitationsRows.body | lines: 1567–1634 | keys: composition.numbersDocuments, composition.numbersDocuments.subtitle | shared: iOS+macOS (single edit point) -->
 
 *Your answers 1046 and 1052. Between Citation style and Wording, under Citations & wording, on every platform; off until someone turns it on. The line under it begins with the collection’s own word: “Item 1, Item 2, and so on, …”, or “Reading 1, Reading 2, and so on, …”.*
 
@@ -7354,7 +7354,7 @@ Under each document, the documents it cites that are also part of this collectio
 <!-- END SOURCE: collection.number -->
 
 #### Wording — Your own words for the labels an export prints…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 1645–1646 | key: composition.wording.subtitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 1642–1643 | key: composition.wording.subtitle -->
 
 Your own words for the labels an export prints. A word left empty prints the app’s default.
 
@@ -7362,7 +7362,7 @@ Your own words for the labels an export prints. A word left empty prints the app
 
 #### The page — its section in Collection settings (L48)
 <!-- L48 (2026-11-28; the Collections design's §8.1, candidate 7; the owner's answer of 2026-11-27, "Split by who it follows"): the page's two choices a collection keeps, in a section of their own under *Citations & wording*, on every platform. The section's footer points to the third choice, the paper, which is the device's and is chosen in the export sheet. The choice *Between documents* and its lines are the next block's. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionPageRows.body | lines: 1709–1722 | keys: composition.page.numbersInWord, composition.page.numbersInWord.subtitle, composition.group.page, composition.group.page.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionPageRows.body | lines: 1706–1719 | keys: composition.page.numbersInWord, composition.page.numbersInWord.subtitle, composition.group.page, composition.group.page.footer | shared: iOS+macOS (single edit point) -->
 
 **The switch:** Page numbers in Word
 

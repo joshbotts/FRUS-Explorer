@@ -1172,7 +1172,7 @@ struct CollectionSettingsRevealScroll: ViewModifier {
                     if let part = reveal.part {
                         scroll(to: part)
                     } else if reveal.target == .number {
-                        scroll(to: CollectionCitationsRows.Row.numbering)
+                        scroll(to: CollectionCitationsRows.numberingControlID)
                         #if os(macOS)
                         await CollectionSettingsCaret.endEditing(inWindowOf: anchor)
                         #endif
