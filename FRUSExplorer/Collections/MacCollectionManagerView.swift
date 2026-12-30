@@ -1148,7 +1148,7 @@ private struct CollectionDetailPane<Banner: View>: View {
             includeProjectProvenance: $includeProjectProvenance,
             includeMethodAppendix: $includeMethodAppendix,
             collection: collection))
-        // L192: what the reader has typed is saved at once when they leave the app or quit it.
+        // L192: what the reader has typed is saved at once when they close the popover, leave the app or quit it.
         .modifier(SavesTypingAtOnce(typing: typing))
         // #1416: the outline follows entries another writer adds, removes or moves — a document window's Add to
         // Collection, iCloud — so the rows, the live preview and the export sheet all see them.
@@ -2085,8 +2085,6 @@ private struct CollectionDetailPane<Banner: View>: View {
                          defaultValue: "Edit this collection’s name, front matter, and composition"))
             .popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {
                 macCollectionSettingsPopover
-                    // L192: what the reader typed is saved as the popover closes.
-                    .onDisappear { typing.saveNow() }
                     // #1687: Link to Saved Search… closes the popover, and its going opens the picker on the pane.
                     .onDisappear {
                         guard opensLinkPickerOnClose else { return }
@@ -2442,14 +2440,21 @@ private struct SavedSearchesRead<Content: View>: View {
 }
 
 /// Saves what the reader has typed in Collection settings at once (L192), where ``SaveAfterTyping`` would wait: when they
-/// leave the app for another or quit it, and when the pane goes. Closing the popover saves too, where the popover is.
+/// close the popover, leave the app for another or quit it, and when the pane goes.
+///
+/// AppKit says that the popover is closing. SwiftUI's `onDisappear` on its content comes too late: once the reader has typed
+/// there, the content of a closed popover goes only with the window's next update, and in a hidden copy of the app that was
+/// the next letter typed.
 private struct SavesTypingAtOnce: ViewModifier {
     /// What waits.
     let typing: SaveAfterTyping
 
-    /// `content`, with the three moments followed.
+    /// `content`, with the four moments followed.
     func body(content: Content) -> some View {
         content
+            .onReceive(NotificationCenter.default.publisher(for: NSPopover.willCloseNotification)) { _ in
+                typing.saveNow()
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willResignActiveNotification)) { _ in
                 typing.saveNow()
             }

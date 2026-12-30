@@ -3188,13 +3188,12 @@ struct MacCollectionsWindowSourceTests {
 
     /// What's typed waits for the reader to pause, so each way out of Collection settings saves it: closing the popover,
     /// going to another app, quitting, and choosing another collection. Manage Collections, which renames, does the same.
+    ///
+    /// The popover's own `onDisappear` isn't one of them. This test once asked for it, and it passed while the app, closed
+    /// right after a letter, lost what was typed: SwiftUI didn't call it. What's read here is that the app listens to
+    /// AppKit's word instead; that the word comes was seen in a hidden copy of the app.
     @Test("#2409: what's typed is saved at once where the reader leaves before the pause")
     func leavingSavesWhatWasTyped() throws {
-        let pane = try Self.read("CollectionDetailPane")
-        let collapsed = ArchiveVisitMacToolbarFitTests.collapse(pane.code.text(pane.typeBody))
-        let popover = try #require(collapsed.range(of: "{ macCollectionSettingsPopover .onDisappear { typing.saveNow() }"),
-                                   "closing the popover leaves what was typed unsaved")
-        #expect(collapsed[..<popover.lowerBound].hasSuffix("arrowEdge: .top) "), "what saves isn't the popover's own going")
         for type in ["CollectionDetailPane", "MacManageCollectionsSheet"] {
             let reading = try Self.read(type)
             #expect(ArchiveVisitMacToolbarFitTests.collapse(reading.code.text(reading.typeBody))
@@ -3202,10 +3201,11 @@ struct MacCollectionsWindowSourceTests {
         }
         let leaving = try Self.read("SavesTypingAtOnce")
         let ways = ArchiveVisitMacToolbarFitTests.collapse(leaving.code.text(leaving.typeBody))
-        for way in ["NSApplication.willResignActiveNotification", "NSApplication.willTerminateNotification", ".onDisappear { typing.saveNow() }"] {
+        for way in ["NSPopover.willCloseNotification", "NSApplication.willResignActiveNotification",
+                    "NSApplication.willTerminateNotification", ".onDisappear { typing.saveNow() }"] {
             #expect(ways.contains(way), "what was typed isn't saved at \(way)")
         }
-        #expect(ways.components(separatedBy: "typing.saveNow()").count - 1 == 3)
+        #expect(ways.components(separatedBy: "typing.saveNow()").count - 1 == 4)
     }
 
     // MARK: - #2220 and #2233 (L135)
