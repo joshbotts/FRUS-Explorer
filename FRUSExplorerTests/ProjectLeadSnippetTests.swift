@@ -118,6 +118,6 @@ struct ProjectLeadSnippetTests {
     /// the row already handles.
     @Test("A read failure degrades to no snippets")
     func readFailureDegrades() throws {
-        #expect(try Self.homeView.contains("(try? await pipeline.documentSnippets(forKeys: keys)) ?? [:]"))
+        #expect(try Self.homeView.contains("{ try await pipeline.documentSnippets(forKeys: keys) } ?? [:]"))
     }
 }

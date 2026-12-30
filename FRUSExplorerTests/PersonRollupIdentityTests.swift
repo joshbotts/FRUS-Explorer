@@ -1057,7 +1057,7 @@ struct PersonRollupWiringTests {
     /// Fails unless the list in `path`, which holds everyone, looks through the kit's names and says the spelling that matched.
     private func looksThroughThePrintedNames(_ path: String) throws {
         let text = try source(path)
-        for call in ["spellings.matching(", "try? await store.spellings()", "printedSpelling(of: ", "filter(found.includes)",
+        for call in ["spellings.matching(", "try await store.spellings()", "printedSpelling(of: ", "filter(found.includes)",
                      "PrintedSpelling.line"] {
             #expect(text.contains(call), "\(path) no longer calls \(call)")
         }
