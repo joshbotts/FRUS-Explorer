@@ -16,12 +16,13 @@ import XCTest
 ///   keyboard.
 /// - **Neither takes a note away.** A menu's key works under a sheet, where a tap can't reach what's beneath it, so a note being
 ///   written over a document must keep both.
-/// - **Help ▸ FRUS Research Guide**, from the menu bar that a swipe down from the top edge shows, over the screen the reader is on.
+/// - **Help ▸ FRUS Research Guide**, from the menu bar that a tap on the app's name in the status bar shows, over the screen the
+///   reader is on.
 ///
 /// `IPadMenuBarTests` and `GuideWindowTests` hold what no key can show: which window a request goes to, and the guide over a sheet.
 ///
-/// Devices: an iPad Pro 13-inch (M5) (`Planning/UI-Test-Destinations-Runbook.md`, `IPadMenuBarUITests`). An iPhone has no menu bar,
-/// and skips.
+/// Devices: an iPad Pro 13-inch (M5), in Windowed Apps, where the status bar has the app's name
+/// (`Planning/UI-Test-Destinations-Runbook.md`, `IPadMenuBarUITests`). An iPhone has no menu bar, and skips.
 ///
 /// Version history:
 ///   1.0 — 2026-12-30 (row L196): initial implementation
@@ -168,11 +169,20 @@ final class IPadMenuBarUITests: XCTestCase {
         field.exists && (field.value(forKey: "hasKeyboardFocus") as? Bool) == true
     }
 
-    /// Shows the menu bar, by the swipe down from the middle of the top edge that iPadOS gives it, and finds one of its menus.
+    /// Shows the menu bar and finds one of its menus.
+    ///
+    /// In Windowed Apps the status bar has the app's name beside the date, and a tap on it draws the menu bar in its place. A swipe
+    /// down from the top edge didn't, in the simulator (iPadOS 27.0). Where the name isn't in the tree, the tap goes where it was
+    /// drawn then.
     private func menuBarItem(_ name: String) -> XCUIElement? {
-        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.002))
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let title = system.statusBars.descendants(matching: .any).matching(NSPredicate(format: "label == 'FRUS Explorer'")).firstMatch
         for _ in 0..<3 {
-            top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
+            if title.exists {
+                title.tap()
+            } else {
+                system.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 225, dy: 16)).tap()
+            }
             if let found = menuElement(name, timeout: 4) { return found }
         }
         return nil
