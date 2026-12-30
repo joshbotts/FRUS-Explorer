@@ -65,8 +65,9 @@ struct NavigationHistoryEntry: Sendable {
 /// `baseDisplayNodes` is the graph whole, which the reference list, VoiceOver and the graph's saves read. The canvas draws
 /// `displayNodes`, the same or in groups by volume, by the volumes' years or by date
 /// (`CrossReferenceGraphGroups.swift` in FRUSCoreKit). A tap or a click opens a group in place (`openGroup(_:)`), and
-/// `closeGroups()` closes every one. An opened group can need more room than the screen has: the network is then laid out on
-/// a larger sheet (`layoutSize`) and shown whole (`fitScale`), for the reader to zoom in on.
+/// `closeGroups()` closes every one. An opened group can need more room than the screen has, and so can a timeline on a low
+/// canvas: the graph is then laid out on a larger sheet (`layoutSize`) and shown whole (`fitScale`), for the reader to zoom
+/// in on.
 ///
 /// ## Degree Expansion
 /// `graphDegree` controls how many hops from the central document are loaded:
@@ -742,9 +743,11 @@ final class CrossReferenceGraphViewModel {
 
     /// Visual radius for a node. The central node has a fixed size, a group's grows with its
     /// documents, and a document's scales logarithmically with its corpus-wide connection
-    /// count so heavily referenced documents read as hubs at a glance.
+    /// count so heavily referenced documents read as hubs at a glance. A timeline can draw the
+    /// documents of an opened group smaller (`openedRadius`).
     func nodeRadius(for node: DisplayNode) -> CGFloat {
-        Self.radius(for: node.kind, connectionCount: nodeConnectionCounts[node.id] ?? 1)
+        let radius = Self.radius(for: node.kind, connectionCount: nodeConnectionCounts[node.id] ?? 1)
+        return openedDocuments.contains(node.id) ? min(radius, openedRadius) : radius
     }
 
     /// Lays the graph out on a canvas of a new size.
@@ -1111,7 +1114,7 @@ final class CrossReferenceGraphViewModel {
     /// A timeline laid out on a sheet of one size.
     private struct TimelineSheet {
         /// Each node's place.
-        var positions: [String: CGPoint]
+        let positions: [String: CGPoint]
         /// The axis's ticks, its height, and where its line ends.
         let ticks: [TimelineTick], axisY: CGFloat, axisEndX: CGFloat
         /// Whether the Undated band holds any node.
@@ -1121,7 +1124,7 @@ final class CrossReferenceGraphViewModel {
     }
 
     /// The timeline on a sheet of a size, with its last step (row L190): each circle clear of the others, of the central
-    /// document's label, of the sheet's edges and of the axis, and at its own date (`GraphDiscs.stacked(…)`).
+    /// document's label, of the sheet's top and of the axis, and at its own date (`GraphDiscs.stacked(…)`).
     ///
     /// The timeline's lanes are 58 points apart whatever stands in them. The one below the center put a circle behind the
     /// center's label, a date with more circles than lanes put one on another, and a canvas too low for three lanes had one past
@@ -1130,10 +1133,7 @@ final class CrossReferenceGraphViewModel {
     ///   - display: What's drawn, some of it in groups.
     ///   - dates: Each node's date value, a group's included.
     ///   - size: The sheet's size.
-    ///   - partingAside: Whether circles with no free height at their date part to the sides too (`GraphDiscs.parted(…)`), as on a
-    ///     canvas so low that a date has room for two.
-    private func timelineSheet(of display: CrossReferenceGraphDisplay.GroupedDisplay, dates: [String: TimeInterval], size: CGSize,
-                               partingAside: Bool = false) -> TimelineSheet {
+    private func timelineSheet(of display: CrossReferenceGraphDisplay.GroupedDisplay, dates: [String: TimeInterval], size: CGSize) -> TimelineSheet {
         let laid = CrossReferenceGraphDisplay.timelineLayout(
             nodes: display.nodes, edges: display.edges, dateValues: dates, centralKey: centralKey,
             canvasWidth: Double(size.width), canvasHeight: Double(size.height), domain: timelineBrushRange
@@ -1143,23 +1143,25 @@ final class CrossReferenceGraphViewModel {
         let nodes = display.nodes.filter { dates[$0.id] != nil && positions[$0.id] != nil }
         let radii = nodes.map(nodeRadius(for:)), central = nodes.firstIndex(where: \.isCentral)
         let margin = (radii.max() ?? 0) + GraphDiscs.gap
-        let bounds = CGRect(x: margin, y: margin, width: max(CGFloat(laid.axisEndX) - Self.timelineTail - margin, 0),
-                            height: max(CGFloat(laid.axisY) - 2 * margin - 2, 0))
         let plate = central.flatMap { centralPlate(for: nodes[$0], in: positions) }
+        // While every group is closed, the lowest circle has room for its name between it and the axis's years. The documents of
+        // an opened one take that room too.
+        let nameRoom: CGFloat = openedDocuments.isEmpty ? 24 : 0
         let stacked = GraphDiscs.stacked(
             nodes.map { positions[$0.id] ?? .zero }, radii: radii, pinned: central,
-            crowd: Set(nodes.indices.filter { display.openedDocuments.contains(nodes[$0].id) }), within: bounds, clearOf: plate)
-        var centers = stacked.centers
-        if partingAside, !stacked.isClear {
-            centers = GraphDiscs.parted(centers, radii: radii, pinned: central, within: bounds, clearOf: plate)
-        }
-        for (node, center) in zip(nodes, centers) { positions[node.id] = center }
+            crowd: Set(nodes.indices.filter { openedDocuments.contains(nodes[$0].id) }),
+            between: margin...max(CGFloat(laid.axisY) - margin - 2 - nameRoom, margin), clearOf: plate)
+        for (node, center) in zip(nodes, stacked.centers) { positions[node.id] = center }
         return TimelineSheet(positions: positions, ticks: laid.ticks, axisY: CGFloat(laid.axisY), axisEndX: CGFloat(laid.axisEndX),
                              hasParkedNodes: laid.hasParkedNodes, isClear: stacked.isClear)
     }
 
-    /// How far short of the end of its axis's line a timeline's circles stay, which keeps them clear of the Undated band.
-    private static let timelineTail: CGFloat = 22
+    /// The documents of the groups that are open on the timeline.
+    private var openedDocuments: Set<String> = []
+
+    /// The largest radius those are drawn at, which is less than their own only where not even the largest sheet has room for
+    /// them (`rerunLayout(reduceMotion:)`).
+    private var openedRadius = CGFloat.infinity
 
     private func rerunLayout(reduceMotion: Bool) {
         layoutTask?.cancel()
@@ -1176,14 +1178,21 @@ final class CrossReferenceGraphViewModel {
             displayNodes = display.nodes
             displayEdges = display.edges
             let dates = nodeDateValues.merging(groupDateValues) { base, _ in base }
-            // An opened group's documents can need more room at their dates than the canvas has: a larger sheet, shown whole.
+            // Where a date has more circles than the canvas has height for, as an opened group's documents can and as three
+            // groups do on a low canvas, the timeline is on a larger sheet, shown whole. On the largest that can be, the
+            // documents of an opened group are drawn smaller until each has its place.
+            openedDocuments = display.openedDocuments
+            openedRadius = .infinity
             var size = canvasSize
             var sheet = timelineSheet(of: display, dates: dates, size: size)
-            for scale in [1.25, 1.5, 2, 2.5, 3, 3.5, 4] where !sheet.isClear && !display.openGroups.isEmpty {
+            for scale in [1.25, 1.5, 2, 2.5, 3, 3.5, 4] where !sheet.isClear {
                 size = CGSize(width: canvasSize.width * scale, height: canvasSize.height * scale)
                 sheet = timelineSheet(of: display, dates: dates, size: size)
             }
-            if !sheet.isClear { sheet = timelineSheet(of: display, dates: dates, size: size, partingAside: true) }
+            for radius in [15, 12, 9] where !sheet.isClear && !openedDocuments.isEmpty {
+                openedRadius = CGFloat(radius)
+                sheet = timelineSheet(of: display, dates: dates, size: size)
+            }
             timelineTicks          = sheet.ticks
             timelineAxisY          = sheet.axisY
             timelineAxisEndX       = sheet.axisEndX
@@ -1206,6 +1215,7 @@ final class CrossReferenceGraphViewModel {
         let nodes = display.nodes, edges = display.edges, central = centralKey
         displayNodes = nodes
         displayEdges = edges
+        openedDocuments = []
         timelineTicks = []
         timelineHasParkedNodes = false
         let size = Self.layoutSize(for: nodes.count, on: canvasSize)
@@ -1216,9 +1226,10 @@ final class CrossReferenceGraphViewModel {
         // archival unit or class (#2081), each of which would be invisible without this
         // override. Until L114 a network of 21 nodes or fewer at one hop drew no archival node:
         // `frus1952-54v02p1` d16 drew none of its four units there, where the timeline drew all four.
-        // And when a column would run off the canvas (row L190), as ten references did on an iPhone.
+        // And when a column would run off the canvas (row L190), as ten references did on an iPhone,
+        // or has a group in it, whose name of two or three lines has no room between two circles.
         let hasFarther = nodes.contains(where: Self.isFarther)
-        let useForce = nodes.count > 21 || hasFarther || nodes.contains(where: \.terminatesWalk)
+        let useForce = nodes.count > 21 || hasFarther || nodes.contains { $0.terminatesWalk || $0.group != nil }
             || !Self.columnsFit(nodes, canvasSize: size)
         if !useForce {
             publish(Self.standardLayout(nodes: nodes, centralKey: central, canvasSize: size), of: display)
@@ -1408,8 +1419,8 @@ final class CrossReferenceGraphViewModel {
     /// Inbound nodes fill the left column, outbound the right, central is centred.
     /// Minimum 60 pt vertical separation is enforced between nodes in each column.
     /// It places no other kind of node, so `rerunLayout` takes the force-directed layout for a
-    /// graph that holds an extended node, a unit or a central-file class (#2081), and for one
-    /// whose columns don't fit the canvas (`columnsFit(_:canvasSize:)`).
+    /// graph that holds an extended node, a unit or a central-file class (#2081), and for one in
+    /// groups or whose columns don't fit the canvas (`columnsFit(_:canvasSize:)`).
     static func standardLayout(
         nodes: [DisplayNode],
         centralKey: String,

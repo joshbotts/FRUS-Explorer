@@ -332,6 +332,37 @@ struct CrossReferenceGraphGroupsTests {
         #expect(all.edges.map(\.id) == edges.map(\.id))
     }
 
+    /// The archives of an opened group's documents stand in the Undated column, which takes its width from the dates. Swept again over
+    /// what was left, the documents gathered into other groups, and the one that a tap had opened was closed again: NSC 68's 801 at
+    /// three hops in the Mac's window.
+    @Test("A group of dates stays open, and every other stays as it was, however many archives its documents bring to the Undated column")
+    func anOpenedGroupMovesNoOther() {
+        let (documents, references, values) = Self.dated((0..<72).map { ("frus1950v01/d\($0)", .inbound, String(format: "%d-%02d-10", 1946 + $0 / 12, $0 % 12 + 1)) })
+        var nodes = documents, edges = references
+        for index in 0..<72 {
+            for unit in ["a", "b"] {
+                let id = "unit/frus1950v01/d\(index)/\(unit)"
+                nodes.append(DisplayNode(id: id, kind: .unit(collectionId: id, name: id), metadata: nil, isDownloaded: true))
+                edges.append(Self.edge("frus1950v01/d\(index)", id))
+            }
+        }
+        func display(_ open: Set<String>) -> CrossReferenceGraphDisplay.GroupedDisplay {
+            CrossReferenceGraphDisplay.dateGroupedDisplay(nodes: nodes, edges: edges, dateValues: values, canvasWidth: 579, canvasHeight: 513,
+                                                          openKeys: open).display
+        }
+        func groups(_ display: CrossReferenceGraphDisplay.GroupedDisplay) -> [String: DisplayGroup] {
+            Dictionary(uniqueKeysWithValues: display.nodes.compactMap { node in node.group.map { (node.id, $0) } })
+        }
+        let closed = groups(display([]))
+        #expect(closed.count >= 5, "precondition: \(closed.keys.sorted())")
+        for (key, group) in closed {
+            let opened = display([key])
+            #expect(opened.openGroups == [key] && opened.openedDocuments == Set(group.memberKeys), "\(key) closed again")
+            #expect(groups(opened) == closed.filter { $0.key != key }, "opening \(key) changed another group")
+            #expect(Set(group.memberKeys).isSubset(of: opened.nodes.map(\.id)))
+        }
+    }
+
     @Test("A group of dates is named for their span: one month, months of one year, or years")
     func spans() throws {
         let calendar = Calendar(identifier: .gregorian), names = CrossReferenceGraphDisplay.SpanNames()

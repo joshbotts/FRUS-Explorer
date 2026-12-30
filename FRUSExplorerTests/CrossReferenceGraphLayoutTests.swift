@@ -460,60 +460,88 @@ struct CrossReferenceGraphLayoutTests {
             extendedEdges: far.enumerated().map { edge($0.element, near[$0.offset % near.count]) }, fetchedDegree: 3)
     }
 
-    /// Where the kit's lanes have each circle of a closed timeline, before the last step.
-    private static func lanes(of vm: CrossReferenceGraphViewModel, on canvas: CGSize) -> [String: CGPoint] {
-        let own = CrossReferenceGraphDisplay.buildDateValues(for: vm.baseDisplayNodes), (width, height) = (Double(canvas.width), Double(canvas.height))
+    /// Where the kit's lanes have each circle of a timeline on a sheet, before the last step. A canvas decides what's in groups.
+    private static func lanes(of vm: CrossReferenceGraphViewModel, on canvas: CGSize, sheet: CGSize) -> [String: CGPoint] {
+        let own = CrossReferenceGraphDisplay.buildDateValues(for: vm.baseDisplayNodes)
         let (display, groups) = CrossReferenceGraphDisplay.dateGroupedDisplay(
-            nodes: vm.baseDisplayNodes, edges: vm.baseDisplayEdges, dateValues: own, canvasWidth: width, canvasHeight: height, openKeys: [])
+            nodes: vm.baseDisplayNodes, edges: vm.baseDisplayEdges, dateValues: own, canvasWidth: Double(canvas.width),
+            canvasHeight: Double(canvas.height), openKeys: vm.openGroupKeys)
         return CrossReferenceGraphDisplay.timelineLayout(
             nodes: display.nodes, edges: display.edges, dateValues: own.merging(groups) { first, _ in first }, centralKey: central,
-            canvasWidth: width, canvasHeight: height).positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
+            canvasWidth: Double(sheet.width), canvasHeight: Double(sheet.height)).positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
     }
 
-    @Test("On the timeline no circle lies on another, behind the center's name, past the canvas's edge or on the axis", arguments: timelines)
+    /// The circles that have a date, the center's among them, which the Undated column doesn't hold.
+    private static func dated(_ vm: CrossReferenceGraphViewModel) -> [DisplayNode] {
+        vm.displayNodes.filter { $0.group != nil || vm.nodeDateLabels[$0.id] != nil }
+    }
+
+    @Test("On the timeline no circle lies on another, behind the center's name, past the top or on the axis, and each is at its date",
+          arguments: timelines)
     func theTimelineStandsClear(canvas: CGSize) throws {
-        let vm = Self.laidOut(Self.datedGraph(), on: canvas), lanes = Self.lanes(of: vm, on: canvas)
+        let vm = Self.laidOut(Self.datedGraph(), on: canvas), circles = Self.dated(vm), radii = circles.map(vm.nodeRadius(for:))
         #expect(vm.layoutMode == .timeline && vm.groupsNote == "352 documents, in groups. Select one to open it.", "precondition: \(vm.groupsNote ?? "no line")")
-        let circles = vm.displayNodes.filter { $0.group != nil || vm.nodeDateLabels[$0.id] != nil }, radii = circles.map(vm.nodeRadius(for:))
-        #expect(circles.count >= 6 && Set(circles.map(\.id)).isSubset(of: lanes.keys), "precondition: \(circles.count) with a date")
-        let center = try #require(circles.firstIndex { $0.isCentral }), at = circles.map { vm.nodePositions[$0.id] ?? .zero }
-        let label = GraphLabelRequest(id: Self.central, center: at[center], radius: 24, size: GraphTextMeasure.size(of: [
-            ("Doc. 85", 10, false), (vm.nodeDateLabels[Self.central] ?? "", 9, false)]))
-        let plate = GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: label))
-        #expect(!GraphDiscs.areClear(circles.map { lanes[$0.id] ?? .zero }, radii: radii, pinned: center, plate: plate), "precondition: the lanes alone are clear")
-        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
-        #expect(GraphDiscs.areClear(at, radii: radii, pinned: center, plate: plate), "one stands behind the center's name")
-        for (circle, (place, radius)) in zip(circles, zip(at, radii)) {
-            #expect(place.y >= radius && place.y + radius <= vm.timelineAxisY && place.x >= radius && place.x + radius <= canvas.width, "\(circle.id) at \(place)")
+        let center = try #require(circles.firstIndex { $0.isCentral })
+        func isClear(_ places: [String: CGPoint]) -> Bool {
+            let label = GraphLabelRequest(id: Self.central, center: places[Self.central] ?? .zero, radius: 24, size: GraphTextMeasure.size(of: [
+                ("Doc. 85", 10, false), (vm.nodeDateLabels[Self.central] ?? "", 9, false)]))
+            return GraphDiscs.areClear(circles.map { places[$0.id] ?? .zero }, radii: radii, pinned: center,
+                                       plate: GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: label)))
         }
-        #expect(at[center] == lanes[Self.central] && vm.layoutSize == canvas)
-        // Where the canvas has the height, each stands at its own date still.
-        if canvas.height > 500 {
-            #expect(circles.allSatisfy { abs((vm.nodePositions[$0.id]?.x ?? 0) - (lanes[$0.id]?.x ?? 0)) < 0.01 }, "a circle left its date")
+        #expect(circles.count >= 6 && !isClear(Self.lanes(of: vm, on: canvas, sheet: canvas)), "precondition: the lanes alone are clear")
+        #expect(isClear(vm.nodePositions), "\(vm.touchingPairs)")
+        let lanes = Self.lanes(of: vm, on: canvas, sheet: vm.layoutSize)
+        for (circle, radius) in zip(circles, radii) {
+            let place = try #require(vm.nodePositions[circle.id]), lane = try #require(lanes[circle.id])
+            #expect(place.y >= radius && place.y + radius <= vm.timelineAxisY - 24, "\(circle.id) at \(place) has no room for its name over the axis")
+            #expect(abs(place.x - lane.x) < 0.01, "\(circle.id) left its date by \(place.x - lane.x)")
         }
+        // On all but the lowest the canvas itself has room. There the timeline is on a larger sheet, shown whole.
+        #expect((vm.layoutSize == canvas) == (canvas.height > 200), "\(vm.layoutSize)")
+        #expect(abs(vm.fitScale * vm.layoutSize.width - canvas.width) < 0.01 && vm.scale == vm.fitScale)
     }
 
     @Test("A span of dates opens into its documents, each at its date and none on another, on a larger timeline where they need one")
     func openingASpanOfDates() throws {
-        let vm = Self.laidOut(Self.datedGraph(), on: Self.timelines[0]), canvas = Self.timelines[0], closed = vm.nodePositions
+        let canvas = Self.timelines[0], vm = Self.laidOut(Self.datedGraph(), on: canvas), closed = vm.nodePositions
         let groups = vm.displayNodes.filter { $0.group != nil }.sorted { ($0.group?.count ?? 0) > ($1.group?.count ?? 0) }
         let largest = try #require(groups.first), documents = try #require(largest.group?.memberKeys)
-        #expect(documents.count > 200, "precondition: \(documents.count)")
+        #expect(documents.count > 150, "precondition: \(documents.count)")
         vm.tapNode(largest.id, reduceMotion: true)
         #expect(Set(documents).isSubset(of: vm.displayNodes.map(\.id)) && vm.hasOpenGroups)
+        #expect(Set(vm.displayNodes.filter { $0.group != nil }.map(\.id)) == Set(groups.map(\.id)).subtracting([largest.id]), "another group changed")
         #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs.count): \(vm.touchingPairs.prefix(5))")
         #expect(vm.layoutSize.width > canvas.width && vm.layoutSize.width <= canvas.width * 4)
         #expect(abs(vm.layoutSize.width / vm.layoutSize.height - canvas.width / canvas.height) < 0.001)
         #expect(abs(vm.fitScale * vm.layoutSize.width - canvas.width) < 0.01 && vm.scale == vm.fitScale, "it isn't shown whole")
-        // The members are in the order of their dates, and so are their places along the axis.
-        let along = documents.compactMap { vm.nodePositions[$0]?.x }
-        #expect(along.count == documents.count && zip(along, along.dropFirst()).allSatisfy { $0 <= $1 + 0.01 }, "a document left its date")
+        let lanes = Self.lanes(of: vm, on: canvas, sheet: vm.layoutSize)
+        #expect(Self.dated(vm).allSatisfy { abs((vm.nodePositions[$0.id]?.x ?? 0) - (lanes[$0.id]?.x ?? -1)) < 0.01 }, "a circle left its date")
+        // They gather about the center's line, a third of the way out at the mean, where lanes would have them at half.
+        let middle = try #require(vm.nodePositions[Self.central]?.y), deep = documents.compactMap { vm.nodePositions[$0].map { abs($0.y - middle) } }
+        #expect(deep.reduce(0, +) / CGFloat(deep.count) < 0.42 * middle, "\(deep.reduce(0, +) / CGFloat(deep.count)) of \(middle)")
         vm.closeGroups()
         #expect(vm.nodePositions == closed && vm.layoutSize == canvas && vm.scale == 1)
-        // The smallest has room where it is.
-        let small = try #require(groups.last)
+        // The smallest has room where it is, and its documents are of their own size.
+        let small = try #require(groups.last), key = try #require(small.group?.memberKeys.first)
         vm.openGroup(small.id)
         #expect(vm.layoutSize == canvas && vm.touchingPairs.isEmpty, "\(small.group?.count ?? 0) documents: \(vm.touchingPairs)")
+        let document = try #require(vm.displayNodes.first { $0.id == key })
+        #expect(vm.nodeRadius(for: document) == CrossReferenceGraphViewModel.radius(for: document.kind, connectionCount: vm.nodeConnectionCounts[key] ?? 1))
+    }
+
+    @Test("Where not even the largest timeline has room for an opened group, its documents are drawn smaller, and only while it's open")
+    func anOpenedSpanDrawnSmaller() throws {
+        // The lowest canvas, four times as large at most, and the largest group on it.
+        let vm = Self.laidOut(Self.datedGraph(), on: Self.timelines[2])
+        let largest = try #require(vm.displayNodes.filter { $0.group != nil }.max { ($0.group?.count ?? 0) < ($1.group?.count ?? 0) })
+        let documents = try #require(largest.group?.memberKeys)
+        vm.openGroup(largest.id)
+        #expect(vm.layoutSize.width == Self.timelines[2].width * 4, "precondition: \(vm.layoutSize)")
+        let opened = vm.displayNodes.filter { documents.contains($0.id) }.map(vm.nodeRadius(for:))
+        #expect(opened.count == documents.count && opened.allSatisfy { $0 <= 15 && $0 >= 9 }, "\(Set(opened))")
+        #expect(vm.displayNodes.first { $0.isCentral }.map(vm.nodeRadius(for:)) == 24, "the center shrank too")
+        vm.setLayoutMode(.network, reduceMotion: true)
+        #expect(documents.allSatisfy { key in vm.baseDisplayNodes.first { $0.id == key }.map(vm.nodeRadius(for:)) ?? 0 >= 12 }, "they stayed small on the network")
     }
 
     // MARK: One hop
@@ -544,6 +572,32 @@ struct CrossReferenceGraphLayoutTests {
         #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
     }
 
+    /// The Atlantic Charter's 163 references on an iPhone stood in one column of ten, seven of them groups, with 60 points from one to
+    /// the next: room for two of the ten names.
+    @Test("At one hop a graph in groups gives its groups their names, which a column of them has no room for")
+    func groupsAtOneHopHaveNames() throws {
+        // With no archives: a graph that draws one was never in columns.
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: "d85", centralVolumeId: "frus1950v01")
+        vm.graph = Self.graph(direct: 120, farther: 0, heavy: false)
+        vm.rebuildDisplay()
+        vm.onCanvasSizeChanged(Self.phone, reduceMotion: true)
+        let groups = vm.displayNodes.filter { $0.group != nil }
+        #expect(groups.count >= 6 && vm.displayNodes.count <= 21 && !vm.displayNodes.contains(where: \.terminatesWalk)
+                && CrossReferenceGraphViewModel.columnsFit(vm.displayNodes, canvasSize: Self.phone), "precondition: \(vm.displayNodes.count) circles")
+        var sizes: [String: CGSize] = [:], radii: [String: CGFloat] = [:]
+        for node in vm.displayNodes {
+            radii[node.id] = vm.nodeRadius(for: node)
+            let lines = CrossReferenceGraphViewModel.labelLines(for: node)
+            if !lines.isEmpty { sizes[node.id] = GraphTextMeasure.size(of: lines.map { ($0, CrossReferenceGraphViewModel.labelPointSize(isCentral: node.isCentral), false) }) }
+        }
+        let placed = GraphNodeLabels.place(
+            CrossReferenceGraphViewModel.labelRequests(order: vm.labelPriority(focusKeys: nil), positions: vm.nodePositions, radii: radii, sizes: sizes),
+            within: CGRect(origin: .zero, size: Self.phone))
+        let named = groups.filter { placed[$0.id] != nil && sizes[$0.id] != nil }.count
+        #expect(Double(named) >= 0.8 * Double(groups.count), "\(named) of \(groups.count) groups have a name")
+        #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
+    }
+
     @Test("The circles' own sizes, which come after the graph, don't leave them touching")
     func sizesThatComeLater() {
         let vm = Self.viewModel(Self.graph(direct: 12, farther: 30, heavy: false))
@@ -556,9 +610,71 @@ struct CrossReferenceGraphLayoutTests {
     }
 }
 
+#if os(iOS)
+// MARK: - GraphSheetCanvasTests
+
+/// The drawing of a document's graph, which is the canvas's size whatever its sheet's (row L190).
+///
+/// With a group of dates open on a 13-inch iPad, the canvas was a view of 4,222 by 3,304 points, and it came out blank.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L190): initial implementation
+@MainActor
+@Suite("A graph's drawing is where its touches are, on a sheet of any size (#2427)")
+struct GraphSheetCanvasTests {
+
+    private static let canvas = CGSize(width: 1_055, height: 826), sheet = CGSize(width: 4_220, height: 3_304)
+    /// The middle, two beside it, and two in opposite corners.
+    private static let marks = [CGPoint(x: 2_110, y: 1_652), CGPoint(x: 1_900, y: 1_560), CGPoint(x: 2_300, y: 1_800), CGPoint(x: 40, y: 60),
+                                CGPoint(x: 4_180, y: 3_240)]
+
+    /// Which points of a view, drawn on the canvas, are red.
+    private func red(_ view: some View) throws -> (CGPoint) -> Bool {
+        let renderer = ImageRenderer(content: view.frame(width: Self.canvas.width, height: Self.canvas.height).clipped())
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage), width = image.width, height = image.height
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        let pixels = Array(UnsafeBufferPointer(start: bytes, count: width * height * 4))
+        return { point in
+            let x = Int(point.x), y = Int(point.y)
+            guard (0..<width).contains(x), (0..<height).contains(y) else { return false }
+            return pixels[(y * width + x) * 4] > 150 && pixels[(y * width + x) * 4 + 3] > 150
+        }
+    }
+
+    @Test("A sheet four times as wide as an iPad's canvas is drawn, magnified and moved as the hit areas over it are",
+          arguments: [(0.25, 0, 0), (0.25, 60, -40), (1, 0, 0), (1, 120, 90), (2, -100, 30)])
+    func theDrawingIsWhereTheTouchesAre(scale: Double, right: Double, down: Double) throws {
+        let offset = CGSize(width: right, height: down), sheet = Self.sheet, marks = Self.marks
+        let drawn = try red(GraphSheetCanvas(scale: scale, offset: offset, sheet: sheet) { context, _ in
+            for mark in marks { context.fill(Path(ellipseIn: CGRect(x: mark.x - 24, y: mark.y - 24, width: 48, height: 48)), with: .color(.red)) }
+        })
+        // As the view has its hit areas (`graphContentArea(room:)`).
+        let touched = try red(ZStack(alignment: .topLeading) {
+            ForEach(marks.indices, id: \.self) { Circle().fill(.red).frame(width: 48, height: 48).position(marks[$0]) }
+        }
+        .frame(width: sheet.width, height: sheet.height).frame(width: Self.canvas.width, height: Self.canvas.height)
+        .scaleEffect(scale, anchor: .center).offset(offset))
+        var seen = 0
+        for mark in marks {
+            let at = CGPoint(x: Self.canvas.width / 2 + (mark.x - sheet.width / 2) * scale + right,
+                             y: Self.canvas.height / 2 + (mark.y - sheet.height / 2) * scale + down)
+            guard CGRect(origin: .zero, size: Self.canvas).insetBy(dx: 60, dy: 60).contains(at) || scale == 0.25 else { continue }
+            guard CGRect(origin: .zero, size: Self.canvas).contains(at) else { continue }
+            #expect(drawn(at) && touched(at), "\(mark) isn't at \(at): drawn \(drawn(at)), touched \(touched(at))")
+            let beside = CGPoint(x: at.x + 30 * scale, y: at.y)
+            #expect(!drawn(beside) && !touched(beside), "\(mark) is wider than its circle at \(scale)")
+            seen += 1
+        }
+        #expect(seen >= (scale == 0.25 && right == 0 ? 5 : 1), "\(seen) of the marks are on the canvas")
+    }
+}
+
 // MARK: - GraphKeyTests
 
-#if os(iOS)
 /// The keys under the two graphs, at an iPhone's widths and every text size (row L190, the owner's answers 1005 and 1020).
 ///
 /// A row's words wrap where they don't fit, which makes the key taller than its rows, so each check is of a height.

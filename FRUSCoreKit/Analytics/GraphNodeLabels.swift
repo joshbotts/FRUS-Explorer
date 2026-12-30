@@ -366,11 +366,11 @@ public enum GraphNodeLabels {
 /// document's network take ``parted(_:radii:pinned:within:clearOf:)`` as their last step.
 ///
 /// A timeline's circles stand at their dates, which a push to one side would bend, so its last step moves them up and down
-/// alone: ``stacked(_:radii:pinned:crowd:within:clearOf:)``.
+/// alone: ``stacked(_:radii:pinned:crowd:between:clearOf:)``.
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L190): initial implementation
-///   1.1 — 2026-12-30 (row L190): `stacked(_:radii:pinned:crowd:within:clearOf:)`, for the timeline
+///   1.1 — 2026-12-30 (row L190): `stacked(_:radii:pinned:crowd:between:clearOf:)`, for the timeline
 public enum GraphDiscs {
 
     /// The least space between two circles.
@@ -482,16 +482,17 @@ public enum GraphDiscs {
     ///   - radii: Each circle's radius, in the same order.
     ///   - pinned: The circle that stays where it is, the one at the graph's center, by its index, or `nil`.
     ///   - crowd: The circles that take what room the others leave, by their indices.
-    ///   - bounds: Where a circle's center may be.
+    ///   - heights: Where a circle's center may be, from the canvas's top to its axis.
     ///   - plate: The plate behind the center's name (``GraphNodeLabels/plateRect(behind:)``), or `nil`.
-    /// - Returns: Each circle's center, in the same order, and whether each has a free height. One that has none stands over
-    ///   another, for ``parted(_:radii:pinned:within:clearOf:)`` to part, or for a larger canvas.
-    public static func stacked(_ centers: [CGPoint], radii: [CGFloat], pinned: Int?, crowd: Set<Int> = [], within bounds: CGRect,
-                               clearOf plate: CGRect? = nil) -> (centers: [CGPoint], isClear: Bool) {
+    /// - Returns: Each circle's center, in the same order, and whether each has a free height. One that has none stands where the
+    ///   lanes had it, over another: it wants a larger canvas, or smaller circles.
+    public static func stacked(_ centers: [CGPoint], radii: [CGFloat], pinned: Int?, crowd: Set<Int> = [],
+                               between heights: ClosedRange<CGFloat>, clearOf plate: CGRect? = nil) -> (centers: [CGPoint], isClear: Bool) {
         let count = min(centers.count, radii.count)
         var stacked = Array(centers.prefix(count))
-        let middle = pinned.map { centers[$0].y } ?? bounds.midY
-        func wanted(_ i: Int) -> CGFloat { crowd.contains(i) ? middle : max(bounds.minY, min(bounds.maxY, centers[i].y)) }
+        let middle = pinned.map { centers[$0].y } ?? (heights.lowerBound + heights.upperBound) / 2
+        func inside(_ height: CGFloat) -> CGFloat { max(heights.lowerBound, min(heights.upperBound, height)) }
+        func wanted(_ i: Int) -> CGFloat { crowd.contains(i) ? middle : inside(centers[i].y) }
         func turn(_ i: Int) -> (Int, CGFloat, CGFloat, Int) {
             (i == pinned ? 0 : crowd.contains(i) ? 2 : 1, abs(wanted(i) - middle), centers[i].x, i)
         }
@@ -519,8 +520,8 @@ public enum GraphDiscs {
             var above = height, below = height
             for range in taken.sorted(by: { $0.to > $1.to }) where range.from < above && above < range.to { above = range.from }
             for range in taken.sorted(by: { $0.from < $1.from }) where range.from < below && below < range.to { below = range.to }
-            let free = [above, below].filter { $0 >= bounds.minY && $0 <= bounds.maxY }
-            stacked[i].y = free.min { abs($0 - height) < abs($1 - height) } ?? height
+            let free = [above, below].filter(heights.contains)
+            stacked[i].y = free.min { abs($0 - height) < abs($1 - height) } ?? inside(centers[i].y)
             if free.isEmpty { isClear = false } else { settled.append(i) }
         }
         return (stacked, isClear)
