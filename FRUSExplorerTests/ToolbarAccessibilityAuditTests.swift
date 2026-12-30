@@ -3150,8 +3150,9 @@ struct MacCollectionsWindowSourceTests {
         let made = try #require(window.code.wordOffsets("CollectionDetailPane", in: windowBody).first
             .flatMap { window.code.call(named: "CollectionDetailPane", at: $0) }, "the window makes no CollectionDetailPane")
         #expect(window.code.modifierChain(after: made.end).first?.name == "equatable", "the window doesn't compare the pane before it's drawn")
+        // The type is named where it's kept too, with no arguments.
         let inputs = try #require(code.wordOffsets("CollectionPaneInputs", in: pane.typeBody)
-            .compactMap { code.call(named: "CollectionPaneInputs", at: $0) }.first?.arguments, "the pane keeps nothing to compare")
+            .compactMap { code.call(named: "CollectionPaneInputs", at: $0)?.arguments }.first, "the pane keeps nothing to compare")
         for label in ["collection", "notes", "tags", "banner"] {
             #expect(code.topLevelArgument(label, in: inputs) != nil, "the pane isn't drawn when its \(label) changes")
         }
