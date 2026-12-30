@@ -1345,6 +1345,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - L188 draws references between collections, and between central files, and none that cross. 9,053 do, over 3,100 pairs, by index version 81.
 - **It counts first.** From 1950 on, many notes name the Central Files and a file's number both. A reference to one of those is drawn between collections today, as a reference to the Central Files whole, and the number is lost.
 - `provenance-flow-index.json` doesn't hold the references that cross, so its generator runs again. No National Archives quota, and no index version.
+- **It also mends where an Archives Visit sends a reader for papers that a note names without a library** (answers 1066 and 1070). A visit lists them at the National Archives in College Park, though Source Explorer says where they are, in the editors' own words. 1,203 documents: the Roosevelt, Hopkins, Truman, Hull, Clifford, Forrestal, Stimson and Elsey Papers. Papers at a place that has no page in a visit stand under *Confirm before you travel*. 1.1.1 has it too.
 - **Asks the owner:** what it counts, from both counts; the choice's name; the page, on each device; and its words.
 
 **L209. What a central file on two countries, on a war, or on a claim is called** (answers 971 and 976). Medium; shared code.
@@ -1607,7 +1608,9 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 **L210. A read of the index that fails says so** (answer 984). Medium; shared code.
 - L198 read in the code that a failed read often looks like one that found nothing: 66 reads in the index take an error for the end of the list, and 43 in the app's pages drop it. It takes a damaged index or a failing disk, so it's rare. 1.1.1 has it too.
 - **The worst run inside a volume's store pass.** If one stops early, some of the volume's cross-references stay unresolved, and the volume is marked finished.
-- It mends the 66, and those of the 43 that would tell the reader something untrue. A cancelled search says nothing, as now.
+- It mends the 66, fifteen more of the kind in the files beside them, and those of the 43 that would tell the reader something untrue. A cancelled search says nothing, as now.
+- **No file is made of a collection that the app couldn't read whole** (answer 1069, with nine new texts). Today one is made with parts missing, and it says that the collection has nothing there.
+- **A project no longer forgets the suggestions its reader dismissed** (answer 1068, "Mend both"). Opening it makes *Suggested Next* again from this device's index, and deletes what isn't found there this time, dismissed ones too. The deletion syncs. It takes a failed read, or only a device that hasn't indexed the project's volumes. A suggestion goes only when the documents that led to it could be looked at again, and a dismissal is never forgotten.
 - Built by L198's session, which has the harness that damages an index on purpose. Before L204, which opens the same file. No index version.
 - **Asks the owner:** its sentences, in the form they've approved.
 
@@ -1646,7 +1649,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 
 ### What has changed since the approval
 
-As of December 29. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L186, L189, L191 and L206 so far.
+As of December 30. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L189, L191, L197, L198, L205, L206 and L211 so far.
 
 - **L188** draws a file that was cited both before and after 1950 by what its manuals agree on, in *Flows* and in the ranking (answer 970).
 - **L190** starts once L188 has landed, as before.
@@ -1656,11 +1659,12 @@ As of December 29. The orchestrator placed each of these with the row that has i
 - **L197** gains answer 982: bold that Apple's model marks with asterisks in a summary shows as bold.
 - **L198** gains, from L184 and L185: a concordance that can't be read shows a blank page; and on the Mac the window says *No results* over the offer to download the search model. By its own finds, three lists of a volume's documents say so when they can't be read (answer 983).
 - **L199** looks at words sent in a launch's first moment on the Mac, before the index opens. L184 read in the code that they may never run. It also takes a small mend from L186: a volume whose file is a symbolic link is indexed again at every launch, since the app reads the link's size.
-- **L200** gains, from L181, L182 and L184: a list in *Edit* loses its taps while the app is indexing; front matter left out has no chip in *Narrowed by*; and the Research Guide opens over the first test of about 25 UI suites on a new simulator.
+- **L200** gains, from L181, L182 and L184: a list in *Edit* loses its taps while the app is indexing; front matter left out has no chip in *Narrowed by*; and the Research Guide opens over the first test of about 25 UI suites on a new simulator. From L198: the Mac's rows of controls in Search sink by about 50 points when *Collocates* has nothing to show, and at the largest text size on an iPhone SE those controls leave a message almost no room.
 - **L201** listens first to a Collocates row, whose place in the ranking VoiceOver doesn't read (L185).
-- **L202** gains what the other rows saw at the largest text sizes: the Concordance and Collocates (L185); *Preview length* in Filters (L184); Browse's tiles and *Already downloading…* (L186); Person Analytics' heading, which leaves the charts no room on an iPhone SE (L206); the graph of cross-references' names (L189); and the Research rail's tiles, which break their words (L197). And *Network* in Person Analytics can stay where the reader took it when a volume comes or goes (L206). From L183: an iPhone's keyboard covers the people found in People and in Person Analytics, *Network*'s empty panel runs under it, and two lists cut the line under a name.
+- **L202** gains what the other rows saw at the largest text sizes: the Concordance and Collocates (L185); *Preview length* in Filters (L184); Browse's tiles and *Already downloading…* (L186); Person Analytics' heading, which leaves the charts no room on an iPhone SE (L206); the graph of cross-references' names (L189); and the Research rail's tiles, which break their words (L197). And *Network* in Person Analytics can stay where the reader took it when a volume comes or goes (L206). From L183: an iPhone's keyboard covers the people found in People and in Person Analytics, *Network*'s empty panel runs under it, and two lists cut the line under a name. From L198, three to look at on an SE at the largest size: the end of a collection's preview that failed, the reset's message over the welcome, and *Check Integrity*'s list.
 - **L203** gains `accession-series-index.json`, 619 KB that the app ships and never reads (L182).
-- **L204** gains 19 documents at the Nixon materials whose notes print the box before the file's name, if it's small beside the rest (L182).
+- **L204** gains 19 documents at the Nixon materials whose notes print the box before the file's name, if it's small beside the rest (L182). And the bundled lists of collections gain the holders of the papers that L208 places, so that the analytics and Browse say the same (L208).
+- **L210** also shows a spinner in *Match Files* until the app has loaded its files, where it says for some seconds after an install that this version can't match documents by subject (L198).
 - **A find with no row** (L187): 1,146 of the Secretary's own notes to a legation, in 22 volumes, are offered as an instruction as well as a note. Both are marked *Possible*, and both manuals say a note. If the version has room once L187 has landed, its session can take it. If not, it's an issue for after the submission.
 - **Five more finds with no row,** for the owner after the submission. From L183: a person's page offers to merge back eight pairs that the app's data holds apart, and a merge that a reader makes names each person by their first record and not their main one. From L182: one series under two names, 37 times in 24 volumes. From L185: a long phrase takes its room from the far ends of a concordance's lines. From L191: a • stands alone over a document's heading where a volume's notes print.
 - **For this version's release day:** the Quick Start's sentence on Browse's filter (L186), and its "four color dots" (L207), with the owner's word on each.
@@ -1888,7 +1892,7 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 - **For 1.1.1:** releasing each platform once Apple approves it, and the website's pages (R17).
 - **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, if 1.1.1 came out before that day (answers 512 and 903).
-- **Once 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it.
+- **Once 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it. A third could join them: three documents of the two volumes on the Potsdam conference (250, 710a-151 and 755) have "Traman Papers" in their source notes, where the printed pages have "Truman Papers" (L208, read from the scans).
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
 - **For L193:** the iCloud schema deploy, with L207's field in it.
