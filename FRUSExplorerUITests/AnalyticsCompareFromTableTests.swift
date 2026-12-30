@@ -207,9 +207,13 @@ final class ArchivalFlowsFilesTests: XCTestCase {
                 Thread.sleep(forTimeInterval: 1)
             }
         } else {
-            menu.tap()
+            // The button is there while its sheet is still coming up, and a tap then can be lost too.
             let flows = app.buttons["Flows"].firstMatch
-            XCTAssertTrue(flows.waitForExistence(timeout: 5), "the Mode menu offers no Flows: \(buttonsOnScreen)")
+            for _ in 0..<3 where !flows.exists {
+                menu.tap()
+                _ = flows.waitForExistence(timeout: 5)
+            }
+            XCTAssertTrue(flows.exists, "the Mode menu offers no Flows: \(buttonsOnScreen)")
             flows.tap()
         }
         let layer = app.buttons["archival.flows.layer"].firstMatch
