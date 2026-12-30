@@ -2173,12 +2173,12 @@ final class CollectionSettingsColumnTests: XCTestCase {
         var drags = 0
         while !(preview.frame.minY...preview.frame.maxY - 24).contains(point.y) && drags < 8 {
             let page = preview.frame, most = page.height - 100
-            // Half of what the words lack to the page's middle, up or down. A drag goes on as a fling, up to 2.3 times as far, and one
-            // as long as the page carried them out at its top in one run of three (L198's finding, L192).
-            let drag = max(-most, min(most, (point.y - page.midY) / 2))
+            // What the words lack to the page's middle, up or down, and slowly. A fast drag goes on as a fling of 300 points or
+            // more however short it is, which carried them out at the page's top in one run of three (L198's finding, L192).
+            let drag = max(-most, min(most, point.y - page.midY))
             origin.withOffset(CGVector(dx: page.midX, dy: page.midY + drag / 2)).press(
                 forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: page.midX, dy: page.midY - drag / 2)),
-                withVelocity: .fast, thenHoldForDuration: 0.3)
+                withVelocity: 200, thenHoldForDuration: 0.3)
             point = try lowest()
             drags += 1
         }
@@ -3146,8 +3146,9 @@ func documentRowText(in app: XCUIApplication) -> XCUIElement {
 /// ## What it taps
 /// Six points of each row, by the frame of its cell: the words, beside them, the row's end, and close to its left, top and
 /// bottom edges, which are the list's margins and not the label. Each has to open the menu, one of whose choices is looked
-/// for. The menu is then closed by a tap at the window's left edge, which is clear of it whichever way it opened: from the
-/// margins *Add Volumes By…* opens upward, over the bar.
+/// for. The menu is then closed by a tap just left of the row. It's clear of the menu whichever way it opened, and *Add Volumes
+/// By…* opens upward from the margins, over the bar. And it's inside the sheet that holds the row on an iPad, which a tap at the
+/// window's edge closes.
 ///
 /// ## Devices
 /// **iPhone 17** and **iPad Pro 13-inch (M5)**, both `OS=27.0`. *Sort by Date* is a row of the narrow editor's. An iPad in Full
@@ -3220,7 +3221,7 @@ final class MenuRowTouchTests: XCTestCase {
     private func tapAcross(_ label: String, opening choice: String, line: UInt = #line) throws {
         let cell = app.collectionViews.cells.containing(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: CollectionSettingsDriver.patience), "\(label) is in no row", line: line)
-        let row = cell.frame, words = app.buttons[label].firstMatch.frame, window = app.windows.firstMatch.frame
+        let row = cell.frame, words = app.buttons[label].firstMatch.frame
         print("[L192 row] \(label): row \(row), what answers \(words)")
         let points: [(String, CGPoint)] = [
             ("its words", CGPoint(x: row.minX + 60, y: row.midY)),
@@ -3235,7 +3236,7 @@ final class MenuRowTouchTests: XCTestCase {
             origin.withOffset(CGVector(dx: point.x, dy: point.y)).tap()
             let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label != %@", choice, label)).firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 5), "A tap on \(place) opened no menu: \(label), at \(point) in \(row)", line: line)
-            origin.withOffset(CGVector(dx: 6, dy: window.midY)).tap()
+            origin.withOffset(CGVector(dx: row.minX - 8, dy: row.midY)).tap()
             XCTAssertTrue(item.waitForNonExistence(timeout: CollectionSettingsDriver.patience), "\(label)'s menu did not close", line: line)
             XCTAssertTrue(app.buttons[label].firstMatch.isHittable, "The tap that closed \(label)'s menu did something else", line: line)
         }
