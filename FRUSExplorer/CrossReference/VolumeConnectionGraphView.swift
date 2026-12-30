@@ -403,7 +403,7 @@ final class VolumeConnectionGraphViewModel {
             nameVolumes(from: entry)
         } catch {
             // The reader's words; SQLite's own message goes to the console (row Copy-6m, L114's finding).
-            self.error = error.localizedDescription
+            self.error = CrossReferenceError.sentence(for: error, "Loading a volume’s connections")
             #if DEBUG
             print("[VolumeConnectionGraphView] load failed: \(error)")
             #endif

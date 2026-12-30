@@ -417,12 +417,12 @@ class CollectionContentResolver {
     /// - Parameter collection: The smart collection whose saved search to execute.
     /// - Returns: One reference per search result, `sortOrder` ascending.
     /// - Throws: `CollectionResolveError.searchServiceUnavailable` /
-    ///   `.savedSearchMissing`, `.savedSearchTagDeleted` for a search that a deleted tag left with nothing (L174), or any
-    ///   search execution error.
+    ///   `.savedSearchMissing`, `.savedSearchTagDeleted` for a search that a deleted tag left with nothing (L174), or
+    ///   ``CollectionSearchError`` for one that didn't run (row L198).
     func smartRefs(for collection: Collection) async throws -> [SmartDocumentRef] {
         guard let searchId = collection.savedSearchId else { return [] }
         guard let searchService = appState.searchService else {
-            throw CollectionResolveError.searchServiceUnavailable
+            throw appState.whyNoSearchService
         }
         let descriptor = FetchDescriptor<SavedSearch>(
             predicate: #Predicate { $0.id == searchId }
@@ -434,9 +434,9 @@ class CollectionContentResolver {
         // limit is `defaultPageSize` (20), which silently truncated smart-collection
         // exports. At a smart collection's own limit, through FRUSCoreKit's run (S18b).
         // Its person is found in the index as it stands, as Search finds them (#2210).
-        let refs = try await SmartCollectionSnapshot.documentRefs(
-            parameters: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
-            searchService: searchService, limit: SmartCollectionSnapshot.resultLimit)
+        let refs = try await SmartCollectionSnapshot.resultRefs(
+            of: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
+            searchService: searchService)
         if refs.isEmpty, appState.filtersByDeletedTag(savedSearch.searchParameters.userTagIds, in: modelContext) {
             throw CollectionResolveError.savedSearchTagDeleted
         }
@@ -577,8 +577,7 @@ class CollectionContentResolver {
         let volumesReady: Bool
 
         var manifestEntries: [VolumeManifestEntry] {
-            resolver.appState.manifestStore.diffResult?.known
-                ?? resolver.appState.manifestStore.bundledEntries
+            resolver.appState.manifestStore.catalogueEntries
         }
 
         var indexingPipeline: IndexingPipeline? { resolver.appState.indexingPipeline }
@@ -892,8 +891,7 @@ class CollectionContentResolver {
         guard let dm = appState.downloadManager,
               let pipeline = appState.indexingPipeline else { return }
 
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
 
         // Classify each needed volume.
         var toDownload: [(volumeId: String, downloadUrl: String)] = []
@@ -1041,18 +1039,41 @@ class CollectionContentResolver {
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw ExportError.renderingFailed
             }
-            let generated = try await service.summarize(
-                documentId:    doc.documentId,
-                volumeId:      doc.volumeId,
-                documentText:  text,
-                prompt:        snapshot,
-                provider:      AppleIntelligenceProvider.shared,
-                activeProjectId: appState.activeProjectId
-            )
+            let generated: GeneratedSummary
+            do {
+                generated = try await service.summarize(
+                    documentId:    doc.documentId,
+                    volumeId:      doc.volumeId,
+                    documentText:  text,
+                    prompt:        snapshot,
+                    provider:      AppleIntelligenceProvider.shared,
+                    activeProjectId: appState.activeProjectId
+                )
+            } catch {
+                throw Self.summaryStop(error)
+            }
             result[key] = generated
         }
         onSummaryStatus?(nil)
         return result
+    }
+
+    /// What stops an export whose summary couldn't be written (row L198): the app's own reason where it has one, of the
+    /// document or of the device; a cancelled export's as it is; and ``CollectionSummaryExportError/stoppedPartway`` for an
+    /// error of Apple Intelligence's that may pass, since what's written so far is kept.
+    static func summaryStop(_ error: any Error) -> any Error {
+        switch error {
+        case is CancellationError:
+            return error
+        case SummarizationError.synthesisFailed(let underlying):
+            return summaryStop(underlying)
+        case is SummarizationError:
+            return error
+        default:
+            FailureWords.note(error, "Writing an export’s summaries")
+            return AppleIntelligenceProvider.lack(in: error) == nil
+                ? CollectionSummaryExportError.stoppedPartway : SummarizationError.synthesisFailed(underlying: error)
+        }
     }
 }
 
@@ -1064,10 +1085,14 @@ class CollectionContentResolver {
 ///
 /// Version history:
 ///   1.0 — L35 (#2018): initial implementation; the export ended "The export could not be rendered." until then
-enum CollectionSummaryExportError: LocalizedError, Equatable {
+///   1.1 — 2026-12-29 (row L198, issue 2403): `stoppedPartway`, where the export gave Apple Intelligence's own text
+enum CollectionSummaryExportError: ReadableError, Equatable {
     /// `missing` documents print a summary and have none stored, and `availability` says why this device cannot write
     /// one.
     case summariesNeedAppleIntelligence(missing: Int, availability: AppleIntelligenceAvailability)
+    /// Apple Intelligence stopped before it had written each summary the export prints. Those it wrote are stored, and
+    /// the next export prints them, so it goes on from there.
+    case stoppedPartway
 
     /// How many documents have no stored summary, then why this device cannot write one, in the words the app's other
     /// surfaces use (`AppleIntelligenceAvailability.unavailableSentence(notEligible:consequence:)`).
@@ -1080,6 +1105,9 @@ enum CollectionSummaryExportError: LocalizedError, Equatable {
                                          many: String(localized: "export.summaries.missing.many %@",
                                                       defaultValue: "%@ documents have no stored summary."))
             return count + " " + availability.unavailableSentence(notEligible: Self.notEligibleSentence)
+        case .stoppedPartway:
+            return String(localized: "export.summaries.stoppedPartway",
+                          defaultValue: "Apple Intelligence couldn’t write every summary this export prints. The app kept the ones it finished. Export again to go on from there.")
         }
     }
 

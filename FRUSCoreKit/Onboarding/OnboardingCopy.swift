@@ -42,8 +42,8 @@ public enum OnboardingCopy {
     ///
     /// R-3 (New-Volume-Release-Plan §7.1): this was the one `552` literal that stayed *true* after
     /// a 553rd volume — the `+` made it a floor — and it is the model for the other eight. Deriving
-    /// it makes the floor exact instead of merely honest. The `+` stays because the live manifest
-    /// can list volumes the bundle does not know yet (`ManifestStore.newlyAvailable`).
+    /// it makes the floor exact instead of merely honest. The `+` stays because the Office can have published a volume
+    /// the app hasn't heard of: the first run may finish before GitHub's listing is read, or with no network.
     ///
     /// L20 (#1920, HCD-1): the caption also gives what the series takes on the device once it is
     /// indexed, since Continue starts the whole download from here. **About 7 GB** is measured, not
@@ -55,7 +55,7 @@ public enum OnboardingCopy {
     /// 8.8 to 10.1 GB; the owner chose the measured figure, with the hub's brought to it. Its last sentence gives the
     /// reason to choose it that the reader can check (row *1.1's copy pass*, answer 401).
     ///
-    /// - Parameter volumeCount: The volumes the app's bundled catalogue lists (`ManifestStore.bundledEntries.count`).
+    /// - Parameter volumeCount: The volumes the app's catalogue lists (`ManifestStore.catalogueEntries.count`).
     public static func captionCorpus(volumeCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
         String(format: String(localized: "onboarding.scope.caption.corpus.v3 %@",
                               defaultValue: "%@+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended, so that Search reads every volume."),

@@ -211,6 +211,7 @@ import UIKit
 ///          its row in Contents for editing (`point(atRow:part:)`, `CollectionRowPointing`), and a tap on a list the app
 ///          makes, the project's lines, the query log or the colophon opens the ⚙ sheet on Apparatus, at the switch that
 ///          prints it (`point(atApparatus:)`)
+///   2026-12-28 — L192 (#2398): the whole *Sort by Date* row of *Actions* opens its menu (`MenuRow`)
 struct CollectionEditorView: View {
 
     #if DEBUG
@@ -620,7 +621,8 @@ struct CollectionEditorView: View {
         .sheet(isPresented: $showAddHighlights) {
             CollectionAddHighlightsSheet(
                 documentKeys: orderedDocumentKeys,
-                documentLabels: documentHeaders
+                documentLabels: documentHeaders,
+                held: CollectionExcerpts.captures(in: sortedEntries)
             ) { captures in
                 appendExcerpts(captures)
             }
@@ -729,7 +731,8 @@ struct CollectionEditorView: View {
         .sheet(isPresented: $showAddHighlights) {
             CollectionAddHighlightsSheet(
                 documentKeys: orderedDocumentKeys,
-                documentLabels: documentHeaders
+                documentLabels: documentHeaders,
+                held: CollectionExcerpts.captures(in: sortedEntries)
             ) { captures in
                 appendExcerpts(captures)
             }
@@ -1549,7 +1552,7 @@ struct CollectionEditorView: View {
                                 CollectionEditorNaming.listName(savedName: collection.name)),
                             suggestedName: collection.name.trimmingCharacters(in: .whitespacesAndNewlines))
                     } catch {
-                        addToVisitError = error.localizedDescription
+                        addToVisitError = CollectionSearchError.sentence(for: error)
                     }
                 }
             } label: {
@@ -1638,7 +1641,7 @@ struct CollectionEditorView: View {
                                 CollectionEditorNaming.listName(savedName: collection.name)),
                             suggestedName: collection.name.trimmingCharacters(in: .whitespacesAndNewlines))
                     } catch {
-                        addToVisitError = error.localizedDescription
+                        addToVisitError = CollectionSearchError.sentence(for: error)
                     }
                 }
             } label: {
@@ -2003,7 +2006,7 @@ struct CollectionEditorView: View {
             // Left out where there is nothing to put in order: a smart collection, whose documents come from its
             // saved search when it is exported, and one with fewer than two documents (L173).
             if offersDateSort {
-                Menu {
+                MenuRow {
                     CollectionDateSortItems(sort: sortByDate)
                 } label: {
                     Label(
@@ -2119,7 +2122,7 @@ struct CollectionEditorView: View {
             snapshotToOpen = try await SmartCollectionSnapshot.createFromLinkedSearch(of: collection, appState: appState,
                                                                                     in: modelContext)
         } catch {
-            snapshotError = error.localizedDescription
+            snapshotError = SmartCollectionSnapshot.sentence(for: error)
         }
     }
 
@@ -2339,8 +2342,7 @@ struct CollectionEditorView: View {
     /// *Undo* (L173). The canonical sort (Authoring Phase 1): per-document `date_iso` first, then the volume's earliest
     /// date, then the "9999" sentinel. Saved at once, as the Mac's is, so that a reader who leaves keeps the order.
     private func sortByDate(_ scope: CollectionDateSortScope) {
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         dateSort = CollectionDateSort.apply(scope, to: &sortedEntries, in: collection,
                                             documentDates: documentDates, manifest: manifest, after: dateSort)
         try? modelContext.save()
@@ -2356,8 +2358,7 @@ struct CollectionEditorView: View {
     /// The manifest display title for an entry's volume, falling back to the raw volume id
     /// (matches the macOS manager's helper).
     private func volumeTitle(for entry: CollectionEntry) -> String {
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         return manifest.first(where: { $0.volumeId == entry.volumeId })?.displayTitle ?? entry.volumeId
     }
 
@@ -2860,8 +2861,8 @@ struct SmartCollectionLinkRows: View {
             return String(localized: "collection.editor.smart.deletedTag",
                           defaultValue: "This saved search filters by a tag that has been deleted, here or on another device, so this collection has no documents. Unlink it, then link another saved search or add documents by hand.")
         }
-        return String(localized: "collection.editor.smart.explanation",
-                      defaultValue: "Documents are resolved from this saved search at export time. Static entries are ignored.")
+        return String(localized: "collection.editor.smart.explanation.v2",
+                      defaultValue: "This collection takes its documents from the saved search each time you preview or export it. It leaves out any documents, headings, notes, and passages you added before you linked it.")
     }
 
     var body: some View {
@@ -2917,6 +2918,7 @@ struct SmartCollectionLinkButton: View {
         }
         // `CollectionEditorTitleTests` (#1704) opens the picker from Collection settings with it.
         .accessibilityIdentifier("collection.editor.smart.link")
+        .rowIconDims()
         .disabled(!hasSavedSearches)
         .collectionSettingsStop("collection.editor.smart.link.button")
         if !hasSavedSearches {

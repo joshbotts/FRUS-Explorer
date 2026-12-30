@@ -571,6 +571,22 @@ menus and looking at each window's captures.
   that aren't uploaded do, 13 to 16: `series-production`, `analytics`, `person-analytics-network` and `archival-analytics`.
 - **Not in `ipad/` or `ios/`,** where a menu's button has the app's arrow alone.
 
+### Stale since L205, by one sentence (2026-12-29)
+
+Row L205 changed two sentences, each at the top of its page (the owner's answer 990), and nothing else in these pictures. The
+manuals' alt text stands.
+
+- **Over People and Person Analytics:** "People are tagged in 288 of 553 volumes, and only those volumes' people appear here. In the
+  others, search for the names." It reads "People are tagged in 288 of 553 volumes. You’ll find a volume’s people here only if its
+  editors tagged them. For the others, search for the names." In `people-list` and `person-analytics-network`, in `ipad/` and `macos/`,
+  and in `person-analytics-trends`, in `macos/`.
+- **Over Subjects:** "Counts describe all 553 cataloged volumes," which reads "Counts describe the 553 volumes this version of the app
+  was made with,". In `topic-index`, in `ipad/` and `macos/`; on the Mac it stands behind the sheet.
+- **None is on the website, or among the App Store's uploaded pictures.** The Mac's `person-analytics-network` is in a frame that isn't
+  uploaded.
+- **The note of a new volume is in no picture,** and won't be: a capture launches with `FRUSHideWhatsNew`, which hides it with a
+  version's own notes.
+
 ### Stale since L176, and in no list above (2026-12-23)
 
 **All retaken in T4, 2026-12-25** (the sittings' ledger). Frames of T3's and later. L176 found them, and the rows it marks above, by reading every
@@ -630,6 +646,19 @@ stands over and under a map to a line each where a map would have less than a th
 - **Nothing else changes.** `semantic-map` and `series-chronology` show the whole corpus on *Meaning*, and a scope on *Timeline*, at sizes and
   shapes where nothing folds, and the button is only on *Meaning* with a scope. No capture shows a slice, a map at a large text size, or an
   iPhone held sideways.
+
+### Stale since L197 (2026-12-29)
+
+Row L197 gives an iPad a bar under the text while the Research rail stands beside it: *Doc 474*, *Doc 475* and *Doc 476* (#2417, the owner's
+answer 979). It takes 48 points at the foot of the reader's column. It looked at every capture that has the reader in it.
+
+- **In `ipad/`, six:** `research-rail` and `cite-sheet`, in no list above; and `stage-manager`, `document-change-banner`,
+  `document-change-review` and `cite-sheet-actions`, which are stale since L186 already, so one retake answers both rows.
+- **Not `ipad/document`:** its rail is closed, and the arrows at its edges stand.
+- **Nothing on the Mac,** which has had this bar since the first release, and nothing on the iPhone, whose rail is a sheet.
+- **The App Store's iPad frame and the tour's `rail.jpg` stand.** Both are cut from `research-rail` above where the bar is: the tour's ends at
+  line 1,920 of the capture's 2,064, and the bar would begin at 1,917.
+- **No capture shows a summary being made,** so the line and its *Stop* change none.
 
 ### The three placeholders
 

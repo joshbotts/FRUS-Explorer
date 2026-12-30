@@ -28,7 +28,7 @@ measured failure).
 
 | Tool | Writes | Reads, beyond the corpus at `VOLUMES_DIR` |
 |---|---|---|
-| `ManifestGenerator` | `manifest.json` | GitHub TEI headers, or `VOLUMES_DIR=` for the offline overlay |
+| `ManifestGenerator` | `manifest.json` | GitHub TEI headers, and the whole file of a volume that comes out in parts; or `VOLUMES_DIR=` for the offline overlay |
 | `TaxonomyGenerator` | `volume-tag-taxonomy.json` | the HistoryAtState/tags repository, then history.state.gov; then the committed overlay beside the tool |
 | `CentralFilesIndexGenerator` (four keyed modes, five offline ones) | `central-files-index.json` | NARA Catalog (`CATALOG_API_KEY`) or the record-group harvest |
 | `VolumeSourcesIndexGenerator` | `volume-sources-index.json` | `central-files-index.json`; optionally the Catalog |

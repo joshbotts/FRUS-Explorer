@@ -130,6 +130,9 @@ struct VolumesStorageHubView: View {
     }
     /// Set while VACUUM holds its exclusive write lock.
     @State private var isCompacting = false
+    /// Whether the last compaction failed, which its row says (`IndexCompaction.failedRow`). Until row L198 the error stood under
+    /// "Could not measure storage".
+    @State private var compactionFailed = false
     /// What the last compaction reclaimed, so the row can confirm it did something.
     @State private var compactedBytes: Int? = nil
 
@@ -202,7 +205,8 @@ struct VolumesStorageHubView: View {
                 activeDownloadsSection
             }
             addVolumesSection
-            downloadedVolumesSection
+            // A first measurement that failed says so above, and nothing is being measured (row L198).
+            if storageReport != nil || loadError == nil { downloadedVolumesSection }
             if !appState.interruptedVolumeIds.isEmpty {
                 needsAttentionSection
             }
@@ -836,7 +840,7 @@ struct VolumesStorageHubView: View {
     /// Applies the same size floor the download browser does, so the hero's denominator can never
     /// disagree with the number of volumes the browser will actually offer.
     private var catalogCount: Int {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }.count
     }
 
@@ -906,6 +910,7 @@ struct VolumesStorageHubView: View {
             }
             .padding(.top, 4)
         }
+        if compactionFailed { IndexCompaction.failedRow }
         if let compactedBytes {
             Text(String(format: String(localized: "settings.storage.compact.done %@",
                                        defaultValue: "Reclaimed %@."),
@@ -952,11 +957,13 @@ struct VolumesStorageHubView: View {
         guard let pipeline = appState.indexingPipeline, !isCompacting else { return }
         let before = indexPages?.fileBytes
         isCompacting = true
+        compactionFailed = false
         defer { isCompacting = false }
         do {
             try await pipeline.vacuumIndex()
         } catch {
-            loadError = error.localizedDescription
+            FailureWords.note(error, "Compacting the index")
+            compactionFailed = true
             return
         }
         appState.refreshAfterCorpusChange(context: modelContext)
@@ -1027,7 +1034,8 @@ struct VolumesStorageHubView: View {
 
         switch result {
         case .failure(let error):
-            sideloadResult = SideloadResult(skipped: [error.localizedDescription])
+            sideloadResult = SideloadResult(skipped: [
+                FailureWords.sentence(for: error, "Choosing files to sideload") { _ in FailureWords.fileNotOpened }])
             sideloadNoticeShown = false
         case .success(let urls):
             let result = await SideloadImport.run(
@@ -1190,7 +1198,7 @@ struct VolumesStorageHubView: View {
             try await pipeline.rebuildSpotlightIndex()
             spotlightRebuildSucceeded = true
         } catch {
-            spotlightRebuildError = error.localizedDescription
+            spotlightRebuildError = FailureWords.spotlightNotRebuilt(error)
         }
         spotlightRebuildRunning = false
     }
@@ -1520,7 +1528,7 @@ struct DownloadVolumesBrowseView: View {
     /// entries fall under it). The old iOS pane applied no floor and the macOS one did — this is
     /// the two platforms agreeing.
     private var allVolumes: [VolumeManifestEntry] {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }
     }
 

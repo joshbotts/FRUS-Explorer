@@ -171,8 +171,8 @@ public struct SourceExplorerResolution: Sendable {
     ///
     /// - Parameters:
     ///   - route: What the opening route passed about the document.
-    ///   - pipeline: The index, or `nil` while it starts: then nothing that reads the index runs, and the
-    ///     country series says why.
+    ///   - pipeline: The index, or `nil` while it starts or where it wouldn't open: then nothing that reads the index runs,
+    ///     and the country series says why (`Dependencies.indexFailed`).
     ///   - dependencies: The bundled files and the parsed documents the steps read.
     ///   - update: Called on the main actor with the value after each step, for a view to draw it as it comes;
     ///     `nil` for a host that wants only the result. The call runs in the caller's task, so a view's
@@ -203,7 +203,8 @@ public struct SourceExplorerResolution: Sendable {
         // 3. The pre-1906 country series, with the header, dateline and year a route did not pass, read from
         // the index.
         let evaluated = await CentralFilesClassifier.evaluate(
-            route: route, hasSourceNote: resolution.hasSourceNote, pipeline: pipeline, index: dependencies.centralFiles(),
+            route: route, hasSourceNote: resolution.hasSourceNote, pipeline: pipeline,
+            indexFailed: dependencies.indexFailed, index: dependencies.centralFiles(),
             roster: dependencies.chiefsOfMission(), astCache: dependencies.parsedDocuments,
             volumeURL: dependencies.volumeURL)
         resolution.documentContext = evaluated.context
@@ -322,6 +323,9 @@ extension SourceExplorerResolution {
         /// The volume's file, parsed when `parsedDocuments` does not hold the document; `nil` when the host
         /// has none, and then an enclosure that is not held is not read.
         let volumeURL: URL?
+        /// Whether the host couldn't open its search index, where it passes no pipeline: the country series then says so, and
+        /// not that the index is still starting (row L198, issue 2407).
+        let indexFailed: Bool
 
         /// What a resolution reads, each file read where its step reads it.
         public init(collectionAuthority: @autoclosure @escaping @Sendable () -> CollectionAuthorityIndex?,
@@ -330,7 +334,8 @@ extension SourceExplorerResolution {
                     presidentialLibraries: @autoclosure @escaping @Sendable () -> PresidentialLibraryIndex?,
                     curatedLibraries: @autoclosure @escaping @Sendable () -> CuratedLibraryResolutions?,
                     parsedDocuments: any DocumentASTSource,
-                    volumeURL: URL?) {
+                    volumeURL: URL?,
+                    indexFailed: Bool = false) {
             self.collectionAuthority = collectionAuthority
             self.centralFiles = centralFiles
             self.chiefsOfMission = chiefsOfMission
@@ -338,6 +343,7 @@ extension SourceExplorerResolution {
             self.curatedLibraries = curatedLibraries
             self.parsedDocuments = parsedDocuments
             self.volumeURL = volumeURL
+            self.indexFailed = indexFailed
         }
     }
 }

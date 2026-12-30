@@ -227,6 +227,8 @@ enum ProseRichText {
 ///          its Introduction into view as Tab reaches them
 ///   1.11 — L191 (#2426): iOS answers ``focusRequest`` too, the caret after the text, so that a tap on a note in the iPad's
 ///          preview opens its block in Contents for editing, as a click does on the Mac
+///   1.12 — L192 (#2366), iOS: Text Color asks for its picker again where iOS has dropped it (``RemoteSheetAsk``)
+///   1.13 — L192: words with no color of their own, or a fixed black, can be read in the dark appearance (``RichTextOwnColor``)
 struct RichTextEditor: View {
     /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
     let initialRTF: Data?
@@ -486,6 +488,104 @@ enum RichTextRestingText {
         guard swapped else { return text }
         let copy = NSMutableAttributedString(attributedString: text)
         restoreBreaks(in: copy)
+        return copy
+    }
+}
+
+// MARK: - RichTextOwnColor
+
+/// The color a note's words are shown in where the reader gave them none: the text's own, which is black in the light
+/// appearance and white in the dark one (L192).
+///
+/// Letters typed in the editor carry that color by name, `textColor` on the Mac and `labelColor` on iPhone and iPad. Other
+/// words don't. Those from a file or a script carry no color, and neither does a text stored without its formatting, as the ⚙
+/// popover's Note is. And UIKit doesn't know the Mac's name: it reads the black beside it, so on an iPhone every word typed on
+/// a Mac is a fixed black, and is stored as one once the note is changed there. AppKit and UIKit draw both kinds black whatever
+/// the appearance, so on a dark window they stood black on near-black, 1.2 to 1.4 to 1.
+///
+/// **What's stored doesn't change.** The words are marked with ``replaced``, which holds the color they came with, and the
+/// editor reports ``takenBack(from:)``: each word with that color again, unless the reader has given it another since. It's
+/// how a resting block reports its paragraph breaks (``RichTextRestingText``). Black is what the exports take for no color
+/// (`CollectionProse.hexColor(_:)`), so the editor and an export agree on which words have one.
+///
+/// **Why not AppKit's own way.** `usesAdaptiveColorMappingForDarkAppearance` turns the brightness of every color around, the
+/// reader's own too. A pink that can be read on a dark window (11 to 1) came out at 2.3 to 1, and a color picked there wasn't
+/// the one shown. Apple's header says that it may not suit an editor of rich text.
+///
+/// Version history:
+///   1.0 — L192: initial implementation
+enum RichTextOwnColor {
+    /// Marks words shown in the text's own color. Its value is the color they're stored with, or `NSNull` for none.
+    static let replaced = NSAttributedString.Key("FRUSReplacedTextColor")
+
+    #if os(macOS)
+    /// The text's own color.
+    static var own: NSColor { .textColor }
+
+    /// Whether `color` is a black that stays black in the dark appearance. A color known by its name follows it.
+    private static func isFixedBlack(_ color: NSColor) -> Bool {
+        color.type == .componentBased && CollectionProse.hexColor(color) == nil
+    }
+    #else
+    /// The text's own color.
+    static var own: UIColor { .label }
+
+    /// Whether `color` is a black that stays black in the dark appearance.
+    private static func isFixedBlack(_ color: UIColor) -> Bool {
+        let light = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        let dark = color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        return light == dark && CollectionProse.hexColor(color) == nil
+    }
+    #endif
+
+    /// Shows the words of `text` that have no color, or a fixed black, in the text's own, in place. A text already shown so
+    /// is left as it is.
+    static func give(in text: NSMutableAttributedString) {
+        var words: [(range: NSRange, stored: Any)] = []
+        text.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            #if os(macOS)
+            let color = value as? NSColor
+            #else
+            let color = value as? UIColor
+            #endif
+            if color.map(isFixedBlack) ?? true { words.append((range, color ?? NSNull())) }
+        }
+        guard !words.isEmpty else { return }
+        text.beginEditing()
+        for (range, stored) in words {
+            text.addAttribute(.foregroundColor, value: own, range: range)
+            text.addAttribute(replaced, value: stored, range: range)
+        }
+        text.endEditing()
+    }
+
+    /// A copy of `text` as the editor shows it (``give(in:)``).
+    static func given(to text: NSAttributedString) -> NSAttributedString {
+        let copy = NSMutableAttributedString(attributedString: text)
+        give(in: copy)
+        return copy
+    }
+
+    /// `text` as it's stored: a copy in which each word that ``give(in:)`` marked has the color it came with, or none. A
+    /// color given since stays. It's `text` itself where no word is marked.
+    static func takenBack(from text: NSAttributedString) -> NSAttributedString {
+        var words: [(range: NSRange, stored: Any)] = []
+        text.enumerateAttribute(replaced, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            if let value { words.append((range, value)) }
+        }
+        guard !words.isEmpty else { return text }
+        let copy = NSMutableAttributedString(attributedString: text)
+        for (range, stored) in words {
+            copy.removeAttribute(replaced, range: range)
+            text.enumerateAttribute(.foregroundColor, in: range) { value, part, _ in
+                guard (value as? NSObject) == own else { return }
+                if stored is NSNull {
+                    copy.removeAttribute(.foregroundColor, range: part)
+                } else {
+                    copy.addAttribute(.foregroundColor, value: stored, range: part)
+                }
+            }
+        }
         return copy
     }
 }
@@ -857,6 +957,8 @@ private struct RichTextPlatformEditor {
     /// its own, so without this step existing prose ignores the reader's text-size setting. The
     /// scaling is display-only — ``report(_:)`` normalises fonts back to their base size before
     /// serialising, so stored RTF stays independent of the content-size category.
+    ///
+    /// Words with no color of their own are shown in the text's (``RichTextOwnColor``, L192), for display only as well.
     fileprivate func initialAttributed() -> NSAttributedString {
         let base: NSAttributedString = {
             if let stored = initialRTF {
@@ -865,10 +967,11 @@ private struct RichTextPlatformEditor {
             }
             return NSAttributedString(string: plainFallback)
         }()
+        let shown = RichTextOwnColor.given(to: base)
         #if os(iOS)
-        return Self.displayScaledForDynamicType(base)
+        return Self.displayScaledForDynamicType(shown)
         #else
-        return base
+        return shown
         #endif
     }
 
@@ -886,10 +989,11 @@ private struct RichTextPlatformEditor {
     /// and `CollectionProse` are unaffected by the display scaling.
     fileprivate func report(_ storage: NSAttributedString) {
         let stored = RichTextRestingText.withBreaksRestored(storage)
+        let colored = RichTextOwnColor.takenBack(from: stored)
         #if os(iOS)
-        let toStore = Self.baseNormalizedForStorage(stored)
+        let toStore = Self.baseNormalizedForStorage(colored)
         #else
-        let toStore = stored
+        let toStore = colored
         #endif
         let rtf = try? toStore.data(from: NSRange(location: 0, length: toStore.length),
                                     documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
@@ -1475,6 +1579,8 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         private func textChanged(_ textView: NSTextView) {
             guard let storage = textView.textStorage else { return }
             textChangedByUndo = false
+            // Words pasted with no color, or in black, are shown in the text's own (L192).
+            RichTextOwnColor.give(in: storage)
             report(storage)
             controller.refreshSelectionState()
             // A capped editor follows its text's height — up to the editing height while it is edited (#1360).
@@ -1621,6 +1727,8 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         /// The selection captured when the colour picker was presented (the picker can take
         /// focus from the text view — its own fields do — so the range is applied back afterwards).
         private var colorTargetRange: NSRange?
+        /// The ask for the colour picker, while it isn't yet known whether the picker came (``RemoteSheetAsk``, L192).
+        private var colorAsk: Task<Void, Never>?
         /// The resting cap (#1360), or `nil` for an editor that always scrolls.
         fileprivate var restingCap: RichTextRestingCap?
         /// Asks SwiftUI to size the editor again.
@@ -1652,6 +1760,8 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         }
 
         func textViewDidChange(_ textView: UITextView) {
+            // Words pasted with no color, or in black, are shown in the text's own (L192).
+            RichTextOwnColor.give(in: textView.textStorage)
             report(textView.attributedText ?? NSAttributedString())
             // A capped editor follows its text's height — up to the editing height while it is edited (#1360).
             guard let restingCap else { return }
@@ -1831,9 +1941,36 @@ extension RichTextPlatformEditor: UIViewRepresentable {
 
         /// Presents the system colour picker; the chosen colour applies to the selection
         /// captured at presentation time (or the typing attributes at a bare caret).
+        ///
+        /// iOS can drop the picker without a word, so it's asked for again where it hasn't come (``RemoteSheetAsk``, L192).
+        /// The later asks keep the words chosen at the tap, and aren't made where the reader has moved on: typed, chosen
+        /// other words, put the keyboard away, opened something else or left the app. A tap while it's still asked for brings
+        /// no second picker. It only takes the words chosen now.
         @objc private func pickColor() {
-            guard let tv = textView, let presenter = presentingViewController(for: tv) else { return }
+            guard let tv = textView else { return }
             colorTargetRange = tv.selectedRange
+            guard colorAsk == nil else { return }
+            colorAsk = RemoteSheetAsk.present { [weak self] in
+                self?.presentColorPicker()
+            } again: { [weak self] in
+                self?.stillWantsColorPicker == true
+            } decided: { [weak self] in
+                self?.colorAsk = nil
+            }
+        }
+
+        /// Whether the reader is still where they were when they tapped Text Color, with nothing opened since.
+        private var stillWantsColorPicker: Bool {
+            guard let tv = textView, let scene = tv.window?.windowScene, scene.activationState != .background,
+                  tv.isFirstResponder, tv.selectedRange == colorTargetRange,
+                  let presenter = presentingViewController(for: tv) else { return false }
+            return presenter.presentedViewController == nil
+        }
+
+        /// Asks iOS for a new colour picker, opened on the colour at the caret, and returns it; `nil` where the text view is
+        /// in no view controller's screen.
+        private func presentColorPicker() -> UIViewController? {
+            guard let tv = textView, let presenter = presentingViewController(for: tv) else { return nil }
             let picker = UIColorPickerViewController()
             picker.supportsAlpha = false
             if let current = tv.typingAttributes[.foregroundColor] as? UIColor {
@@ -1842,6 +1979,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
             picker.delegate = self
             formattingSheet = picker
             presenter.present(picker, animated: true)
+            return picker
         }
 
         /// Prompts for a URL (prefilled with the selection's existing link) and applies —
@@ -1946,6 +2084,68 @@ extension RichTextPlatformEditor: UIViewRepresentable {
             }
             return nil
         }
+    }
+}
+
+// MARK: - RemoteSheetAsk (L192)
+
+/// Asks iOS for a sheet that it draws in a process of its own, and asks again where the sheet hasn't come (#2366).
+///
+/// iOS gives that process three seconds to be ready. On a device's first use of the color picker since it started, the process
+/// can take longer. UIKit then drops the presentation and says nothing: it logs no error, and `presentedViewController` stays
+/// `nil` for good (read by L166 in the simulators' own system logs, under iOS 27.0 and 27.2). So the reader's first tap on Text
+/// Color did nothing, and the second worked, the process being up by then.
+///
+/// The process goes on starting when an ask is dropped, so each new one finds it further along. Once more wasn't enough: with
+/// the process held back for four seconds as it started, iOS dropped the second ask too, half a second before it was ready.
+///
+/// Version history:
+///   1.0 — L192 (#2366): initial implementation
+@MainActor
+enum RemoteSheetAsk {
+
+    /// How long each ask's sheet has to come: iOS's 3.0 s, and a little over.
+    static let limit: Duration = .milliseconds(3_200)
+
+    /// How many times it's asked for in all, which gives the process 16 seconds.
+    static let most = 5
+
+    /// Asks with `ask`. Where the sheet it returns hasn't been on the screen by `limit`, asks again, as long as `again` says so.
+    ///
+    /// A sheet that came and was closed again within the limit did come. So the whole time is watched, and not only its end.
+    ///
+    /// - Parameters:
+    ///   - limit: How long each sheet has to come.
+    ///   - step: How often to look.
+    ///   - ask: Presents a new sheet and returns it; `nil` where nothing can be presented, and then nothing more is watched.
+    ///   - again: Whether the reader still wants it.
+    ///   - decided: Called when a sheet has come, when the last one's time is up, or when the reader no longer wants it.
+    /// - Returns: The wait, or `nil` where nothing was asked for.
+    static func present(limit: Duration = RemoteSheetAsk.limit, every step: Duration = .milliseconds(100),
+                        _ ask: @escaping @MainActor () -> UIViewController?,
+                        again: @escaping @MainActor () -> Bool,
+                        decided: @escaping @MainActor () -> Void = {}) -> Task<Void, Never>? {
+        guard let first = ask() else { return nil }
+        return Task { @MainActor in
+            defer { decided() }
+            let clock = ContinuousClock()
+            var sheet = first
+            for time in 1...most {
+                let end = clock.now.advanced(by: limit)
+                while clock.now < end {
+                    if isOnScreen(sheet) { return }
+                    try? await Task.sleep(for: step)
+                    if Task.isCancelled { return }
+                }
+                guard !isOnScreen(sheet), time < most, again(), let next = ask() else { return }
+                sheet = next
+            }
+        }
+    }
+
+    /// Whether `sheet` is up: its view is in a window. `presentingViewController` alone could be set while it's only waiting.
+    private static func isOnScreen(_ sheet: UIViewController) -> Bool {
+        sheet.viewIfLoaded?.window != nil
     }
 }
 #endif

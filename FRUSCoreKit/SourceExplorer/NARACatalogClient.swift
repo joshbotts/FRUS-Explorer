@@ -68,7 +68,7 @@ public struct NARACatalogResult: Sendable {
 
 // MARK: - NARACatalogError
 
-public enum NARACatalogError: Error, LocalizedError {
+public enum NARACatalogError: Error, ReadableError {
     case missingAPIKey
     case networkError(underlying: Error)
     case unexpectedResponse(statusCode: Int)
@@ -98,6 +98,11 @@ public enum NARACatalogError: Error, LocalizedError {
             return String(localized: "nara.error.decoding",
                           defaultValue: "The app couldn’t read the NARA Catalog’s answer. Try again later.")
         }
+    }
+
+    public var errorBeneath: (any Error)? {
+        if case .networkError(let underlying) = self { return underlying }
+        return nil
     }
 }
 

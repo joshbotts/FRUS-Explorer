@@ -150,11 +150,11 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
                           defaultValue: "FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.")
         case .naraCatalog, .ohPeopleRegister, .ohSubjects, .stateDeptSchedule:
             return String(format: String(localized: "provenance.method.joined %@",
-                                         defaultValue: "FRUS Explorer also matched the volumes to %@. The matching is FRUS Explorer's own. Where FRUS Explorer found no match, it left the item unmatched rather than guess."),
+                                         defaultValue: "FRUS Explorer also matched the volumes to %@. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess."),
                           partnerName)
         case .appWordLists, .appModel:
             return String(localized: "provenance.method.computed",
-                          defaultValue: "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.")
+                          defaultValue: "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.")
         case .yourReading:
             return String(localized: "provenance.method.yourReading",
                           defaultValue: "Your own notes, tags, and highlights. FRUS Explorer never mixes them into the published text.")
@@ -176,13 +176,13 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
                           defaultValue: "the National Archives catalog")
         case .ohPeopleRegister:
             return String(localized: "provenance.partner.ohPeople",
-                          defaultValue: "the Office of the Historian's working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission")
+                          defaultValue: "the Office of the Historian’s working data for people (its HistoryAtState/people repository) and its Principal Officers and Chiefs of Mission")
         case .ohSubjects:
             return String(localized: "provenance.partner.ohSubjects",
-                          defaultValue: "the Office of the Historian's subject taxonomy")
+                          defaultValue: "the Office of the Historian’s subject taxonomy")
         case .stateDeptSchedule:
             return String(localized: "provenance.partner.stateSchedule",
-                          defaultValue: "the State Department's decimal classification schedule")
+                          defaultValue: "the State Department’s decimal classification schedule")
         default:
             return label
         }

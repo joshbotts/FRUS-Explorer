@@ -1232,7 +1232,69 @@ extension View {
         self
         #endif
     }
+
+    /// Dims a button in a list's or a form's row when it's off, its icon as well as its words, on iPhone and iPad (row L198, issue
+    /// 2408).
+    ///
+    /// For a button whose label is a `Label`, SwiftUI turns the words there from the accent color to black when the button is off,
+    /// and leaves the icon as it is: with nothing to copy, the Sync Log's *Copy to Clipboard* was a bright blue picture beside
+    /// black words, and looked ready to be touched. Here both are in the label's color, which the system halves for a control
+    /// that's off, so they have the gray of the app's other dimmed rows. Measured on iOS 27.0.
+    ///
+    /// Apply it to the button, before `.disabled`, whose answer it reads. A destructive button has ``destructiveRowColor()``.
+    ///
+    /// On the Mac such a button is a push button, whose icon and words dim together already, so nothing is done there. Nor does a
+    /// menu, a toolbar or a button with a style of its own need it.
+    ///
+    /// `DimmedRowIconTests` measures the colors, and lists the buttons that have it. It doesn't find a new one that needs it.
+    ///
+    /// Version history:
+    ///   1.0 — 2026-12-29 (row L198): initial implementation, for the seventeen such buttons in the app
+    ///   1.1 — 2026-12-30 (row L197): sixteen. A changed document's **Summarize Again** gives way to a line with *Stop* while
+    ///         a summary is being made, so it's never off
+    @ViewBuilder
+    func rowIconDims() -> some View {
+        #if os(iOS)
+        modifier(RowIconDims(on: .tint))
+        #else
+        self
+        #endif
+    }
+
+    /// Draws the icon of a prominent button in a list's or a form's row in the white of its words, on iPhone and iPad (row L198).
+    ///
+    /// SwiftUI draws a `Label`'s icon in the accent color there, which is the color of the button itself: **Download Volume** and
+    /// **Retry**, on a volume's page, had an empty place before their words. Apply it to the icon and not to the button, whose
+    /// style decides the color of the rest.
+    ///
+    /// On the Mac such a button draws both in one color already, so nothing is done there.
+    ///
+    /// Version history:
+    ///   1.0 — 2026-12-29 (row L198): initial implementation, for the three such buttons in the app
+    @ViewBuilder
+    func prominentRowIcon() -> some View {
+        #if os(iOS)
+        modifier(RowIconDims(on: .white))
+        #else
+        self
+        #endif
+    }
 }
+
+#if os(iOS)
+/// ``SwiftUI/View/rowIconDims()`` and ``SwiftUI/View/prominentRowIcon()``: a color by whether the button is on.
+private struct RowIconDims: ViewModifier {
+    /// The color of a button that's on.
+    let on: AnyShapeStyle
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(on: some ShapeStyle) { self.on = AnyShapeStyle(on) }
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(isEnabled ? on : AnyShapeStyle(.primary))
+    }
+}
+#endif
 
 // MARK: - EditorialNoteBadge
 
@@ -1667,6 +1729,27 @@ struct InfoPopoverScrolling<Content: View>: View {
             ScrollView { content }
                 .scrollBounceBehavior(.basedOnSize)
         }
+    }
+}
+
+extension View {
+    /// The view centered in the room it has, and scrolling where that is too short for it: what a page says in place of its
+    /// contents.
+    ///
+    /// For a text of the app's own. At the largest text sizes a sentence that says what failed and what to do is taller than the
+    /// room *Add Documents* has for it on an iPhone, and a text between two spacers loses its end there, which is the part that
+    /// says what to do. A `ContentUnavailableView` needs none of this on iPhone and iPad: it scrolls by itself (measured on iOS
+    /// 26.3 and 27.0, row L198).
+    ///
+    /// Version history:
+    ///   1.0 — L180: in the Mac's Corpus Browser, under blocks that can be open in a window at its least height
+    ///   1.1 — 2026-12-29 (row L198): moved here, for Add Documents
+    func scrollingWhereShort() -> some View {
+        ViewThatFits(in: .vertical) {
+            self
+            ScrollView(.vertical) { frame(maxWidth: .infinity) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 }
 

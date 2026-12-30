@@ -136,9 +136,9 @@ struct MacVolumesStorageHub: View {
     }
     /// Set while VACUUM holds its exclusive write lock.
     @State private var isCompacting = false
-    /// A failed compaction's message. The Mac hub has no shared error surface, so this mirrors
-    /// `spotlightRebuildError` rather than inventing one.
-    @State private var compactionError: String? = nil
+    /// Whether the last compaction failed, which its row says (`IndexCompaction.failedRow`). Until row L198 the Mac kept the
+    /// error here and drew it nowhere.
+    @State private var compactionFailed = false
     /// What the last compaction reclaimed, so the row can confirm it did something.
     @State private var compactedBytes: Int? = nil
 
@@ -206,7 +206,8 @@ struct MacVolumesStorageHub: View {
     var body: some View {
         Form {
             heroSection
-            downloadedVolumesSection
+            // A first measurement that failed says so above, and nothing is being measured (row L198).
+            if storageReport != nil || volumeList.loadError == nil { downloadedVolumesSection }
             if !appState.interruptedVolumeIds.isEmpty {
                 needsAttentionSection
             }
@@ -797,7 +798,7 @@ struct MacVolumesStorageHub: View {
     /// Applies the same size floor the download browser does, so the hero's denominator can never
     /// disagree with the number of volumes the browser will actually offer.
     private var catalogCount: Int {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }.count
     }
 
@@ -865,6 +866,7 @@ struct MacVolumesStorageHub: View {
             }
             .padding(.top, 4)
         }
+        if compactionFailed { IndexCompaction.failedRow }
         if let compactedBytes {
             Text(String(format: String(localized: "settings.storage.compact.done %@",
                                        defaultValue: "Reclaimed %@."),
@@ -911,11 +913,13 @@ struct MacVolumesStorageHub: View {
         guard let pipeline = appState.indexingPipeline, !isCompacting else { return }
         let before = indexPages?.fileBytes
         isCompacting = true
+        compactionFailed = false
         defer { isCompacting = false }
         do {
             try await pipeline.vacuumIndex()
         } catch {
-            compactionError = error.localizedDescription
+            FailureWords.note(error, "Compacting the index")
+            compactionFailed = true
             return
         }
         appState.refreshAfterCorpusChange(context: modelContext)
@@ -988,7 +992,8 @@ struct MacVolumesStorageHub: View {
 
         switch result {
         case .failure(let error):
-            sideloadResult = SideloadResult(skipped: [error.localizedDescription])
+            sideloadResult = SideloadResult(skipped: [
+                FailureWords.sentence(for: error, "Choosing files to sideload") { _ in FailureWords.fileNotOpened }])
             sideloadNoticeShown = false
         case .success(let urls):
             let result = await SideloadImport.run(
@@ -1146,7 +1151,7 @@ struct MacVolumesStorageHub: View {
             try await pipeline.rebuildSpotlightIndex()
             spotlightRebuildSucceeded = true
         } catch {
-            spotlightRebuildError = error.localizedDescription
+            spotlightRebuildError = FailureWords.spotlightNotRebuilt(error)
         }
         spotlightRebuildRunning = false
     }
@@ -1563,7 +1568,7 @@ private struct MacDownloadVolumesSheet: View {
     /// refresh; measured against the bundled manifest it currently excludes nothing (0 of 553
     /// entries fall under it).
     private var allVolumes: [VolumeManifestEntry] {
-        let source = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        let source = appState.manifestStore.catalogueEntries
         return source.filter { $0.sizeBytes >= 20_000 }
     }
 

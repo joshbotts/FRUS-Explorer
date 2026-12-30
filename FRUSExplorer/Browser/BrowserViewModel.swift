@@ -640,9 +640,9 @@ public final class BrowserViewModel {
 
     /// Every volume the app can show — the catalogue plus anything side-loaded (#777).
     ///
-    /// Was `diffResult?.known ?? bundledEntries`, which is the catalogue and only the catalogue;
+    /// Was the catalogue and only the catalogue (`ManifestStore.catalogueEntries`);
     /// a side-loaded volume produced no subseries group and no row, however thoroughly it was
-    /// indexed. `browsableEntries` is that expression with the local entries folded in.
+    /// indexed. `browsableEntries` is that list with the local entries folded in.
     /// Internal since #1051 B-1: the corpus root's search field and the All Volumes
     /// catalogue read the same universe this view model navigates.
     var allVolumes: [VolumeManifestEntry] {
@@ -868,6 +868,7 @@ public final class BrowserViewModel {
             let structure = try await parser.parseVolumeStructure(volumeURL: url)
             keep(structure, of: volumeId, readAfter: passes)
         } catch {
+            FailureWords.note(error, "Reading a volume’s contents in Browse")
             structureError = error
             #if DEBUG
             print("[BrowserView] Failed to parse structure for \(volumeId): \(error)")
@@ -1090,6 +1091,7 @@ public final class BrowserViewModel {
             print("[BrowserView] Indexed \(volume.volumeId)")
             #endif
         } catch {
+            FailureWords.note(error, "Indexing a volume")
             indexingError = error
             #if DEBUG
             print("[BrowserView] Indexing failed for \(volume.volumeId): \(error)")
@@ -1194,7 +1196,7 @@ public struct CompilationRetryAction {
 ///   1.0 — Wave R / R-9: initial implementation
 ///   1.1 — L173 (the owner's answer 799): `pipelineUnavailable` says what the app says everywhere of an index that
 ///          would not open, and no longer that only reinstalling rebuilds it
-public enum BrowserIndexingError: LocalizedError, Equatable {
+public enum BrowserIndexingError: ReadableError, Equatable {
 
     /// `AppState` has no `IndexingPipeline`, so nothing can be indexed or index-checked.
     ///

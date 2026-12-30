@@ -500,8 +500,7 @@ struct TripPacketSheet: View {
         }
         // The same manifest set CollectionContentResolver batches, keyed once — what lets
         // the roster's citations come from the real formatter rather than the fallback.
-        let manifest = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let manifest = appState.manifestStore.catalogueEntries
         let dataSource = TripPacketDataSource(
             pipeline: pipeline,
             manifestMap: Dictionary(manifest.map { ($0.volumeId, $0) },

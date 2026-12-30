@@ -22,7 +22,7 @@ What the graph shows
 
 <!-- END SOURCE: graph.info.what.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1622–1623 | key: graph.info.what.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1621–1622 | key: graph.info.what.body -->
 
 Nodes are either FRUS documents or archival locations of documents referenced in FRUS documents. Light blue nodes represent incoming cross-references from other FRUS documents. Orange nodes represent outgoing cross-references to other FRUS documents. Teal nodes with the building icon represent outgoing archival references. Gray nodes are 2nd- or 3rd-degree neighbors. Larger nodes have more connections in the volumes you’ve indexed. Each arrow points at the document being cited.
 
@@ -36,7 +36,7 @@ Edge context
 
 <!-- END SOURCE: graph.info.edges.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1628–1629 | key: graph.info.edges.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1627–1628 | key: graph.info.edges.body -->
 
 Wherever feasible, lines between nodes carry the original footnote or editorial-note text that contains the reference that connects them. Hover over or tap the middle of a line to read it. A thicker line means the two documents are linked by several separate references.
 
@@ -50,7 +50,7 @@ Timeline and Network layouts
 
 <!-- END SOURCE: graph.info.timeline.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1634–1635 | key: graph.info.timeline.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1633–1634 | key: graph.info.timeline.body -->
 
 Timeline mode places each document at its date along a horizontal time axis. Outgoing references usually sit to the left, since they are earlier. Incoming references usually sit to the right, since they are later. A cited page number sits at the dates of the documents printed on it. The app places and labels a document or page in a volume you have not downloaded at the dates it can access from its existing data, often only its enclosing volume’s span. Documents with no recorded date go in the Undated column. Network mode arranges nodes by their connections alone.
 
@@ -64,7 +64,7 @@ Depth
 
 <!-- END SOURCE: graph.info.degree.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1596–1597 | key: graph.info.degree.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1595–1596 | key: graph.info.degree.body -->
 
 1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further. Resize the window to see denser graphs more clearly.
 
@@ -72,7 +72,7 @@ Depth
 
 #### The same, on iPhone, which has no window to resize
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1598–1599 | key: graph.info.degree.body.phone | shared: iPhone -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1597–1598 | key: graph.info.degree.body.phone | shared: iPhone -->
 
 1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further.
 
@@ -82,7 +82,7 @@ Depth
 
 *These two sentences follow either of the two above, in the same paragraph.*
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1600–1601 | key: graph.info.degree.groups | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1599–1600 | key: graph.info.degree.groups | shared: iOS+macOS (single edit point) -->
 
 Where there isn’t room for every document, the graph draws them in groups: by volume, by their volumes’ years, or, on the timeline, by date. Select a group to open it.
 
@@ -96,7 +96,7 @@ Navigating the graph
 
 <!-- END SOURCE: graph.info.interact.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1582–1583 | key: graph.info.interact.body.v2 | shared: macOS (the iPhone and iPad text is the next block, #1481) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1581–1582 | key: graph.info.interact.body.v2 | shared: macOS (the iPhone and iPad text is the next block, #1481) -->
 
 <!-- Repointed from graph.info.interact.body after the 2026-08-23 docs pass bumped the key to
      .v2 (the teal-node and three-citation-kinds paragraphs) but left this in-place block on the
@@ -120,7 +120,7 @@ This graph draws three kinds of archival citation: State Department lot files, c
      confirmed on 2026-09-30 — “Tap” for “Click”, and “or open it” for “or open it in the main window”,
      since on iOS that menu item opens the document over the graph; its other two are the ones you
      wrote in the #1481 slot. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1585–1586 | key: graph.info.interact.body.ios | shared: iOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1584–1585 | key: graph.info.interact.body.ios | shared: iOS -->
 
 Tap a node to see its details. Long-press to recenter the graph on that document or open it. Use pinch-to-zoom and drag to pan.
 
@@ -140,13 +140,13 @@ This graph draws three kinds of archival citation: State Department lot files, c
      or right-click menu (the graph’s List view on iPhone, the side panel on iPad and the Mac),
      which does the same thing; until review round 1 that row read “Open in Main Window” on iPhone
      and iPad too. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1563–1563 | key: graph.contextMenu.openDocument | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1562–1562 | key: graph.contextMenu.openDocument | shared: macOS -->
 
 Open in Main Window
 
 <!-- END SOURCE: graph.contextMenu.openDocument -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1565–1565 | key: graph.contextMenu.openDocument.ios | shared: iOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1564–1564 | key: graph.contextMenu.openDocument.ios | shared: iOS -->
 
 View Document
 
@@ -160,7 +160,7 @@ Undownloaded volumes
 
 <!-- END SOURCE: graph.info.undownloaded.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1650–1651 | key: graph.info.undownloaded.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1649–1650 | key: graph.info.undownloaded.body -->
 
 A reference can point to a document in a volume you have not downloaded. The graph still shows it, because the connection was recorded when the citing volume was indexed. Those nodes have a dashed border and a struck-through cloud icon. Select one to download its volume from the info panel.
 
@@ -234,7 +234,7 @@ The app couldn’t read the people in this device’s index. Try again in a mome
 
 #### The button that closes every open group
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphGroupsNote.closeName | lines: 2252–2252 | key: graph.groups.close | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphGroupsNote.closeName | lines: 2251–2251 | key: graph.groups.close | shared: iOS+macOS (single edit point) -->
 
 Close Groups
 
@@ -242,7 +242,7 @@ Close Groups
 
 #### A group’s menu, and what VoiceOver says it does
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openGroupName | lines: 1547–1547 | key: graph.contextMenu.openGroup | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openGroupName | lines: 1546–1546 | key: graph.contextMenu.openGroup | shared: iOS+macOS (single edit point) -->
 
 Open Group
 
@@ -282,7 +282,7 @@ Open Group
 
 *The longer key had it, and since row L190 the shorter one has it too, on an iPhone and in the Mac’s window as it opens (your answer 1020). The reference list’s section is **Further Hops**.*
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphKey.fartherItem | lines: 2381–2382 | key: graph.legend.extended | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphKey.fartherItem | lines: 2380–2381 | key: graph.legend.extended | shared: iOS+macOS (single edit point) -->
 
 Further hops
 
@@ -296,7 +296,7 @@ Further hops
 
 #### `graph.save.menu`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.saveAsName | lines: 1551–1551 | key: graph.save.menu -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.saveAsName | lines: 1550–1550 | key: graph.save.menu -->
 
 Save As
 
@@ -316,7 +316,7 @@ Save the graph’s documents as a working corpus, or add them to an Archives Vis
 
 #### `graph.save.corpus`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2614–2614 | key: graph.save.corpus -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2613–2613 | key: graph.save.corpus -->
 
 Working Corpus…
 
@@ -326,7 +326,7 @@ Working Corpus…
 
 #### `graph.save.visit`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2618–2618 | key: graph.save.visit -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2617–2617 | key: graph.save.visit -->
 
 Archives Visit…
 
@@ -1434,7 +1434,7 @@ Save this chart or its numbers, with how they were counted.
 
 #### Tooltip — export, on each chart in Person and Cross-Reference Analytics
 
-<!-- SOURCE: FRUSExplorer/Analytics/Export/AnalyticsExportDelivery.swift | AnalyticsSectionExportControl | lines: 216–217 | key: analytics.export.section.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/Export/AnalyticsExportDelivery.swift | AnalyticsSectionExportControl | lines: 217–218 | key: analytics.export.section.help -->
 
 Save this chart or its numbers, with how they were counted.
 
@@ -1452,7 +1452,7 @@ Choose what the chart counts and how it looks, or export it.
 
 *(The second is on three of the About the Series pages: Production, Geography, and Administration Profiles.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsYearRangeBar | lines: 213–216 | keys: analytics.yearRange.reset.help, analytics.yearRange.reset.help.volumes -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsChartChrome.swift | AnalyticsYearRangeBar | lines: 214–217 | keys: analytics.yearRange.reset.help, analytics.yearRange.reset.help.volumes -->
 
 **Everywhere else:** Show every year again.
 
@@ -3543,14 +3543,14 @@ The rail's **On the Map** tile is a menu since L147 (the owner's answer 674). It
 for its maps: §13.9's blocks under *Choosing the view*.
 
 #### Research-rail tile
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1199–1199 | key: researchRail.tile.semanticMap | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1194–1194 | key: researchRail.tile.semanticMap | shared: iOS+macOS (single edit point) -->
 
 On the Map
 
 <!-- END SOURCE: researchRail.tile.semanticMap -->
 
 #### Research-rail tile help
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1200–1201 | key: researchRail.tile.semanticMap.help.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1195–1196 | key: researchRail.tile.semanticMap.help.v2 | shared: iOS+macOS (single edit point) -->
 
 Show this document on one of the series maps: Meaning, Timeline, or Cross-References
 
@@ -3848,7 +3848,7 @@ wasn't true in them changed (L174, answer 815). Short chrome not carried: `setti
 `.clear.confirm`, `.clear.confirmAction`, and since #1545 `.email` (**Email Feedback File**).*
 
 #### Window title
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 164–165 | key: settings.semanticFeedback.title -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 165–166 | key: settings.semanticFeedback.title -->
 
 Semantic Match Feedback
 
@@ -3877,7 +3877,7 @@ An automatic check can’t answer that question. It relies on the editors’ cro
 <!-- END SOURCE: settings.semanticFeedback.unknown -->
 
 #### How to give feedback, on iPhone and iPad
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 225–226 | key: settings.semanticFeedback.how | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 226–227 | key: settings.semanticFeedback.how | shared: iOS only (iPhone and iPad) -->
 
 In Related Documents, long-press a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.
 
@@ -3885,7 +3885,7 @@ In Related Documents, long-press a document marked with seven dots in a circle, 
 
 #### How to give feedback, on the Mac
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 222–223 | key: settings.semanticFeedback.how.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.howToGive | lines: 223–224 | key: settings.semanticFeedback.how.mac | shared: macOS only -->
 
 In Related Documents, right-click a document marked with seven dots in a circle, then choose whether the match was helpful. Verdicts are worth the most when you start from a nineteenth-century document.
 
@@ -3894,7 +3894,7 @@ In Related Documents, right-click a document marked with seven dots in a circle,
 #### The privacy footer
 *Re-keyed from `settings.semanticFeedback.privacy` for #1545 (2026-10-18): it names where the file goes. `\(address)` is feedback@frusexplorer.app, the one constant the draft is addressed from; at the accessibility text sizes the screen gives it an invisible place for the line to break, after "frus" (L174, answer 854).*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 206–214 | key: settings.semanticFeedback.privacy.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 207–215 | key: settings.semanticFeedback.privacy.v2 -->
 
 Stored on-device and not synced to iCloud. Each verdict records the two documents, your judgment, the match score, which release of the match files it applies to, and when you made it. The app shares none of this on its own: to contribute your verdicts, choose Prepare Feedback File, then send the file to \(address). Where this device can send mail, Email Feedback File drafts that message with the file attached; Share Feedback File lets you share it another way.
 
@@ -3902,7 +3902,7 @@ Stored on-device and not synced to iCloud. Each verdict records the two document
 
 #### In the counts by era: verdicts on documents with no date
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.eraLabel | lines: 240–241 | key: settings.semanticFeedback.era.unknown | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | SemanticFeedbackView.eraLabel | lines: 241–242 | key: settings.semanticFeedback.era.unknown | shared: iOS+macOS (single edit point) -->
 
 Undated documents
 
@@ -3911,7 +3911,7 @@ Undated documents
 #### The mail draft's subject
 *Added for #1545 (2026-10-18). Email Feedback File opens Mail with this subject, the file attached and feedback@frusexplorer.app filled in; the reader sends it, changes it or throws it away.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 286–287 | key: settings.semanticFeedback.mail.subject -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 287–288 | key: settings.semanticFeedback.mail.subject -->
 
 FRUS Explorer Semantic Match Feedback
 
@@ -3920,7 +3920,7 @@ FRUS Explorer Semantic Match Feedback
 #### The mail draft's body
 *Added for #1545 (2026-10-18). `\(version)` is the app's version and build, as About writes them: 1.0 (1861).*
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 288–289 | key: settings.semanticFeedback.mail.body -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticFeedbackView.swift | lines: 289–290 | key: settings.semanticFeedback.mail.body -->
 
 My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 
@@ -5593,14 +5593,14 @@ Save the number of documents that name both people, with how they were counted.
 <!-- END SOURCE: personAnalytics.export.relationship.help -->
 
 #### Empty state — \(…) is not co-mentioned with any other indexed person.…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.body | lines: 881–882 | key: personCoMention.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.body | lines: 883–884 | key: personCoMention.empty.detail -->
 
 \(vm.focusName) is not co-mentioned with any other indexed person. Index more volumes, or pick a more frequently tagged focus person.
 
 <!-- END SOURCE: personCoMention.empty.detail -->
 
 #### VoiceOver hint — Selects or deselects this person. While they are selected,…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.nodeHitAreas | lines: 1119–1120 | key: personCoMention.node.hint -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.nodeHitAreas | lines: 1121–1122 | key: personCoMention.node.hint -->
 
 *Read by VoiceOver on a partner node in the co-mention network. It used to say “Tap to see the connection and re-center the network on this person”, but activating a node only selects it, or deselects it when it is already selected; Explore connections, in the dock or the node's menu, is what re-centers.*
 
@@ -5610,7 +5610,7 @@ Selects or deselects this person. While they are selected, the network shows how
 
 #### The same person, when the pointer rests on them
 
-<!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.nodeHitAreas | lines: 1081–1082 | key: personCoMention.node.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.nodeHitAreas | lines: 1083–1084 | key: personCoMention.node.help | shared: iOS+macOS (single edit point) -->
 
 Click to see how many documents name both people. Right-click for more.
 
@@ -5628,7 +5628,7 @@ Click to see how many documents name both people. Right-click for more.
 <!-- END SOURCE: personCoMention.cap.disclosed.one/.many -->
 
 #### These are all \(…) people who share a document with the…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.legendBar | lines: 1258–1261 | keys: personCoMention.cap.all.one, personCoMention.cap.all.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonCoMentionGraphView.swift | PersonCoMentionGraphView.legendBar | lines: 1260–1263 | keys: personCoMention.cap.all.one, personCoMention.cap.all.many -->
 
 **One:** One person shares a document with the focus person. A thicker line means more documents that name both people.
 

@@ -173,8 +173,7 @@ struct VolumeListView: View {
                                     isDownloaded: vm.isDownloaded(entry.volumeId),
                                     isIndexed: vm.isIndexed(entry.volumeId),
                                     isDownloading: appState.downloadQueue.contains(entry.volumeId),
-                                    documentCount: appState.administrationProfilesStore
-                                        .documentCount(forVolumeId: entry.volumeId)
+                                    documentCount: appState.documentCount(ofVolume: entry.volumeId)
                                 )
                                 if let accessory = spec.accessories[entry.volumeId] {
                                     Text(accessory)

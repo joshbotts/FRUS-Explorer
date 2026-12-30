@@ -411,7 +411,9 @@ final class PersonCoMentionGraphViewModel {
             edges = found
         } catch {
             guard load == lastLoad else { return }
-            self.error = error.localizedDescription
+            self.error = FailureWords.sentence(for: error, "Loading a person’s network") { _ in
+                PersonMentionError.noPeople.errorDescription ?? ""
+            }
         }
         isLoading = false
         if canvasSize.width > 0 { rerunLayout(reduceMotion: false) }

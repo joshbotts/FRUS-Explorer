@@ -509,7 +509,9 @@ struct NARACatalogLookupView: View {
         do {
             results = try await strategy.execute(query: q, client: client)
         } catch {
-            searchError = error.localizedDescription
+            searchError = FailureWords.sentence(for: error, "Searching the NARA Catalog") { _ in
+                NARACatalogError.decodingError.errorDescription ?? ""
+            }
         }
         isSearching = false
     }

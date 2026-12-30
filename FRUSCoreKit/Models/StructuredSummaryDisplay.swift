@@ -10,8 +10,8 @@ import Foundation
 
 // MARK: - StructuredSummaryDisplay
 
-/// A stored summary as it is shown: a structured summary's fields as labelled text, and any other
-/// summary's text as it is stored (2026-10-31).
+/// A stored summary as it is shown: a structured summary's fields as labelled text (2026-10-31), and any other
+/// summary's text as it is stored, without the marks the model wrote in it (``pieces(_:)``, L197).
 ///
 /// A structured summary stores a JSON object in `GeneratedSummary.responseText`, a string per field,
 /// keyed by the field's name. Until 2026-10-31 every surface showed that object as it stands, braces
@@ -34,6 +34,8 @@ import Foundation
 ///   1.1 — 2026-10-31: moved into FRUSCoreKit, public, so the collection exporters read the fields;
 ///          ``label(for:)`` (the app's `StructuredSectionAnswer.heading(for:)`) and
 ///          ``plainText(responseText:format:separator:)`` added
+///   1.2 — L197 (the owner's answer 982): the Markdown that the model writes in a plain summary now and then is read, and no
+///          surface shows its marks: ``pieces(_:)`` gives the words it set in bold as bold
 public enum StructuredSummaryDisplay {
 
     /// A labelled field of a structured summary.
@@ -81,12 +83,85 @@ public enum StructuredSummaryDisplay {
         }
     }
 
+    /// A piece of a plain summary's text, in bold or not.
+    public struct Piece: Equatable, Sendable {
+        /// The words, without the marks that stood around them.
+        public let text: String
+        /// Whether the model set them in bold, or wrote them as a heading.
+        public let isBold: Bool
+
+        /// A piece of `text`, in bold where `isBold` says.
+        public init(text: String, isBold: Bool) {
+            self.text = text
+            self.isBold = isBold
+        }
+    }
+
+    /// A plain summary's text in pieces, the words that the model set in bold apart from the rest, without its marks.
+    ///
+    /// Asked for prose, the on-device model answers in Markdown now and then: above all a numbered list, whose items each
+    /// open with a label between asterisks. Of 6,654 summaries in one library 297 had bold marks, and 2,234 of the 2,337
+    /// pieces in bold were such labels; 33 of the 297 had a heading too (counted by pattern, 2026-12-29).
+    ///
+    /// - Words between two pairs of asterisks, or two threes, are bold where Markdown says so: on one line, with no space just
+    ///   inside the marks. So *2 \*\* 3 \*\* 4*, a lone asterisk and a line of asterisks are the text's own.
+    /// - A line that opens with one to six `#` and a space is a heading: the signs go, and the line is bold.
+    /// - Nothing else is read. A list keeps its numbers and its dashes, and every line break stays.
+    ///
+    /// What's stored is left as the model wrote it, so a summary made before this is shown so too, and nothing syncs again.
+    ///
+    /// - Parameter text: The summary's stored text, or a paragraph of it.
+    /// - Returns: The pieces in order, no two in a row alike. One piece, the text itself, where the model wrote no mark.
+    public static func pieces(_ text: String) -> [Piece] {
+        guard text.contains("**") || text.contains("#") else {
+            return text.isEmpty ? [] : [Piece(text: text, isBold: false)]
+        }
+        var pieces: [Piece] = []
+        func add(_ words: some StringProtocol, isBold: Bool) {
+            guard !words.isEmpty else { return }
+            if let last = pieces.last, last.isBold == isBold {
+                pieces[pieces.count - 1] = Piece(text: last.text + words, isBold: isBold)
+            } else {
+                pieces.append(Piece(text: String(words), isBold: isBold))
+            }
+        }
+        for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+            if index > 0 { add("\n", isBold: false) }
+            let heading = headingWords(line), words = heading ?? String(line)
+            var from = words.startIndex
+            while let marked = words.range(of: boldWords, options: .regularExpression, range: from..<words.endIndex) {
+                let marks = words[marked].prefix { $0 == "*" }.count
+                add(words[from..<marked.lowerBound], isBold: heading != nil)
+                add(words[marked].dropFirst(marks).dropLast(marks), isBold: true)
+                from = marked.upperBound
+            }
+            add(words[from...], isBold: heading != nil)
+        }
+        return pieces
+    }
+
+    /// Words in bold in Markdown: between two asterisks, or three, on each side, with no space or other asterisk next to them.
+    private static let boldWords = #"(?<!\*)(\*{2,3})(?![\s*]).+?(?<![\s*])\1(?!\*)"#
+
+    /// The words of a line that is a Markdown heading, without its signs, or `nil` for any other line.
+    private static func headingWords(_ line: Substring) -> String? {
+        let start = line.drop { $0 == " " }
+        let signs = start.prefix { $0 == "#" }
+        guard (1...6).contains(signs.count), let next = start.dropFirst(signs.count).first, next == " " || next == "\t"
+        else { return nil }
+        let words = start.dropFirst(signs.count).trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: #"[ \t]+#+$"#, with: "", options: .regularExpression)
+        return words.isEmpty ? nil : words
+    }
+
     /// A summary as plain text: a structured summary's fields each as *Label: text* (*Label:* alone for
     /// an empty field), joined by `separator` (a blank line by default, so each field is a paragraph), or
-    /// the stored text as it is.
+    /// the stored text without the model's marks (``pieces(_:)``).
     public static func plainText(responseText: String, format: ResponseFormat,
                                  separator: String = "\n\n") -> String {
-        guard let fields = fields(responseText: responseText, format: format) else { return responseText }
+        guard let fields = fields(responseText: responseText, format: format) else {
+            return pieces(responseText).map(\.text).joined()
+        }
         return fields.map { $0.text.isEmpty ? "\($0.label):" : "\($0.label): \($0.text)" }
             .joined(separator: separator)
     }

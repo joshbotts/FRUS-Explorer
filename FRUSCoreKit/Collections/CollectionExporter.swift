@@ -2811,8 +2811,12 @@ public typealias CollectionWordCloudDrawing = @MainActor (_ texts: [String], _ t
 
 /// Why a collection export failed: it could not be rendered, or its file could not be written.
 /// FRUSCoreKit's since FRUS Explorer Light's S18a, with the exporters that throw it.
-public enum ExportError: Error, LocalizedError {
+///
+/// Until row L198 (issue 2403) `writeFailure` gave the system's sentence after "Could not write export file:". It says what
+/// to do now, one thing on a full device and another for anything else (the owner's answer 977).
+public enum ExportError: Error, ReadableError {
     case renderingFailed
+    /// The file couldn't be written: what stopped it, for its cause and a log's code.
     case writeFailure(underlying: Error)
 
     public var errorDescription: String? {
@@ -2820,10 +2824,23 @@ public enum ExportError: Error, LocalizedError {
         case .renderingFailed:
             return String(localized: "export.error.rendering",
                           defaultValue: "The export could not be rendered.")
-        case .writeFailure(let e):
-            return String(localized: "export.error.write",
-                          defaultValue: "Could not write export file: \(e.localizedDescription)")
+        case .writeFailure(let error):
+            return Self.fileNotMade(FailureCause(error))
         }
+    }
+
+    public var errorBeneath: (any Error)? {
+        if case .writeFailure(let underlying) = self { return underlying }
+        return nil
+    }
+
+    /// Why a file the app makes to share, a chart's or a word cloud's on an iPhone or an iPad among them, couldn't be made.
+    public static func fileNotMade(_ cause: FailureCause) -> String {
+        cause == .noSpace
+            ? String(localized: "export.error.write.noSpace",
+                     defaultValue: "The app couldn’t make the file, because there isn’t enough space on this device. Free up some space, then export again.")
+            : String(localized: "export.error.write.other",
+                     defaultValue: "The app couldn’t make the file. Try exporting it again.")
     }
 }
 
@@ -2909,10 +2926,13 @@ extension CollectionWordCloud {
             public let referenceCutoffCount: Int
             /// Whether the count and the reference were both counted as printed (#1608).
             public let comparedAsPrinted: Bool
+            /// The day the series was counted for the reference, `yyyy-MM-dd`, or `nil` where it doesn't say (row L198).
+            public let countedOn: String?
 
             /// Creates a reading as the export prints it.
             public init(rows: [Row], overRepresentedCount: Int, minimumCount: Int, rankedAmongTopFrequent: Bool,
-                        candidateCount: Int, referenceCutoffCount: Int, comparedAsPrinted: Bool) {
+                        candidateCount: Int, referenceCutoffCount: Int, comparedAsPrinted: Bool,
+                        countedOn: String? = nil) {
                 self.rows = rows
                 self.overRepresentedCount = overRepresentedCount
                 self.minimumCount = minimumCount
@@ -2920,6 +2940,7 @@ extension CollectionWordCloud {
                 self.candidateCount = candidateCount
                 self.referenceCutoffCount = referenceCutoffCount
                 self.comparedAsPrinted = comparedAsPrinted
+                self.countedOn = countedOn
             }
         }
 
@@ -3093,7 +3114,7 @@ extension CollectionWordCloud {
                       String(localized: "collection.wordCloud.distinctive.keyness", defaultValue: "Keyness (G²)"),
                       String(localized: "collection.wordCloud.distinctive.moreOften", defaultValue: "More often here"),
                       String(localized: "collection.wordCloud.distinctive.here", defaultValue: "In this collection"),
-                      String(localized: "collection.wordCloud.distinctive.corpus", defaultValue: "In the corpus")],
+                      String(localized: "collection.wordCloud.distinctive.series", defaultValue: "In the series")],
             numericColumns: [1, 2, 3, 4],
             rows: rows,
             notes: caveats(ranking, locale: locale))
@@ -3103,29 +3124,37 @@ extension CollectionWordCloud {
     /// (`WordCloudView.keynessCaveat`, in the app), for a reader of the export: what was ranked, which words are
     /// unpriced, that printed forms were compared where they were, and how many rows the table leaves out.
     private static func caveats(_ ranking: Distinctive.Ranking, locale: Locale) -> [String] {
-        var notes: [String]
-        if ranking.rankedAmongTopFrequent {
-            let words = CountCopy.phrase(
+        // Which words, in the sentence below: every one that's frequent enough, or the most frequent alone.
+        let words = ranking.rankedAmongTopFrequent
+            ? CountCopy.phrase(
                 ranking.candidateCount,
-                one: String(localized: "collection.wordCloud.distinctive.frequentWords.one",
-                            defaultValue: "most frequent word"),
-                many: String(localized: "collection.wordCloud.distinctive.frequentWords.many %@",
-                             defaultValue: "%@ most frequent words"),
+                one: String(localized: "collection.wordCloud.distinctive.frequentWords.one.v2",
+                            defaultValue: "this collection’s most frequent word"),
+                many: String(localized: "collection.wordCloud.distinctive.frequentWords.many.v2 %@",
+                             defaultValue: "each of this collection’s %@ most frequent words"),
                 locale: locale)
+            : String(format: String(
+                localized: "collection.wordCloud.distinctive.everyWord %@",
+                defaultValue: "each word that occurs at least %@ in this collection"),
+                times(ranking.minimumCount, locale: locale))
+        // It names the series and the day it was counted since row L198 (issue 2404; the owner's answer 978), and not
+        // "corpus reference data".
+        var notes: [String]
+        if let countedOn = ranking.countedOn {
             notes = [String(format: String(
-                localized: "collection.wordCloud.distinctive.rankedAmongFrequent %@",
-                defaultValue: "Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over this collection’s %@; a word is listed only where this collection uses it more often than the corpus does."),
-                words)]
+                localized: "collection.wordCloud.distinctive.ranked.v2 %@ %@",
+                defaultValue: "Ranked by keyness (log-likelihood): how clearly %1$@ stands out against the whole FRUS series, as FRUS Explorer counted it on %2$@. A word is listed only where this collection uses it more often than the series does."),
+                words, AnalyticsProvenance.dayText(ofStamp: countedOn, locale: locale) ?? countedOn)]
         } else {
             notes = [String(format: String(
-                localized: "collection.wordCloud.distinctive.ranked %@",
-                defaultValue: "Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over every word that occurs at least %@ in this collection; a word is listed only where this collection uses it more often than the corpus does."),
-                times(ranking.minimumCount, locale: locale))]
+                localized: "collection.wordCloud.distinctive.ranked.undated %@",
+                defaultValue: "Ranked by keyness (log-likelihood): how clearly %@ stands out against the whole FRUS series. A word is listed only where this collection uses it more often than the series does."),
+                words)]
         }
         if ranking.referenceCutoffCount > 1 {
             notes.append(String(format: String(
-                localized: "collection.wordCloud.distinctive.unpricedNote %@",
-                defaultValue: "A word that occurs fewer than %@ times across the corpus is unpriced: the reference does not count it, so it scores as if it were new."),
+                localized: "collection.wordCloud.distinctive.unpricedNote.v2 %@",
+                defaultValue: "A word that occurs fewer than %@ times in the whole series is unpriced: it has no series-wide count, so it scores as if the series never used it."),
                 number(ranking.referenceCutoffCount, locale)))
         }
         if ranking.comparedAsPrinted {
@@ -3134,8 +3163,8 @@ extension CollectionWordCloud {
         }
         if ranking.overRepresentedCount > ranking.rows.count {
             notes.append(String(format: String(
-                localized: "collection.wordCloud.distinctive.listed %@ %@",
-                defaultValue: "The table lists the %1$@ most distinctive of the %2$@ words this collection uses more often than the corpus does."),
+                localized: "collection.wordCloud.distinctive.listed.v2 %@ %@",
+                defaultValue: "The table lists the %1$@ most distinctive of the %2$@ words this collection uses more often than the series does."),
                 number(ranking.rows.count, locale), number(ranking.overRepresentedCount, locale)))
         }
         return notes
@@ -3152,20 +3181,20 @@ extension CollectionWordCloud {
                 defaultValue: "None is listed: no word occurs at least %@ in this collection, too few to rank."),
                 times(minimum, locale: locale))
         case .nothingOverRepresented:
-            return String(localized: "collection.wordCloud.distinctive.unavailable.nothing",
-                          defaultValue: "None is listed: this collection uses no word more often than the FRUS corpus does.")
+            return String(localized: "collection.wordCloud.distinctive.unavailable.nothing.v2",
+                          defaultValue: "None is listed: this collection uses no word more often than the FRUS series does.")
         case .settingsDiffer where place == .server:
-            return String(localized: "collection.wordCloud.distinctive.unavailable.settings.server",
-                          defaultValue: "None is listed: the Word Cloud’s settings on the server that made this export count words differently from the FRUS corpus reference, so the two cannot be compared.")
+            return String(localized: "collection.wordCloud.distinctive.unavailable.settings.server.v2",
+                          defaultValue: "None is listed: the Word Cloud’s settings on the server that made this export count words differently from FRUS Explorer’s count of the whole FRUS series, so the two cannot be compared.")
         case .settingsDiffer:
-            return String(localized: "collection.wordCloud.distinctive.unavailable.settings",
-                          defaultValue: "None is listed: the Word Cloud’s settings on the device that made this export count words differently from the FRUS corpus reference, so the two cannot be compared.")
+            return String(localized: "collection.wordCloud.distinctive.unavailable.settings.v2",
+                          defaultValue: "None is listed: the Word Cloud’s settings on the device that made this export count words differently from FRUS Explorer’s count of the whole FRUS series, so the two cannot be compared.")
         case .noReference where place == .server:
-            return String(localized: "collection.wordCloud.distinctive.unavailable.reference.server",
-                          defaultValue: "None is listed: the server that made this export could not compare its count with the FRUS corpus reference.")
+            return String(localized: "collection.wordCloud.distinctive.unavailable.reference.server.v2",
+                          defaultValue: "None is listed: the server that made this export could not compare its count with the whole FRUS series.")
         case .noReference:
-            return String(localized: "collection.wordCloud.distinctive.unavailable.reference",
-                          defaultValue: "None is listed: the device that made this export could not compare its count with the FRUS corpus reference.")
+            return String(localized: "collection.wordCloud.distinctive.unavailable.reference.v2",
+                          defaultValue: "None is listed: the device that made this export could not compare its count with the whole FRUS series.")
         }
     }
 

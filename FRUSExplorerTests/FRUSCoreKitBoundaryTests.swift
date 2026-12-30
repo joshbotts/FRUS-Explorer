@@ -886,6 +886,8 @@ struct FRUSCoreKitBoundaryTests {
 ///   1.2 — 2026-11-24 (FRUS Explorer Light, S26b's follow-up): the Source Explorer export generator's
 ///         core and the five it builds on, which the web edition compiles to hold the kit's Source
 ///         Explorer resolution to the export's records, and their suites
+///   1.3 — 2026-12-30 (rows L205 and L211): TEIHeaderKit's FoundationNetworking, for the header's fetcher, and
+///         ManifestGeneratorCore's FoundationXML, for its reading of a volume's chapters
 @Suite("Shared kits — Foundation and their own guarded modules, and nothing that lives in the app")
 struct SharedKitsBoundaryTests {
 
@@ -957,17 +959,21 @@ struct SharedKitsBoundaryTests {
             suitesAnywhere: suiteModules("CrossRefKit"), declares: "CrossRefGrammar"),
         Kit(name: "GeneratorKit", suites: "GeneratorKitTests",
             suitesAnywhere: suiteModules("GeneratorKit"), declares: "VolumeCorpusEnumerator"),
-        // Its suites are in ManifestGeneratorTests, ManifestGeneratorCore's, which imports it.
+        // Its suites are in ManifestGeneratorTests, ManifestGeneratorCore's, which imports it. FoundationNetworking, which holds
+        // `URLSession` on Linux, since the header's fetcher moved in from that core (row L205).
         Kit(name: "TEIHeaderKit", suites: nil,
-            guarded: ["FoundationXML": ("canImport(FoundationXML)", false)], declares: "TEIHeaderParser"),
+            guarded: ["FoundationXML": ("canImport(FoundationXML)", false),
+                      "FoundationNetworking": ("canImport(FoundationNetworking)", false)], declares: "TEIHeaderParser"),
         Kit(name: "SemanticVectorsKit", suites: "SemanticVectorsKitTests", guarded: crypto,
             suitesAnywhere: suiteModules("SemanticVectorsKit"), declares: "SemanticVectorsArtifacts"),
         Kit(name: "WordCloudKit", suites: "WordCloudKitTests",
             guarded: crypto.merging(tagging) { kit, _ in kit },
             suitesAnywhere: suiteModules("WordCloudKit"), declares: "WordCloudTokenizer"),
-        // The generators' cores.
+        // The generators' cores. The manifest's has FoundationXML, which holds `XMLParser` on Linux, since it reads the chapters of
+        // a volume that comes out in parts from the volume's own file (row L211).
         core("ManifestGeneratorCore", suites: "ManifestGeneratorTests", dependencies: ["TEIHeaderKit"],
-             guarded: ["FoundationNetworking": ("canImport(FoundationNetworking)", false)],
+             guarded: ["FoundationXML": ("canImport(FoundationXML)", false),
+                       "FoundationNetworking": ("canImport(FoundationNetworking)", false)],
              declares: "ManifestGeneratorRunner"),
         // The cloud-vector generator's, which the web edition runs with a tagger of its own.
         core("CloudVectorsGeneratorCore", suites: "CloudVectorsGeneratorTests",
@@ -1171,12 +1177,16 @@ struct SharedKitsBoundaryTests {
         #expect(Self.suiteImportViolations(in: "import SwiftUI\n#if !SWIFT_PACKAGE\n@testable import FRUSExplorer\n#endif\n",
                                            permitted: [:], anywhere: []) == ["1: import SwiftUI"])
         // A dependency's guarded modules are its dependants' suites' too: TEIHeaderKit's parser suites live in
-        // ManifestGeneratorTests.
-        let manifest = try #require(Self.kit(named: "ManifestGeneratorCore"))
-        #expect(Self.suitesGuarded(manifest)["FoundationXML"]?.condition == "canImport(FoundationXML)")
-        #expect(Self.suitesGuarded(manifest)["FoundationNetworking"]?.condition == "canImport(FoundationNetworking)")
+        // ManifestGeneratorTests. A core with no guarded module of its own shows it, since ManifestGeneratorCore has both of
+        // TEIHeaderKit's in its own row (L211).
+        let bare = Self.core("ACore", suites: "ACoreTests", dependencies: ["TEIHeaderKit"], declares: "ACoreRunner")
+        #expect(bare.guarded.isEmpty)
+        #expect(Self.suitesGuarded(bare)["FoundationXML"]?.condition == "canImport(FoundationXML)")
         #expect(Self.suiteImportViolations(in: "#if canImport(FoundationXML)\nimport FoundationXML\n#endif\n",
-                                           permitted: Self.suitesGuarded(manifest), anywhere: []).isEmpty)
+                                           permitted: Self.suitesGuarded(bare), anywhere: []).isEmpty)
+        // A kit's own are its suites' as well.
+        let manifest = try #require(Self.kit(named: "ManifestGeneratorCore"))
+        #expect(Self.suitesGuarded(manifest)["FoundationNetworking"]?.condition == "canImport(FoundationNetworking)")
         // A dependency with suites of its own keeps its guarded modules to them: WordCloudKit's tagging
         // modules are not the cloud-vector generator's suites'.
         let cloud = try #require(Self.kit(named: "CloudVectorsGeneratorCore"))

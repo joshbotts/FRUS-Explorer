@@ -190,13 +190,20 @@ enum StructuredSectionAnswer {
 /// Version history:
 ///   1.0 — 2026-10-31: initial implementation
 ///   1.1 — 2026-10-31: the fields moved into FRUSCoreKit; this extension keeps the drawing
+///   1.2 — L197 (the owner's answer 982): the words the model set in bold in a plain summary are drawn in bold, without its
+///          marks
 extension StructuredSummaryDisplay {
 
     /// The text the reader draws for a summary: a structured summary's fields one to a line, each
-    /// opening with its label in bold, or the stored text as it is.
+    /// opening with its label in bold, or the stored text with the words the model set in bold drawn so
+    /// (``StructuredSummaryDisplay/pieces(_:)``).
     static func text(responseText: String, format: ResponseFormat) -> AttributedString {
         guard let fields = fields(responseText: responseText, format: format) else {
-            return AttributedString(responseText)
+            return pieces(responseText).reduce(into: AttributedString()) { text, piece in
+                var words = AttributedString(piece.text)
+                if piece.isBold { words.inlinePresentationIntent = .stronglyEmphasized }
+                text += words
+            }
         }
         var text = AttributedString()
         for (index, field) in fields.enumerated() {
@@ -217,7 +224,7 @@ extension GeneratedSummary {
     }
 
     /// This summary as plain text: a structured summary's fields each as *Label: text*, joined by
-    /// `separator` (a blank line by default), or the stored text as it is
+    /// `separator` (a blank line by default), or the stored text without the model's marks
     /// (``StructuredSummaryDisplay/plainText(responseText:format:separator:)``).
     func plainReaderText(separator: String = "\n\n") -> String {
         StructuredSummaryDisplay.plainText(responseText: responseText, format: responseFormat,

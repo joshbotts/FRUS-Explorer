@@ -1001,6 +1001,7 @@ struct SearchIndexRecoveryTests {
 /// Version history:
 ///   1.0 — 2026-12-22 (L173): initial implementation
 ///   1.1 — 2026-12-22 (L173, the owner's answer 830): an index that nothing is wrong with, and its size
+///   1.2 — 2026-12-29 (row L198, issue 2357): what a reset answers, and four ways an open index keeps what it held
 @Suite("A reset over a search index, damaged or sound, open or not")
 @MainActor
 struct SearchIndexResetTests {
@@ -1073,13 +1074,14 @@ struct SearchIndexResetTests {
             }
         }
 
-        try await ResetService.resetSearchIndex(appState: appState) { index in
+        let isCleared = try await ResetService.resetSearchIndex(appState: appState) { index in
             steps.taken.append(index == nil ? "erased, with no index" : "erased")
             guard everything else { return }
             try await index?.clearDocumentRevisions()
             try context.delete(model: UserTag.self)
         }
 
+        #expect(isCleared, "the reader is told that the index wasn't cleared, and it was")
         #expect(steps.taken == (state.isOpen ? ["erased"] : ["erased", "started"]))
         // An index that opens late has its stores made with it.
         #expect(appState.readOnlyStoresGeneration == (state.isOpen ? 1 : 0))
@@ -1120,9 +1122,10 @@ struct SearchIndexResetTests {
 
         let appState = AppState(), steps = Steps()
         appState.searchIndexFailure = SearchIndexFailure(file: folder.file) { _ in steps.taken.append("started") }
-        await ResetService.resetSearchIndex(appState: appState) { index in
+        let isCleared = await ResetService.resetSearchIndex(appState: appState) { index in
             steps.taken.append(index == nil ? "erased, with no index" : "erased")
         }
+        #expect(isCleared, "the index has gone with its files, and the reader is told that it hasn't")
         #expect(steps.taken == ["erased, with no index"])
         for part in SearchIndexFile.files(at: folder.file.databaseURL) {
             #expect(!FileManager.default.fileExists(atPath: part.path), "\(part.lastPathComponent) is still on the device")
@@ -1132,6 +1135,69 @@ struct SearchIndexResetTests {
         sqlite3_close(holder)
         holder = nil
         #expect(try await folder.file.open().pipeline.allIndexedVolumeIds().isEmpty)
+    }
+
+    /// What keeps a reset from clearing an index that's open.
+    enum Hindrance: String, CaseIterable, CustomTestStringConvertible {
+        case notEmptied = "its rows can't be deleted"
+        case held = "something else is writing in it from the start"
+        case notShrunk = "it's emptied, and something else then writes in it, so its file can't be written again"
+        case read = "it's emptied, and something else is reading it, so its file keeps what it held"
+
+        /// Whether the index is empty all the same.
+        var isEmptied: Bool { self == .notShrunk || self == .read }
+
+        var testDescription: String { rawValue }
+    }
+
+    /// Issue 2357. The reset went to its end over each of these, and the app went back to its welcome as if newly installed. A
+    /// line in the log said that the words were still on the device, and nothing on the screen did.
+    ///
+    /// Each failure is a real one: SQLite refuses the delete, or gives up after five seconds behind another connection.
+    @Test("Where an open index keeps what it held, the reset goes on to its end and says so", arguments: Hindrance.allCases)
+    func whatStaysIsSaid(_ hindrance: Hindrance) async throws {
+        let folder = try await IndexFolder(note: String(repeating: "A quixotic proposal. ", count: 20_000))
+        defer { folder.remove() }
+        let word = Data("quixot".utf8)
+        @MainActor func isOnTheDevice() -> Bool {
+            SearchIndexFile.files(at: folder.file.databaseURL).contains { (try? Data(contentsOf: $0))?.range(of: word) != nil }
+        }
+        try #require(isOnTheDevice())
+        if hindrance == .notEmptied {
+            try DamagedIndexFile.rows("""
+                CREATE TRIGGER stop BEFORE DELETE ON document_cache BEGIN SELECT RAISE(ABORT, 'Stopped.'); END
+                """, in: folder.file.databaseURL)
+        }
+        let appState = AppState()
+        appState.databaseURL = folder.file.databaseURL
+        appState.indexingPipeline = try await folder.file.open().pipeline
+
+        var other: OpaquePointer?
+        defer { sqlite3_close(other) }
+        let opened = sqlite3_open(folder.file.databaseURL.path, &other)
+        try #require(opened == SQLITE_OK)
+        /// Has the other connection begin what stands in the reset's way.
+        @MainActor func begin(_ statement: String) { #expect(sqlite3_exec(other, statement, nil, nil, nil) == SQLITE_OK) }
+        if hindrance == .held { begin("BEGIN IMMEDIATE") }
+        // A read holds back the words that are in the file when it begins, so it begins before they're deleted.
+        if hindrance == .read { begin("BEGIN; SELECT COUNT(*) FROM document_cache") }
+
+        var isErased = false
+        let isCleared = await ResetService.resetSearchIndex(appState: appState) { _ in
+            isErased = true
+            if hindrance == .notShrunk { begin("BEGIN IMMEDIATE") }
+        }
+        #expect(!isCleared, "the reader isn't told, and the note's words are still on the device")
+        #expect(isErased, "the reader's records stayed because the index did")
+        #expect(isOnTheDevice(), "precondition: the words stayed")
+        sqlite3_exec(other, "ROLLBACK", nil, nil, nil)
+        #expect(try DamagedIndexFile.rows("SELECT document_id FROM document_cache", in: folder.file.databaseURL)
+                == (hindrance.isEmptied ? [] : ["d1"]))
+
+        // What the message says to do works: the same reset again, with nothing in its way.
+        if hindrance == .notEmptied { try DamagedIndexFile.rows("DROP TRIGGER stop", in: folder.file.databaseURL) }
+        let isClearedNow = await ResetService.resetSearchIndex(appState: appState) { _ in }
+        #expect(isClearedNow && !isOnTheDevice(), "a second reset leaves the words there too")
     }
 }
 

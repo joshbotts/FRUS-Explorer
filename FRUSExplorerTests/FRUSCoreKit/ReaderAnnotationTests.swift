@@ -46,6 +46,8 @@ import Crypto
 ///          book's own (`.printed-mark`) as a drawn part
 ///   1.5 — L173 (the owner's answer 794): `kHighlightsJS`'s pin re-taken, and `aTapSaysWhereItWas`,
 ///          when a tap on a highlight came to say where the tapped letter stands
+///   1.6 — L197 (#2370): `kSelectionJS`'s pin re-taken, when `drawnPartHolding` came to take the † after
+///          a dead cross-reference as a drawn part
 @Suite("The reader's annotation scripts, as both hosts load them")
 struct ReaderAnnotationScriptTests {
 
@@ -77,13 +79,18 @@ struct ReaderAnnotationScriptTests {
     /// the book's own ("[Extract.]") that a volume's file tags as a source note. They're `data-skip`,
     /// so without the script's change a drag that starts on them would map to -1 and lose Highlight and
     /// Excerpt (`ListLabelSelectionTests.dragOverAPrintedMark`). The other two pins did not move.
+    ///
+    /// It was re-taken again on 2026-12-29 (L197, #2370), to 9,464 bytes, when `drawnPartHolding` came to
+    /// take the † after a dead cross-reference as a drawn part: a selection that started or ended on one
+    /// had mapped to -1 and lost Highlight and Excerpt (`DeadLinkMarkSelectionTests`, in WebKit, in
+    /// Xcode). The other two pins did not move, so the flat text and every stored highlight stand.
     static let pins: [(name: String, script: String, sha256: String, bytes: Int)] = [
         ("kOffsetEngineJS", kOffsetEngineJS,
          "a5899b4968614a86cc50b8faf3e5d1ddcf7a9f93f1c21f6b87a861fc23f0ef3b", 805),
         ("kHighlightsJS", kHighlightsJS,
          "ab8e768864c0fdfd78b246329540dbce42a48917bdd1d9cdb18f5336a5473c03", 4_499),
         ("kSelectionJS", kSelectionJS,
-         "63cbe80fafd9fed9c88afc6988a286f4856a29420c83728e562863df38e241c4", 9_218),
+         "3512fb8f1cf1e8ca3b2ce23bf64ec3ad5a9e5089095e966a848698f4a1aa56f1", 9_464),
     ]
 
     private static func sha256(_ text: String) -> String {

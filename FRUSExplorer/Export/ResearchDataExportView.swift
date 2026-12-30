@@ -351,7 +351,9 @@ struct DataExportSections: View {
             } catch {
                 await MainActor.run {
                     databaseExportRunning = false
-                    databaseExportProblem = error.localizedDescription
+                    databaseExportProblem = FailureWords.sentence(for: error, "Copying the index") { _ in
+                        IndexDatabaseExporter.ExportError.unfinished.errorDescription ?? ""
+                    }
                 }
             }
         }
@@ -377,7 +379,9 @@ struct DataExportSections: View {
             saveLine = ExportSaveLine(export: .json, text: ExportDestinationWriter.savedFileLine(destination),
                                       failed: false)
         } catch {
-            saveLine = ExportSaveLine(export: .json, text: ExportDestinationWriter.failedLine(error), failed: true)
+            saveLine = ExportSaveLine(export: .json, text: ExportDestinationWriter.failedLine(
+                error, savingIn: destination.deletingLastPathComponent(), over: destination,
+                ifPreparedFileIsGone: Self.notPrepared(.other)), failed: true)
         }
     }
 
@@ -398,7 +402,8 @@ struct DataExportSections: View {
                                       text: ExportDestinationWriter.savedFolderLine(folder, count: files.count),
                                       failed: false)
         } catch {
-            saveLine = ExportSaveLine(export: export, text: ExportDestinationWriter.failedLine(error), failed: true)
+            saveLine = ExportSaveLine(export: export, text: ExportDestinationWriter.failedLine(
+                error, savingIn: parent, ifPreparedFileIsGone: Self.notPrepared(.other)), failed: true)
         }
     }
 
@@ -600,10 +605,7 @@ struct DataExportSections: View {
             try data.write(to: url, options: .atomic)
             jsonExportURL = url
         } catch {
-            jsonExportError = String(
-                localized: "settings.export.json.error",
-                defaultValue: "Couldn’t prepare the export: \(error.localizedDescription)"
-            )
+            jsonExportError = FailureWords.sentence(for: error, "Preparing the research export", otherwise: Self.notPrepared)
         }
 
         #if DEBUG
@@ -710,6 +712,17 @@ extension DataExportSections {
 // MARK: - What prepares the export again (#1915)
 
 extension DataExportSections {
+
+    /// Why the export couldn't be prepared, and what to do. The page prepares it as it opens, so opening it again is how to
+    /// try again (row L198, the owner's answer 977).
+    nonisolated static func notPrepared(_ cause: FailureCause) -> String {
+        cause == .noSpace
+            ? String(localized: "settings.export.json.error.noSpace",
+                     defaultValue: "The app couldn’t prepare the export, because there isn’t enough space on this device. Free up some space, then open this page again.")
+            : String(localized: "settings.export.json.error.other",
+                     defaultValue: "The app couldn’t prepare the export. Open this page again to try once more.")
+    }
+
     /// The preparation task's identity: the summaries switch, and the count of imports the host has
     /// closed, so an import's records reach **Contents** and the file on offer.
     struct ExportPreparation: Equatable {
@@ -767,7 +780,14 @@ struct ExportSaveLine: Equatable, Sendable {
 ///         quotation mark
 ///   1.2 — 2026-12-22 (row L173, the owner's answer 776): a save that fails leaves the old file where it is; a collection's
 ///         export is saved here too, and so is the text of a citation or a catalog record, which says why in an alert
+///   1.3 — 2026-12-29 (row L198, the owner's answer 977): a save that fails says why and what to do in the app's words
+///         (`failedLine(_:savingIn:over:ifPreparedFileIsGone:)`), for a chart's file too; a folder of several files that
+///         can't be filled goes again; and a folder is named as Finder names it, where the top of iCloud Drive read
+///         "com~apple~CloudDocs"
 enum ExportDestinationWriter {
+
+    /// The export the app had prepared has gone. macOS clears a temporary folder in time, and the page can stay open longer.
+    struct PreparedFileGone: Error {}
 
     /// Copies `file` to `destination`, replacing a file there, which the save panel has already asked
     /// the reader about. `file` stays, so a save that failed can be tried again elsewhere.
@@ -775,7 +795,15 @@ enum ExportDestinationWriter {
     /// Until L173 the old file was removed first, and a copy that then failed, for want of room or of the prepared file,
     /// left the reader with neither.
     static func save(_ file: URL, to destination: URL) throws {
-        try write(Data(contentsOf: file, options: .mappedIfSafe), to: destination)
+        let data: Data
+        do {
+            data = try Data(contentsOf: file, options: .mappedIfSafe)
+        } catch {
+            // Nothing is wrong with the folder the reader chose, so what's said isn't about it (row L198).
+            FailureWords.note(error, "Reading a prepared export")
+            throw PreparedFileGone()
+        }
+        try write(data, to: destination)
     }
 
     /// Writes `data` to `destination`, whole or not at all: a write that fails leaves a file already there as it was.
@@ -802,17 +830,34 @@ enum ExportDestinationWriter {
             folder = parent.appendingPathComponent("\(folderName) \(number)", isDirectory: true)
             number += 1
         }
+        guard files.allSatisfy({ manager.fileExists(atPath: $0.path) }) else { throw PreparedFileGone() }
         try manager.createDirectory(at: folder, withIntermediateDirectories: false)
-        for file in files {
-            try manager.copyItem(at: file, to: folder.appendingPathComponent(file.lastPathComponent))
+        do {
+            for file in files {
+                try manager.copyItem(at: file, to: folder.appendingPathComponent(file.lastPathComponent))
+            }
+        } catch {
+            // The app made this folder a moment ago. Half filled, it would read as an export (row L198).
+            try? manager.removeItem(at: folder)
+            throw error
         }
         return folder
+    }
+
+    /// A folder's name as Finder shows it: "iCloud Drive", and not "com~apple~CloudDocs" (row L198).
+    static func name(ofFolder folder: URL) -> String {
+        FileManager.default.displayName(atPath: folder.path)
+    }
+
+    /// The name of the disk that holds `folder`, as Finder shows it, or the folder's where the disk doesn't say.
+    static func name(ofDiskHolding folder: URL) -> String {
+        (try? folder.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName ?? name(ofFolder: folder)
     }
 
     /// The line under an export saved as one file: its name, and the folder it went into.
     static func savedFileLine(_ destination: URL) -> String {
         let name = destination.lastPathComponent
-        let folder = destination.deletingLastPathComponent().lastPathComponent
+        let folder = Self.name(ofFolder: destination.deletingLastPathComponent())
         return String(localized: "settings.export.saved.file",
                       defaultValue: "Saved “\(name)” in \(folder).")
     }
@@ -822,7 +867,7 @@ enum ExportDestinationWriter {
     /// a number after it at most, so the comma stands inside the quotation mark as it is written (row L169).
     static func savedFolderLine(_ folder: URL, count: Int) -> String {
         let name = folder.lastPathComponent
-        let parent = folder.deletingLastPathComponent().lastPathComponent
+        let parent = Self.name(ofFolder: folder.deletingLastPathComponent())
         return CountCopy.phrase(
             count,
             one: String(localized: "settings.export.saved.folder.one %@",
@@ -832,10 +877,53 @@ enum ExportDestinationWriter {
             then: [name, parent])
     }
 
-    /// The line under an export that could not be saved, here and in a collection's *Export Complete* on the Mac.
-    static func failedLine(_ error: any Error) -> String {
-        String(localized: "settings.export.saveFailed",
-               defaultValue: "Couldn’t save the export: \(error.localizedDescription)")
+    /// Why a file couldn't be saved where the reader chose, and what to do: under an export here, in a collection's
+    /// *Export Complete*, and in the alert over a chart, a map, a word cloud, a citation or a catalog record.
+    ///
+    /// Until row L198 (issue 2403) it was the system's sentence, which called the file a folder where the folder had gone:
+    /// "The folder “frus1961-63v14-d25.bib” doesn’t exist."
+    ///
+    /// - Parameters:
+    ///   - error: What stopped the save.
+    ///   - folder: The folder the reader chose.
+    ///   - file: The file it was to be, where the reader chose one, which may be a file they said to replace.
+    ///   - prepared: What to say where the prepared file has gone, since a page and a sheet are opened again in their own
+    ///     ways. The default suits a sheet, whose Export button is still there.
+    static func failedLine(_ error: any Error, savingIn folder: URL, over file: URL? = nil,
+                           ifPreparedFileIsGone prepared: @autoclosure () -> String = ExportError.fileNotMade(.other)) -> String {
+        if error is PreparedFileGone { return prepared() }
+        FailureWords.note(error, "Saving a file")
+        switch FailureCause(error) {
+        case .noSpace:
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "failure.save.noSpace %@",
+                defaultValue: "There isn’t enough space on “%@”. Free up some space there, or choose another folder."),
+                name(ofDiskHolding: folder)))
+        case .notAllowed:
+            if let file, isLocked(file) { return lockedLine(file) }
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "failure.save.notAllowed %@",
+                defaultValue: "The app can’t save in “%@”. Choose another folder."), name(ofFolder: folder)))
+        case .connectionLost, .unreachable, .other:
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "failure.save.other %@",
+                defaultValue: "The app couldn’t save in “%@”. Make sure the folder is still there, or choose another one."),
+                name(ofFolder: folder)))
+        }
+    }
+
+    /// Whether `file` is one that Finder has locked. The system refuses to replace it as it refuses a folder the app may not
+    /// write in, though the folder would take a file of another name.
+    static func isLocked(_ file: URL) -> Bool {
+        (try? file.resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable ?? false
+    }
+
+    /// What's said of a locked file that the reader chose to replace.
+    static func lockedLine(_ file: URL) -> String {
+        String(format: String(
+            localized: "failure.save.locked %@",
+            defaultValue: "“%@” is locked, so the app can’t replace it. Unlock the file in Finder, or save under another name."),
+            file.lastPathComponent)
     }
 }
 
@@ -857,7 +945,7 @@ extension ExportDestinationWriter {
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = String(localized: "export.save.failed.title", defaultValue: "Couldn’t Save the File")
-            alert.informativeText = error.localizedDescription
+            alert.informativeText = failedLine(error, savingIn: destination.deletingLastPathComponent(), over: destination)
             alert.runModal()
             return false
         }

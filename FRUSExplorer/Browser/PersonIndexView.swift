@@ -822,6 +822,7 @@ struct PersonIndexDetailSheet: View {
                             systemImage: "magnifyingglass"
                         )
                     }
+                    .rowIconDims()
                     .disabled(displayCount == 0)
                     .help(String(localized: "people.detail.findMentions.help",
                                  defaultValue: "Open Search filtered to documents that mention this person"))
@@ -872,6 +873,7 @@ struct PersonIndexDetailSheet: View {
                                          defaultValue: "Merge with another person…"),
                                   systemImage: "person.2.badge.gearshape")
                         }
+                        .rowIconDims()
                         .disabled(isMerging)
                         .help(String(localized: "people.detail.mergeManual.help",
                                      defaultValue: "Combine this identity with another person you choose"))

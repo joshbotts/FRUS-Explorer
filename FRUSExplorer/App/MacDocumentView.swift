@@ -268,7 +268,7 @@ struct MacDocumentView: View {
                 ContentUnavailableView(
                     "Could not load document",
                     systemImage: "exclamationmark.triangle",
-                    description: Text(error.localizedDescription)
+                    description: Text(DocumentLoadError.text(of: error))
                 )
                 .padding(.top, 40)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)  // L133, as above (answer 621)
@@ -370,6 +370,9 @@ struct MacDocumentView: View {
             vm.summarizationError = failure.message
             appState.summarizeAgainFailure = nil
         }
+        // L197 (#2422): a summary of this document is being made, whichever page or sheet started it, as when this page was
+        // left meanwhile and is opened again. It takes the new summary, or says why there is none.
+        .onChange(of: vm.summaryToFollow, initial: true) { vm.followSummary(context: modelContext) }
         // R-5 P3: a review write anywhere (this sheet, Research, the hub) re-reads the row.
         .onChange(of: appState.revisionReviewToken) { _, _ in
             // R-5 P3b-7: the carousel is a snapshot ARRAY, not a `@Query`, so a summary made from
@@ -1168,7 +1171,7 @@ struct MacDocumentView: View {
         let isHere = dm.isVolumeDownloaded(entry.volumeId)
         loadGate = isHere ? .open : .volumeMissing
         if isHere {
-            await vm.load(volumeURL: volumeURL)
+            await vm.load(volumeURL: volumeURL, chaptersMissing: appState.chapterState(of: entry.volumeId).missingIds)
             if vm.renderModel == nil, !dm.isVolumeDownloaded(entry.volumeId) { loadGate = .volumeMissing }
         }
         // From here the window's title and center name the document as it names itself (L165). A load that failed or

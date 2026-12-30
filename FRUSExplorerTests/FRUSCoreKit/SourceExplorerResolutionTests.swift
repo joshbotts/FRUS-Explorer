@@ -227,6 +227,17 @@ struct SourceExplorerResolutionTests {
         #expect(!reads.names.contains("chiefsOfMission") && !reads.names.contains("ast"), "\(reads.names)")
     }
 
+    /// An index that wouldn't open isn't starting, and the section said "still starting" for good (row L198, issue 2407).
+    @Test("Where the host couldn't open its index, the country series says so")
+    func anIndexThatWouldNotOpenIsNotStarting() async {
+        let route = CountrySeriesRoute(header: nil, dateline: nil, year: nil, volumeId: "frus1863p2", documentId: "d573")
+        let resolved = await SourceExplorerResolution(rawSourceNote: "").resolved(
+            route: route, pipeline: nil,
+            dependencies: ResolutionFixtures.dependencies(ResolutionFixtures.Reads(), volumeURL: nil, indexFailed: true))
+        #expect(resolved.countrySeries == .notChecked(.indexFailed))
+        #expect(CountrySeriesOutcome.NotCheckedReason.indexFailed.message == "Not checked — the app couldn’t open its search index. Quit the app and open it again. If that doesn’t help, choose Rebuild From Scratch in Settings → Volumes & Storage.")
+    }
+
     /// A view loading the document it already shows starts from what it shows: each part stays until its
     /// step replaces it, but the country series, the hydrated document, the day and the marking go back to
     /// their first state, as the iOS view reset them before each load.
@@ -355,7 +366,7 @@ enum ResolutionFixtures {
     }
 
     /// The app's files, through the stores the suites name, each read noted where the resolution reads it.
-    static func dependencies(_ reads: Reads, volumeURL: URL?) -> SourceExplorerResolution.Dependencies {
+    static func dependencies(_ reads: Reads, volumeURL: URL?, indexFailed: Bool = false) -> SourceExplorerResolution.Dependencies {
         SourceExplorerResolution.Dependencies(
             collectionAuthority: read(reads, "collectionAuthority", CollectionAuthorityStore.shared),
             centralFiles: read(reads, "centralFiles", CentralFilesIndexStore.shared),
@@ -363,7 +374,8 @@ enum ResolutionFixtures {
             presidentialLibraries: read(reads, "presidentialLibraries", PresidentialLibraryIndexStore.shared),
             curatedLibraries: read(reads, "curatedLibraries", CuratedLibraryResolutionsStore.shared),
             parsedDocuments: RecordingASTSource(reads),
-            volumeURL: volumeURL)
+            volumeURL: volumeURL,
+            indexFailed: indexFailed)
     }
 
     /// One volume indexed through the real pipeline into a fresh folder.

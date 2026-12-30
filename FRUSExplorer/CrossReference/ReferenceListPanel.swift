@@ -480,8 +480,7 @@ struct GraphNodeDetailView: View {
 
     /// Manifest entry for `volumeId`, if the manifest knows it.
     private func manifestEntry(for volumeId: String) -> VolumeManifestEntry? {
-        let entries = appState.manifestStore.diffResult?.known
-            ?? appState.manifestStore.bundledEntries
+        let entries = appState.manifestStore.catalogueEntries
         return entries.first { $0.volumeId == volumeId }
     }
 }

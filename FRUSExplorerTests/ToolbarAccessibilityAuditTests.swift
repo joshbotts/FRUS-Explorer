@@ -2905,15 +2905,17 @@ struct MacToolbarWindowFitTests {
 ///   1.2 — L135: the project banner is drawn inside the pane, above its columns, at the column's width (#2220), and the
 ///         Configure pill's label keeps to one line (#2233)
 ///   1.3 — L149: the live preview keeps a floor beside Contents, 263 points (the owner's answer 630)
+///   1.4 — L192 (#2409): a letter typed in Collection settings doesn't draw the pane. Its four texts are an object's, it
+///         holds no query and is compared before it's drawn, and what's typed is saved once the reader pauses
 struct MacCollectionsWindowSourceTests {
 
     /// The Collections window, from the app's source root.
     static let managerPath = "Collections/MacCollectionManagerView.swift"
 
-    /// The seven fields the detail pane holds as `@State` copies of the collection's, by the pane's own names, with the
-    /// collection property each one is.
+    /// The seven fields the detail pane holds copies of, by the pane's own names, with the collection property each one is.
+    /// The three switches are `@State`s, and since L192 the four texts are one object's (``aLetterDoesNotDrawThePane()``).
     static let paneFields: [(state: String, property: String)] = [
-        ("name", "name"), ("note", "note"), ("subtitle", "subtitle"), ("authorLine", "authorLine"),
+        ("texts.name", "name"), ("texts.note", "note"), ("texts.subtitle", "subtitle"), ("texts.authorLine", "authorLine"),
         ("includeColophon", "includeColophon"), ("includeProjectProvenance", "includeProjectProvenance"),
         ("includeMethodAppendix", "includeMethodAppendix"),
     ]
@@ -3024,7 +3026,7 @@ struct MacCollectionsWindowSourceTests {
         // The editor reads its text once, when it is made, and `commitNote` writes back everything it holds: opened on
         // anything but the pane's copy of the note, the reader's first keystroke would save over the note.
         let seed = code.topLevelArgument("plainFallback", in: arguments).map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) }
-        #expect(seed == "note", "the Note's editor opens on «\(seed ?? "nothing")», not the pane's copy of the collection's note")
+        #expect(seed == "texts.note", "the Note's editor opens on «\(seed ?? "nothing")», not the pane's copy of the collection's note")
         let report = try #require(capped[0].trailingClosure, "the Note's editor hands its edits to nothing")
         #expect(code.memberReferences(in: report).contains("commitNote"),
                 "the Note's edits do not reach commitNote: «\(ArchiveVisitMacToolbarFitTests.collapse(code.text(report)))»")
@@ -3033,7 +3035,7 @@ struct MacCollectionsWindowSourceTests {
                     .contains("CollectionEditorCommit.text(plain, to: \\.note, of: collection)"),
                 "commitNote does not commit the note through CollectionEditorCommit.text")
         #expect(ArchiveVisitMacToolbarFitTests.collapse(code.text(commitNote))
-                    .contains("if CollectionEditorCommit.text(plain, to: \\.note, of: collection) { try? modelContext.save() }"),
+                    .contains("if CollectionEditorCommit.text(plain, to: \\.note, of: collection) { typing.save(modelContext) }"),
                 "commitNote does not save the note it wrote: left to autosave, it is lost when the app is closed first")
     }
 
@@ -3068,14 +3070,14 @@ struct MacCollectionsWindowSourceTests {
         }
         let saved = onChanges.filter { value in Self.paneFields.contains { $0.state == value } }
         #expect(saved.isEmpty, "the pane reacts to its own field copies with onChange(of:) \(saved); each commits from its control")
-        for field in Self.paneFields where field.state != "note" {
+        for field in Self.paneFields where field.property != "note" {
             let bindings = code.wordOffsets("committing", in: reading.typeBody)
                 .compactMap { code.call(named: "committing", at: $0) }
                 .filter { $0.arguments.map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) } == "($\(field.state))" }
             try #require(bindings.count == 1, "\(field.state) is bound through committing($\(field.state)) \(bindings.count) times, expected once")
             let commit = try #require(bindings[0].trailingClosure, "committing($\(field.state)) names no commit")
             let rule = ArchiveVisitMacToolbarFitTests.collapse(code.text(commit))
-            let expected = field.state == "name"
+            let expected = field.property == "name"
                 ? "CollectionEditorCommit.name($0, to: collection)"
                 : field.state.hasPrefix("include")
                     ? "CollectionEditorCommit.flag($0, to: \\.\(field.property), of: collection)"
@@ -3086,7 +3088,7 @@ struct MacCollectionsWindowSourceTests {
         let setter = ArchiveVisitMacToolbarFitTests.collapse(code.text(committing))
         #expect(setter.contains("field.wrappedValue = newValue") && setter.contains("if commit(newValue)"),
                 "committing(_:_:) does not set the field and commit only when the rule wrote: «\(setter)»")
-        #expect(setter.contains("if commit(newValue) { try? modelContext.save() }"),
+        #expect(setter.contains("if commit(newValue) { typing.save(modelContext) }"),
                 "committing(_:_:) does not save what its rule wrote: left to autosave, an edit is lost when the app is closed first: «\(setter)»")
     }
 
@@ -3095,13 +3097,27 @@ struct MacCollectionsWindowSourceTests {
     /// writes nothing (the modifier has no way to). The Note is the exception while the ⚙ popover is open: its editor
     /// reads its text once, when the popover opens, so the copy follows and the editor on screen does not (the pane's
     /// own comment says so).
+    ///
+    /// Since L192 the modifier is applied by one of the pane's own, `CollectionPaneFollow`, which the pane hands its texts whole
+    /// and its three switches (``aLetterDoesNotDrawThePane()``).
     @Test("The detail pane follows every field another writer changes")
     func thePaneFollowsEveryField() throws {
-        let reading = try Self.read("CollectionDetailPane")
+        let pane = try Self.read("CollectionDetailPane")
+        let applied = pane.code.wordOffsets("CollectionPaneFollow", in: pane.typeBody)
+            .compactMap { pane.code.call(named: "CollectionPaneFollow", at: $0)?.arguments }
+        try #require(applied.count == 1, "the pane applies CollectionPaneFollow \(applied.count) times, expected once")
+        for (label, handed) in [("texts", "texts"), ("includeColophon", "$includeColophon"),
+                                ("includeProjectProvenance", "$includeProjectProvenance"),
+                                ("includeMethodAppendix", "$includeMethodAppendix"), ("collection", "collection")] {
+            let given = pane.code.topLevelArgument(label, in: applied[0]).map { ArchiveVisitMacToolbarFitTests.collapse(pane.code.text($0)) }
+            #expect(given == handed, "the pane hands CollectionPaneFollow «\(given ?? "nothing")» as its \(label), not \(handed)")
+        }
+
+        let reading = try Self.read("CollectionPaneFollow")
         let code = reading.code
         let syncs = code.wordOffsets("FrontMatterModelSync", in: reading.typeBody)
             .compactMap { code.call(named: "FrontMatterModelSync", at: $0) }
-        try #require(syncs.count == 1, "the pane applies FrontMatterModelSync \(syncs.count) times, expected once")
+        try #require(syncs.count == 1, "CollectionPaneFollow applies FrontMatterModelSync \(syncs.count) times, expected once")
         let arguments = try #require(syncs[0].arguments)
         let labels = ["collectionName", "collectionNote", "collectionSubtitle", "collectionAuthorLine",
                       "includeColophon", "includeProjectProvenance", "includeMethodAppendix"]
@@ -3111,6 +3127,85 @@ struct MacCollectionsWindowSourceTests {
         }
         let collection = code.topLevelArgument("collection", in: arguments).map { ArchiveVisitMacToolbarFitTests.collapse(code.text($0)) }
         #expect(collection == "collection", "FrontMatterModelSync follows «\(collection ?? "nothing")», not the pane's collection")
+    }
+
+    // MARK: - #2409 (L192)
+
+    /// A letter typed in Collection settings doesn't draw the pane. Four things keep it still, which its own comment gives,
+    /// and one line undoes each: then a collection of 307 documents falls behind a quick typist again. What the pane draws
+    /// from the entries is shared with iPhone and iPad, and `TypingInALongCollectionTests` counts how often that reads them.
+    @Test("#2409: the detail pane reads none of the texts typed beside it, holds no query, and is compared before it's drawn")
+    func aLetterDoesNotDrawThePane() throws {
+        let pane = try Self.read("CollectionDetailPane")
+        let code = pane.code
+        #expect(code.wordOffsets("Query", in: pane.typeBody).isEmpty,
+                "the pane holds a query, and SwiftData draws what holds one at every change to any stored model")
+
+        // Its body hands the four texts on whole. It makes no binding to one either: a binding reads the text as it's made, and
+        // four of them had each letter draw the pane (L192's walk of the Mac app, 2026-12-30).
+        let body = try #require(pane.members["body"], "CollectionDetailPane has no body")
+        let texts = code.wordOffsets("texts", in: body)
+        #expect(texts.count >= 2, "the pane's body names its texts \(texts.count) times, so this looks in the wrong place")
+        let read = texts.filter { code.text($0..<$0 + 6) == "texts." }
+        #expect(read.isEmpty, "the pane's body reads a text the reader types, at lines \(read.map { code.line(at: $0) })")
+
+        // Each of the popover's fields is drawn apart from the form, whose steps read the entries.
+        let form = try #require(pane.members["macCollectionSettingsForm"], "CollectionDetailPane has no macCollectionSettingsForm")
+        let apart = ["DrawnApart", "AuthorLinePrompt"].flatMap { name in
+            code.wordOffsets(name, in: form).compactMap { code.call(named: name, at: $0)?.trailingClosure }
+        }
+        let fields = code.wordOffsets("HeldText", in: form)
+        #expect(fields.count == 3, "the popover has \(fields.count) fields of one line, expected three")
+        let withTheForm = fields.filter { field in !apart.contains { $0.contains(field) } }
+        #expect(withTheForm.isEmpty, "a letter in the field at line \(withTheForm.map { code.line(at: $0) }) draws the form's two steps")
+
+        // The window is drawn at each letter, since it holds queries. It compares the pane first, by all that it hands it.
+        let window = try Self.read("MacCollectionManagerView")
+        let windowBody = try #require(window.members["body"], "MacCollectionManagerView has no body")
+        let made = try #require(window.code.wordOffsets("CollectionDetailPane", in: windowBody).first
+            .flatMap { window.code.call(named: "CollectionDetailPane", at: $0) }, "the window makes no CollectionDetailPane")
+        #expect(window.code.modifierChain(after: made.end).first?.name == "equatable", "the window doesn't compare the pane before it's drawn")
+        // It makes a new pane each time it's drawn, so what a new one reads of the entries is kept (`KeptReading`), and the pane's
+        // own initializer reads none of them.
+        let first = made.arguments.flatMap { window.code.topLevelArgument("firstOutline", in: $0) }
+            .map { ArchiveVisitMacToolbarFitTests.collapse(window.code.text($0)) }
+        #expect(first == "firstOutline.value(of: [c]) { CollectionEntryOrdering.modelOrder(of: c) }",
+                "each letter reads every entry for a pane's first outline: «\(first ?? "nothing")»")
+        #expect(code.wordOffsets("modelOrder", in: pane.typeBody).isEmpty, "each letter reads every entry, in the pane's initializer")
+        // The type is named where it's kept too, with no arguments.
+        let compared = code.wordOffsets("CollectionPaneInputs", in: pane.typeBody)
+            .compactMap { code.call(named: "CollectionPaneInputs", at: $0)?.arguments }
+        let inputs = try #require(compared.first, "the pane keeps nothing to compare")
+        for label in ["collection", "notes", "tags", "banner"] {
+            #expect(code.topLevelArgument(label, in: inputs) != nil, "the pane isn't drawn when its \(label) changes")
+        }
+        // So the banner, which the window makes, is made of what's compared and nothing else.
+        let banner = try #require(window.members["projectFilterBanner"], "MacCollectionManagerView has no projectFilterBanner")
+        for name in ["appState", "activeProjectDisplayName", "hiddenCollectionCount"] {
+            #expect(window.code.wordOffsets(name, in: banner).isEmpty, "the banner reads \(name), and the pane isn't drawn when it changes")
+        }
+    }
+
+    /// What's typed waits for the reader to pause, so each way out of Collection settings saves it: closing the popover,
+    /// going to another app, quitting, and choosing another collection. Manage Collections, which renames, does the same.
+    ///
+    /// The popover's own `onDisappear` isn't one of them. This test once asked for it, and it passed while the app, closed
+    /// right after a letter, lost what was typed: SwiftUI didn't call it. What's read here is that the app listens to
+    /// AppKit's word instead; that the word comes was seen in a hidden copy of the app.
+    @Test("#2409: what's typed is saved at once where the reader leaves before the pause")
+    func leavingSavesWhatWasTyped() throws {
+        for type in ["CollectionDetailPane", "MacManageCollectionsSheet"] {
+            let reading = try Self.read(type)
+            #expect(ArchiveVisitMacToolbarFitTests.collapse(reading.code.text(reading.typeBody))
+                        .contains(".modifier(SavesTypingAtOnce(typing: typing))"), "\(type) leaves what was typed unsaved")
+        }
+        let leaving = try Self.read("SavesTypingAtOnce")
+        let ways = ArchiveVisitMacToolbarFitTests.collapse(leaving.code.text(leaving.typeBody))
+        for way in ["NSPopover.willCloseNotification", "NSApplication.willResignActiveNotification",
+                    "NSApplication.willTerminateNotification", ".onDisappear { typing.saveNow() }"] {
+            #expect(ways.contains(way), "what was typed isn't saved at \(way)")
+        }
+        #expect(ways.components(separatedBy: "typing.saveNow()").count - 1 == 4)
     }
 
     // MARK: - #2220 and #2233 (L135)
@@ -4777,6 +4872,19 @@ struct CollectionRowChipContrastSourceTests {
         let text = ArchiveVisitMacToolbarFitTests.collapse(code.text(declarations[0].body))
         #expect(text.contains("@Environment(\\.backgroundProminence) private var backgroundProminence"),
                 "CollectionHeadingRow does not read the row's background prominence")
+    }
+
+    /// In a chosen row the note's words stood black on the accent color, 3.84 to 1 (L191's finding). They stand on a text
+    /// field's ground there now. What's drawn on it has to be told that it isn't on the accent color, or the formatting
+    /// bar's buttons are white on white, as the row's first pictures showed (L192). That the words themselves aren't black on
+    /// a dark ground is `RichTextOwnColorTests`' to say.
+    @Test("A chosen note's words stand on a ground of their own, and its formatting bar is drawn for that ground")
+    func theNoteStandsOnAGroundOfItsOwn() throws {
+        let rows = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source(Self.rowsPath)).compiled(for: .macOS).code
+        let row = try #require(rows.typeDeclarations(file: 0).first { $0.name == "CollectionProseRow" && !$0.isExtension })
+        let text = ArchiveVisitMacToolbarFitTests.collapse(rows.text(row.body))
+        #expect(text.contains(".environment(\\.backgroundProminence, .standard) .background(backgroundProminence == .increased"),
+                "what stands on the note's ground is still drawn for the accent color, or the ground is gone")
     }
 }
 

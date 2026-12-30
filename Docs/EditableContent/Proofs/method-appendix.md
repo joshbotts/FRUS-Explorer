@@ -59,7 +59,7 @@ Every search the fixture records, in one export.
 
 > ## Where this came from
 > - FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
-> - FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+> - FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 
 ¶6 · no key: values only
 
@@ -91,7 +91,7 @@ Every search the fixture records, in one export.
 > #
 > #,"Where this came from"
 > #,"FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it."
-> #,"FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record."
+> #,"FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record."
 > #
 > #,"Text from Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain)."
 > executed_at,query,count_basis,match_count,loaded_count,fetch_limit,reported_count,indexed_volume_count,working_corpus,project_id,scope_signature,rendered_expression
@@ -160,7 +160,7 @@ Every search the fixture records, in one export.
 
 ¶13 · no key: values only
 
-> FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer's output, not as the historical record.
+> FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.
 
 ¶14 · no key: values only
 

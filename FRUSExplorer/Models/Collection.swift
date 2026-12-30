@@ -1251,20 +1251,27 @@ extension CollectionExport {
     /// The collection's values with `entries`, its front matter, composition and settings each as
     /// stored, the two footnote flags `nil` where the collection has not set them: what the research data
     /// export writes and FRUSCoreKit reads a collection from.
-    init(_ collection: Collection, entries: [CollectionEntryExport]) {
+    ///
+    /// - Parameters:
+    ///   - collection: The collection.
+    ///   - entries: Its entries' values, or none where only its settings are asked for.
+    ///   - typedTexts: Whether to read what the reader types in the collection's settings: its name, note, subtitle, author line
+    ///     and introduction. `false` leaves them empty, for what a view works out from the other settings (L192). Whatever a view
+    ///     reads draws it again when it changes, so a copy with the name in it was made again at each letter of the name (#2409).
+    init(_ collection: Collection, entries: [CollectionEntryExport], typedTexts: Bool = true) {
         self.init(
             id: collection.id,
-            name: collection.name,
-            note: collection.note,
+            name: typedTexts ? collection.name : "",
+            note: typedTexts ? collection.note : nil,
             projectIds: collection.projectIds,
             savedSearchId: collection.savedSearchId,
             entries: entries,
             createdAt: collection.createdAt,
             lastModified: collection.lastModified,
-            subtitle: collection.subtitle,
-            authorLine: collection.authorLine,
-            introductionText: collection.introductionText,
-            introductionRichText: collection.introductionRichText,
+            subtitle: typedTexts ? collection.subtitle : nil,
+            authorLine: typedTexts ? collection.authorLine : nil,
+            introductionText: typedTexts ? collection.introductionText : nil,
+            introductionRichText: typedTexts ? collection.introductionRichText : nil,
             includeColophon: collection.includeColophon,
             includeProjectProvenance: collection.includeProjectProvenance,
             includeMethodAppendix: collection.includeMethodAppendix,
