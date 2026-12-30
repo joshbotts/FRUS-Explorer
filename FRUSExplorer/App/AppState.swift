@@ -235,6 +235,9 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.46 — 2026-12-29 (row L188, the owner's answer 947): `pendingBrowseArchives` and `openBrowseArchives(_:from:)`, a
 ///          central file's page in Browse, from Archival Analytics' Flows
 ///   4.47 — 2026-12-29 (row L205): `newVolumeWatch`, which looks again for what the Office of the Historian has published
+///   4.48 — 2026-12-30 (row L194, the owner's answers 749 and 951): `openSearch(_:savedSearch:inside:isQuestion:from:)` takes a
+///          set of documents for the search to run inside, and says whether its words are a question; and
+///          `openLoggedSearch(_:scopeSignature:from:)` runs a search of the log again
 
 // MARK: - CloudKitSyncState
 
