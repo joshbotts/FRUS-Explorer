@@ -22,7 +22,7 @@ What the graph shows
 
 <!-- END SOURCE: graph.info.what.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1690–1691 | key: graph.info.what.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1691–1692 | key: graph.info.what.body -->
 
 Nodes are either FRUS documents or archival locations of documents referenced in FRUS documents. Light blue nodes represent incoming cross-references from other FRUS documents. Orange nodes represent outgoing cross-references to other FRUS documents. Teal nodes with the building icon represent outgoing archival references. Gray nodes are 2nd- or 3rd-degree neighbors. Larger nodes have more connections in the volumes you’ve indexed. Each arrow points at the document being cited.
 
@@ -36,7 +36,7 @@ Edge context
 
 <!-- END SOURCE: graph.info.edges.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1696–1697 | key: graph.info.edges.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1697–1698 | key: graph.info.edges.body -->
 
 Wherever feasible, lines between nodes carry the original footnote or editorial-note text that contains the reference that connects them. Hover over or tap the middle of a line to read it. A thicker line means the two documents are linked by several separate references.
 
@@ -50,7 +50,7 @@ Timeline and Network layouts
 
 <!-- END SOURCE: graph.info.timeline.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1702–1703 | key: graph.info.timeline.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1703–1704 | key: graph.info.timeline.body -->
 
 Timeline mode places each document at its date along a horizontal time axis. Outgoing references usually sit to the left, since they are earlier. Incoming references usually sit to the right, since they are later. A cited page number sits at the dates of the documents printed on it. The app places and labels a document or page in a volume you have not downloaded at the dates it can access from its existing data, often only its enclosing volume’s span. Documents with no recorded date go in the Undated column. Network mode arranges nodes by their connections alone.
 
@@ -64,7 +64,7 @@ Depth
 
 <!-- END SOURCE: graph.info.degree.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1666–1667 | key: graph.info.degree.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1667–1668 | key: graph.info.degree.body -->
 
 1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further. Resize the window to see denser graphs more clearly.
 
@@ -72,7 +72,7 @@ Depth
 
 #### The same, on iPhone, which has no window to resize
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1668–1669 | key: graph.info.degree.body.phone | shared: iPhone -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.depthHelp(resizesWindow:) | lines: 1669–1670 | key: graph.info.degree.body.phone | shared: iPhone -->
 
 1 hop shows only direct references to and from the central document. 2 hops adds the neighbors of those documents. 3 hops extends one hop further.
 
@@ -86,7 +86,7 @@ Navigating the graph
 
 <!-- END SOURCE: graph.info.interact.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1652–1653 | key: graph.info.interact.body.v2 | shared: macOS (the iPhone and iPad text is the next block, #1481) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1653–1654 | key: graph.info.interact.body.v2 | shared: macOS (the iPhone and iPad text is the next block, #1481) -->
 
 <!-- Repointed from graph.info.interact.body after the 2026-08-23 docs pass bumped the key to
      .v2 (the teal-node and three-citation-kinds paragraphs) but left this in-place block on the
@@ -110,7 +110,7 @@ This graph draws three kinds of archival citation: State Department lot files, c
      confirmed on 2026-09-30 — “Tap” for “Click”, and “or open it” for “or open it in the main window”,
      since on iOS that menu item opens the document over the graph; its other two are the ones you
      wrote in the #1481 slot. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1655–1656 | key: graph.info.interact.body.ios | shared: iOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.interactHelp | lines: 1656–1657 | key: graph.info.interact.body.ios | shared: iOS -->
 
 Tap a node to see its details. Long-press to recenter the graph on that document or open it. Use pinch-to-zoom and drag to pan.
 
@@ -130,13 +130,13 @@ This graph draws three kinds of archival citation: State Department lot files, c
      or right-click menu (the graph’s List view on iPhone, the side panel on iPad and the Mac),
      which does the same thing; until review round 1 that row read “Open in Main Window” on iPhone
      and iPad too. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1633–1633 | key: graph.contextMenu.openDocument | shared: macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1634–1634 | key: graph.contextMenu.openDocument | shared: macOS -->
 
 Open in Main Window
 
 <!-- END SOURCE: graph.contextMenu.openDocument -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1635–1635 | key: graph.contextMenu.openDocument.ios | shared: iOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.openDocumentActionName | lines: 1636–1636 | key: graph.contextMenu.openDocument.ios | shared: iOS -->
 
 View Document
 
@@ -150,7 +150,7 @@ Undownloaded volumes
 
 <!-- END SOURCE: graph.info.undownloaded.title -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1718–1719 | key: graph.info.undownloaded.body -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.graphInfoPopoverContent | lines: 1719–1720 | key: graph.info.undownloaded.body -->
 
 A reference can point to a document in a volume you have not downloaded. The graph still shows it, because the connection was recorded when the citing volume was indexed. Those nodes have a dashed border and a struck-through cloud icon. Select one to download its volume from the info panel.
 
@@ -162,13 +162,13 @@ Using bundled series-wide cross-reference data, the app displays documents that 
 
 *What the graph shows under its title, **The Graph Didn’t Load** (**Graph Error** until row L176, the owner’s answer 838), when it can't read this device's index, in the document's graph and in its volume's: the store's error in a reader's words (row Copy-6m; L114's finding, the owner's answer 255). Until then it showed the store's own message, such as “CrossReferenceStore: query failed — database is locked”, which a debug build still prints to the console. The first sentence is for a read that failed, the second for an index that couldn't be opened.*
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1759–1760 | key: crossReference.error.read | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1762–1763 | key: crossReference.error.read | shared: iOS+macOS -->
 
 The app couldn’t read the cross-references from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
 
 <!-- END SOURCE: crossReference.error.read -->
 
-<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1756–1757 | key: crossReference.error.open | shared: iOS+macOS -->
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1759–1760 | key: crossReference.error.open | shared: iOS+macOS -->
 
 The app couldn’t open this device’s index to read the cross-references. Try again in a moment, or index the volume again if this keeps happening.
 
@@ -176,7 +176,7 @@ The app couldn’t open this device’s index to read the cross-references. Try 
 
 #### The network of people, when the app can’t read the people
 
-**Under the title “The Graph Didn’t Load”, as the two above are. Until row L176 (the owner’s answer 838) the graph printed the system’s own message, a code included.**
+**Under the title “The Graph Didn’t Load”, as the two above are. Until row L176 (the owner’s answer 838) the graph printed the system’s own message, a code included. Since row L210 it stands wherever the app can’t read the people, each of which said that there were none: under *This List Didn’t Load* in Browse’s People and in Merge With…; in a volume’s own list of persons, on a person’s page and under the button there that merges two; under *This Chart Didn’t Load* in Person Analytics, and in its search; on the sheet for a person selected in a document; and in a volume scope, under Add Volumes By….**
 
 <!-- SOURCE: FRUSCoreKit/Models/PersonMentionStore.swift | PersonMentionError.errorDescription | lines: 1696–1697 | key: personMention.error.read | shared: iOS+macOS (single edit point) -->
 
@@ -192,7 +192,7 @@ The app couldn’t read the people in this device’s index. Try again in a mome
 
 #### `graph.save.menu`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.saveAsName | lines: 1621–1621 | key: graph.save.menu -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.saveAsName | lines: 1622–1622 | key: graph.save.menu -->
 
 Save As
 
@@ -212,7 +212,7 @@ Save the graph’s documents as a working corpus, or add them to an Archives Vis
 
 #### `graph.save.corpus`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2538–2538 | key: graph.save.corpus -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2539–2539 | key: graph.save.corpus -->
 
 Working Corpus…
 
@@ -222,7 +222,7 @@ Working Corpus…
 
 #### `graph.save.visit`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2542–2542 | key: graph.save.visit -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2543–2543 | key: graph.save.visit -->
 
 Archives Visit…
 
@@ -1064,7 +1064,7 @@ Measure works for one word at a time. Values works only in a chart that counts d
 
 *(Reworded with L176, your answer 836. It said that a share was “of your local corpus, not the entire FRUS series,” which isn’t so with every volume indexed.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 170–180 | keys: analytics.normalize.caption, analytics.normalize.caption.scope, analytics.normalize.caption.decade, analytics.normalize.caption.decade.scope | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.shareCaption | lines: 175–185 | keys: analytics.normalize.caption, analytics.normalize.caption.scope, analytics.normalize.caption.decade, analytics.normalize.caption.decade.scope | shared: iOS+macOS (single edit point) -->
 
 **By Year:** The chart divides each year’s matches by all of that year’s documents in the volumes you’ve indexed.
 
@@ -1212,9 +1212,9 @@ Type a keyword and click Search to chart its frequency across the volumes you’
 
 #### The search index didn’t answer
 
-*(L176. It said “Error,” over the system’s own message.)*
+*(L176. It said “Error,” over the system’s own message. Since L210 its title is Person Analytics’ too, over the sentence for people who can’t be read.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.indexDidNotAnswer | lines: 113–118 | keys: analytics.error.title, analytics.error.detail, analytics.error.detail.compare -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.indexDidNotAnswer | lines: 115–118, 123–123 | keys: analytics.error.title, analytics.error.detail, analytics.error.detail.compare -->
 
 **Title:** This Chart Didn’t Load
 
@@ -1240,7 +1240,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.wholeDecades | lines: 193–196 | keys: analytics.wholeDecades.chart, analytics.wholeDecades.table -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.wholeDecades | lines: 198–201 | keys: analytics.wholeDecades.chart, analytics.wholeDecades.table -->
 
 **Under the chart:** By Decade counts whole decades, so this chart includes years outside %@.
 
@@ -1254,7 +1254,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 148–151 | keys: analytics.dispersion.volumes.one, analytics.dispersion.volumes.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 153–156 | keys: analytics.dispersion.volumes.one, analytics.dispersion.volumes.many -->
 
 **One:** Found in %2$@ of %1$@ indexed volume.
 
@@ -1268,7 +1268,7 @@ The app couldn’t draw the figure. Try again.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 144–145 | key: analytics.dispersion.volumes.scope %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 149–150 | key: analytics.dispersion.volumes.scope %@ %@ -->
 
 Found in %1$@ of the %2$@ indexed volumes in this scope. *(e.g. “Found in 20 of the 23 indexed volumes in this scope.”)*
 
@@ -1280,7 +1280,7 @@ Found in %1$@ of the %2$@ indexed volumes in this scope. *(e.g. “Found in 20 o
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 154–155 | key: analytics.dispersion.concentration -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.volumesLine | lines: 159–160 | key: analytics.dispersion.concentration -->
 
 Three of them hold \(dispersion.topThreePercent)% of these documents.
 
@@ -1296,7 +1296,7 @@ By Subseries and By Volume count every year, whatever years you’ve chosen.
 
 #### Tooltip — the button that draws the curve
 
-<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.curveHelp | lines: 272–275 | keys: analytics.fitLine.help, analytics.fitLine.help.points -->
+<!-- SOURCE: FRUSExplorer/Analytics/CorpusAnalyticsCopy.swift | CorpusAnalyticsCopy.curveHelp | lines: 277–280 | keys: analytics.fitLine.help, analytics.fitLine.help.points -->
 
 **Over bars:** Draw a curve that joins the bars’ tops. It isn’t a trend line.
 
@@ -1468,7 +1468,7 @@ Landmark documents are ranked by PageRank, computed on this device over the cita
 ### Cross-Reference Analytics — Captions
 
 #### Scope-of-figures caveat
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 910–911 | key: crossRefAnalytics.resolvedCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 912–913 | key: crossRefAnalytics.resolvedCaption | shared: iOS+macOS (single edit point) -->
 
 Most-Referenced Documents, References per Document, and Landmark Documents count references from one document to another, in the same volume or a different one.
 
@@ -1478,7 +1478,7 @@ Most-Referenced Documents, References per Document, and Landmark Documents count
 
 *(After the sentence above, where there are any. New with L176; your answer 838.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.documentsCaption | lines: 914–917 | keys: crossRefAnalytics.unmatchedCaption.one, crossRefAnalytics.unmatchedCaption.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.documentsCaption | lines: 916–919 | keys: crossRefAnalytics.unmatchedCaption.one, crossRefAnalytics.unmatchedCaption.many | shared: iOS+macOS (single edit point) -->
 
 **One:** They leave out %@ that points to a page, a chapter, or a whole volume, which the app can’t match to one document.
 
@@ -1490,7 +1490,7 @@ Most-Referenced Documents, References per Document, and Landmark Documents count
 
 *(The end of the same paragraph. New with L176; your answer 838.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.documentsCaption | lines: 918–919 | key: crossRefAnalytics.resolvedCaption.matrix | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.documentsCaption | lines: 920–921 | key: crossRefAnalytics.resolvedCaption.matrix | shared: iOS+macOS (single edit point) -->
 
 The heat matrix counts every reference from one volume to another. If you choose years or a scope, each chart counts only the references made by documents in those years and volumes.
 
@@ -1502,7 +1502,7 @@ The heat matrix counts every reference from one volume to another. If you choose
 
 <!-- Placeholder note: `%@` is the count, already grouped for the reader's region. Keep it intact in both forms. -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 896–897 | key: crossRefAnalytics.excludedBrokenCaption.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 898–899 | key: crossRefAnalytics.excludedBrokenCaption.one | shared: iOS+macOS (single edit point) -->
 
 The app also leaves out %@ reference that points to a document, page, or volume it doesn’t have.
 
@@ -1510,14 +1510,14 @@ The app also leaves out %@ reference that points to a document, page, or volume 
 
 #### Excluded unresolvable references — several
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 898–899 | key: crossRefAnalytics.excludedBrokenCaption.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 900–901 | key: crossRefAnalytics.excludedBrokenCaption.many | shared: iOS+macOS (single edit point) -->
 
 The app also leaves out %@ references that point to a document, page, or volume it doesn’t have.
 
 <!-- END SOURCE: crossRefAnalytics.excludedBrokenCaption.many -->
 
 #### Landmark Documents (Influence) — PageRank hedge subtitle
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.landmarkSection | lines: 1352–1353 | key: crossRefAnalytics.landmarks.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.landmarkSection | lines: 1354–1355 | key: crossRefAnalytics.landmarks.subtitle | shared: iOS+macOS (single edit point) -->
 
 Ranked by a PageRank score computed on this device over the citations the app resolved. These are the documents a reader who follows citations would keep returning to. The score measures position in the citation network, not historical importance. Select one to open it.
 
@@ -1529,7 +1529,7 @@ Ranked by a PageRank score computed on this device over the citations the app re
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | lines: 1096–1099 | keys: crossRefAnalytics.matrix.subtitle.one, crossRefAnalytics.matrix.subtitle.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | lines: 1098–1101 | keys: crossRefAnalytics.matrix.subtitle.one, crossRefAnalytics.matrix.subtitle.many -->
 
 **One:** Citations between the %@ volume with the most references in and out. Rows cite columns. Darker cells mean more references. Select a volume label to open it.
 
@@ -3520,14 +3520,14 @@ This list covers only volumes you’ve indexed that have a match file on this de
 #### Axis caption when the weight is 0
 <!-- The axis shipped OFF until 2026-09-10 and is on at half weight since, so a reader sees this caption only after turning it down to 0. Until build 42 the only prose describing it lived in a feedback screen in Settings ▸ Data & Recovery, so the app's most usable semantic feature was its least discoverable. -->
 
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 476–477 | key: related.weights.semantic.off.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 484–485 | key: related.weights.semantic.off.v2 | shared: iOS+macOS (single edit point) -->
 
 Off. Raise it to also match documents whose meaning an AI model measured as alike, even when they share no words, citations, or archive. It’s experimental, and no one knows yet how well it works on nineteenth-century material.
 
 <!-- END SOURCE: related.weights.semantic.off.v2 -->
 
 #### Axis caption when the weight is raised
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 478–479 | key: related.weights.semantic.on | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | lines: 486–487 | key: related.weights.semantic.on | shared: iOS+macOS (single edit point) -->
 
 Each match shows the distinctive words it shares with this document. If there are none, a percentage shows how close its meaning is. Consider providing feedback to say whether it helped. Those verdicts are how this axis gets judged.
 
@@ -3561,7 +3561,7 @@ Matches share this document’s distinctive wording. Searches only the volumes i
 
 
 #### Section header
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 78–78 | key: settings.vectors.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 84–84 | key: settings.vectors.header | shared: iOS+macOS (single edit point) -->
 
 Match Files
 
@@ -3580,49 +3580,49 @@ Volumes / Figures / Index / Summaries / Match Files / Search Model
 #### Section footer
 <!-- Rewritten in build 42: the previous version opened 'Vectors let the app…', which asks the reader to know what a vector is before the sentence will parse. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 94–95 | key: settings.vectors.footer.v4 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 100–101 | key: settings.vectors.footer.v4 | shared: iOS+macOS (single edit point) -->
 
 The app can find documents on the same subject even when they use none of the same words. Each volume needs a small extra file for this, its match file, which downloads with the volume and is removed with it (unless you disabled this). Meaning searches need these files, and so do the semantic matches in Related Documents. The feature is experimental, and how well it works on nineteenth-century material is not yet established.
 
 <!-- END SOURCE: settings.vectors.footer.v4 -->
 
 #### Download-with-volumes toggle
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 151–152 | key: settings.vectors.auto.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 158–159 | key: settings.vectors.auto.label | shared: iOS+macOS (single edit point) -->
 
 Download With Volumes
 
 <!-- END SOURCE: settings.vectors.auto.label -->
 
 #### …its detail
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 159–160 | key: settings.vectors.auto.detail.v3 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 166–167 | key: settings.vectors.auto.detail.v3 %@ | shared: iOS+macOS (single edit point) -->
 
 Lets Meaning searches and Related Documents find documents on the same subject, even when they use none of the same words. About %@ per volume.
 
 <!-- END SOURCE: settings.vectors.auto.detail.v3 %@ -->
 
 #### …its accessibility hint
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 174–175 | key: settings.vectors.auto.a11y.v3 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 181–182 | key: settings.vectors.auto.a11y.v3 | shared: iOS+macOS (single edit point) -->
 
 When this is off, the app downloads none of these files on its own — not with a volume, and not when you open Related Documents or search by meaning. You can still download them all with Download Match Files for Every Volume, above.
 
 <!-- END SOURCE: settings.vectors.auto.a11y.v3 -->
 
 #### Manual download button
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 187–188 | key: settings.vectors.download.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 194–195 | key: settings.vectors.download.label | shared: iOS+macOS (single edit point) -->
 
 Download Missing Match Files
 
 <!-- END SOURCE: settings.vectors.download.label -->
 
 #### …its detail
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 217–220 | keys: settings.vectors.download.detail.v3.one, settings.vectors.download.detail.v3.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 224–227 | keys: settings.vectors.download.detail.v3.one, settings.vectors.download.detail.v3.many | shared: iOS+macOS (single edit point) -->
 
 **One volume / several:** Meaning searches leave out %1$@ volume on this device until its match file downloads. About %2$@. / Meaning searches leave out %1$@ volumes on this device until their match files download. About %2$@ in all.
 
 <!-- END SOURCE: settings.vectors.download.detail.v3.one/.many -->
 
 #### Remove downloaded vectors
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 349–350 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 356–357 | key: settings.vectors.remove.detail.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 Frees %@. Your volumes, notes, and keyword searches stay exactly as they are. Related Documents keeps working, but semantic matches and Meaning searches are unavailable until the match files download again.
 
@@ -3630,14 +3630,14 @@ Frees %@. Your volumes, notes, and keyword searches stay exactly as they are. Re
 
 #### The button over it
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.removeButton | lines: 345–346 | key: settings.vectors.remove.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.removeButton | lines: 352–353 | key: settings.vectors.remove.label | shared: iOS+macOS (single edit point) -->
 
 Remove Downloaded Match Files
 
 <!-- END SOURCE: settings.vectors.remove.label -->
 
 #### Retry failed downloads
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 322–323 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 329–330 | key: settings.vectors.retry.detail.v2 | shared: iOS+macOS (single edit point) -->
 
 *Row L174 (your answer 802). The button downloads the files that failed, at once. Until then it only forgot the failures, and downloaded nothing.*
 
@@ -3646,7 +3646,7 @@ Worth using if you were offline when they failed.
 <!-- END SOURCE: settings.vectors.retry.detail.v2 -->
 
 #### When the build carries no vectors
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 369–370 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | lines: 376–377 | key: settings.vectors.unavailable.detail.v2 | shared: iOS+macOS (single edit point) -->
 
 This version of the app can’t match documents by subject, so Meaning searches and the semantic matches in Related Documents aren’t available. Nothing is wrong with your library.
 
@@ -5290,14 +5290,14 @@ Show how many documents match each term, or what share of the indexed documents 
 <!-- END SOURCE: analytics.normalize.help -->
 
 #### Tooltip — Show how many references documents make, beside how many they…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionControls | lines: 876–877 | key: crossRefAnalytics.outDegree.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionControls | lines: 878–879 | key: crossRefAnalytics.outDegree.help -->
 
 Show how many references documents make, beside how many they receive.
 
 <!-- END SOURCE: crossRefAnalytics.outDegree.help -->
 
 #### A chart of documents with nothing to show
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.rankingSection | lines: 932–933 | key: crossRefAnalytics.empty.documents -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.rankingSection | lines: 934–935 | key: crossRefAnalytics.empty.documents -->
 
 The app found no references from one document to another for these years and volumes. Choose other years or another scope.
 
@@ -5307,21 +5307,21 @@ The app found no references from one document to another for these years and vol
 
 *(New with L176, in the words you approved for Corpus Analytics.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.failedReadText | lines: 926–927 | key: crossRefAnalytics.failed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.failedReadText | lines: 928–929 | key: crossRefAnalytics.failed | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t count these references, because the search index didn’t answer. Close Cross-Reference Analytics and open it again.
 
 <!-- END SOURCE: crossRefAnalytics.failed -->
 
 #### Each bar counts the documents that receive that many references…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionSection | lines: 1010–1011 | key: crossRefAnalytics.distribution.subtitle -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionSection | lines: 1012–1013 | key: crossRefAnalytics.distribution.subtitle -->
 
 Each bar counts the documents that receive that many references. Documents that receive none aren’t shown. Turn on References made to compare how many references documents make.
 
 <!-- END SOURCE: crossRefAnalytics.distribution.subtitle -->
 
 #### The app found too few references between volumes to draw…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.matrixSection | lines: 1106–1107 | key: crossRefAnalytics.matrix.empty -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.matrixSection | lines: 1108–1109 | key: crossRefAnalytics.matrix.empty -->
 
 The app found too few references between volumes to draw this. Choose other years or another scope.
 
@@ -5343,7 +5343,7 @@ The search index is not available. Index at least one volume to build the citati
 
 *(Reworded with L206; your answers 954 and 961.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 764–765 | key: personAnalytics.normalize.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 770–771 | key: personAnalytics.normalize.help -->
 
 Show how many dated documents name each person, or what share of the dated documents do, counting only the volumes whose editors tagged people. With shares, you can compare years that have many documents with years that have few.
 
@@ -5357,14 +5357,14 @@ The people tagged in the most dated documents, \(String(years.lowerBound))–\(S
 <!-- END SOURCE: personAnalytics.ranking.subtitle -->
 
 #### Empty state — No document from these years has a person tagged in…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.rankingSection | lines: 826–827 | key: personAnalytics.ranking.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.rankingSection | lines: 836–837 | key: personAnalytics.ranking.empty.detail -->
 
 No document from these years has a person tagged in the volumes you’ve indexed. The editors tagged people in few volumes for the years before 1952. Choose other years above the chart.
 
 <!-- END SOURCE: personAnalytics.ranking.empty.detail -->
 
 #### Add up to \(…) people — from the ranking above or the…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonSection | lines: 1037–1040 | keys: personAnalytics.comparison.empty.one, personAnalytics.comparison.empty.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonSection | lines: 1047–1050 | keys: personAnalytics.comparison.empty.one, personAnalytics.comparison.empty.many -->
 
 **One:** Add up to %@ person — from the ranking above or the search field — to compare how often each is tagged over time.
 
@@ -5373,28 +5373,28 @@ No document from these years has a person tagged in the volumes you’ve indexed
 <!-- END SOURCE: personAnalytics.comparison.empty.one/.many -->
 
 #### How often \(…) and \(…) are mentioned together over time.
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1086–1087 | key: personAnalytics.relationship.subtitle -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1100–1101 | key: personAnalytics.relationship.subtitle -->
 
 How often \(selectedPeople[0].canonicalName) and \(selectedPeople[1].canonicalName) are tagged together over time.
 
 <!-- END SOURCE: personAnalytics.relationship.subtitle -->
 
 #### Co-occurrences in dated documents only; documents…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1107–1108 | key: personAnalytics.relationship.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1125–1126 | key: personAnalytics.relationship.caption -->
 
 Co-occurrences in dated documents only; documents tagging mentions of both people. Undated documents cannot be placed on the year axis.
 
 <!-- END SOURCE: personAnalytics.relationship.caption -->
 
 #### Empty state — Search for a person above to center the co-mention network…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.networkContent | lines: 1197–1198 | key: personAnalytics.network.noFocus.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.networkContent | lines: 1215–1216 | key: personAnalytics.network.noFocus.detail -->
 
 Search for a person above to center the network on them.
 
 <!-- END SOURCE: personAnalytics.network.noFocus.detail -->
 
 #### Comparison — at its limit on people
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | lines: 1295–1298 | keys: personAnalytics.search.cap.one, personAnalytics.search.cap.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | lines: 1328–1331 | keys: personAnalytics.search.cap.one, personAnalytics.search.cap.many -->
 
 **One:** Comparison is limited to %@ person. Remove one to add another.
 
@@ -5403,7 +5403,7 @@ Search for a person above to center the network on them.
 <!-- END SOURCE: personAnalytics.search.cap.one/.many -->
 
 #### Counts the dated documents in which each person is tagged…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.trajectoryCaption | lines: 1474–1475 | key: personAnalytics.comparison.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.trajectoryCaption | lines: 1507–1508 | key: personAnalytics.comparison.caption -->
 
 Counts the dated documents in which each person is tagged. A document counts once, however often it names them. Undated documents cannot be placed on the year axis.
 
@@ -5474,7 +5474,7 @@ By decade, this chart counts whole decades, so it includes years outside %@. *(e
 <!-- END SOURCE: personAnalytics.wholeDecades -->
 
 #### Tooltip — Show charts of people over time, or a network of…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.toolbarContent | lines: 1498–1499 | key: personAnalytics.mode.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.toolbarContent | lines: 1531–1532 | key: personAnalytics.mode.help -->
 
 Show charts of people over time, or a network of people named in the same documents.
 
@@ -5482,7 +5482,7 @@ Show charts of people over time, or a network of people named in the same docume
 
 #### Help — Export relationship CSV
 
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 785–786 | key: personAnalytics.export.relationship.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 791–792 | key: personAnalytics.export.relationship.help | shared: iOS+macOS (single edit point) -->
 
 Save the number of documents that name both people, with how they were counted.
 

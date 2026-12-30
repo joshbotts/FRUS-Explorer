@@ -57,42 +57,42 @@ documents carry the reader's research and splits them by what moved. Numbers are
 where `%lld` appears.
 
 #### Section header
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 132–132 | key: settings.updateReview.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 144–144 | key: settings.updateReview.header | shared: iOS+macOS (single edit point) -->
 
 After an Update
 
 <!-- END SOURCE: settings.updateReview.header -->
 
 #### Section footer
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 137–138 | key: settings.updateReview.footer.v3 | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 149–150 | key: settings.updateReview.footer.v3 | shared: iOS only (the macOS wording is the next block) -->
 
 When a volume update changes a document that carries your research (a note, tag, highlight, quotation, collection, summary, or Archives Visit), Research lists it under “Changed by an update.” Open it to see what changed.
 
 <!-- END SOURCE: settings.updateReview.footer.v3 -->
 
 #### Nothing waiting — label
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 97–98 | key: settings.updateReview.none.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 109–110 | key: settings.updateReview.none.label | shared: iOS+macOS (single edit point) -->
 
 No changes waiting
 
 <!-- END SOURCE: settings.updateReview.none.label -->
 
 #### Nothing waiting — detail
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 99–100 | key: settings.updateReview.none.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 111–112 | key: settings.updateReview.none.detail | shared: iOS+macOS (single edit point) -->
 
 There are no changes from volume updates for you to review.
 
 <!-- END SOURCE: settings.updateReview.none.detail -->
 
 #### Summary row — label
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 104–105 | key: settings.updateReview.summary.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 116–117 | key: settings.updateReview.summary.label | shared: iOS+macOS (single edit point) -->
 
 Updates changed documents
 
 <!-- END SOURCE: settings.updateReview.summary.label -->
 
 #### Summary row — detail
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 300–335| keys: settings.updateReview.summary.detail.one, settings.updateReview.summary.detail.many, settings.updateReview.summary.volumes.one, settings.updateReview.summary.volumes.many, settings.updateReview.summary.yours.it, settings.updateReview.summary.yours.it.none, settings.updateReview.summary.yours.none, settings.updateReview.summary.yours.one, settings.updateReview.summary.yours.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 318–353| keys: settings.updateReview.summary.detail.one, settings.updateReview.summary.detail.many, settings.updateReview.summary.volumes.one, settings.updateReview.summary.volumes.many, settings.updateReview.summary.yours.it, settings.updateReview.summary.yours.it.none, settings.updateReview.summary.yours.none, settings.updateReview.summary.yours.one, settings.updateReview.summary.yours.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ document changed in %2$@. %3$@
 
@@ -111,7 +111,7 @@ Updates changed documents
 <!-- END SOURCE: settings.updateReview.summary -->
 
 #### Volume row — lead
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 358–361 | keys: settings.updateReview.volume.lead.one, settings.updateReview.volume.lead.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 376–379 | keys: settings.updateReview.volume.lead.one, settings.updateReview.volume.lead.many | shared: iOS+macOS (single edit point) -->
 
 **One:** %1$@ of %2$@ carries your research
 
@@ -120,42 +120,42 @@ Updates changed documents
 <!-- END SOURCE: settings.updateReview.volume.lead.one/.many -->
 
 #### Volume row — part: text
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 346–347 | key: settings.updateReview.part.body %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 364–365 | key: settings.updateReview.part.body %lld | shared: iOS+macOS (single edit point) -->
 
 %lld with changed text
 
 <!-- END SOURCE: settings.updateReview.part.body %lld -->
 
 #### Volume row — part: apparatus
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 350–351 | key: settings.updateReview.part.apparatus %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 368–369 | key: settings.updateReview.part.apparatus %lld | shared: iOS+macOS (single edit point) -->
 
 %lld with changed footnotes, source note, or heading
 
 <!-- END SOURCE: settings.updateReview.part.apparatus %lld -->
 
 #### Volume row — part: gone
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 354–355 | key: settings.updateReview.part.vanished %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 372–373 | key: settings.updateReview.part.vanished %lld | shared: iOS+macOS (single edit point) -->
 
 %lld no longer in the volume
 
 <!-- END SOURCE: settings.updateReview.part.vanished %lld -->
 
 #### More volumes
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 118–121 | keys: settings.updateReview.more.one, settings.updateReview.more.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 130–133 | keys: settings.updateReview.more.one, settings.updateReview.more.many | shared: iOS+macOS (single edit point) -->
 
 **One / several:** And %@ more volume with changes to documents that carry your research. / And %@ more volumes with changes to documents that carry your research.
 
 <!-- END SOURCE: settings.updateReview.more.one/.many -->
 
 #### Loading
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 127–127 | key: settings.updateReview.loading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 139–139 | key: settings.updateReview.loading | shared: iOS+macOS (single edit point) -->
 
 Checking for changed documents…
 
 <!-- END SOURCE: settings.updateReview.loading -->
 
 #### Open Research button
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 280–280 | key: settings.updateReview.openResearch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 298–298 | key: settings.updateReview.openResearch | shared: iOS+macOS (single edit point) -->
 
 Open Research
 
@@ -164,7 +164,7 @@ Open Research
 ### After an Update — per-volume Mark Reviewed (R-5 P3)
 
 #### Row button
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 199–199 | key: settings.updateReview.markVolumeReviewed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 212–212 | key: settings.updateReview.markVolumeReviewed | shared: iOS+macOS (single edit point) -->
 
 *Since row L186 it stands on the line “Updates changed documents” too, while no changed document carries the reader’s research. There it asks nothing first (your answer 944).*
 
@@ -173,7 +173,7 @@ Mark Reviewed
 <!-- END SOURCE: settings.updateReview.markVolumeReviewed -->
 
 #### Dialog title
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 209–212 | keys: settings.updateReview.markVolume.title.one, settings.updateReview.markVolume.title.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 222–225 | keys: settings.updateReview.markVolume.title.one, settings.updateReview.markVolume.title.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Mark %@ changed document as reviewed?
 
@@ -182,21 +182,21 @@ Mark Reviewed
 <!-- END SOURCE: settings.updateReview.markVolume.title.one/.many -->
 
 #### Dialog confirm
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 217–217 | key: settings.updateReview.markVolume.confirm | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 230–230 | key: settings.updateReview.markVolume.confirm | shared: iOS+macOS (single edit point) -->
 
 Mark Reviewed
 
 <!-- END SOURCE: settings.updateReview.markVolume.confirm -->
 
 #### Dialog cancel
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 222–222 | key: settings.updateReview.markVolume.cancel | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 235–235 | key: settings.updateReview.markVolume.cancel | shared: iOS+macOS (single edit point) -->
 
 Cancel
 
 <!-- END SOURCE: settings.updateReview.markVolume.cancel -->
 
 #### Dialog message
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 226–227 | key: settings.updateReview.markVolume.message.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | lines: 239–240 | key: settings.updateReview.markVolume.message.v2 | shared: iOS+macOS (single edit point) -->
 
 This marks every changed document in the volume as reviewed. With iCloud sync it reaches your other devices too, a few seconds after they next sync or when they next open. Highlights stay flagged until you confirm each one, and the next update re-opens anything that changes again.
 
@@ -207,21 +207,21 @@ This marks every changed document in the volume as reviewed. With iCloud sync it
 *A volume that gained documents has a row of its own in After an Update, above the changed ones: its title, and how many came. The row opens their list, under the headings the volume prints. The list is a page on iPhone and iPad, and a sheet on the Mac.*
 
 #### Volume row — how many came
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.count | lines: 408–409 | keys: settings.updateReview.new.count.one, settings.updateReview.new.count.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.count | lines: 438–439 | keys: settings.updateReview.new.count.one, settings.updateReview.new.count.many | shared: iOS+macOS (single edit point) -->
 
 **One / several:** %@ new document / %@ new documents
 
 <!-- END SOURCE: settings.updateReview.new.count.one/.many -->
 
 #### The list's title
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.title | lines: 395–395 | key: settings.updateReview.new.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.title | lines: 425–425 | key: settings.updateReview.new.title | shared: iOS+macOS (single edit point) -->
 
 New Documents
 
 <!-- END SOURCE: settings.updateReview.new.title -->
 
 #### Under the volume's title — what added them
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.added | lines: 421–427 | keys: settings.updateReview.new.added.one, settings.updateReview.new.added.many, settings.updateReview.new.added.updates | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.added | lines: 451–457 | keys: settings.updateReview.new.added.one, settings.updateReview.new.added.many, settings.updateReview.new.added.updates | shared: iOS+macOS (single edit point) -->
 
 **One document:** A volume update added this document.
 
@@ -232,14 +232,14 @@ New Documents
 <!-- END SOURCE: settings.updateReview.new.added -->
 
 #### The button that puts the list away
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.markReviewed | lines: 397–397 | key: settings.updateReview.new.markReviewed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.markReviewed | lines: 427–427 | key: settings.updateReview.new.markReviewed | shared: iOS+macOS (single edit point) -->
 
 Mark Reviewed
 
 <!-- END SOURCE: settings.updateReview.new.markReviewed -->
 
 #### What the button does
-<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.footer | lines: 399–400 | key: settings.updateReview.new.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/VolumeUpdateReviewSection.swift | NewDocumentsCopy.footer | lines: 429–430 | key: settings.updateReview.new.footer | shared: iOS+macOS (single edit point) -->
 
 Mark Reviewed takes this list out of After an Update. With iCloud sync, it goes from your other devices too.
 
@@ -1751,7 +1751,7 @@ Copies what the language check has found since the app opened, with the app’s 
 ### Background Summarization
 
 #### Continue-in-background footer
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 115–116 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 120–121 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
 
 When this is on, the app keeps summarizing after you leave it, a few documents at a time, when the system gives it time. It uses the on-device model and some battery.
 
@@ -1767,7 +1767,7 @@ Tag
 
 #### New Batch Run — the Tag scope, with no tags
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.userTagPicker | lines: 209–210 | key: bg.summarizer.scope.userTag.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.userTagPicker | lines: 214–215 | key: bg.summarizer.scope.userTag.empty | shared: iOS+macOS (single edit point) -->
 
 No tags yet. Tag some documents first.
 
@@ -1775,7 +1775,7 @@ No tags yet. Tag some documents first.
 
 #### New Batch Run — the Saved Search scope, with none saved
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.savedSearchPicker | lines: 237–238 | key: bg.summarizer.scope.savedSearch.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.savedSearchPicker | lines: 242–243 | key: bg.summarizer.scope.savedSearch.empty | shared: iOS+macOS (single edit point) -->
 
 No saved searches yet. Run a search, then choose “Save this search.”
 
@@ -1783,7 +1783,7 @@ No saved searches yet. Run a search, then choose “Save this search.”
 
 #### New Batch Run — with no prompts
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.promptSection | lines: 467–468 | key: bg.summarizer.prompt.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.promptSection | lines: 472–473 | key: bg.summarizer.prompt.empty | shared: iOS+macOS (single edit point) -->
 
 No prompts yet. Create one with New Prompt… on the Summarization screen.
 
@@ -1865,7 +1865,7 @@ The Research rail opens as a bottom sheet from the toolbar’s Research button. 
 
 #### Custom volume scopes — the coverage-years facet
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 977–978 | key: settings.scopes.facet.coverage.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | lines: 995–996 | key: settings.scopes.facet.coverage.footer -->
 
 Adds volumes whose coverage overlaps the years you set. You can also narrow by editor. Leave both years blank to add by editor name alone. Volumes with no coverage dates never match a year range.
 
@@ -1877,13 +1877,13 @@ Adds volumes whose coverage overlaps the years you set. You can also narrow by e
 
 *L173 (your answer 799). A page shows the first as its title and the second under it, and Index Health the title alone. An error from Browse’s **Index Now** would say both as one text, with a period between them.*
 
-<!-- SOURCE: FRUSExplorer/App/BootPlaceholderView.swift | SearchIndexFailureCopy.title | lines: 82–83 | key: searchIndex.failed.title -->
+<!-- SOURCE: FRUSExplorer/App/BootPlaceholderView.swift | SearchIndexFailureCopy.title | lines: 84–85 | key: searchIndex.failed.title -->
 
 The app couldn’t open its search index
 
 <!-- END SOURCE: searchIndex.failed.title -->
 
-<!-- SOURCE: FRUSExplorer/App/BootPlaceholderView.swift | SearchIndexFailureCopy.detail | lines: 86–87 | key: searchIndex.failed.detail -->
+<!-- SOURCE: FRUSExplorer/App/BootPlaceholderView.swift | SearchIndexFailureCopy.detail | lines: 88–89 | key: searchIndex.failed.detail -->
 
 Quit the app and open it again. If this message comes back, the index is damaged. Choose Rebuild From Scratch in Settings → Volumes & Storage to build a new one from the volumes on this device. Your notes, tags, and highlights aren’t affected.
 
@@ -2209,7 +2209,7 @@ Research window (⌘⌥R), Collections (⇧⌘K), Archives Visits, and Complete 
 <!-- END SOURCE: mainwindow.tools.myResearch.help.v3 -->
 
 #### Open Document
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1210–1211 | key: research.action.openDocument.v2 -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1219–1220 | key: research.action.openDocument.v2 -->
 
 Open Document
 
@@ -2576,7 +2576,7 @@ The app couldn’t remove the key from your keychain. Try again.
 <!-- END SOURCE: settings.connections.keychain.notRemoved -->
 
 #### Create a named set of volumes to use as a search scope…
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 91–92 | key: settings.scopes.empty.detail | same text also in: FRUSExplorer/Settings/FRUSSettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 92–93 | key: settings.scopes.empty.detail | same text also in: FRUSExplorer/Settings/FRUSSettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 Create a named set of volumes to use as a search scope — for example, every volume covering a crisis, a region, or an administration.
@@ -2584,14 +2584,14 @@ Create a named set of volumes to use as a search scope — for example, every vo
 <!-- END SOURCE: settings.scopes.empty.detail -->
 
 #### Footer — Scopes sync to your other devices via iCloud. Deleting a…
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 128–129 | key: settings.scopes.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopesView.body | lines: 129–130 | key: settings.scopes.footer -->
 
 Scopes sync to your other devices via iCloud. Deleting a scope does not affect searches already run with it.
 
 <!-- END SOURCE: settings.scopes.footer -->
 
 #### %lld volumes selected · %lld indexed. Volumes you haven’t…
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.footerLine(selected:indexed:) | lines: 310–313 | keys: settings.scopes.editor.footer.one, settings.scopes.editor.footer.many -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.footerLine(selected:indexed:) | lines: 315–318 | keys: settings.scopes.editor.footer.one, settings.scopes.editor.footer.many -->
 
 **One:** %1$@ volume selected · %2$@ indexed. Volumes you haven’t downloaded stay in the scope and take effect once indexed.
 
@@ -2601,7 +2601,7 @@ Scopes sync to your other devices via iCloud. Deleting a scope does not affect s
 
 #### Add Volumes By… — under Person…
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 346–347 | key: settings.scopes.facet.person.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 351–352 | key: settings.scopes.facet.person.detail | shared: iOS+macOS (single edit point) -->
 
 Looks only in volumes you’ve indexed
 
@@ -2609,7 +2609,7 @@ Looks only in volumes you’ve indexed
 
 #### Add Volumes By… ▸ Person… — what VoiceOver says choosing a person does
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.facetPicker | lines: 600–601 | key: settings.scopes.facet.person.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.facetPicker | lines: 618–619 | key: settings.scopes.facet.person.hint | shared: iOS+macOS (single edit point) -->
 
 Adds the volumes that mention this person to the scope
 
@@ -2617,7 +2617,7 @@ Adds the volumes that mention this person to the scope
 
 #### Add Volumes By… — the Office’s own tags
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 354–355 | key: settings.scopes.facet.tag | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.addByFacetMenu | lines: 359–360 | key: settings.scopes.facet.tag | shared: iOS+macOS (single edit point) -->
 
 Office of the Historian Tag…
 
@@ -2625,7 +2625,7 @@ Office of the Historian Tag…
 
 #### Add Volumes By… — what VoiceOver says choosing a subject or a tag does
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | SubjectFacetPicker.catalogList | lines: 792–793 | key: settings.scopes.facet.add.hint | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | SubjectFacetPicker.catalogList | lines: 810–811 | key: settings.scopes.facet.add.hint | shared: iOS+macOS (single edit point) -->
 
 Adds these volumes to the scope
 
@@ -3047,21 +3047,21 @@ Free Up Space lists only volumes the app can download again that have no notes, 
 <!-- END SOURCE: settings.hub.freeUp.none.detail -->
 
 #### Frees %@. Everything else — volumes, notes, keyword search…
-<!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | SemanticModelSection.removeButton | lines: 211–212 | key: settings.model.remove.detail %@ -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticModelSection.swift | SemanticModelSection.removeButton | lines: 217–218 | key: settings.model.remove.detail %@ -->
 
 Frees %@. Everything else — volumes, notes, keyword search — stays exactly as it is. You can download it again any time.
 
 <!-- END SOURCE: settings.model.remove.detail %@ -->
 
 #### Download With Volumes is off, so the app won’t download…
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.downloadDetail | lines: 224–225 | key: settings.vectors.download.detail.switchOff -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.downloadDetail | lines: 231–232 | key: settings.vectors.download.detail.switchOff -->
 
 Download With Volumes is off, so the app won’t download match files on its own.
 
 <!-- END SOURCE: settings.vectors.download.detail.switchOff -->
 
 #### Download Match Files for Every Volume — what’s still to download
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.corpusWideDownloadButton | lines: 254–257 | keys: settings.vectors.downloadAll.detail.one, settings.vectors.downloadAll.detail.many -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.corpusWideDownloadButton | lines: 261–264 | keys: settings.vectors.downloadAll.detail.one, settings.vectors.downloadAll.detail.many -->
 
 **One file / several:** Still to download: %1$@ match file, about %2$@. With it here, a Meaning search covers the whole series, including volumes you haven’t downloaded. / Still to download: %1$@ match files, about %2$@. With all of them here, a Meaning search covers the whole series, including volumes you haven’t downloaded.
 
@@ -3069,7 +3069,7 @@ Download With Volumes is off, so the app won’t download match files on its own
 
 #### The button over it
 
-<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.corpusWideDownloadButton | lines: 250–251 | key: settings.vectors.downloadAll.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SemanticStorageSection.swift | SemanticStorageSection.corpusWideDownloadButton | lines: 257–258 | key: settings.vectors.downloadAll.label | shared: iOS+macOS (single edit point) -->
 
 Download Match Files for Every Volume
 
@@ -3441,14 +3441,14 @@ Summarizes the first %1$@ of this search’s %2$@ results.
 <!-- END SOURCE: bg.summarizer.scope.savedSearch.cut %@ %@ -->
 
 #### The run's form, a working corpus — none saved yet (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 366–367 | key: bg.summarizer.scope.workingCorpus.empty -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 371–372 | key: bg.summarizer.scope.workingCorpus.empty -->
 
 No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first.
 
 <!-- END SOURCE: bg.summarizer.scope.workingCorpus.empty -->
 
 #### The run's form, a working corpus with no document in a downloaded volume (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 393–394 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 398–399 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 
 None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed.
 
@@ -3458,7 +3458,7 @@ None of this corpus’s documents are in a downloaded volume. Summarization requ
 
 *Added by row L174 (your answer 811). A run over years takes whole volumes, not documents by their dates. Until then it also left out every volume that begins in the last year entered.*
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 308–309 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 313–314 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
 
 Summarizes every document in your downloaded volumes that cover any of these years, including documents dated outside them.
 
@@ -3479,7 +3479,7 @@ Closing this doesn’t stop a run. Progress and the result appear on the Summari
 
 *Shown whenever CloudKit reports no iCloud account: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. CloudKit reports it both for a device not signed in to iCloud and for one signed in with iCloud turned off for FRUS Explorer, which the run of 2026-11-29 measured, so the app can’t tell which, and the line names both. Until L116 it read “Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.” (`cloudkit.account.noAccount`), which told a reader who was signed in the wrong cause. The banner shows two lines of it: at 81 characters it fits on an iPhone SE, and a longer text is cut off with “…” there.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1110–1111 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1119–1120 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
 
 This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.
 
@@ -3487,7 +3487,7 @@ This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explor
 
 #### Account Issue — iCloud is restricted on this device
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1113–1114 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1122–1123 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
 
 Screen Time or a device manager is restricting iCloud on this device.
 
@@ -3497,7 +3497,7 @@ Screen Time or a device manager is restricting iCloud on this device.
 
 *Shown when CloudKit can’t determine the iCloud account’s status: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. The app checks the account again by itself at launch and each time it comes back to the foreground, so the line asks the reader only to be online. Until L136 it read “Could not determine iCloud account status. Check your network connection and try again.” (`cloudkit.account.couldNotDetermine`), which needed three lines on an iPhone SE and was cut off there. These are your words (answer 597). The banner shows two lines of it, and `SyncStatusBannerLineFitTests` fails a text that needs a third on an iPhone SE.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1116–1117 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1125–1126 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t check your iCloud account. Make sure you’re online.
 
@@ -3751,13 +3751,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5619–5619 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5628–5628 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5661–5662 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5670–5671 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 
@@ -3895,13 +3895,13 @@ Reset view
 
 #### `personNotFound.dismiss` and `personNotFound.dismiss.mac`
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.personNotFoundSheet | lines: 2001–2002 | key: personNotFound.dismiss | shared: iOS (the Mac’s is personNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1841 -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.personNotFoundSheet | lines: 2006–2007 | key: personNotFound.dismiss | shared: iOS (the Mac’s is personNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1841 -->
 
 Done
 
 <!-- END SOURCE: personNotFound.dismiss -->
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 391–391 | key: personNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:331 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 392–392 | key: personNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:331 -->
 
 OK
 
@@ -3911,13 +3911,13 @@ OK
 
 #### `glossNotFound.dismiss` and `glossNotFound.dismiss.mac`
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.glossNotFoundSheet | lines: 2034–2035 | key: glossNotFound.dismiss | shared: iOS (the Mac’s is glossNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1874 -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.glossNotFoundSheet | lines: 2039–2040 | key: glossNotFound.dismiss | shared: iOS (the Mac’s is glossNotFound.dismiss.mac, the next block) | ships at: DocumentView.swift:1874 -->
 
 Done
 
 <!-- END SOURCE: glossNotFound.dismiss -->
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 401–401 | key: glossNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:341 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 402–402 | key: glossNotFound.dismiss.mac | shared: macOS (a key of its own since #1483) | ships at: MacDocumentView.swift:341 -->
 
 OK
 
@@ -3927,13 +3927,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5357–5357| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5330–5330| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4749–4749| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4722–4722| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 
@@ -3950,7 +3950,7 @@ Search…
 #### A file the reader chose — it couldn’t be opened
 *Import Collection… and Import from JSON…, a collection’s file opened from Files or Finder, and Sideload XML File….*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.fileNotOpened | lines: 63–64 | key: failure.file.open | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.fileNotOpened | lines: 77–78 | key: failure.file.open | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t open this file. Make sure it’s still there. If it’s in iCloud, download it first.
 
@@ -3993,7 +3993,7 @@ The app couldn’t run this collection’s saved search. Try again in a moment, 
 #### The search index — a search
 **Search Error*, in Search on each platform and in a collection’s Add Documents; and under *No Lines*, where the Concordance can’t be read.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.indexNotSearched | lines: 71–72 | key: failure.index.search | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.indexNotSearched | lines: 85–86 | key: failure.index.search | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t search this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
 
@@ -4002,7 +4002,7 @@ The app couldn’t search this device’s index. Try again in a moment, or index
 #### The search index — a citation
 **Lookup Error*, in Citation Lookup.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.citationNotLookedFor | lines: 77–78 | key: failure.index.citation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.citationNotLookedFor | lines: 91–92 | key: failure.index.citation | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t look for this citation in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
 
@@ -4027,9 +4027,9 @@ Not looked up: the app couldn’t open its search index.
 <!-- END SOURCE: collection.addDocs.citations.indexFailed -->
 
 #### The search index — what cites an archival collection
-*A collection’s page in Source Explorer, in place of how many documents cite it.*
+*A collection’s page in Source Explorer, in place of how many documents cite it, and since row L210 under the button that adds those documents to an Archives Visit. Since L210 also under *This List Didn’t Load* in an Archives Visit and in its packet, which isn’t made; and in a document’s settings in a collection, in place of *No archival source note indexed*.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.sourceNotesNotRead | lines: 83–84 | key: failure.index.sourceNotes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.sourceNotesNotRead | lines: 97–98 | key: failure.index.sourceNotes | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read the source notes in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
 
@@ -4038,11 +4038,74 @@ The app couldn’t read the source notes in this device’s index. Try again in 
 #### The search index — a volume's documents, in a list to choose from
 *In a collection’s Add Documents, under Browse; and on the Mac in the Cross-Reference Graph’s Browse Documents, under the title in the block after this one.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeDocumentsNotRead | lines: 89–90 | key: failure.index.volumeDocuments | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeDocumentsNotRead | lines: 103–104 | key: failure.index.volumeDocuments | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
 
 <!-- END SOURCE: failure.index.volumeDocuments -->
+
+#### A list that couldn’t be read — its title
+*Added by row L210, with the eight after it (your answer 1069). Over the sentence that says which list, in People and Merge With…, Abbreviations, Related Documents, Research’s *Changed by an update*, and an Archives Visit and its packet. Each of them said that there was nothing there. Under it stands **Retry**.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.listNotLoaded | lines: 114–114 | key: failure.list.title | shared: iOS+macOS (single edit point) -->
+
+This List Didn’t Load
+
+<!-- END SOURCE: failure.list.title -->
+
+#### A volume’s Sources
+**This List Didn’t Load* isn’t over it: the sentence is a row of the volume’s own page, where it said *No Sources Listed*.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeSourcesNotRead | lines: 129–130 | key: failure.index.volumeSources | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read this volume’s list of sources from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
+
+<!-- END SOURCE: failure.index.volumeSources -->
+
+#### Abbreviations
+*On iPhone and iPad, from Search. It said *No Results*.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.abbreviationsNotRead | lines: 135–136 | key: failure.index.abbreviations | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read the abbreviations in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
+
+<!-- END SOURCE: failure.index.abbreviations -->
+
+#### The Timeline of a search or a collection
+*Under Chronology’s own title, *These Dates Didn’t Load*. It said *No Dated Documents*.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.documentDatesNotRead | lines: 142–143 | key: failure.index.documentDates | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read these documents’ dates from this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
+
+<!-- END SOURCE: failure.index.documentDates -->
+
+#### Related Documents
+*It said *No Related Documents*. Where another of the signals found some, they are listed as before.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.relatedDocumentsNotLookedFor | lines: 148–149 | key: failure.index.relatedDocuments | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t look for related documents in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
+
+<!-- END SOURCE: failure.index.relatedDocuments -->
+
+#### What volume updates changed
+*In Settings, under After an Update, beside the label in the block after this one, where a check mark stood by *No changes waiting*; and in Research, under *Changed by an update*. It doesn’t say to index the volumes again, which wouldn’t bring this list back.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.updateChangesNotRead | lines: 154–155 | key: failure.index.updateChanges | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read what volume updates changed. Try again in a moment. If this keeps happening, choose Check Integrity in Settings → Volumes & Storage.
+
+<!-- END SOURCE: failure.index.updateChanges -->
+
+#### What volume updates changed — the label
+*Beside the sentence above, in Settings.*
+
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.updateChangesNotReadLabel | lines: 160–160 | key: failure.index.updateChanges.label | shared: iOS+macOS (single edit point) -->
+
+Couldn’t read the changes
+
+<!-- END SOURCE: failure.index.updateChanges.label -->
 
 <!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.documentPickerList | lines: 423–423 | key: xref.picker.unread.title | macOS -->
 
@@ -4053,7 +4116,7 @@ Couldn’t Read the Documents
 #### A volume that couldn’t be indexed — the device is full
 *Under Index Now in Browse, and on the volume’s page in the Mac’s Corpus Browser.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 112–113 | key: failure.index.volume.noSpace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 182–183 | key: failure.index.volume.noSpace | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t index this volume, because there isn’t enough space on this device. Free up some space, then try again.
 
@@ -4062,7 +4125,7 @@ The app couldn’t index this volume, because there isn’t enough space on this
 #### A volume that couldn’t be indexed — anything else
 *The same places.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 114–115 | key: failure.index.volume.other | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeNotIndexed(_:) | lines: 184–185 | key: failure.index.volume.other | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t index this volume. Try again. If it keeps failing, choose Rebuild From Scratch in Settings → Volumes & Storage.
 
@@ -4140,7 +4203,7 @@ The app couldn’t read the whole index, so it may be damaged. Check it again. I
 #### Volumes & Storage — the Spotlight index
 *Under *Spotlight rebuild failed*.*
 
-<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.spotlightNotRebuilt(_:) | lines: 98–99 | key: settings.hub.spotlight.failed.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.spotlightNotRebuilt(_:) | lines: 168–169 | key: settings.hub.spotlight.failed.detail | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t give Spotlight your documents. Try again in a moment. Searches in the app work as before.
 
@@ -4206,7 +4269,7 @@ The app couldn’t make the file. Try exporting it again.
 #### A volume scope — it couldn’t be saved
 *The alert over the scope’s editor.*
 
-<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.save | lines: 634–635 | key: settings.scopes.save.failed.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/CustomScopesView.swift | CustomScopeEditorView.save | lines: 652–653 | key: settings.scopes.save.failed.detail | shared: iOS+macOS (single edit point) -->
 
 The volumes you chose are still selected here. Make sure this device has free space, then save the scope again.
 
@@ -4245,7 +4308,7 @@ The app couldn’t save the summary. Make sure this device has free space, then 
 #### An export’s summaries — they stopped partway
 *A collection’s export that writes its missing summaries first.*
 
-<!-- SOURCE: FRUSExplorer/Collections/CollectionContentResolver.swift | CollectionSummaryExportError.errorDescription | lines: 1109–1110 | key: export.summaries.stoppedPartway | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionContentResolver.swift | CollectionSummaryExportError.errorDescription | lines: 1126–1127 | key: export.summaries.stoppedPartway | shared: iOS+macOS (single edit point) -->
 
 Apple Intelligence couldn’t write every summary this export prints. The app kept the ones it finished. Export again to go on from there.
 

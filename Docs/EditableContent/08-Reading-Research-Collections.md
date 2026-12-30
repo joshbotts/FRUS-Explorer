@@ -189,7 +189,7 @@ This document is no longer in the volume.
 ### Research — Changed by an update (R-5 P2)
 
 #### Sidebar row
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 806–807 | key: research.sidebar.updated -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 812–813 | key: research.sidebar.updated -->
 
 Changed by an update
 
@@ -230,7 +230,7 @@ Review…
 <!-- END SOURCE: document.changed.review -->
 
 #### Research row action
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1223–1223 | key: research.action.reviewChanges -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1232–1232 | key: research.action.reviewChanges -->
 
 Review Changes…
 
@@ -601,29 +601,36 @@ Index this volume to see what else was happening that week
 
 <!-- END SOURCE: researchRail.tile.week.unindexed -->
 
+#### Meanwhile — why it's dimmed, for a document whose date couldn't be read
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.weekUnread | lines: 1256–1257 | key: researchRail.tile.week.unread | shared: iOS+macOS (single edit point) -->
+
+The app couldn’t read this document’s date, so there’s no week to show
+
+<!-- END SOURCE: researchRail.tile.week.unread -->
+
 #### Share — the tile's caption
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1261–1261 | key: researchRail.tile.share | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1268–1268 | key: researchRail.tile.share | shared: iOS+macOS (single edit point) -->
 
 Share
 
 <!-- END SOURCE: researchRail.tile.share -->
 
 #### Share — what the tile does
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1262–1263 | key: researchRail.tile.share.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | RailTileCopy.share | lines: 1269–1270 | key: researchRail.tile.share.help | shared: iOS+macOS (single edit point) -->
 
 Share or export this document
 
 <!-- END SOURCE: researchRail.tile.share.help -->
 
 #### Share (iOS) — the menu's VoiceOver name
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2669–2669 | key: document.toolbar.share | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2674–2674 | key: document.toolbar.share | shared: iOS only -->
 
 Share
 
 <!-- END SOURCE: document.toolbar.share -->
 
 #### Share (iOS) — the menu's VoiceOver hint
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2670–2671 | key: document.toolbar.share.help | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2675–2676 | key: document.toolbar.share.help | shared: iOS only -->
 
 Send this document to your Zotero library, export a Zotero file, or share its citation
 
@@ -680,28 +687,28 @@ mistag the app went on quoting the old reading — and the Undo beside it put th
 into the index. Both now read FRUS's parse as it stands.
 
 #### When FRUS adopts the reader's correction
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1385–1386 | key: panel.classification.overrideNowRedundant | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1392–1393 | key: panel.classification.overrideNowRedundant | shared: iOS+macOS (single edit point) -->
 
 FRUS now tags this the same way, so your correction no longer changes anything. You can restore FRUS’s classification.
 
 <!-- END SOURCE: panel.classification.overrideNowRedundant -->
 
 #### FRUS's own tagging, beside the reader's correction
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1388–1389 | key: panel.classification.overridden %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1395–1396 | key: panel.classification.overridden %@ | shared: iOS+macOS (single edit point) -->
 
 FRUS tags this as %@ — reclassified by you.
 
 <!-- END SOURCE: panel.classification.overridden %@ -->
 
 #### The inline noun for an editorial note
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1391–1392 | key: panel.classification.note.inline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1398–1399 | key: panel.classification.note.inline | shared: iOS+macOS (single edit point) -->
 
 an editorial note
 
 <!-- END SOURCE: panel.classification.note.inline -->
 
 #### The inline noun for a document
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1393–1394 | key: panel.classification.document.inline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | lines: 1400–1401 | key: panel.classification.document.inline | shared: iOS+macOS (single edit point) -->
 
 a document
 
@@ -838,7 +845,7 @@ Summary %lld of %lld
 <!-- END SOURCE: summary.history.position.a11y %lld %lld -->
 
 #### Regenerate — spoken
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3025–3026 | key: summary.block.regenerate.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 3030–3031 | key: summary.block.regenerate.a11y | shared: iOS only -->
 
 Regenerate this summary
 
@@ -881,7 +888,7 @@ Stop summarizing
 <!-- END SOURCE: summary.run.stop.a11y -->
 
 #### Under a finished summary that was made in parts
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3089–3090 | key: document.summary.chunked | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | SummaryStripView.body | lines: 3094–3095 | key: document.summary.chunked | shared: iOS only -->
 
 Summarized in parts
 
@@ -1072,7 +1079,7 @@ Note: the apostrophe in "don’t" is a curly quote (U+2019), copied verbatim fro
 
 #### What this device lacks for an export of summaries (#2018, L35)
 <!-- L35 (#2018, decision 198): the line under the export sheet's sentence, and the message an export stops with, where documents print a summary that is not stored and Apple Intelligence cannot write one on this device. The count comes first; the reason after it is the app's own sentence for why Apple Intelligence cannot summarize here (`ai.availability.notEnabled`, `.notEnabled.mac` and `.modelNotReady`, in 09-Settings-and-App.md), or, on a device that cannot run it, the sentence below. Until L35 such an export ended "The export could not be rendered.", even with every summary stored. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionContentResolver.swift | CollectionSummaryExportError.errorDescription | lines: 1103–1117 | keys: export.summaries.missing.one %@, export.summaries.missing.many %@, export.summaries.notEligible | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionContentResolver.swift | CollectionSummaryExportError.errorDescription | lines: 1120–1134 | keys: export.summaries.missing.one %@, export.summaries.missing.many %@, export.summaries.notEligible | shared: iOS+macOS (single edit point) -->
 
 **One document / several:** %@ document has no stored summary. / %@ documents have no stored summary.
 
@@ -1090,7 +1097,7 @@ Format
 
 #### Paper size — under the PDF and Word cards (L48)
 <!-- L48 (2026-11-28; the owner's answer of 2026-11-27, "Split by who it follows"): the paper the PDF and the Word file are laid out on, shown under those two cards. It is the device's choice, kept for every collection, and not the collection's: a paper size follows the person who prints. The menu's first choice, until one is made, is *Not chosen*; the line under it depends on the card and on whether a paper is chosen. The two sizes' names and dimensions are the next block's. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | CollectionPaperSizeMemory | lines: 1516–1539 | keys: export.paper.label, export.paper.notChosen, export.paper.caption.notChosen.word, export.paper.caption.notChosen.pdf, export.paper.caption.chosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | CollectionPaperSizeMemory | lines: 1519–1542 | keys: export.paper.label, export.paper.notChosen, export.paper.caption.notChosen.word, export.paper.caption.notChosen.pdf, export.paper.caption.chosen | shared: iOS+macOS (single edit point) -->
 
 **The control:** Paper size
 
@@ -1216,7 +1223,7 @@ Research Note
 
 #### The chip — Apple Intelligence's draft, unedited
 <!-- 1.0's words, unchanged. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2139–2139 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2150–2150 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
 
 AI draft
 
@@ -1224,7 +1231,7 @@ AI draft
 
 #### The chip — a person's headnote, by name (L69)
 <!-- L69, new: the name the headnote carries, the one it was stamped with, else the collection's author line (decision 234). So your own headnote shows your author line where it read *Yours*, and a colleague's the colleague's name. The name alone, since an author line can be a byline such as "Prepared for HIST 310", which reads badly after "By". -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2141–2141 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2152–2152 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
 
 \(name)
 
@@ -1232,7 +1239,7 @@ AI draft
 
 #### The chip — Apple Intelligence's draft, edited by a person, by name (L69)
 <!-- L69, new: where the export prints *Headnote by Jane Doe, from a draft by Apple Intelligence*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2143–2144 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2154–2155 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
 
 AI · edited by \(name)
 
@@ -1240,7 +1247,7 @@ AI · edited by \(name)
 
 #### The chip — Apple Intelligence's draft, edited, where no one is named
 <!-- 1.0's words, now for an edit that names no one, where the export prints *Headnote drafted by Apple Intelligence and edited*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2146–2146 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2157–2157 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
 
 AI · edited
 
@@ -1248,7 +1255,7 @@ AI · edited
 
 #### The chip — your headnote, where it names no one (L69)
 <!-- L69: 1.0's word, now for one case only: a headnote you wrote while the collection had no author line, which carries no name and has no line under it in an export. Give the collection an author line and the chip and the export both name it by that line. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2148–2148 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2159–2159 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
 
 Yours
 
@@ -1256,7 +1263,7 @@ Yours
 
 #### The chip — a headnote whose collection file named no one (L69)
 <!-- L69, new: a person's headnote that came in a collection file which named no writer for it. No author line of yours claims it, and an export prints no line under it. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2150–2150 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2161–2161 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
 
 Writer not named
 
@@ -1268,7 +1275,7 @@ Writer not named
 
 #### The card's action that opens the editor blank (L83)
 <!-- L83, new: a button beside Edit and Regenerate, with the compose glyph, offered only over Apple Intelligence's draft or an edit of it: over your own headnote, or none, Edit's save is already yours. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 2018–2018 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 2029–2029 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
 
 Write Your Own
 
@@ -1276,7 +1283,7 @@ Write Your Own
 
 #### Under Edit's editor, over Apple Intelligence's text (L83)
 <!-- L83, new: a small line between the editor and its Cancel and Save, shown only where Edit opened on Apple Intelligence's draft or an edit of it. It names the action above by its label, so keep the two alike. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1244–1245 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1247–1248 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
 
 Saved as an edit of Apple Intelligence’s draft. To write your own instead, cancel and choose Write Your Own.
 
@@ -1284,7 +1291,7 @@ Saved as an edit of Apple Intelligence’s draft. To write your own instead, can
 
 #### Regenerate's question, over a headnote you wrote or edited (L94)
 <!-- L94 (D5 of the Mac sitting of 2026-12-03), new: an alert, with Replace and Cancel, before Apple Intelligence's new draft takes the place of a headnote you wrote or your edit of a draft; an untouched draft is redrafted at once, with no question. The words are yours, from your answer (148). -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1294–1295 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1297–1298 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
 
 Replace your headnote with a new draft?
 
@@ -1292,7 +1299,7 @@ Replace your headnote with a new draft?
 
 #### Its button that replaces the headnote (L94)
 <!-- L94, new: the question's destructive button, beside Cancel. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1283–1283 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1286–1286 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
 
 Replace
 
@@ -1801,7 +1808,7 @@ Documents \(list) each print a page of this number. The note does not say which 
 <!-- END SOURCE: collection.generated.documentsCited.numbered.many -->
 
 #### The See also line: a document of the collection on a page the note cites
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | CollectionContentAssembly.citedByPage(_:page:) | lines: 1841–1842 | key: collection.seeAlso.byPage | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | CollectionContentAssembly.citedByPage(_:page:) | lines: 1902–1903 | key: collection.seeAlso.byPage | shared: iOS+macOS (single edit point) -->
 
 %@ (p. %@).
 
@@ -2724,7 +2731,7 @@ The chosen sections and documents follow the collection again.
 *In the Mac's Collections window, **Show Parts** — a switch at the foot of the live preview, and an item in the View menu — outlines each part of every document on the page and writes the part's name on the outline's corner. A click of the pointer on a part selects that document's row in the outline, opens the inspector column on it (or turns the open column to it) and brings the part's control into view there; keyboard focus stays on the page, and VoiceOver is told what was selected. With the parts shown a click points and does nothing else: a link, a term's or a person's link, or a footnote call it lands on is not followed, so the page does not move (the third review's J34). From the keyboard, or with VoiceOver, a link still does what it always did. The iPhone is unchanged; the iPad points too since L59, in the next section.*
 
 #### Show Parts
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.showPartsTitle | lines: 868–868 | key: collection.preview.showParts -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.showPartsTitle | lines: 877–877 | key: collection.preview.showParts -->
 
 *The switch at the foot of the Mac's live preview, beside its caption, and the View menu's item, which is dimmed while the preview is hidden. Off until you turn it on; kept on this Mac.*
 
@@ -2733,7 +2740,7 @@ Show Parts
 <!-- END SOURCE: collection.preview.showParts -->
 
 #### Outlines and names each part of the collection and of its documents…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.showPartsHelp | lines: 874–875 | key: collection.preview.showParts.help -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.showPartsHelp | lines: 883–884 | key: collection.preview.showParts.help -->
 
 *The switch's help tag, and what VoiceOver says after its name. It says "select", not "click": the text is compiled for iPhone and iPad too (#1481), where L59 shows the same switch. Since L84 (its section, below) it names the collection's own parts with its documents', and no longer says that selecting a part selects its document, which a tap on the iPad never did and a part of the collection's own has none to select. Until then it read: *Outlines and names each part of a document. Selecting a part selects its document and shows the setting that changes it.**
 
@@ -2742,7 +2749,7 @@ Outlines and names each part of the collection and of its documents. Selecting a
 <!-- END SOURCE: collection.preview.showParts.help -->
 
 #### Selected %1$@: %2$@. %3$@ is in the inspector.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.announcement(row:part:) | lines: 883–884 | key: collection.preview.pointed %@ %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.announcement(row:part:) | lines: 892–893 | key: collection.preview.pointed %@ %@ %@ -->
 
 *What VoiceOver says when a click on a part selects its document's row: the row as its first line reads (your title, or the document's number), the part's name from the blocks below, and the name of the control that sets it, as its own label reads: *Selected Document 475: Source note. Archival source note is in the inspector.* The citation is set by *Title override*, since a title of yours leads in its place; the address by the document it is the address of, at the column's head; the text, and the volume's heading and dateline where they stand alone, by *Body depth*; a summary by its *Summary prompt*.*
 
@@ -2751,7 +2758,7 @@ Selected %1$@: %2$@. %3$@ is in the inspector.
 <!-- END SOURCE: collection.preview.pointed %@ %@ %@ -->
 
 #### %@: this document comes from the saved search…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.noRowAnnouncement(part:) | lines: 902–903 | key: collection.preview.pointed.noRow %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.noRowAnnouncement(part:) | lines: 911–912 | key: collection.preview.pointed.noRow %@ -->
 
 *What VoiceOver says, with the Mac's alert sound, when the part clicked is in a smart collection's document, which no row holds.*
 
@@ -2876,7 +2883,7 @@ Research note
 *On an iPad wide enough for the outline, the preview and a third column together — a 13-inch or an 11-inch iPad held sideways, with the tab bar along the top and the text at one of its standard sizes — a document's settings open in a column beside the preview. Its head reads *Document Details* and **Done**, words the app already has (`collection.inspector.title`, `common.done`); elsewhere, and at every accessibility text size, the settings are the sheet they were. **Show Parts** is on the iPad's preview too, with the Mac's name and help (above): a tap on a part opens that document's settings at the control that sets it, beside the page where the column fits. And every document's settings, on iPhone, iPad and the Mac, draw the document's opening as it prints, under **Title override** and **Date line**.*
 
 #### Opened the settings of %1$@: %2$@. %3$@ is in view.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedAnnouncement(row:part:) | lines: 894–895 | key: collection.preview.pointed.opened %@ %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedAnnouncement(row:part:) | lines: 903–904 | key: collection.preview.pointed.opened %@ %@ %@ -->
 
 *What VoiceOver says when a tap on a part in the iPad's preview opens its document's settings: the document as its row shows it (your title, else the volume's heading), the part's name from the blocks above, and the name of the control that sets it, as its own label reads: *Opened the settings of The Long Telegram: Source note. Archival source note is in view.* The iPad selects no row, so the sentence names what opened, where the Mac's names the row it selected.*
 
@@ -2885,7 +2892,7 @@ Opened the settings of %1$@: %2$@. %3$@ is in view.
 <!-- END SOURCE: collection.preview.pointed.opened %@ %@ %@ -->
 
 #### Opening, as it prints
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1879–1879 | key: collection.inspector.opening.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1890–1890 | key: collection.inspector.opening.caption -->
 
 *The small line over a document's opening, drawn in its settings under Title override and Date line: its first lines as every export prints them, changing as you type. At an accessibility text size it is the name the opening is closed under until opened. VoiceOver starts its reading of the opening with these words.*
 
@@ -2894,7 +2901,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.caption -->
 
 #### %1$@, the heading: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1963–1964 | key: collection.inspector.opening.heading %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1974–1975 | key: collection.inspector.opening.heading %@ %@ -->
 
 *How VoiceOver reads the opening's line that leads: the part's name, from the blocks above (*Title*, *Citation* or *Volume’s heading*), then the line's words: *Title, the heading: The Long Telegram.**
 
@@ -2903,7 +2910,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.heading %@ %@ -->
 
 #### %1$@: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1965–1966 | key: collection.inspector.opening.line %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1976–1977 | key: collection.inspector.opening.line %@ %@ -->
 
 *How VoiceOver reads each other line of the opening, the part's name then its words: *Volume’s heading: As published: The Chargé in the Soviet Union (Kennan) to the Secretary of State.**
 
@@ -2916,7 +2923,7 @@ Opening, as it prints
 *With **Show Parts** on, on the Mac and on the iPad, the preview outlines and names the collection's own parts beside its documents': its title, its subtitle, its author line and its note on the title page, and its introduction. A click on one on the Mac opens the **⚙ Collection** popover, and a tap on one on the iPad the **Collection settings** sheet, with the part's field in view, and VoiceOver is told what opened; on the Mac the popover takes keyboard focus, as it does from its button. What stands between and around the documents is marked too since L191, in the next section. The exports mark nothing. Show Parts' help, above, names the collection's parts too. The five names and the sentence are the row's proposal, for you to keep or reword.*
 
 #### Opened the collection’s settings: %1$@. %2$@ is in view.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedSettingsAnnouncement(part:section:) | lines: 923–924 | key: collection.preview.pointed.settings %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedSettingsAnnouncement(part:section:) | lines: 932–933 | key: collection.preview.pointed.settings %@ %@ -->
 
 *What VoiceOver says when a click or a tap on one of the collection's own parts opens its settings: the part's name, from the blocks below, and the header of the section that holds its field, as the settings show it. The two places hold two of the fields apart, so the sentence differs between them: on the Mac, whose popover puts the subtitle and the author line under the name, *Opened the collection’s settings: Subtitle. Name is in view.*; on the iPad, whose sheet puts them with the introduction, *Opened the collection’s settings: Subtitle. Title Page & Introduction is in view.* The headers (*Name*, *Note*, *Title Page & Introduction*) are the settings' own, drawn now from one place for both.*
 
@@ -2978,7 +2985,7 @@ Introduction
 *With **Show Parts** on, on the Mac and on the iPad, the preview outlines and names a section's heading and a note, each of which opens its row in **Contents** for typing, and what **Apparatus** adds: the app's own lists, the lines **Stamp active project on export** prints, the query log and the colophon. A click on one of those opens the **⚙ Collection** popover, and a tap the **Collection settings** sheet, on **Apparatus** with its switch in view, and VoiceOver says the sentence of the last section, *Opened the collection’s settings: Chronology. Apparatus is in view.* Until then a click on any of them did nothing. A list is named by its own name (*Chronology*, *Persons Index*, *Bibliography* and the rest), as it is in **Apparatus**. A passage stays unmarked, since nothing in the app changes one, and so does the contents list, whose lines would lead nowhere if it were a part. The five names and the sentence are the row's proposal, for you to keep or reword.*
 
 #### %@. It’s open for editing in Contents.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.editingAnnouncement(part:) | lines: 931–932 | key: collection.preview.pointed.row %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.editingAnnouncement(part:) | lines: 940–941 | key: collection.preview.pointed.row %@ -->
 
 *What VoiceOver says when a click or a tap on a section's heading or a note opens its row: the part's name, from the two blocks below, then where it is. *Section heading. It’s open for editing in Contents.* The row then takes keyboard focus, and VoiceOver reads its words.*
 
@@ -3180,7 +3187,7 @@ Left out
 <!-- END SOURCE: collection.passages.sentence.many -->
 
 #### At Selected passages, the checked passages are this document’s text…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 770–771 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 773–774 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
 
 *Under a document's highlights in its settings, where the document prints in selected passages, in place of the caption that says the checked passages are annotated when highlights apply.*
 
@@ -3189,7 +3196,7 @@ At Selected passages, the selected passages are this document’s text, and the 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption -->
 
 #### At Selected passages… the passages from the collection file instead (L134)
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 772–773 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 775–776 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
 
 *L134 (#2217, 2026-12-17): the same caption, for a document whose entry keeps passages a collection file brought. Since L134, unselecting every highlight of yours prints those again, as the section under the list says, where it printed the heading only. The owner's answer 594 ("Change the behaviour", 02:46:27 UTC on 2026-12-17), over keeping the behaviour and changing the words.*
 
@@ -3198,7 +3205,7 @@ At Selected passages, the selected passages are this document’s text, and the 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption.fileKept -->
 
 #### From the collection file
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 817–818 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 820–821 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
 
 *The label over the passages a collection file brought for a document, listed in its settings by their words.*
 
@@ -3207,7 +3214,7 @@ From the collection file
 <!-- END SOURCE: collection.inspector.passages.fromFile -->
 
 #### These passages came with the collection file, and print…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 838–840 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 841–843 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
 
 *Under those passages while no passage of yours is checked.*
 
@@ -3216,7 +3223,7 @@ These passages came with the collection file, and print until you select passage
 <!-- END SOURCE: collection.inspector.passages.fromFile.prints -->
 
 #### These passages came with the collection file. They are kept…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 840–842 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 843–845 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
 
 *Under them once a passage of yours is checked. Since L134 (#2217) it holds: unchecking the last passage of yours returns the document to these, where until then it chose none and printed the heading.*
 
@@ -4910,14 +4917,14 @@ This figure only counts the volumes in “%@”. *(A paragraph of its own under 
 ### The document reader's person and term popovers
 
 #### This volume was indexed before the app recorded definitio…
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 403–404 | key: glossNotFound.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 404–405 | key: glossNotFound.detail.v2 -->
 
 This volume was indexed before the app recorded definitions. To add them, re-index the volume in Settings → Volumes & Storage.
 
 <!-- END SOURCE: glossNotFound.detail.v2 -->
 
 #### This volume was indexed before the app recorded details a…
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 393–394 | key: personNotFound.detail.v2 -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | lines: 394–395 | key: personNotFound.detail.v2 -->
 
 This volume was indexed before the app recorded details about people. To add them, re-index the volume in Settings → Volumes & Storage.
 
@@ -4926,7 +4933,7 @@ This volume was indexed before the app recorded details about people. To add the
 ### Collections and Zotero
 
 #### Search is not ready yet. Try again in a moment.
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | lines: 47–48 | key: export.smart.noSearchService.v2 -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | lines: 52–53 | key: export.smart.noSearchService.v2 -->
 
 Search is not ready yet. Try again in a moment.
 
@@ -5034,7 +5041,7 @@ Finish Sending to Zotero Library
 #### The row's caption — when Zotero confirmed none of the documents
 <!-- The first sentence of the caption, when the stop came before Zotero confirmed any document: the
      collection was made, or a write's answer was lost. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1144–1145 | key: export.zotero.stopped.none %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1147–1148 | key: export.zotero.stopped.none %@ | shared: iOS+macOS (single edit point) -->
 
 A send on %@ stopped before Zotero confirmed any of its documents.
 
@@ -5044,14 +5051,14 @@ A send on %@ stopped before Zotero confirmed any of its documents.
 
 #### The row's caption — one document reached Zotero
 <!-- This form is for ONE document, so keep it singular. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1149–1150 | key: export.zotero.stopped.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1152–1153 | key: export.zotero.stopped.one | shared: iOS+macOS (single edit point) -->
 
 %1$@ document reached Zotero on %2$@, before the send stopped.
 
 <!-- END SOURCE: export.zotero.stopped.one -->
 
 #### The row's caption — two or more documents reached Zotero
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1151–1152 | key: export.zotero.stopped.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1154–1155 | key: export.zotero.stopped.many | shared: iOS+macOS (single edit point) -->
 
 %1$@ documents reached Zotero on %2$@, before the send stopped.
 
@@ -5059,7 +5066,7 @@ A send on %@ stopped before Zotero confirmed any of its documents.
 
 #### The row's caption — what Finish Sending does
 <!-- The caption's last sentence, after the count and, where it is known, why the send stopped. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1156–1157 | key: export.zotero.finish.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroStoppedCaption(_:locale:) | lines: 1159–1160 | key: export.zotero.finish.caption | shared: iOS+macOS (single edit point) -->
 
 Finish Sending sends the rest into the same Zotero collection, and nothing twice.
 
@@ -5068,14 +5075,14 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 #### The result of a finish — one document removed from the collection since
 <!-- Added to the "Sent to Zotero" alert's message when the collection lost documents between the stop and
      the finish: Zotero keeps what was already sent. Keep this form singular. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1188–1189 | key: export.zotero.result.leftInLibrary.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1191–1192 | key: export.zotero.result.leftInLibrary.one | shared: iOS+macOS (single edit point) -->
 
 %@ document removed from this collection since the send stopped stays in your Zotero library.
 
 <!-- END SOURCE: export.zotero.result.leftInLibrary.one -->
 
 #### The result of a finish — two or more documents removed since
-<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1190–1191 | key: export.zotero.result.leftInLibrary.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionExportSheet.swift | ExportSheetView.zoteroResultMessage | lines: 1193–1194 | key: export.zotero.result.leftInLibrary.many | shared: iOS+macOS (single edit point) -->
 
 %@ documents removed from this collection since the send stopped stay in your Zotero library.
 
@@ -5083,7 +5090,7 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 
 #### A document's Share menu — a send to finish (iPhone and iPad)
 <!-- In place of "Send to Zotero Library…" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2615–2616 | key: document.share.finishZoteroLibrary | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2620–2621 | key: document.share.finishZoteroLibrary | shared: iOS only -->
 
 Finish Sending to Zotero Library…
 
@@ -5099,7 +5106,7 @@ Finish Sending to Zotero Library
 
 #### The stop's alert — its button
 <!-- The alert "Couldn’t Send to Zotero" after a document's send stopped part-way, beside OK. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2683–2683 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2688–2688 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
 
 Finish Sending
 
@@ -5391,7 +5398,7 @@ out would turn a disclosed limit into a silent inconsistency. Restoring FRUS's c
 its own since L174, and an iPhone's leaves out other windows, which it never has.*
 
 #### The question before a correction, on iPad and the Mac
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1301–1302 | key: classification.override.warning.v3 | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1308–1309 | key: classification.override.warning.v3 | shared: iPad and macOS -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. Other open windows show the change when you reopen them. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.
 
@@ -5399,7 +5406,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before a correction, on iPhone
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1304–1305 | key: classification.override.warning.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1311–1312 | key: classification.override.warning.phone | shared: iPhone only -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow your correction, on your other devices too once they sync. The charts in the FRUS Research Guide won’t. You can restore FRUS’s classification at any time, here or in Settings → Reading & Search → Search.
 
@@ -5407,7 +5414,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before restoring FRUS’s classification, on iPad and the Mac
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1307–1308 | key: classification.restore.warning | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1314–1315 | key: classification.restore.warning | shared: iPad and macOS -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync. Other open windows show the change when you reopen them.
 
@@ -5415,7 +5422,7 @@ The document’s styling and badges, Search’s filters, counts, and exports wil
 
 #### The question before restoring FRUS’s classification, on iPhone
 
-<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1310–1311 | key: classification.restore.warning.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/ResearchRailView.swift | ClassificationQuestion.message | lines: 1317–1318 | key: classification.restore.warning.phone | shared: iPhone only -->
 
 The document’s styling and badges, Search’s filters, counts, and exports will follow FRUS’s classification again, on your other devices too once they sync.
 
@@ -6126,14 +6133,14 @@ Artifact: drawn from the bundled source-provenance aggregate generated %@. Every
 *Text a reader meets while reading: the missing-volume state, the rail's subject and summary notes, the Related list's pool and off-device captions, the Chronology's footers and its overflow chip's VoiceOver label, the cross-reference graph's banners and help, citation lookup, the notice for a link that only works inside a document, and the line a volume's page in Browse shows when a page link opened it.*
 
 #### This is a “%@” link from inside a FRUS document. It works…
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3917–3918| key: deepLink.inAppOnly %@ -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3918–3919| key: deepLink.inAppOnly %@ -->
 
 This is a “%@” link from inside a FRUS document. It works while reading that document in the app, not on its own.
 
 <!-- END SOURCE: deepLink.inAppOnly %@ -->
 
 #### Alert message — The linked document is in %@, which isn’t downloaded yet.… (macOS)
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 436–437 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.body | lines: 437–438 | key: document.crossref.download.message.mac %@ | shared: macOS (a key of its own since #1483; the iPhone and iPad text is document.crossref.download.message %@, later in §18.10) -->
 
 The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document.
 
@@ -6574,14 +6581,14 @@ Volume identified — downloaded but not yet indexed; look it up again once it i
 <!-- END SOURCE: citation.match.notYetIndexed -->
 
 #### Tooltip — Find other FRUS documents drawn from the same archival…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.nodeContextMenuItems | lines: 1158–1159 | key: graph.contextMenu.archivalNeighbors.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.nodeContextMenuItems | lines: 1159–1160 | key: graph.contextMenu.archivalNeighbors.help -->
 
 Find other FRUS documents drawn from the same archival source — lot file, central file, collection, or library
 
 <!-- END SOURCE: graph.contextMenu.archivalNeighbors.help -->
 
 #### Tooltip — Timeline places each document at its date. Network places documents…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2248–2249 | key: graph.layout.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2249–2250 | key: graph.layout.help -->
 
 Timeline places each document at its date. Network places documents by their connections. Timeline is dimmed when too few documents have dates.
 
@@ -6589,7 +6596,7 @@ Timeline places each document at its date. Network places documents by their con
 
 #### Beside Depth, when the graph opens at two hops by itself
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2296–2297 | key: graph.autoExpanded.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 2297–2298 | key: graph.autoExpanded.note | shared: iOS+macOS (single edit point) -->
 
 Few direct references, so this shows 2 hops
 
@@ -6609,7 +6616,7 @@ Few direct references, so this shows 2 hops
 
 #### 1 document in a volume you have not downloaded also cites this one… (L94)
 <!-- L94, new: the banner's form for one document, which a volume not on this device holds. The app ships no localization, so each count has a sentence of its own. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1779–1780 | key: graph.banner.undownloaded.oneVolume.one %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1780–1781 | key: graph.banner.undownloaded.oneVolume.one %@ -->
 
 %@ document in a volume you have not downloaded also cites this one. It is shown without its title until you download the volume. *(%@ is 1.)*
 
@@ -6617,7 +6624,7 @@ Few direct references, so this shows 2 hops
 
 #### %@ documents in a volume you have not downloaded also cite this one… (L94)
 <!-- L94, new: several documents, all in one volume not on this device. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1781–1782 | key: graph.banner.undownloaded.oneVolume.many %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1782–1783 | key: graph.banner.undownloaded.oneVolume.many %@ -->
 
 %@ documents in a volume you have not downloaded also cite this one. They are shown without titles until you download the volume.
 
@@ -6625,7 +6632,7 @@ Few direct references, so this shows 2 hops
 
 #### %1$@ documents in %2$@ volumes you have not downloaded also cite this one… (L94)
 <!-- L94: the retired block's words, its counts grouped (1,204, not 1204). Two volumes or more always hold two documents or more, so it has one form. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1786–1787 | key: graph.banner.undownloaded.volumes %@ %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1787–1788 | key: graph.banner.undownloaded.volumes %@ %@ -->
 
 %1$@ documents in %2$@ volumes you have not downloaded also cite this one. They are shown without titles until you download them.
 
@@ -6714,14 +6721,14 @@ The app can’t download this document’s volume, because its catalog doesn’t
 
 #### Empty state — Not in Your Copy (L133)
 <!-- L133, new: the reader's title for a document the copy of its volume on this device doesn't hold, where that copy isn't the catalogue's file. Most often the Office published the document after the volume was downloaded, and Series Maps, a shared link, a cross-reference or Continue reading from another device still reaches it. Until L133 the reader said “Failed to Load” and “Document 'd460' was not found in the volume.” -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.olderTitle | lines: 349–349 | key: document.notInCopy.title | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.olderTitle | lines: 364–364 | key: document.notInCopy.title | shared: iOS+macOS -->
 
 Not in Your Copy
 
 <!-- END SOURCE: document.notInCopy.title -->
 
 #### Empty state — The Office of the Historian published this document after you downloaded… (L133)
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.olderDetail(volume:) | lines: 357–358 | key: document.notInCopy.detail | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.olderDetail(volume:) | lines: 372–373 | key: document.notInCopy.detail | shared: iOS+macOS -->
 
 *`\(volume)` is the volume's short citation, such as “FRUS, 1981–1988, vol. XVI”. The button under it reads the next block.*
 
@@ -6731,13 +6738,13 @@ The Office of the Historian published this document after you downloaded \(volum
 
 #### Button — Update Volume, and the line while it runs (L133)
 <!-- The button downloads the volume's newest file, as Update in Settings does; while it runs the reader shows the second line, and when it ends it opens the document from the new copy. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.update | lines: 363–363 | key: document.notInCopy.update | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.update | lines: 378–378 | key: document.notInCopy.update | shared: iOS+macOS -->
 
 Update Volume
 
 <!-- END SOURCE: document.notInCopy.update -->
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.updating | lines: 368–368 | key: document.notInCopy.updating | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.updating | lines: 383–383 | key: document.notInCopy.updating | shared: iOS+macOS -->
 
 Updating the volume…
 
@@ -6745,7 +6752,7 @@ Updating the volume…
 
 #### Empty state — Document Not Found (L133)
 <!-- L133, new: the title where the copy on this device is the catalogue's file, or the catalogue doesn't list the volume, and the copy has no such document: a link to a number the volume doesn't have, for one. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundTitle | lines: 373–373 | key: document.notFound.title | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundTitle | lines: 388–388 | key: document.notFound.title | shared: iOS+macOS -->
 
 Document Not Found
 
@@ -6753,19 +6760,19 @@ Document Not Found
 
 #### Empty state — The copy of … on this device has no document… (L133)
 <!-- The reader joins one of these two sentences to the third, with a space. `\(number)` is the document's number, “460” for d460; a document with no number takes the second sentence. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 386–387 | key: document.notFound.detail.number | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 401–402 | key: document.notFound.detail.number | shared: iOS+macOS -->
 
 The copy of \(volume) on this device has no document \(number).
 
 <!-- END SOURCE: document.notFound.detail.number -->
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 389–390 | key: document.notFound.detail | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 404–405 | key: document.notFound.detail | shared: iOS+macOS -->
 
 The copy of \(volume) on this device doesn’t have this document.
 
 <!-- END SOURCE: document.notFound.detail -->
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 392–393 | key: document.notFound.corrections | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentNotInCopyView.swift | DocumentNotInCopyCopy.notFoundDetail(volume:documentId:) | lines: 407–408 | key: document.notFound.corrections | shared: iOS+macOS -->
 
 You can look for a newer copy of the volume with Check for Corrections, in Settings → Volumes & Storage.
 
@@ -6773,7 +6780,7 @@ You can look for a newer copy of the volume with Check for Corrections, in Setti
 
 #### The error's own sentence — This document isn’t in the copy of its volume on this device. (L133)
 <!-- L133: the description the reader's load error carries, where a screen shows the error itself rather than the two states above. Until L133 it was “Document 'd460' was not found in the volume.”, not localized. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentLoadError.errorDescription | lines: 1039–1040 | key: document.error.notFound | shared: iOS+macOS -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentLoadError.errorDescription | lines: 1051–1052 | key: document.error.notFound | shared: iOS+macOS -->
 
 This document isn’t in the copy of its volume on this device.
 
@@ -6799,7 +6806,7 @@ The app can’t download the linked document’s volume, \(volume), because its 
 <!-- END SOURCE: document.crossref.notListed.message -->
 
 #### Browse — You followed a link to page %lld of this volume, which isn’t downloaded.
-<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 475–476 | key: browser.volume.followedPage %lld | shared: iOS and macOS (one text, under the not-downloaded heading of a volume's page in Browse on iPhone and iPad and in the Corpus Browser on the Mac) -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 482–483 | key: browser.volume.followedPage %lld | shared: iOS and macOS (one text, under the not-downloaded heading of a volume's page in Browse on iPhone and iPad and in the Corpus Browser on the Mac) -->
 
 You followed a link to page %lld of this volume, which isn’t downloaded.
 
@@ -6808,7 +6815,7 @@ You followed a link to page %lld of this volume, which isn’t downloaded.
 *Shown when a link to a printed page of a volume that is not on the device opened the volume's page instead of a document (#1766): the app's map of the series does not list that page — mostly the first page of a compilation cited with "ff.", or one end of a range of pages running across several documents. Where the map lists the page, the link offers the download as a link to a document does, with the alert above. On iPhone and iPad the section this line sits in leads the volume's page on such a visit. `%lld` is the page number as the volume prints it.*
 
 #### Browse — You followed a link to page %@ of this volume. No document or section that the app can open…
-<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 479–480 | key: browser.volume.followedPage.unopened %@ | shared: iOS and macOS (one text, above the contents of a downloaded volume's page in Browse on iPhone and iPad and in the Corpus Browser on the Mac) -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 486–487 | key: browser.volume.followedPage.unopened %@ | shared: iOS and macOS (one text, above the contents of a downloaded volume's page in Browse on iPhone and iPad and in the Corpus Browser on the Mac) -->
 
 You followed a link to page %@ of this volume. No document or section that the app can open is printed on that page, so the volume’s contents are shown instead.
 
@@ -6817,7 +6824,7 @@ You followed a link to page %@ of this volume. No document or section that the a
 *Shown when a link to a printed page of a volume that is on the device opened the volume's page, because nothing in the volume that the app can open is printed on that page (#2075, index version 77): a page the volume does not print, or a blank page between its parts. Until version 1.1's second index such a link did nothing. A page that a document or a section is printed on opens it instead. `%@` is the page as the link names it, in Roman numerals for a page of the front matter (`XIV`). The line must not say the volume is not downloaded: it is.*
 
 #### Browse — You followed a link to a page of this volume. No document or section that the app can open…
-<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 483–484 | key: browser.volume.followedPage.unopened.noPage | shared: iOS and macOS (one text, where the one above shows) -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 490–491 | key: browser.volume.followedPage.unopened.noPage | shared: iOS and macOS (one text, where the one above shows) -->
 
 You followed a link to a page of this volume. No document or section that the app can open is printed on that page, so the volume’s contents are shown instead.
 
@@ -6825,8 +6832,26 @@ You followed a link to a page of this volume. No document or section that the ap
 
 *The same line for a link that names its page by the page's own identifier rather than by a number, which only a plate does (a chart, a map, a photograph): shown when the volume prints no such page (#2075).*
 
+#### Browse — You followed a link to page %@ of this volume. The app couldn’t read what’s on that page…
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 493–494 | key: browser.volume.followedPage.unread %@ | shared: iOS and macOS (one text, where the ones above show) -->
+
+You followed a link to page %@ of this volume. The app couldn’t read what’s on that page from this device’s index, so the volume’s contents are shown instead.
+
+<!-- END SOURCE: browser.volume.followedPage.unread %@ -->
+
+*Added by row L210 (your answer 1069). Shown where the line before last would be, when the app couldn’t read its index to find what is printed on the page. That line says that nothing the app can open is there, which nobody knows here.*
+
+#### Browse — You followed a link to a page of this volume. The app couldn’t read what’s on that page…
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 497–498 | key: browser.volume.followedPage.unread.noPage | shared: iOS and macOS (one text, where the ones above show) -->
+
+You followed a link to a page of this volume. The app couldn’t read what’s on that page from this device’s index, so the volume’s contents are shown instead.
+
+<!-- END SOURCE: browser.volume.followedPage.unread.noPage -->
+
+*The same line for a link that names its page by the page’s own identifier.*
+
 #### Browse — Open Page %@ on history.state.gov
-<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.printedPageTitle | lines: 456–457 | key: browser.volume.followedPage.printed %@ | shared: iOS and macOS (one text, under either of the two lines above: a button in Browse on iPhone and iPad, and a link in the Corpus Browser on the Mac) -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.printedPageTitle | lines: 461–462 | key: browser.volume.followedPage.printed %@ | shared: iOS and macOS (one text, under either of the two lines above: a button in Browse on iPhone and iPad, and a link in the Corpus Browser on the Mac) -->
 
 Open Page %@ on history.state.gov
 
@@ -6835,7 +6860,7 @@ Open Page %@ on history.state.gov
 *A button under the line that says why a page link opened the volume's page (#2107), drawn as a link on the Mac (#2231). It opens the Office of the Historian's page for that printed page, the scan of the page with its documents, in the app's built-in browser. It shows for a volume that isn't downloaded, and for a downloaded volume whose copy prints the page; the site has no page for one the volume doesn't print. `%@` is the page as the link names it.*
 
 #### VoiceOver hint — Read mode also enables edge-tap navigation to the previous…
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1829–1830 | key: document.toolbar.panelMode.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1834–1835 | key: document.toolbar.panelMode.hint | shared: iOS only -->
 
 Read mode also enables edge-tap navigation to the previous and next document in this volume
 
@@ -6843,7 +6868,7 @@ Read mode also enables edge-tap navigation to the previous and next document in 
 
 #### The Research rail’s button, on iPhone and iPad
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1854–1854 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.researchRailName | lines: 1859–1859 | key: document.toolbar.researchRail.a11y | shared: iOS only (iPhone and iPad) -->
 
 Research rail
 
@@ -6851,7 +6876,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1600–1601 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1603–1604 | key: researchRail.toggle.a11y | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail
 
@@ -6859,7 +6884,7 @@ Research rail
 
 #### The Research rail’s button, on the Mac — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1598–1599 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentWindowView.body | lines: 1601–1602 | key: researchRail.toggle.help | same text also in: FRUSExplorer/App/MainWindowView.swift -->
 
 Research rail (⌘⇧R)
 
@@ -6867,7 +6892,7 @@ Research rail (⌘⇧R)
 
 #### The button that closes the rail over a narrow window — its name to VoiceOver
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 513–514 | key: researchRail.overlay.close.a11y | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 514–515 | key: researchRail.overlay.close.a11y | shared: macOS only -->
 
 Close Research rail
 
@@ -6875,7 +6900,7 @@ Close Research rail
 
 #### The button that closes the rail over a narrow window — its help
 
-<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 511–512 | key: researchRail.overlay.close.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacDocumentView.swift | MacDocumentView.webKitDocumentView | lines: 512–513 | key: researchRail.overlay.close.help | shared: macOS only -->
 
 Close Research rail
 
@@ -6883,14 +6908,14 @@ Close Research rail
 
 #### The Document menu’s item for the rail
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4693–4694 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4666–4667 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
 
 Show Research Rail
 
 <!-- END SOURCE: menu.document.researchPanel -->
 
 #### You added this volume from a file; it wasn’t downloaded…
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentViewModel.citationProvenanceNote | lines: 344–345 | key: citation.sideloaded.note -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentViewModel.citationProvenanceNote | lines: 350–351 | key: citation.sideloaded.note -->
 
 You added this volume from a file; it wasn’t downloaded from the published catalog. The app can’t confirm it’s published, so the citation has no history.state.gov link. Check the citation before you use it.
 
@@ -6900,7 +6925,7 @@ You added this volume from a file; it wasn’t downloaded from the published cat
 
 *Added by row L174 (your answer 803), for a volume you downloaded that the Office of the Historian has withdrawn since. A file you added before build 51 gets it too, since the app kept no record of those.*
 
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentViewModel.provenanceNote(readerAddedIt:) | lines: 346–347 | key: citation.unlisted.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentViewModel.swift | DocumentViewModel.provenanceNote(readerAddedIt:) | lines: 352–353 | key: citation.unlisted.note | shared: iOS+macOS (single edit point) -->
 
 The app’s catalog doesn’t list this volume. The app can’t confirm it’s published, so the citation has no history.state.gov link. Check the citation before you use it.
 
@@ -6947,7 +6972,7 @@ Ranked from the first %1$@ of %2$@ documents that share this anchor’s archival
 <!-- END SOURCE: related.poolCut %@ %@ -->
 
 #### No indexed documents share this document’s archival…
-<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | RelatedDocumentsContent.emptyDetail | lines: 362–363 | key: related.empty.detail -->
+<!-- SOURCE: FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift | RelatedDocumentsContent.emptyDetail | lines: 370–371 | key: related.empty.detail -->
 
 No indexed documents share this document’s archival provenance or cross-references — indexing more volumes may surface some.
 
@@ -7151,21 +7176,21 @@ Showing the most recent %1$@ of %2$@ events.
 <!-- END SOURCE: sessionLog.showing %@ %@ -->
 
 #### Research notes, tags, highlights, and collections you add…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 930–931 | key: research.empty.noDocs.allNotes -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 938–939 | key: research.empty.noDocs.allNotes -->
 
 Research notes, tags, highlights, and collections you add from the document view will appear here.
 
 <!-- END SOURCE: research.empty.noDocs.allNotes -->
 
 #### Notes you write on a document will appear here. A document…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 933–934 | key: research.empty.noDocs.hasNotes -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 941–942 | key: research.empty.noDocs.hasNotes -->
 
 Notes you write on a document will appear here. A document you have only tagged, highlighted, or collected appears under All Research Documents instead.
 
 <!-- END SOURCE: research.empty.noDocs.hasNotes -->
 
 #### No document you have annotated has changed since it was…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 945–946 | key: research.empty.noDocs.updated -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 953–954 | key: research.empty.noDocs.updated -->
 
 No document you have annotated has changed since it was indexed on this device.
 
@@ -7305,11 +7330,20 @@ This collection’s export adds your own changes to what FRUS volumes printed: i
 <!-- L44 (the third review's J11): it named a "Composition section" that no screen has had since the Composer's redesign. -->
 *Shown in the export sheet before Export since L191 (#2373), under its first sentence, where a document has a summary to write and no prompt is chosen for it, and when an export stops for it, which was all it did until then.*
 
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | CollectionResolveError.errorDescription | lines: 58–59 | key: export.summaryNoPrompt -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | CollectionResolveError.errorDescription | lines: 63–64 | key: export.summaryNoPrompt -->
 
 Choose a summary prompt in the collection’s settings, under Documents, to export summaries.
 
 <!-- END SOURCE: export.summaryNoPrompt -->
+
+#### The index couldn’t be read for something the collection prints
+*Added by row L210 (your answer 1069). In the export sheet, where no file is made, and in the preview, with **Retry**. The file was made without it until then: a Chronology with every document under *Undated*, and Sources & Archives saying that none of them has anything to list.*
+
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | CollectionResolveError.errorDescription | lines: 68–69 | key: export.index.notRead -->
+
+The app couldn’t read everything it needs for this collection from this device’s index. Try again in a moment, or index the volumes again if this keeps happening.
+
+<!-- END SOURCE: export.index.notRead -->
 
 #### A summary prompt that’s gone — the collection’s
 
@@ -7504,7 +7538,7 @@ This saved search filters by a tag that has been deleted, here or on another dev
 
 *Added by row L174 (your answers 787 and 811).*
 
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | CollectionResolveError.errorDescription | lines: 53–54 | key: export.smart.deletedTag | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionContentAssembly.swift | CollectionResolveError.errorDescription | lines: 58–59 | key: export.smart.deletedTag | shared: iOS+macOS (single edit point) -->
 
 The linked saved search filters by a tag that has been deleted, here or on another device, so this collection has no documents.
 
@@ -7656,35 +7690,35 @@ Search the index, browse volumes, paste citations or history.state.gov links, or
 <!-- END SOURCE: collection.editor.addDocuments.footer -->
 
 #### Field prompt — Overrides the document title in the table of contents and…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 457–458 | key: collection.inspector.titleOverride.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 460–461 | key: collection.inspector.titleOverride.caption -->
 
 Overrides the document title in the table of contents and the export heading. Leave blank to use the derived title.
 
 <!-- END SOURCE: collection.inspector.titleOverride.caption -->
 
 #### Field caption — Prints under your title, above the words As published…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 490–491 | key: collection.inspector.dateLine.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 493–494 | key: collection.inspector.dateLine.caption -->
 
 Prints under your title, above the words As published: and the volume’s own heading and dateline.
 
 <!-- END SOURCE: collection.inspector.dateLine.caption -->
 
 #### Field caption — Not printed: a date line prints only under a title of yours…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 492–493 | key: collection.inspector.dateLine.withoutTitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 495–496 | key: collection.inspector.dateLine.withoutTitle -->
 
 Not printed: a date line that you set prints only under a title of yours. Give the document a title to print it.
 
 <!-- END SOURCE: collection.inspector.dateLine.withoutTitle -->
 
 #### Checked notes are included when research notes apply to…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 668–669 | key: collection.inspector.note.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 671–672 | key: collection.inspector.note.selectionCaption -->
 
 Selected notes are included when research notes apply to this document. Unselecting every note turns notes off for it.
 
 <!-- END SOURCE: collection.inspector.note.selectionCaption -->
 
 #### Checked passages are included when highlights apply to this…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 785–786 | key: collection.inspector.highlight.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 788–789 | key: collection.inspector.highlight.selectionCaption -->
 
 Selected passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it.
 
@@ -7692,7 +7726,7 @@ Selected passages are included when highlights apply to this document. Unselecti
 
 #### Adds a “See also” line listing cross-referenced documents…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 936–937 | key: collection.inspector.override.related.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 939–940 | key: collection.inspector.override.related.caption.v2 -->
 
 Adds a “See also” line listing cross-referenced documents that are also in this collection.
 
@@ -7700,7 +7734,7 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### A setting that follows takes its section’s value where the…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 979–980 | key: collection.inspector.overrides.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 982–983 | key: collection.inspector.overrides.caption.v2 -->
 
 “Follow” uses the setting of the section this document is in, or the collection’s if no section sets one. Any other choice applies to this document only, and later changes to the section or collection won’t change it.
 
@@ -7708,21 +7742,21 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### Documents in this section follow these settings unless they…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 1003–1004 | key: collection.inspector.sectionDefaults.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 1006–1007 | key: collection.inspector.sectionDefaults.caption.v2 -->
 
 Documents in this section adopt these settings as their defaults. You can override them for each document.
 
 <!-- END SOURCE: collection.inspector.sectionDefaults.caption.v2 -->
 
 #### Reorder or delete excerpts in the collection list. Insert…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1143–1144 | key: collection.inspector.excerpts.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1146–1147 | key: collection.inspector.excerpts.caption -->
 
 Reorder or delete excerpts in the collection list. Insert new ones from the highlight rows above.
 
 <!-- END SOURCE: collection.inspector.excerpts.caption -->
 
 #### No headnote yet. Edit to write a key takeaway, or generate…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1269–1270 | key: collection.inspector.headnote.empty -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1272–1273 | key: collection.inspector.headnote.empty -->
 
 No headnote yet. Edit to write a key takeaway, or generate a document summary to seed one.
 
