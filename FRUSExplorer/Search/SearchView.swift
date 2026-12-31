@@ -368,6 +368,14 @@ struct SearchView: View {
     @State private var readingPlace = ReadingPlace()
     /// Whether the Timeline is a chart or a list, kept for the same reason.
     @State private var timelineMode: DocumentTimelineView.DisplayMode = .chart
+    /// What a search by meaning under a search that found nothing has found, kept for the same reason.
+    @State private var meaningOffer = SemanticFallbackSearch()
+    #if os(iOS)
+    /// The Meaning strip's whole caption while it's up. The strip is made anew too, and would close a sheet of its own.
+    @State private var wholeCaption: SemanticModeStripCaption?
+    /// Which of the selection's outcomes was last spoken, so that a bar made anew doesn't speak it again.
+    @State private var announcedOutcome = 0
+    #endif
 
     /// The actions bar's glyph size, tracking `.title3` and capped at
     /// `FRUSTheme.barGlyphMaxScale` (#1307).
@@ -928,6 +936,7 @@ struct SearchView: View {
                 // `ArchivalNeighborsSheet`, whose title sits at `.principal`, a placement #1377's
                 // rule does not admit in a Mac sheet. The Mac opens Archival Neighbors as a window.
                 #if os(iOS)
+                .modifier(WholeCaptionSheet(caption: $wholeCaption))
                 .sheet(item: $archivalNeighborsTarget) { key in
                     ArchivalNeighborsSheet(appState: appState, docKey: key)
                         .environment(appState)
@@ -2134,6 +2143,7 @@ struct SearchView: View {
                     SemanticModeStrip(disclosure: vm.semanticDisclosure,
                                       beyondCount: vm.beyondLibraryHits.count,
                                       pendingSetSize: vm.documentSetSize, scoreNote: vm.scoreNote)
+                        .openingWholeCaption { wholeCaption = $0 }
                 }
             } else {
                 queryInspectorCard
@@ -2447,7 +2457,8 @@ struct SearchView: View {
                 needsModel: vm.semanticNeedsModel,
                 disclosure: vm.semanticDisclosure,
                 beyondHits: vm.beyondLibraryHits,
-                onModelReady: { Task { await runSearch() } })
+                // Two cards can see one download end, where the phone was turned meanwhile.
+                onModelReady: { if !vm.isSearchingForTheSame { Task { await runSearch() } } })
         } else if vm.hasSearched && vm.results.isEmpty {
             // Q-2: "Try different keywords" is indistinguishable from a typo, a stemming
             // surprise, and a genuine historical absence. Name the conjunct that is empty.
@@ -2473,7 +2484,8 @@ struct SearchView: View {
                         query: vm.submittedSearchParameters.keywords ?? "",
                         searchVersion: vm.executedSearchVersion,
                         hasActiveFilters: vm.hasActiveFilters,
-                        openEntry: { openResult($0) })
+                        openEntry: { openResult($0) },
+                        held: meaningOffer)
                 }
             }
             .task(id: vm.executedSearchVersion) {
@@ -3197,6 +3209,7 @@ struct SearchView: View {
             showsMarkReviewed: vm.checklistMode,
             outcomeMessage: vm.bulkOutcome?.message,
             outcomeSerial: vm.bulkOutcomeSerial,
+            announcedSerial: $announcedOutcome,
             rowGlyphSize: FRUSTheme.cappedGlyphSize(actionGlyphSize, base: 20,
                                                     maxScale: FRUSTheme.barGlyphMaxScale),
             done: { vm.endSelecting() },

@@ -59,6 +59,8 @@ import SwiftUI
 ///         ``parts(disclosure:beyondCount:pendingSetSize:locale:)`` and ``opening(setSize:locale:)`` forward to
 ///   1.4 — 2026-12-10: row 1.1's copy pass — one row from XXXL up on an iPhone (the owner's answer 474)
 ///   1.5 — row L172 (the owner's answer 744): where it is one row, its sheet says what the percentages mean (``scoreNote``)
+///   1.6 — 2026-12-31 (row L200): the screen presents the sheet (``openingWholeCaption(_:)``), since this row is made anew when
+///         a phone is turned, and a sheet of its own closed with it
 struct SemanticModeStrip: View {
     /// The last run's disclosure, or `nil` before the first Meaning run.
     let disclosure: SemanticSearchBackend.Disclosure?
@@ -76,8 +78,18 @@ struct SemanticModeStrip: View {
     var scoreNote: String? = nil
     /// The reader's text size, before the row's own cap: whether the strip is drawn as one row.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// Whether the sheet that holds the whole caption is up.
-    @State private var showsWholeCaption = false
+    /// Shows the whole caption, on the screen this stands on (``openingWholeCaption(_:)``).
+    var openWholeCaption: (SemanticModeStripCaption) -> Void = { _ in }
+
+    /// The strip, with what its ⓘ does.
+    ///
+    /// - Parameter open: Presents ``SemanticModeStripCaptionSheet`` for the caption.
+    /// - Returns: The strip.
+    func openingWholeCaption(_ open: @escaping (SemanticModeStripCaption) -> Void) -> SemanticModeStrip {
+        var strip = self
+        strip.openWholeCaption = open
+        return strip
+    }
     #endif
 
     var body: some View {
@@ -166,7 +178,7 @@ struct SemanticModeStrip: View {
                 }
                 .accessibilityIdentifier("search.meaning.strip.text")
             Button {
-                showsWholeCaption = true
+                openWholeCaption(SemanticModeStripCaption(parts: parts))
             } label: {
                 Image(systemName: "info.circle")
                     .frame(minWidth: 44, minHeight: 44)
@@ -182,9 +194,6 @@ struct SemanticModeStrip: View {
         .background(.quaternary.opacity(0.25))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("search.meaning.strip")
-        .sheet(isPresented: $showsWholeCaption) {
-            SemanticModeStripCaptionSheet(parts: parts)
-        }
     }
 
     /// The row's words at the accessibility sizes, where the rest of the caption is a tap away.
@@ -232,6 +241,28 @@ struct SemanticModeStrip: View {
 }
 
 #if os(iOS)
+// MARK: - SemanticModeStripCaption
+
+/// The strip's whole caption, as its ⓘ asks for it to be shown.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+struct SemanticModeStripCaption: Identifiable {
+    let id = UUID()
+    /// The caption's parts, each a paragraph of the sheet.
+    let parts: [String]
+}
+
+/// Presents the strip's whole caption over Search. A modifier, since the screen's body is at the type-checker's limit.
+struct WholeCaptionSheet: ViewModifier {
+    /// The caption that is up, or `nil`.
+    @Binding var caption: SemanticModeStripCaption?
+
+    func body(content: Content) -> some View {
+        content.sheet(item: $caption) { SemanticModeStripCaptionSheet(parts: $0.parts) }
+    }
+}
+
 // MARK: - SemanticModeStripCaptionSheet
 
 /// The Meaning strip's whole caption at the reader's own text size: what the strip's ⓘ opens where the strip

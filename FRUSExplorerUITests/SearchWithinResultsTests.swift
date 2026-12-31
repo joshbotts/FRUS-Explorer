@@ -953,8 +953,8 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
 /// `testTheResultsKeepTheirPlace` brings a result from further down to the top and turns the phone, turns it back, and turns it
 /// over a document. The same result is at the top each time. A list keeps its place in points, and on its side those are another
 /// result's. `testTheOtherReadingsKeepTheirPlace` does the same for the Concordance, which it moves to the side first, and for the
-/// Timeline shown as a list: a turn makes those anew. The last looks at the title, which the field's place on its side puts at
-/// the left: upright it's in the middle again.
+/// Timeline shown as a list: a turn makes those anew. `testTheStripsWholeTextStaysUp` turns it under the Meaning strip's sheet.
+/// The last looks at the title, which the field's place on its side puts at the left: upright it's in the middle again.
 ///
 /// ## Devices
 /// An iPhone SE (3rd generation) and an iPhone 17, `OS=27.0`. It skips on an iPad, whose window has the height.
@@ -1101,6 +1101,26 @@ final class SearchOnItsSideTests: XCTestCase {
         let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", reading)).firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: LayerScreen.patience), "the menu has no \(reading)")
         item.tap()
+    }
+
+    /// From XXXL up the Meaning strip is one row, and its ⓘ opens its whole text. Turning the phone makes the row anew, and the sheet
+    /// stays up.
+    func testTheStripsWholeTextStaysUp() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch(contentSizeCategory: "UICTContentSizeCategoryXXXL")
+        let screen = LayerScreen(app: app)
+        screen.waitForTheMeaningEngine()
+        app.segmentedControls.buttons["Meaning"].firstMatch.tap()
+        let more = screen.element("search.meaning.strip.more")
+        XCTAssertTrue(more.waitForExistence(timeout: LayerScreen.patience), "the Meaning strip has no ⓘ")
+        more.tap()
+        let sheet = app.navigationBars["Meaning Search"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: LayerScreen.patience), "the ⓘ opened no sheet")
+        for onItsSide in [true, false] {
+            turn(onItsSide: onItsSide)
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertTrue(sheet.exists, "the strip's text closed by itself as the phone was turned \(onItsSide ? "on its side" : "back")")
+        }
     }
 
     /// The title is in the middle of the bar when the phone has been turned and turned back.
