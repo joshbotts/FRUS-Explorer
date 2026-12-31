@@ -305,9 +305,14 @@ public enum DecimalClassLabelRunner {
                 }
             }
 
+            // The names typed from the later manuals' pages (row L215), and what one of the two that cover 1950–59 has alone.
+            let later = LaterNames.names(for: source.id)
+
             print("[DecimalClassLabels] \(source.id): \(classes.count) classes, "
                 + "\(byCode.count) countries, \(subjectCount) subject suffixes, "
-                + "\(paired.values.reduce(0) { $0 + $1.count }) headings under a second country")
+                + "\(paired.values.reduce(0) { $0 + $1.count }) headings under a second country, "
+                + "\(later.all.subjects.values.reduce(0) { $0 + $1.count }) typed subjects, \(later.all.headings.count) numbers of their own "
+                + "and \(later.all.forms.count) forms, with \(later.editions.count) editions")
             schedules.append(DecimalClassLabels.Schedule(
                 id: source.id, startYear: source.start, endYear: source.end, source: source.title,
                 classes: glossed,
@@ -315,14 +320,15 @@ public enum DecimalClassLabelRunner {
                 relationsClasses: relationsClasses(for: source.id),
                 subjectHeads: subjectHeads(for: source.id),
                 pairClasses: PairedHeadings.classes(for: source.id),
-                pairSubjects: paired,
-                ownHeadings: PairedHeadings.ownHeadings(for: source.id),
+                pairSubjects: paired.merging(later.all.pairSubjects) { $0.merging($1) { $1 } },
+                ownHeadings: PairedHeadings.ownHeadings(for: source.id).merging(later.all.headings) { $1 },
+                forms: later.all.forms, editions: later.editions,
                 countries: byCode,
                 // The claimants the tie-break did not take. Already computed to be logged; now
                 // shipped, so a surface can say a code names more than one place.
                 countryAlternates: Self.alternates(claimants: claimants, vended: byCode,
                                                    alreadySaid: Self.namesAlreadySaid(for: source.id)),
-                subjects: shippableSubjects,
+                subjects: shippableSubjects.merging(later.all.subjects) { $0.merging($1) { $1 } },
                 sources: .init(schedule: source.title, countries: countryTitle)))
         }
 
@@ -1051,6 +1057,10 @@ public enum DecimalClassLabelRunner {
                  alreadySaid: ["Ryuku Islands"]),
         MainName(name: "Czechoslovakia", numbers: ["1950-1959": "49", "1960-1963": "49"],
                  evidence: "`49 Czechoslovakia` (p. 3; p. 65), as 60f is in the schedule before."),
+        MainName(name: "French Zone of Morocco", numbers: ["1950-1959": "71a"],
+                 evidence: "`71 Morocco`, then `71a French Zone` (p. 5); `Morocco, French Zone 71a` in its list by name. The combined "
+                    + "table has the two words the other way round, which no phrase can take: *Bases in Morocco. French Zone*.",
+                 alreadySaid: ["Morocco. French Zone", "French Zone (Morocco)"]),
         MainName(name: "Netherlands Miscellaneous Islands", numbers: ["1950-1959": "56c", "1960-1963": "56c"],
                  evidence: "`56c Miscellaneous Islands (Riau-Lingga Archipelago, Bangka-Banca; … Bali and Lombok, Netherlands "
                     + "New Guinea or Western New Guinea)` (p. 4; p. 66). The combined table's name for it says whose islands "

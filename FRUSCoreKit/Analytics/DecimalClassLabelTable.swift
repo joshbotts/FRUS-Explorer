@@ -50,15 +50,28 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     let provenance: String
     /// The era schedules, earliest first.
     let schedules: [Schedule]
+    /// The filing manuals that a number is read by, earliest first: the schedules, but for 1950–1959, which two of them cover (row L215).
+    let manuals: [Manual]
+
+    private enum CodingKeys: String, CodingKey { case schemaVersion, generated, provenance, schedules }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try values.decode(Int.self, forKey: .schemaVersion)
+        generated = try values.decode(String.self, forKey: .generated)
+        provenance = try values.decode(String.self, forKey: .provenance)
+        schedules = try values.decode([Schedule].self, forKey: .schedules)
+        manuals = schedules.flatMap(Manual.manuals(of:))
+    }
 
     /// One era's classification schedule.
     struct Schedule: Decodable, Sendable {
         /// Stable id (`"1910-1949"`).
         let id: String
         /// First year governed.
-        let startYear: Int
+        var startYear: Int
         /// Last year governed.
-        let endYear: Int
+        var endYear: Int
         /// The publication the classes and subjects were read from.
         let source: String
         /// `"7"` → `"Political Relations of States"`.
@@ -77,12 +90,31 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         /// `"7"` → `"15"` → `"Boundary questions. Composition of differences"`.
         ///
         /// Absent from a table made before row L209.
-        let pairSubjects: [String: [String: String]]?
+        var pairSubjects: [String: [String: String]]?
         /// The numbers to which the manual gives a heading of their own: `710.001`, the Pan American Union. What follows their
         /// heads isn't a second country, but where it is the head's own again (``pair(of:)``).
         ///
+        /// From 1950 they are the files that aren't arranged by country too: `320`, the General Assembly (``ownHeading(of:)``, row L215).
+        ///
         /// Absent from a table made before row L209.
-        let ownHeadings: [String: String]?
+        var ownHeadings: [String: String]?
+        /// The numbers with a country in them that the classes don't read, as the manual writes them, with the name each makes:
+        /// `"7**.563##"` → `"** — Bases[ in the ##]"` (``NumberForm``).
+        ///
+        /// Absent from a table made before row L215.
+        var forms: [String: String]?
+        /// What one of the two manuals that cover 1950 to 1959 has alone. The schedule's own tables hold what is true in all its years.
+        ///
+        /// Absent from a table made before row L215.
+        var editions: [Edition]?
+
+        /// What one manual has alone, of the two that cover a schedule's years: its headings, as the schedule's own tables have them.
+        struct Edition: Decodable, Sendable {
+            /// First and last year the manual was used.
+            let startYear: Int, endYear: Int
+            let subjects: [String: [String: String]], pairSubjects: [String: [String: String]]
+            let ownHeadings: [String: String], forms: [String: String]
+        }
         /// The heads, a class digit and the figures before the point, that the schedule files by
         /// SUBJECT though their class is arranged by country (plan of record row L158).
         ///
@@ -154,7 +186,7 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
         /// military/naval pairs differ two levels up, so the qualifier would have to be the whole
         /// chain) and the key itself is always displayed beside the gloss, which is the
         /// discriminator a reader needs.
-        let subjects: [String: [String: String]]
+        var subjects: [String: [String: String]]
 
         /// Whether this schedule governs every year in `span`, given where the decimal file opens.
         ///
@@ -294,7 +326,7 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     /// The country, as the table lists it, that a key's number files it under in one schedule, the exporting one for a file on
     /// export trade; or `nil` where the schedule arranges the key's class by subject, files its head by subject, or lists no such
     /// country.
-    private static func country(of key: String, under schedule: Schedule) -> String? {
+    static func country(of key: String, under schedule: Schedule) -> String? {
         schedule.countryCode(of: key).flatMap { schedule.countries[$0] }
     }
 
@@ -425,7 +457,7 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     /// shipments; and `9` "Other administrative measures affecting export trade", which are embargoes, export licenses and end-use
     /// checks. Thirty-one of the thirty-eight documents filed under `400` have one of the three, twenty-seven of them a 9. `41` is
     /// "Trade relations" in the 1960–63 manual alone (its page 34; `31` in the one before), and one of the thirty-eight has it.
-    private static func exportSubject(_ figures: String, in schedule: Schedule) -> String? {
+    static func exportSubject(_ figures: String, in schedule: Schedule) -> String? {
         switch figures.first {
         case "7": return String(localized: "archival.classLabel.exportDuties", defaultValue: "Export duties and subsidies")
         case "8": return String(localized: "archival.classLabel.armsTraffic", defaultValue: "Arms traffic")
@@ -440,17 +472,15 @@ public struct DecimalClassLabelTable: Decodable, Sendable {
     /// second country (plan of record row L158; the owner's answer 710).
     static let worldCode = "00"
 
-    /// Un-inverts the table's index forms — `"World, The"` reads as `"The World"`.
+    /// Un-inverts the table's index forms — `"World, The"` reads as `"The World"`, and `"Congo, Republic of the"` as `"Republic of the Congo"`.
     ///
     /// NARA's table alphabetises, so it stores the article at the end. Left alone, `795.00` came
-    /// out as "Korea and World, The".
+    /// out as "Korea and World, The". A state's style stands there too, and since row L215 a subject can follow it.
     static func readable(_ name: String) -> String {
-        for article in [", The", ", the", ", A", ", An"] where name.hasSuffix(article) {
-            let stem = String(name.dropLast(article.count))
-            let word = article.dropFirst(2)
-            return "\(word) \(stem)"
-        }
-        return name
+        guard let comma = name.range(of: ", ", options: .backwards) else { return name }
+        let last = name[comma.upperBound...]
+        guard ["The", "the", "A", "An"].contains(last) || last.hasSuffix(" of") || last.hasSuffix(" of the") else { return name }
+        return "\(last) \(name[..<comma.lowerBound])"
     }
 }
 

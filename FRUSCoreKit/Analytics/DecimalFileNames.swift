@@ -118,10 +118,10 @@ extension DecimalClassLabelTable {
 
     /// A country's name inside a phrase, with the article it takes: "the United States", "the Ryukyu Islands", "Mexico".
     static func inPhrase(_ name: String) -> String {
-        let openings = ["United ", "Union of ", "Republic of ", "Federal Republic", "Federation of ", "Dominican Rep",
+        let openings = ["United ", "Union of ", "Republic of ", "Federal Republic", "Federation of ", "Kingdom of ", "Islamic Republic", "Dominican Rep",
                         "Free ", "Netherlands", "Philippines", "Panama Canal", "Belgian Congo", "Gold Coast", "Bahamas", "Straits Settlements",
                         "Near East", "Baltic Provinces", "Virgin Islands", "Pacific Islands", "West Indian Republics", "Western Hemisphere",
-                        "British West Indies", "Danish West Indies"]
+                        "British West Indies", "Danish West Indies", "Antarctic", "Azores", "French Zone", "Spanish Zone"]
         let endings = [" Islands", " States", " Republic"]
         let takesThe = openings.contains { name.hasPrefix($0) } || endings.contains { name.hasSuffix($0) }
         return takesThe ? "the \(name)" : name
