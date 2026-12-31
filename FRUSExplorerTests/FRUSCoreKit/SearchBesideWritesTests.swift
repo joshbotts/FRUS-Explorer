@@ -495,15 +495,15 @@ struct SearchBesideWritesTests {
     func aSearchWaitsForWhatCameBeforeIt() async throws {
         let writes = AwaitedWrites()
         // Nothing under way: it doesn't wait.
-        try await writes.wait()
+        await writes.wait()
         let before = writes.begin(), alsoBefore = writes.begin()
-        let search = Task { try await writes.wait() }
+        let search = Task { await writes.wait() }
         try await until("it waits") { writes.waitingForTesting == 1 }
         let after = writes.begin()
         writes.end(alsoBefore)
         #expect(writes.waitingForTesting == 1, "one of the two before it is still under way")
         writes.end(before)
-        try await search.value
+        await search.value
         #expect(writes.underWayForTesting == 1, "the one after it is still under way")
         writes.end(after)
 
@@ -528,6 +528,34 @@ struct SearchBesideWritesTests {
         hold.letGo()
         #expect(try await search.value == Self.documents)
         try await rebuild.value
+        await pipeline.setStatementTraceForTesting(nil)
+    }
+
+    /// The wipe empties one table after another, the dates before the documents.
+    @Test("A search sent while the index is emptied waits until it is, as it always did, and lists no document without its date")
+    func aSearchWaitsForAWipe() async throws {
+        let library = try await Library()
+        let pipeline = library.pipeline, beside = library.beside, wiping = Hold()
+        // For a person and with no words, since the text index is emptied first and would find nothing.
+        let person = try library.number("SELECT rollup_id FROM person_rollup_member WHERE ref = 'p_KHA1'")
+        let named = SearchParameters(personRollupId: person)
+        func dates() async throws -> [String] {
+            try await beside.search(parameters: named, limit: 50).map { $0.dateISO ?? "no date" }
+        }
+        let before = try await dates()
+        #expect(before.count == Self.documents && !before.contains("no date"), "precondition: \(before)")
+        await pipeline.setStatementTraceForTesting(StatementTraceForTesting {
+            if $0 == "DELETE FROM document_cache" { wiping.hold() }
+        })
+        let wipe = Task { try await pipeline.removeAllVolumesFromIndex() }
+        await wiping.untilHeld()
+        #expect(try library.number("SELECT COUNT(*) FROM document_cache") == Self.documents
+                && library.number("SELECT COUNT(*) FROM document_dates") == 0, "it isn't held between the two")
+        let search = Task { try await dates() }
+        try await until("the search waits for it") { pipeline.awaitedWrites.waitingForTesting == 1 }
+        wiping.letGo()
+        #expect(try await search.value.isEmpty)
+        try await wipe.value
         await pipeline.setStatementTraceForTesting(nil)
     }
 
@@ -594,13 +622,29 @@ struct SearchBesideWritesTests {
         try await grouping.value
 
         // And one whose task is cancelled before it comes to wait.
-        let writes = AwaitedWrites()
+        let writes = AwaitedWrites(), wentOn = Flag()
         _ = writes.begin()
-        let late = Task { () async throws -> Void in
+        Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            try await writes.wait()
+            await writes.wait()
+            wentOn.raise()
         }
-        await #expect(throws: CancellationError.self) { try await late.value }
+        try await until("it goes on without waiting") { wentOn.isRaised }
+    }
+
+    /// A search's own statements stop where their task is cancelled. Nothing else does: the facets are counted all the same, and the
+    /// panel drops them. Had the wait thrown, the panel would say that its count had failed.
+    @Test("A question whose task is cancelled ends beside the pipeline as it does when the pipeline answers it", arguments: questions)
+    func aQuestionThatIsLeftEndsAsItDid(_ question: Question) async throws {
+        let library = try await Library()
+        func ending(_ service: SearchService) async -> String {
+            await Task { () async -> String in
+                withUnsafeCurrentTask { $0?.cancel() }
+                do { return "\(try await question.ask(service))" } catch { return "\(error)" }
+            }.value
+        }
+        let beside = await ending(library.beside), through = await ending(library.through)
+        #expect(beside == through)
     }
 
     @Test("A search that is cancelled while its statement runs stops there, and leaves the connection as it was")

@@ -767,14 +767,15 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         more statements, of the passes, dropped a write that failed. A pass that can't read back what it stored throws, and so
 ///         leaves the volume without the record that its last pass finished, for the reader to index again. And opening an
 ///         index no longer drops a table whose columns couldn't be read. Nothing the indexer stores changes, so no index version
-///  5.21 — 2026-12-31 (plan of record row L199, #2410): `openReader()`, a second pipeline over the same file for a host's
-///         searches to read by, so that none waits while this one groups the index's people. A question of several statements
-///         is then one read (`beginReading()`). What someone has just written is waited for, and so is a text index being made
-///         again (`AwaitedWrites`). And no such search finds a volume half taken out: a pass puts a table's new rows in the place
-///         of its old ones in one transaction (`replacingRows(of:inVolume:with:)`), a volume is removed in one, and the subjects
-///         of a new vocabulary come as the old ones go. A pass keeps its log short though searches read beside it, and
-///         `vacuumIndex()` empties it though one is reading (`emptyTheLog(patience:)`). No statement of a search changes, nor
-///         anything stored, so no index version
+///  5.21 — 2026-12-31 (plan of record row L199, #2410): `openReader()`, a second pipeline over the same file for a
+///         host's searches to read by, so that none waits while this one groups the index's people. A question of several
+///         statements is then one read (`beginReading()`). What someone has just written is waited for, and so are an index
+///         being emptied and a text index being made again (`AwaitedWrites`). And no such search finds a volume half taken
+///         out: a pass puts a table's new rows in the place of its old ones in one transaction
+///         (`replacingRows(of:inVolume:with:)`), a volume is removed in one, and the subjects of a new vocabulary come as
+///         the old ones go. A pass keeps its log short though searches read beside it, and `vacuumIndex()` empties it though
+///         one is reading (`emptyTheLog(patience:)`). No statement of a search changes, nor anything stored, so no index
+///         version
 ///  5.22 — 2026-12-31 (row L199, from L186's record): a volume whose file is a link is known by the length of the file it leads
 ///         to, and is no longer indexed again at every launch. No index version
 public actor IndexingPipeline {
@@ -3221,7 +3222,7 @@ public actor IndexingPipeline {
     ///
     /// ## What it reads
     /// The index as this pipeline last committed it, each question at its first statement (``beginReading()``). What someone
-    /// using the app has just written is waited for (``AwaitedWrites``).
+    /// using the app has just written is waited for, and so is an index that is being emptied (``AwaitedWrites``).
     ///
     /// A volume that's new to the index is found as its documents come in, a batch at a time, which a search could always see
     /// between two batches. One that's indexed again keeps its dates, its people, its sources and its subjects until the new
@@ -3234,8 +3235,8 @@ public actor IndexingPipeline {
     /// questions, so it never goes on reading an old state, and never keeps the log from being written back into the file.
     ///
     /// ## What it costs
-    /// A page cache of its own, of 2 MB at most, as this connection's is. It has its own stop for a search that is cancelled
-    /// (`SearchStatementStop`), since that is one for each connection.
+    /// A page cache of its own, as this connection has: 2,000 pages at most by the default of Apple's SQLite, which is about 8 MB.
+    /// It has its own stop for a search that is cancelled (`SearchStatementStop`), since that is one for each connection.
     ///
     /// - Returns: The reader, which refuses every write; or `nil` where it can't be opened, and then the host's searches read by
     ///   this pipeline, as they did before there was one.
@@ -3734,8 +3735,14 @@ public actor IndexingPipeline {
     /// The interrupted-indexing sentinel is emptied after either (L167): an index that holds no volume holds
     /// none in part.
     ///
+    /// A search sent once this has begun waits until the index is empty (``AwaitedWrites``), as it did while it stood in this
+    /// actor's line. The tables are emptied one after another, and one that read beside this pipeline meanwhile would list
+    /// documents whose dates had gone (row L199).
+    ///
     /// - Throws: What stopped the wipe, where it isn't damage, or what stopped the new index.
     public func removeAllVolumesFromIndex() async throws {
+        let wipe = awaitedWrites.begin()
+        defer { awaitedWrites.end(wipe) }
         try emptyIndex()
         // An actor of its own, so it waits until the index is whole again (`wipeEveryVolume()`).
         await stateTracker?.forgetAll()
@@ -17275,9 +17282,9 @@ enum SearchStatementStop {
 /// they're asked for: a note, a summary, a tag, the corrected type of a document. A search waits for those that are under way when
 /// it's sent, and for none that comes later, so a long run of them never holds it for more than one.
 ///
-/// So is a text index being made again from the stored text (`rebuildSearchIndexFromCache()`), which is empty until it's done. And
-/// so is the log being emptied (`emptyTheLog(patience:)`), which takes a moment, and would wait for ever behind one search after
-/// another.
+/// So are an index being emptied (`removeAllVolumesFromIndex()`), which goes one table after another, and a text index being made
+/// again from the stored text (`rebuildSearchIndexFromCache()`), which is empty until it's done. And so is the log being emptied
+/// (`emptyTheLog(patience:)`), which takes a moment, and would wait for ever behind one search after another.
 ///
 /// Nothing else is. A search during a pass finds the volumes' documents as they are stored, as it always could between two of a
 /// pass's batches; one during a grouping reads the people as they were grouped before.
@@ -17328,19 +17335,19 @@ final class AwaitedWrites: @unchecked Sendable {
         goingOn.forEach { $0.resume() }
     }
 
-    /// Returns once each write that is under way now has ended.
+    /// Returns once each write that is under way now has ended, or as soon as the calling task is cancelled, so that a search a
+    /// later one replaced waits for nothing (#1680).
     ///
-    /// - Throws: `CancellationError` as soon as the calling task is cancelled, so that a search a later one replaced waits for
-    ///   nothing (#1680).
-    func wait() async throws {
-        try Task.checkCancellation()
-        guard let number = numberToWaitBy() else { return }
+    /// It throws no `CancellationError`. A search's own statements throw it where their task is cancelled. A question that has no
+    /// such stop, as the facets have none, is answered all the same, and whoever asked drops the answer; an error from here would
+    /// have the facet panel say that its count had failed.
+    func wait() async {
+        guard !Task.isCancelled, let number = numberToWaitBy() else { return }
         await withTaskCancellationHandler {
             await withCheckedContinuation { goOn in wait(number, goOn) }
         } onCancel: {
             giveUp(number)
         }
-        try Task.checkCancellation()
     }
 
     /// A number for a search to wait by, or `nil` where nothing is under way.

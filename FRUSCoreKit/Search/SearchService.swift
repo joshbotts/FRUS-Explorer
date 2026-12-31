@@ -231,10 +231,11 @@ public actor SearchService {
     ///
     /// - Parameter question: What to ask. It can be asked twice.
     /// - Returns: The answer.
-    /// - Throws: What stopped it, and `CancellationError` where the calling task is cancelled first.
+    /// - Throws: What the question throws. Where the calling task is cancelled it waits for no write, and the question then ends as
+    ///   it does when the pipeline answers it: a search stops (#1680), and the facets are counted.
     func asking<Answer: Sendable>(_ question: (IndexingPipeline) async throws -> Answer) async throws -> Answer {
         guard let reader else { return try await question(pipeline) }
-        try await pipeline.awaitedWrites.wait()
+        await pipeline.awaitedWrites.wait()
         do {
             return try await question(reader)
         } catch let error as IndexingError {
