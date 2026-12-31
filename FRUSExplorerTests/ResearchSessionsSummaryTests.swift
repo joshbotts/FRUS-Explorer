@@ -74,7 +74,7 @@ struct ResearchSessionsSummaryTests {
         #expect(summary.canDelete)
         #expect(ResearchSessionsView.deleteTitle(summary) == "Delete Recorded Sessions?")
         #expect(ResearchSessionsView.deleteMessage(summary)
-                == "The app permanently deletes 1,204 events: every document you opened, every search you ran, and every collection you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept.")
+                == "The app permanently deletes 1,204 events: every document you opened, every search you ran, and every collection and list of citations you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept.")
     }
 
     @Test("The summary says whether Corpus Analytics keeps recent queries")

@@ -313,7 +313,7 @@ public enum WorkingCorpusDerivation {
 
     /// A source as a new corpus's description names it: its name in quotation marks, then its count and its capture's
     /// date, its own description, its query and, where it was not whole, what it records of that:
-    /// “Berlin crisis” (267 documents, captured Oct 3, 2026; Search results (years 1961); from “Berlin wall”).
+    /// “Berlin crisis” (267 documents, captured Oct 3, 2026; Search results (year 1961); from “Berlin wall”).
     ///
     /// A Meaning search's closest matches are recorded as cut short, and its own description says what they are, so
     /// nothing is added for one.

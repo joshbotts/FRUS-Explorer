@@ -964,7 +964,8 @@ struct CollectionEditorView: View {
                                                         onPoint: { point(at: $0, part: $1) },
                                                         onPointAtFrontMatter: { point(atFrontMatter: $0) },
                                                         onPointAtRow: { point(atRow: $0, part: $1) },
-                                                        onPointAtApparatus: { point(atApparatus: $0) })
+                                                        onPointAtApparatus: { point(atApparatus: $0) },
+                                                        onPointAtNumber: { pointAtNumber() })
                                                   : nil)
                 .frame(maxWidth: .infinity)
 
@@ -2284,6 +2285,15 @@ struct CollectionEditorView: View {
         settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
         showCollectionSettings = true
         AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(part: part)).post()
+    }
+
+    /// Answers a tap on the collection's own number over a document, with *Show Parts* on (L193): opens Collection settings,
+    /// the ⚙ sheet, with *Number the documents* in view, and tells VoiceOver so. A smart collection's documents are numbered
+    /// too, and it has the same switch.
+    private func pointAtNumber() {
+        settingsReveal = CollectionSettingsReveal.nextOfNumber(after: settingsReveal)
+        showCollectionSettings = true
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.openedNumberSettingsAnnouncement).post()
     }
 
     /// The name VoiceOver gives a document's settings opened by pointing: the author's title, else the document's heading

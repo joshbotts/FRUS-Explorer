@@ -210,6 +210,14 @@ import ImageIO
 ///          *Source:* line, left an empty line over the heading
 ///   1.39 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote print in bold, and
 ///          none of its marks prints (`summaryAttributedString(_:format:fontSize:italic:gray:)`)
+///   1.40 — L193: the collection's own number over each document, where it numbers them. Every note's mark is raised
+///          (``noteMarkRaise``), where Helvetica ignored the superscript asked for, and the call of a note the volume prints
+///          over a heading is at the heading's end, where it stood alone on a line (the owner's answer 1050). A letter's
+///          opening and closing print as the volume's lines (L191's finding 7). The last two are `CollectionPageText`'s rules,
+///          which Word reads too
+///   1.41 — 2026-12-31 (row L207; the owner's answer 1062): a highlight is painted in the reader's own seven colors, and the
+///          bar beside a quotation has its highlight's color at its full strength, as the web page and Word have them; both
+///          were four paler tints of the export's own
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -598,7 +606,7 @@ final class PDFCollectionExporter: CollectionExporter {
             guard attr.length > 0 else { return }
             let indentX: CGFloat = 18
             let width = cw - indentX
-            let barColor = excerpt.color?.cgColor ?? CGColor(gray: 0.55, alpha: 1)
+            let barColor = excerpt.color?.barCGColor ?? CGColor(gray: 0.55, alpha: 1)
             if !flowOpen { beginFlow() }
             if flowY < H - M - 1 { flowY -= 10 }   // gap above the quote unless at page top
 
@@ -1151,14 +1159,17 @@ final class PDFCollectionExporter: CollectionExporter {
             return linked(text, to: PDFLink(.url(url)))
         }
 
-        // The lines above the text: a title of the author's or the citation at the heading's size, the
-        // citation as a smaller line under a title or above the volume's heading, and the address.
-        let headRoles: Set<CollectionDocumentPlan.Role> = [.title, .titleDateLine, .citation, .address]
+        // The lines above the text: the collection's own number (L193), a title of the author's or the citation at the
+        // heading's size, the citation as a smaller line under a title or above the volume's heading, and the address.
+        let headRoles: Set<CollectionDocumentPlan.Role> = [.number, .title, .titleDateLine, .citation, .address]
         let head: [(attr: NSAttributedString, height: CGFloat, spaceAfter: CGFloat)] = plan.lines
             .filter { headRoles.contains($0.role) }
             .map { line in
                 let attr = element(kind(line)) {
                     switch line.role {
+                    case .number:
+                        return NSAttributedString(string: line.text,
+                                                  attributes: makeAttrs(fontSize: 9.5, bold: true, gray: 0.35))
                     case .address:
                         return linkedIfLinked(NSAttributedString(string: line.text,
                                                                  attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45)), line)
@@ -1292,7 +1303,7 @@ final class PDFCollectionExporter: CollectionExporter {
                     return parts
                 })
                 append(note)
-            case .title, .titleDateLine, .citation, .address:
+            case .number, .title, .titleDateLine, .citation, .address:
                 break
             }
         }
@@ -1511,7 +1522,8 @@ final class PDFCollectionExporter: CollectionExporter {
     private func renderModelToAttributedString(_ model: FRUSDocumentRenderModel,
                                                notes: FootnotePrinting) -> NSAttributedString {
         let result = NSMutableAttributedString()
-        for node in model.bodyNodes {
+        // A call that the volume prints over the heading stands at the heading's end (L193), as in Word.
+        for node in CollectionPageText.callsAtTheHeading(model.bodyNodes, notes: notes) {
             let block = blockNodeToAttributedString(node)
             if block.length > 0 {
                 result.append(block)
@@ -1605,7 +1617,17 @@ final class PDFCollectionExporter: CollectionExporter {
             result.append(closed(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize) },
                                  breaks: "\n\n", breakSize: fontSize))
         case .letterOpener(let c), .letterCloser(let c):
-            for child in c { result.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
+            // Each of its lines a paragraph, with the volume's breaks inside it, as Word prints it (L193; L191's finding 7).
+            for part in CollectionPageText.letterParts(c) {
+                switch part {
+                case .block(let node):
+                    result.append(blockNodeToAttributedString(node, fontSize: fontSize))
+                case .line(let nodes):
+                    result.append(closed(element(.paragraph) {
+                        Self.withoutOuterBreaks(inlineAttributedString(nodes, fontSize: fontSize))
+                    }, breaks: "\n", breakSize: fontSize))
+                }
+            }
         case .editorialNoteBlock(let c):
             result.append(container(.division) {
                 let inner = NSMutableAttributedString()
@@ -1735,7 +1757,25 @@ final class PDFCollectionExporter: CollectionExporter {
         return result
     }
 
+    /// A line of a letter's opening or closing as drawn, without the breaks that open or end it, which its paragraph's own edges
+    /// make, and without the spaces after a break inside it (L193). They come off what was drawn, after the highlight tracker
+    /// has counted them, so every highlight keeps its words.
+    static func withoutOuterBreaks(_ drawn: NSAttributedString) -> NSAttributedString {
+        let result = NSMutableAttributedString(attributedString: drawn)
+        for pattern in ["^\\s+", "\\s+$", "(?<=\\n)[ \\t]+"] {
+            while let found = result.string.range(of: pattern, options: .regularExpression) {
+                result.deleteCharacters(in: NSRange(found, in: result.string))
+            }
+        }
+        return result
+    }
+
     // MARK: - Figures (#1516)
+
+    /// How far a note's mark is raised, as a share of the size of the text it stands in (L193): the most that makes no line
+    /// taller at any size the PDF sets text in, 8 to 13 points, so that raising the marks moves no page (measured with
+    /// `CTFramesetter`, 2026-12-30: at 0.3 a heading's line grows by a point).
+    static let noteMarkRaise: CGFloat = 0.28
 
     /// The tallest a figure's image prints. A line taller than the text frame of an empty page
     /// (the page's height less both margins and the folio's 20 points: 628 on Letter, 677.89 on
@@ -1986,7 +2026,10 @@ final class PDFCollectionExporter: CollectionExporter {
             let key = FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq)
             if case .omitted = notePrinting.call(key: key, label: label) { return NSAttributedString() }
             var attrs = makeAttrs(fontSize: max(fontSize - 3, 6), bold: false)
-            attrs[NSAttributedString.Key(kCTSuperscriptAttributeName as String)] = 1 as CFNumber
+            // Raised by its baseline (L193; the owner's answer 1050). Until then it asked for a superscript, which Helvetica
+            // ignores, so a mark was small and stood on the line: "ForMin,1 Olszewski2".
+            attrs[NSAttributedString.Key(kCTBaselineOffsetAttributeName as String)]
+                = (fontSize * Self.noteMarkRaise) as CFNumber
             // #985: a note the volume printed unnumbered gets a bullet, not an invented number.
             // The reading view shows an archival glyph for `.source` here; a PDF cannot carry the
             // inline SVG, and a bullet keeps the marker paired with its endnote entry either way.

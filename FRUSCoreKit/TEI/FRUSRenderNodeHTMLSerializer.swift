@@ -186,6 +186,11 @@ import SourceNoteKit
 ///          text, in place of the archival symbol, its popover and an entry in the Footnotes list. They're `data-skip`,
 ///          as a figure's captions are, so no offset moves, and they take a paragraph's style, so the page's
 ///          stylesheet is what it was
+///   1.23 — L193 (L191's finding 9): on a collection's page a table stands in a box that scrolls sideways (`boxesTables`).
+///          The reader's default writes what it wrote
+///   1.24 — 2026-12-31 (row L207; the owner's answer 1062): `highlightCSS` paints the seven colors as the reader's page
+///          does (`HighlightColor.tint`), where it had four of its own, each paler than the reader's, and draws all text
+///          inside a highlight in the highlight's text colour, where it did so for links alone. The markup is unchanged
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).
@@ -316,6 +321,12 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// Where a person's and a term's links lead (L52). ``ReferenceLinks/reader`` by default.
     private let links: ReferenceLinks
 
+    /// Whether a table stands in a box of its own, `div.table-scroll`, which scrolls sideways where the table is wider than the
+    /// page (L193; L191's finding 9). A collection's page passes `true`: on a phone a wide table made the whole page scroll,
+    /// the text beside it too. The reader keeps the default, `false`, and its markup. The box takes keyboard focus, so that
+    /// the arrow keys scroll it, as they scrolled the page. A table inside a cell stands in no box of its own.
+    private let boxesTables: Bool
+
     /// Which notes print and how each call is drawn, for the serialization in progress (L34).
     private var footnotePrinting: FootnotePrinting = .all
 
@@ -323,6 +334,8 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// that the label goes inside it and no other.
     private final class DrawState {
         var headingDrawn = false
+        /// How many tables the node being written is inside, so that only the outermost stands in a box (``boxesTables``).
+        var openTables = 0
     }
 
     /// The serialization in progress's state; each `serialize` call starts a fresh one.
@@ -341,15 +354,17 @@ public struct FRUSRenderNodeHTMLSerializer {
     ///   - headings: The levels a document's headings are written at, and its heading's label.
     ///     Default ``Headings/reader``.
     ///   - links: Where a person's and a term's links lead. Default ``ReferenceLinks/reader``.
+    ///   - boxesTables: Whether a table stands in a box that scrolls sideways. Default `false` (the reader).
     public init(annotateSourceClassification: Bool = false, idScope: String = "",
                 figureImages: FigureImages = .placeholder, listsNamedReferences: Bool = false,
-                headings: Headings = .reader, links: ReferenceLinks = .reader) {
+                headings: Headings = .reader, links: ReferenceLinks = .reader, boxesTables: Bool = false) {
         self.annotateSourceClassification = annotateSourceClassification
         self.idScope = idScope
         self.figureImages = figureImages
         self.listsNamedReferences = listsNamedReferences
         self.headings = headings
         self.links = links
+        self.boxesTables = boxesTables
     }
 
     /// A heading element at `level`: `h1` to `h6`, or past six a paragraph with the heading role and its
@@ -856,18 +871,18 @@ public struct FRUSRenderNodeHTMLSerializer {
         openTagName(tag) == name && !isSelfClosing(tag)
     }
 
-    /// CSS for the export's highlight colours. Embed in the export stylesheet.
-    public static let highlightCSS = """
-    mark.hl-yellow   { background: rgba(255,230, 50,0.45); color: inherit; }
-    mark.hl-green    { background: rgba( 80,200, 80,0.35); color: inherit; }
-    mark.hl-blue     { background: rgba( 80,150,240,0.35); color: inherit; }
-    mark.hl-pink     { background: rgba(240, 80,160,0.30); color: inherit; }
-    /* #1602: a link inside a highlight is drawn in the highlight's text colour, whichever of the
-       two is the outer element. Over these tints a link's own colour is as low as 3.72:1 (a
-       person's name on pink). It keeps its underline. */
-    mark.hl-yellow a, mark.hl-green a, mark.hl-blue a, mark.hl-pink a,
-    a mark.hl-yellow, a mark.hl-green, a mark.hl-blue, a mark.hl-pink { color: var(--color-highlight-text, rgb(0,0,0)); }
-    """
+    /// CSS for the export's highlight colours, each the reader's own (`HighlightColor.tint`). Embed in the export stylesheet,
+    /// after ``ReaderPage/documentCSS``, whose text colours its last rule stands over.
+    ///
+    /// It paints the elements that ``injectHighlights(into:highlights:)`` writes, `<mark class="hl-{color}">`.
+    public static let highlightCSS: String = (HighlightColor.allCases.map {
+        "mark.hl-\($0.rawValue) { background: \($0.tint.css); }"
+    } + ["""
+    /* #1602, L207: all text inside a highlight is drawn in the highlight's text colour, as the reader's
+       page draws it. Over these tints a link's own colour is as low as 2.47:1 (a person's name on
+       purple), and a dateline's 4.34:1. A link keeps its underline. */
+    mark[class^="hl-"], mark[class^="hl-"] * { color: var(--color-highlight-text, rgb(0,0,0)); }
+    """]).joined(separator: "\n")
 
     /// Renders a traditional numbered footnote section for visible display below
     /// the document body. This section is outside `.frus-document` and therefore
@@ -955,6 +970,9 @@ public struct FRUSRenderNodeHTMLSerializer {
         case .tableBlock(let caption, let rows):
             // No whitespace between table elements — every character inside
             // <table> that is not inside a <td> is a spurious text node.
+            let isBoxed = boxesTables && drawState.openTables == 0
+            drawState.openTables += 1
+            defer { drawState.openTables -= 1 }
             var t = "<table class=\"frus-table\">"
             // #1495: the caption the volume printed, as the table's own <caption> — which HTML
             // requires be the table's first child — under data-skip, since it is not flat text.
@@ -972,7 +990,7 @@ public struct FRUSRenderNodeHTMLSerializer {
                 t += "</tr>"
             }
             t += "</table>"
-            return t
+            return isBoxed ? "<div class=\"table-scroll\" tabindex=\"0\">\(t)</div>" : t
 
         case .listBlock(let type, let heading, let items, let trailing):
             let tag: String

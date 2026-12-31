@@ -108,7 +108,7 @@ struct CorpusVolumePageFollowTests {
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(), in: .notDownloaded) == .nothing)
     }
 
-    @Test("The page's own download waits for its indexing when it lands, and stays while it waits to retry")
+    @Test("The page's own download waits for its indexing when it lands, and stays when the queue lets the volume go")
     func theOwnDownloadLands() {
         let waiting = Self.at(queued: true)
         #expect(CorpusVolumePageFollow.follow(from: Self.at(), to: waiting, in: .downloading) == .nothing)
@@ -118,8 +118,8 @@ struct CorpusVolumePageFollowTests {
                 == .awaitIndexing)
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(downloaded: true, indexed: true),
                                               in: .downloading) == .reopen)
-        // A failed attempt leaves the queue while it waits to retry. A failure with its retries spent is
-        // the page's `downloadFailures` observer's to show.
+        // The queue lets a volume go when its download has failed for good. That's the page's `downloadFailures`
+        // observer's to show.
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(), in: .downloading) == .nothing)
     }
 
@@ -188,7 +188,7 @@ struct CorpusVolumePageFollowTests {
         let waiting = Self.at(queued: true)
         // Cancel All empties the queue and reports each cancel after it, so the page can hear the two apart.
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(), in: .downloading) == .nothing,
-                "the queue alone cannot tell a cancel from a failed attempt that waits to retry")
+                "the queue alone cannot tell a cancel from a download that has failed for good")
         #expect(CorpusVolumePageFollow.follow(from: Self.at(), to: Self.at(cancels: 1), in: .downloading) == .reopen,
                 "the page stayed on Downloading… with nothing downloading")
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(cancels: 1), in: .downloading) == .reopen,
@@ -703,8 +703,17 @@ struct VolumeFilesSignalTests {
         try await WiredLibrary.with(documents: nil, retryBackoff: .seconds(60), transfer: failing) { library in
             let page = FollowingPage(in: library.appState, phase: .downloading)
             #expect(await library.download() == .queued)
-            // Queued, then let go: the attempt has failed, and its retry waits a minute.
-            #expect(await eventually { page.changes >= 2 && library.appState.downloadQueue.isEmpty })
+            // The attempt has failed, and its retry waits a minute. The volume is still queued for that long (row L210):
+            // the queue let it go, and every page in the app offered to download it.
+            var isWaiting = false
+            for _ in 0..<400 where !isWaiting {
+                isWaiting = await library.manager.currentState.retryingVolumeIds == [WiredLibrary.volumeId]
+                if !isWaiting { try await Task.sleep(for: .milliseconds(25)) }
+            }
+            try #require(isWaiting, "precondition: the volume waits for its retry")
+            #expect(await eventually { page.changes >= 1 })
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(library.appState.downloadQueue == [WiredLibrary.volumeId], "the queue let the volume go")
             #expect(page.steps.isEmpty, "the page gave up on a download that is still coming")
             #expect(page.phase == .downloading)
             #expect(await library.manager.cancelAll() == 1, "precondition: the volume was waiting for its retry")
@@ -1478,6 +1487,9 @@ private final class HostedPage {
     /// The kind of thing that is presented over the page, for a failure to name.
     var presented: String { window?.rootViewController?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing" }
 
+    /// The size that what is presented over the page asks for, or `nil` where nothing is.
+    var presentedSize: CGSize? { window?.rootViewController?.presentedViewController?.preferredContentSize }
+
     /// What the popover over the page points at, in the window's points, or `nil` where there is no popover.
     var popoverAnchor: CGRect? {
         guard let window, let popover = window.rootViewController?.presentedViewController?.popoverPresentationController
@@ -1895,21 +1907,23 @@ struct UnlistedCrossReferenceTests {
 
 // MARK: - RemovalQuestionTests
 
-/// The question before a note or a highlight is deleted points at what the reader is asked about (L173, the owner's
-/// answer 794).
+/// The question before a note or a highlight is deleted, and the card that a tap on a highlight opens, point at what they're
+/// about (L173, the owner's answer 794).
 ///
 /// On iPhone and iPad a confirmation is a popover, whose arrow points at the view that carries it (#1357). These three
 /// hung on the whole page or sheet, so the arrow pointed at no note and at no highlight. A highlight has no button of
-/// its own, so the reader's question hangs on a clear view laid over the letter that was tapped, and its place comes
-/// from the page. The other two hang on the note's row and on the highlight's own **Remove…**.
+/// its own, so what a tap on it opens hangs on a clear view laid over the letter that was tapped, and its place comes
+/// from the page. It was a question until row L207, and has been the highlight's card since (`HighlightCard`, answer 1063).
+/// The other two hang on the note's row and on the highlight's own **Remove…**.
 ///
 /// The reader's page is read, highlighted and tapped here as it runs, and the place is the one UIKit was given for the
-/// popover. Nothing here can press a context menu or a button, so the other two are read from their source. All three
-/// were looked at on an iPhone and an iPad.
+/// popover. Nothing here can press a context menu or a button, so the other two are read from their source, and what the
+/// card's buttons do is the UI suite's (`SelectionEditMenuTests`). All three were looked at on an iPhone and an iPad.
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
-@Suite("The question before a deletion points at what it's about (answer 794)")
+///   1.1 — L207: a tap on a highlight opens its card, where it asked whether to remove it
+@Suite("The question before a deletion, and a highlight's card, point at what they're about (answer 794)")
 @MainActor
 struct RemovalQuestionTests {
 
@@ -1989,8 +2003,8 @@ struct RemovalQuestionTests {
             """)
     }
 
-    @Test("Remove Highlight points at the letter that was tapped, wherever the page is", arguments: readings)
-    func theQuestionPointsAtTheHighlight(on reading: Reading) async throws {
+    @Test("A highlight's card points at the letter that was tapped, wherever the page is", arguments: readings)
+    func theCardPointsAtTheHighlight(on reading: Reading) async throws {
         try await WiredLibrary.with(documents: 3, transfer: WiredLibrary.held) { library in
             let text = (1...40).map { p in (1...30).map { String(format: "p%02dw%02d", p, $0) }.joined(separator: " ") }
                 .joined(separator: "</p><p>")
@@ -2033,10 +2047,13 @@ struct RemovalQuestionTests {
                     && anchor.minX > word.minX - 1 && anchor.maxX < word.maxX + 1
             }
             #expect(pointsAtTheWord, """
-                the word is at \(word), and the question points at \(page.popoverAnchor.map { "\($0)" } ?? "nothing"), over \
+                the word is at \(word), and the card points at \(page.popoverAnchor.map { "\($0)" } ?? "nothing"), over \
                 \(page.presented)
                 """)
-            #expect(page.alert?.title == "Remove Highlight")
+            // The card and no question: seven places of 44 points and its margins, on every screen that has the room.
+            #expect(page.alert == nil, "a tap on a highlight asks a question again: \(page.alert?.title ?? "")")
+            #expect(await eventually(timeout: .seconds(5)) { page.presentedSize?.width == 332 },
+                    "what the tap opened is \(page.presentedSize.map { "\($0)" } ?? "nothing")")
             #expect(await page.dismissPresented())
             _ = await page.close()
         }

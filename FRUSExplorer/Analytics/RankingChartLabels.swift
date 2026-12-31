@@ -413,6 +413,7 @@ enum RankingChartAxis {
 ///
 /// Version history:
 ///   1.0 — R5 (1.0 (1823)): initial implementation, for the four charts
+///   1.1 — 2026-12-31 (row L209, the owner's answer 1056): a title can stand over its bar, for the central files' names on an iPhone
 struct CategoryAxisTitles<Title: View>: View {
 
     /// The chart's proxy.
@@ -441,19 +442,32 @@ struct CategoryAxisTitles<Title: View>: View {
     }
 
     /// One title at its bar's height, its trailing edge before the plot or its leading edge at the
-    /// chart's. It takes its own width: the hidden axis label made the column that wide.
+    /// chart's, or over its bar.
+    @ViewBuilder
     private func placed(_ title: Title, plot: CGRect, y: CGFloat) -> some View {
-        let column: CGFloat
-        let alignment: Alignment
         switch placement {
         case .beforePlot(let spacing):
-            column = max(plot.minX - spacing, 0)
-            alignment = .trailing
+            beside(title, column: max(plot.minX - spacing, 0), alignment: .trailing, y: y)
         case .atLeadingEdge:
-            column = max(plot.minX, 0)
-            alignment = .leading
+            beside(title, column: max(plot.minX, 0), alignment: .leading, y: y)
+        case .overBars(let clearance):
+            // One line across the plot, cut at its end. The frame is taller than any line, and the line stands on its bottom edge.
+            let room: CGFloat = 60
+            title
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                // The grid's lines pass behind the words.
+                .background(.background)
+                .frame(width: plot.width, height: room, alignment: .bottomLeading)
+                .position(x: plot.midX, y: y - clearance - room / 2)
+                .accessibilityHidden(true)
         }
-        return title
+    }
+
+    /// A title in the column before the plot. It takes its own width: the hidden axis label made the column that wide.
+    private func beside(_ title: Title, column: CGFloat, alignment: Alignment, y: CGFloat) -> some View {
+        title
             .font(.caption2)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: true, vertical: false)
@@ -467,6 +481,7 @@ struct CategoryAxisTitles<Title: View>: View {
 ///
 /// Version history:
 ///   1.0 — R5 (1.0 (1823)): initial implementation
+///   1.1 — 2026-12-31 (row L209): ``overBars(clearance:)``
 enum CategoryAxisTitlePlacement {
 
     /// Its trailing edge `spacing` points before the plot.
@@ -475,7 +490,173 @@ enum CategoryAxisTitlePlacement {
     /// Its leading edge at the chart's, where `AxisMarks(preset: .extended)` sets a label.
     case atLeadingEdge
 
+    /// Over its bar, from the plot's leading edge, `clearance` points above the bar's middle.
+    case overBars(clearance: CGFloat)
+
     /// Where `AxisMarks(preset: .aligned)` sets a label: 4 pt before the plot, Swift Charts' own
     /// spacing, measured against its drawing under iOS 27.0 and macOS 27.2.1.
     static var aligned: CategoryAxisTitlePlacement { .beforePlot(spacing: 4) }
+}
+
+// MARK: - Central files' names on the ranking (row L209)
+
+/// Where Archival Analytics' ranking of central files puts each file's name, and how tall its rows are for it (the owner's answers
+/// 985 and 1056).
+///
+/// Beside the bars, a name stands under its number, in a column that takes its width from them. On an iPhone "World War II —
+/// Termination of war" took half of the chart. So where the page is narrow, the number and the name stand over the bar on one line, and
+/// both have the whole width. An iPad, a Mac, and a picture saved from the chart have room for the column. At the largest text
+/// sizes neither has room for a name, and ``RankedFileRows`` lists the files instead.
+///
+/// A row is as tall as its lines of type, measured in the system's own font at the reader's text size.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L209)
+struct RankedFileNames: Equatable {
+
+    /// Whether the names stand over the bars, and not in a column beside them.
+    let areOverBars: Bool
+    /// The widest that the column may be. It is as wide as its widest name, up to this.
+    let columnWidth: CGFloat
+    /// One row's height.
+    let rowHeight: CGFloat
+
+    /// A bar's height under its name.
+    static let barHeight: CGFloat = 14
+    /// How far over the middle of its bar a name stands: half the bar, and two points.
+    static let clearance: CGFloat = barHeight / 2 + 2
+    /// The space between a bar and the next file's name.
+    private static let gap: CGFloat = 9
+
+    /// How far over its bar's middle a row's own middle is, since its name stands over the bar; zero beside the bars. The chart's band for a
+    /// file is centered on the bar, so a tap is read this much lower, or one at the top of a name would open the file before it.
+    var middleOverBar: CGFloat { areOverBars ? (rowHeight - Self.barHeight - Self.gap) / 2 : 0 }
+
+    /// The chart's height for `rows` rows, with 60 points for its axis and what that counts, as the ranking of collections has.
+    func chartHeight(rows: Int) -> CGFloat { CGFloat(rows) * rowHeight + 60 }
+
+    /// Places the names of one ranking.
+    ///
+    /// Beside the bars a name may take two lines, so the rows are as tall as three where one needs its second, and as tall as two where
+    /// none does.
+    ///
+    /// - Parameters:
+    ///   - names: The files' names, without the numbers.
+    ///   - chartWidth: The chart's width, or zero before it is known, which is read as a wide one.
+    ///   - overBars: Whether the page is narrow.
+    ///   - size: The reader's text size, or the standard one for a saved picture.
+    @MainActor
+    static func placing(_ names: [String], chartWidth: CGFloat, overBars: Bool, at size: DynamicTypeSize) -> RankedFileNames {
+        let line = measured("8", at: size).height
+        guard !overBars else { return RankedFileNames(areOverBars: true, columnWidth: 0, rowHeight: line + clearance + barHeight / 2 + gap) }
+        let column = chartWidth > 0 ? RankingChartAxis.labelWidth(chartWidth: chartWidth) : RankingChartAxis.maximumLabelWidth
+        // Bold Text makes a name up to 7% wider than it's measured, and a line that wrapped unseen would run into the next row.
+        let needsTwoLines = names.contains { measured($0, at: size).width * 1.08 > column }
+        return RankedFileNames(areOverBars: false, columnWidth: column, rowHeight: line * (needsTwoLines ? 3 : 2) + 8)
+    }
+
+    /// A text on one line of the chart's label type, in whole points.
+    @MainActor
+    static func measured(_ text: String, at size: DynamicTypeSize) -> CGSize {
+        #if os(macOS)
+        let font = NSFont.preferredFont(forTextStyle: .caption2)
+        let height = font.ascender - font.descender + font.leading
+        #else
+        let font = UIFont.preferredFont(forTextStyle: .caption2, compatibleWith: UITraitCollection(
+            preferredContentSizeCategory: UIContentSizeCategory(size)))
+        let height = font.lineHeight
+        #endif
+        return CGSize(width: ceil((text as NSString).size(withAttributes: [.font: font]).width), height: ceil(height))
+    }
+}
+
+/// A central file's number and name as the ranking's chart draws them: on one line over the bar, or one under the other beside it, where
+/// the name wraps to a second line. A file with no name is its number alone.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L209)
+struct RankedFileTitle: View {
+
+    /// The ranked file.
+    let row: ArchivalRankingRow
+    /// Where the chart puts its names.
+    let names: RankedFileNames
+
+    var body: some View {
+        if names.areOverBars {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                number.fixedSize()
+                if let name = row.gloss { Text(name) }
+            }
+            .padding(.trailing, 3)
+        } else {
+            RankingAxisLabelLayout(maximumWidth: names.columnWidth) {
+                VStack(alignment: .leading, spacing: 0) {
+                    number
+                    if let name = row.gloss { Text(name).lineLimit(2).multilineTextAlignment(.leading) }
+                }
+            }
+        }
+    }
+
+    /// The number, which a pull slip needs, darker than what it means.
+    private var number: some View { Text(row.label).foregroundStyle(Color.primary) }
+}
+
+/// The ranking of central files at the largest text sizes: each file's number, its name, and its bar, one file under another, and each
+/// as tall as its name needs (the owner's answer 1056).
+///
+/// A chart's rows are all of one height, and at those sizes "Bolivia and Paraguay — Boundary questions. Composition of differences" takes
+/// six lines. A row is a button, which opens what its bar in the chart opens.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L209)
+struct RankedFileRows: View {
+
+    /// The ranked files, the largest first.
+    let rows: [ArchivalRankingRow]
+    /// What is counted, which stands under the rows as it does under the chart's axis.
+    let unit: String
+    /// What VoiceOver calls a file, and what it says of it.
+    let spoken: (ArchivalRankingRow) -> (name: String, value: String)
+    /// Opens a file.
+    let open: (ArchivalRankingRow) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// A bar's height, which grows with the text beside it.
+    @ScaledMetric(relativeTo: .caption2) private var barHeight: CGFloat = 7
+    /// The list's width, which the bars and the longest of their counts share.
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        let most = max(rows.map(\.value).max() ?? 1, 1)
+        // The digits are drawn at one width each, a little wider than they are measured.
+        let bars = max(width - RankedFileNames.measured(most.formatted(), at: dynamicTypeSize).width * 1.1 - 6, 1)
+        VStack(alignment: .leading, spacing: barHeight * 1.3) {
+            ForEach(rows) { row in
+                Button { open(row) } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(row.label)
+                        if let name = row.gloss {
+                            Text(name).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        HStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(row.category.color)
+                                .frame(width: max(bars * CGFloat(row.value) / CGFloat(most), 1), height: barHeight)
+                            Text(row.value, format: .number).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(spoken(row).name)
+                .accessibilityValue(spoken(row).value)
+            }
+            Text(unit).foregroundStyle(.secondary)
+        }
+        .font(.caption2)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
 }

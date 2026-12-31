@@ -1410,6 +1410,24 @@ struct UndatedEndpointTests {
         #expect(sideloaded.header == "sideloaded, p. 4")
     }
 
+    /// It went by its id in the list, in a panel and in what VoiceOver says: "FRUS, 1917, pg_IX".
+    @Test("A page of the front matter is titled by the numeral its volume prints on it, as any other page by its number (L209)")
+    func romanPageTitles() throws {
+        let volume = try #require(try volumes.first { $0.volumeId == "frus1943v03" })
+        func node(_ id: String) -> CrossReferenceNodeMetadata {
+            CrossReferenceStore.undatedEndpoint(volumeId: "frus1943v03", documentId: id, pageSpan: nil, map: nil, volume: volume)
+        }
+        let preface = node("pg_IX")
+        #expect(preface.header == "1943, vol. III, p. IX")
+        #expect(preface.citedPage == nil && preface.dating == .volume, "no page index and no page map has such a page")
+        #expect(node("pg_xiii").header == "1943, vol. III, p. XIII", "a few volumes write the id in small letters")
+        for id in ["pg_fm12", "pg-seq-299-chart-1", "pg_313a", "pg_", "d4"] { #expect(node(id).header == nil, "\(id) names no page") }
+
+        let drawn = DisplayNode(id: "frus1943v03/pg_IX", kind: .inbound, metadata: preface, isDownloaded: false, volumeName: "FRUS, 1943, vol. III")
+        #expect(drawn.isPageNode && drawn.title == "1943, vol. III, p. IX")
+        #expect(drawn.accessibilityLabel == "Inbound: 1943, vol. III, p. IX")
+    }
+
     @Test("A page is cited as a footnote cites it, and a volume a citation's form would blur reads as its tag")
     func pageTitles() throws {
         let catalogue = Dictionary(uniqueKeysWithValues: try crossReferenceTestCatalogue().map { ($0.volumeId, $0.subseries) })

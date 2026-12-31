@@ -259,7 +259,14 @@ public struct SourceExplorerResolution: Sendable {
                                   pipeline: IndexingPipeline?,
                                   authority: @autoclosure () -> CollectionAuthorityIndex?) async -> [UnprintedPointer] {
         guard let pipeline, let volumeId = route.volumeId, let documentId = route.documentId else { return [] }
-        let rows = (try? await pipeline.externalCitations(volumeId: volumeId, documentId: documentId)) ?? []
+        let rows: [ExternalCitation]
+        do {
+            rows = try await pipeline.externalCitations(volumeId: volumeId, documentId: documentId)
+        } catch {
+            // The pointers have a section only where there are some, and nothing says that there are none.
+            FailureCause.note(error, "Reading a document’s archival pointers")
+            return []
+        }
         guard !rows.isEmpty else { return [] }
         let authority = authority()
         return UnprintedPointer.list(rows, sourceNote: sourceNote) { citation in

@@ -404,6 +404,8 @@ final class FRUSURLSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Senda
 ///          words for a downloaded volume, where until L72 the link opened nothing
 ///   1.2 — 2026-12-07 (L113, #2107): ``printedPage``, the page on history.state.gov that the volume's
 ///          page offers under ``notice`` (``printedPageTitle``), and ``printedPageSource(volumeId:appState:)``
+///   1.3 — 2026-12-30 (row L210, the owner's answer 1069): ``Reason/unread(page:)``, a page the index couldn't be read for,
+///          where the notice said that nothing the app can open is printed on it
 struct FollowedPageLink: Equatable {
     /// Why a page link opened its volume's page rather than a document.
     enum Reason: Equatable {
@@ -412,6 +414,9 @@ struct FollowedPageLink: Equatable {
         /// The volume is on the device, and nothing in it opens the page (#2075): `page` as the link
         /// names it (`1875`, `XLIV`), or `nil` for a break it names by its id alone.
         case unopened(page: String?)
+        /// The volume is on the device, and what's on the page couldn't be read from its index (row L210,
+        /// ``PageLink/unreadPage(volumeId:page:)``): `page` as in ``unopened(page:)``.
+        case unread(page: String?)
     }
 
     /// The volume the page is in.
@@ -450,19 +455,21 @@ struct FollowedPageLink: Equatable {
         let page: String
         switch reason {
         case .notDownloaded(let number): page = String(number)
-        case .unopened(let named?): page = named
-        case .unopened(nil): return nil
+        case .unopened(let named?), .unread(let named?): page = named
+        case .unopened(nil), .unread(nil): return nil
         }
         return String(format: String(localized: "browser.volume.followedPage.printed %@",
                                       defaultValue: "Open Page %@ on history.state.gov"), page)
     }
 
-    /// Whether the volume is on the device and nothing in it opens the page (#2075): the volume's
-    /// page then shows ``notice`` above its contents, where a volume not on the device shows it
-    /// under its not-downloaded heading.
+    /// Whether the volume is on the device and nothing in it opens the page (#2075), or its index couldn't
+    /// say (L210): the volume's page then shows ``notice`` above its contents, where a volume not on the
+    /// device shows it under its not-downloaded heading.
     var opensNothingInTheVolume: Bool {
-        if case .unopened = reason { return true }
-        return false
+        switch reason {
+        case .notDownloaded: false
+        case .unopened, .unread: true
+        }
     }
 
     /// The line the volume's page in Browse shows, on iPhone and iPad (`VolumeView`) and on the Mac
@@ -482,6 +489,13 @@ struct FollowedPageLink: Equatable {
         case .unopened(nil):
             return String(localized: "browser.volume.followedPage.unopened.noPage",
                           defaultValue: "You followed a link to a page of this volume. No document or section that the app can open is printed on that page, so the volume’s contents are shown instead.")
+        case .unread(let page?):
+            return String(format: String(localized: "browser.volume.followedPage.unread %@",
+                                         defaultValue: "You followed a link to page %@ of this volume. The app couldn’t read what’s on that page from this device’s index, so the volume’s contents are shown instead."),
+                          page)
+        case .unread(nil):
+            return String(localized: "browser.volume.followedPage.unread.noPage",
+                          defaultValue: "You followed a link to a page of this volume. The app couldn’t read what’s on that page from this device’s index, so the volume’s contents are shown instead.")
         }
     }
 }

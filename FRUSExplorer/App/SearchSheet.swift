@@ -202,6 +202,8 @@ import SwiftUI
 ///   1.48 — 2026-12-30 (row L194, the owner's answers 1019 and 1023): the bar over the results names a collection or a saved
 ///         search that a chart or a word cloud opened Search inside, as it names a working corpus; and Visualize in Corpus
 ///         Analytics charts the documents that the search looked in
+///   1.49 — 2026-12-30 (row L196, #2405; the owner's answer 1035): + Filter is drawn with its outline, and offers a question
+///         to the whole series no Front matter
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -814,12 +816,14 @@ struct MacSearchWindowView: View {
                 searchVM.searchMode = .keywords
                 // The search task runs it: `applyParameters` changes the trigger. This closure ran a
                 // second search of its own until #1648, which raced the task's.
-                searchVM.applyParameters(saved.searchParameters, savedSearch: saved.id)
+                // Inside the set it was saved in (row L195, the owner's answer 1037).
+                let gates = saved.gates(in: modelContext, indexedVolumeIds: appState.indexedVolumeIds)
+                searchVM.applyParameters(saved.searchParameters, savedSearch: saved.id, inside: gates.set, leavingOut: gates.leftOut)
                 Task {
                     // W-5 (#266): stamp the run watermark from the saved search's own count, the
                     // baseline the freshness badge is computed against. Synced, so running it here
-                    // clears every device's badge. Not the total on screen: inside a working corpus
-                    // that is the corpus's (#1646).
+                    // clears every device's badge. Not the total on screen: a search saved outside any
+                    // set runs inside the corpus applied (#1646).
                     await SavedSearchFreshnessEvaluator.recordRun(
                         of: saved, service: appState.searchService, people: appState.personMentionStore,
                         indexedVolumeCount: appState.indexedVolumeIds.count,
@@ -956,9 +960,9 @@ struct MacSearchWindowView: View {
                     .foregroundStyle(Color.secondary)
             }
             .buttonStyle(.plain)
-            // #1577 lane 5: a layered search is not saved (the owner's decision 4). Its gate would be
-            // stored and dropped on recall, and a smart collection honours it, so one saved layered
-            // search would give two result sets. The help says where the durable form is.
+            // #1577 lane 5: a layered search is not saved (the owner's decision 4). The help says where the durable
+            // form is. The reason then was that its gate would be stored and dropped on recall, where a smart
+            // collection honours it. Since row L195 a recalled search takes its gate up again, and the decision stands.
             .disabled(searchVM.submittedQuery.trimmingCharacters(in: .whitespaces).isEmpty
                       || searchVM.pinnedBase != nil)
             .help(searchVM.pinnedBase != nil
@@ -995,12 +999,13 @@ struct MacSearchWindowView: View {
     // MARK: - Save this search
 
     /// The search Save this search saves: the window's parameters with the submitted words in them, which
-    /// `MacSearchViewModel` keeps apart, in `submittedQuery`.
+    /// `MacSearchViewModel` keeps apart, in `submittedQuery`; and inside a working corpus, with every document of the corpus
+    /// (row L195, `SearchParameters.savedInsideAll(of:in:)`).
     private var parametersToSave: SearchParameters {
         var parameters = searchVM.parameters
         let words = searchVM.submittedQuery.trimmingCharacters(in: .whitespaces)
         parameters.keywords = words.isEmpty ? nil : words
-        return parameters
+        return parameters.savedInsideAll(of: searchVM.appliedSet, in: modelContext)
     }
 
     // MARK: - Scope Row
@@ -1476,7 +1481,8 @@ struct MacSearchWindowView: View {
     @ViewBuilder
     private var addFilterMenu: some View {
         let addable = SearchFilterTokens.addableFields(parameters: searchVM.parameters,
-                                                       labels: filterTokenLabels)
+                                                       labels: filterTokenLabels,
+                                                       over: searchVM.coverageAtRest)
         Menu {
             ForEach(addable) { field in
                 switch field.editor {
@@ -1498,23 +1504,23 @@ struct MacSearchWindowView: View {
                 }
             }
         } label: {
-            HStack(spacing: 3) {
-                Image(systemName: "plus").font(.caption2)
-                Text(String(localized: "search.token.add", defaultValue: "Filter"))
-                    .font(.subheadline)
-            }
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 3)
-            .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
-            .fixedSize()
+            // One text, plus sign included, in a plain button: the Mac draws such a label whole, outline and all, and the whole
+            // capsule takes the click. A borderless menu left the outline out (#2405), since it draws a picture and a title and
+            // nothing else, and a label of two parts would be two buttons to VoiceOver.
+            Text("\(Image(systemName: "plus")) \(String(localized: "search.token.add", defaultValue: "Filter"))")
+                .font(.subheadline)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
+                .contentShape(Capsule())
+                .fixedSize()
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .disabled(addable.isEmpty)
-        .help(String(localized: "search.token.add.help",
-                     defaultValue: "Add a filter — date, years, volume, person, tags, type, front matter or subject"))
+        .help(SearchFilterTokens.addHelp(over: searchVM.coverageAtRest))
         .accessibilityLabel(String(localized: "search.token.add.a11y", defaultValue: "Add a filter"))
     }
 
@@ -2000,38 +2006,56 @@ struct MacSearchWindowView: View {
     /// Placed with `WorkingOnBanner` rather than in the filter row, because it is a statement
     /// about what the window is showing rather than a control — the same reasoning that put it
     /// above the results on iOS.
+    ///
+    /// Under it, as on iPhone and iPad, what a search saved with *Only new to this project* leaves out (row L195).
     @ViewBuilder
     private var appliedSetBanner: some View {
         if let set = searchVM.appliedSet {
-            HStack(spacing: 6) {
-                Image(systemName: "tray.full.fill")
+            // The document gate alone: re-applying the filter view model undid a facet's
+            // narrowing, which it never sees (#1646).
+            documentGateBanner(DocumentSetCopy.banner(set), systemImage: "tray.full.fill", leave: DocumentSetCopy.leave(set),
+                               help: DocumentSetCopy.leaveHelp(set)) { searchVM.leaveAppliedSet() }
+        }
+        if let leftOut = searchVM.leftOut {
+            documentGateBanner(DocumentSetCopy.onlyNew(leftOut), systemImage: "folder.fill.badge.minus",
+                               leave: DocumentSetCopy.includeLeftOut, help: DocumentSetCopy.includeLeftOutHelp) { searchVM.includeLeftOut() }
+        }
+    }
+
+    /// One line of ``appliedSetBanner``, with its ✕.
+    ///
+    /// - Parameters:
+    ///   - text: What gates the search's documents.
+    ///   - systemImage: The line's symbol.
+    ///   - leave: What VoiceOver calls the ✕.
+    ///   - help: The ✕'s help.
+    ///   - action: Takes the gate off and runs the search again.
+    private func documentGateBanner(_ text: String, systemImage: String, leave: String, help: String,
+                                    action: @escaping () -> Void) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 8)
+            Button(action: action) {
+                Image(systemName: "xmark.circle.fill")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(DocumentSetCopy.banner(set.name))
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: 8)
-                Button {
-                    // The document gate alone: re-applying the filter view model undid a facet's
-                    // narrowing, which it never sees (#1646).
-                    searchVM.leaveAppliedSet()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help(DocumentSetCopy.leaveHelp(set.record?.kind))
-                .accessibilityLabel(DocumentSetCopy.leave(set.record?.kind))
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.thinMaterial)
-            .overlay(alignment: .bottom) { Divider() }
+            .buttonStyle(.plain)
+            .help(help)
+            .accessibilityLabel(leave)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thinMaterial)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     // MARK: - Search within these results (#1577 lane 5)
@@ -2392,7 +2416,7 @@ struct MacSearchWindowView: View {
     /// A question from the log goes to Meaning, once there is an engine to ask: for a moment after launch there isn't, nor a
     /// picker, and its words are looked for then, as every row's were (row L194).
     private func take(_ search: SearchHandoff) {
-        searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,
+        searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set, leavingOut: search.leftOut,
                               asQuestion: search.isQuestion && appState.semanticQuerySearcher != nil)
     }
 

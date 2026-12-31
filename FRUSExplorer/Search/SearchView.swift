@@ -313,6 +313,14 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.53 — 2026-12-30 (row L194, the owner's answers 1019 and 1023): the bar over the results names a collection or a saved
 ///         search that a chart or a word cloud opened Search inside, as it names a working corpus; and Visualize in Corpus
 ///         Analytics charts the documents that the search looked in
+///   1.54 — 2026-12-30 (row L196, #2418): an iPad's ⌥⌘F puts the cursor in the field (`SearchFieldRequest`)
+///   1.55 — 2026-12-31 (row L195, the owner's answers 1037 and 1042): a saved search opens inside the working corpus it was
+///         saved in, or inside the documents it was saved with, and a line under that one says what it leaves out
+///   1.56 — 2026-12-31 (row L200, #2365 and the owner's answers 1085 and 1087): on a phone on its side the choice of Keywords or
+///         Meaning shares a line with the buttons, the field stands in the title's place, and the rows over the results scroll
+///         with them, as they do upright where they leave a result no room (`SearchRowsRoom`). The list, and each of the other
+///         readings, goes back to where the reader had it (`ResultsPlace`, `KeepsReadingPlace`). An iPad has the project's
+///         question in a line over the results, and not under the title
 struct SearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -694,9 +702,9 @@ struct SearchView: View {
                                               defaultValue: "Keywords…"))
                 )
                 .searchFocused($searchFieldFocused)
-                // Fire search on keyboard Return / iOS "Search" button.
+                // Fire search on keyboard Return / iOS "Search" button, unless that search is under way (row L199).
                 .onSubmit(of: .search) {
-                    Task { await runSearch() }
+                    if !vm.isSearchingForTheSame { Task { await runSearch() } }
                 }
                 // Clearing the search bar resets results so the view returns to
                 // the initial "enter keywords" prompt state.
@@ -881,13 +889,15 @@ struct SearchView: View {
                         // search, whatever mode the picker showed (and its W-5 freshness
                         // watermark diffs against FTS counts, so it must never run semantic).
                         vm.searchMode = .keywords
-                        vm.applyParameters(saved.searchParameters, savedSearch: saved.id)
+                        // Inside the set it was saved in (row L195, the owner's answer 1037).
+                        let gates = saved.gates(in: modelContext, indexedVolumeIds: appState.indexedVolumeIds)
+                        vm.applyParameters(saved.searchParameters, savedSearch: saved.id, inside: gates.set, leavingOut: gates.leftOut)
                         Task {
                             await runSearch()
                             // W-5 (#266): stamp the run watermark after the search, from the saved
                             // search's own count, which is what its badge compares. Not the total on
-                            // screen: inside a working corpus that is the corpus's, and a run a later
-                            // search replaced leaves none (#1646, #1648).
+                            // screen: a search saved outside any set runs inside the corpus applied, and a
+                            // run a later search replaced leaves none (#1646, #1648).
                             await SavedSearchFreshnessEvaluator.recordRun(
                                 of: saved, service: appState.searchService, people: appState.personMentionStore,
                                 indexedVolumeCount: appState.indexedVolumeIds.count,
@@ -1042,6 +1052,7 @@ struct SearchView: View {
                                       searchMode: vm.searchMode,
                                       pendingRequest: appState.pendingSearchTips,
                                       consume: consumePendingSearchTips))
+        .modifier(SearchFieldRequest(pending: appState.pendingSearchField, consume: consumePendingSearchField))
         #endif
         // Re-apply project context when the active project changes: refresh the date
         // defaults and the engaged-document set that backs the History search scope
@@ -1387,7 +1398,7 @@ struct SearchView: View {
         // admits also sets the picker to Keywords, since its parameters are the keyword engine's. A question from
         // the log goes to Meaning, once there is an engine to ask: for a moment after launch there isn't, nor a picker, and
         // its words are looked for then, as every row's were (row L194).
-        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,
+        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set, leavingOut: search.leftOut,
                            asQuestion: search.isQuestion && appState.semanticQuerySearcher != nil) {
             Task { await runSearch() }
         }
@@ -1403,6 +1414,30 @@ struct SearchView: View {
         guard let sceneID,
               appState.consumeHandoff(\.pendingSearchTips, for: sceneID, orAnyWindow: true) != nil else { return }
         showSearchTips = true
+    }
+
+    /// Goes back to the results and puts the cursor in the field, after whatever it holds, for the Find menu's Search (⌥⌘F; row
+    /// L196, #2418), once. It's read as a request for the tips is, so of several windows' Search tabs one takes it.
+    ///
+    /// A menu's key works under a sheet too. So while another screen is over this one, such as a note being written about the
+    /// document beneath it, the document stays, and the note with it.
+    ///
+    /// - Parameter window: The window this view is in.
+    private func consumePendingSearchField(in window: WindowCover) {
+        guard let sceneID,
+              appState.consumeHandoff(\.pendingSearchField, for: sceneID, orAnyWindow: true) != nil else { return }
+        Task { @MainActor in
+            // The field takes the cursor once it's on the screen, and a tab just chosen or a document just left isn't there at
+            // once. SwiftUI sets the state back where the field didn't take it, so it's asked again, for two seconds at most.
+            for _ in 0..<20 {
+                if !window.isCovered {
+                    vm.navigationPath.removeAll()
+                    if searchFieldFocused { return }
+                    searchFieldFocused = true
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
     }
     #endif
 
@@ -1619,7 +1654,7 @@ struct SearchView: View {
     @ViewBuilder
     private var moreMenuItems: some View {
         Button {
-            saveSearchRequest = SaveSearchRequest(words: vm.keywords, parameters: vm.searchParameters)
+            saveSearchRequest = SaveSearchRequest(words: vm.keywords, parameters: vm.parametersToSave(in: modelContext))
         } label: {
             Label(String(localized: "search.saveSearch.a11y", defaultValue: "Save this search"),
                   systemImage: "bookmark")
@@ -2198,38 +2233,60 @@ struct SearchView: View {
     ///
     /// Deliberately the sibling of ``volumeScopeBanner`` rather than a new idiom: the two are the
     /// same idea at two grains, and a researcher who has learned one should recognise the other.
+    ///
+    /// Under it, for a search saved with *Only new to this project*, that it leaves out the documents the project had that day
+    /// (row L195, the owner's answer 1042).
     @ViewBuilder
     private var appliedSetBanner: some View {
         if let set = vm.appliedSet {
-            HStack(spacing: 8) {
-                Image(systemName: "tray.full.fill")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(DocumentSetCopy.banner(set.name))
-                    .font(.footnote)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: 8)
-                Button {
-                    vm.leaveAppliedSet()
-                    // Only a search that is on screen is run again. With none, the run had nothing
-                    // to find and put a Search Error panel where the prompt was.
-                    if vm.hasSearched {
-                        Task { await runSearch() }
-                    }
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(DocumentSetCopy.leave(set.record?.kind))
+            documentGateBanner(DocumentSetCopy.banner(set), systemImage: "tray.full.fill", leave: DocumentSetCopy.leave(set)) {
+                vm.leaveAppliedSet()
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.thinMaterial)
-            .overlay(alignment: .bottom) { Divider() }
         }
+        if let leftOut = vm.leftOut {
+            documentGateBanner(DocumentSetCopy.onlyNew(leftOut), systemImage: "folder.fill.badge.minus",
+                               leave: DocumentSetCopy.includeLeftOut) {
+                vm.includeLeftOut()
+            }
+        }
+    }
+
+    /// One line of ``appliedSetBanner``, with its ✕.
+    ///
+    /// - Parameters:
+    ///   - text: What gates the search's documents.
+    ///   - systemImage: The line's symbol.
+    ///   - leave: What VoiceOver calls the ✕.
+    ///   - action: Takes the gate off. The search on screen is then run again.
+    private func documentGateBanner(_ text: String, systemImage: String, leave: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: systemImage)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.footnote)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 8)
+            Button {
+                action()
+                // Only a search that is on screen is run again. With none, the run had nothing
+                // to find and put a Search Error panel where the prompt was.
+                if vm.hasSearched {
+                    Task { await runSearch() }
+                }
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(leave)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thinMaterial)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     /// A dismissible banner pinned above the results whenever the search is
@@ -3656,6 +3713,38 @@ private struct SearchTipsPresenter: ViewModifier {
             .onDisappear { isOnScreen = false }
             .onChange(of: pendingRequest) { _, request in
                 if request != nil, isOnScreen { consume() }
+            }
+    }
+}
+
+// MARK: - SearchFieldRequest
+
+/// Reads the Find menu's request for the cursor in Search's field (row L196, #2418), only while `SearchView` is on screen, as
+/// `SearchTipsPresenter` reads the one for the tips and for its reasons.
+private struct SearchFieldRequest: ViewModifier {
+
+    /// `AppState.pendingSearchField`, observed for a request that arrives while the view is alive.
+    let pending: Handoff<Bool>?
+
+    /// Consumes the request if it was addressed here — `SearchView.consumePendingSearchField(in:)`.
+    let consume: @MainActor (WindowCover) -> Void
+
+    /// Whether the host is on screen: set on appear, cleared on disappear.
+    @State private var isOnScreen = false
+
+    /// The window, which can say whether another screen is over this one.
+    @State private var window = WindowCover()
+
+    func body(content: Content) -> some View {
+        content
+            .background(WindowCoverReader(cover: window))
+            .onAppear {
+                isOnScreen = true
+                consume(window)
+            }
+            .onDisappear { isOnScreen = false }
+            .onChange(of: pending) { _, request in
+                if request != nil, isOnScreen { consume(window) }
             }
     }
 }

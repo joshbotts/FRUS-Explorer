@@ -49,6 +49,8 @@ import SwiftData
 ///   1.10 — 2026-12-28 (row L183, #2350): the search field finds a person by any name the volumes print for them, with or
 ///          without its accents, and the row says which. It looked at the name in the row alone, so "Chou En-lai" found no
 ///          one
+///   1.11 — 2026-12-30 (row L210, the owner's answer 1069): a list that can't be read says so, with *Retry*, where it read
+///          "No People Indexed"
 struct PersonIndexView: View {
 
     /// Whether the title is pinned `.inline` instead of this view's usual `.large` (#1367).
@@ -82,6 +84,8 @@ struct PersonIndexView: View {
     /// Every name the volumes print for the people listed, which the search field looks through (#2350).
     @State private var spellings = PersonSpellings()
     @State private var isLoading = true
+    /// What the page says where the people couldn't be read from the index (L210), or `nil` where they were.
+    @State private var unread: String?
     @State private var searchText: String = ""
     @State private var selectedIndexEntry: PersonIndexEntry?
     /// Rollup ids with a pending "possibly the same" suggestion, loaded once for row hints.
@@ -116,6 +120,11 @@ struct PersonIndexView: View {
                 ProgressView(String(localized: "people.loading", defaultValue: "Loading people\u{2026}"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .givesWayToIndexFailure(in: appState)
+            } else if let unread {
+                UnreadListView(sentence: unread) {
+                    isLoading = true
+                    Task { await loadPeople() }
+                }
             } else if displaySections.isEmpty {
                 if searchText.isEmpty, appState.isGatheringPeople {
                     StillGatheringPeople()
@@ -232,11 +241,20 @@ struct PersonIndexView: View {
         // Indexed" in both cases.
         guard let store = appState.personMentionStore else { return }
         let generation = appState.personRollupGeneration
-        let entries = (try? await store.allPersonsSortedByName()) ?? []
+        let entries: [PersonIndexEntry]
+        do {
+            entries = try await store.allPersonsSortedByName()
+            unread = nil
+        } catch {
+            // The people of an earlier read don't stay: a new grouping numbers everyone again, so a row could open another
+            // person's page.
+            entries = []
+            unread = FailureWords.peopleNotRead(error, "Reading the people")
+        }
         // Where the volumes' own names can't be read, the field goes on finding people by the names in the rows.
-        spellings = (try? await store.spellings()) ?? PersonSpellings(of: entries)
+        spellings = await FailureWords.passingOver("Reading people’s other names") { try await store.spellings() } ?? PersonSpellings(of: entries)
         sections = PersonIndexSection.makeSections(from: entries)
-        candidateRollupIds = (try? await store.rollupIdsWithCandidates()) ?? []
+        candidateRollupIds = await FailureWords.passingOver("Reading who may be one person") { try await store.rollupIdsWithCandidates() } ?? []
         readGeneration = generation
         isLoading = false
     }
@@ -445,6 +463,8 @@ private struct PersonIndexRow: View {
 ///   1.9 — 2026-12-28 (row L183, #2349; decision 1580, the owner's answer 932): the Office's own role shows only where no
 ///          volume says the same for the person. It was compared with the one line shown, so Kennedy's page would have read
 ///          "Democratic Senator from Massachusetts" under "President of the United States"
+///   1.10 — 2026-12-30 (row L210): someone from a volume's list whose documents can't be read isn't given "0 documents", and a
+///          merge of two people who can't be read says so, where it did nothing
 struct PersonIndexDetailSheet: View {
 
     let indexEntry: PersonIndexEntry
@@ -489,6 +509,11 @@ struct PersonIndexDetailSheet: View {
     @State private var registerRole: String?
     /// True while a correction (merge or separate) is being applied + the rollup re-consolidated.
     @State private var isMerging = false
+    /// What the page says in place of the person's documents, where they couldn't be looked up in the index (row L210): it
+    /// gave "0 documents", and said that only a volume's list names them.
+    @State private var unread: String?
+    /// What it says under the button that merges, where the two people couldn't be read, and nothing was merged (row L210).
+    @State private var mergeUnread: String?
 
     /// Volume-level subject affinities (#264): subjects characteristic of the volumes where
     /// this person is mentioned, weighted by the person's footprint in each volume. Empty when
@@ -534,13 +559,14 @@ struct PersonIndexDetailSheet: View {
             if indexEntry.rollupId == nil,
                let volumeId = indexEntry.sourceVolumeId,
                let store = appState.personMentionStore {
-                if let resolved = try? await store.rollupEntry(forVolumeId: volumeId, ref: indexEntry.entry.ref) {
-                    resolvedRollupId = resolved.rollupId
-                    resolvedMentionCount = resolved.mentionCount
-                    resolvedAuthorityId = resolved.authorityId
-                    resolvedViafId = resolved.viafId
-                } else {
-                    resolvedMentionCount = 0
+                do {
+                    let resolved = try await store.rollupEntry(forVolumeId: volumeId, ref: indexEntry.entry.ref)
+                    resolvedRollupId = resolved?.rollupId
+                    resolvedMentionCount = resolved?.mentionCount ?? 0
+                    resolvedAuthorityId = resolved?.authorityId
+                    resolvedViafId = resolved?.viafId
+                } catch {
+                    unread = FailureWords.peopleNotRead(error, "Looking up a person whom a volume lists")
                 }
             }
             await loadCorrectionContext()
@@ -749,19 +775,23 @@ struct PersonIndexDetailSheet: View {
                 }
 
                 Section {
-                    LabeledContent(
-                        String(localized: "people.detail.mentions", defaultValue: "Mentions")
-                    ) {
-                        if indexEntry.rollupId == nil && resolvedMentionCount == nil && indexEntry.mentionCount == 0 {
-                            // Per-volume front-matter entry still resolving its cross-corpus count.
-                            HStack(spacing: 6) {
-                                ProgressView().controlSize(.mini)
-                                Text(String(localized: "people.detail.mentions.loading",
-                                            defaultValue: "Loading…"))
-                                    .foregroundStyle(.secondary)
+                    if let unread {
+                        Text(unread).foregroundStyle(.secondary)
+                    } else {
+                        LabeledContent(
+                            String(localized: "people.detail.mentions", defaultValue: "Mentions")
+                        ) {
+                            if indexEntry.rollupId == nil && resolvedMentionCount == nil && indexEntry.mentionCount == 0 {
+                                // Per-volume front-matter entry still resolving its cross-corpus count.
+                                HStack(spacing: 6) {
+                                    ProgressView().controlSize(.mini)
+                                    Text(String(localized: "people.detail.mentions.loading",
+                                                defaultValue: "Loading…"))
+                                        .foregroundStyle(.secondary)
+                                }
+                            } else {
+                                Text("\(displayCount) document\(displayCount == 1 ? "" : "s")")
                             }
-                        } else {
-                            Text("\(displayCount) document\(displayCount == 1 ? "" : "s")")
                         }
                     }
                     // The volumes' years, never the life years in the header (#1370): for a People
@@ -877,6 +907,9 @@ struct PersonIndexDetailSheet: View {
                         .disabled(isMerging)
                         .help(String(localized: "people.detail.mergeManual.help",
                                      defaultValue: "Combine this identity with another person you choose"))
+                        if let mergeUnread {
+                            Text(mergeUnread).font(.callout).foregroundStyle(.secondary)
+                        }
                     } footer: {
                         Text(String(localized: "people.detail.mergeManual.footer",
                                     defaultValue: "Use this when one person appears under different names and the app kept them apart. The change syncs across your devices and can be undone from Corrections."))
@@ -1021,7 +1054,7 @@ struct PersonIndexDetailSheet: View {
         guard let rollupId = effectiveRollupId,
               let store = appState.personMentionStore,
               let profiles = VolumeSubjectProfilesStore.shared,
-              let counts = try? await store.volumeMentionCounts(forRollupId: rollupId),
+              let counts = await FailureWords.passingOver("Reading a person’s volumes", { try await store.volumeMentionCounts(forRollupId: rollupId) }),
               !counts.isEmpty else { return }
         subjectAffinities = PersonSubjectAffinity.rank(
             mentionCounts: counts,
@@ -1031,9 +1064,9 @@ struct PersonIndexDetailSheet: View {
 
     private func loadCorrectionContext() async {
         guard let rollupId = effectiveRollupId, let store = appState.personMentionStore else { return }
-        let raw = (try? await store.candidates(forRollupId: rollupId)) ?? []
+        let raw = await FailureWords.passingOver("Reading who a person may be") { try await store.candidates(forRollupId: rollupId) } ?? []
         candidates = raw.map { PersonMergeCandidate(rollupId: $0.rollupId, name: $0.name, reason: $0.reason) }
-        members = (try? await store.members(forRollupId: rollupId)) ?? []
+        members = await FailureWords.passingOver("Reading a person’s entries") { try await store.members(forRollupId: rollupId) } ?? []
     }
 
     /// The shared tail of every correction (merge, manual merge, separate): persist the override
@@ -1093,10 +1126,19 @@ struct PersonIndexDetailSheet: View {
         guard !isMerging else { return }
         isMerging = true
         defer { isMerging = false }
-        guard let store = appState.personMentionStore,
-              let myRollup = effectiveRollupId,
-              let mine = try? await store.representativeMember(forRollupId: myRollup),
-              let theirs = try? await store.representativeMember(forRollupId: otherRollupId) else { return }
+        guard let store = appState.personMentionStore, let myRollup = effectiveRollupId else { return }
+        mergeUnread = nil
+        let mine: (volumeId: String, ref: String), theirs: (volumeId: String, ref: String)
+        do {
+            guard let first = try await store.representativeMember(forRollupId: myRollup),
+                  let second = try await store.representativeMember(forRollupId: otherRollupId) else { return }
+            (mine, theirs) = (first, second)
+        } catch {
+            let sentence = FailureWords.peopleNotRead(error, "Reading two people to merge")
+            mergeUnread = sentence
+            AccessibilityNotification.Announcement(sentence).post()
+            return
+        }
         await applyCorrection(
             announcement: String(format: String(localized: "people.detail.merge.done %1$@ %2$@",
                                                  defaultValue: "Merged %1$@ into %2$@"),

@@ -188,6 +188,8 @@ struct SettingsView: View {
             NavigationLink { ProjectsSettingsView() } label: { paneLabel(pane) }
         case .tags:
             NavigationLink { UserTagsView() } label: { paneLabel(pane) }
+        case .highlightColors:
+            NavigationLink { HighlightColorsView() } label: { paneLabel(pane) }
         case .scopes:
             NavigationLink { CustomScopesView() } label: { paneLabel(pane) }
         case .workingCorpora:
@@ -1377,6 +1379,7 @@ private struct SummarizationPromptsSettingsView: View {
 ///   1.3 — R-5 P3b-1: `performReset` clears `document_revisions` — the one site that may
 ///   1.4 — L174 (the owner's answers 794 and 815): both questions hang on the button; the queries kept in Corpus Analytics
 ///          go too; and while the app can't use iCloud it says what the erase can't reach
+///   1.5 — 2026-12-31 (row L195): the list of what goes names the lists of citations exported, which History keeps too
 struct EraseEverythingView: View {
 
     @Environment(AppState.self) private var appState
@@ -1507,7 +1510,7 @@ struct EraseEverythingView: View {
             : String(localized: "settings.erase.warning.otherDevices.unreachable",
                      defaultValue: "The app can’t use iCloud on this device, so what’s in iCloud and on your other devices stays for now. It can come back here once the app can use iCloud again.")
         return String(format: String(localized: "settings.erase.warning.inventory.v2 %@",
-                                     defaultValue: "This deletes every volume on this device and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, saved Corpus Analytics queries, working corpora, custom volume scopes, Archives Visits, project leads, collection templates, the summarization prompts you wrote, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. %@ Your app preferences are kept, and so are your NARA and Zotero keys. This cannot be undone."),
+                                     defaultValue: "This deletes every volume on this device and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, saved Corpus Analytics queries, working corpora, custom volume scopes, Archives Visits, project leads, collection templates, the summarization prompts you wrote, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection and list of citations you exported. %@ Your app preferences are kept, and so are your NARA and Zotero keys. This cannot be undone."),
                       elsewhere)
     }
 
@@ -2082,6 +2085,10 @@ func formattedBytes(_ bytes: Int) -> String {
 // MARK: - SettingsKeys
 
 enum SettingsKeys {
+    /// The page the Mac's Settings were last open on, a `SettingsPane` raw value (row L196, #2424). This Mac's own, as its
+    /// windows' places are.
+    static let macSettingsPane = "frus.settings.macPane"
+
     /// Settings ▸ Display's Reading Width (#1665), a `ReadingWidth` raw value. Device-local, as
     /// Document Text Size (`frus.display.textSize`) is, and NOT on `SyncedPreferences`: a stored
     /// property on a mirrored `@Model` would need a Production deploy (the #488 gate), and a width

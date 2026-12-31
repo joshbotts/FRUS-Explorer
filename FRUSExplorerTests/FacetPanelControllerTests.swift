@@ -757,13 +757,13 @@ struct IOSFacetNarrowingTests {
         vm.keywords = "long telegram"
         vm.applyFacetSelection(.years, keys: ["1945"])
         _ = await vm.search()
-        #expect(vm.resultSetScope.narrowing == ["years 1945"])
-        #expect(vm.resultSetScope.captureProvenanceDescription == "Search results (years 1945)")
+        #expect(vm.resultSetScope.narrowing == ["year 1945"])
+        #expect(vm.resultSetScope.captureProvenanceDescription == "Search results (year 1945)")
 
         vm.documentTypeFilter = .editorialNotesOnly
-        #expect(vm.resultSetScope.narrowing == ["years 1945"], "a filter not yet run is not the rows'")
+        #expect(vm.resultSetScope.narrowing == ["year 1945"], "a filter not yet run is not the rows'")
         _ = await vm.search()
-        #expect(vm.resultSetScope.narrowing == ["years 1945", "editorial notes only"])
+        #expect(vm.resultSetScope.narrowing == ["year 1945", "editorial notes only"])
     }
 
     // MARK: - The honest total

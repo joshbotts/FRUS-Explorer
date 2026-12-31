@@ -304,6 +304,8 @@ extension ResearchImportPlan {
     ///   1.0 — #1915 (L23): initial implementation
     ///   1.1 — L43: seven cases of version 8, one for each property L43 stores
     ///   1.2 — L48: two more of version 8, for the page's two choices a collection keeps
+    ///   1.3 — L193: one of version 9, whether a collection numbers its documents
+    ///   1.4 — L207: one more of version 9, the names of the highlight colors
     public enum Fields: String, CaseIterable, Codable, Sendable {
         /// A note's formatting, `richText` (version 7).
         case noteFormatting
@@ -338,6 +340,10 @@ extension ResearchImportPlan {
         case collectionDocumentBreak
         /// Whether a collection's Word file numbers its pages, `pageNumbersInWord` (version 8; L48).
         case collectionWordPageNumbers
+        /// Whether a collection numbers its documents itself, `numbersDocuments` (version 9; L193).
+        case collectionDocumentNumbers
+        /// The names the reader gave the highlight colors, `highlightNamesJSON` (version 9; L207).
+        case highlightColorNames
 
         /// The type the fields belong to.
         public var model: ModelType {
@@ -349,10 +355,11 @@ extension ResearchImportPlan {
             case .searchCaptureProvenance: return .searchHistoryEntry
             case .summaryAuthorship: return .generatedSummary
             case .collectionCitationStyle, .collectionOpening, .collectionWording, .collectionSeeAlso,
-                 .collectionDocumentBreak, .collectionWordPageNumbers:
+                 .collectionDocumentBreak, .collectionWordPageNumbers, .collectionDocumentNumbers:
                 return .collection
             case .entryDateLine, .sectionHeadnoteDefault: return .collectionEntry
             case .headnoteWriter: return .generatedSummary
+            case .highlightColorNames: return .syncedPreferences
             }
         }
 
@@ -369,6 +376,8 @@ extension ResearchImportPlan {
                  .entryDateLine, .sectionHeadnoteDefault, .headnoteWriter,
                  .collectionDocumentBreak, .collectionWordPageNumbers:
                 return 8
+            case .collectionDocumentNumbers, .highlightColorNames:
+                return 9
             }
         }
     }
@@ -1079,7 +1088,8 @@ extension CollectionExport: ResearchImportRecord {
     public var importStamp: Date? { lastModified ?? createdAt }
 
     /// The collection without its entries, which are items of their own. Its settings from a file
-    /// before version 7, and its own facts from a file before version 8, are the app's defaults; from
+    /// before version 7, its own facts from a file before version 8, and whether it numbers its documents from a file
+    /// before version 9, are the app's defaults; from
     /// a later file, a setting the model keeps without an optional and the file leaves out is its
     /// default.
     public func resolvedForImport(fromFormatVersion version: Int) -> Self {
@@ -1092,13 +1102,17 @@ extension CollectionExport: ResearchImportRecord {
         if version < ResearchImportPlan.Fields.collectionCitationStyle.since {
             collection.takeFacts(of: defaults)
         }
+        if version < ResearchImportPlan.Fields.collectionDocumentNumbers.since {
+            collection.numbersDocuments = defaults.numbersDocuments
+        }
         collection.fillMissingSettings()
         return collection
     }
 
     /// From a file before version 7, the library's settings, and from one before version 8 the library's own
     /// facts: its citation style, opening, wording and See also default (L43), and its page break between documents
-    /// and its Word page numbers (L48), which an older file cannot say.
+    /// and its Word page numbers (L48); and from one before version 9, whether the library's collection numbers its documents
+    /// (L193): each a thing the older file cannot say.
     /// The entries are always the library's: writing a collection never writes its entries.
     public func writtenForImport(over current: Self, fromFormatVersion version: Int) -> Self {
         var collection = self
@@ -1108,6 +1122,9 @@ extension CollectionExport: ResearchImportRecord {
         }
         if version < ResearchImportPlan.Fields.collectionCitationStyle.since {
             collection.takeFacts(of: current)
+        }
+        if version < ResearchImportPlan.Fields.collectionDocumentNumbers.since {
+            collection.numbersDocuments = current.numbersDocuments
         }
         return collection
     }
@@ -1164,6 +1181,7 @@ extension CollectionExport: ResearchImportRecord {
         defaultIncludeHeadnote = defaultIncludeHeadnote ?? false
         defaultIncludeRelatedDocuments = defaultIncludeRelatedDocuments ?? false
         pageNumbersInWord = pageNumbersInWord ?? false
+        numbersDocuments = numbersDocuments ?? false
     }
 }
 
@@ -1506,6 +1524,21 @@ extension SyncedPreferencesExport: ResearchImportRecord {
 
     /// When the set was last changed.
     public var importStamp: Date? { updatedAt }
+
+    /// From a file before version 9, which couldn't carry the names of the highlight colors, the app's default: none.
+    public func resolvedForImport(fromFormatVersion version: Int) -> Self {
+        var set = self
+        if version < ResearchImportPlan.Fields.highlightColorNames.since { set.highlightNamesJSON = nil }
+        set.highlightNamesJSON = set.highlightNamesJSON ?? ""
+        return set
+    }
+
+    /// From a file before version 9, the names the library has.
+    public func writtenForImport(over current: Self, fromFormatVersion version: Int) -> Self {
+        var set = self
+        if version < ResearchImportPlan.Fields.highlightColorNames.since { set.highlightNamesJSON = current.highlightNamesJSON }
+        return set
+    }
 }
 
 extension CollectionTemplateExport: ResearchImportRecord {

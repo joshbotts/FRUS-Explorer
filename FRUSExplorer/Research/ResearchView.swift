@@ -58,6 +58,11 @@ enum ResearchSidebarItem: Hashable {
     /// filter of the annotation-integrity design (R-5 P2). Keys come from `document_revisions`.
     case updated
 
+    /// The color whose list this is, or `nil` for any other.
+    var highlightColor: DocumentHighlight.Color? {
+        if case .highlightColor(let color) = self { color } else { nil }
+    }
+
     /// The prefix every sidebar category row's accessibility identifier starts with, so a UI test
     /// can sweep ALL the category rows at once — which is how #1362's test proves that the open
     /// category is the only row marked, rather than only that the open one is.
@@ -133,6 +138,16 @@ struct ResearchDocumentEntry: Identifiable {
     let collectionIds: Set<UUID>
     /// Highlights for this document, newest first. May be empty.
     let highlights: [DocumentHighlight]
+    /// The color whose list the row is in, or `nil` in any other list.
+    var listedColor: DocumentHighlight.Color? = nil
+
+    /// The highlights in the order the row shows them: the newest first, and in a color's list that color's before the others
+    /// (the owner's answer 1061). Until row L207 the row showed the three newest of any color, so the list for blue could show
+    /// none of the blue.
+    var highlightsAsShown: [DocumentHighlight] {
+        guard let listedColor else { return highlights }
+        return highlights.filter { $0.color == listedColor } + highlights.filter { $0.color != listedColor }
+    }
 }
 
 // MARK: - ResearchView
@@ -193,7 +208,13 @@ struct ResearchDocumentEntry: Identifiable {
 ///   1.12 — L136 (#2244): the iPad's two panes take an inline title, as Browse's do, so a chosen
 ///          category no longer leaves a large title standing over the column's rows as they scroll
 ///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
-///   1.14 — 2026-12-31 (row L200): what waits for the end of an indexing batch is a modifier of its own
+///   1.14 — 2026-12-30 (row L210, the owner's answer 1069): changes that can't be read are said under *Changed by an update*,
+///          with *Retry*, where no annotated document was said to have changed
+///   1.15 — 2026-12-31 (row L195, the owner's answer 1025): a collection's row and a tag's keep their documents as a working
+///          corpus, and VoiceOver has the menu's items as the row's actions
+///   1.16 — 2026-12-31 (row L207; the owner's answers 963 and 1061): the highlight colors by the reader's names for them, with
+///          *Rename* on each; and in a color's list a document's passages in that color come first
+///   1.17 — 2026-12-31 (row L200): what waits for the end of an indexing batch is a modifier of its own
 ///          (`RunsWhenIndexingEnds`), so the tab, and every sheet it has presented, isn't drawn again at each step of it
 struct ResearchView: View {
 
@@ -214,6 +235,12 @@ struct ResearchView: View {
     @Query private var allCollectionEntries: [CollectionEntry]
     /// Saved highlights — the fourth annotation source; newest-first for display ordering.
     @Query(sort: \DocumentHighlight.createdAt, order: .reverse) private var allHighlights: [DocumentHighlight]
+    /// The preferences record that holds what the reader calls the highlight colors (L207).
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
+    /// What the reader calls the highlight colors.
+    private var highlightNames: HighlightColorNames { HighlightColorNames(in: preferences) }
+    /// The color that its row's menu asked to rename (L207).
+    @State private var colorToName: DocumentHighlight.Color?
     /// R-5 P2: the two annotation types the aggregation did not reach — a summary is derived from
     /// the text and a visit plan from the source note, so both are exactly what a correction
     /// supersedes, and a document carrying only one of them must appear here to be reviewable.
@@ -222,8 +249,12 @@ struct ResearchView: View {
     /// R-5 P2: every unreviewed change the device's re-indexes have recorded, keyed by document.
     /// Loaded off the body path; re-read when the indexed set changes.
     @State private var unreviewedRevisions: [String: IndexingPipeline.DocumentRevision] = [:]
+    /// Whether the changes couldn't be read from the index the last time, so that which documents changed isn't known (L210).
+    @State private var changesAreUnread = false
     /// The row whose change set is open in the review sheet (R-5 P3).
     @State private var reviewEntry: ResearchDocumentEntry?
+    /// The collection or tag that its row's menu asked to keep as a working corpus (row L195).
+    @State private var setToSave: WorkingCorpusSetRequest?
     /// Every `"volumeId/documentId"` an update removed, reviewed or not (R-5 P3b-1).
     @State private var vanishedKeys: Set<String> = []
 
@@ -501,6 +532,7 @@ struct ResearchView: View {
             }
         }
         .frame(minWidth: 640, minHeight: 480)
+        .savesAsWorkingCorpus($setToSave)
         #else
         // **F-2 on Research.** Same shape as Browse's (`BrowserView.twoPaneLayout`): one outer
         // NavigationStack for the chrome, an HStack of list + a detail that RENDERS the selection
@@ -527,6 +559,8 @@ struct ResearchView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                // Row L195: over both panes, where what it says has the room to be read.
+                .savesAsWorkingCorpus($setToSave)
                 // #2244: one bar over both panes, and its title inline, as Browse's two panes have it
                 // (`BrowserView.twoPaneLayout`). A bar shrinks a large title by following ONE scroll
                 // view: the column's while nothing is chosen, and the chosen category's list once there
@@ -539,6 +573,7 @@ struct ResearchView: View {
         } else {
             NavigationStack(path: researchNavigationPath) {
                 sidebar
+                    .savesAsWorkingCorpus($setToSave)
                     .navigationDestination(for: ResearchSidebarItem.self) { item in
                         destination(for: item)
                     }
@@ -643,7 +678,8 @@ struct ResearchView: View {
     // MARK: - Sidebar
 
     private var sidebar: some View {
-        List(selection: $selectedItem) {
+        let names = highlightNames
+        return List(selection: $selectedItem) {
             #if os(iOS)
             // #377 Phase 1 iOS follow-up: the active project's Project Home, pinned at the top of the
             // Research tab so it's the prominent landing on iPad. Presented as a sheet (see `body`) to
@@ -800,16 +836,19 @@ struct ResearchView: View {
                 // R-5 P2: the affected-documents filter. Shown only when there is something to
                 // review — a row that is always present with a zero is a warning the reader learns
                 // to skip, and the design's §5.5 asks for "a badge that waits", not one that nags.
-                if updatedDocumentCount > 0 {
+                // Shown without a number where the changes couldn't be read, since its list then says so (L210).
+                if updatedDocumentCount > 0 || changesAreUnread {
                     sidebarRow(.updated) {
                         Label {
                             HStack {
                                 Text(String(localized: "research.sidebar.updated",
                                             defaultValue: "Changed by an update"))
                                 Spacer()
-                                Text("\(updatedDocumentCount)")
-                                    .font(FRUSTheme.captionFont)
-                                    .foregroundStyle(.secondary)
+                                if !changesAreUnread {
+                                    Text("\(updatedDocumentCount)")
+                                        .font(FRUSTheme.captionFont)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         } icon: {
                             Image(systemName: "arrow.triangle.2.circlepath")
@@ -859,9 +898,8 @@ struct ResearchView: View {
                                     .foregroundStyle(Color.accentColor)
                             }
                         }
-                        .contextMenu {
-                            wordCloudButton(.collection(id: item.collection.id))
-                        }
+                        .contextMenu { setActions(.collection(item.collection), cloud: .collection(id: item.collection.id)) }
+                        .accessibilityActions { setActions(.collection(item.collection), cloud: .collection(id: item.collection.id)) }
                     }
                 }
             }
@@ -886,7 +924,10 @@ struct ResearchView: View {
                             }
                         }
                         .contextMenu {
-                            wordCloudButton(.userTag(id: item.tag.id))
+                            setActions(.tag(item.tag), cloud: .userTag(id: item.tag.id), hasDocuments: item.isOnADocument)
+                        }
+                        .accessibilityActions {
+                            setActions(.tag(item.tag), cloud: .userTag(id: item.tag.id), hasDocuments: item.isOnADocument)
                         }
                     }
                 }
@@ -900,24 +941,28 @@ struct ResearchView: View {
                         sidebarRow(.highlightColor(item.color)) {
                             Label {
                                 HStack {
-                                    Text(item.color.displayName)
+                                    // A name of the reader's own can be as long as they like.
+                                    Text(names.shown(item.color))
+                                        .lineLimit(3)
                                     Spacer()
                                     Text("\(item.count)")
                                         .font(FRUSTheme.captionFont)
                                         .foregroundStyle(.secondary)
                                 }
                             } icon: {
-                                Circle()
-                                    .fill(item.color.swiftUIColor.opacity(0.75))
-                                    .frame(width: 10, height: 10)
+                                ResearchHighlightDot(color: item.color)
                             }
                         }
+                        .contextMenu { renameButton(item.color) }
+                        // VoiceOver offers no menu of a row's, so it has the item as the row's action (#2006).
+                        .accessibilityActions { renameButton(item.color) }
                     }
                 }
             }
         }.measuresLastRows()
         .listStyle(.sidebar)
         .navigationTitle(String(localized: "research.title", defaultValue: "Research"))
+        .asksForHighlightColorName($colorToName)
     }
 
     // MARK: - Document List
@@ -952,7 +997,9 @@ struct ResearchView: View {
             }
         }()
         Group {
-            if docs.isEmpty {
+            if case .updated = item, changesAreUnread {
+                UnreadListView(sentence: FailureWords.updateChangesNotRead) { Task { await loadUnreviewedRevisions() } }
+            } else if docs.isEmpty {
                 ContentUnavailableView(
                     String(localized: "research.empty.noDocs", defaultValue: "No Documents"),
                     systemImage: "note.text",
@@ -1059,7 +1106,7 @@ struct ResearchView: View {
 
             if !entry.highlights.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
-                    ForEach(entry.highlights.prefix(3)) { hl in
+                    ForEach(entry.highlightsAsShown.prefix(3)) { hl in
                         highlightStrip(hl)
                     }
                     if entry.highlights.count > 3 {
@@ -1133,6 +1180,15 @@ struct ResearchView: View {
         .padding(.vertical, 4)
     }
 
+    // MARK: - Highlight Colors
+
+    /// *Rename*, in a color's menu: asks for the name (L207, the owner's answer 1061).
+    private func renameButton(_ color: DocumentHighlight.Color) -> some View {
+        Button { colorToName = color } label: {
+            Label(String(localized: "common.rename", defaultValue: "Rename"), systemImage: "pencil")
+        }
+    }
+
     // MARK: - Highlight Strip
 
     /// A single highlighted passage displayed in a Research document row.
@@ -1170,7 +1226,20 @@ struct ResearchView: View {
         .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 
-    // MARK: - Word Cloud
+    // MARK: - A collection's and a tag's menu
+
+    /// What the menu of a collection's row or a tag's offers: its word cloud, and its documents kept as a working corpus (row
+    /// L195, the owner's answer 1025). VoiceOver offers them as the row's actions, since it offers no menu of a row's (#2006).
+    ///
+    /// - Parameters:
+    ///   - set: The collection or the tag.
+    ///   - cloud: The same, as the word cloud's scope.
+    ///   - hasDocuments: Whether it holds a document of its own. A collection listed here does; a tag may be on notes alone.
+    @ViewBuilder
+    private func setActions(_ set: WorkingCorpusSetRequest.ReaderSet, cloud: WordCloudScope, hasDocuments: Bool = true) -> some View {
+        wordCloudButton(cloud)
+        SaveAsWorkingCorpusButton(isEnabled: hasDocuments) { setToSave = WorkingCorpusSetRequest(set: set) }
+    }
 
     /// A context-menu button that opens a word cloud for the given scope. On macOS the
     /// window opens DIRECTLY (the MainWindowView relay is retired — provenance PR 2),
@@ -1375,8 +1444,9 @@ struct ResearchView: View {
         allAnnotatedKeys.intersection(unreviewedRevisions.keys).count
     }
 
-    /// Tags paired with their distinct-document count (notes + direct tags), sorted most-used first.
-    private var sortedTagsWithCounts: [(tag: UserTag, count: Int)] {
+    /// Tags paired with their distinct-document count (notes + direct tags), sorted most-used first, and whether any document
+    /// carries the tag itself, which a working corpus takes (row L195).
+    private var sortedTagsWithCounts: [(tag: UserTag, count: Int, isOnADocument: Bool)] {
         allTags.compactMap { tag in
             let fromNotes = Set(
                 allNotes
@@ -1390,7 +1460,7 @@ struct ResearchView: View {
             )
             let count = fromNotes.union(fromDirect).count
             guard count > 0 else { return nil }
-            return (tag: tag, count: count)
+            return (tag: tag, count: count, isOnADocument: !fromDirect.isEmpty)
         }
         .sorted {
             // Most-used first, then alphabetical, then the unique tag id — a strict total order so
@@ -1423,7 +1493,7 @@ struct ResearchView: View {
     }
 
     /// Highlight colors that have at least one document, paired with distinct-document
-    /// count, in the canonical order: yellow, green, blue, pink.
+    /// count, in the canonical order (`HighlightColor.allCases`).
     private var sortedHighlightColorsWithCounts: [(color: DocumentHighlight.Color, count: Int)] {
         DocumentHighlight.Color.allCases.compactMap { color in
             let docs = Set(
@@ -1447,10 +1517,18 @@ struct ResearchView: View {
     /// Reads every unreviewed change the device's re-indexes recorded (R-5 P2).
     private func loadUnreviewedRevisions() async {
         guard let pipeline = appState.indexingPipeline else { return }
-        let rows = (try? await pipeline.unreviewedDocumentRevisions()) ?? []
-        unreviewedRevisions = Dictionary(rows.map { ("\($0.volumeId)/\($0.documentId)", $0) },
-                                         uniquingKeysWith: { first, _ in first })
-        vanishedKeys = Set((try? await pipeline.vanishedDocumentKeys()) ?? [])
+        do {
+            let rows = try await pipeline.unreviewedDocumentRevisions()
+            let vanished = try await pipeline.vanishedDocumentKeys()
+            unreviewedRevisions = Dictionary(rows.map { ("\($0.volumeId)/\($0.documentId)", $0) },
+                                             uniquingKeysWith: { first, _ in first })
+            vanishedKeys = Set(vanished)
+            changesAreUnread = false
+        } catch {
+            // The rows read before stay marked as they were, and the list of the changed ones says that it couldn't be read.
+            FailureWords.note(error, "Reading which annotated documents changed")
+            changesAreUnread = true
+        }
     }
 
     private func documents(for item: ResearchSidebarItem) -> [ResearchDocumentEntry] {
@@ -1545,7 +1623,8 @@ struct ResearchView: View {
                 isVanished: vanishedKeys.contains(key),
                 allTagIds: noteTagIds.union(directTagIds),
                 collectionIds: colIds,
-                highlights: docHighlights
+                highlights: docHighlights,
+                listedColor: item.highlightColor
             )
         }
         .sorted { lhs, rhs in
@@ -1586,8 +1665,7 @@ struct ResearchView: View {
             let name = allCollections.first(where: { $0.id == id })?.name ?? ""
             return CollectionEditorNaming.listName(savedName: name)   // As every list row reads (#1464).
         case .highlightColor(let color):
-            return color.displayName + " " + String(localized: "research.list.highlights",
-                                                    defaultValue: "Highlights")
+            return highlightNames.listTitle(color)
         case .updated:
             return String(localized: "research.list.updated", defaultValue: "Changed by an update")
         case .history:
@@ -1648,6 +1726,32 @@ extension ResearchDocumentAggregation.Summary {
     init(of summary: GeneratedSummary) {
         self.init(volumeId: summary.volumeId, documentId: summary.documentId,
                   isHeadnoteDraft: summary.isHeadnoteDraft)
+    }
+}
+
+// MARK: - ResearchHighlightDot
+
+/// A color's dot beside its name in Research's list.
+///
+/// In a chosen row on the Mac it has a white edge (the owner's answer 1061): the row is blue there, and a blue dot on it was
+/// not to be seen, which mattered little while the row said *Blue* and matters where it says *Policy*.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L207): initial implementation, from the row
+private struct ResearchHighlightDot: View {
+    /// The color.
+    let color: DocumentHighlight.Color
+
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    var body: some View {
+        let isInAChosenRow = backgroundProminence == .increased
+        Circle()
+            .fill(color.swiftUIColor.opacity(isInAChosenRow ? 1 : 0.75))
+            .frame(width: 10, height: 10)
+            .overlay {
+                if isInAChosenRow { Circle().stroke(Color.white, lineWidth: 1.5) }
+            }
     }
 }
 
@@ -1769,7 +1873,7 @@ struct ResearchRowHeads: ViewModifier {
             let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
             return parts.count == 2 ? (volumeId: parts[0], documentId: parts[1]) : nil
         }
-        return try? await store.documentTitleFacts(for: pairs)
+        return await FailureWords.passingOver("Reading the titles of Research’s documents") { try await store.documentTitleFacts(for: pairs) }
     }
 }
 

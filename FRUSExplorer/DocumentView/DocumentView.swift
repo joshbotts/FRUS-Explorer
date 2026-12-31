@@ -303,6 +303,12 @@ enum DocumentSheet: Identifiable {
 ///   3.36 — L197 (#2422): a summary being made says which part it's on, with *Stop* (`SummaryRunRow`), in the strip and,
 ///          for a first one, where the strip will be. At the accessibility text sizes the summary there steps aside for it.
 ///          A finished summary of a long document says *Summarized in parts*, for *in sections* (the owner's answer 981)
+///   3.37 — L210 (the owner's answer 1069): a page link whose page couldn't be read from the index says so on the volume's
+///          page, and a selected person whose documents couldn't be counted isn't *Not found in indexed documents*
+///   3.38 — 2026-12-31 (row L207; the owner's answers 963, 1059 and 1063): seven highlight colors, by the reader's names for
+///          them. The menu over a selection begins with the two used last and *Highlight*, which lists all seven; and a tap on
+///          a highlight says its color, moves it to another and takes it off (`HighlightCard`), where it asked only whether to
+///          remove it
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -405,10 +411,10 @@ struct DocumentView: View {
     /// captures the A9 anchors (offsets + rendering version) instead of freezing
     /// text-only. Nil'd whenever a selection with no valid offsets replaces it.
     @State private var lastValidSelectionRange: (Int, Int)? = nil
-    /// The highlight tapped last. It's kept once the reader has answered, so that the question doesn't move as it closes.
+    /// The highlight tapped last. It's kept once the reader has chosen, so that the card doesn't move as it closes.
     @State private var tappedHighlight: HighlightTap?
-    /// Whether the reader is asked to remove ``tappedHighlight``.
-    @State private var isAskingToRemoveHighlight = false
+    /// Whether the card over ``tappedHighlight`` is up.
+    @State private var isShowingTappedHighlight = false
 
     // MARK: Keyboard + find state (CW-6)
 
@@ -516,6 +522,12 @@ struct DocumentView: View {
     private static var railColumnWidth: CGFloat { BrowseTwoPaneMetrics.researchRailWidth }
 
     @Query private var highlights:             [DocumentHighlight]
+    /// The newest highlight in any document, whose color ⇧⌘H highlights in (L207).
+    @Query(HighlightColorsUsed.newest) private var newestHighlight: [DocumentHighlight]
+    /// The preferences record that holds what the reader calls the highlight colors (L207).
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
+    /// What the reader calls the highlight colors.
+    private var highlightNames: HighlightColorNames { HighlightColorNames(in: preferences) }
     /// This document's `document_revisions` row (R-5 P2), loaded per open; nil until read or when
     /// the volume has never been re-indexed. Feeds `DocumentChangeBanner` beside the highlight check.
     @State private var revision: IndexingPipeline.DocumentRevision?
@@ -868,6 +880,8 @@ struct DocumentView: View {
             // fallback — otherwise ⌘⇧H would be dead exactly when the menu bar took focus
             // away from the web view.
             canHighlight: webKitSelectionRange != nil || lastValidSelectionRange != nil,
+            highlightNames: highlightNames,
+            highlightColorUsedLast: HighlightColorsUsed.last(newestHighlight),
             isResearchPanelVisible: railToggleActive,
             goPrevious: { if let previous { navigateToAdjacentDocument(previous) } },
             goNext: { if let next { navigateToAdjacentDocument(next) } },
@@ -1085,6 +1099,7 @@ struct DocumentView: View {
                 PersonDetailSheet(
                     person: person,
                     mentionCount: vm.selectedPersonMentionCount,
+                    unread: vm.selectedPersonIsUnread,
                     // #1351: the search opens in a Search TAB, so it is offered only where a tab
                     // hand-off lands in front of the reader — not in a popped-out document window,
                     // whose borrowed scene would switch the launcher's tab behind it.
@@ -1771,6 +1786,8 @@ struct DocumentView: View {
             print("[DocumentView] Page ref: \(page ?? "a break") of \(volumeId) names nothing on the device")
             #endif
             openCrossRefVolume(volumeId, followed: .unopened(page: page), printedPage: printedPage)
+        case .unreadPage(let volumeId, let page):
+            openCrossRefVolume(volumeId, followed: .unread(page: page), printedPage: printedPage)
         }
     }
 
@@ -2159,24 +2176,17 @@ struct DocumentView: View {
             // #1540: the selection's verbs lead the system edit menu. The web view decides which
             // it offers (a footnote selection gets Look Up in NARA and Note) and clears the
             // selection after one is chosen; this performs it.
-            .onSelectionVerb { verb in performSelectionVerb(verb, vm: vm) }
+            .onSelectionVerb(colors: { .init(used: HighlightColorsUsed.lastTwo(in: modelContext), names: highlightNames) }) { verb in
+                performSelectionVerb(verb, vm: vm)
+            }
             .onHighlightTapped { tap in
                 tappedHighlight = tap
-                isAskingToRemoveHighlight = true
+                isShowingTappedHighlight = true
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // L173 (the owner's answer 794): a highlight has no button of its own, and the question's arrow points at the
-            // view that carries it, so that view is a clear one laid over the letter that was tapped.
             .overlay {
-                let letter = tappedHighlight?.rect ?? .zero
-                Color.clear
-                    .frame(width: max(letter.width, 1), height: max(letter.height, 1))
-                    .allowsHitTesting(false)
-                    .highlightRemovalConfirmation(isPresented: $isAskingToRemoveHighlight) {
-                        guard let tappedHighlight else { return }
-                        deleteHighlight(startOffset: tappedHighlight.start, endOffset: tappedHighlight.end)
-                    }
-                    .position(x: letter.midX, y: letter.midY)
+                HighlightCardAnchor(tap: tappedHighlight, isShown: $isShowingTappedHighlight, highlights: highlights,
+                                    names: highlightNames)
             }
 
             documentEdgeNavigationOverlay(vm: vm)
@@ -2444,24 +2454,6 @@ struct DocumentView: View {
     /// The open document's `renderingVersion`, for the review sheet (R-5 P3); nil before load.
     private var currentRenderingVersion: String? {
         vm?.renderModel.map { ASTToRenderNodeConverter.renderingVersion(for: $0) }
-    }
-
-    /// Deletes the `DocumentHighlight` matching `startOffset`/`endOffset` from SwiftData.
-    @MainActor
-    private func deleteHighlight(startOffset: Int, endOffset: Int) {
-        let vid = entry.volumeId
-        let did = entry.documentId
-        let predicate = #Predicate<DocumentHighlight> { h in
-            h.volumeId == vid && h.documentId == did
-                && h.startOffset == startOffset && h.endOffset == endOffset
-        }
-        guard let hl = try? modelContext.fetch(FetchDescriptor(predicate: predicate)).first else {
-            return
-        }
-        modelContext.delete(hl)
-        #if DEBUG
-        print("[DocumentView] Deleted highlight [\(startOffset)–\(endOffset)] from \(did)")
-        #endif
     }
 
     /// Drops every piece of text-selection state when this view is reused for a different document
@@ -3324,6 +3316,8 @@ private struct CrossProjectNoteRow: View {
 private struct PersonDetailSheet: View {
     let person: PersonEntry
     let mentionCount: Int
+    /// What stands in place of the count where the index couldn't be read (row L210).
+    let unread: String?
     /// Runs the corpus-wide search for this person, or nil where it cannot open in front of the
     /// reader (#1351) — the sheet then states the count without offering the button.
     let onFindAllMentions: (() -> Void)?
@@ -3362,8 +3356,8 @@ private struct PersonDetailSheet: View {
                             )
                         }
                     } else {
-                        Text(String(localized: "document.persons.noMentions",
-                                    defaultValue: "Not found in indexed documents"))
+                        Text(unread ?? String(localized: "document.persons.noMentions",
+                                              defaultValue: "Not found in indexed documents"))
                             .foregroundStyle(.secondary)
                             .font(.subheadline)
                     }

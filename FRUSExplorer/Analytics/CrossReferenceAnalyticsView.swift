@@ -229,6 +229,8 @@ private struct HeatCell: Identifiable, Equatable {
 ///          comes back while the app starts loads as soon as there is a store
 ///   1.13 — 2026-12-29 (row L188, #2383): the axis of References per Document leaves out a label that has no room, where
 ///          an iPhone cut every one after 9 to "…"; and a section's message stands in the middle of the Mac's window
+///   1.14 — 2026-12-30 (row L210): the names of a chart's documents are read with it, so that a chart whose names can't be
+///          read says that it wasn't, where it named each document as one that isn't on this device
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
 /// This surface takes no parameters, so a window value carries no information and every value is
@@ -1539,31 +1541,36 @@ struct CrossReferenceAnalyticsView: View {
         // A read that throws leaves its chart empty and marks it, so that the chart says the index didn't answer and not
         // that there are no references (row L176).
         var failed: Set<ReferenceChart> = []
-        func read<T>(for chart: ReferenceChart, _ query: () async throws -> [T]) async -> [T] {
+        func read<Answer>(for chart: ReferenceChart, else nothing: Answer, _ query: () async throws -> Answer) async -> Answer {
             do {
                 return try await query()
             } catch {
                 failed.insert(chart)
-                #if DEBUG
-                print("[CrossReferenceAnalyticsView] The read for \(chart) failed: \(error)")
-                #endif
-                return []
+                FailureWords.note(error, "Reading a chart of the cross-references", during: "\(chart)")
+                return nothing
             }
         }
 
         // Unresolvable references excluded from this scope (#240B), and those that name no one document (row L176) —
-        // disclosed in the caption.
-        excludedBrokenCount = (try? await store.excludedBrokenCount(yearRange: range, volumeIds: scope)) ?? 0
-        unmatchedCount = (try? await store.referencesToNoDocumentCount(yearRange: range, volumeIds: scope)) ?? 0
+        // disclosed in the caption, which leaves out the sentence of one that can't be counted. The charts are whole
+        // without it, and each reads the same rows, so one of them says that the index didn't answer.
+        do {
+            excludedBrokenCount = try await store.excludedBrokenCount(yearRange: range, volumeIds: scope)
+            unmatchedCount = try await store.referencesToNoDocumentCount(yearRange: range, volumeIds: scope)
+        } catch {
+            FailureWords.note(error, "Counting the references that the charts leave out")
+            (excludedBrokenCount, unmatchedCount) = (0, 0)
+        }
 
         // In-degree ranking.
-        let topDocs = await read(for: .ranking) {
+        let topDocs = await read(for: .ranking, else: []) {
             try await store.topDocumentsByInDegree(limit: Self.rankingLimit, yearRange: range, volumeIds: scope)
         }
         // One query answers both questions a row asks — is it indexed, and what is it called
         // (#1372): a key is present exactly when the document is in `document_cache`.
-        let rankingFacts = (try? await store.documentTitleFacts(
-            for: topDocs.map { (volumeId: $0.volumeId, documentId: $0.documentId) })) ?? [:]
+        let rankingFacts = await read(for: .ranking, else: [:]) {
+            try await store.documentTitleFacts(for: topDocs.map { (volumeId: $0.volumeId, documentId: $0.documentId) })
+        }
         ranking = topDocs.map {
             let target = CrossReferenceTargetLabel.resolve(
                 volumeId: $0.volumeId, documentId: $0.documentId, in: rankingFacts,
@@ -1575,17 +1582,17 @@ struct CrossReferenceAnalyticsView: View {
         }
 
         // Degree distributions.
-        let inDeg = await read(for: .distribution) {
+        let inDeg = await read(for: .distribution, else: []) {
             try await store.resolvedInDegrees(yearRange: range, volumeIds: scope)
         }
-        let outDeg = await read(for: .distribution) {
+        let outDeg = await read(for: .distribution, else: []) {
             try await store.resolvedOutDegrees(yearRange: range, volumeIds: scope)
         }
         distribution = CrossReferenceStats.degreeDistribution(inDeg)
         outDistribution = CrossReferenceStats.degreeDistribution(outDeg)
 
         // Volume heat matrix (both-endpoints volume scope via limitToVolumeIds; source-anchored date).
-        let edges = await read(for: .matrix) {
+        let edges = await read(for: .matrix, else: []) {
             try await store.volumeLevelConnections(limitToVolumeIds: scope, yearRange: range)
         }
         let topVolumes = CrossReferenceStats.topVolumesByTotalDegree(edges, limit: Self.matrixVolumeLimit)
@@ -1598,7 +1605,7 @@ struct CrossReferenceAnalyticsView: View {
         matrixMaxCount = cells.map(\.count).max() ?? 0
 
         // PageRank landmarks — compute off the main actor (bounded/offline).
-        let citationEdges = await read(for: .landmarks) {
+        let citationEdges = await read(for: .landmarks, else: []) {
             try await store.resolvedCitationEdges(yearRange: range, volumeIds: scope)
         }
         let scored = await Task.detached(priority: .userInitiated) {
@@ -1607,7 +1614,7 @@ struct CrossReferenceAnalyticsView: View {
         let topScored = Array(scored.prefix(Self.landmarkLimit))
         // Title facts for the landmark set — membership and name in one query, as for the ranking.
         let landmarkKeys = topScored.map { (volumeId: $0.key.volumeId, documentId: $0.key.documentId) }
-        let landmarkFacts = (try? await store.documentTitleFacts(for: landmarkKeys)) ?? [:]
+        let landmarkFacts = await read(for: .landmarks, else: [:]) { try await store.documentTitleFacts(for: landmarkKeys) }
         landmarks = topScored.map {
             let target = CrossReferenceTargetLabel.resolve(
                 volumeId: $0.key.volumeId, documentId: $0.key.documentId, in: landmarkFacts,
@@ -1860,7 +1867,7 @@ struct CrossReferenceRankingChart: View {
 ///
 /// Version history:
 ///   1.0 — #1473: initial implementation
-private struct RankingAxisLabelLayout: Layout {
+struct RankingAxisLabelLayout: Layout {
 
     /// The widest the label may be.
     let maximumWidth: CGFloat

@@ -234,12 +234,7 @@ struct ArchivalAllUnitsSheet: View {
                 // means one place. The COUNT travels instead of the list — twenty-one cay names
                 // in one cell is not a readable export, and the reader who needs them has the
                 // key and the app.
-                let reading = row.gloss.map { gloss -> String in
-                    ArchivalCounts.exportReading(gloss: gloss,
-                                                 alternates: row.glossAlternates.count)
-                }
-                return [[row.label, reading].compactMap { $0 }.joined(separator: " — "),
-                        row.category.displayName, "\(row.value)"]
+                [ArchivalCounts.tableLabel(of: row), row.category.displayName, "\(row.value)"]
             })
     }
 

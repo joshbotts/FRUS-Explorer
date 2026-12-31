@@ -21,7 +21,8 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — R-5 P3: initial implementation
-@Suite("Highlight review — confirm, delete, and the repaint signature")
+///   1.1 — L207 (the owner's answer 1063): which highlight a tap is on, a passage moved to another color, and a repaint for one
+@Suite("Highlight review — confirm, delete, move to another color, and the repaint signature")
 struct HighlightReviewTests {
 
     @MainActor
@@ -76,12 +77,64 @@ struct HighlightReviewTests {
         #expect(try context.fetchCount(FetchDescriptor<DocumentHighlight>()) == 0)
     }
 
-    @Test("The repaint signature changes on a confirm and on a moved offset, not on an unrelated field")
+    /// Moving a passage to another color changes its color and nothing else, so its note, its words and the time it was made
+    /// stay, and a quotation made from it keeps its own.
+    @Test("A passage moves to another color, and nothing else about it changes")
+    @MainActor
+    func recolor() throws {
+        let container = try makeContainer()
+        let h = highlight(version: "v"), made = h.createdAt, note = UUID()
+        h.noteId = note
+        container.mainContext.insert(h)
+        HighlightReview.recolor(h, to: .teal)
+        #expect(h.colorTag == "teal" && h.color == .teal)
+        #expect(h.startOffset == 4 && h.endOffset == 18 && h.selectedText == "the Ambassador")
+        #expect(h.renderingVersion == "v" && h.noteId == note && h.createdAt == made)
+        // A color that only a later version knows is gray here, and choosing gray on its card leaves the later one's word.
+        h.colorTag = "orange"
+        HighlightReview.recolor(h, to: .gray)
+        #expect(h.colorTag == "orange" && h.color == .gray)
+        HighlightReview.recolor(h, to: .yellow)
+        #expect(h.colorTag == "yellow")
+    }
+
+    /// The page says a tapped highlight's place and the color it's painted in, and a passage can be highlighted twice.
+    @Test("A tap is on the highlight at its place in its color, and of two alike on the later")
+    @MainActor
+    func tapped() throws {
+        func tap(_ start: Int, _ end: Int, _ color: String) throws -> HighlightTap {
+            try #require(HighlightTap(body: ["startOffset": start, "endOffset": end, "color": color,
+                                             "rect": ["x": 1.0, "y": 1, "w": 1, "h": 1]]))
+        }
+        let yellow = highlight(version: "v"), blue = highlight(version: "v"), blueAgain = highlight(version: "v")
+        blue.colorTag = "blue"
+        blueAgain.colorTag = "blue"
+        let elsewhere = highlight(version: "v")
+        elsewhere.startOffset = 40
+        elsewhere.endOffset = 44
+        let all = [yellow, blue, blueAgain, elsewhere]
+        #expect(HighlightReview.tapped(try tap(4, 18, "yellow"), in: all)?.id == yellow.id)
+        #expect(HighlightReview.tapped(try tap(4, 18, "blue"), in: all)?.id == blueAgain.id)
+        #expect(HighlightReview.tapped(try tap(40, 44, "yellow"), in: all)?.id == elsewhere.id)
+        // A later version's color is painted gray, and is found by it.
+        yellow.colorTag = "orange"
+        #expect(HighlightReview.tapped(try tap(4, 18, "gray"), in: all)?.id == yellow.id)
+        // The card stays on its highlight as the highlight moves to another color, and is on none once it's gone.
+        elsewhere.colorTag = "pink"
+        #expect(HighlightReview.tapped(try tap(40, 44, "yellow"), in: all)?.id == elsewhere.id)
+        #expect(HighlightReview.tapped(try tap(40, 44, "yellow"), in: [yellow, blue]) == nil)
+    }
+
+    @Test("The repaint signature changes on a confirm, on a moved offset and on another color, not on an unrelated field")
     func signature() {
         let h = highlight(version: "old")
         let before = HighlightSignature.signature(of: [h])
+        h.noteId = UUID()
+        #expect(HighlightSignature.signature(of: [h]) == before, "a linked note is not painted")
         h.colorTag = "green"
-        #expect(HighlightSignature.signature(of: [h]) == before, "colour is not painted from the signature")
+        #expect(HighlightSignature.signature(of: [h]) != before, "a passage moved to another color must repaint (L207)")
+        h.colorTag = "yellow"
+        #expect(HighlightSignature.signature(of: [h]) == before)
         HighlightReview.confirm(h, currentVersion: "new")
         #expect(HighlightSignature.signature(of: [h]) != before, "a confirm must repaint")
         let confirmed = HighlightSignature.signature(of: [h])

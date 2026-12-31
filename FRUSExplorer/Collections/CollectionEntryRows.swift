@@ -849,7 +849,7 @@ struct CollectionExcerptRow: View {
 
     /// The source highlight's colour, when the excerpt was created from one.
     private var accentColor: DocumentHighlight.Color? {
-        entry.excerptColorTag.flatMap { DocumentHighlight.Color(rawValue: $0) }
+        entry.excerptColorTag.map(DocumentHighlight.Color.init(stored:))
     }
 
     var body: some View {
@@ -864,10 +864,11 @@ struct CollectionExcerptRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     if let color = accentColor {
+                        // The row's own words say what it is, and VoiceOver reads those in place of all that's in it.
                         Circle()
                             .fill(color.swiftUIColor)
                             .frame(width: 8, height: 8)
-                            .accessibilityLabel(color.displayName)
+                            .accessibilityHidden(true)
                     }
                     Text([entry.documentId.isEmpty ? nil : entry.documentId,
                           volumeTitle ?? (entry.volumeId.isEmpty ? nil : entry.volumeId)]
@@ -952,7 +953,7 @@ struct CollectionGeneratedEntryRow: View {
         // L58: the Note on the Text is no list of the documents; it says what they print, or nothing.
         if type == .noteOnTheText {
             return String(localized: "collection.entry.generated.noteOnTheText.caption",
-                          defaultValue: "Written from your overrides on what the collection’s documents print: your titles, dates and headnotes, and what is left out. Prints nothing where there is nothing to say.")
+                          defaultValue: "Written from your overrides on what the collection’s documents print: your titles, dates, headnotes, and numbers, and what is left out. Prints nothing where there is nothing to say.")
         }
         let base = String(localized: "collection.entry.generated.caption",
                           defaultValue: "Generated from this collection’s documents at export and in the preview.")

@@ -77,12 +77,16 @@ import AppKit
 ///   1.10 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`, and a
 ///          verb or pronoun a count governs agrees with it (the owner's answer 668), so a one-volume scope reads "not
 ///          indexed yet" where it read "none"
+///   1.11 — 2026-12-30 (row L196, #2424): it opens on the page it was last on, where it opened on *Volumes & Storage*
 struct FRUSSettingsView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
 
-    @State private var selection: SettingsPane = .volumesStorage
+    /// The page on show. It's remembered, so that Settings open where the reader left them, also after a quit, as the Mac's own
+    /// do (row L196, #2424). A button that leads to a certain page still opens that one (`consumePendingSettingsPane()`), and a
+    /// page that a later version has no more opens the first.
+    @AppStorage(SettingsKeys.macSettingsPane) private var selection: SettingsPane = .volumesStorage
 
     /// Settings-search text (UI review M-16).
     ///
@@ -138,6 +142,7 @@ struct FRUSSettingsView: View {
                 case .search:         SearchDefaultsView()
                 case .projects:       SettingsProjectsPane()
                 case .tags:           SettingsTagsPane()
+                case .highlightColors: HighlightColorsView()
                 case .scopes:         SettingsScopesPane()
                 case .workingCorpora: WorkingCorporaView()
                 case .researchSessions: ResearchSessionsView()

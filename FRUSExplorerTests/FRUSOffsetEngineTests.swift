@@ -1515,6 +1515,10 @@ struct SelectionBarStateTests {
 /// `UIMenuBuilder` cannot be built in a test), and the representables' `forgetSelection()` call
 /// when a new page loads (`updateUIView` needs a SwiftUI context). The insertion at the start of
 /// the menu is the UI suite's.
+///
+/// Version history:
+///   1.0 — #1540: initial implementation, with a dot for each of four colours
+///   1.1 — L207 (the owner's answers 1059 and 1064): two dots, *Highlight* with the seven colours in it, and the reader's names
 @MainActor
 struct SelectionEditMenuItemTests {
 
@@ -1526,9 +1530,9 @@ struct SelectionEditMenuItemTests {
         var cleared = 0
     }
 
-    /// The names the edit menu speaks, in the order #1540's decision puts them.
-    private static let spokenNames = ["Highlight Yellow", "Highlight Green", "Highlight Blue",
-                                      "Highlight Pink", "Excerpt", "Look Up in NARA", "Note"]
+    /// The names the edit menu speaks for a reader who has highlighted nothing yet, in the order of #1540's decision and the
+    /// owner's answer 1059.
+    static let spokenNames = ["Highlight Yellow", "Highlight Green", "Highlight", "Excerpt", "Look Up in NARA", "Note"]
 
     /// A selection in the document body, as the selection bridge reports one.
     private static let bodySelection = SelectionPayload(start: 3, end: 12, text: "Synthetic")
@@ -1540,16 +1544,23 @@ struct SelectionEditMenuItemTests {
     /// What each item is called aloud: its title, or for an untitled colour dot its image's label,
     /// which is where the menu reads an untitled item's name (the UI suite measured "Circle" when
     /// the name was on the action instead).
-    private func spokenName(_ action: UIAction) -> String {
-        action.title.isEmpty ? (action.image?.accessibilityLabel ?? "") : action.title
+    static func spokenName(_ item: UIMenuElement) -> String {
+        item.title.isEmpty ? (item.image?.accessibilityLabel ?? "") : item.title
     }
 
-    @Test("A selection in the document body offers all seven verbs, the colours first")
+    /// The colours' list among a group's items, *Highlight*.
+    private func list(in group: UIMenu) throws -> UIMenu {
+        try #require(group.children.compactMap { $0 as? UIMenu }.first { $0.identifier == SelectionEditMenu.listIdentifier })
+    }
+
+    /// Every item of `group` that does something, those of a list inside it among them, in order.
+    private func actions(in group: UIMenu) -> [UIAction] {
+        group.children.flatMap { ($0 as? UIMenu).map(actions(in:)) ?? [$0 as? UIAction].compactMap(\.self) }
+    }
+
+    @Test("Besides the colours, a selection in the document body offers Excerpt, Look Up in NARA and Note")
     func bodySelectionOffersEveryVerb() {
-        #expect(SelectionEditMenu.verbs(hasDocumentOffsets: true) == [
-            .highlight(.yellow), .highlight(.green), .highlight(.blue), .highlight(.pink),
-            .excerpt, .lookUpInNARA, .note,
-        ])
+        #expect(SelectionEditMenu.verbs(hasDocumentOffsets: true) == [.excerpt, .lookUpInNARA, .note])
     }
 
     @Test("A footnote selection offers only Look Up in NARA and Note")
@@ -1557,40 +1568,62 @@ struct SelectionEditMenuItemTests {
         #expect(SelectionEditMenu.verbs(hasDocumentOffsets: false) == [.lookUpInNARA, .note])
     }
 
-    @Test("The group is inline, and each item carries the name VoiceOver reads")
-    func itemsCarryTheirSpokenNames() {
+    @Test("The group is inline: two dots, the list of colours, and the three verbs, each with the name VoiceOver reads")
+    func itemsCarryTheirSpokenNames() throws {
         let group = SelectionEditMenu.menu(hasDocumentOffsets: true) { _ in }
         #expect(group.identifier == SelectionEditMenu.identifier)
         #expect(group.options.contains(.displayInline))
-        let actions = group.children.compactMap { $0 as? UIAction }
-        #expect(actions.count == group.children.count)
-        #expect(actions.map(spokenName) == Self.spokenNames)
-        // A colour is an untitled dot with an image; the three verbs are titled.
-        for dot in actions.prefix(4) {
-            #expect(dot.title.isEmpty)
-            #expect(dot.image != nil)
+        #expect(group.children.map(Self.spokenName) == Self.spokenNames)
+        // A colour of the row is an untitled dot with an image; the list and the three verbs are titled.
+        for dot in group.children.prefix(2) {
+            #expect(dot is UIAction && dot.title.isEmpty && dot.image != nil)
         }
-        for verb in actions.suffix(3) {
-            #expect(!verb.title.isEmpty)
-        }
+        #expect(group.children.dropFirst(2).allSatisfy { !$0.title.isEmpty && $0.image != nil })
+        // The list is a menu of its own, which opens, and not a part of the row: every colour by name, with its dot.
+        let list = try list(in: group)
+        #expect(group.children.firstIndex(of: list) == 2 && !list.options.contains(.displayInline))
+        #expect(list.children.map(\.title) == ["Yellow", "Green", "Blue", "Pink", "Purple", "Teal", "Gray"])
+        #expect(list.children.allSatisfy { $0.image != nil })
     }
 
-    @Test("Choosing an item performs its own verb")
+    /// The two colours are the ones used last, and every colour goes by the reader's name for it: aloud with the colour where
+    /// there's only a dot to go by, and without it where the name is written.
+    @Test("The row begins with the colours it's given, and says the reader's names for them")
+    func theRowTakesTheReadersColours() throws {
+        let names = HighlightColorNames().naming(.blue, "Policy").naming(.teal, String(repeating: "long name ", count: 8))
+        let group = SelectionEditMenu.menu(hasDocumentOffsets: true, colors: .init(used: [.blue, .gray], names: names)) { _ in }
+        #expect(group.children.map(Self.spokenName)
+                == ["Highlight as Policy, blue", "Highlight Gray", "Highlight", "Excerpt", "Look Up in NARA", "Note"])
+        let titles = try list(in: group).children.map(\.title)
+        #expect(titles.count == 7 && titles[2] == "Policy" && titles[6] == "Gray")
+        #expect(titles[5].hasPrefix("long name long name") && titles[5].hasSuffix("…") && titles[5].count <= 40, "\(titles[5])")
+    }
+
+    @Test("Choosing an item performs its own verb, in the row and in the list")
     func eachItemPerformsItsVerb() {
         let recorder = Recorder()
-        let group = SelectionEditMenu.menu(hasDocumentOffsets: true) { recorder.verbs.append($0) }
-        for case let action as UIAction in group.children {
-            action.performWithSender(nil, target: nil)
+        let group = SelectionEditMenu.menu(hasDocumentOffsets: true, colors: .init(used: [.pink, .teal])) {
+            recorder.verbs.append($0)
         }
-        #expect(recorder.verbs == SelectionVerb.allInOrder)
-        #expect(recorder.verbs.count == 7)
+        for action in actions(in: group) { action.performWithSender(nil, target: nil) }
+        #expect(recorder.verbs == [.highlight(.pink), .highlight(.teal)] + SelectionVerb.allInOrder)
+        #expect(recorder.verbs.count == 12)
     }
 
-    @Test("The Mac bar and the iOS menu share one name per verb; Look Up says NARA")
+    @Test("The Mac bar has one name per verb, and says a colour as the reader calls it; Look Up says NARA")
     func verbNames() {
-        #expect(SelectionVerb.allInOrder.map(\.title) == Self.spokenNames)
+        #expect(SelectionVerb.allInOrder.map(\.title)
+                == ["Highlight Yellow", "Highlight Green", "Highlight Blue", "Highlight Pink", "Highlight Purple", "Highlight Teal",
+                    "Highlight Gray", "Excerpt", "Look Up in NARA", "Note"])
         #expect(SelectionVerb.lookUpInNARA.title == "Look Up in NARA")
-        #expect(SelectionVerb.allInOrder.filter(\.needsDocumentOffsets).count == 5)
+        #expect(SelectionVerb.allInOrder.filter(\.needsDocumentOffsets).count == 8)
+        // A dot's help is the name; VoiceOver, which has only a dot to go by, says the colour with it.
+        let names = HighlightColorNames().naming(.blue, "Policy")
+        #expect(SelectionVerb.highlight(.blue).title(calling: names) == "Highlight as Policy")
+        #expect(SelectionVerb.highlight(.blue).spokenTitle(calling: names) == "Highlight as Policy, blue")
+        #expect(SelectionVerb.highlight(.pink).title(calling: names) == "Highlight Pink"
+                && SelectionVerb.highlight(.pink).spokenTitle(calling: names) == "Highlight Pink")
+        #expect(SelectionVerb.note.title(calling: names) == "Note" && SelectionVerb.note.spokenTitle(calling: names) == "Note")
     }
 
     @Test("The coordinator keeps the selection the page reported last, and forgets it on a clear")
@@ -1631,15 +1664,32 @@ struct SelectionEditMenuItemTests {
         return (webView, coordinator)
     }
 
-    @Test("The web view adds all seven items for a selection in the document body")
+    @Test("The web view adds the colours and every other verb for a selection in the document body")
     func webViewGroupForABodySelection() throws {
         let recorder = Recorder()
         let (webView, coordinator) = webView(reporting: Self.bodySelection, recorder: recorder)
         let group = try #require(webView.selectionGroup())
-        let actions = group.children.compactMap { $0 as? UIAction }
-        #expect(actions.map(spokenName) == Self.spokenNames)
-        actions[5].performWithSender(nil, target: nil)
+        #expect(group.children.map(Self.spokenName) == Self.spokenNames)
+        let lookUp = try #require(actions(in: group).first { $0.title == "Look Up in NARA" })
+        lookUp.performWithSender(nil, target: nil)
         #expect(recorder.verbs == [.lookUpInNARA])
+        withExtendedLifetime(coordinator) {}
+    }
+
+    /// The reader highlights in teal, and the next selection's menu begins with teal: the colours are asked for as each menu
+    /// is built, and not when the page was drawn. A footnote's menu, which has none, asks for none.
+    @Test("The web view asks which colours the menu begins with each time it builds one")
+    func theColoursAreAskedForAsTheMenuOpens() throws {
+        let (webView, coordinator) = webView(reporting: Self.bodySelection, recorder: Recorder())
+        /// The colours used last, and how often the web view has asked for them.
+        @MainActor final class Used { var colors: [DocumentHighlight.Color] = [.yellow, .green], asked = 0 }
+        let used = Used()
+        webView.selectionColors = { used.asked += 1; return .init(used: used.colors) }
+        #expect(try #require(webView.selectionGroup()).children.prefix(2).map(Self.spokenName) == ["Highlight Yellow", "Highlight Green"])
+        used.colors = [.yellow, .teal]
+        #expect(try #require(webView.selectionGroup()).children.prefix(2).map(Self.spokenName) == ["Highlight Yellow", "Highlight Teal"])
+        coordinator.receive(.selection(Self.footnoteSelection))
+        #expect(webView.selectionGroup() != nil && used.asked == 2)
         withExtendedLifetime(coordinator) {}
     }
 
@@ -1647,8 +1697,7 @@ struct SelectionEditMenuItemTests {
     func webViewGroupForAFootnoteSelection() throws {
         let (webView, coordinator) = webView(reporting: Self.footnoteSelection, recorder: Recorder())
         let group = try #require(webView.selectionGroup())
-        #expect(group.children.compactMap { $0 as? UIAction }.map(spokenName)
-                == ["Look Up in NARA", "Note"])
+        #expect(group.children.map(Self.spokenName) == ["Look Up in NARA", "Note"])
         withExtendedLifetime(coordinator) {}
     }
 
@@ -1703,8 +1752,7 @@ struct SelectionEditMenuItemTests {
         #expect(harness.coordinator.liveSelection == selection)
 
         let group = try #require(harness.webView.selectionGroup())
-        let yellow = try #require(group.children.compactMap { $0 as? UIAction }
-            .first { spokenName($0) == "Highlight Yellow" })
+        let yellow = try #require(actions(in: group).first { Self.spokenName($0) == "Highlight Yellow" })
         let cleared = try await harness.selectionCleared {
             yellow.performWithSender(nil, target: nil)
         }
@@ -1763,7 +1811,7 @@ struct SelectionBarRetirementTests {
         let barSites = Self.lines(of: "FloatingSelectionBar(", in: source)
             + Self.lines(of: "FloatingSelectionBarPositioner(", in: source)
         #expect(barSites.isEmpty, "DocumentView.swift mounts the retired bar at lines \(barSites)")
-        let menuSites = Self.lines(of: ".onSelectionVerb {", in: source)
+        let menuSites = Self.lines(of: ".onSelectionVerb(colors:", in: source)
         #expect(menuSites.count == 1,
                 "DocumentView.swift should hand the edit menu's verbs to the reader once; found \(menuSites)")
     }
@@ -2095,13 +2143,8 @@ struct FootnoteMarkSelectionTests {
         }
     }
 
-    /// What each item of the edit menu's group is called aloud: its title, or for an untitled colour
-    /// dot its image's label (`SelectionEditMenuItemTests` reads them the same way).
-    private func spokenNames(_ group: UIMenu) -> [String] {
-        group.children.compactMap { $0 as? UIAction }.map { action in
-            action.title.isEmpty ? (action.image?.accessibilityLabel ?? "") : action.title
-        }
-    }
+    /// What each item of the edit menu's group is called aloud.
+    private func spokenNames(_ group: UIMenu) -> [String] { group.children.map(SelectionEditMenuItemTests.spokenName) }
 
     /// R9b's selection: from a point in the second paragraph's last sentence to note 34's mark, drawn
     /// as the paragraph's last thing. The end is let go on the mark's centre, just inside its right
@@ -2111,13 +2154,13 @@ struct FootnoteMarkSelectionTests {
     /// three ends inside the mark's number after its first digit, after its second, and on the mark
     /// itself after its number (`BUTTON … @1`): each mapped to −1, and the edit menu offered Look Up
     /// in NARA and Note alone.
-    @Test("R9b's selection to the end of d470's second paragraph, with note 34's mark, keeps its offsets and the edit menu's seven verbs")
+    @Test("R9b's selection to the end of d470's second paragraph, with note 34's mark, keeps its offsets and the edit menu's colours and verbs")
     func aSelectionEndingOnMarkThirtyFourKeepsItsOffsets() async throws {
         let (harness, flat, model) = try await loaded()
         harness.webView.onSelectionVerb = { _ in }
         let stands = try whereMarkThirtyFourStands(in: flat)
         let sentence = try offset(of: "(See also", in: flat)
-        let sevenVerbs = SelectionVerb.allInOrder.map { $0.title }
+        let everyItem = SelectionEditMenuItemTests.spokenNames
         let ends: [(name: String, point: String)] = [
             ("the mark's centre", point(onMark: "34")),
             ("just inside the mark's right edge", point(onMark: "34", rightEdge: true)),
@@ -2136,8 +2179,8 @@ struct FootnoteMarkSelectionTests {
             if step == 0 {
                 // The iPhone's and the iPad's edit menu, as the web view builds it for this selection.
                 let group = try #require(harness.webView.selectionGroup(), "the web view added no items")
-                #expect(spokenNames(group) == sevenVerbs,
-                        "the edit menu offered \(spokenNames(group)), not the four colours and Excerpt beside Look Up in NARA and Note")
+                #expect(spokenNames(group) == everyItem,
+                        "the edit menu offered \(spokenNames(group)), not the colours and Excerpt beside Look Up in NARA and Note")
                 if selection.hasOffsets {
                     // What `createHighlight` and an Excerpt store: the words up to the mark, not its number.
                     #expect(flatTextExcerpt(from: model, start: selection.start, end: selection.end)
@@ -2371,7 +2414,7 @@ struct DeadLinkMarkSelectionTests {
     ]
 
     /// Each selection starts one character further on, so that what the page said of the one before can't pass for its own.
-    @Test("A selection in a document that ends on the † ends after the link's words, and keeps the edit menu's seven actions")
+    @Test("A selection in a document that ends on the † ends after the link's words, and keeps the edit menu's colours and verbs")
     func aSelectionEndingOnTheDagger() async throws {
         let page = try await self.page(Self.letter, of: "frus1904")
         page.harness.webView.onSelectionVerb = { _ in }
@@ -2386,7 +2429,7 @@ struct DeadLinkMarkSelectionTests {
             let excerpt = try #require(flatTextExcerpt(from: page.model, start: selection.start, end: selection.end))
             #expect(excerpt.hasPrefix("The Department has ruled") && excerpt.hasSuffix("(For. Rel. 1873, pt. 2, p. 1191"), "\(excerpt)")
             let group = try #require(page.harness.webView.selectionGroup(), "the web view added no items")
-            #expect(group.children.count == SelectionVerb.allInOrder.count, "the edit menu has \(group.children.count) of the reader's actions")
+            #expect(group.children.map(SelectionEditMenuItemTests.spokenName) == SelectionEditMenuItemTests.spokenNames)
         }
     }
 
@@ -3323,6 +3366,8 @@ struct HighlightSkipRenderTests {
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
+///   1.1 — L207 (the owner's answer 1063): the tap says the highlight's color, and where two overlap it's on the one that is
+///          drawn on top
 @Suite("A tap on a highlight asks about that highlight, and says where it is, in a web view")
 @MainActor
 struct HighlightTapTests {
@@ -3340,15 +3385,20 @@ struct HighlightTapTests {
 
     /// The page, with a highlight on each of `words` and on "Another", which each reading taps last.
     private func page(highlighting words: [String]) async throws -> (OffsetEngineTestHarness, String) {
+        try await page(marking: words.map { ($0, .yellow) })
+    }
+
+    /// The page, with a highlight on each of `marks`' words in its color, in that order, the oldest first, and on "Another".
+    private func page(marking marks: [(words: String, color: DocumentHighlight.Color)]) async throws -> (OffsetEngineTestHarness, String) {
         let model = try await ListShapeFixtures.renderModel(Self.fixture)
         let harness = OffsetEngineTestHarness()
         try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
         let flat = buildFlatText(from: model)
         harness.coordinator.currentRenderingVersion = Self.version
-        harness.coordinator.pendingHighlights = try (words + ["Another"]).map {
-            let start = try offset(of: $0, in: flat)
-            return DocumentHighlight(volumeId: "v1", documentId: "d1", startOffset: start, endOffset: start + $0.utf16.count,
-                                     renderingVersion: Self.version)
+        harness.coordinator.pendingHighlights = try (marks + [("Another", .yellow)]).map {
+            let start = try offset(of: $0.words, in: flat)
+            return DocumentHighlight(volumeId: "v1", documentId: "d1", startOffset: start, endOffset: start + $0.words.utf16.count,
+                                     colorTag: $0.color.rawValue, renderingVersion: Self.version)
         }
         await harness.coordinator.renderHighlights(on: harness.webView)
         return (harness, flat)
@@ -3447,11 +3497,35 @@ struct HighlightTapTests {
         }
     }
 
-    @Test("A tap's message needs the highlight's offsets and the letter's box")
+    /// A reader sees the color that is painted over the other, and the card a tap opens says a color by name, so it has to be
+    /// that one's: until L207 it was the older highlight's. Of the colors here the page paints last the one whose first
+    /// highlight comes last in the document's list, whichever of the two overlapping is the older, and of two in one color the
+    /// two are one paint, so the later counts.
+    @Test("Where highlights overlap, a tap is on the one whose color is drawn on top, over the same words too")
+    func aTapIsOnTheColorTheReaderSees() async throws {
+        for (name, marks, start, length, color) in [
+            ("a word marked again inside a longer passage", [("The first cable", .blue), ("first", .pink)], "first", 5, "pink"),
+            ("a longer passage marked over a word", [("first", .pink), ("The first cable", .blue)], "The", 15, "blue"),
+            ("the same words marked twice", [("first", .green), ("first", .purple)], "first", 5, "purple"),
+            // Pink is drawn before blue here, by the first of its highlights, so blue is on top though the pink word is newer.
+            ("a color begun earlier elsewhere", [("telegram", .pink), ("The first cable", .blue), ("first", .pink)], "The", 15, "blue"),
+            ("two in one color", [("The first cable", .teal), ("first", .teal)], "first", 5, "teal"),
+        ] as [(String, [(String, DocumentHighlight.Color)], String, Int, String)] {
+            let (harness, flat) = try await page(marking: marks.map { (words: $0.0, color: $0.1) })
+            let letter = try await box(of: try offset(of: "first", in: flat), in: harness)
+            let asked = try await question(at: CGPoint(x: letter.midX, y: letter.midY), in: harness, flat)
+            let from = try offset(of: start, in: flat)
+            #expect(asked?.start == from && asked?.end == from + length && asked?.color == color,
+                    "\(name): \(asked.map { "\($0.start)–\($0.end) in \($0.color)" } ?? "nothing")")
+        }
+    }
+
+    @Test("A tap's message needs the highlight's offsets and the letter's box, and says its color")
     func aMessageIsRead() {
         let box = ["x": 12.5, "y": 40, "w": 9, "h": 19.25]
         let tap = HighlightTap(body: ["startOffset": 3, "endOffset": 10, "color": "yellow", "rect": box])
-        #expect(tap?.start == 3 && tap?.end == 10)
+        #expect(tap?.start == 3 && tap?.end == 10 && tap?.color == "yellow")
+        #expect(HighlightTap(body: ["startOffset": 3, "endOffset": 10, "rect": box])?.color == "")
         #expect(tap?.rect == CGRect(x: 12.5, y: 40, width: 9, height: 19.25))
         #expect(HighlightTap(body: ["endOffset": 10, "rect": box]) == nil)
         #expect(HighlightTap(body: ["startOffset": 3, "rect": box]) == nil)

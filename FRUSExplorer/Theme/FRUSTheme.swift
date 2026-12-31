@@ -390,7 +390,7 @@ extension FeatureInfoButton where Footer == EmptyView {
                     title: String(localized: "archival.info.flows.files.title",
                                   defaultValue: "A central file’s name comes from its number"),
                     detail: String(localized: "archival.info.flows.files.detail",
-                                   defaultValue: "A number such as 893.51 gives a country and a subject: China, and its financial conditions. The app reads both from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. A file used both before and after shows what its manuals agree on, which is often the country alone. The app names the files on countries’ political relations, trade, and internal affairs. Most files that show a number and no name are on other subjects, such as conferences, embassies, claims, and the protection of citizens abroad. For some, the manuals disagree, or don’t list the file.")),
+                                   defaultValue: "A number such as 893.51 gives a country and a subject: China, and its financial conditions. Many give a second country as well: 724.3415 is Bolivia, Paraguay, and their boundary. The number 00 is The World, for a file that isn’t about one particular country. The app reads these meanings from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. A file used both before and after shows what its manuals agree on, which is often the country alone. The app names the files of the two World Wars for the war. It also names those on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. Most files that show a number and no name are on other subjects, such as conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree, or don’t list the file.")),
                 FeatureInfoItem(
                     title: String(localized: "archival.info.flows.scope.title.v2",
                                   defaultValue: "What Flows reads of unprinted material, and what it does not"),
@@ -421,7 +421,7 @@ extension FeatureInfoButton where Footer == EmptyView {
                 FeatureInfoItem(
                     title: String(localized: "archival.info.units.title", defaultValue: "Collections and classes are different things"),
                     detail: String(localized: "archival.info.units.detail.v3",
-                                   defaultValue: "A named collection is a body of records with a custodian. A central-file class is a subject heading inside one of the State Department’s central filing systems — 763.72 in the decimal file for the European War, POL 27 VIET S in the Subject-Numeric File for the war in South Vietnam. The two are never mixed in one ranking. Classes are ranked at one depth: a decimal file number stands for itself, while subject-numeric designators are grouped to their category and number, or to their category alone when they have no number, and a grouped row opens to the exact designators underneath it. Before 1948 the series cites classes far more than collections. After 1976 it barely cites classes at all.")),
+                                   defaultValue: "A named collection is a body of records with a custodian. A central-file class is a subject heading inside one of the State Department’s central filing systems — 763.72 in the decimal file for World War I, POL 27 VIET S in the Subject-Numeric File for the war in South Vietnam. The two are never mixed in one ranking. Classes are ranked at one depth: a decimal file number stands for itself, while subject-numeric designators are grouped to their category and number, or to their category alone when they have no number, and a grouped row opens to the exact designators underneath it. Before 1948 the series cites classes far more than collections. After 1976 it barely cites classes at all.")),
             ]
         )
     }
@@ -1651,6 +1651,25 @@ extension ScrollViewProxy {
         scrollTo(id, anchor: anchor)
         #else
         withAnimation { scrollTo(id, anchor: anchor) }
+        #endif
+    }
+}
+
+// MARK: - A menu's one picker on the Mac
+
+extension View {
+    /// Lists a picker's choices in the menu that holds it, under the picker's name, on the Mac. Left as it is, the Mac puts a
+    /// picker in a menu one level down, so a menu that holds nothing else opens to a single item (row L196; row L188 met it in
+    /// Archival Analytics). An iPhone and an iPad list the choices at once, with no name over them, and stay as they are.
+    ///
+    /// Version history:
+    ///   1.0 — 2026-12-30 (row L196, the owner's answer 1035): initial implementation
+    @ViewBuilder
+    func listedInMacMenu() -> some View {
+        #if os(macOS)
+        pickerStyle(.inline)
+        #else
+        self
         #endif
     }
 }

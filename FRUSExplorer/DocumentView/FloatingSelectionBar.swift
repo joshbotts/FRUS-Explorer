@@ -21,12 +21,38 @@ import SwiftUI
 ///   1.1 — Session 2026-10-24 (FRUS Explorer Light, S15a): the enum, `allInOrder` and
 ///          `needsDocumentOffsets` moved to FRUSCoreKit, public, for the web edition's selection
 ///          bar; `title` and `systemImage` stay here
+///   1.2 — 2026-12-31 (row L207; the owner's answers 1060 and 1064): a colour is named as the reader names it
+///          (``title(calling:)``, ``spokenTitle(calling:)``)
 extension SelectionVerb {
 
-    /// The verb's name: its label on the Mac bar, its title in the iPhone and iPad menu, and what
-    /// VoiceOver reads on both. A colour is drawn as a dot, so for one this is only what VoiceOver
-    /// reads.
-    var title: String {
+    /// The verb's name, where no colour of the reader's own has a part in it: ``title(calling:)`` with no names.
+    var title: String { title(calling: HighlightColorNames()) }
+
+    /// The verb's name: its label on the Mac bar and its title in the iPhone and iPad menu. A colour is drawn as a dot, so for
+    /// one this is what the Mac says of the dot as the pointer rests on it.
+    ///
+    /// - Parameter names: What the reader calls the colours.
+    func title(calling names: HighlightColorNames) -> String {
+        guard case .highlight(let color) = self, let name = names.given(color) else { return ownTitle }
+        return Self.highlight(as: name)
+    }
+
+    /// What VoiceOver reads for the verb: ``title(calling:)``, and for a colour with a name of the reader's own the colour too,
+    /// "Highlight as Policy, blue".
+    ///
+    /// - Parameter names: What the reader calls the colours.
+    func spokenTitle(calling names: HighlightColorNames) -> String {
+        guard case .highlight(let color) = self, names.given(color) != nil else { return ownTitle }
+        return Self.highlight(as: names.spoken(color))
+    }
+
+    /// "Highlight as Policy".
+    private static func highlight(as name: String) -> String {
+        String(format: String(localized: "selectionBar.highlightAs %@", defaultValue: "Highlight as %@"), name)
+    }
+
+    /// The verb's name with each colour under its own.
+    private var ownTitle: String {
         switch self {
         case .highlight(let color):
             String(localized: "selectionBar.highlightColor.a11y",
@@ -114,7 +140,7 @@ final class SelectionBarState {
 
 // MARK: - FloatingSelectionBar
 
-/// The floating selection bar (Research-rail Phase B): four highlight-colour dots · Excerpt ·
+/// The floating selection bar (Research-rail Phase B): seven highlight-colour dots · Excerpt ·
 /// Look Up in NARA · Note, shown anchored above the text selection in the Mac reader.
 ///
 /// **macOS only since #1540.** iPhone and iPad offer the same ``SelectionVerb``s at the start of the
@@ -123,16 +149,24 @@ final class SelectionBarState {
 /// unit tests, which run there; nothing on iOS mounts it.
 ///
 /// This view is presentation-only — the anchoring geometry and action wiring live in
-/// `MacDocumentView`. The four dots create a highlight in the clicked colour; Excerpt freezes the
+/// `MacDocumentView`. A dot creates a highlight in its colour; Excerpt freezes the
 /// passage into a collection; Look Up in NARA hands the text to the NARA Source Explorer; Note opens
 /// the note composer. For a footnote/out-of-document selection there are no flat-text offsets, so
 /// the dots and Excerpt are disabled, leaving Look Up in NARA + Note.
 ///
 /// Fonts are Dynamic-Type-relative and each control carries an enlarged hit target.
+///
+/// Version history:
+///   1.0 — Research-rail Phase B: initial implementation, with four dots
+///   1.1 — 2026-12-31 (row L207; the owner's answer 1060): seven dots, each with its name as the pointer rests on it. The bar
+///          is about 471 points wide, and a document's window is never under 640
 struct FloatingSelectionBar: View {
 
     /// `true` for a footnote/out-of-document selection: the dots and Excerpt are disabled.
     let atFootnote: Bool
+
+    /// What the reader calls the colours, for the dots' help and for VoiceOver.
+    var names = HighlightColorNames()
 
     /// Creates a highlight of the clicked colour from the current selection.
     let onHighlight: (DocumentHighlight.Color) -> Void
@@ -166,7 +200,10 @@ struct FloatingSelectionBar: View {
                 .buttonStyle(.plain)
                 .disabled(atFootnote)
                 .opacity(atFootnote ? 0.3 : 1)
-                .accessibilityLabel(Text(SelectionVerb.highlight(color).title))
+                // The bar is dark whatever the window is, so the dots are the ones for a dark ground.
+                .environment(\.colorScheme, .dark)
+                .help(SelectionVerb.highlight(color).title(calling: names))
+                .accessibilityLabel(Text(SelectionVerb.highlight(color).spokenTitle(calling: names)))
             }
 
             separator
@@ -190,7 +227,7 @@ struct FloatingSelectionBar: View {
         .transition(.fadeUp)
     }
 
-    /// A vertical hairline separating the colour dots from the verb buttons.
+    /// A vertical hairline between the colour dots and the verb buttons.
     private var separator: some View {
         Rectangle()
             .fill(Color.white.opacity(0.2))

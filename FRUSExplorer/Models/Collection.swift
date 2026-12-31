@@ -298,6 +298,16 @@ import SwiftData
         didSet { lastModified = .now }
     }
 
+    /// Whether the collection's exports number its documents themselves, *Item 1*, *Item 2* and so on, over each document and
+    /// in every list that names one (L193; the owner's answer 764; `CollectionDocumentNumbering`). `false`, 1.1's, by default.
+    ///
+    /// Like L43's facts, a build that knows the field sends it with every save. An older build does not know it and leaves it
+    /// alone, so a collection edited on a device that hasn't been updated keeps it. A device updated while it is offline holds
+    /// `false` until iCloud re-sends the record, and an edit made there first sends that `false`.
+    var numbersDocuments: Bool = false {
+        didSet { lastModified = .now }
+    }
+
     /// A plain-language sentence of what this collection's settings export (Composer redesign 5), e.g. "Exports an AI
     /// summary of each document, with headnotes, your notes, and footnotes.": the *collection defaults*, which a document's
     /// override can differ from. It captions the iPhone editor's Collection settings row where no template matches; until
@@ -713,7 +723,7 @@ import SwiftData
         didSet { lastModified = .now }
     }
 
-    /// The source highlight's `colorTag` (`"yellow"`/`"green"`/`"blue"`/`"pink"`), when
+    /// The source highlight's `colorTag`, one of `HighlightColor`'s words, when
     /// the excerpt was created from a `DocumentHighlight` — renderers use it as the
     /// quote block's accent. `nil` for excerpts created from a plain text selection.
     var excerptColorTag: String? {
@@ -947,6 +957,9 @@ extension Collection {
         // The page's two choices the collection keeps (L48)
         copy.documentBreak = documentBreak
         copy.pageNumbersInWord = pageNumbersInWord
+
+        // The collection's own numbers for its documents (L193)
+        copy.numbersDocuments = numbersDocuments
 
         context.insert(copy)
 
@@ -1290,7 +1303,8 @@ extension CollectionExport {
             labelsJSON: collection.labelsJSON,
             defaultIncludeRelatedDocuments: collection.defaultIncludeRelatedDocuments,
             documentBreak: collection.documentBreak,
-            pageNumbersInWord: collection.pageNumbersInWord
+            pageNumbersInWord: collection.pageNumbersInWord,
+            numbersDocuments: collection.numbersDocuments
         )
     }
 

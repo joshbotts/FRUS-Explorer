@@ -174,6 +174,13 @@ import Foundation
 ///          project's lines, the query log and the colophon (`CollectionApparatusPart`)
 ///   1.32 — L197 (the owner's answer 982): the words a model set in bold in a plain summary or headnote print in `<strong>`,
 ///          and none of its marks prints (`StructuredSummaryDisplay.pieces(_:)`)
+///   1.33 — L193: the collection's own number over each document, where it numbers them (`numberCSS`), said once by VoiceOver:
+///          inside the document's heading where a title or the citation leads, and in its region's name where the volume's
+///          heading does. A page without numbers is unchanged to the byte. A document's table stands in a box that scrolls by
+///          itself (`tableCSS`; L191's finding 9), where a wide one made the whole page scroll sideways on a phone
+///   1.34 — 2026-12-31 (row L207; the owner's answer 1062): a highlight's words, and the bar beside a quotation, are in the
+///          reader's own seven colors (`FRUSRenderNodeHTMLSerializer.highlightCSS`, `excerptCSS`), where the page had four
+///          of its own
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -273,10 +280,14 @@ public struct CollectionItemHTMLRenderer {
     /// - `.document` → a full `<section id="doc-…">` with citation heading, external link,
     ///   body (per the document's `bodyDepth`), highlights, source note, and research notes.
     ///
-    /// - Parameter item: The resolved item to render; a document takes the anchor of its first entry.
+    /// - Parameters:
+    ///   - item: The resolved item to render; a document takes the anchor of its first entry.
+    ///   - number: A document's number in its collection, which prints where the collection numbers its documents (L193);
+    ///     `nil`, the default, prints none, since an item alone does not say which it is.
     /// - Returns: An HTML fragment string (may be empty for an empty prose payload).
-    public func itemHTML(_ item: CollectionExportItem) -> String {
-        let plan = CollectionExportPlan(items: [item], options: options, forPreview: isPreviewConfigured)
+    public func itemHTML(_ item: CollectionExportItem, number: Int? = nil) -> String {
+        let plan = CollectionExportPlan(items: [item], options: options, forPreview: isPreviewConfigured,
+                                        firstNumber: number)
         // L68: a fragment is a page of one item, so a document's references lead to its own notes, or off the page.
         return itemHTML(plan.items[0], references: CollectionCrossReferences(plan: plan),
                         anchors: Self.anchorIds(forDocuments: [item].documents))
@@ -475,9 +486,22 @@ public struct CollectionItemHTMLRenderer {
             }
         }
 
+        // L193: the leading line's heading holds the collection's own number as well, so that a reader who moves by headings
+        // hears it, once. On a page whose parts are marked, the number and the words after it are two parts, each marked for
+        // itself, and the heading for neither.
+        func leadHTML(level: Int, words: String, mark: String) -> String {
+            guard let number = plan.numberLine else {
+                return Self.headingHTML(level: level, cssClass: "doc-lead", content: words, attributes: mark)
+            }
+            let rest = mark.isEmpty ? words : "<span style=\"display: block\"\(mark)>\(words)</span>"
+            return Self.headingHTML(level: level, cssClass: "doc-lead",
+                                    content: "<span class=\"doc-number\"\(partMark(.number))>\(escaped(number.text))</span> "
+                                        + rest)
+        }
+
         for line in plan.lines {
             switch line.role {
-            case .title, .titleDateLine, .citation, .address, .headnote:
+            case .number, .title, .titleDateLine, .citation, .address, .headnote:
                 break
             default:
                 beginBody()
@@ -485,9 +509,15 @@ public struct CollectionItemHTMLRenderer {
             // L45: the line's mark as a part of the plan, where the Mac's preview asks for one; else nothing.
             let mark = partMark(line.role)
             switch line.role {
+            case .number:
+                // Where the volume's heading leads, the number stands above the small citation, and VoiceOver has said it with
+                // the region's name; where a title or the citation leads, it is inside that heading (`leadHTML`).
+                if plan.opening == .volumeHeading {
+                    body += "  <p class=\"doc-number\" aria-hidden=\"true\"\(mark)>\(escaped(line.text))</p>\n"
+                }
             case .title:
-                body += "  " + Self.headingHTML(level: line.headingLevel ?? plan.documentLevel, cssClass: "doc-lead",
-                                                content: markdownItalics(escaped(line.text)), attributes: mark) + "\n"
+                body += "  " + leadHTML(level: line.headingLevel ?? plan.documentLevel,
+                                        words: markdownItalics(escaped(line.text)), mark: mark) + "\n"
             case .titleDateLine:
                 // The author's date line under their title (L43), drawn as a dateline is; its own class names it.
                 body += "  <p class=\"dateline title-date-line\"\(mark)>\(escaped(line.text))</p>\n"
@@ -497,8 +527,7 @@ public struct CollectionItemHTMLRenderer {
                     "<a href=\"\(escaped($0))\" class=\"doc-ext-link\" target=\"_blank\" rel=\"noopener noreferrer\">\(text)</a>"
                 } ?? text
                 if let level = line.headingLevel {
-                    body += "  " + Self.headingHTML(level: level, cssClass: "doc-lead", content: linked,
-                                                    attributes: mark) + "\n"
+                    body += "  " + leadHTML(level: level, words: linked, mark: mark) + "\n"
                 } else {
                     body += "  <p class=\"doc-citation\"\(mark)>\(linked)</p>\n"
                 }
@@ -525,7 +554,7 @@ public struct CollectionItemHTMLRenderer {
                         figureImages: .embedded(load: { images.data(for: $0) }),
                         headings: .init(document: drawing.headingLevel, attachment: drawing.attachmentHeadingLevel,
                                         notes: drawing.notesHeadingLevel, label: drawing.headingLabel),
-                        links: links
+                        links: links, boxesTables: true
                     ).serialize(
                         model,
                         footnotes: drawing.footnotes,
@@ -980,6 +1009,10 @@ public struct CollectionItemHTMLRenderer {
         let breakStyles = Self.printBreakCSS(for: options.documentBreak).map { "\n" + $0 } ?? ""
         // L55: the word cloud's tables' styles, appended ONLY when the page prints its tables.
         let wordCloudStyles = cloudTables.isEmpty ? "" : "\n" + Self.wordCloudCSS
+        // L193: the collection's own numbers' style, and the box a document's table scrolls in, each appended ONLY when the page
+        // has one.
+        let numberStyles = plan.items.contains { $0.document?.numberLine != nil } ? "\n" + Self.numberCSS : ""
+        let tableStyles = body.contains("class=\"table-scroll\"") ? "\n" + Self.tableCSS : ""
         return """
         <!DOCTYPE html>
         <html lang="en">
@@ -988,7 +1021,7 @@ public struct CollectionItemHTMLRenderer {
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <title>\(title)</title>
           <style>
-            \(Self.embeddedCSS)\(frameStyles)\(headnoteStyles)\(excerptStyles)\(relatedStyles)\(generatedStyles)\(attributionStyles)\(previewStyles)\(breakStyles)\(wordCloudStyles)
+            \(Self.embeddedCSS)\(frameStyles)\(headnoteStyles)\(excerptStyles)\(relatedStyles)\(generatedStyles)\(attributionStyles)\(previewStyles)\(breakStyles)\(wordCloudStyles)\(numberStyles)\(tableStyles)
           </style>
         </head>
         <body>
@@ -1243,11 +1276,12 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// Every stylesheet layer this renderer writes of its own, joined: the layout layer every
-    /// page carries and the eight a page carries only when it uses them, the word cloud's tables' since L55. What
+    /// page carries and the ten a page carries only when it uses them, the word cloud's tables' since L55, and the
+    /// collection's own numbers' and a document's tables' since L193. What
     /// `CollectionExportContrastTests` measures (#1602); no page is built from it.
     public static var ownLayersCSS: String {
         [collectionExportCSS, frameCSS, headnoteCSS, excerptCSS, relatedCSS, attributionCSS,
-         generatedCSS, previewCSS, wordCloudCSS].joined(separator: "\n")
+         generatedCSS, previewCSS, wordCloudCSS, numberCSS, tableCSS].joined(separator: "\n")
     }
 
     /// Collection-specific layout styles not covered by `HTMLTemplate.documentCSS`.
@@ -1499,8 +1533,8 @@ public struct CollectionItemHTMLRenderer {
     """
 
     /// Excerpt styles (v1.5, Authoring Phase 5) — the quoted-passage figure and its
-    /// source-citation caption, with per-colour accent borders matching the app's
-    /// highlight palette (`FRUSRenderNodeHTMLSerializer.highlightCSS` hues). Emitted by
+    /// source-citation caption, with per-colour accent borders: each highlight color at its full
+    /// strength (`HighlightTint.solidHex`), as Word's bar has it. Emitted by
     /// `pageHTML` **only when the item list contains an excerpt** (`usesExcerpts`), so a
     /// collection with none exports byte-identically to the prior output.
     private static let excerptCSS = """
@@ -1525,10 +1559,8 @@ public struct CollectionItemHTMLRenderer {
       color: #555;
     }
     figcaption.excerpt-source::before { content: "— "; }
-    figure.excerpt-yellow { border-left-color: #e6cc33; }
-    figure.excerpt-green  { border-left-color: #4fc74f; }
-    figure.excerpt-blue   { border-left-color: #4f96f0; }
-    figure.excerpt-pink   { border-left-color: #f04fa1; }
+    \(HighlightColor.allCases.map { "figure.excerpt-\($0.rawValue) { border-left-color: #\($0.tint.solidHex); }" }
+        .joined(separator: "\n"))
     """
 
     /// Related-documents styles (v1.6, Authoring Phase 5) — the "See also:" citation
@@ -1591,6 +1623,47 @@ public struct CollectionItemHTMLRenderer {
     .generated-row.indent-2 { padding-left: 2.5rem; }
     .generated-row.indent-3 { padding-left: 3.75rem; }
     .generated-row.indent-4 { padding-left: 5rem; }
+    """
+
+    /// The collection's own number over a document (L193; the owner's answer 1043), appended by `pageHTML` **only where the
+    /// collection numbers its documents**, so that a page without numbers exports byte-identically: a line of its own over the
+    /// title, in the small capitals the other labels of the page are in (`summary-label`, `headnote-label`). #555 is 7.46:1 on
+    /// the page.
+    ///
+    /// Inside a heading it goes where the heading goes. As a paragraph over the citation, where the volume's heading leads, it
+    /// must not end a printed page, and is kept with what follows by the two rules ``printCSS`` keeps a heading by: Chrome's
+    /// own, and in WebKit a clear box after its words. The box is 12rem, about the citation, the address and the first line of
+    /// the volume's heading.
+    private static let numberCSS = """
+    /* ── The collection's own numbers (L193) ───────────────────────────────── */
+    .doc-number {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.4;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #555;
+      margin: 0 0 0.3rem;
+    }
+    @media print {
+      p.doc-number { break-after: avoid; }
+      @supports (font: -apple-system-body) {
+        p.doc-number { break-inside: avoid; }
+        p.doc-number::after { content: ""; display: block; height: 12rem; margin-bottom: -12rem; }
+      }
+    }
+    """
+
+    /// The box a document's table stands in (L193; L191's finding 9), appended by `pageHTML` **only where the page has one**: it
+    /// scrolls sideways by itself where the table is wider than the page, so that on a phone the text stays where it is. The
+    /// box takes the table's own margins, which are 1em of its 0.92em type. On paper it does nothing: a wide table prints as it
+    /// did.
+    private static let tableCSS = """
+    /* ── A table wider than the page (L193) ────────────────────────────────── */
+    .table-scroll { overflow-x: auto; overflow-y: hidden; margin: 0.92em 0; }
+    .table-scroll > .frus-table { margin: 0; }
+    @media print { .table-scroll { overflow: visible; } }
     """
 
     /// Preview-only card styles (v1.2) — the citation-only card (volume not downloaded)
@@ -1816,6 +1889,8 @@ extension CollectionDocumentPlan.Role {
     /// that sets it is. The author's lines say whose they are, and the volume's lines that stand alone say the volume's.
     public var partName: String {
         switch self {
+        case .number:
+            return String(localized: "collection.part.number", defaultValue: "Number")
         case .title:
             return String(localized: "collection.part.title", defaultValue: "Title")
         case .titleDateLine:

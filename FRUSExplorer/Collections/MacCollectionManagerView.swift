@@ -204,8 +204,10 @@ import UniformTypeIdentifiers
 ///          (`point(atApparatus:)`)
 ///   1.44 — L192 (#2409): a letter typed in Collection settings no longer draws the detail pane (`CollectionDetailPane`'s own
 ///          comment says how), and what is typed there is saved once the reader pauses (`SaveAfterTyping`)
-///   1.45 — L200: each row reads its entry from the copy of the outline it was listed from, so a row that has gone can't read
-///          past the outline's end
+///   1.45 — 2026-12-31 (row L195, the owner's answer 1025): Manage Collections' rows and the Collection menu keep a collection's
+///          documents as a working corpus (`savesAsWorkingCorpus(_:)`)
+///   1.46 — 2026-12-31 (row L200): each row reads its entry from the copy of the outline it was listed from, so a row that has
+///          gone can't read past the outline's end
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -241,6 +243,8 @@ struct MacCollectionManagerView: View {
     @State private var renameText = ""
     /// The collections Collection ▸ Delete Collection… is asking about; empty while it is not asking (#1823).
     @State private var pendingDeletion: [Collection] = []
+    /// The collection Collection ▸ Save as Working Corpus… is asking about; `nil` while it is not asking (row L195).
+    @State private var setToSave: WorkingCorpusSetRequest?
     /// The outline the pane starts from, read again when an entry changes and not each time this window is drawn, which it is
     /// at each letter typed in Collection settings (L192).
     @State private var firstOutline = KeptReading<[CollectionEntry]>()
@@ -488,7 +492,9 @@ struct MacCollectionManagerView: View {
         .onChange(of: appState.pendingCollectionsWindowRequest) { _, request in
             if request != nil { consumePendingCollectionsWindowRequest() }
         }
-        // #1823: the Collection menu's Rename Collection… and Delete Collection… present here.
+        // #1823: the Collection menu's Rename Collection… and Delete Collection… present here, and since row L195 its Save as
+        // Working Corpus….
+        .savesAsWorkingCorpus($setToSave)
         .collectionRenameAlert($renaming, name: $renameText)
         .collectionDeleteConfirmation(
             isPresented: Binding(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } }),
@@ -513,10 +519,11 @@ struct MacCollectionManagerView: View {
     /// Collections renames and deletes from inside itself.
     private var managerCommands: CollectionManagerCommandActions {
         let isPresenting = showNewCollection || showManageCollections || isImporting
-            || renaming != nil || !pendingDeletion.isEmpty
+            || renaming != nil || !pendingDeletion.isEmpty || setToSave != nil
         return CollectionManagerCommandActions(
             canPresent: !isPresenting,
             selectedCollectionId: isPresenting ? nil : selectedCollection?.id,
+            canSaveAsWorkingCorpus: !isPresenting && selectedCollection?.hasDocumentsForAWorkingCorpus == true,
             newCollection: { showNewCollection = true },
             manageCollections: { showManageCollections = true },
             renameCollection: {
@@ -529,6 +536,10 @@ struct MacCollectionManagerView: View {
                 let copy = c.duplicate(in: modelContext)
                 try? modelContext.save()
                 selectedId = copy.id
+            },
+            saveAsWorkingCorpus: {
+                guard let c = selectedCollection else { return }
+                setToSave = WorkingCorpusSetRequest(set: .collection(c))
             },
             deleteCollection: {
                 guard let c = selectedCollection else { return }
@@ -742,6 +753,7 @@ private struct NewCollectionSheet: View {
 ///   1.1 — #1823: Rename, Duplicate and Delete in a row's right-click menu; Duplicate selects the copy; deletes ask first
 ///   1.2 — L35: Export… first in a row's menu, the quick export of decision 156; the menu's items are the row's
 ///          VoiceOver actions too (#2006)
+///   1.3 — 2026-12-31 (row L195): Save as Working Corpus… in a row's menu
 private struct MacManageCollectionsSheet: View {
     /// The collections to manage (already project-filtered by the caller).
     let collections: [Collection]
@@ -760,6 +772,8 @@ private struct MacManageCollectionsSheet: View {
     @State private var deleting: [Collection] = []
     /// The collection a row's Export… is exporting; `nil` while the export sheet is closed (L35).
     @State private var exporting: Collection? = nil
+    /// The collection that its row's menu asked to keep as a working corpus (row L195).
+    @State private var setToSave: WorkingCorpusSetRequest?
     /// Saves a new name once the reader pauses, or as the sheet closes (L192): a save at each letter drew the window behind
     /// the sheet again.
     @State private var typing = SaveAfterTyping()
@@ -790,6 +804,7 @@ private struct MacManageCollectionsSheet: View {
                             onExport: { exporting = c },
                             onDuplicate: { duplicate(c) },
                             onWordCloud: { onWordCloud(c) },
+                            onSaveAsWorkingCorpus: { setToSave = WorkingCorpusSetRequest(set: .collection(c)) },
                             onSnapshot: c.savedSearchId != nil ? { onSnapshot(c) } : nil,
                             onDelete: { deleting = [c] })
                     }
@@ -802,6 +817,7 @@ private struct MacManageCollectionsSheet: View {
         }
         .frame(minWidth: 440, minHeight: 420)
         .modifier(SavesTypingAtOnce(typing: typing))
+        .savesAsWorkingCorpus($setToSave)
         // L35: a row's Export… opens the export sheet over this one; one sheet presents from here at a time.
         .sheet(item: $exporting) { collection in
             CollectionListExportSheet(collection: collection)
@@ -849,6 +865,8 @@ private struct ManageCollectionRow: View {
     let onDuplicate: () -> Void
     /// Opens a word cloud for this collection (rehomed from the removed sidebar context menu).
     let onWordCloud: () -> Void
+    /// Asks whether to keep this collection's documents as a working corpus (row L195).
+    let onSaveAsWorkingCorpus: () -> Void
     /// Snapshots this smart collection into a static one; `nil` for a non-smart collection.
     let onSnapshot: (() -> Void)?
     /// Asks whether to delete this collection.
@@ -891,7 +909,8 @@ private struct ManageCollectionRow: View {
     }
 
     /// The row's menu, and its VoiceOver actions: Export… first, the quick export (L35, decision 156), then Rename and
-    /// Duplicate, Word Cloud and a smart collection's Create Static Snapshot, and Delete, which asks first.
+    /// Duplicate, Word Cloud, Save as Working Corpus… (row L195) and a smart collection's Create Static Snapshot, and Delete,
+    /// which asks first.
     ///
     /// - Parameter forVoiceOver: Whether these are VoiceOver's actions rather than the menu: then with no dividers, and
     ///   without Delete, which VoiceOver already offers through the list's `.onDelete` (#1823).
@@ -917,6 +936,7 @@ private struct ManageCollectionRow: View {
             Label { Text(String(localized: "collection.wordCloud", defaultValue: "Word Cloud")) }
                 icon: { Image(systemName: WordCloudGlyph.symbol) }
         }
+        SaveAsWorkingCorpusButton(isEnabled: collection.hasDocumentsForAWorkingCorpus, action: onSaveAsWorkingCorpus)
         if let onSnapshot {
             Button(action: onSnapshot) {
                 Label(String(localized: "collection.snapshot.action",
@@ -1121,7 +1141,8 @@ private struct CollectionDetailPane<Banner: View>: View {
                                               onPoint: { point(at: $0, part: $1) },
                                               onPointAtFrontMatter: { point(atFrontMatter: $0) },
                                               onPointAtRow: { point(atRow: $0, part: $1) },
-                                              onPointAtApparatus: { point(atApparatus: $0) }))
+                                              onPointAtApparatus: { point(atApparatus: $0) },
+                                              onPointAtNumber: { pointAtNumber() }))
                         // L149: a floor, so the window stops narrowing before the preview gives way.
                         .frame(minWidth: MacCollectionManagerView.previewMinWidth, maxWidth: .infinity)
                 }
@@ -1438,6 +1459,16 @@ private struct CollectionDetailPane<Banner: View>: View {
         settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
         showCollectionSettingsPopover = true
         AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(part: part)).post()
+    }
+
+    /// Answers a click on the collection's own number over a document, with *Show Parts* on (L193): opens the ⚙ popover with
+    /// *Number the documents* in view, and tells VoiceOver so. The switch takes no keyboard focus, and the popover's first
+    /// field, the name, loses it (``CollectionSettingsRevealScroll``). A smart collection's documents are numbered too, and it
+    /// has the same switch.
+    private func pointAtNumber() {
+        settingsReveal = CollectionSettingsReveal.nextOfNumber(after: settingsReveal)
+        showCollectionSettingsPopover = true
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.openedNumberSettingsAnnouncement).post()
     }
 
     /// Refocuses the inspector on `entryId` — but only when it is already open (#188-E). A

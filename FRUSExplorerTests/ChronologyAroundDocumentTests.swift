@@ -76,13 +76,22 @@ struct ChronologyAroundDocumentTests {
         ]).write(to: dir.appendingPathComponent("volumes/frus1961-63v06.xml"), atomically: true, encoding: .utf8)
         try await pipeline.indexVolume("frus1961-63v06")
 
-        let dated = await ChronologyAroundDocument.parameters(volumeID: "frus1961-63v06", documentID: "d1",
-                                                              in: pipeline)
+        let dated = try await ChronologyAroundDocument.parameters(volumeID: "frus1961-63v06", documentID: "d1",
+                                                                  in: pipeline)
         #expect(dated == ChronologyParameters(startDay: "1961-12-25", endDay: "1962-01-08"))
-        #expect(await ChronologyAroundDocument.parameters(volumeID: "frus1961-63v06", documentID: "d2",
-                                                          in: pipeline) == nil)
-        #expect(await ChronologyAroundDocument.parameters(volumeID: "frus1964-68v01", documentID: "d1",
-                                                          in: pipeline) == nil)
+        #expect(try await ChronologyAroundDocument.parameters(volumeID: "frus1961-63v06", documentID: "d2",
+                                                              in: pipeline) == nil)
+        #expect(try await ChronologyAroundDocument.parameters(volumeID: "frus1964-68v01", documentID: "d1",
+                                                              in: pipeline) == nil)
+
+        // Row L210: and one whose date can't be read has no answer, which isn't the same as having no date.
+        let damaged = dir.appendingPathComponent("damaged.sqlite")
+        try DamagedIndexFile.make(from: dir.appendingPathComponent("test.sqlite"), at: damaged, ruining: "document_dates", withItsIndexes: true)
+        let failing = try IndexingPipeline(readingIndexAt: damaged, fts5Store: try FTS5Store(readingDatabaseAt: damaged), resources: .none,
+                                           volumesDirectory: dir.appendingPathComponent("volumes"))
+        await #expect(throws: IndexingError.self) {
+            try await ChronologyAroundDocument.parameters(volumeID: "frus1961-63v06", documentID: "d1", in: failing)
+        }
     }
 
     /// A volume of the given documents, in one compilation.

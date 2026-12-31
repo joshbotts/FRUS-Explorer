@@ -112,12 +112,17 @@ enum CorpusAnalyticsCopy {
     /// - Returns: The message.
     static func indexDidNotAnswer(comparing: Bool) -> Message {
         Message(
-            title: String(localized: "analytics.error.title", defaultValue: "This Chart Didn’t Load"),
+            title: chartNotLoaded,
             detail: comparing
                 ? String(localized: "analytics.error.detail.compare",
                          defaultValue: "The app couldn’t count these terms, because the search index didn’t answer. Close Corpus Analytics and open it again.")
                 : String(localized: "analytics.error.detail",
                          defaultValue: "The app couldn’t count this term, because the search index didn’t answer. Close Corpus Analytics and open it again."))
+    }
+
+    /// The title of that message, which Person Analytics' charts have too where the people can't be read (row L210).
+    static var chartNotLoaded: String {
+        String(localized: "analytics.error.title", defaultValue: "This Chart Didn’t Load")
     }
 
     // MARK: - A set of documents (row L194)

@@ -756,6 +756,37 @@ struct SearchIndexFileTests {
         #expect(try index.pipeline.allIndexedVolumeIds() == [IndexFolder.volumeId])
     }
 
+    /// Row L199 (#2410): a search that asked the pipeline stood still for as long as it was grouping the index's people.
+    @Test("The app's search service reads beside the pipeline, and the launch makes no other")
+    func itsSearchesReadBesideThePipeline() async throws {
+        let folder = try await IndexFolder()
+        defer { folder.remove() }
+        let service = try await folder.file.open().searchService(people: nil)
+        #expect(service.readsBesideThePipeline)
+        #expect(try await service.search(parameters: SearchParameters(keywords: "quixotic"), limit: 5).map(\.documentId) == ["d1"])
+
+        // Read from the source, since no test runs the launch: the app's files, and the kit's, which could make one too. The walk
+        // is written out here, since this file is on the list (#1604) of those with a walk of the app's folder alone.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var makers: [String] = []
+        var launchTakesTheIndexsOwn = false
+        for tree in ["FRUSExplorer", "FRUSCoreKit"] {
+            let files = try FileManager.default.subpathsOfDirectory(atPath: root.appendingPathComponent(tree).path)
+            for file in files where file.hasSuffix(".swift") {
+                let code = try String(contentsOf: root.appendingPathComponent("\(tree)/\(file)"), encoding: .utf8)
+                    .components(separatedBy: "\n")
+                    .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? line }
+                if code.contains(where: { $0.contains(/(^|[^A-Za-z])SearchService\(/) }) { makers.append("\(tree)/\(file)") }
+                if file == "App/FRUSExplorerApp.swift" {
+                    launchTakesTheIndexsOwn = code.contains { $0.contains("appState.searchService = index.searchService(people:") }
+                }
+            }
+        }
+        #expect(makers == ["FRUSExplorer/Search/IndexingPipeline+App.swift"],
+                "a search service made elsewhere has no reader unless it's given one: \(makers)")
+        #expect(launchTakesTheIndexsOwn, "the launch gives the app a search service that isn't the opened index's own")
+    }
+
     /// What asks for it: a whole index on a full disk. The reader removes volumes to make room, and the index then opens,
     /// by Rebuild From Scratch in the same session or at the next launch, and is kept.
     @Test("A volume removed while there was no index is out of it as soon as it opens, and no other is",

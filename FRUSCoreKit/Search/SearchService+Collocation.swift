@@ -33,6 +33,7 @@ import WordCloudKit
 ///         concordance use (``KeywordMatcher``): around a phrase and not each of its words, and around an exact word, a
 ///         wildcard, a word with a hyphen and one typed without its accent, which it had nothing to rank for. Every word a
 ///         search looks for is left out of the ranking
+///   1.4 — 2026-12-31 (row L199): it reads the documents' text beside the pipeline, as the service's other questions are asked
 extension SearchService {
 
     /// Words the query's matches keep company with, ranked by how distinctive that company is.
@@ -96,9 +97,8 @@ extension SearchService {
             try Task.checkCancellation()
             let chunk = results[offset..<min(offset + Self.collocationChunkSize, results.count)]
             offset += Self.collocationChunkSize
-            let bodies = try await pipeline.documentBodyTextsByKey(forKeys: chunk.map {
-                WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
-            })
+            let keys = chunk.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
+            let bodies = try await asking { try await $0.documentBodyTextsByKey(forKeys: keys) }
 
             // The scan is per-document and independent, so it fans out. Measured single-threaded, a
             // dense macOS set is ~2.7 s of scanning alone; this is the difference between a panel

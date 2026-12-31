@@ -128,6 +128,11 @@ import SwiftData
 ///   1.25 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.26 — L170 (the owner's answer 860): the headnote card's buttons are ``HeadnoteButtons``, and on an iPhone they stand one
 ///          under another where they don't fit on one line, where they stayed on it and broke their words
+///   1.27 — 2026-12-30 (row L210): a source note that can't be read says so, and not that the document has none
+///   1.28 — L193: the drawn opening has the collection's own number over it, where the collection numbers its documents. A
+///          headnote's draft says which part of the document it's on, and can be stopped (the owner's answer 981); and where
+///          the document's text couldn't be read it says so, and not that there is none (L210's rule)
+///   1.29 — 2026-12-31 (row L207; the owner's answer 1064): VoiceOver says a passage's color by the reader's name for it
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -217,6 +222,11 @@ struct CollectionEntryInspector: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
+    /// The preferences record that holds what the reader calls the highlight colors (L207).
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
+    /// What the reader calls the highlight colors.
+    private var highlightNames: HighlightColorNames { HighlightColorNames(in: preferences) }
+
     @State private var header: String?
     @State private var volumeTitle = ""
     /// The resolved history.state.gov citation for this document, mirroring the resolver's
@@ -225,6 +235,8 @@ struct CollectionEntryInspector: View {
     /// the real export-heading fallback (M3, finding 1); empty until `load()` resolves it.
     @State private var resolvedCitation = ""
     @State private var sourceNote: String?
+    /// Whether that note couldn't be read, which isn't the same as a document that has none (row L210).
+    @State private var sourceNoteIsUnread = false
     /// The volume's heading as the index stores it, which the drawn opening reads through the one reading (L59, L34);
     /// `nil` until `load()` reads it, and for a document the index does not hold.
     @State private var indexedHeader: String?
@@ -232,6 +244,8 @@ struct CollectionEntryInspector: View {
     @State private var indexedDateline: String?
     /// Whether the drawn opening is open, at an accessibility text size, where it is closed until the reader opens it.
     @State private var isOpeningShown = false
+    /// The document's number in the collection, which the opening draws (L193; ``ownNumber``).
+    @State private var keptNumber = KeptReading<Int?>()
     /// The AI summary row's text, as the reader shows it (``GeneratedSummary/readerText``).
     @State private var summaryPreview: AttributedString?
     @State private var summaryPromptName: String?
@@ -246,8 +260,9 @@ struct CollectionEntryInspector: View {
     @FocusState private var isHeadnoteEditorFocused: Bool
     /// Whether Regenerate is asking before it replaces a headnote the reader wrote or edited (L94; D5, answer 148).
     @State private var isAskingToReplaceHeadnote = false
-    /// Drives the Regenerate control's in-progress spinner + re-entrancy guard, and surfaces a
-    /// user-facing failure inline in the card (Composer redesign 2c-2c Regenerate).
+    /// Whether *Generate* or *Regenerate* has been pressed and its draft hasn't come, so that a second press starts nothing
+    /// while the document's text is being read. The card shows the draft's own run once there is one (L193;
+    /// `SummaryRuns.headnoteRun(of:)`), and what stopped it, beside it (Composer redesign 2c-2c Regenerate).
     @State private var isRegenerating = false
     @State private var regenError: String?
     @State private var noteTexts: [String] = []
@@ -534,8 +549,7 @@ struct CollectionEntryInspector: View {
             }
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Text(CollectionOpeningDrawing.attributed(line))
-                    .font(line.isHeading ? .headline : (line.role == .citation || line.role == .dateline
-                                                        ? .footnote : .subheadline))
+                    .font(Self.openingFont(line))
                     .foregroundStyle(line.isHeading ? Color.primary : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -547,15 +561,40 @@ struct CollectionEntryInspector: View {
         .accessibilityIdentifier("collection.inspector.opening")
     }
 
-    /// The opening's lines for this document as it stands: its own title and date line, the citation in the collection's
-    /// style, the volume's heading and dateline from the index, and the collection's *Opening* and this document's depth.
+    /// The type a line of the opening is drawn in: the heading's largest, the small lines' smallest, and the collection's own
+    /// number (L193) small and heavier, as the three formats print it.
+    private static func openingFont(_ line: CollectionOpeningDrawing.Line) -> Font {
+        if line.isHeading { return .headline }
+        switch line.role {
+        case .number: return .footnote.weight(.semibold)
+        case .citation, .dateline: return .footnote
+        default: return .subheadline
+        }
+    }
+
+    /// The document's number in the collection, as an export counts it (L193): where the collection numbers its documents, and
+    /// for a document of its own, not one its saved search finds. Counted again only where one of the rows changes, since the
+    /// opening is drawn again at each letter typed in the title (L192).
+    private var ownNumber: Int? {
+        guard let collection = entry.collection, collection.numbersDocuments, collection.savedSearchId == nil else {
+            return nil
+        }
+        return keptNumber.value(of: [collection], for: entry.id) {
+            CollectionOpeningDrawing.number(of: entry, among: collection.documentEntries ?? [])
+        }
+    }
+
+    /// The opening's lines for this document as it stands: the collection's own number for it, its own title and date line, the
+    /// citation in the collection's style, the volume's heading and dateline from the index, and the collection's *Opening* and
+    /// this document's depth.
     private var openingLines: [CollectionOpeningDrawing.Line] {
         CollectionOpeningDrawing.lines(
             titleOverride: entry.titleOverride, dateLine: entry.dateLine, citation: resolvedCitation,
             indexedHeader: indexedHeader, indexedDateline: indexedDateline,
             volumeHeadingLeads: entry.collection?.opening == CollectionDocumentPlan.Opening.volumeHeading.rawValue,
             textPrints: effectiveBodyDepth == .full
-                || (effectiveBodyDepth == .selectedPassages && passagesResolution?.printsHeadingOnly != true))
+                || (effectiveBodyDepth == .selectedPassages && passagesResolution?.printsHeadingOnly != true),
+            number: ownNumber, wording: CollectionWording(json: entry.collection?.labelsJSON))
     }
 
     /// Whether this document prints the passages chosen from it (L46): its depth, its own or followed, is that one.
@@ -717,12 +756,12 @@ struct CollectionEntryInspector: View {
                         String(format: String(localized: "collection.inspector.highlight.include %@",
                                               defaultValue: "Include the passage “%@”"), Self.openingWords($0.text))
                     } ?? String(format: String(localized: "collection.inspector.highlight.includeColour %@",
-                                               defaultValue: "Include the %@ highlight"), choice.color.displayName))
+                                               defaultValue: "Include the %@ highlight"), highlightNames.shown(choice.color)))
                     Circle()
                         .fill(choice.color.swiftUIColor)
                         .frame(width: 10, height: 10)
                         .padding(.top, 5)
-                        .accessibilityLabel(choice.color.displayName)
+                        .accessibilityLabel(highlightNames.spoken(choice.color))
                     if let capture = choice.capture {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(capture.text)
@@ -1346,26 +1385,32 @@ struct CollectionEntryInspector: View {
     /// button, with an inline error or a "download the volume" hint when the document's text isn't
     /// available locally. (Composer redesign 2c-2c Regenerate.) Where they do not fit on one line, as at
     /// a large text size, they stand one under another.
+    ///
+    /// While a draft is being written its line and *Stop* stand in their place (L193; the owner's answer 981), as in the
+    /// reader's rail: "Summarizing part 2 of 3…". Until then all three waited beside a spinner, for as long as it took.
     @ViewBuilder private func headnoteActionRow(summary: GeneratedSummary?) -> some View {
-        HeadnoteButtons(
-            hasHeadnote: summary != nil,
-            // L83: offered where Edit's save keeps Apple Intelligence's part, so a headnote of the compiler's own can be begun
-            // over the model's text; over a person's headnote, or none, Edit's save is already theirs.
-            offersBlankStart: Self.headnoteSaveAuthorship(seedAuthorship: Self.headnoteSeedAuthorship(summary),
-                                                          startedBlank: false) == .aiEdited,
-            offersDraft: aiSummarizationAvailable,
-            canDraft: documentTextAvailableLocally,
-            isDrafting: isRegenerating,
-            edit: { openHeadnoteEditor(on: summary, blank: false) },
-            writeYourOwn: { openHeadnoteEditor(on: summary, blank: true) },
-            draft: {
-                // L94 (D5): over a headnote the reader wrote or edited, ask first; an untouched draft regenerates at once.
-                if Self.regenerateAsksFirst(seedAuthorship: Self.headnoteSeedAuthorship(summary)) {
-                    isAskingToReplaceHeadnote = true
-                } else {
-                    Task { await regenerateHeadnote() }
-                }
-            })
+        if let run = SummaryRuns.shared.headnoteRun(of: entry.id) {
+            SummaryRunRow(run: run)
+        } else {
+            HeadnoteButtons(
+                hasHeadnote: summary != nil,
+                // L83: offered where Edit's save keeps Apple Intelligence's part, so a headnote of the compiler's own can be begun
+                // over the model's text; over a person's headnote, or none, Edit's save is already theirs.
+                offersBlankStart: Self.headnoteSaveAuthorship(seedAuthorship: Self.headnoteSeedAuthorship(summary),
+                                                              startedBlank: false) == .aiEdited,
+                offersDraft: aiSummarizationAvailable,
+                canDraft: documentTextAvailableLocally,
+                edit: { openHeadnoteEditor(on: summary, blank: false) },
+                writeYourOwn: { openHeadnoteEditor(on: summary, blank: true) },
+                draft: {
+                    // L94 (D5): over a headnote the reader wrote or edited, ask first; an untouched draft regenerates at once.
+                    if Self.regenerateAsksFirst(seedAuthorship: Self.headnoteSeedAuthorship(summary)) {
+                        isAskingToReplaceHeadnote = true
+                    } else {
+                        Task { await regenerateHeadnote() }
+                    }
+                })
+        }
 
         if let regenError {
             Label(regenError, systemImage: "exclamationmark.triangle")
@@ -1524,6 +1569,9 @@ struct CollectionEntryInspector: View {
     /// the entry's effective prompt over the document's text, then swaps in a dedicated
     /// `.aiGenerated` headnote draft — the same collection-private draft mechanism as Edit, so it
     /// never pollutes the document's summary carousel. Failures surface inline via `regenError`.
+    ///
+    /// The draft is a run of `SummaryRuns` (L193), which says its part and can be stopped, and which goes on if these settings
+    /// close: opened again, they find it. A draft for an entry that has been removed meanwhile is dropped.
     private func regenerateHeadnote() async {
         guard !isRegenerating else { return }
         let availability = AppleIntelligenceAvailability.current
@@ -1543,35 +1591,43 @@ struct CollectionEntryInspector: View {
         regenError = nil
         defer { isRegenerating = false }
 
-        guard let bodyText = await headnoteDocumentText() else {
-            // The button is only enabled when the volume is present locally, so a nil here means
-            // this particular document has no extractable body text (e.g. an editorial stub) —
-            // not that the volume needs downloading.
-            regenError = String(localized: "collection.inspector.headnote.regen.noText",
-                                defaultValue: "This document has no text available to summarize.")
+        let bodyText: String
+        do {
+            guard let text = try await headnoteDocumentText() else {
+                // The button is only enabled when the volume is present locally, so a nil here means
+                // this particular document has no extractable body text (e.g. an editorial stub) —
+                // not that the volume needs downloading.
+                regenError = String(localized: "collection.inspector.headnote.regen.noText",
+                                    defaultValue: "This document has no text available to summarize.")
+                return
+            }
+            bodyText = text
+        } catch {
+            regenError = Self.headnoteTextNotRead(error)
             return
         }
         // Build the Sendable snapshot on the main actor before crossing the summarizer's actor boundary.
         let snapshot = SummarizationPromptSnapshot(from: prompt)
-        do {
-            let (text, _) = try await service.generateSummaryText(
-                documentText: bodyText,
-                prompt: snapshot,
-                provider: AppleIntelligenceProvider.shared,
-                documentId: entry.documentId,
-                volumeId: entry.volumeId)
-            guard !Task.isCancelled else { return }
-            let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !clean.isEmpty else {
-                regenError = String(localized: "collection.inspector.headnote.regen.empty",
-                                    defaultValue: "The summarizer returned no text. Try again.")
-                return
+        let (entry, context) = (entry, modelContext)
+        let run = SummaryRuns.shared.startHeadnote(
+            of: entry.id, volumeId: entry.volumeId, documentId: entry.documentId, documentText: bodyText,
+            prompt: snapshot, provider: AppleIntelligenceProvider.shared, service: service) { text in
+                let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !clean.isEmpty else { throw EmptyHeadnoteDraft() }
+                guard !entry.isDeleted, entry.modelContext != nil else { return }
+                // The prompt's format, so a structured answer (its JSON) shows and exports as its fields.
+                Self.swapHeadnoteDraft(text: clean, authorship: .aiGenerated, format: snapshot.responseFormat,
+                                       for: entry, in: context)
             }
-            // The prompt's format, so a structured answer (its JSON) shows and exports as its fields.
-            Self.swapHeadnoteDraft(text: clean, authorship: .aiGenerated, format: snapshot.responseFormat,
-                                   for: entry, in: modelContext)
-        } catch {
-            regenError = SummarizationError.sentence(for: error)
+        if case .failed(let sentence) = await run.ended() { regenError = sentence }
+    }
+
+    /// A draft that came back with no words in it, which the card says as it says any other failure.
+    private struct EmptyHeadnoteDraft: ReadableError {
+        /// What the card says.
+        var errorDescription: String? {
+            String(localized: "collection.inspector.headnote.regen.empty",
+                   defaultValue: "The summarizer returned no text. Try again.")
         }
     }
 
@@ -1592,23 +1648,55 @@ struct CollectionEntryInspector: View {
     /// Obtains this document's plain body text for on-device summarization — the cheap indexed path
     /// first (a single `document_cache` lookup), then an on-disk TEI parse. Returns `nil` when the
     /// text isn't available locally (the volume is neither indexed nor downloaded); Regenerate then
-    /// reports that rather than downloading.
-    private func headnoteDocumentText() async -> String? {
-        // 1. Indexed body text (one line, joined as printed) — the cheapest correct source.
-        if let pipeline = appState.indexingPipeline,
-           let fetched = try? await pipeline.fetchDocumentBodyText(
-               volumeId: entry.volumeId, documentId: entry.documentId),
-           !fetched.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return fetched
+    /// reports that rather than downloading. Throws where it couldn't be read (``headnoteText(indexed:printed:)``).
+    private func headnoteDocumentText() async throws -> String? {
+        try await Self.headnoteText {
+            // 1. Indexed body text (one line, joined as printed) — the cheapest correct source.
+            try await appState.indexingPipeline?.fetchDocumentBodyText(volumeId: entry.volumeId, documentId: entry.documentId)
+        } printed: {
+            // 2. Fallback: parse the on-disk TEI (paragraph-joined, matching the document view).
+            guard let dm = appState.downloadManager else { return nil }
+            let volumeURL = dm.volumeURL(for: entry.volumeId)
+            guard FileManager.default.fileExists(atPath: volumeURL.path) else { return nil }
+            return try await FRUSDocumentParser().parseDocument(documentId: entry.documentId, volumeURL: volumeURL)
+                .map { $0.nodes.map(\.plainText).joined(separator: "\n\n") }
         }
-        // 2. Fallback: parse the on-disk TEI (paragraph-joined, matching the document view).
-        guard let dm = appState.downloadManager else { return nil }
-        let volumeURL = dm.volumeURL(for: entry.volumeId)
-        guard FileManager.default.fileExists(atPath: volumeURL.path) else { return nil }
-        guard let ast = try? await FRUSDocumentParser().parseDocument(
-            documentId: entry.documentId, volumeURL: volumeURL) else { return nil }
-        let text = ast.nodes.map(\.plainText).joined(separator: "\n\n")
-        return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
+    }
+
+    /// A document's text for a headnote's draft: the index's, or its volume's file's where the index has none or can't be read.
+    ///
+    /// **A text that couldn't be read isn't a document with none** (row L210's rule). Until L193 the card said *This document
+    /// has no text available to summarize* over an index that couldn't be read, where the volume's file wasn't here to answer
+    /// for it, and over a file that couldn't be.
+    ///
+    /// - Parameters:
+    ///   - indexed: The text the index holds, or `nil` where it holds none.
+    ///   - printed: The text in the volume's file, or `nil` where the file isn't here or has no such document. It's asked only
+    ///     where the index gave none.
+    /// - Returns: The text, or `nil` for a document that has none.
+    /// - Throws: What stopped the file's read; or the index's, where the file had no answer.
+    static func headnoteText(indexed: () async throws -> String?, printed: () async throws -> String?) async throws -> String? {
+        func words(_ text: String?) -> String? {
+            text.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        }
+        var unread: (any Error)?
+        do {
+            if let text = words(try await indexed()) { return text }
+        } catch {
+            unread = error
+        }
+        guard let text = try await printed() else {
+            if let unread { throw unread }
+            return nil
+        }
+        if let unread { FailureWords.note(unread, "Reading a document to summarize") }
+        return words(text)
+    }
+
+    /// What the card says of a text that couldn't be read: the parser's own sentence for a volume's file, and for the index
+    /// the one that stands wherever a volume's documents can't be read from it.
+    static func headnoteTextNotRead(_ error: any Error) -> String {
+        FailureWords.sentence(for: error, "Reading a document to summarize") { _ in FailureWords.volumeDocumentsNotRead }
     }
 
     @ViewBuilder private var provenanceSection: some View {
@@ -1616,6 +1704,9 @@ struct CollectionEntryInspector: View {
             if let sourceNote, !sourceNote.isEmpty {
                 Label { Text(sourceNote).font(.callout).textSelection(.enabled) }
                     icon: { Image(systemName: "archivebox") }
+            } else if sourceNoteIsUnread {
+                Label(FailureWords.sourceNotesNotRead, systemImage: "archivebox")
+                    .foregroundStyle(.secondary).font(.callout)
             } else {
                 Label(String(localized: "collection.inspector.noSource",
                              defaultValue: "No archival source note indexed"),
@@ -1649,10 +1740,10 @@ struct CollectionEntryInspector: View {
         documentId: String, volumeId: String, manifestEntry: VolumeManifestEntry,
         pipeline: IndexingPipeline?, style: CitationStyle = .historyAtState
     ) async -> String {
-        let printed = (try? await pipeline?.documentNumber(volumeId: volumeId,
-                                                           documentId: documentId)) ?? nil
-        let heading = style == .historyAtState ? nil
-            : (try? await pipeline?.documentHeadingsByKey([(volumeId: volumeId, documentId: documentId)]))?[
+        let printed = await FailureWords.passingOver("Reading a cited document’s number") {
+            try await pipeline?.documentNumber(volumeId: volumeId, documentId: documentId) }
+        let heading = style == .historyAtState ? nil : await FailureWords.passingOver("Reading a cited document’s heading") {
+            try await pipeline?.documentHeadingsByKey([(volumeId: volumeId, documentId: documentId)]) }?[
                 "\(volumeId)/\(documentId)"]
         let docMeta = FRUSDocumentMetadata(
             documentId: documentId,
@@ -1691,8 +1782,8 @@ struct CollectionEntryInspector: View {
                 style: entry.collection?.citationStyle.flatMap(CitationStyle.init(rawValue:)) ?? .historyAtState)
         }
         // L59: the volume's heading and dateline the drawn opening prints, which it reads through the one reading (L34).
-        if let stored = (try? await appState.indexingPipeline?.documentHeadingsByKey(
-            [(volumeId: vid, documentId: did)]))?["\(vid)/\(did)"] {
+        if let stored = await FailureWords.passingOver("Reading a collection’s document’s heading", {
+            try await appState.indexingPipeline?.documentHeadingsByKey([(volumeId: vid, documentId: did)]) })?["\(vid)/\(did)"] {
             indexedHeader = stored.header
             indexedDateline = stored.dateline
         }
@@ -1745,17 +1836,22 @@ struct CollectionEntryInspector: View {
         summaryPromptName = shown.flatMap { promptNames[$0.promptId] }
 
         if let store = appState.crossReferenceStore {
-            header = (try? await store.documentHeaders(
-                for: [(volumeId: vid, documentId: did)]))?["\(vid)/\(did)"]
-            let inbound = (try? await store.inboundEdges(forDocumentId: did, volumeId: vid))?.count ?? 0
-            let outbound = (try? await store.outboundEdges(forDocumentId: did, volumeId: vid))?.count ?? 0
-            crossRefCount = inbound + outbound
+            header = await FailureWords.passingOver("Reading a collection’s document’s title") {
+                try await store.documentHeaders(for: [(volumeId: vid, documentId: did)]) }?["\(vid)/\(did)"]
+            crossRefCount = await FailureWords.passingOver("Counting a document’s references") {
+                try await store.inboundEdges(forDocumentId: did, volumeId: vid).count
+                    + store.outboundEdges(forDocumentId: did, volumeId: vid).count } ?? 0
         }
 
         // As the export asks for it (L173).
-        let stored = try? await appState.indexingPipeline?
-            .fetchDocumentSourceNote(volumeId: vid, documentId: did)
-        sourceNote = SourceNoteParser.sourceNote(stored, inVolume: vid)
+        do {
+            let stored = try await appState.indexingPipeline?.fetchDocumentSourceNote(volumeId: vid, documentId: did)
+            sourceNote = SourceNoteParser.sourceNote(stored, inVolume: vid)
+            sourceNoteIsUnread = false
+        } catch {
+            FailureWords.note(error, "Reading the source note of a collection’s document")
+            (sourceNote, sourceNoteIsUnread) = (nil, true)
+        }
 
         isLoading = false
     }
@@ -1811,7 +1907,8 @@ enum CollectionInspectorControl: String, Hashable, Sendable, CaseIterable {
         switch part {
         case .title, .citation: return .title
         case .titleDateLine: return .dateLine
-        case .address: return .document
+        // The number is the collection's to change, so a click on it never asks here (L193; `CollectionPreviewView.handOn(_:)`).
+        case .address, .number: return .document
         case .headnote: return .headnote
         case .volumeHeading, .dateline, .text: return .bodyDepth
         case .summary: return .summaryPrompt
@@ -1852,6 +1949,7 @@ enum CollectionInspectorControl: String, Hashable, Sendable, CaseIterable {
 ///   citation as a small line, and *As published:* before the volume's heading (decision 154).
 /// - **Otherwise the collection's *Opening* decides:** the citation leads, as 1.0 opens every document, with the
 ///   volume's heading under it; or the volume's heading leads, the citation a small line above it.
+/// - **The collection's own number** stands over the rest where the collection numbers its documents (L193).
 /// - **The volume's heading and dateline** are the index's, through the one reading (`DocumentHeadingReading`), and
 ///   stand where the plan puts them: at the head of the text where the text prints; as lines of their own where it does
 ///   not, under a title or where the heading leads; and nowhere where the citation leads a document whose text does not
@@ -1859,12 +1957,13 @@ enum CollectionInspectorControl: String, Hashable, Sendable, CaseIterable {
 ///
 /// Version history:
 ///   1.0 — L59: initial implementation
+///   1.1 — L193: the collection's own number
 enum CollectionOpeningDrawing {
 
     /// One line of the opening.
     struct Line: Equatable, Sendable {
-        /// What the line is, as the plan names it: a title, the author's date line, the citation, the volume's heading or
-        /// its dateline.
+        /// What the line is, as the plan names it: the collection's own number, a title, the author's date line, the
+        /// citation, the volume's heading or its dateline.
         let role: CollectionDocumentPlan.Role
         /// The line's words, a title's and a citation's italics marked `_…_`, as the exporters read them.
         let text: String
@@ -1889,8 +1988,12 @@ enum CollectionOpeningDrawing {
     ///   - indexedDateline: The volume's dateline as the index stores it.
     ///   - volumeHeadingLeads: Whether the collection's *Opening* is the volume's heading.
     ///   - textPrints: Whether the document's text prints: its depth is the full text.
+    ///   - number: The document's number in the collection (``number(of:among:)``), or `nil` where the collection doesn't
+    ///     number its documents.
+    ///   - wording: The collection's own words, for the one before the number.
     static func lines(titleOverride: String?, dateLine: String?, citation: String, indexedHeader: String?,
-                      indexedDateline: String?, volumeHeadingLeads: Bool, textPrints: Bool) -> [Line] {
+                      indexedDateline: String?, volumeHeadingLeads: Bool, textPrints: Bool, number: Int? = nil,
+                      wording: CollectionWording = CollectionWording()) -> [Line] {
         let reading = indexedHeader.map { DocumentHeadingReading(indexedHeader: $0, indexedDateline: indexedDateline) }
         let heading = reading?.printedHeading ?? ""
         // The plan of a document of these values. Its text is a stand-in that prints where `textPrints` says, so the plan
@@ -1899,12 +2002,15 @@ enum CollectionOpeningDrawing {
             documentId: "", volumeId: "", sortOrder: 0, bodyDepth: textPrints ? .full : .index, title: "",
             titleOverride: titleOverride, dateLine: dateLine, bodyText: textPrints ? " " : "", citation: citation,
             header: indexedHeader ?? "", dateline: indexedDateline)
-        let plan = CollectionDocumentPlan(document: document,
-                                          options: CollectionExportOptions(volumeHeadingLeads: volumeHeadingLeads))
+        let plan = CollectionDocumentPlan(
+            document: document,
+            options: CollectionExportOptions(volumeHeadingLeads: volumeHeadingLeads, wording: wording,
+                                             numbersDocuments: number != nil),
+            number: number)
         var lines: [Line] = []
         for line in plan.lines {
             switch line.role {
-            case .title, .titleDateLine, .citation, .volumeHeading, .dateline:
+            case .number, .title, .titleDateLine, .citation, .volumeHeading, .dateline:
                 guard !line.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
                 lines.append(Line(role: line.role, text: line.text, label: line.label,
                                   isHeading: line.headingLevel == plan.documentLevel))
@@ -1923,6 +2029,15 @@ enum CollectionOpeningDrawing {
             }
         }
         return lines
+    }
+
+    /// `entry`'s number among `rows`, as an export counts a collection's documents (`CollectionDocumentNumbering`): its place
+    /// among the document rows, by position. `nil` for a row that isn't one of them.
+    static func number(of entry: CollectionEntry, among rows: [CollectionEntry]) -> Int? {
+        rows.inPositionOrder()
+            .filter { $0.entryKind == .document && !$0.volumeId.isEmpty && !$0.documentId.isEmpty }
+            .firstIndex { $0.id == entry.id }
+            .map { $0 + 1 }
     }
 
     /// `line` as drawn: *As published:* in italics before the volume's heading, and a title's or a citation's `_…_` in
@@ -1983,6 +2098,7 @@ enum CollectionOpeningDrawing {
 ///
 /// Version history:
 ///   1.0 — L170: moved out of ``CollectionEntryInspector``, which still decides what they offer and do
+///   1.1 — L193: nothing here waits on a draft, whose line and *Stop* stand in the buttons' place (`SummaryRunRow`)
 struct HeadnoteButtons: View {
 
     /// Whether the card shows a headnote, which a new draft would replace: the last button is *Regenerate* then, and *Generate*
@@ -1994,8 +2110,6 @@ struct HeadnoteButtons: View {
     let offersDraft: Bool
     /// Whether the document's text is on the device to write one from.
     let canDraft: Bool
-    /// Whether a draft is being written, when all three wait.
-    let isDrafting: Bool
     /// Opens the card's editor on the text it shows.
     let edit: () -> Void
     /// Opens the card's editor blank.
@@ -2010,7 +2124,6 @@ struct HeadnoteButtons: View {
                             systemImage: "pencil")
             }
             .buttonStyle(.borderless)
-            .disabled(isDrafting)
             .accessibilityIdentifier("collection.inspector.headnote.edit")
 
             if offersBlankStart {
@@ -2019,29 +2132,20 @@ struct HeadnoteButtons: View {
                                 systemImage: "square.and.pencil")
                 }
                 .buttonStyle(.borderless)
-                .disabled(isDrafting)
                 .accessibilityIdentifier("collection.inspector.headnote.blankStart")
             }
 
             if offersDraft {
                 Button(action: draft) {
-                    if isDrafting {
-                        HStack(spacing: 5) {
-                            ProgressView().controlSize(.small)
-                            Text(String(localized: "collection.inspector.headnote.regenerating",
-                                        defaultValue: "Generating…"))
-                        }
-                    } else {
-                        ButtonWords(hasHeadnote
-                                    ? String(localized: "collection.inspector.headnote.regenerate",
-                                             defaultValue: "Regenerate")
-                                    : String(localized: "collection.inspector.headnote.generate",
-                                             defaultValue: "Generate"),
-                                    systemImage: "sparkles")
-                    }
+                    ButtonWords(hasHeadnote
+                                ? String(localized: "collection.inspector.headnote.regenerate",
+                                         defaultValue: "Regenerate")
+                                : String(localized: "collection.inspector.headnote.generate",
+                                         defaultValue: "Generate"),
+                                systemImage: "sparkles")
                 }
                 .buttonStyle(.borderless)
-                .disabled(isDrafting || !canDraft)
+                .disabled(!canDraft)
                 .accessibilityIdentifier("collection.inspector.headnote.regenerate")
             }
         }

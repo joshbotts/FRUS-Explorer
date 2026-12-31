@@ -481,6 +481,15 @@ enum CollectionRenderingFixtures {
 ///          it was counted, where it was "corpus reference data". The ranking's sentence grows by 39 bytes and the unpriced
 ///          words' by 11, and two straight apostrophes in "Where this came from" are curled, 2 bytes each. Both grow by those
 ///          54 bytes exactly (page 54,425 to 54,479, package 49,684 to 49,738). The other five pins hold
+///   1.23 — 2026-12-31 (row L207; the owner's answers 963 and 1062): the three pages and the everything collection's package
+///          re-pinned for the seven highlight colors. Each page's stylesheet grows by 337 bytes: the reader's by 330, its
+///          three new tints, and the export's own highlight rules by 7, seven tints as the reader has them and one rule for
+///          the text over them, where there were four paler tints and a rule for links. The everything page grows by 153 more
+///          for the bars beside a quotation, seven where there were four, each in its color at full strength. No markup
+///          moves. So the pages go from 54,479 to 54,969, 35,479 to 35,816 and 35,144 to 35,481. The package grows by 256
+///          (49,738 to 49,994): each of its two highlighted runs is shaded in the reader's color, 24 bytes more for the yellow
+///          and 26 for the blue, and names Word's automatic color for its words, 23; and each of a yellow quotation's two
+///          paragraphs names its own bar, 80. The plain package has neither, and with BibTeX and RIS its pin holds
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -521,6 +530,12 @@ struct CollectionRenderingPinTests {
         #expect(html.contains("<a href=\"https://history.state.gov/\">a link</a>"))
         #expect(html.contains("<span style=\"color:#CC1919\">colour</span>"))
         #expect(html.contains("<h4 class=\"section-heading\" id=\"section-3\">Subsection i</h4>"))
+        // L207: a highlight's words and a quotation's bar are in the reader's own colors, each rule in the page once.
+        #expect(html.contains("<mark class=\"hl-yellow\">this morning</mark>") && html.contains("<figure class=\"excerpt-block excerpt-yellow\">"))
+        for color in HighlightColor.allCases {
+            #expect(html.components(separatedBy: "mark.hl-\(color.rawValue) { background: \(color.tint.css); }").count == 2)
+            #expect(html.components(separatedBy: "figure.excerpt-\(color.rawValue) { border-left-color: #\(color.tint.solidHex); }").count == 2)
+        }
         // L52 (decision 202): with no Persons Index, a name is text, never an app's link.
         #expect(!html.contains("frusexplorer://person/") && !html.contains("class=\"pers-name\""))
         Self.expectPin("everything.html", Data(html.utf8))
@@ -534,11 +549,40 @@ struct CollectionRenderingPinTests {
         let package = String(decoding: data, as: UTF8.self)
         #expect(package.contains("Exported October 25, 2026"), "the cover is not dated by the export's date")
         #expect(package.contains("word/media/wordcloud.png") && package.contains("word/media/figure1.png"))
-        #expect(package.contains("<w:highlight w:val=\"yellow\"/>"))
+        // L207: the words are shaded in the color that the reader's page makes on white, and never by the highlighter, whose
+        // blue is a cyan. A quotation's bar is its highlight's color, and one made from no highlight keeps the style's gray.
+        #expect(package.contains("<w:color w:val=\"auto\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFEF99\"/></w:rPr>"
+                                 + "<w:t xml:space=\"preserve\">this morning</w:t>"))
+        #expect(package.contains("w:fill=\"99CAFF\"/>") && !package.contains("<w:highlight"))
+        #expect(package.components(separatedBy: "<w:pStyle w:val=\"ExcerptQuote\"/><w:pBdr><w:left w:val=\"single\" w:sz=\"12\" "
+                                   + "w:space=\"8\" w:color=\"FFD600\"/></w:pBdr></w:pPr>").count == 3)
+        #expect(package.components(separatedBy: "<w:pStyle w:val=\"ExcerptQuote\"/></w:pPr>").count == 2)
         // L55: the cloud's two tables, under its drawing.
         #expect(package.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/>")
                 && package.contains("<w:tblCaption w:val=\"Distinctive terms\"/>"))
         Self.expectPin("everything.docx", data)
+    }
+
+    /// L207 (the owner's answer 1062): the words over a tint are black in every export. Word's *Dateline* style is gray, and a
+    /// highlight there kept it, at 3.47:1 on purple, 4.19 on pink and 4.35 on blue. In 1.1.1 it was 2.38 on the pink.
+    @Test("A highlighted dateline is in Word's automatic color, and the rest of the line keeps its style's gray",
+          arguments: HighlightColor.allCases)
+    func aHighlightedDatelineInWord(color: HighlightColor) async throws {
+        let telegram = try await ListShapeFixtures.renderModel(F.telegramXML)
+        let flat = buildFlatText(from: telegram)
+        let document = CollectionExportDocument(
+            documentId: "d7", volumeId: "frus1961-63v11", sortOrder: 0, bodyDepth: .full, title: "Cuban Missile Crisis — d7",
+            bodyText: flat, renderModel: telegram, header: "7. Telegram From the Embassy in France", dateline: nil,
+            highlights: [try F.highlight("October 22, 1962", in: flat, color: color)])
+        let package = String(decoding: DocxCollectionExporter().documentData(
+            metadata: CollectionExportMetadata(name: "", note: nil, exportDate: F.exportDate), items: [.document(document)],
+            options: CollectionExportOptions(applyHighlights: true)), as: UTF8.self)
+        let line = try #require(package.components(separatedBy: "</w:p>").first {
+            $0.contains("<w:pStyle w:val=\"Dateline\"/>") && $0.contains("October 22, 1962")
+        }, "the package prints no dateline")
+        #expect(line.contains("<w:color w:val=\"auto\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"\(color.tint.onWhiteHex)\"/></w:rPr>"
+                              + "<w:t xml:space=\"preserve\">October 22, 1962</w:t>"))
+        #expect(line.components(separatedBy: "<w:color ").count == 2 && line.contains("5 p.m."))
     }
 
     /// A structured summary was printed as its stored JSON until 2026-10-31; the readers showed its
@@ -874,6 +918,35 @@ struct CollectionProseSpanTests {
                                colorHex: "CC1919", linkURL: nil, to: &paragraphs)
         #expect(paragraphs.map { $0.map(\.text) } == [["One"], ["Two, ", "bold"], [], ["Three"]])
         #expect(paragraphs[1][1].bold && paragraphs[1][1].colorHex == "CC1919")
+    }
+
+    /// L192's finding 9: a bold title, a Return, Bold turned off, and another Return is a run that ends in a break and a run
+    /// that begins with one, and the export made one paragraph of the title and the text under it.
+    @Test("A blank line whose two breaks are in two runs starts a paragraph, wherever the formatting changes")
+    func aBlankLineBetweenRuns() {
+        /// The paragraphs of `text`, its runs split at `cuts`, each run bold or not in turn.
+        func paragraphs(_ text: String, cutAt cuts: [Int]) -> [String] {
+            var paragraphs: [[ProseFormattedSpan]] = [[]]
+            let characters = Array(text), edges = [0] + cuts + [characters.count]
+            for (index, (start, end)) in zip(edges, edges.dropFirst()).enumerated() {
+                CollectionProse.append(text: String(characters[start..<end]), bold: index.isMultiple(of: 2), italic: false,
+                                       underline: false, colorHex: nil, linkURL: nil, to: &paragraphs)
+            }
+            #expect(paragraphs.joined().allSatisfy { !$0.text.isEmpty }, "an empty span")
+            return paragraphs.map { $0.map(\.text).joined() }
+        }
+        #expect(paragraphs("A title\n\nIts text.", cutAt: [8]) == ["A title", "Its text."])
+        // A text's paragraphs are its own, whatever runs it's in: every cut of every one of these gives what no cut gives.
+        for text in ["A\n\nB", "A\n\n\nB", "A\n\n\n\nB", "\n\nA\n", "A\nB\n\nC\n\n", "\n\n\n"] {
+            let whole = paragraphs(text, cutAt: [])
+            for first in 1..<text.count {
+                #expect(paragraphs(text, cutAt: [first]) == whole, "\(text.debugDescription) cut at \(first)")
+                for second in (first + 1)..<max(text.count, first + 1) {
+                    #expect(paragraphs(text, cutAt: [first, second]) == whole,
+                            "\(text.debugDescription) cut at \(first) and \(second)")
+                }
+            }
+        }
     }
 
     @Test("A colour is uppercase RRGGBB, and near-black is none")

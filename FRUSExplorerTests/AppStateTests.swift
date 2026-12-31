@@ -83,6 +83,40 @@ struct AppStateTests {
         #expect(state.isOnline == true)
     }
 
+    /// Row L196 (#2376): the main window's scene heard the network come and go, so an iPad that had come back with a tool's
+    /// window alone went on downloading as the network went, and took nothing up when it returned.
+    @Test("What the app does as the network comes and goes is told each change once, whatever windows are open")
+    func networkChangesAreToldOnce() {
+        let state = AppState()
+        var told: [Bool] = []
+        state.networkChanged = { told.append($0) }
+        state.networkPathChanged(isOnline: true)
+        #expect(told.isEmpty, "the app was online, and still is")
+        state.networkPathChanged(isOnline: false)
+        #expect(!state.isOnline)
+        state.networkPathChanged(isOnline: false)
+        state.networkPathChanged(isOnline: true)
+        #expect(told == [false, true], "a path that changes while the app stays offline is no change")
+        #expect(state.isOnline)
+    }
+
+    /// The launch sets what is done, and the monitor tells it; no scene listens for either (#2376).
+    @Test("The launch says what a change of the network does, and no window's scene does")
+    func theLaunchHearsTheNetwork() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let app = try String(contentsOf: root.appending(path: "FRUSExplorer/App/FRUSExplorerApp.swift"), encoding: .utf8)
+        #expect(!app.contains(".onChange(of: appState.isOnline)"))
+        let start = try #require(app.range(of: "private static func bootDownloadManager("))
+        let boot = try #require(WindowTargetingTests.balancedBlock(in: app, from: start.lowerBound))
+        let set = try #require(boot.range(of: "appState.networkChanged = {"))
+        let told = try #require(WindowTargetingTests.balancedBlock(in: String(boot), from: set.lowerBound))
+        for step in ["appState.lookForNewVolumes()", "await dm.resumeQueuedDownloads()", "fetchMissingFigureImages(with: dm", "await dm.suspend()"] {
+            #expect(told.contains(step), "\(step) isn't among what a change of the network does")
+        }
+        let state = try String(contentsOf: root.appending(path: "FRUSExplorer/App/AppState.swift"), encoding: .utf8)
+        #expect(state.contains("Task { @MainActor [weak self] in self?.networkPathChanged(isOnline: online) }"), "the monitor tells nobody")
+    }
+
     @Test("AppState initialises with an empty downloadQueue")
     func downloadQueueInitiallyEmpty() {
         clearPersistedProjectId()
@@ -521,6 +555,8 @@ struct CommandFocusedValueTests {
         canGoPrevious: Bool = true,
         canGoNext: Bool = true,
         canHighlight: Bool = false,
+        highlightNames: HighlightColorNames = HighlightColorNames(),
+        highlightColorUsedLast: DocumentHighlight.Color = .yellow,
         isResearchPanelVisible: Bool = true,
         canFindInDocument: Bool = true
     ) -> DocumentCommandActions {
@@ -529,6 +565,8 @@ struct CommandFocusedValueTests {
             canGoPrevious: canGoPrevious,
             canGoNext: canGoNext,
             canHighlight: canHighlight,
+            highlightNames: highlightNames,
+            highlightColorUsedLast: highlightColorUsedLast,
             isResearchPanelVisible: isResearchPanelVisible,
             goPrevious: {}, goNext: {}, addNote: {},
             highlightSelection: { _ in }, toggleResearchPanel: {},
@@ -570,7 +608,8 @@ struct CommandFocusedValueTests {
         let b = DocumentCommandActions(
             documentKey: "frus1969-76v01/d1",
             canGoPrevious: true, canGoNext: true,
-            canHighlight: false, isResearchPanelVisible: true,
+            canHighlight: false, highlightNames: HighlightColorNames(), highlightColorUsedLast: .yellow,
+            isResearchPanelVisible: true,
             goPrevious: { sideEffect += 1 }, goNext: { sideEffect += 1 },
             addNote: { sideEffect += 1 },
             highlightSelection: { _ in sideEffect += 1 },
@@ -592,6 +631,9 @@ struct CommandFocusedValueTests {
         #expect(documentActions(canGoPrevious: false) != base)
         #expect(documentActions(canGoNext: false) != base)
         #expect(documentActions(canHighlight: true) != base)
+        // L207: what the Highlight Selection menu calls a color, and which color has ⇧⌘H.
+        #expect(documentActions(highlightNames: HighlightColorNames().naming(.blue, "Policy")) != base)
+        #expect(documentActions(highlightColorUsedLast: .teal) != base)
         #expect(documentActions(isResearchPanelVisible: false) != base)
         #expect(documentActions(canFindInDocument: false) != base)
     }
@@ -629,13 +671,13 @@ struct CommandFocusedValueTests {
     }
 
     /// The manager's actions with every closure counting into `fired`, so a test can tell which one ran.
-    private func managerActions(canPresent: Bool = true, selectedCollectionId: UUID? = nil,
+    private func managerActions(canPresent: Bool = true, selectedCollectionId: UUID? = nil, canSaveAsWorkingCorpus: Bool = false,
                                 onFire: @escaping (String) -> Void = { _ in }) -> CollectionManagerCommandActions {
         CollectionManagerCommandActions(
-            canPresent: canPresent, selectedCollectionId: selectedCollectionId,
+            canPresent: canPresent, selectedCollectionId: selectedCollectionId, canSaveAsWorkingCorpus: canSaveAsWorkingCorpus,
             newCollection: { onFire("new") }, manageCollections: { onFire("manage") },
             renameCollection: { onFire("rename") }, duplicateCollection: { onFire("duplicate") },
-            deleteCollection: { onFire("delete") })
+            saveAsWorkingCorpus: { onFire("corpus") }, deleteCollection: { onFire("delete") })
     }
 
     /// Equal when the menu would draw the same (#1823): the closures do not take part, and the two flags the menu
@@ -650,12 +692,15 @@ struct CommandFocusedValueTests {
         #expect(managerActions(selectedCollectionId: UUID()) != a)
         #expect(managerActions(selectedCollectionId: nil) != a)
         #expect(managerActions(canPresent: false, selectedCollectionId: id) != a)
+        // Row L195: a collection given its first document lets the menu save it as a working corpus.
+        #expect(managerActions(selectedCollectionId: id, canSaveAsWorkingCorpus: true) != a)
         b.newCollection()
         b.manageCollections()
         b.renameCollection()
         b.duplicateCollection()
+        b.saveAsWorkingCorpus()
         b.deleteCollection()
-        #expect(fired == ["new", "manage", "rename", "duplicate", "delete"])
+        #expect(fired == ["new", "manage", "rename", "duplicate", "corpus", "delete"])
     }
 
     /// L96, the owner's finding of R9c: with the Collections window closed, every item in the Collection menu was

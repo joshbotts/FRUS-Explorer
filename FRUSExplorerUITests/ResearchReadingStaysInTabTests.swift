@@ -1190,12 +1190,17 @@ final class ResearchColumnTitleTests: XCTestCase {
 /// the bar. The owner chose (2026-09-29) to put the app's actions into the system menu itself and retire
 /// the iOS bar; the Mac keeps its bar.
 ///
+/// ## Seven colors (L207)
+/// Since L207 the menu begins with two dots, the colors used last, and *Highlight*, which opens a list of the seven colors by
+/// the reader's names for them (the owner's answer 1059). It had a dot for each of four colors, which filled an iPhone's row. A
+/// highlight's own card, which a tap on it opens, moves it to another color and takes it off (answer 1063).
+///
 /// ## Oracles
 /// - `app.menuItems` is the edit menu's own accessibility tree — the names VoiceOver reads. Its row
-///   shows what fits (on iOS 26.5 and 27.0, the four dots and Excerpt on an iPhone 17; those and Look
-///   Up in NARA on an iPad Pro 13-inch) and ends in › (`Forward` under iOS 26.5, `Next Page` under
+///   shows what fits (with four dots, on iOS 26.5 and 27.0, those and Excerpt on an iPhone 17, and Look
+///   Up in NARA too on an iPad Pro 13-inch) and ends in › (`Forward` under iOS 26.5, `Next Page` under
 ///   27.0), which opens the whole menu as a list of buttons. The row must open with the app's items in
-///   the decision's order, and the list must hold all seven first, under their spoken names, with Copy
+///   the decision's order, and the list must hold all six first, under their spoken names, with Copy
 ///   after them.
 /// - The retired bar drew its dots and verbs as BUTTONS named "Highlight Yellow", "Look Up" and so on. A
 ///   button of one of those names on screen while the menu is up is the bar, and fails.
@@ -1257,6 +1262,9 @@ final class ResearchColumnTitleTests: XCTestCase {
 ///          with the app's first item; the colour test no longer claims to see the selection cleared
 ///   1.2 — 2026-11-16: the press is held 3 s and followed by a tap on the word when it raises no
 ///          menu, and the menu's › is found as `Next Page` too, so the suite runs under iOS 27.0
+///   1.3 — L207: two dots and *Highlight* where there were four dots; a color chosen from the list, moved to another on its
+///          highlight's card and taken off there; and a color's name, given in Settings, in the menu and in Research, where
+///          *Rename* changes it
 @MainActor
 final class SelectionEditMenuTests: XCTestCase {
     /// Resolves tab destinations across every representation, including the floating iPad bar when
@@ -1265,9 +1273,12 @@ final class SelectionEditMenuTests: XCTestCase {
 
     private var app: XCUIApplication!
 
-    /// The app's items, under their spoken names, in the order #1540's decision puts them.
-    private static let appItems = ["Highlight Yellow", "Highlight Green", "Highlight Blue",
-                                   "Highlight Pink", "Excerpt", "Look Up in NARA", "Note"]
+    /// The app's items, under their spoken names, in the order of #1540's decision and the owner's answer 1059, for a reader
+    /// who has highlighted nothing yet: a new launch has no highlight.
+    private static let appItems = ["Highlight Yellow", "Highlight Green", "Highlight", "Excerpt", "Look Up in NARA", "Note"]
+
+    /// What *Highlight* lists.
+    private static let colors = ["Yellow", "Green", "Blue", "Pink", "Purple", "Teal", "Gray"]
 
     /// The word the suite selects: the first of the fixture's body.
     private static let selectedWord = "Synthetic"
@@ -1363,17 +1374,89 @@ final class SelectionEditMenuTests: XCTestCase {
         attachScreenshot("After Highlight Yellow")
 
         // Back to the Research root, where a highlight adds a row under "By Highlight".
-        var backs = 0
-        while backButton.exists && backs < 3 {
-            backButton.tap()
-            backs += 1
-            Thread.sleep(forTimeInterval: 1)
-        }
-        let yellowRow = app.cells.containing(NSPredicate(format: "label CONTAINS 'Yellow'")).firstMatch
-        XCTAssertTrue(yellowRow.waitForExistence(timeout: 10), """
+        goBackToTheResearchRoot()
+        XCTAssertTrue(researchRow("Yellow").waitForExistence(timeout: 10), """
             #1540: no Yellow row under By Highlight on the Research root, so the menu's colour made no \
             highlight.
             """)
+    }
+
+    /// *Highlight* opens the list of the seven colors, and the highlight's own card moves it to another and takes it off
+    /// (L207, the owner's answers 1059 and 1063). Each tap that opens the card is on the word itself, so what it opens says
+    /// that the page paints the highlight in the color chosen last.
+    func testAColorFromTheListIsMovedAndTakenOffOnItsCard() throws {
+        try openTheSeededDocument()
+        selectTheFirstWord()
+        chooseFromTheMenu("Highlight")
+        XCTAssertTrue(waitUntil(8) { listed("Purple") != nil },
+                      "L207: Highlight opened no list with Purple in it. On screen: \(pageLabels()), \(listLabels())")
+        XCTAssertEqual(Self.colors.filter { listed($0) == nil }, [], "L207: the list lacks a color. It has: \(listLabels())")
+        attachScreenshot("Highlight, its list")
+        try XCTUnwrap(listed("Purple")).tap()
+        XCTAssertTrue(waitUntil(5) { app.menuItems.count == 0 }, "The menu stayed up after a color was chosen: \(pageLabels())")
+
+        let purple = app.buttons["reader.highlight.color.purple"], teal = app.buttons["reader.highlight.color.teal"]
+        tapTheFirstWord()
+        XCTAssertTrue(purple.waitForExistence(timeout: 8), "L207: a tap on the highlight opened no card with the colors in it")
+        XCTAssertTrue(purple.isSelected && !teal.isSelected, "L207: the card's ring isn't around the highlight's own color")
+        XCTAssertTrue(app.staticTexts["Purple"].exists, "L207: the card doesn't say the highlight's color")
+        attachScreenshot("A highlight's card")
+        teal.tap()
+        XCTAssertTrue(waitUntil(5) { !teal.exists }, "L207: the card stayed up after a color was chosen")
+        attachScreenshot("Moved to teal")
+
+        tapTheFirstWord()
+        XCTAssertTrue(teal.waitForExistence(timeout: 8), "L207: a tap on the moved highlight opened no card")
+        XCTAssertTrue(teal.isSelected && !purple.isSelected, "L207: the highlight wasn't moved to the color chosen on its card")
+        app.buttons["reader.highlight.remove"].tap()
+        XCTAssertTrue(waitUntil(5) { !teal.exists }, "L207: the card stayed up after Remove Highlight")
+
+        tapTheFirstWord()
+        XCTAssertFalse(teal.waitForExistence(timeout: 3), "L207: Remove Highlight left the highlight on the page")
+        attachScreenshot("Taken off")
+    }
+
+    /// A name given to a color in Settings is what the menu and Research call it, and *Rename* on its row in Research changes
+    /// it (L207, the owner's answers 1061 and 1064).
+    func testANameGivenToAColorIsWhatTheMenuAndResearchSay() throws {
+        XCTAssertTrue(navigator.select(.settings).tapped, "Settings could not be opened")
+        let page = app.staticTexts.matching(NSPredicate(format: "label == 'Highlight Colors'")).firstMatch
+        for _ in 0..<8 where !(page.exists && page.isHittable) {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "L207: Settings lists no Highlight Colors")
+        page.tap()
+        let field = app.textFields["settings.highlightColors.yellow"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "L207: Highlight Colors has no field for yellow")
+        field.tap()
+        field.typeText("Policy\n")
+        attachScreenshot("Highlight Colors")
+
+        try openTheSeededDocument()
+        selectTheFirstWord()
+        let named = app.menuItems["Highlight as Policy, yellow"]
+        XCTAssertTrue(named.waitForExistence(timeout: 8),
+                      "L207: the menu doesn't call yellow by its new name. On screen: \(pageLabels())")
+        named.tap()
+        goBackToTheResearchRoot()
+        XCTAssertTrue(researchRow("Policy").waitForExistence(timeout: 10), "L207: Research doesn't list the color by its new name")
+        attachScreenshot("Research, by the reader's name")
+
+        researchRow("Policy").press(forDuration: 1.2)
+        let rename = app.buttons["Rename"].firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 8), "L207: the color's row in Research has no Rename")
+        rename.tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 8), "L207: Rename asked for no name")
+        XCTAssertEqual(name.value as? String, "Policy", "L207: the field doesn't start with the name the color has")
+        attachScreenshot("Rename")
+        // At the field's end, then one delete per character: the cursor lands where the tap does.
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "People")
+        app.alerts.buttons["Save"].firstMatch.tap()
+        XCTAssertTrue(researchRow("People").waitForExistence(timeout: 10), "L207: Research doesn't show the name that Rename was given")
+        XCTAssertFalse(researchRow("Policy").exists, "L207: the old name is still listed")
     }
 
     /// Look Up in NARA opens the NARA lookup with the selected word as its query.
@@ -1436,6 +1519,34 @@ final class SelectionEditMenuTests: XCTestCase {
     }
 
     // MARK: - Steps
+
+    /// Goes back from the document to the Research root, which lists the colors.
+    private func goBackToTheResearchRoot() {
+        for _ in 0..<3 where backButton.exists {
+            backButton.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
+    /// The Research root's row for the color called `name`.
+    private func researchRow(_ name: String) -> XCUIElement {
+        app.cells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
+    /// The item called `name` in the list that *Highlight* opens, or `nil` until it can be tapped. A list is drawn as cells with
+    /// a button in each where it stands alone, and as menu items where it takes the row's place.
+    private func listed(_ name: String) -> XCUIElement? {
+        [app.cells.buttons[name], app.buttons[name], app.menuItems[name]].map(\.firstMatch).first { $0.exists && $0.isHittable }
+    }
+
+    /// Taps the body's first word once, as a reader does to see what its highlight is.
+    private func tapTheFirstWord() {
+        // Two taps close together are a double tap, which selects the word.
+        Thread.sleep(forTimeInterval: 1)
+        app.webViews.firstMatch.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS %@", Self.selectedWord)).firstMatch
+            .coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 30, dy: 10)).tap()
+    }
 
     /// Chooses the item named `name` from the edit menu: from its row when the row shows it, else
     /// from the list the menu's › opens.

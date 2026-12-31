@@ -90,6 +90,8 @@ import SwiftData
 ///   1.19 — 2026-12-30 (row L194): a working corpus is told from another by its record, so of two with one name only the one
 ///         applied has the check mark, its source and the warning. A collection or a saved search that a chart or a word cloud
 ///         opened Search inside is named, over a button that leaves it
+///   1.20 — 2026-12-31 (row L195, the owner's answer 1042): so are the documents that a search was saved with, and the ones it
+///         leaves out
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -738,7 +740,7 @@ struct SearchFilterView: View {
             guard let tagCountScope else { return }
             await vm.loadUserTagCounts(
                 scope: tagCountScope, tags: vm.availableUserTags,
-                service: appState.searchService, pipeline: appState.indexingPipeline)
+                service: appState.searchService)
         }
     }
 
@@ -885,7 +887,7 @@ struct SearchFilterView: View {
         guard let set = vm.appliedSet, let corpus = workingCorpora.first(where: vm.isApplied) else {
             return selectionSummary(0)
         }
-        let applied = DocumentSetCopy.banner(set.name)
+        let applied = DocumentSetCopy.banner(set)
         guard let source = corpus.sourceDescription, !source.isEmpty else { return applied }
         return "\(applied) · \(source)"
     }
@@ -931,8 +933,9 @@ struct SearchFilterView: View {
     }
 
     /// The set of documents that searches run inside, where no row below can show it: a collection or a saved search that a
-    /// chart or a word cloud opened Search inside, the documents another search looked in, or a working corpus that has been
-    /// deleted since (row L194).
+    /// chart or a word cloud opened Search inside, the documents another search looked in or was saved with, or a working corpus
+    /// that has been deleted since (row L194). And the documents that a saved search leaves out (row L195), which no other row
+    /// shows.
     ///
     /// Its own section and not a row of the working corpora's, which a reader with none of them doesn't have: Filters would
     /// then hold nothing that says what gates every search, and nothing that takes it off.
@@ -940,12 +943,22 @@ struct SearchFilterView: View {
     private var appliedSetSection: some View {
         if let set = vm.appliedSet, !workingCorpora.contains(where: vm.isApplied) {
             Section {
-                Text(DocumentSetCopy.banner(set.name))
+                Text(DocumentSetCopy.banner(set))
                 Button(role: .destructive) {
                     vm.leaveAppliedSet()
                 } label: {
-                    Label(DocumentSetCopy.leave(set.record?.kind), systemImage: "xmark.circle")
+                    Label(DocumentSetCopy.leave(set), systemImage: "xmark.circle")
                 }.destructiveRowColor()
+            }
+        }
+        if let leftOut = vm.leftOut {
+            Section {
+                Text(DocumentSetCopy.onlyNew(leftOut))
+                Button {
+                    vm.includeLeftOut()
+                } label: {
+                    Label(DocumentSetCopy.includeLeftOut, systemImage: "xmark.circle")
+                }
             }
         }
     }
@@ -1036,11 +1049,7 @@ struct SearchFilterView: View {
     /// facet section — so the #258 warn+refuse is never a silent no-op (cumulative-review fix:
     /// it previously rendered ONLY inside the `!customScopes.isEmpty` gate).
     private func noneIndexedWarning(_ name: String) -> some View {
-        Label(String(format: String(
-            localized: "search.scope.custom.noneIndexed %@",
-            defaultValue: "No volumes of “%@” are indexed yet — download and index its volumes first."),
-            name),
-              systemImage: "exclamationmark.triangle")
+        Label(DocumentSetCopy.noneIndexed(name), systemImage: "exclamationmark.triangle")
             .font(.caption)
             .foregroundStyle(FRUSTheme.warningText)
     }

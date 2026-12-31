@@ -107,6 +107,9 @@ import WebKit
 ///   2.16 — L173: a cross-reference into such a volume says so too, in an alert with OK alone
 ///   2.17 — L173: a document whose type the reader corrects is drawn again where they are, with its badge and title,
 ///          where the page kept its old shape until it was opened again
+///   2.18 — 2026-12-31 (row L207; the owner's answers 963, 1060 and 1063): seven highlight colors, by the reader's names for
+///          them, in the bar and in the Document menu; and a click on a highlight says its color, moves it to another and takes
+///          it off (`HighlightCard`), where an alert asked only whether to remove it
 @MainActor
 struct MacDocumentView: View {
 
@@ -157,8 +160,10 @@ struct MacDocumentView: View {
     /// The index entry a "See" reference on the page named, to scroll to (Lane 2 of the editors'
     /// annotations follow-ups plan), or `nil`.
     @State private var revealedIndexEntry: IndexEntryReveal? = nil
-    /// Offsets of the highlight the user tapped; drives the delete-confirmation alert.
-    @State private var highlightToDelete: (Int, Int)? = nil
+    /// The highlight clicked last. It's kept once the reader has chosen, so that the card doesn't move as it closes.
+    @State private var tappedHighlight: HighlightTap?
+    /// Whether the card over ``tappedHighlight`` is up.
+    @State private var isShowingTappedHighlight = false
     /// Visibility + anchor for the floating selection bar (Research-rail Phase B2). Driven straight
     /// from the selection payload's rect. macOS `NavigationStack` gives each *pushed* document a
     /// fresh view instance (see the type doc), so no cross-document offset leak is possible. But a
@@ -177,6 +182,12 @@ struct MacDocumentView: View {
     @State private var showAddExcerpt = false
 
     @Query private var highlights:              [DocumentHighlight]
+    /// The newest highlight in any document, whose color ⇧⌘H highlights in (L207).
+    @Query(HighlightColorsUsed.newest) private var newestHighlight: [DocumentHighlight]
+    /// The preferences record that holds what the reader calls the highlight colors (L207).
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
+    /// What the reader calls the highlight colors.
+    private var highlightNames: HighlightColorNames { HighlightColorNames(in: preferences) }
     /// This document's `document_revisions` row (R-5 P2), loaded per open; nil until read or when
     /// the volume has never been re-indexed. Feeds `DocumentChangeBanner` beside the highlight check.
     @State private var revision: IndexingPipeline.DocumentRevision?
@@ -327,6 +338,7 @@ struct MacDocumentView: View {
             PersonDetailSheet(
                 person: person,
                 mentionCount: vm.selectedPersonMentionCount,
+                unread: vm.selectedPersonIsUnread,
                 onFindAllMentions: {
                     // Search the resolved cross-corpus rollup identity — the same identity whose
                     // count the sheet displays; the raw per-volume `ref` collides across volumes
@@ -437,31 +449,6 @@ struct MacDocumentView: View {
                                             defaultValue: "The linked document is in %@, which isn’t downloaded yet. Download the volume to open the document."),
                             name))
             }
-        }
-        .alert(
-            String(localized: "highlight.delete.title",
-                   defaultValue: "Remove Highlight"),
-            isPresented: Binding(
-                get:  { highlightToDelete != nil },
-                set:  { if !$0 { highlightToDelete = nil } }
-            )
-        ) {
-            Button(
-                String(localized: "highlight.delete.confirm", defaultValue: "Remove"),
-                role: .destructive
-            ) {
-                if let (start, end) = highlightToDelete {
-                    deleteHighlight(startOffset: start, endOffset: end)
-                }
-                highlightToDelete = nil
-            }
-            Button(String(localized: "highlight.delete.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {
-                highlightToDelete = nil
-            }
-        } message: {
-            Text(String(localized: "highlight.delete.message",
-                        defaultValue: "This highlight will be permanently removed."))
         }
     }
 
@@ -665,9 +652,14 @@ struct MacDocumentView: View {
                 selectionBar.hideNow()
             }
             .onHighlightTapped { tap in
-                highlightToDelete = (tap.start, tap.end)
+                tappedHighlight = tap
+                isShowingTappedHighlight = true
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                HighlightCardAnchor(tap: tappedHighlight, isShown: $isShowingTappedHighlight, highlights: highlights,
+                                    names: highlightNames)
+            }
             // Read-mode hover-revealed prev/next chevrons (C2.4) — the rail-off replacement for the
             // volume-nav bar. On the web view so they sit at the reading edges, vertically centred.
             // Declared BEFORE the selection bar so the bar wins the z-order when both want the same
@@ -713,6 +705,7 @@ struct MacDocumentView: View {
             if let anchor = selectionBar.anchor {
                 FloatingSelectionBar(
                     atFootnote: selectionBar.atFootnote,
+                    names: highlightNames,
                     onHighlight: { color in
                         createWebKitHighlight(color: color)
                         selectionBar.hideNow()
@@ -808,6 +801,8 @@ struct MacDocumentView: View {
             canGoPrevious: prevEntry != nil,
             canGoNext: nextEntry != nil,
             canHighlight: highlightCoordinator.webKitSelectionRange != nil,
+            highlightNames: highlightNames,
+            highlightColorUsedLast: HighlightColorsUsed.last(newestHighlight),
             isResearchPanelVisible: panelVisible,
             goPrevious: { if let prev = prevEntry { navigationPath.append(prev) } },
             goNext: { if let next = nextEntry { navigationPath.append(next) } },
@@ -866,28 +861,7 @@ struct MacDocumentView: View {
         ))
     }
 
-    // MARK: - Highlight Deletion
-
-    /// Finds the `DocumentHighlight` matching the given flat-text offsets and
-    /// deletes it from SwiftData. Called after the user confirms deletion via
-    /// the tap-on-highlight context alert.
-    @MainActor
-    private func deleteHighlight(startOffset: Int, endOffset: Int) {
-        // Match by volume + document + offsets — the combination is unique per highlight.
-        let vid = entry.volumeId
-        let did = entry.documentId
-        let predicate = #Predicate<DocumentHighlight> { h in
-            h.volumeId == vid && h.documentId == did
-                && h.startOffset == startOffset && h.endOffset == endOffset
-        }
-        guard let hl = try? modelContext.fetch(FetchDescriptor(predicate: predicate)).first else {
-            return
-        }
-        modelContext.delete(hl)
-        #if DEBUG
-        print("[MacDocumentView] Deleted highlight [\(startOffset)–\(endOffset)] from \(did)")
-        #endif
-    }
+    // MARK: - NARA look-up context (#235)
 
     /// The passage around the reader's selection, for the lookup's citation detection (#235).
     ///
@@ -1227,7 +1201,7 @@ struct MacDocumentView: View {
     /// Read again once the index has the volume, for a document drawn before it had (L173).
     private func readNeighbors() async {
         if let pipeline = appState.indexingPipeline {
-            if let docs = try? await pipeline.readingSequence(forVolume: entry.volumeId),
+            if let docs = await FailureWords.passingOver("Reading a volume’s order", { try await pipeline.readingSequence(forVolume: entry.volumeId) }),
                let idx = docs.firstIndex(where: { $0.documentId == entry.documentId }) {
                 prevEntry = idx > 0 ? docs[idx - 1] : nil
                 nextEntry = idx + 1 < docs.count ? docs[idx + 1] : nil
@@ -1443,6 +1417,8 @@ struct MacDocumentView: View {
             print("[MacDocumentView] Page ref: \(page ?? "a break") of \(volumeId) names nothing on this Mac")
             #endif
             openCrossRefVolume(volumeId, followed: .unopened(page: page), printedPage: printedPage)
+        case .unreadPage(let volumeId, let page):
+            openCrossRefVolume(volumeId, followed: .unread(page: page), printedPage: printedPage)
         }
     }
 
@@ -1497,6 +1473,7 @@ private struct TrailingIconLabelStyle: LabelStyle {
 ///   1.3 — L38 (F2, decision 219): the title is the volume's tag and the number
 ///          (`MacDocumentTitle.windowTitle(for:volume:)`), and the centre the head
 ///   1.4 — L165 (the owner's answer 732): both name the document as it names itself once it's read (`shownEntry`)
+///   1.5 — 2026-12-30 (row L196, #2423): gives the Document menu's Back and Forward this window's documents (`WindowPages`)
 struct MacDocumentWindowView: View {
 
     /// The document this window opened for.
@@ -1520,6 +1497,8 @@ struct MacDocumentWindowView: View {
     /// This window's own navigation stack — cross-reference taps push within the
     /// window rather than affecting the main window or other document windows.
     @State private var navigationPath: [DocumentBrowserEntry] = []
+    /// The documents that Back has left, for Forward (row L196, #2423).
+    @State private var pages = WindowPages<DocumentBrowserEntry>()
     /// This window's own highlight state (text selection, pending highlight link).
     @State private var highlightCoordinator = HighlightCoordinator()
     /// The documents this window has read, under their own headings and numbers (`MacDocumentView.documentsRead`).
@@ -1542,6 +1521,13 @@ struct MacDocumentWindowView: View {
     /// the title and the center draw (L165).
     private var shownEntry: DocumentBrowserEntry {
         documentsRead[currentEntry.id] ?? currentEntry
+    }
+
+    /// The Document menu's Back and Forward for this window, whose first page is the document it opened for (row L196, #2423).
+    private var historyCommands: WindowHistoryCommands {
+        WindowHistoryCommands(of: windowID,
+                              canGoBack: !navigationPath.isEmpty, goBack: { pages.goBack(on: &navigationPath) },
+                              canGoForward: !pages.ahead.isEmpty, goForward: { pages.goForward(on: &navigationPath) })
     }
 
     var body: some View {
@@ -1605,6 +1591,9 @@ struct MacDocumentWindowView: View {
         .onChange(of: currentEntry) { _, _ in
             highlightCoordinator.reset()
         }
+        // Row L196: as in the main window (`MainWindowView`).
+        .onChange(of: navigationPath) { _, path in pages.follow(path) }
+        .focusedSceneValue(\.windowHistory, historyCommands as WindowHistoryCommands?)
         // Provenance plumbing: launchers mounted in this window (rail tiles, sheets) read this
         // window's identity from the environment to stamp tool provenance.
         .environment(\.documentHostID, hostID)

@@ -296,6 +296,7 @@ struct StoredUserContent: DocumentUserContentSource {
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (L173, answer 799): initial implementation
+///   1.1 — 2026-12-31 (row L199, #2410): `searchService(people:)`, whose searches read beside the pipeline
 struct OpenedSearchIndex: Sendable {
 
     /// The FTS5 store.
@@ -307,6 +308,14 @@ struct OpenedSearchIndex: Sendable {
     /// Whether the file is a new one, made in place of one that would not open
     /// (``SearchIndexFile/openAgainOrReplace()``). It is empty, and the rebuild that asked for it fills it.
     var isReplacement = false
+
+    /// The app's search service over this index. Its searches read beside the pipeline (`IndexingPipeline.openReader()`), so one
+    /// that is sent while the pipeline groups the index's people doesn't wait for it (row L199, #2410).
+    ///
+    /// - Parameter people: The people's store, open over the same file.
+    func searchService(people: PersonMentionStore?) -> SearchService {
+        SearchService(fts5Store: store, pipeline: pipeline, personMentionStore: people, reader: pipeline.openReader())
+    }
 }
 
 // MARK: - SearchIndexFile

@@ -64,6 +64,9 @@ import SwiftUI
 ///          menu's first level
 ///   1.14 — 2026-12-30 (row L208, the owner's answer 1071): a collection's holder is named in full, "Nixon Library" where it was
 ///          "Nixon", and a search finds it by that name
+///   1.15 — 2026-12-30 (row L196, #2423): the Document menu's Back works here
+///   1.16 — 2026-12-31 (row L209, from L208): the list to choose from says so when a search finds nothing; and at the largest text
+///          sizes the slider's name has a line of its own, and its value room for both figures
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -85,6 +88,10 @@ struct ArchivalNetworkView: View {
     /// Compact height is iPhone landscape, where the fixed dock and a 240pt canvas would not both
     /// fit inside the sheet and the controls would be pushed off the top.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The reader's text size, at the largest of which the slider's name has a line of its own.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// How wide the slider's value is, "60%" with room to spare, so that the slider keeps its length as the value changes.
+    @ScaledMetric(relativeTo: .caption) private var thresholdWidth: CGFloat = 38
 
     /// The collection at the centre.
     /// The collection whose neighbourhood is drawn. Seeded from ``initialFocusId`` on first
@@ -172,6 +179,18 @@ struct ArchivalNetworkView: View {
             }
         }
         .task(id: rebuildToken) { await rebuild() }
+        #if os(macOS)
+        // Row L196: Document ▸ Back does what the network's own Back does.
+        .focusedSceneValue(\.windowHistory, WindowHistoryCommands(of: "frus.archivalAnalytics", canGoBack: !history.isEmpty,
+                                                                 goBack: goBack) as WindowHistoryCommands?)
+        #endif
+    }
+
+    /// Returns to the collection that was at the center before: the Back above the network, and the Document menu's.
+    private func goBack() {
+        guard let previous = history.popLast() else { return }
+        selectedNodeId = nil
+        focus = previous
     }
 
     /// Everything the neighbourhood depends on, as one comparable value.
@@ -280,11 +299,7 @@ struct ArchivalNetworkView: View {
         }
 
         if !history.isEmpty {
-            Button {
-                guard let previous = history.popLast() else { return }
-                selectedNodeId = nil
-                focus = previous
-            } label: {
+            Button(action: goBack) {
                 Label(String(localized: "archival.network.back", defaultValue: "Back"),
                       systemImage: "chevron.backward")
                     .font(.caption)
@@ -303,16 +318,22 @@ struct ArchivalNetworkView: View {
         }
     }
 
+    /// The slider with its name and its value on one line, or at the largest text sizes with its name over it. The value's column
+    /// grows with the text: in one of 38 points, 25% read "2…" (row L209, from L208).
     private var thresholdSlider: some View {
-        HStack(spacing: 10) {
+        let line = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
+        return line {
             Text(String(localized: "archival.network.threshold", defaultValue: "Show links above"))
                 .font(.caption).foregroundStyle(.secondary)
-            Slider(value: $minimumStrength, in: 0.05...0.60, step: 0.05)
-                .frame(maxWidth: 220)
-            Text(minimumStrength, format: .percent.precision(.fractionLength(0)))
-                .font(.caption.monospacedDigit())
-                .frame(width: 38, alignment: .leading)
-            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                Slider(value: $minimumStrength, in: 0.05...0.60, step: 0.05)
+                    .frame(maxWidth: 220)
+                Text(minimumStrength, format: .percent.precision(.fractionLength(0)))
+                    .font(.caption.monospacedDigit())
+                    .frame(width: thresholdWidth, alignment: .leading)
+                Spacer(minLength: 0)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(localized: "archival.network.threshold.a11y",
@@ -947,6 +968,7 @@ struct ArchivalNetworkView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }.measuresLastRows()
+            .overlay { if candidates.isEmpty { ContentUnavailableView.search(text: searchText) } }
             .searchable(text: $searchText,
                         prompt: Text(String(localized: "archival.network.picker.prompt",
                                             defaultValue: "Set focus collection…")))

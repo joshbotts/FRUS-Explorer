@@ -10,6 +10,9 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
+#if canImport(OSLog)
+import OSLog
+#endif
 #if canImport(FTS5Store)
 import FTS5Store
 #endif
@@ -48,6 +51,8 @@ extension ReadableError {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L198, issue 2403): initial implementation
+///   1.1 — 2026-12-30 (row L210): ``note(_:_:during:)``, which was the app's `FailureWords.note`, for what the kit answers
+///         with less than was asked, and says nothing of to a reader
 public enum FailureCause: Sendable, Equatable, CaseIterable {
     /// There is no space left where the app was writing.
     case noSpace
@@ -77,6 +82,23 @@ public enum FailureCause: Sendable, Equatable, CaseIterable {
         .joined(separator: " < ")
     }
 
+    /// The log's own category. In Console: subsystem `bottsywattsy.FRUS-Explorer`, category *Failures*.
+    private static let log = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Failures")
+
+    /// Writes in the log that `what` failed, with the error's domain and code (``trace(of:)``).
+    ///
+    /// For a failure that is answered where it happens: a screen that says so, or one that goes without something and has
+    /// no need to. An error that is passed on is written where it ends up, and not here as well.
+    ///
+    /// - Parameters:
+    ///   - error: What stopped it.
+    ///   - what: What the app was doing: a literal, so that nothing of the reader's can stand in it.
+    ///   - step: Which step of it, by the app's own name for the step, and never by anything of the reader's.
+    public static func note(_ error: any Error, _ what: StaticString, during step: String? = nil) {
+        let doing = [String(describing: what), step].compactMap { $0 }.joined(separator: ", ")
+        log.error("\(doing, privacy: .public) failed: \(trace(of: error), privacy: .public)")
+    }
+
     // MARK: The error, and those beneath it
 
     /// How many errors deep ``chain(from:)`` reads. A chain of five is the longest seen; this only keeps one that holds
@@ -99,6 +121,13 @@ public enum FailureCause: Sendable, Equatable, CaseIterable {
         return (error as? CocoaError)?.underlying
         #endif
     }
+
+    /// Whether `error` says only that the index hasn't the table or the column that was asked for: it's from an earlier
+    /// version of the app, and was opened to be read only, so nothing has brought it up to date (row L210).
+    ///
+    /// That's an answer, "none," and nothing has failed. SQLite gives it its general code. A page that's damaged, a disk
+    /// that fails and a file that's locked each have a code of their own.
+    static func isFromAnEarlierIndex(_ error: any Error) -> Bool { sqliteCode(of: error) == 1 }
 
     /// SQLite's own primary code, where the index or the app's store threw it. The low byte is the primary code, where a
     /// connection gives extended ones.
@@ -156,6 +185,49 @@ public enum FailureCause: Sendable, Equatable, CaseIterable {
             return .unreachable
         default:
             return nil
+        }
+    }
+}
+
+// MARK: - IndexReads
+
+/// What a piece of work asks of the index, and the first of it that couldn't be read (row L210).
+///
+/// For work that asks many questions through functions that answer and don't throw: a collection's blocks, and the packet of
+/// an Archives Visit. A question that fails is answered as one that found nothing, so the functions stay as they are, and
+/// the work looks at ``failure`` before it hands anything over. Nobody looked until then. A collection's Chronology put
+/// every document under *Undated*, its Sources & Archives said that none of its documents has anything to list, and the
+/// reader sent the file on.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L210): initial implementation
+@MainActor
+final class IndexReads {
+
+    /// What stopped the first question that couldn't be answered, or `nil` while each one could.
+    private(set) var failure: (any Error)?
+
+    /// Starts again, for another piece of work: nothing has been asked yet.
+    func begin() { failure = nil }
+
+    /// Asks `question`, and answers `nothing` where it can't be read, which ``failure`` keeps and the log gets.
+    ///
+    /// An index from an earlier version answers `nothing` too, and that isn't a failure
+    /// (``FailureCause/isFromAnEarlierIndex(_:)``). Nor is work that was stopped.
+    ///
+    /// - Parameters:
+    ///   - what: What was being read, for the log: a literal, so that nothing of the reader's can stand in it.
+    ///   - nothing: The answer of an index that has none.
+    ///   - question: The read.
+    func answer<Answer>(_ what: StaticString, else nothing: Answer,
+                        _ question: @MainActor () async throws -> Answer) async -> Answer {
+        do {
+            return try await question()
+        } catch {
+            guard !(error is CancellationError), !FailureCause.isFromAnEarlierIndex(error) else { return nothing }
+            FailureCause.note(error, what)
+            if failure == nil { failure = error }
+            return nothing
         }
     }
 }

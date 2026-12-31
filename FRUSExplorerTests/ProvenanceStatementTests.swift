@@ -387,10 +387,10 @@ struct AnalyticsExportSourcesTests {
         #expect(ranking.sources == [.frusText], "\(lens) by \(weight): \(ranking.sources)")
     }
 
-    /// The every-unit sheet writes each class's gloss into its CSV — words read from the State Department's
-    /// schedules (`decimal-class-labels.json`, `subject-numeric-labels.json`) — so that table states the schedule;
-    /// the ranking card's own table writes no gloss and does not.
-    @Test("The every-unit table states the State Department's schedule when it writes a class's gloss")
+    /// The full list and the ranking's own table write what each class means into their CSVs — words read from the State
+    /// Department's schedules (`decimal-class-labels.json`, `subject-numeric-labels.json`) — so each states the schedule
+    /// where it has one. The ranking's wrote numbers alone, and stated none, until row L209.
+    @Test("A ranking's table states the State Department's schedule when it writes what a class means")
     func glossedTableStatesTheSchedule() throws {
         func ranking(glossesWritten: Bool) -> AnalyticsProvenance {
             ArchivalAnalyticsExport.ranking(
@@ -400,14 +400,16 @@ struct AnalyticsExportSourcesTests {
         }
         #expect(ranking(glossesWritten: true).sources == [.frusText, .stateDeptSchedule])
         #expect(ranking(glossesWritten: false).sources == [.frusText])
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("FRUSExplorer/Analytics/ArchivalAllUnitsSheet.swift")
-        let text = try String(contentsOf: url, encoding: .utf8)
-        let call = try #require(text.range(of: "ArchivalAnalyticsExport.ranking("))
-        let arguments = try #require(WindowTargetingTests.balancedBlock(
-            in: text, from: text.index(before: call.upperBound), open: "(", close: ")"))
-        #expect(arguments.contains("glossesWritten: ranking.rows.contains { $0.gloss != nil }"),
-                "the every-unit sheet does not say when its CSV carries a gloss:\n\(arguments)")
+        for file in ["ArchivalAllUnitsSheet.swift", "ArchivalAnalyticsView.swift"] {
+            let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("FRUSExplorer/Analytics/\(file)")
+            let text = try String(contentsOf: url, encoding: .utf8)
+            let call = try #require(text.range(of: "ArchivalAnalyticsExport.ranking("))
+            let arguments = try #require(WindowTargetingTests.balancedBlock(
+                in: text, from: text.index(before: call.upperBound), open: "(", close: ")"))
+            #expect(arguments.contains("glossesWritten: ranking.rows.contains { $0.gloss != nil }"),
+                    "\(file) does not say when its CSV carries what a class means:\n\(arguments)")
+        }
     }
 
     /// What each `AnalyticsProvenance(` call in the app passes as `sources:`, in file order: `nil` where it passes

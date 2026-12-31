@@ -826,6 +826,7 @@ final class PersonNetworkFocus {
 ///          printed the system's own message and its code (`PersonMentionError.errorDescription`)
 ///   1.9 — 2026-12-29 (row L206): it loads again when the index gives its people other numbers, and a node's two actions
 ///          pass its person's name with the number
+///   1.10 — 2026-12-30 (row L196, #2423): the Mac's Document ▸ Back does what the network's own Back does
 struct PersonCoMentionGraphView: View {
 
     /// The graph's view model. The host owns it (`PersonNetworkFocus`, #1433) and reads its focus
@@ -896,6 +897,12 @@ struct PersonCoMentionGraphView: View {
         .task(id: "\(vm.visit)#\(peopleGeneration)#\(volumeIds?.sorted().joined(separator: ",") ?? "*")") {
             await vm.load(from: store, volumeIds: volumeIds)
         }
+        #if os(macOS)
+        // Row L196: Document ▸ Back does what the network's own Back does.
+        .focusedSceneValue(\.windowHistory,
+                           WindowHistoryCommands(of: ObjectIdentifier(vm), canGoBack: vm.canNavigateBack,
+                                                 goBack: { vm.navigateBack() }) as WindowHistoryCommands?)
+        #endif
     }
 
     // MARK: - Graph Content

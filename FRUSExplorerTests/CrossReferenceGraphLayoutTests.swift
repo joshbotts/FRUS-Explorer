@@ -598,6 +598,35 @@ struct CrossReferenceGraphLayoutTests {
         #expect(vm.touchingPairs.isEmpty, "\(vm.touchingPairs)")
     }
 
+    @Test("A page of the front matter has its numeral on the canvas, where the other pages have their number (L209)")
+    func romanPageLabels() {
+        func label(_ id: String) -> [String] {
+            CrossReferenceGraphViewModel.labelLines(for: DisplayNode(
+                id: "frus1917/\(id)", kind: .outbound,
+                metadata: CrossReferenceNodeMetadata(documentId: id, volumeId: "frus1917", documentNumber: nil, header: "1917, its title",
+                                                     dateline: nil, citedPage: CrossReferenceStore.citedPage(in: id)),
+                isDownloaded: false))
+        }
+        #expect(label("pg_12") == ["p. 12"])
+        #expect(label("pg_IX") == ["p. IX"])
+    }
+
+    /// It has a title since row L209, and no number for `citedPage`, which is what told a page from a document until then.
+    @Test("A page of the front matter opens nothing, as any other page (L209)")
+    func romanPageOpensNothing() {
+        func metadata(_ id: String) -> CrossReferenceNodeMetadata {
+            CrossReferenceStore.undatedEndpoint(volumeId: "frus1917", documentId: id, pageSpan: nil, map: nil, volume: nil)
+        }
+        let document = CrossReferenceNodeMetadata(documentId: "d5", volumeId: "frus1917", documentNumber: "5", header: "The Secretary of State to the Ambassador", dateline: nil)
+        let nodes = [metadata("pg_IX"), metadata("pg_12"), document]
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: "d1", centralVolumeId: "frus1917", downloadedVolumeIds: ["frus1917"])
+        vm.graph = CrossReferenceGraph(centralDocumentId: "d1", centralVolumeId: "frus1917", inboundEdges: [], outboundEdges: [],
+                                       hasUndownloadedSources: false, nodeMetadata: Dictionary(uniqueKeysWithValues: nodes.map { ($0.nodeKey, $0) }))
+        #expect(nodes.map { $0.header != nil } == [true, true, true], "each has a title")
+        #expect(vm.makeEntry(for: "frus1917/pg_IX") == nil && vm.makeEntry(for: "frus1917/pg_12") == nil)
+        #expect(vm.makeEntry(for: "frus1917/d5")?.documentId == "d5")
+    }
+
     @Test("The circles' own sizes, which come after the graph, don't leave them touching")
     func sizesThatComeLater() {
         let vm = Self.viewModel(Self.graph(direct: 12, farther: 30, heavy: false))

@@ -908,8 +908,8 @@ struct ResearchRailView: View {
             effectiveIsEditorialNote = nil
             return
         }
-        let effective = (try? await pipeline.effectiveIsEditorialNote(
-            volumeId: entry.volumeId, documentId: entry.documentId)) ?? nil
+        let effective = await FailureWords.passingOver("Reading a document’s type") {
+            try await pipeline.effectiveIsEditorialNote(volumeId: entry.volumeId, documentId: entry.documentId) }
         let override = DocumentClassificationOverrideStore.override(
             volumeId: entry.volumeId, documentId: entry.documentId, context: modelContext)
         effectiveIsEditorialNote = effective
@@ -1250,6 +1250,13 @@ enum RailTileCopy {
                defaultValue: "Index this volume to see what else was happening that week")
     }
 
+    /// Why the week's tile is dimmed where the index is open and the document's date couldn't be read from it (L210; the
+    /// owner's answer 1069). It said that the document has no date.
+    static var weekUnread: String {
+        String(localized: "researchRail.tile.week.unread",
+               defaultValue: "The app couldn’t read this document’s date, so there’s no week to show")
+    }
+
     /// The week tile's glyph: Chronology's, as the Mac's sidebar, Browse and Word Cloud show it.
     static let weekGlyph = "calendar.day.timeline.left"
 
@@ -1461,6 +1468,7 @@ extension ResearchRailView {
 ///
 /// Version history:
 ///   1.0 — 2026-12-18 (row L147, #2276): initial implementation
+///   1.1 — 2026-12-30 (row L210, the owner's answer 1069): `unread`
 enum RailWeek: Equatable {
     /// The index hasn't answered yet for this document.
     case loading
@@ -1470,6 +1478,8 @@ enum RailWeek: Equatable {
     case undated
     /// The document's volume is not indexed on this device, so the index holds none of its dates.
     case unindexed
+    /// The document's date couldn't be read from the index, so nobody knows whether it has one.
+    case unread
 
     /// The days to open, once read.
     var range: ChronologyParameters? {
@@ -1484,6 +1494,7 @@ enum RailWeek: Equatable {
         case .loading, .days: return nil
         case .undated: return RailTileCopy.weekUndated
         case .unindexed: return RailTileCopy.weekUnindexed
+        case .unread: return RailTileCopy.weekUnread
         }
     }
 }
@@ -1507,10 +1518,17 @@ extension ResearchRailView {
             return
         }
         week = .loading
-        let days = await ChronologyAroundDocument.parameters(volumeID: entry.volumeId,
-                                                             documentID: entry.documentId, in: pipeline)
+        let read: RailWeek
+        do {
+            let days = try await ChronologyAroundDocument.parameters(volumeID: entry.volumeId,
+                                                                     documentID: entry.documentId, in: pipeline)
+            read = days.map { .days($0) } ?? .undated
+        } catch {
+            FailureWords.note(error, "Reading a document’s days for Chronology")
+            read = .unread
+        }
         guard !Task.isCancelled else { return }
-        week = days.map { .days($0) } ?? .undated
+        week = read
     }
 
     /// Opens Chronology on the document's days, reading them first when the index hasn't answered yet, so a

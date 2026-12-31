@@ -273,7 +273,7 @@ enum ListOrderPreferences {
     ///   - context: The SwiftData context holding the preferences record.
     @MainActor
     static func setOrder(_ order: [UUID], for list: List, in context: ModelContext) {
-        guard let record = canonicalRecord(in: context, create: true) else { return }
+        guard let record = SyncedPreferences.canonical(in: context, create: true) else { return }
         var payload = decode(record.listOrderJSON) ?? Payload()
         switch list {
         case .tags: payload.tags = order
@@ -291,37 +291,12 @@ enum ListOrderPreferences {
 
     @MainActor
     private static func payload(in context: ModelContext) -> Payload? {
-        guard let record = canonicalRecord(in: context, create: false) else { return nil }
+        guard let record = SyncedPreferences.canonical(in: context, create: false) else { return nil }
         return decode(record.listOrderJSON)
     }
 
     private static func decode(_ json: String) -> Payload? {
         guard !json.isEmpty, let data = json.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(Payload.self, from: data)
-    }
-
-    /// The one preferences record: earliest `createdAt` wins, so two devices that each minted one
-    /// before syncing agree on which is real.
-    ///
-    /// The same RULE as `SettingsSyncCoordinator.resolveCanonical`, but not the same behaviour — that
-    /// one also deletes the duplicates it passes over, which is its job as the sync owner and not
-    /// this one's. Reading a list order is not the moment to delete a record.
-    @MainActor
-    private static func canonicalRecord(in context: ModelContext, create: Bool) -> SyncedPreferences? {
-        let descriptor = FetchDescriptor<SyncedPreferences>(sortBy: [SortDescriptor(\.createdAt)])
-        if let existing = (try? context.fetch(descriptor))?.first { return existing }
-        guard create else { return nil }
-        // **Seeded from this device's own settings, not left at type defaults.**
-        // `SettingsSyncCoordinator` decides between seeding the cloud and adopting from it purely on
-        // whether a record EXISTS: enabling "Sync Settings Across Devices" pulls when one does and
-        // pushes when it does not. Before this file, the only creator was that coordinator, always
-        // under the reader's explicit opt-in. A reorder is not that opt-in — so a record minted here
-        // at stock defaults would silently convert the reader's next "turn sync on" from "publish my
-        // settings" into "adopt these blanks", overwriting their word-cloud thresholds, stop lists
-        // and research-logging switch with type defaults. Seeding makes the adopt a no-op instead.
-        let fresh = SyncedPreferences()
-        SettingsSyncCoordinator.seedFromDeviceDefaults(fresh)
-        context.insert(fresh)
-        return fresh
     }
 }

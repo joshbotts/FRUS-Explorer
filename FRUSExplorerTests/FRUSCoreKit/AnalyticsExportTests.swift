@@ -23,6 +23,7 @@ import Testing
 #if !SWIFT_PACKAGE // what the app-only suites draw and read a figure with
 import PDFKit
 import SwiftUI
+import UniformTypeIdentifiers
 #endif
 
 // MARK: - AnalyticsProvenanceTests
@@ -795,6 +796,15 @@ struct ExportedCSVTests {
         #expect(kept.joined(separator: "\n") == Self.table.csv)
     }
 
+    /// Excel takes a CSV with no mark for one in an older encoding, and pandas steps over one mark and not over two (row L195, the
+    /// owner's answer 1038).
+    @Test("A CSV's file is the mark that Excel needs and then the text as it stands")
+    func aFileBeginsWithTheMark() {
+        let text = Self.table.provenancedCSV(CorpusAnalyticsHostTests.provenance(), for: CorpusAnalyticsHostTests.host)
+        #expect(ChartInspectorData.csvFile(text) == Data([0xEF, 0xBB, 0xBF]) + Data(text.utf8))
+        #expect(!text.unicodeScalars.contains("\u{FEFF}"), "the text has a mark of its own")
+    }
+
     /// The values are of the size the owner's file carried.
     @Test("Keyness is written as the counts beside it are, with no grouping")
     func keynessIsPlain() throws {
@@ -1059,6 +1069,23 @@ struct AnalyticsExportDeliveryTests {
         // Date-stamped so two exports of the same chart do not collide.
         #expect(stem.contains("2025"))
     }
+
+    #if os(iOS)
+    /// Row L195 (the owner's answer 1038). On the Mac this would open a save panel on the screen.
+    @Test("An exported CSV begins with the mark that Excel needs, and text of another kind doesn't")
+    @MainActor
+    func aCSVBeginsWithTheMark() throws {
+        let text = "#,\"The Chargé — Havana\"\nYear,Count\n1948,2\n"
+        for (type, mark) in [(UTType.commaSeparatedText, [0xEF, 0xBB, 0xBF]), (.plainText, [])] as [(UTType, [UInt8])] {
+            guard case .share(let item) = AnalyticsExportDelivery.deliver(text: text, filename: "t", contentType: type) else {
+                Issue.record("nothing to share")
+                return
+            }
+            defer { try? FileManager.default.removeItem(at: item.url.deletingLastPathComponent()) }
+            #expect(try Data(contentsOf: item.url) == Data(mark) + Data(text.utf8), "\(type)")
+        }
+    }
+    #endif
 
     @Test("A title with no usable characters still yields a filename")
     func degenerateTitle() {

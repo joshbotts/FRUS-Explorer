@@ -39,13 +39,14 @@ extension NeighborScope {
 ///
 /// It carries the anchor, its coverage year, the user's per-axis weight vector, the volume scope, and
 /// the row limit — everything `RelatedDocumentsEngine` needs — so the query reconstructs **from the
-/// value alone** and a restored macOS window recovers the *exact tuning* the user had. `Codable` lets
+/// value alone** and a restored window recovers the tuning it was opened with; what the reader changed in
+/// it since is kept beside the value (`RelatedDocumentsWindowView`, row L196). `Codable` lets
 /// SwiftUI persist and restore it; `Hashable` identity is the full payload, so `openWindow(value:)`
 /// focuses an equal window and opens a new one for a distinct query, exactly like the archival
 /// neighbours window.
 ///
 /// The live in-window re-tuning (dragging a weight slider) is view `@State` seeded from `weights`; the
-/// request value is the initial/restored tuning, not a per-keystroke identity — so tweaking a slider
+/// request value is the tuning the window opened with, not a per-keystroke identity — so tweaking a slider
 /// re-ranks in place rather than spawning a window.
 ///
 /// **#357 (decided: accept):** because `weights` is part of the identity, re-opening Related Documents
@@ -143,8 +144,8 @@ extension RelatedDocumentsRequest {
     /// - Returns: The year, or `nil` for an anchor that neither the index nor its dateline dates.
     func resolvedAnchorYear(pipeline: IndexingPipeline?) async -> Int? {
         guard let pipeline else { return anchorYear }
-        let dates = (try? await pipeline.documentDates(
-            for: [(volumeId: anchor.volumeId, documentId: anchor.documentId)])) ?? [:]
+        let dates = await FailureWords.passingOver("Reading a document’s year") { try await pipeline.documentDates(
+            for: [(volumeId: anchor.volumeId, documentId: anchor.documentId)]) } ?? [:]
         return Self.anchorYear(indexDate: dates[anchor.compositeString], doorYear: anchorYear)
     }
 

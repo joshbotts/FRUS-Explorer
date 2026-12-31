@@ -289,6 +289,22 @@ extension ReaderLinkTests {
         #expect(FollowedPageLink(volumeId: "frus1919Parisv02", page: 130).notice.contains("page 130 "))
     }
 
+    /// Row L210, the owner's answer 1069. The volume is on the device, so the notice stands over its contents, and doesn't
+    /// say that nothing is printed on the page.
+    @Test("A page the index couldn't be read for is said to be that, above the volume's contents")
+    func anUnreadPageIsNotAnEmptyOne() throws {
+        let url = try #require(URL(string: "https://history.state.gov/historicaldocuments/frus1952-54v05p2/pg_1345"))
+        let named = FollowedPageLink(volumeId: "frus1952-54v05p2", reason: .unread(page: "1345"), printedPage: url)
+        #expect(named.notice == "You followed a link to page 1345 of this volume. The app couldn’t read what’s on that page from this device’s index, so the volume’s contents are shown instead.")
+        #expect(named.opensNothingInTheVolume, "the notice would stand under *not downloaded*")
+        #expect(named.printedPageTitle == "Open Page 1345 on history.state.gov")
+        let unnamed = FollowedPageLink(volumeId: "frus1943CairoTehran", reason: .unread(page: nil), printedPage: url)
+        #expect(unnamed.notice == "You followed a link to a page of this volume. The app couldn’t read what’s on that page from this device’s index, so the volume’s contents are shown instead.")
+        #expect(unnamed.printedPageTitle == nil)
+        #expect(FollowedPageLink(volumeId: "v", reason: .unopened(page: "7")).opensNothingInTheVolume)
+        #expect(!FollowedPageLink(volumeId: "v", page: 7).opensNothingInTheVolume)
+    }
+
     @Test("The volume's page offers the printed page by the page the link names, and nothing where the link offers none (#2107)")
     func theFollowedPageOffersThePrintedPage() throws {
         let url = try #require(URL(string: "https://history.state.gov/historicaldocuments/frus1952-54v05p2/pg_1345"))

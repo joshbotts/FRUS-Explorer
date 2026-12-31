@@ -229,7 +229,10 @@ public struct ZoteroJSONExporter: Sendable {
     /// editorial notes only — look up with `flags[key] ?? false`. Volumes that
     /// are not indexed (or when `pipeline` is `nil`) contribute no entries, so
     /// the flag degrades to `false` for them, mirroring how the document-level
-    /// export path only knows `isEditorialNote` for indexed documents.
+    /// export path only knows `isEditorialNote` for indexed documents. So does a
+    /// volume that can't be read, which goes in the log (row L210): the flag is one
+    /// extra line of a Zotero item, and a fault among a volume's hundreds of rows
+    /// says nothing of the few that a collection holds.
     ///
     /// Shared by `resolveDocuments()` and `resolveSmartDocuments()` in the
     /// collection export flow so collection-level items carry the same
@@ -241,9 +244,12 @@ public struct ZoteroJSONExporter: Sendable {
         guard let pipeline else { return [:] }
         var flags: [String: Bool] = [:]
         for volumeId in volumeIds {
-            guard let docs = try? await pipeline.documents(forVolume: volumeId) else { continue }
-            for doc in docs where doc.isEditorialNote {
-                flags["\(volumeId)/\(doc.documentId)"] = true
+            do {
+                for doc in try await pipeline.documents(forVolume: volumeId) where doc.isEditorialNote {
+                    flags["\(volumeId)/\(doc.documentId)"] = true
+                }
+            } catch {
+                FailureCause.note(error, "Finding a volume’s editorial notes for Zotero")
             }
         }
         return flags

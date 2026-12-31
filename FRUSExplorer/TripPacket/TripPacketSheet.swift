@@ -101,7 +101,9 @@ import AppKit
 ///   2.2 — 2026-12-28 (row L186, #2368): the packet is built again when a pass over one of the plan's volumes ends, with the
 ///          one on screen left there until the new one takes its place. It kept the old index's records until the sheet was
 ///          opened again
-///   2.3 — 2026-12-31 (row L200, #2420): on iPhone and iPad the packet is the next page of the visit's own sheet, called
+///   2.3 — 2026-12-30 (row L210, the owner's answer 1069): where the index can't be read no packet is made, and the sheet
+///          says so, with *Retry*. It made one without what wasn't read
+///   2.4 — 2026-12-31 (row L200, #2420): on iPhone and iPad the packet is the next page of the visit's own sheet, called
 ///          **Packet**, which Back closes. A topic edit the debounce has not yet taken is committed as the page leaves, where
 ///          Done committed it (`commitTopic()`)
 
@@ -160,6 +162,8 @@ struct TripPacketSheet: View {
         case noDocuments
         /// `appState.indexingPipeline` is nil — nothing can be read.
         case indexUnavailable
+        /// The index is open and couldn't be read (L210): no packet is made with its targets missing.
+        case unread
     }
 
     @State private var packet: String?
@@ -271,6 +275,8 @@ struct TripPacketSheet: View {
                             localized: "packet.empty.noIndex.message",
                             defaultValue: "The packet reads source notes from the search index, which isn’t available yet. Finish indexing and try again.")))
                         .givesWayToIndexFailure(in: appState)
+                case .unread:
+                    UnreadListView(sentence: FailureWords.sourceNotesNotRead) { Task { await rebuild() } }
                 case .noDocuments, nil:
                     ContentUnavailableView(
                         String(localized: "packet.empty.title", defaultValue: "Nothing to plan yet"),
@@ -528,6 +534,13 @@ struct TripPacketSheet: View {
             indexedVolumeIds: Set(appState.indexedVolumeIds),
             dataSource: dataSource)
         guard !Task.isCancelled else { return }
+        guard dataSource.reads.failure == nil else {
+            packet = nil
+            packetPDF = nil
+            model = nil
+            unavailableReason = .unread
+            return
+        }
         overlay = derived.overlay
         seedCoverage = (seeded: derived.seededDocumentCount,
                         indexed: derived.indexedDocumentCount)

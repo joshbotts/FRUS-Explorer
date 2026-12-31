@@ -851,12 +851,12 @@ struct ClusterDocumentsView: View {
         // dates. The metadata task is re-keyed by every index pass, so the load it supersedes is
         // usually for the same cluster, and this check is what keeps the newer load's answer.
         if let store = appState.crossReferenceStore,
-           let loaded = try? await store.documentTitleFacts(for: pairs) {
+           let loaded = await FailureWords.passingOver("Reading a cluster’s titles", { try await store.documentTitleFacts(for: pairs) }) {
             guard !Task.isCancelled else { return }
             headers = loaded
         }
         if let pipeline = appState.indexingPipeline,
-           let loaded = try? await pipeline.datesByDocumentKey(pairs) {
+           let loaded = await FailureWords.passingOver("Reading a cluster’s dates", { try await pipeline.datesByDocumentKey(pairs) }) {
             guard !Task.isCancelled else { return }
             dates = loaded
         }

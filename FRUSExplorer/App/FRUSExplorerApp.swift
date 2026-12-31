@@ -52,7 +52,7 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///    b. `DownloadManager` is created with an `onVolumeDownloaded` closure that calls
 ///       `pipeline.indexVolume(_:)` automatically after each successful download.
 ///    c. If online, `resumeQueuedDownloads()` is called to continue any persisted queue.
-/// 4. `onChange(of: appState.isOnline)` enables/suspends the download manager in real time.
+/// 4. `appState.networkChanged`, set by the boot, enables/suspends the download manager in real time.
 ///
 /// ## Window Architecture
 /// Recounted from this file's scene body, 2026-08-23 (#1051 B-6 polish sweep). **Keep this
@@ -96,11 +96,11 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 /// | `"frus.sourceExplorer"`         | `SourceExplorerRequest`          | Source Explorer — rebuilt from the value (#317 port from the old `currentSourceNote`-reading id scene) |
 /// | `"frus.crossReferenceGraph"`    | `GraphWindowRequest`             | A document's graph — rebuilt from the value (#317 port from the old `currentGraphEntry`-reading id scene) |
 /// | `"frus.wordcloud"`              | `WordCloudScope`                 | The Word Cloud window (#752 / M-31) |
-/// | `"frus.archivalNeighbors"`      | `ArchivalNeighborsRequest`       | Archival Neighbors (#241 port): boot-race guard + honest empty state verified by the #241 review |
-/// | `"frus.relatedDocuments"`       | `RelatedDocumentsRequest`        | Find-related work list (#308 Phase 2b), shared `relatedDocumentsScene` |
+/// | `"frus.archivalNeighbors"`      | `ArchivalNeighborsRequest`       | Archival Neighbors (#241 port): boot-race guard + honest empty state verified by the #241 review; keeps its scope (L196) |
+/// | `"frus.relatedDocuments"`       | `RelatedDocumentsRequest`        | Find-related work list (#308 Phase 2b), shared `relatedDocumentsScene`; keeps its scope and weights (L196) |
 /// | `"frus.semanticAnalytics"`      | `SemanticMapRequest`             | The semantic map (F-25 / CW-9a), `semanticMapScene` |
 /// | `"frus.analytics"`              | `AnalyticsParameters`            | Corpus Analytics (CW-9b), `corpusAnalyticsScene` |
-/// | `"frus.chronology"`             | `ChronologyParameters`           | Chronology (CW-9b), `chronologyScene` |
+/// | `"frus.chronology"`             | `ChronologyParameters`           | Chronology (CW-9b), `chronologyScene`; keeps the days it last showed (L196) |
 /// | `"frus.archivalAnalytics"`      | `ArchivalScopeRequest`           | Archival Analytics (CW-9c), `archivalAnalyticsScene` |
 /// | `"frus.personAnalytics"`        | `PersonAnalyticsRequest`         | Person Analytics (CW-9d), `personAnalyticsScene` |
 /// | `"frus.crossRefAnalytics"`      | `CrossReferenceAnalyticsRequest` | Cross-Reference Analytics (CW-9e), `crossReferenceAnalyticsScene` |
@@ -369,6 +369,13 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///   4.55 — L173 (the owner's answer 799): a search index that will not open is recorded, with what is left to do once
 ///          one is there, so Rebuild From Scratch can open it again or make a new one and finish the launch; and the
 ///          download manager asks for the index as each volume lands or goes, not once for the launch
+///   4.56 — 2026-12-30 (row L196; #2376, #2418, #2423): the Mac's Document menu has Back and Forward, its View menu the sidebar's
+///          item, and its Help menu the user manual; an iPad's View menu has the five tabs, and its Help menu the Mac's items
+///          (`HelpMenuContent`); an item that shows a thing is named for hiding it while it's shown; Chronology's window comes back
+///          as it was left (`ChronologyWindowContent`); and what the network does, and what another device hands over, no longer
+///          wait for a main window
+///   4.57 — 2026-12-31 (row L207; the owner's answers 963 and 1060): *Document ▸ Highlight Selection* lists seven colors by the
+///          reader's names for them, and ⇧⌘H highlights in the one used last (`HighlightSelectionMenu`)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -415,8 +422,9 @@ final class FRUSAppDelegate: NSObject, UIApplicationDelegate {
 /// `application(_:continue:restorationHandler:)`, SwiftUI forwards such an activity to it instead,
 /// once and with its `userInfo` (measured in the same scratch app).
 ///
-/// The delegate cannot open a window, so it holds what it takes in ``continuations`` until the main
-/// window installs the handler that acts on it (`FRUSExplorerApp.continueActivity(_:)`). Measured in
+/// The delegate cannot open a window, so it holds what it takes in ``continuations`` until the first
+/// window to open installs the handler that acts on it (`FRUSExplorerApp.continueActivity(_:)`), a
+/// main window or not since row L196 (#2376). Measured in
 /// the scratch app: on a launch the activity started, the main window's `.task` ran 63 ms before the
 /// activity arrived, and with every window closed the handler a closed main window had installed
 /// still ran, and opened windows.
@@ -426,7 +434,7 @@ final class FRUSAppDelegate: NSObject, UIApplicationDelegate {
 @MainActor
 final class FRUSMacAppDelegate: NSObject, NSApplicationDelegate {
 
-    /// The continued activities taken, held until the main window installs the handler that acts on them.
+    /// The continued activities taken, held until a window installs the handler that acts on them.
     let continuations = ContinuedActivityInbox<NSUserActivity>()
 
     /// Takes a continued activity this app acts on (`ContinuedActivityKind`) and declines any other.
@@ -888,7 +896,7 @@ struct FRUSExplorerApp: App {
         // is word-cloud precompute no longer triggers a spurious full
         // reindex (which lit the genuine "Indexing…" banner and looked like
         // an unexplained reindex after a manual rebuild).
-        let unindexed = (try? await pipeline.unindexedDownloadedVolumeIds()) ?? []
+        let unindexed = await FailureWords.passingOver("Finding volumes to index in the background") { try await pipeline.unindexedDownloadedVolumeIds() } ?? []
         for volumeId in unindexed where !interrupted.contains(volumeId) {
             try? await pipeline.indexVolume(volumeId)
         }
@@ -1620,7 +1628,7 @@ struct FRUSExplorerApp: App {
         // MARK: - Chronology Window
         Window(String(localized: "chronology.window.title", defaultValue: "Chronology"),
                id: "frus.chronology") {
-            ChronologyView()
+            ChronologyWindowContent()
                 .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
@@ -2053,11 +2061,12 @@ struct FRUSExplorerApp: App {
     /// Value-based `WindowGroup(for:)` for Chronology on iOS (UI review F-11).
     ///
     /// `ChronologyParameters` is two optional days (L102), so it keys a window, and a window rebuilt
-    /// from its stored value opens on the same days in any zone. Same iOS-only reasoning as
+    /// from its stored value opens on the same days in any zone, unless the reader has shown others in it
+    /// since (`ChronologyWindowContent`, row L196). Same iOS-only reasoning as
     /// `corpusAnalyticsScene`: macOS has `frus.chronology` already.
     private var chronologyScene: some Scene {
         WindowGroup(id: "frus.chronology", for: ChronologyParameters.self) { $params in
-            ChronologyView(initialParameters: params)
+            ChronologyWindowContent(initialParameters: params)
                 .waitsForBoot()
                 .environment(appState)
                 .modelContainer(modelContainer)
@@ -2164,19 +2173,6 @@ struct FRUSExplorerApp: App {
                 // split-screen half of a 13″ MacBook Air (≈722 pt).
                 .frame(minWidth: 640, minHeight: 600)
                 #endif
-                .onChange(of: appState.isOnline) { _, isOnline in
-                    guard let dm = appState.downloadManager else { return }
-                    // Row L205: an app that opened offline hasn't asked for the Office's list.
-                    if isOnline { appState.lookForNewVolumes() }
-                    Task {
-                        if isOnline {
-                            await dm.resumeQueuedDownloads()
-                            Self.fetchMissingFigureImages(with: dm, appState: appState)
-                        } else {
-                            await dm.suspend()
-                        }
-                    }
-                }
                 // Handoff / Spotlight / open-with. On iOS these live inside `ContinuationHost`, a
                 // per-window modifier that mints this window's scene identity above the tab view so
                 // each handler can address the window it fired in (#752 / M-25). Before, the
@@ -2187,7 +2183,8 @@ struct FRUSExplorerApp: App {
                 // macOS keeps the plain modifiers: there is one scene identity concept there
                 // (`.global` + `fallbackHost()`'s most-recently-key stamp), the import fronts its
                 // own window, and neither needs a scene token. Handoff and Spotlight reach the Mac
-                // through its app delegate instead (#2156), which the `.task` below gives a handler.
+                // through its app delegate instead (#2156), which the first window to open gives a
+                // handler (`bootSearchInfrastructureOnce()`).
                 #if os(iOS)
                 .modifier(ContinuationHost(
                     onDocumentActivity: { activity, sceneID in
@@ -2210,16 +2207,9 @@ struct FRUSExplorerApp: App {
                         }
                     }))
                 #else
-                // Handoff and Spotlight (#2156). SwiftUI hands a continued activity to the
-                // `.onContinueUserActivity` modifiers below only when it names a target content
-                // identifier, which no FRUS Explorer device sets, so until L96 a document or a map
-                // handed off from the iPad was dropped. `FRUSMacAppDelegate` takes them instead, and
-                // this window installs the handler that acts on them: an activity that arrives
-                // before it waits in the delegate, and the handler stays installed when the reader
-                // closes this window.
-                .task { macAppDelegate.continuations.setHandler { continueActivity($0) } }
-                // Kept for an activity that does name a target content identifier, which SwiftUI
-                // routes to a window itself and does not forward to the delegate (measured).
+                // For a continued activity that names a target content identifier, which SwiftUI
+                // routes to a window itself and does not forward to the delegate (measured). No FRUS
+                // Explorer device sets one (#2156).
                 .onContinueUserActivity(AppActivityTypes.document) { activity in
                     continueDocumentActivity(activity, from: nil)
                 }
@@ -2317,10 +2307,13 @@ struct FRUSExplorerApp: App {
             // ten top-level entries and this group was the eleventh — the Mac build fails with
             // "extra argument in call" at the LAST entry, which points nowhere near the cause.
             Group {
+                // View ▸ Show Sidebar or Hide Sidebar (⌃⌘S), the system's own item, for the windows that have one: the Corpus
+                // Browser, Research and Settings (row L196, #2423).
+                SidebarCommands()
                 // View ▸ Show Parts (L45; the Collections design's §5.3): the switch at the foot of the Collections
-                // window's preview, here too, under the toolbar's items. Enabled while that window is key and shows
+                // window's preview, here too, under the sidebar's item. Enabled while that window is key and shows
                 // its preview.
-                CommandGroup(after: .toolbar) {
+                CommandGroup(after: .sidebar) {
                     CollectionViewMenuContent()
                 }
                 CommandGroup(before: .windowArrangement) {
@@ -2333,29 +2326,16 @@ struct FRUSExplorerApp: App {
                         openWindow(value: SourceExplorerRequest.noDocument)
                     }
                 }
-            // The Help menu, after the system search field: the quick start, then the
-            // "FRUS Research Guide" item, so the standalone primer is reachable
+            // The Help menu, after the system search field: the guides to the app and to FRUS
+            // (`HelpMenuContent`), so that the Research Guide is reachable
             // independently of the first-run indexing flow — mirroring the
             // dedicated About Window pattern above, but surfaced from Help
             // rather than the app menu since it's reference content, not
             // settings or app metadata. `replacing:` retires the system's
             // "FRUS Explorer Help" item, which opens a help book and the app
             // has none. ⌘? stays macOS's Show Help menu (2026-11-03, #1848).
-            // Below a divider, the privacy policy and the support page, which App Review
-            // looks for inside the app (#1917, ASR-2); About ▸ Legal links them too.
             CommandGroup(replacing: .help) {
-                QuickStartHelpMenuItem()
-                Button(String(localized: "menu.researchGuide",
-                              defaultValue: "FRUS Research Guide")) {
-                    openWindow(value: ResearchGuideWindowID())   // #363 #7: value-based guide window
-                }
-                Divider()
-                HelpLinkMenuItem(title: String(localized: "menu.help.privacyPolicy",
-                                               defaultValue: "Privacy Policy"),
-                                 urlString: AboutLinks.privacyPolicy)
-                HelpLinkMenuItem(title: String(localized: "menu.help.support",
-                                               defaultValue: "FRUS Explorer Support"),
-                                 urlString: AboutLinks.support)
+                HelpMenuContent(openWindow: openWindow)
             }
             }
 
@@ -2449,13 +2429,22 @@ struct FRUSExplorerApp: App {
         // same verb behind a gate.
         //
         // What IS shared is the part that can be: `DocumentMenuContent` and the whole
-        // `\.documentCommands` value layer, which were already outside every platform gate.
+        // `\.documentCommands` value layer, which were already outside every platform gate, and since
+        // row L196 the Help menu (`HelpMenuContent`).
         .commands {
             CommandMenu(String(localized: "menu.document", defaultValue: "Document")) {
                 DocumentMenuContent()
             }
             CommandMenu(String(localized: "menu.find", defaultValue: "Find")) {
                 IOSFindMenuContent(appState: appState)
+            }
+            // View ▸ the five tabs, ⌘1 to ⌘5 (row L196, #2418).
+            CommandGroup(after: .sidebar) {
+                TabMenuContent()
+            }
+            // Help ▸ the Mac's five items (row L196, the owner's answer 1030).
+            CommandGroup(replacing: .help) {
+                HelpMenuContent(appState: appState, modelContainer: modelContainer)
             }
         }
         #endif
@@ -2619,6 +2608,14 @@ struct FRUSExplorerApp: App {
         // L11: the instance the first scene's boot runs on, which the background task's handler must
         // hold. Recorded here, not in the static boot, which the handler can reach first (L12).
         if Self.debugBootedAppState == nil { Self.debugBootedAppState = appState }
+        #endif
+        #if os(macOS)
+        // Whichever window opens first lets the app act on what another device or Spotlight hands it (row L196,
+        // #2376). `FRUSMacAppDelegate` takes a continued activity, which SwiftUI gives to no window (#2156), and
+        // holds what comes before this. The main window had it until then, so with a tool's window open alone a
+        // document sent to the Mac waited until a main window was opened. Each window installs it again in the
+        // place of the one before, so nothing is handed over twice, and it stays when that window closes.
+        macAppDelegate.continuations.setHandler { continueActivity($0) }
         #endif
         // Held from here, before the boot has set anything, so that whatever waits for the index and then for
         // the launch's work finds it under way.
@@ -2794,6 +2791,7 @@ struct FRUSExplorerApp: App {
                 }
             }
         }
+        appState.hasLoadedSemanticFiles = true
     }
 
     /// Creates the DownloadManager, the index's stores and the search services the first time the
@@ -3035,11 +3033,11 @@ struct FRUSExplorerApp: App {
             appState.crossReferenceStore = try? CrossReferenceStore(databaseURL: dbURL,
                                                                     volumes: appState.manifestStore.citableEntries)
             appState.personMentionStore = try? PersonMentionStore(databaseURL: dbURL)
-            appState.searchService = SearchService(
-                fts5Store: store,
-                pipeline: pipeline,
-                personMentionStore: appState.personMentionStore
-            )
+            // Its searches read beside the pipeline, on a connection of their own (row L199, #2410). The work
+            // started below can group the index's people, which holds the pipeline for seconds, and a search
+            // stood still for as long as it did. What else is made here asks the pipeline: Corpus Analytics,
+            // word clouds and Browse can still wait for it.
+            appState.searchService = index.searchService(people: appState.personMentionStore)
             // A page with no date counts in the first year its volume covers, by the catalogue of the moment, side-loaded
             // volumes included (L176, the owner's answer 836).
             let manifestStore = appState.manifestStore
@@ -3239,7 +3237,7 @@ struct FRUSExplorerApp: App {
                 // takes one whose file was replaced with nothing there to index it (L186), as an update
                 // is that finishes downloading while the app is closed.
                 let interrupted = appState.interruptedVolumeIds
-                let waiting = (try? pipeline.volumesAwaitingIndex(excluding: interrupted)) ?? []
+                let waiting = await FailureWords.passingOver("Finding volumes to index at launch") { try pipeline.volumesAwaitingIndex(excluding: interrupted) } ?? []
                 if !waiting.isEmpty {
                     #if os(iOS)
                     appState.launchIndexPassWillBegin()
@@ -3309,7 +3307,7 @@ struct FRUSExplorerApp: App {
                 let overrides = await MainActor.run {
                     DocumentClassificationOverrideStore.snapshot(context: container.mainContext)
                 }
-                try? await pipeline.applyClassificationOverrides(overrides)
+                try? await pipeline.applyClassificationOverrides(overrides, isReplay: true)
 
                 // R-5 P3b-2: carry review dispositions between devices. Down — a review made on
                 // another device stamps this one, where the text and the change still match; up —
@@ -3574,6 +3572,20 @@ struct FRUSExplorerApp: App {
         // Row L205: and again as the app comes to the front and as a day begins, for a volume whose day comes while the app is open.
         appState.newVolumeWatch = NewVolumeWatch { [weak appState = appState] in appState?.lookForNewVolumes() }
 
+        // Row L196 (#2376): from here on, whichever windows are open, or none.
+        appState.networkChanged = { [weak appState = appState] isOnline in
+            guard let appState, let dm = appState.downloadManager else { return }
+            // Row L205: an app that opened offline hasn't asked for the Office's list.
+            if isOnline { appState.lookForNewVolumes() }
+            Task {
+                if isOnline {
+                    await dm.resumeQueuedDownloads()
+                    fetchMissingFigureImages(with: dm, appState: appState)
+                } else {
+                    await dm.suspend()
+                }
+            }
+        }
         if appState.isOnline {
             await dm.resumeQueuedDownloads()
             Self.fetchMissingFigureImages(with: dm, appState: appState)
@@ -3714,7 +3726,7 @@ struct FRUSExplorerApp: App {
                                     // seconds, not at the next launch.
                                     await DocumentTagAssignment.reconcileTagColumn(
                                         container: modelContainer, pipeline: pipeline,
-                                        sweepingStaleRows: true)
+                                        sweepingStaleRows: DocumentTagAssignment.legacyTagsAreCarriedOver())
                                     // L173: and the other two, which had waited for the next launch.
                                     // A summary written on another device reaches Search here, as a
                                     // note does, and so does the type of a document corrected there,
@@ -4035,46 +4047,18 @@ struct FRUSExplorerApp: App {
         let context = ModelContext(modelContainer)
 
         // MARK: One-time migration: document_cache.user_tag_ids → DocumentTagAssignment
-        let migrationKey = "frus.migration.documentTagAssignment.v1"
-        if !UserDefaults.standard.bool(forKey: migrationKey) {
-            let legacyRows = (try? await store.documentsWithUserTags()) ?? []
-            if !legacyRows.isEmpty {
-                for row in legacyRows {
-                    let vId = row.volumeId
-                    let dId = row.documentId
-                    // Only create records when no assignments already exist for this doc.
-                    let existing = (try? context.fetch(
-                        FetchDescriptor<DocumentTagAssignment>(
-                            predicate: #Predicate<DocumentTagAssignment> { a in
-                                a.volumeId == vId && a.documentId == dId
-                            }
-                        )
-                    )) ?? []
-                    if existing.isEmpty {
-                        for tagId in row.userTagIds {
-                            context.insert(DocumentTagAssignment(
-                                volumeId: vId, documentId: dId, tagId: tagId
-                            ))
-                        }
-                    }
-                }
-                try? context.save()
-                #if DEBUG
-                print("[FRUSExplorer] Migrated \(legacyRows.count) document(s) from document_cache.user_tag_ids to DocumentTagAssignment")
-                #endif
-            }
-            UserDefaults.standard.set(true, forKey: migrationKey)
-        }
+        await DocumentTagAssignment.carryOverLegacyTags(from: store, container: modelContainer)
 
         // MARK: Sync DocumentTagAssignment → document_cache.user_tag_ids
         // #1591: through the shared reconcile. This pass used to group the assignments and write
         // one string per grouped document, so a document that had lost its LAST assignment was
         // never visited and kept its tag in the index for good. The sweep that clears such a row
         // runs here only with iCloud off, as the note sweep does and for its reason: with iCloud
-        // on it waits for a settled import (the debounce in `body`).
+        // on it waits for a settled import (the debounce in `body`). Neither runs until the tags that only
+        // the index held have been carried over (L210).
         let tagOutcome = await DocumentTagAssignment.reconcileTagColumn(
             container: modelContainer, pipeline: pipeline,
-            sweepingStaleRows: !cloudKitEnabled)
+            sweepingStaleRows: !cloudKitEnabled && DocumentTagAssignment.legacyTagsAreCarriedOver())
         // MARK: Mirror tag NAMES into user_tags (W-19 row L-3)
         // The assignments above carry opaque UUIDs; the names live only in the CloudKit-synced
         // `UserTag` model and were invisible to anything reading the index directly. Mirrored
@@ -4266,8 +4250,14 @@ struct DocumentCommandActions: Equatable {
     /// strip's Highlight button enablement).
     let canHighlight: Bool
 
+    /// What the reader calls the highlight colors, which the menu lists them by (L207).
+    let highlightNames: HighlightColorNames
+
+    /// The color the reader highlighted in last, which ⇧⌘H highlights in (L207).
+    let highlightColorUsedLast: DocumentHighlight.Color
+
     /// Whether the Notes/Tags/Summary research panel is currently shown —
-    /// renders the menu toggle's checkmark.
+    /// names the menu's item *Hide …* or *Show …* (row L196).
     let isResearchPanelVisible: Bool
 
     /// Navigates to the previous document in the volume (the "Previous" button).
@@ -4316,6 +4306,8 @@ struct DocumentCommandActions: Equatable {
             && lhs.canGoPrevious == rhs.canGoPrevious
             && lhs.canGoNext == rhs.canGoNext
             && lhs.canHighlight == rhs.canHighlight
+            && lhs.highlightNames == rhs.highlightNames
+            && lhs.highlightColorUsedLast == rhs.highlightColorUsedLast
             && lhs.isResearchPanelVisible == rhs.isResearchPanelVisible
             && lhs.canFindInDocument == rhs.canFindInDocument
     }
@@ -4334,6 +4326,7 @@ struct DocumentCommandActions: Equatable {
 ///   1.0 — UI audit gap 5: New Collection
 ///   1.1 — #1823: Manage Collections, Rename, Duplicate and Delete, with `canPresent` and
 ///          `selectedCollectionId`
+///   1.2 — 2026-12-31 (row L195): Save as Working Corpus, with `canSaveAsWorkingCorpus`
 struct CollectionManagerCommandActions: Equatable {
 
     /// Whether the window can present what the menu asks for: `false` while one of its own sheets or dialogs is up,
@@ -4343,6 +4336,9 @@ struct CollectionManagerCommandActions: Equatable {
     /// The collection the window shows, which Rename, Duplicate and Delete act on; `nil` while it shows none, or while
     /// `canPresent` is `false`.
     let selectedCollectionId: UUID?
+
+    /// Whether that collection has a document for a working corpus to keep (row L195).
+    let canSaveAsWorkingCorpus: Bool
 
     /// Opens the New Collection sheet (the picker's New Collection…).
     let newCollection: @MainActor () -> Void
@@ -4356,6 +4352,9 @@ struct CollectionManagerCommandActions: Equatable {
     /// Duplicates the shown collection and shows the copy.
     let duplicateCollection: @MainActor () -> Void
 
+    /// Asks whether to keep the shown collection's documents as a working corpus (row L195).
+    let saveAsWorkingCorpus: @MainActor () -> Void
+
     /// Asks whether to delete the shown collection.
     let deleteCollection: @MainActor () -> Void
 
@@ -4364,6 +4363,7 @@ struct CollectionManagerCommandActions: Equatable {
     /// are interchangeable.
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.canPresent == rhs.canPresent && lhs.selectedCollectionId == rhs.selectedCollectionId
+            && lhs.canSaveAsWorkingCorpus == rhs.canSaveAsWorkingCorpus
     }
 }
 
@@ -4429,8 +4429,8 @@ struct CollectionDetailCommandActions: Equatable {
     /// selection changes even if the capability flags happen to match.
     let collectionId: UUID
 
-    /// Whether the live preview pane is currently shown — renders the menu
-    /// toggle's checkmark.
+    /// Whether the live preview pane is currently shown — names the menu's
+    /// item *Hide …* or *Show …* (row L196).
     let isPreviewShown: Bool
 
     /// Whether Export is available (entries exist, or the collection is smart —
@@ -4474,8 +4474,8 @@ struct CollectionDetailCommandActions: Equatable {
     /// Toggles the live preview pane (the Preview toolbar button).
     let togglePreview: @MainActor () -> Void
 
-    /// Whether the preview outlines and names each part of a document (L45, *Show Parts*): renders the View menu
-    /// toggle's checkmark.
+    /// Whether the preview outlines and names each part of a document (L45, *Show Parts*): names the View menu's item
+    /// *Hide …* or *Show …* (row L196).
     let isPartsShown: Bool
 
     /// Toggles *Show Parts* (L45), as the switch at the preview's foot does.
@@ -4578,26 +4578,64 @@ struct OpenDocumentInNewWindowMenuItem: View {
     }
 }
 
-/// Help ▸ FRUS Explorer Quick Start: the Mac quick start (`AboutLinks.macQuickStart`,
-/// the website's page) in the default browser. A `View` so it can read
-/// `\.openURL`, whose default opens a link the way the system does.
-struct QuickStartHelpMenuItem: View {
-    @Environment(\.openURL) private var openURL
+#endif // os(macOS) — the Help menu's items are shared; see below
+
+// MARK: - Help Menu Content
+
+/// The Help menu, on the Mac and in an iPad's menu bar: the quick start, the user manual and the FRUS Research Guide, then the
+/// privacy policy and the support page, which App Review looks for inside the app (#1917, ASR-2). About links them all too.
+///
+/// The iPad has the Mac's items in the Mac's words since row L196 (the owner's answer 1030); until then the app put nothing in
+/// its Help menu. The guide is a window on the Mac. On an iPad it opens over the window in front, which the menu knows by the
+/// value that window publishes (`GuideWindow`).
+///
+/// No item has a shortcut: ⌘? (⇧⌘/) is macOS's Show Help menu and never reaches an item (#1848).
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L196): initial implementation, from the Mac's own group, with the user manual added (#2423)
+struct HelpMenuContent: View {
+
+    #if os(macOS)
+    /// The scene's window opener, for the guide's window.
+    let openWindow: OpenWindowAction
+    #else
+    /// The app's state, for the guide.
+    let appState: AppState
+    /// The reader's data, for the guide.
+    let modelContainer: ModelContainer
+    /// The window in front; `nil` dims the guide's item.
+    @FocusedValue(\.guideWindow) private var guideWindow
+    #endif
 
     var body: some View {
-        Button(String(localized: "menu.help.quickStart",
-                      defaultValue: "FRUS Explorer Quick Start")) {
-            if let url = URL(string: AboutLinks.macQuickStart) {
-                openURL(url)
-            }
+        HelpLinkMenuItem(title: String(localized: "menu.help.quickStart",
+                                       defaultValue: "FRUS Explorer Quick Start"),
+                         urlString: AboutLinks.quickStart)
+        HelpLinkMenuItem(title: String(localized: "menu.help.userManual",
+                                       defaultValue: "FRUS Explorer User Manual"),
+                         urlString: AboutLinks.userManual)
+        Button(String(localized: "menu.researchGuide", defaultValue: "FRUS Research Guide")) {
+            #if os(macOS)
+            openWindow(value: ResearchGuideWindowID())   // #363 #7: value-based guide window
+            #else
+            guideWindow?.openGuide(appState: appState, container: modelContainer)
+            #endif
         }
-        // No shortcut: ⌘? (⇧⌘/) is macOS's Show Help menu and never reaches an item (#1848).
+        #if os(iOS)
+        .disabled(guideWindow == nil)
+        #endif
+        Divider()
+        HelpLinkMenuItem(title: String(localized: "menu.help.privacyPolicy",
+                                       defaultValue: "Privacy Policy"),
+                         urlString: AboutLinks.privacyPolicy)
+        HelpLinkMenuItem(title: String(localized: "menu.help.support",
+                                       defaultValue: "FRUS Explorer Support"),
+                         urlString: AboutLinks.support)
     }
 }
 
-/// A Help-menu item that opens one of the app's web pages in the default browser: the privacy
-/// policy and the support page, which App Review looks for inside the app (#1917, ASR-2). A `View`,
-/// as `QuickStartHelpMenuItem` is, so that it reads `\.openURL`.
+/// A Help-menu item that opens one of the app's web pages in the default browser. A `View`, so that
+/// it reads `\.openURL`, whose default opens a link the way the system does.
 struct HelpLinkMenuItem: View {
     /// The item's title, already localized.
     let title: String
@@ -4615,8 +4653,6 @@ struct HelpLinkMenuItem: View {
     }
 }
 
-#endif // os(macOS) — DocumentMenuContent is shared; see below
-
 // MARK: - Document Menu Content
 
 /// Body of the "Document" CommandMenu (UI audit gap 6).
@@ -4629,9 +4665,10 @@ struct HelpLinkMenuItem: View {
 ///     every text field app-wide; ⌥⌘↑/↓ has no NSTextView binding and no other
 ///     claimant in this app.
 ///   - ⌘⇧N add note: free (⌘N is the system "New Window" on the main WindowGroup).
-///   - ⌘⇧H highlight selection (on the Yellow item — the picker's first color;
-///     the submenu carries all four): free app-wide.
+///   - ⌘⇧H highlight selection (on the color used last; the submenu carries all seven,
+///     `HighlightSelectionMenu`): free app-wide.
 ///   - ⌘⇧R research panel: free (Research *window* is ⌥⌘R).
+///   - ⌘[ / ⌘] back and forward, on the Mac: free (Format's *Align Left* and *Align Right* are ⇧⌘[ and ⇧⌘]).
 ///
 /// **Shared with iPadOS as of CW-6, and shared rather than copied on purpose.** Every item
 /// here reads its state and its verb from `\.documentCommands`, so the platform difference
@@ -4642,10 +4679,16 @@ struct HelpLinkMenuItem: View {
 /// `FindMenuContent`, which stay behind the fence above because they call macOS-only API.
 struct DocumentMenuContent: View {
 
-    /// The key document window's published actions; nil disables every item.
+    /// The key document window's published actions; nil disables every item but the Mac's Back and Forward, which are the
+    /// window's own.
     @FocusedValue(\.documentCommands) private var commands
 
     var body: some View {
+        #if os(macOS)
+        BackAndForwardMenuItems()
+        Divider()
+        #endif
+
         Button(String(localized: "menu.document.previous",
                       defaultValue: "Previous Document")) {
             commands?.goPrevious()
@@ -4669,31 +4712,17 @@ struct DocumentMenuContent: View {
         .keyboardShortcut("n", modifiers: [.command, .shift])
         .disabled(commands == nil)
 
-        // Highlight Selection — a submenu of the same four colors the research
-        // strip's picker offers (no new behavior: the strip button opens a
-        // color-picker popover, so a single unqualified item would have had to
-        // invent a default). The first color (yellow) carries the key equivalent.
-        Menu(String(localized: "menu.document.highlight",
-                    defaultValue: "Highlight Selection")) {
-            ForEach(DocumentHighlight.Color.allCases, id: \.rawValue) { color in
-                if color == .yellow {
-                    Button(color.displayName) { commands?.highlightSelection(color) }
-                        .keyboardShortcut("h", modifiers: [.command, .shift])
-                } else {
-                    Button(color.displayName) { commands?.highlightSelection(color) }
-                }
-            }
-        }
-        .disabled(commands?.canHighlight != true)
+        // Highlight Selection — a submenu of the seven colors that the Mac's selection bar has.
+        HighlightSelectionMenu(commands: commands)
 
         Divider()
 
-        Toggle(isOn: Binding(
-            get: { commands?.isResearchPanelVisible ?? false },
-            set: { _ in commands?.toggleResearchPanel() }
-        )) {
-            Text(String(localized: "menu.document.researchPanel",
-                        defaultValue: "Show Research Rail"))
+        // Named for what it does next, as the Mac's own items are (row L196, #2423). It kept its name, with a checkmark while the
+        // rail showed.
+        Button(commands?.isResearchPanelVisible == true
+               ? String(localized: "menu.document.researchPanel.hide", defaultValue: "Hide Research Rail")
+               : String(localized: "menu.document.researchPanel", defaultValue: "Show Research Rail")) {
+            commands?.toggleResearchPanel()
         }
         .keyboardShortcut("r", modifiers: [.command, .shift])
         .disabled(commands == nil)
@@ -4869,6 +4898,13 @@ struct CollectionMenuContent: View {
         }
         .disabled(manager?.selectedCollectionId == nil)
 
+        // Row L195 (the owner's answer 1025): as the collection's row in Manage Collections has it.
+        Button(String(localized: "menu.collection.saveAsWorkingCorpus",
+                      defaultValue: "Save as Working Corpus…")) {
+            manager?.saveAsWorkingCorpus()
+        }
+        .disabled(manager?.canSaveAsWorkingCorpus != true)
+
         Button(String(localized: "menu.collection.delete",
                       defaultValue: "Delete Collection…")) {
             manager?.deleteCollection()
@@ -4940,12 +4976,11 @@ struct CollectionMenuContent: View {
 
         Divider()
 
-        Toggle(isOn: Binding(
-            get: { detail?.isPreviewShown ?? false },
-            set: { _ in detail?.togglePreview() }
-        )) {
-            Text(String(localized: "menu.collection.preview",
-                        defaultValue: "Show Preview"))
+        // Named for what it does next (row L196), as *Show Research Rail* is.
+        Button(detail?.isPreviewShown == true
+               ? String(localized: "menu.collection.preview.hide", defaultValue: "Hide Preview")
+               : String(localized: "menu.collection.preview", defaultValue: "Show Preview")) {
+            detail?.togglePreview()
         }
         .keyboardShortcut("p", modifiers: [.command, .option])
         .disabled(detail == nil)
@@ -5003,11 +5038,10 @@ struct CollectionViewMenuContent: View {
 
     var body: some View {
         Divider()
-        Toggle(isOn: Binding(
-            get: { detail?.isPartsShown ?? false },
-            set: { _ in detail?.toggleParts() }
-        )) {
-            Text(CollectionPreviewPointing.showPartsTitle)
+        // Named for what it does next (row L196): *Hide Parts* only while there is a page on which they show.
+        Button(detail?.isPreviewShown == true && detail?.isPartsShown == true
+               ? CollectionPreviewPointing.hidePartsTitle : CollectionPreviewPointing.showPartsTitle) {
+            detail?.toggleParts()
         }
         .disabled(detail?.isPreviewShown != true)
     }
@@ -5340,6 +5374,9 @@ struct IOSFindMenuContent: View {
     /// The on-screen reader's published actions; nil ⇒ find-in-document is disabled.
     @FocusedValue(\.documentCommands) private var document
 
+    /// The tabs of the window in front (row L196), whose Search tab the two items below open; `nil` in a window with no tabs.
+    @FocusedValue(\.windowTabs) private var tabs
+
     /// Shared app state — used to raise the Search tab.
     let appState: AppState
 
@@ -5352,22 +5389,23 @@ struct IOSFindMenuContent: View {
 
         Divider()
 
-        // ⌥⌘F, matching the Mac's Search shortcut since M-14 moved it off ⌘S. Addressed to
-        // `.anyWindow` because a `.commands` block has no `\.sceneID` to read: on iPhone there
-        // is one window and that is exact; on an iPad with two, this is the first-wins
-        // behaviour `AppState.openTab(_:from:)` already documents for a nil scene.
+        // ⌥⌘F, matching the Mac's Search shortcut since M-14 moved it off ⌘S, and since row L196 ready to type, as
+        // the Mac's is (#2418): the reader asked for Search to write in it. Both hand-offs go to the window in
+        // front. One with no tabs, a document's or a tool's, has no Search of its own, and then the first
+        // main window takes them, as `AppState.openTab(_:from:)` documents for a nil scene.
         Button(String(localized: "menu.find.search", defaultValue: "Search")) {
-            appState.openTab(.search, from: nil)
+            appState.openTab(.search, from: tabs?.scene)
+            appState.openSearchField(from: tabs?.scene)
         }
         .keyboardShortcut("f", modifiers: [.command, .option])
 
         // #1299: the Search tab's tips sheet, for a keyboard user who cannot reach the More menu without the screen.
-        // It lists in the ⌘-hold overlay with no shortcut of its own (owner decision Q2). Two hand-offs, both addressed
-        // to `.anyWindow` for the reason the item above gives: the tab switch, and a one-shot request the Search tab's
+        // It lists in the ⌘-hold overlay with no shortcut of its own (owner decision Q2). Two hand-offs, addressed as
+        // the item above addresses its own: the tab switch, and a one-shot request the Search tab's
         // `SearchView` consumes. A counter would open the sheet in every window's Search tab at once.
         Button(String(localized: "menu.find.searchTips", defaultValue: "Search Tips…")) {
-            appState.openTab(.search, from: nil)
-            appState.openSearchTips(from: nil)
+            appState.openTab(.search, from: tabs?.scene)
+            appState.openSearchTips(from: tabs?.scene)
         }
     }
 }
@@ -5429,6 +5467,8 @@ private struct ContinuationHost: ViewModifier {
     func body(content: Content) -> some View {
         let sceneID = SceneID(sceneIDToken)
         content
+            // Row L196: the Help menu opens the guide over this window.
+            .modifier(OffersResearchGuide())
             .environment(\.sceneID, sceneID)
             .onContinueUserActivity(AppActivityTypes.document) { onDocumentActivity($0, sceneID) }
             .onContinueUserActivity(CSSearchableItemActionType) { onSpotlight($0, sceneID) }

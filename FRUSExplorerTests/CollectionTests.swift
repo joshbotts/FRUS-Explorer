@@ -11587,7 +11587,7 @@ struct ListExportTests {
         let xml = try await docxText(model, highlights: [
             ExportHighlight(startOffset: start, endOffset: start + target.utf16.count, color: .yellow)
         ])
-        let runs = xml.matches(of: /<w:highlight w:val="yellow"\/><\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/)
+        let runs = xml.matches(of: /<w:shd w:val="clear" w:color="auto" w:fill="FFEF99"\/><\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/)
         let painted = runs.map { String($0.output.1) }.joined()
         #expect(painted == target,
                 "the tracker counted text outside the flat text: painted \"\(painted)\"")
@@ -11644,11 +11644,12 @@ struct ListExportTests {
         #expect(painted == target, "the tracker counted the list's closing children: shaded \"\(painted)\"")
     }
 
-    /// The text each Word highlight colour shades, in document order.
-    private func docxPainted(_ xml: String) -> [String: String] {
-        var painted: [String: String] = [:]
-        for match in xml.matches(of: /<w:highlight w:val="([a-z]+)"\/><\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/) {
-            painted[String(match.output.1), default: ""] += String(match.output.2)
+    /// The text each highlight colour shades in Word, in document order.
+    private func docxPainted(_ xml: String) -> [DocumentHighlight.Color: String] {
+        var painted: [DocumentHighlight.Color: String] = [:]
+        for match in xml.matches(of: /<w:shd w:val="clear" w:color="auto" w:fill="([0-9A-F]{6})"\/><\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/) {
+            guard let color = DocumentHighlight.Color.allCases.first(where: { $0.tint.onWhiteHex == match.output.1 }) else { continue }
+            painted[color, default: ""] += String(match.output.2)
         }
         return painted
     }
@@ -11698,8 +11699,8 @@ struct ListExportTests {
         #expect(try paragraph(containing: "Third point:", in: xml).contains(">(3)<"))
         let nested = try paragraph(containing: "Nested point.", in: xml)
         #expect(nested.contains(">(a)<") && nested.contains("<w:ind w:left=\"720\"/>"), "\(nested)")
-        #expect(docxPainted(xml) == ["yellow": "Second point, second paragraph.",
-                                     "green": "Nested point.", "cyan": "Closing paragraph."],
+        #expect(docxPainted(xml) == [.yellow: "Second point, second paragraph.",
+                                     .green: "Nested point.", .blue: "Closing paragraph."],
                 "a highlight shaded the wrong words: \(docxPainted(xml))")
     }
 
@@ -11737,8 +11738,8 @@ struct ListExportTests {
         // A figure with no graphic prints nothing, so it must not split its paragraph in two.
         #expect(try paragraph(containing: "Before a bare figure", in: xml).contains("and after it."),
                 "a block that prints nothing split its paragraph")
-        #expect(docxPainted(xml) == ["yellow": "Second point.", "green": "nothing more.",
-                                     "cyan": "Quoted second.", "magenta": "Closing paragraph."],
+        #expect(docxPainted(xml) == [.yellow: "Second point.", .green: "nothing more.",
+                                     .blue: "Quoted second.", .pink: "Closing paragraph."],
                 "a highlight shaded the wrong words: \(docxPainted(xml))")
     }
 
@@ -11764,7 +11765,7 @@ struct ListExportTests {
         let xml = try await docxText(model, marking: [("thereafter", .yellow), (" then", .green),
                                                       ("Closing paragraph.", .blue)])
         // Checked first: a tracker out of step splits the words the lookups below search for.
-        #expect(docxPainted(xml) == ["yellow": "thereafter", "green": "then", "cyan": "Closing paragraph."],
+        #expect(docxPainted(xml) == [.yellow: "thereafter", .green: "then", .blue: "Closing paragraph."],
                 "a highlight shaded the wrong words: \(docxPainted(xml))")
         func printed(_ para: String) -> String {
             para.matches(of: /<w:t(?: xml:space="preserve")?>([^<]*)<\/w:t>/).map { String($0.output.1) }.joined()
@@ -11796,7 +11797,7 @@ struct ListExportTests {
             #expect(xml.contains(printed), "the table does not print \(printed)")
         }
         #expect(xml.contains("</w:tbl>\n<w:p/></w:tc>"), "a cell ending in a table must still end in a paragraph")
-        #expect(docxPainted(xml) == ["yellow": "Cell item.", "green": "Closing paragraph."],
+        #expect(docxPainted(xml) == [.yellow: "Cell item.", .green: "Closing paragraph."],
                 "a highlight shaded the wrong words: \(docxPainted(xml))")
     }
 
@@ -11908,7 +11909,7 @@ struct TableCaptionExportTests {
         // A Bool, so a failure does not print the whole package.
         let printsCaption = package.contains("Millions of Dollars")
         #expect(printsCaption, "Word does not print d355's caption")
-        let runs = package.matches(of: /<w:highlight w:val="yellow"\/><\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/)
+        let runs = package.matches(of: /<w:shd w:val="clear" w:color="auto" w:fill="FFEF99"\/><\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/)
         let painted = runs.map { String($0.output.1) }.joined()
         #expect(painted == target, "the tracker counted text outside the flat text: painted \"\(painted)\"")
     }
@@ -11967,11 +11968,12 @@ struct TableCaptionExportTests {
         let marker = NSMaxRange(caption)
         #expect(marker < text.length && text.substring(with: NSRange(location: marker, length: 1)) == "7",
                 "footnote 7's marker must follow the caption's words")
+        // By its baseline since L193. Until then the marker asked for a superscript, which Helvetica ignores.
         let raised = marker < text.length
-            ? body.attribute(NSAttributedString.Key(kCTSuperscriptAttributeName as String), at: marker,
+            ? body.attribute(NSAttributedString.Key(kCTBaselineOffsetAttributeName as String), at: marker,
                              effectiveRange: nil) as? NSNumber
             : nil
-        #expect(raised?.intValue == 1, "footnote 7's marker must print raised, as a marker: \(String(describing: raised))")
+        #expect((raised?.doubleValue ?? 0) > 1, "footnote 7's marker must print raised, as a marker: \(String(describing: raised))")
     }
 
     /// The PDF's twin of `CollectionRenderingPinTests.structuredSummaryFields` (2026-10-31): a structured summary
@@ -12504,7 +12506,7 @@ struct FigureImageExportTests {
         let highlight = ExportHighlight(startOffset: start, endOffset: start + target.utf16.count, color: .yellow)
 
         let package = try await FigureExportTests.docxPackage(model, volumeId: "frus1951v03p1", highlights: [highlight])
-        let runs = package.matches(of: /<w:highlight w:val="yellow"\/><\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/)
+        let runs = package.matches(of: /<w:shd w:val="clear" w:color="auto" w:fill="FFEF99"\/><\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/)
         #expect(runs.map { String($0.output.1) }.joined() == target, "Word's tracker counted a figure's text")
 
         let body = PDFCollectionExporter().bodyAttributedString(for: model, highlights: [highlight], includeFootnotes: false)
@@ -12522,7 +12524,7 @@ struct FigureImageExportTests {
         let at = d2Flat.utf16.distance(from: d2Flat.utf16.startIndex, to: word.lowerBound)
         let late = ExportHighlight(startOffset: at, endOffset: at + 10, color: .yellow)
         let d2Package = try await FigureExportTests.docxPackage(d2, volumeId: "frus1861", highlights: [late])
-        let d2Runs = d2Package.matches(of: /<w:highlight w:val="yellow"\/>(?:<[^>]*>)*<\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/)
+        let d2Runs = d2Package.matches(of: /<w:shd w:val="clear" w:color="auto" w:fill="FFEF99"\/>(?:<[^>]*>)*<\/w:rPr><w:t xml:space="preserve">([^<]*)<\/w:t>/)
         #expect(d2Runs.map { String($0.output.1) }.joined() == "in extenso", "Word's tracker counted a drawn space")
         let d2Body = PDFCollectionExporter().bodyAttributedString(for: d2, highlights: [late], includeFootnotes: false)
         var d2Painted = ""
@@ -17401,6 +17403,7 @@ struct CollectionDeletionTests {
         for (key, call) in [("menu.collection.manage", "present(.manageCollections)"),
                             ("menu.collection.rename", "manager?.renameCollection()"),
                             ("menu.collection.duplicate", "manager?.duplicateCollection()"),
+                            ("menu.collection.saveAsWorkingCorpus", "manager?.saveAsWorkingCorpus()"),
                             ("menu.collection.delete", "manager?.deleteCollection()")] {
             let start = try #require(menu.range(of: "\"\(key)\""), "the Collection menu has no «\(key)»")
             let rest = menu[start.upperBound...]

@@ -455,7 +455,7 @@ struct WorkingCorpusRulesTests {
         #expect(WorkingCorpusProvenance.meaningSearch == "Meaning search — the %@ closest matches")
         #expect(WorkingCorpusProvenance.isMeaningCapture("Meaning search — the 100 closest matches"))
         #expect(WorkingCorpusProvenance.isMeaningCapture("Meaning search — the closest match"))
-        #expect(WorkingCorpusProvenance.isMeaningCapture("Meaning search — the 1,200 closest matches (years 1945)"))
+        #expect(WorkingCorpusProvenance.isMeaningCapture("Meaning search — the 1,200 closest matches (year 1945)"))
         #expect(!WorkingCorpusProvenance.isMeaningCapture("Search results"))
         #expect(!WorkingCorpusProvenance.isMeaningCapture(nil))
     }

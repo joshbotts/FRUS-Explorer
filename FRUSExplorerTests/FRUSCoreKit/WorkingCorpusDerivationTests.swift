@@ -388,8 +388,8 @@ struct WorkingCorpusPartTests {
 
     /// Two documents in `v1` and three in `v2`.
     static let corpus = DerivationFixture.source("Ostpolitik", ["v1/d1", "v1/d2", "v2/d3", "v2/d4", "v2/d5"],
-                                                 captured: "2026-10-03", description: "Search results (years 1970)")
-    static let phrase = "“Ostpolitik” (5 documents, captured Oct 3, 2026; Search results (years 1970))"
+                                                 captured: "2026-10-03", description: "Search results (year 1970)")
+    static let phrase = "“Ostpolitik” (5 documents, captured Oct 3, 2026; Search results (year 1970))"
 
     @Test("The documents chosen, named for how many and the corpus they came from")
     func chosen() throws {

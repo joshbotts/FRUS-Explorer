@@ -46,6 +46,8 @@ import SwiftData
 ///   1.1 — Session 2026-10-09: #1591 — `tagColumnPlan`, `reconcileTagColumn` and
 ///          `reindexTagColumn`: the launch pass wrote the column for documents that had an
 ///          assignment and never cleared it for one that had lost its last
+///   1.2 — 2026-12-30 (row L210): `carryOverLegacyTags`, moved from the app's launch, isn't done until the index has been
+///          read: a read that failed counted as one that found no tags, and the sweep then cleared them
 @Model final class DocumentTagAssignment {
 
     // MARK: - Identity
@@ -162,6 +164,51 @@ extension DocumentTagAssignment {
         return (writes: writes, clears: clears)
     }
 
+    // MARK: The tags that only the index held
+
+    /// The setting that says they're in the model, or that there were none.
+    private static let legacyTagsCarriedOver = "frus.migration.documentTagAssignment.v1"
+
+    /// Whether the tags that an older version kept only in the index have been carried over, so that the index may be cleared
+    /// of a tag no assignment accounts for (``carryOverLegacyTags(from:container:defaults:)``).
+    static func legacyTagsAreCarriedOver(defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: legacyTagsCarriedOver)
+    }
+
+    /// Makes assignments of the tags that versions before this model kept only in the index (`document_cache.user_tag_ids`),
+    /// once: for each document that has some there and no assignment yet.
+    ///
+    /// **It's done once they have been read and saved, and not before (row L210).** A read that failed counted as one that
+    /// had found none, so the app noted that it was done, and the sweep of
+    /// ``reconcileTagColumn(container:pipeline:sweepingStaleRows:)`` then cleared them from the only place that held them.
+    /// Where it fails, the next launch asks again, and no sweep runs until then.
+    ///
+    /// - Parameters:
+    ///   - store: The index, to be read.
+    ///   - container: The reader's store.
+    ///   - defaults: Where it notes that it's done.
+    @MainActor
+    static func carryOverLegacyTags(from store: CrossReferenceStore, container: ModelContainer,
+                                    defaults: UserDefaults = .standard) async {
+        guard !legacyTagsAreCarriedOver(defaults: defaults) else { return }
+        do {
+            let tagged = try await store.documentsWithUserTags()
+            let context = ModelContext(container)
+            for (volumeId, documentId, tagIds) in tagged {
+                let assigned = try context.fetchCount(FetchDescriptor<DocumentTagAssignment>(
+                    predicate: #Predicate { $0.volumeId == volumeId && $0.documentId == documentId }))
+                guard assigned == 0 else { continue }
+                for tagId in tagIds {
+                    context.insert(DocumentTagAssignment(volumeId: volumeId, documentId: documentId, tagId: tagId))
+                }
+            }
+            if context.hasChanges { try context.save() }
+            defaults.set(true, forKey: legacyTagsCarriedOver)
+        } catch {
+            FailureWords.note(error, "Carrying over the tags that only the index held")
+        }
+    }
+
     /// Brings the index's tag column level with the assignments in `container`, and, when asked,
     /// clears the rows no assignment accounts for: the only caller of
     /// ``tagColumnPlan(for:carrying:sweepingStaleRows:)`` that clears (`StoredUserContent` plans the
@@ -194,11 +241,11 @@ extension DocumentTagAssignment {
                                  sweepingStaleRows: sweepingStaleRows)
         for row in plan.clears {
             try? await pipeline.updateUserTagIds(volumeId: row.volumeId, documentId: row.documentId,
-                                                 userTagIds: nil)
+                                                 userTagIds: nil, isReplay: true)
         }
         for row in plan.writes {
             try? await pipeline.updateUserTagIds(volumeId: row.volumeId, documentId: row.documentId,
-                                                 userTagIds: row.userTagIds)
+                                                 userTagIds: row.userTagIds, isReplay: true)
         }
         return (written: plan.writes.count, cleared: plan.clears.count)
     }

@@ -25,6 +25,7 @@ import SourceNoteKit
 ///   1.2 — L44 (J11): `summaryPromptMissing` names the screen that holds the prompt
 ///   1.3 — L174 (the owner's answer 787): `savedSearchTagDeleted`
 ///   1.4 — L174 (the owner's answer 789): `summaryPromptsNotFound`
+///   1.5 — 2026-12-30: L210 (the owner's answer 1069) — `indexNotRead`
 public enum CollectionResolveError: Error, ReadableError, Equatable {
     /// The FTS5-backed `SearchService` was unavailable while resolving a smart collection.
     case searchServiceUnavailable
@@ -39,6 +40,10 @@ public enum CollectionResolveError: Error, ReadableError, Equatable {
     /// An `.export` resolve has summaries to write, under prompts the researcher's store doesn't hold (L174). Until then the
     /// export said only that it "could not be rendered", or that Apple Intelligence was missing.
     case summaryPromptsNotFound(CollectionMissingPrompts)
+    /// The index couldn't be read for something that the collection prints (L210; ``IndexReads``). The log has what
+    /// stopped it. Until then the file was made without it: a Chronology with every document under *Undated*, and Sources &
+    /// Archives saying that none of them has anything to list.
+    case indexNotRead
 
     /// User-facing description — the exact strings the export sheet showed pre-extraction.
     public var errorDescription: String? {
@@ -59,6 +64,9 @@ public enum CollectionResolveError: Error, ReadableError, Equatable {
                           defaultValue: "Choose a summary prompt in the collection’s settings, under Documents, to export summaries.")
         case .summaryPromptsNotFound(let missing):
             return missing.sentences
+        case .indexNotRead:
+            return String(localized: "export.index.notRead",
+                          defaultValue: "The app couldn’t read everything it needs for this collection from this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
         }
     }
 }
@@ -117,7 +125,10 @@ public protocol CollectionContentDataSource {
 
     /// The documents a document's outbound cross-references point at, in any order, duplicates
     /// allowed; `nil` when the host keeps no cross-references, which leaves the "See also:" line empty.
-    func crossReferenceTargets(volumeId: String, documentId: String) async
+    ///
+    /// - Throws: What stopped the read. The resolve then stops with `CollectionResolveError.indexNotRead` (L210), and so
+    ///   for ``citedReferences(for:)`` and ``printedPages(for:)``. A host that throws nothing is asked as before.
+    func crossReferenceTargets(volumeId: String, documentId: String) async throws
         -> [(volumeId: String, documentId: String)]?
 
     /// The references the documents' notes make, each as the index resolved it (L51; decision 190): the document or page
@@ -125,7 +136,7 @@ public protocol CollectionContentDataSource {
     /// (`CrossReferenceStore.citedReferences(forDocuments:)`), in any order; `nil` when the host keeps no
     /// cross-references. *Documents Cited, Not Included* reads it. The default is the targets
     /// ``crossReferenceTargets(volumeId:documentId:)`` gives, with no page.
-    func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]?
+    func citedReferences(for documents: [(volumeId: String, documentId: String)]) async throws -> [CitedReference]?
 
     /// The People browser's materialised rollup, which the Persons Index reads, or `nil` when there is
     /// none, which lists no one.
@@ -143,7 +154,7 @@ public protocol CollectionContentDataSource {
     /// The pages each document is printed on (L54), keyed `"volumeId/documentId"`, which the Bibliography prints under
     /// its volume's entry: the app's reads its `PageRangeStore` (`printedPages(forDocuments:inVolume:)`). The default
     /// places none, so a host that passes nothing lists each document by its number alone.
-    func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>]
+    func printedPages(for documents: [(volumeId: String, documentId: String)]) async throws -> [String: ClosedRange<Int>]
 
     /// The bundled `administration-profiles-index.json` (L54), whose terms the Chronology heads its documents by where
     /// they fall under more than one president. `nil` where the host has none, the default, and then no heading prints.
@@ -238,11 +249,11 @@ extension CollectionContentDataSource {
 
     /// Each document's targets as ``crossReferenceTargets(volumeId:documentId:)`` gives them (L51), with no page and no
     /// resolution: a host that keeps no page passes lists what its rows name. `nil` where it gives none for any document.
-    public func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]? {
+    public func citedReferences(for documents: [(volumeId: String, documentId: String)]) async throws -> [CitedReference]? {
         var references: [CitedReference]?
         for document in documents {
-            guard let targets = await crossReferenceTargets(volumeId: document.volumeId,
-                                                            documentId: document.documentId) else { continue }
+            guard let targets = try await crossReferenceTargets(volumeId: document.volumeId,
+                                                                documentId: document.documentId) else { continue }
             references = (references ?? []) + targets.map {
                 CitedReference(sourceVolumeId: document.volumeId, sourceDocumentId: document.documentId,
                                targetVolumeId: $0.volumeId, targetDocumentId: $0.documentId)
@@ -388,6 +399,11 @@ public struct CollectionResolvedItem: Sendable {
 ///   1.15 — L191 (#2426): a resolve can hand each item with the entry it was made from
 ///          (``resolveWithEntries(entries:introduction:purpose:printsFigureImages:)``), which the preview's page marks its
 ///          headings and notes by; `resolve` hands the items alone, as before
+///   1.16 — 2026-12-30: L210 (the owner's answer 1069) — a resolve whose index couldn't be read for something it prints
+///          throws `CollectionResolveError.indexNotRead`, where it handed over what it had read (``IndexReads``)
+///   1.17 — L193: the collection's own numbers for its documents, where it asks for them, read over the whole collection
+///          (``documentNumbering(over:options:)``) and handed to the blocks, the *See also* line and the Note on the Text;
+///          and the blocks' data source gives a volume's short form without the series' name
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -419,6 +435,10 @@ public struct CollectionContentAssembly {
 
     /// The locale the Chronology block's dates print in.
     private let locale: Locale
+
+    /// What this assembly's resolves ask of the index, and the first of it that couldn't be read (L210). Each throwing
+    /// entry point begins it, and looks at it before it hands anything over.
+    private let reads = IndexReads()
 
     /// Creates the assembly for one collection.
     ///
@@ -463,9 +483,9 @@ public struct CollectionContentAssembly {
     ///     not here fetched first. Default `false`: BibTeX prints citations, and the preview must
     ///     fetch nothing.
     /// - Returns: Ordered export items ready for any `CollectionExporter`.
-    /// - Throws: `CollectionResolveError` for smart-resolution and summary-prompt failures,
-    ///   the data source's summary errors, `CancellationError` when the surrounding task was
-    ///   cancelled mid-resolve.
+    /// - Throws: `CollectionResolveError` for smart-resolution and summary-prompt failures and for an index that
+    ///   couldn't be read for something the collection prints, the data source's summary errors,
+    ///   `CancellationError` when the surrounding task was cancelled mid-resolve.
     public func resolve(
         entries: [Entry],
         introduction: [[ProseFormattedSpan]]?,
@@ -525,8 +545,10 @@ public struct CollectionContentAssembly {
         purpose: Purpose,
         fullRefs: [SmartCollectionDocumentRef]? = nil
     ) async throws -> [CollectionExportItem] {
+        reads.begin()
         let items = await resolveSmartItems(refs, fullRefs: fullRefs)
         try Task.checkCancellation()
+        try refuseWhatWasNotRead()
         let framed = Self.introductionItems(introduction) + items
         return try await applySummaryPhase(to: framed, purpose: purpose)
     }
@@ -571,6 +593,9 @@ public struct CollectionContentAssembly {
     /// This path is inherently preview-safe: it never makes volumes ready and never generates
     /// summaries. A `.summaryOnly` document attaches a stored summary when one exists for
     /// its effective prompt; otherwise `summaryText` stays `nil`.
+    ///
+    /// It doesn't throw, so an item that the index couldn't be read for comes without what wasn't read, which the log has.
+    /// Only a full resolve refuses it (L210).
     ///
     /// - Parameters:
     ///   - entry: The entry to resolve (document, heading, prose, excerpt or generated).
@@ -623,9 +648,19 @@ public struct CollectionContentAssembly {
         purpose: Purpose,
         fetchesAbsentFigures: Bool
     ) async throws -> [CollectionResolvedItem] {
+        reads.begin()
         let items = try await resolveItemsWithoutSummaries(entries: entries, purpose: purpose)
+        // Before any image is fetched, and before any summary is written, for a file that won't be made.
+        try refuseWhatWasNotRead()
         if fetchesAbsentFigures { await fetchAbsentFigureImages(printedBy: items.map(\.item)) }
         return items
+    }
+
+    /// Stops a resolve whose index couldn't be read for something the collection prints (L210; the owner's answer 1069):
+    /// what was resolved lacks it, and nothing in the file would say so. A stopped task has its own error, thrown by the
+    /// caller.
+    private func refuseWhatWasNotRead() throws {
+        if reads.failure != nil, !Task.isCancelled { throw CollectionResolveError.indexNotRead }
     }
 
     /// Asks the data source for the figure images `items` print (#1516): those of the documents
@@ -895,20 +930,38 @@ public struct CollectionContentAssembly {
             if Task.isCancelled { break }
             let key = "\(ref.volumeId)/\(ref.documentId)"
             var model = renderModels[key]
+            var printed: String?
             if model == nil, let ast = await source.documentAST(volumeId: ref.volumeId, documentId: ref.documentId) {
                 var converter = ASTToRenderNodeConverter(volumeId: ref.volumeId)
                 model = converter.convert(ast)
+                printed = IndexingPipeline.extractBodyText(from: ast.nodes)
             }
             var body = bodyTexts[key]
-            if body == nil, let pipeline = source.indexingPipeline {
-                body = try? await pipeline.fetchDocumentBodyText(volumeId: ref.volumeId, documentId: ref.documentId)
-            }
+            if body == nil { body = await indexedText(of: ref, orPrinted: { printed }) }
             resolutions[Self.passageKey(ref)] = CollectionSelectedPassages.resolve(
                 highlights: source.highlights(volumeId: ref.volumeId, documentId: ref.documentId),
                 selectedHighlightIds: ref.selectedHighlightIds, imported: ref.importedPassages,
                 model: model, bodyText: body).resolution
         }
         return resolutions
+    }
+
+    /// The text the index holds for a document entry, or `nil` where it holds none.
+    ///
+    /// The document's own file has the same text, so an index that can't be read is no loss where the file is here, and only
+    /// where it isn't does the resolve stop for it (L210).
+    ///
+    /// - Parameters:
+    ///   - ref: The document entry.
+    ///   - printed: The text of its parsed file, where its volume is here.
+    private func indexedText(of ref: Entry, orPrinted printed: () async -> String?) async -> String? {
+        guard let pipeline = source.indexingPipeline else { return nil }
+        do {
+            return try await pipeline.fetchDocumentBodyText(volumeId: ref.volumeId, documentId: ref.documentId)
+        } catch {
+            if let text = await printed() { return text }
+            return await reads.answer("Reading a document’s text for a collection", else: nil) { throw error }
+        }
     }
 
     /// The document entries of `entries` whose depth, through the cascade (`sectionOverrides`), is `depth`, in order.
@@ -932,7 +985,8 @@ public struct CollectionContentAssembly {
 
     /// The Note on the Text's reading of `entries` (L58; the third review's J18): each document as the cascade resolves
     /// it — its title and date line, its depth, its footnotes and source note, and who wrote the headnote it prints —
-    /// numbered as the contents list numbers it, with the quoted passages and the collection's wording. The per-entry
+    /// numbered as the contents list numbers it, with the quoted passages, the collection's wording and whether it numbers
+    /// its documents itself (L193). The per-entry
     /// loop and this read the same cascade (`sectionOverrides`), so what the Note says is what the documents print; the
     /// assembly answers `headnote` from its store as a document's headnote is resolved, and the collection's settings
     /// from the app's, for their line.
@@ -994,7 +1048,29 @@ public struct CollectionContentAssembly {
             }
         }
         return CollectionNoteOnTheText(documents: documents, quotedPassageCount: quotedPassages,
-                                       wording: options.wording)
+                                       wording: options.wording, numbersDocuments: options.numbersDocuments)
+    }
+
+    // MARK: - The collection's own numbers (L193)
+
+    /// The collection's own numbers for its documents (L193; ``CollectionDocumentNumbering``), where its options ask for
+    /// them: each document entry of `entries` in order, by the rule the export's plan counts them by, so that a list and a
+    /// document's head give one number. A document entered twice has two, which the membership the blocks list
+    /// (``documentRefs(in:)``) has already made one, so the entries are read here and not that. An entry with no ids prints
+    /// nothing and takes no number (`resolveEntry`).
+    ///
+    /// - Parameters:
+    ///   - entries: Every entry of the collection, in any order: a static collection's own, a smart one's results, never a
+    ///     capped preview's prefix.
+    ///   - options: The collection's options.
+    /// - Returns: The numbers, or `nil` where the collection doesn't number its documents.
+    static func documentNumbering(over entries: [Entry], options: CollectionExportOptions) -> CollectionDocumentNumbering? {
+        guard options.numbersDocuments else { return nil }
+        return CollectionDocumentNumbering(
+            documents: entries.sorted { $0.sortOrder < $1.sortOrder }
+                .filter { $0.kind == .document && !$0.volumeId.isEmpty && !$0.documentId.isEmpty }
+                .map { (volumeId: $0.volumeId, documentId: $0.documentId) },
+            wording: options.wording)
     }
 
     // MARK: - What each document prints (L52)
@@ -1272,6 +1348,9 @@ public struct CollectionContentAssembly {
         /// What each of the collection's documents prints (L52; `printedParts(over:collection:options:)`), read over the
         /// whole collection as the Note is, keyed `"volumeId/documentId"`; empty when it has no *Abbreviations & Terms*.
         let printedParts: [String: TermMentionParts]
+        /// The collection's own numbers for its documents (L193), read over the whole collection as the Note is; `nil` where
+        /// it doesn't number them.
+        let numbering: CollectionDocumentNumbering?
     }
 
     /// The ordered, deduplicated `(volumeId, documentId)` list of a batch's document
@@ -1318,9 +1397,9 @@ public struct CollectionContentAssembly {
     /// prints images asks for the ones it lacks once its items are resolved
     /// (`fetchAbsentFigureImages(printedBy:)`).
     ///
-    /// - Parameter noteEntries: The entries the Note on the Text reads (L58), and what each document prints is read over
-    ///   (L52): `nil`, a static collection's, reads every entry the collection has; a smart collection passes its whole
-    ///   result set.
+    /// - Parameter noteEntries: The entries the Note on the Text reads (L58), what each document prints is read over
+    ///   (L52) and the documents are numbered over (L193): `nil`, a static collection's, reads every entry the collection
+    ///   has; a smart collection passes its whole result set.
     private func loadBatchContext(
         for refs: [Entry],
         collectionDocuments: [(volumeId: String, documentId: String)],
@@ -1342,10 +1421,11 @@ public struct CollectionContentAssembly {
             let key = "\(ref.volumeId)/\(ref.documentId)"
 
             // The index's document cache (fast) for the plain body text.
-            if bodyTexts[key] == nil, let pipeline = source.indexingPipeline,
-               let text = try? await pipeline.fetchDocumentBodyText(
-                   volumeId: ref.volumeId, documentId: ref.documentId) {
-                bodyTexts[key] = text
+            if bodyTexts[key] == nil {
+                bodyTexts[key] = await indexedText(of: ref) {
+                    await source.documentAST(volumeId: ref.volumeId, documentId: ref.documentId)
+                        .map { IndexingPipeline.extractBodyText(from: $0.nodes) }
+                }
             }
 
             // One AST per document — the data source's cache hit, else a single parse — feeds both
@@ -1375,13 +1455,16 @@ public struct CollectionContentAssembly {
                 && !$0.volumeId.isEmpty && !$0.documentId.isEmpty }
             .map { (volumeId: $0.volumeId, documentId: $0.documentId) }
         citable += collectionDocuments
-        let documentNumbers = (try? await source.indexingPipeline?
-            .documentNumbersByKey(citable)) ?? [:]
+        let documentNumbers = await reads.answer("Reading the numbers of a collection’s documents", else: [:]) { [citable] in
+            try await source.indexingPipeline?.documentNumbersByKey(citable) ?? [:]
+        }
 
         // L43: the collection's style, and for a note the headings the citations name their documents by.
         let options = CollectionExportOptions(composing: collection)
         let citationHeadings = options.citationStyle == .historyAtState ? [:]
-            : ((try? await source.indexingPipeline?.documentHeadingsByKey(citable)) ?? [:])
+            : await reads.answer("Reading the headings of a collection’s documents", else: [:]) { [citable] in
+                try await source.indexingPipeline?.documentHeadingsByKey(citable) ?? [:]
+            }
 
         // L58: the Note on the Text, read once for the batch over the whole collection, where it has a row; with what each
         // document at the selected passages depth prints (L46), read over the same entries.
@@ -1399,6 +1482,11 @@ public struct CollectionContentAssembly {
             ? Self.printedParts(over: noteEntries ?? collection.entries.map { Entry($0, proseParagraphs: nil) },
                                 collection: collection, options: options)
             : [:]
+        // L193: the collection's own numbers for its documents, over the same entries.
+        let numbering = options.numbersDocuments
+            ? Self.documentNumbering(over: noteEntries ?? collection.entries.map { Entry($0, proseParagraphs: nil) },
+                                     options: options)
+            : nil
 
         return BatchContext(
             options: options,
@@ -1413,7 +1501,8 @@ public struct CollectionContentAssembly {
             collectionDocuments: collectionDocuments,
             documentNumbers: documentNumbers,
             noteOnTheText: note,
-            printedParts: printedParts
+            printedParts: printedParts,
+            numbering: numbering
         )
     }
 
@@ -1564,7 +1653,7 @@ public struct CollectionContentAssembly {
 
         // Highlights (when highlights apply here and body is full). The entry's
         // selectedHighlightIds filter the set (A8): empty means all. A highlight's colour reads
-        // its stored tag as `DocumentHighlight.color` does: yellow for a tag this build does not know.
+        // its stored tag as `DocumentHighlight.color` does: gray for a tag this build does not know.
         // At the selected passages depth (L46) the passages are the highlights chosen, else the file's, else all of them;
         // the document prints the cut of its model to them, and *Highlights in body* says only whether they are drawn in
         // their colours (the owner's answer 6). Where none prints, the document prints its heading only (answer 3).
@@ -1598,7 +1687,7 @@ public struct CollectionContentAssembly {
                     || ref.selectedHighlightIds.contains($0.id) }
                 .map { ExportHighlight(startOffset: $0.startOffset,
                                       endOffset:   $0.endOffset,
-                                      color:       HighlightColor(rawValue: $0.colorTag) ?? .yellow) }
+                                      color:       HighlightColor(stored: $0.colorTag)) }
         } else {
             resolvedHighlights = []
         }
@@ -1608,9 +1697,10 @@ public struct CollectionContentAssembly {
         // tri-state's `.sourceNoteOnly`, which the nil-pair derivation reproduces).
         let resolvedSourceNote: String?
         if sourceNoteOverride ?? batch.options.includeSourceNote {
-            let stored = try? await source.indexingPipeline?
-                .fetchDocumentSourceNote(volumeId: ref.volumeId,
-                                         documentId: ref.documentId)
+            let stored = await reads.answer("Reading a document’s source note for a collection", else: nil) {
+                try await source.indexingPipeline?
+                    .fetchDocumentSourceNote(volumeId: ref.volumeId, documentId: ref.documentId)
+            }
             // An index made before the rule still holds words of the book's own as a note (L173).
             resolvedSourceNote = SourceNoteParser.sourceNote(stored, inVolume: ref.volumeId)
         } else {
@@ -1651,7 +1741,9 @@ public struct CollectionContentAssembly {
             ?? batch.options.includeRelatedDocumentsDefault
         var documentReferences: [CitedReference]?
         if includesSeeAlso || renderModel != nil {
-            documentReferences = await source.citedReferences(for: [(volumeId: ref.volumeId, documentId: ref.documentId)])
+            documentReferences = await reads.answer("Reading a document’s references for a collection", else: nil) {
+                try await source.citedReferences(for: [(volumeId: ref.volumeId, documentId: ref.documentId)])
+            }
         }
         let relatedCitations: [String]
         if includesSeeAlso, let references = documentReferences {
@@ -1663,7 +1755,9 @@ public struct CollectionContentAssembly {
                 let short = shortCitation(volumeId: $0.volumeId, documentId: $0.documentId,
                                           printedNumber: batch.documentNumbers["\($0.volumeId)/\($0.documentId)"],
                                           batch: batch)
-                return $0.citedPage.map { Self.citedByPage(short, page: $0) } ?? short
+                let citation = $0.citedPage.map { Self.citedByPage(short, page: $0) } ?? short
+                // Where the collection numbers its documents, by that number first (L193), as every list names it.
+                return batch.numbering?.named(citation, volumeId: $0.volumeId, documentId: $0.documentId) ?? citation
             }
         } else {
             relatedCitations = []
@@ -1677,9 +1771,13 @@ public struct CollectionContentAssembly {
                 guard case .pageAnchor(let volume, let anchor) = FRUSURLScheme.resolveCrossRefTarget(
                     target, volumeId: ref.volumeId) else { continue }
                 let page = CollectionCrossReferences.Page(volumeId: volume ?? ref.volumeId, pageId: anchor)
-                guard settledPages[page] == nil,
-                      let holder = try? await pipeline.holder(ofPageBreak: anchor, inVolume: page.volumeId) else { continue }
-                settledPages[page] = holder
+                guard settledPages[page] == nil else { continue }
+                do {
+                    guard let holder = try await pipeline.holder(ofPageBreak: anchor, inVolume: page.volumeId) else { continue }
+                    settledPages[page] = holder
+                } catch {
+                    FailureCause.note(error, "Reading which document holds a page break")
+                }
             }
         }
 
@@ -1942,7 +2040,8 @@ public struct CollectionContentAssembly {
     /// archival indexes (`ArchivalResolver`) and tags — all read-only, so blocks answer identically
     /// for `.preview` and `.export`. Every accessor degrades to empty when its backing service is
     /// unavailable (e.g. tests without a pipeline), which the blocks render as their localized
-    /// "nothing to list" row.
+    /// "nothing to list" row. A service that is there and can't be read answers the same, and the
+    /// assembly's record of it (``IndexReads``) stops the resolve before that row reaches anyone (L210).
     ///
     /// It conforms to the Archives Visit packet's refinement, ``TripPacketReferenceDataSource`` (L53; the third review's
     /// J35), whose one read, the documents' `external_citations`, *Archival Files Cited* lists: the query stays out of the
@@ -1978,8 +2077,10 @@ public struct CollectionContentAssembly {
             let requested = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
             var numbers = batch.documentNumbers.filter { requested.contains($0.key) }
             let missing = documents.filter { numbers["\($0.volumeId)/\($0.documentId)"] == nil }
-            if !missing.isEmpty, let pipeline = assembly.source.indexingPipeline,
-               let read = try? await pipeline.documentNumbersByKey(missing) {
+            if !missing.isEmpty, let pipeline = assembly.source.indexingPipeline {
+                let read = await assembly.reads.answer("Reading the numbers of the documents a block names", else: [:]) {
+                    try await pipeline.documentNumbersByKey(missing)
+                }
                 numbers.merge(read) { kept, _ in kept }
             }
             return numbers
@@ -1987,7 +2088,9 @@ public struct CollectionContentAssembly {
 
         /// The host's references (L51), for *Documents Cited, Not Included*; none where it keeps none.
         func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference] {
-            await assembly.source.citedReferences(for: documents) ?? []
+            await assembly.reads.answer("Reading the references of a collection’s documents", else: []) {
+                try await assembly.source.citedReferences(for: documents) ?? []
+            }
         }
 
         /// The documents' archival pointers (L53), for *Archival Files Cited*: the index's `external_citations`, read as
@@ -1997,7 +2100,9 @@ public struct CollectionContentAssembly {
             for documents: [(volumeId: String, documentId: String)]
         ) async -> [String: [ExternalCitation]] {
             guard let pipeline = assembly.source.indexingPipeline else { return [:] }
-            return (try? await pipeline.externalCitationsByKey(documents)) ?? [:]
+            return await assembly.reads.answer("Reading the archival files a collection’s documents cite", else: [:]) {
+                try await pipeline.externalCitationsByKey(documents)
+            }
         }
 
         /// Each document cited as the Bibliography cites the collection's own (L51): in the collection's style, its
@@ -2008,7 +2113,9 @@ public struct CollectionContentAssembly {
             guard !documents.isEmpty else { return [:] }
             let numbers = await documentNumbers(for: documents)
             let headings = batch.options.citationStyle == .historyAtState ? [:]
-                : ((try? await assembly.source.indexingPipeline?.documentHeadingsByKey(documents)) ?? [:])
+                : await assembly.reads.answer("Reading the headings of the documents a block names", else: [:]) {
+                    try await assembly.source.indexingPipeline?.documentHeadingsByKey(documents) ?? [:]
+                }
             var citations: [String: String] = [:]
             for document in documents {
                 let key = "\(document.volumeId)/\(document.documentId)"
@@ -2032,6 +2139,17 @@ public struct CollectionContentAssembly {
                 ?? volumeId
         }
 
+        /// A volume by its short form without the series' name, in the collection's style (L193;
+        /// `FRUSShortCitation.volume(in:namesSeries:)`), which a list across volumes names it by; its id where the catalogue
+        /// does not know it.
+        func shortVolumeName(volumeId: String) -> String {
+            batch.manifestMap[volumeId]
+                .map { FRUSShortCitation($0).volume(in: batch.options.citationStyle, namesSeries: false) } ?? volumeId
+        }
+
+        /// The collection's own numbers for its documents (L193), where it has them.
+        var documentNumbering: CollectionDocumentNumbering? { batch.numbering }
+
         /// The collection's style (L54), in whose words the Bibliography names a document under its volume.
         var citationStyle: CitationStyle { batch.options.citationStyle }
 
@@ -2043,7 +2161,9 @@ public struct CollectionContentAssembly {
 
         /// The pages each document is printed on (L54), as the host reads them.
         func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
-            await assembly.source.printedPages(for: documents)
+            await assembly.reads.answer("Reading the pages of a collection’s documents", else: [:]) {
+                try await assembly.source.printedPages(for: documents)
+            }
         }
 
         /// The host's archival indexes (L54), whose label tables and scans Sources & Archives reads.
@@ -2071,14 +2191,18 @@ public struct CollectionContentAssembly {
             for documents: [(volumeId: String, documentId: String)]
         ) async -> [String: DocumentDateMetadata] {
             guard let pipeline = assembly.source.indexingPipeline else { return [:] }
-            return (try? await pipeline.dateMetadataByDocumentKey(documents)) ?? [:]
+            return await assembly.reads.answer("Reading the dates of a collection’s documents", else: [:]) {
+                try await pipeline.dateMetadataByDocumentKey(documents)
+            }
         }
 
         func documentSources(
             for documents: [(volumeId: String, documentId: String)]
         ) async -> [CollectionGeneratedBlocks.SourceRecord] {
             guard let pipeline = assembly.source.indexingPipeline else { return [] }
-            let rows = (try? await pipeline.documentSourcesByKey(documents)) ?? [:]
+            let rows = await assembly.reads.answer("Reading the sources of a collection’s documents", else: [:]) {
+                try await pipeline.documentSourcesByKey(documents)
+            }
             return rows.values.map {
                 CollectionGeneratedBlocks.SourceRecord(
                     volumeId: $0.volumeId, documentId: $0.documentId,
@@ -2110,7 +2234,9 @@ public struct CollectionContentAssembly {
             for documents: [(volumeId: String, documentId: String)]
         ) async -> [CollectionGeneratedBlocks.PersonMention] {
             guard let store = assembly.source.personMentionStore else { return [] }
-            let mentions = (try? await store.rollupMentionsWithRefs(forDocuments: documents)) ?? []
+            let mentions = await assembly.reads.answer("Reading the people a collection’s documents name", else: []) {
+                try await store.rollupMentionsWithRefs(forDocuments: documents)
+            }
             return mentions.map {
                 CollectionGeneratedBlocks.PersonMention(
                     identityKey: "r\($0.rollupId)", name: $0.canonicalName,
@@ -2123,8 +2249,10 @@ public struct CollectionContentAssembly {
         /// `term_mentions`; none where the host has no store, or the index is older than version 76.
         func linkedTerms(for documents: [(volumeId: String, documentId: String)]) async
             -> [CollectionGeneratedBlocks.TermMention] {
-            guard let store = assembly.source.personMentionStore,
-                  let linked = try? await store.termsLinked(inDocuments: documents) else { return [] }
+            guard let store = assembly.source.personMentionStore else { return [] }
+            let linked = await assembly.reads.answer("Reading the terms a collection’s documents link", else: [:]) {
+                try await store.termsLinked(inDocuments: documents)
+            }
             return documents.flatMap { document in
                 (linked["\(document.volumeId)/\(document.documentId)"] ?? []).map {
                     CollectionGeneratedBlocks.TermMention(

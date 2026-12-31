@@ -685,6 +685,42 @@ Row L194 gives a chart over years half a year of room at each end of its axis. I
 - **Not `ipad/analytics`,** which draws lines over 132 years, where half a year can't be seen, and not `macos/analytics-table`, which is a table.
 - **No capture shows what's new:** the *Scope* menu's *Your Research*, the line that says what a set's chart counts, *Inside “…”* over the results
   for a collection or a saved search, or the two new items of a word's menu.
+### Stale since L196, on the Mac alone (2026-12-30)
+
+Row L196 moves the Corpus Browser's three buttons out of its toolbar and draws **+ Filter** with its outline. It looked at every capture in
+`macos/`. All eight are on a list above already, for something else, so a retake owes nothing new but what's below.
+
+- `browser`, `browse-all-volumes` and `browse-annotations`: the bar over the sidebar has three buttons, for People, the order and the filter. It
+  has only the button that hides the sidebar now. **People** and **Subjects** are rows under *Editors*, each with a small arrow at its end, which
+  moves the rows below them down by two, and the order and the filter stand at the end of the *Subseries* heading.
+- `search`, `search-meaning`, `search-tips`, `search-zero-result-meaning` and `saved-searches`: **+ Filter**, beside the sentence on filters, has
+  no outline. It has one now, a capsule in a thin gray line. Nothing else in them changes.
+- **The alt texts stand:** none names the buttons or the outline.
+- **Three things are made from these:** the Mac quick start embeds `browser` and `search`, the repository's README embeds `search`, and the App
+  Store's Mac frames 01 and 12 are `search` and `search-meaning`.
+- **No capture shows a menu,** an iPad's menu bar or a window that has come back, so the rest of the row changes none.
+
+### Stale since L209, and in no list above (2026-12-31)
+
+Row L209 reads a central file's number as the two countries it gives, and names the World Wars' files for the war. One capture shows files with
+what they mean.
+
+- `browse-archives`, in `ipad/` (no. 16): four of the ten files in the frame read anew. *740.00119* is *World War II — Termination of war*, and
+  *740.0011-EW* is *World War II in Europe*, where each was *Europe*; *740.00119-EW* is *World War II in Europe — Termination of war*; and *763.72*
+  is *World War I*, where it was *Austria and Serbia*, *and 1 other*. The order and every count stand, and so does the iOS manual's alt text.
+- **`archival-analytics`, in both folders, stands:** it ranks named collections. The names on the chart are the ranking of central files', which no
+  capture shows.
+- **No capture shows Flows or the Network,** where the other changes are.
+### Stale since L207 (2026-12-31)
+
+Row L207 gives highlights seven colors and a name for each, with a page of its own in Settings, *Highlight Colors*, under *Tags* (the owner's
+answers 963 and 1061). It looked at every capture that shows Settings' list, a highlight, or a selection.
+
+- **`macos/settings-working-corpora-combine`,** whose list of pages lacks the new one. It's stale since 1.1.1 already, for its menu, so one
+  retake answers both.
+- **Nothing with a highlight in it.** Yellow is the yellow it was, on the page and in Research's lists, and no capture has a color of the new
+  three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
+- **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
 
 ### The three placeholders
 

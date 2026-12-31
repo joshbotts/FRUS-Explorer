@@ -194,13 +194,21 @@ Central-file classes weighted by volumes, in the 1961–1968 era.
 
 ¶4 · caveat · `archival.plate.ranking.shows` · `archival.plate.ranking.grain`
 
-> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+> FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
 
-¶5 · credit · `provenance.plate.source`
+¶5 · caveat · `provenance.method.frusText.amongOthers`
+
+> FRUS Explorer also matched the volumes to the State Department’s decimal classification schedule. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
+
+¶6 · caveat · `provenance.method.joined %@` · `provenance.partner.stateSchedule`
+
+> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
+
+¶7 · credit · `analytics.export.plateAttribution`
 
 > The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · data pointer · `analytics.export.figure.seeMethod`
+¶8 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
@@ -223,7 +231,8 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 # Coverage is uneven by era. Through 1947, nine in ten source notes name a central-file class, and few name a collection. After 1976 almost none names a class, and about half name a presidential library. A short table usually means that the era’s source notes name the other kind.
 # Scope: the 64 volumes whose middle year falls in 1961–1968. Their source notes name 928 classes, and this table has the 12 that the most volumes name.
 # Grain: the chart groups central files one level deep. A decimal file number, such as 763.72, counts as itself. A subject-numeric file counts under its category and number, so POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27. A file with no number counts under its category alone, so POL US-USSR counts under POL. FRUS Explorer lists the files in each group, with their counts, under the chart. A volume that cites two files in one group counts once for that group.
-# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer also matched the volumes to the State Department’s decimal classification schedule. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
 ```
@@ -244,8 +253,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 | 14 | `archival.export.caveat.coverage` |
 | 15 | `archival.export.caveat.scope.v3 %@ %@` · `archival.export.caveat.scope.notes.many %@` · `archival.export.caveat.scope.has.volumes %@` |
 | 16 | `archival.export.caveat.grain.v2` |
-| 17 | `provenance.method.frusText` |
-| 19 | `analytics.export.attribution` |
+| 17 | `provenance.method.frusText.amongOthers` |
+| 18 | `provenance.method.joined %@` · `provenance.partner.stateSchedule` |
+| 20 | `analytics.export.attribution` |
 
 ## 4. Your library
 
@@ -476,7 +486,7 @@ Its CSV does not print: `# Coverage: of the 553 volumes counted, 317 have a refe
 # Read this first: of all the references between printed documents, 94.6% are footnotes. A row describes how the editors annotated. While annotating a document from one central file, they pointed the reader to a document from another. It is not a relationship between the files themselves.
 # Coverage: of the 553 volumes counted, 370 have a reference from one of the State Department’s central files to another. A file is a number of the decimal file, such as 793.94, or a designation of the Subject-Numeric File that replaced it in 1963, such as POL 27 VIET S. The figures carry no document dates: the stored data is a pair of files and a count. You cannot narrow this view to a period.
 # Excluded: 39,832 references from one document to another in the same file. This table counts only references between files.
-# Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, and internal affairs. Most files with no name are on other subjects, such as conferences, embassies, claims, and the protection of citizens abroad. For some, the manuals disagree or do not list the file.
+# Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. The number 00 is The World, for a file that is not about one particular country. FRUS Explorer names the files of the two World Wars for the war. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. Most files with no name are on other subjects, such as conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree or do not list the file.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
@@ -553,7 +563,7 @@ Its CSV does not print: `# Excluded: 39,832 references from one document to anot
 # Read this first: of all the references between printed documents, 94.6% are footnotes. A row describes how the editors annotated. While annotating a document from a collection, they pointed the reader to a document from a central file, or the other way around. It is not a relationship between the records themselves.
 # Coverage: of the 553 volumes counted, 322 have a reference between a collection and one of the State Department’s central files. A file is a number of the decimal file, such as 793.94, or a designation of the Subject-Numeric File that replaced it in 1963, such as POL 27 VIET S. The figures carry no document dates: the stored data is a collection, a file, and a count. You cannot narrow this view to a period.
 # Counted: a document counts under a central file where its source note gives the file’s number, and under its collection where the note gives no number. Many notes name the State Department’s Central Files and give a number too. The table of references between collections counts those documents under the Central Files.
-# Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, and internal affairs. Most files with no name are on other subjects, such as conferences, embassies, claims, and the protection of citizens abroad. For some, the manuals disagree or do not list the file.
+# Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. The number 00 is The World, for a file that is not about one particular country. FRUS Explorer names the files of the two World Wars for the war. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. Most files with no name are on other subjects, such as conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree or do not list the file.
 # FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (history.state.gov; public domain).
