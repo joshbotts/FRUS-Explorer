@@ -184,7 +184,8 @@ enum CompactGraphContent {
 ///          document's card, the strip of documents visited and a document with no heading gave their files'
 ///   2.22 — 2026-12-30 (row L196, #2423): the Mac's Document ▸ Back does what the strip's ‹ does (`centerHistory`)
 ///   2.23 — 2026-12-31 (row L217): the button that opens the list says by its color, and to VoiceOver, whether the list is open;
-///          and on an iPhone VoiceOver reaches the card of a document chosen, which the list for the canvas had hidden
+///          and on an iPhone VoiceOver reaches the card of a document chosen, which the list for the canvas had hidden. A button at
+///          the end of the strip under a timeline opens *Dates* (`TimelineBrushView`; the owner's answer 1127)
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -2448,9 +2449,21 @@ struct CrossReferenceGraphKey: View {
 /// and what's inside is grouped again on the zoomed scale, so zooming in
 /// takes the groups of dates apart. The clear button (and a brush narrower than 2% of the
 /// range) resets to the full extent.
+///
+/// The calendar at its end opens *Dates*, the two days that the three maps' *Dates* chooses (row L217, the owner's answer 1127): a drag was
+/// the only way to a shorter range, which VoiceOver and a keyboard don't make, and on an iPhone a point of the strip can be weeks.
 struct TimelineBrushView: View {
 
     @Bindable var vm: CrossReferenceGraphViewModel
+
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
+    /// Whether *Dates* is open.
+    @State private var showsDates = false
+
+    /// The identifier of the button that opens *Dates*; those in it begin with this one.
+    static let datesIdentifier = "graph.dates"
 
     /// Drag interpretation, chosen from the gesture's start location.
     private enum DragMode {
@@ -2488,6 +2501,7 @@ struct TimelineBrushView: View {
                         systemImage: "xmark.circle.fill"
                     )
                 }
+                if let days = vm.timelineDays { datesButton(over: days) }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
@@ -2495,6 +2509,70 @@ struct TimelineBrushView: View {
             .overlay(alignment: .top) { Divider() }
         }
     }
+
+    /// The calendar that opens *Dates*, as a popover, or on an iPhone as a sheet.
+    ///
+    /// It's the size of a bar's button and grows no further than one, so that at the largest text sizes the strip keeps its room; a touch held
+    /// on it shows it large. What it takes of a touch reaches past what it draws, as far as the strip's own edges and a little over and under it.
+    private func datesButton(over days: ClosedRange<Int32>) -> some View {
+        let label = Label(String(localized: "semanticMap.scope.dates", defaultValue: "Dates"), systemImage: "calendar")
+        return Button { showsDates = true } label: {
+            label.labelStyle(.iconOnly)
+                .frame(height: 22)
+                .padding(EdgeInsets(top: Self.datesReach.up, leading: 4, bottom: Self.datesReach.up, trailing: Self.datesReach.across))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        // The strip is as tall as it was, whatever the button takes of a touch.
+        .padding(EdgeInsets(top: -Self.datesReach.up, leading: -4, bottom: -Self.datesReach.up, trailing: -Self.datesReach.across))
+        .accessibilityShowsLargeContentViewer { label }
+        #if os(macOS)
+        .help(String(localized: "semanticMap.scope.dates", defaultValue: "Dates"))
+        #endif
+        .accessibilityIdentifier(Self.datesIdentifier)
+        .popover(isPresented: $showsDates, arrowEdge: Self.datesArrowEdge) {
+            DateRangePanel(days: days, range: vm.timelineDates, words: vm.timelineDatesWords, longestWords: Self.longestDatesWords,
+                           isSheet: isCompact, identifiers: Self.datesIdentifier, choose: { vm.showTimeline(dated: $0) },
+                           clear: { vm.setTimelineBrush(nil) })
+        }
+    }
+
+    /// Whether *Dates* is a sheet.
+    private var isCompact: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
+
+    /// The side of the calendar *Dates* opens on: over it, since the strip stands at the window's foot. An iPad's system picks the side with
+    /// room, as it does for the maps' own (`SemanticMapSpikeView.datesArrowEdge`).
+    private static var datesArrowEdge: Edge? {
+        #if os(macOS)
+        .top
+        #else
+        nil
+        #endif
+    }
+
+    /// How far past the calendar it still takes a touch, or on the Mac a click: over and under it, and toward the strip's end. A finger has 44
+    /// points down. The clear button stands on its other side, and keeps its own.
+    private static let datesReach: (up: CGFloat, across: CGFloat) = {
+        #if os(macOS)
+        (4, 12)
+        #else
+        (11, 12)
+        #endif
+    }()
+
+    /// The longest things that can stand under the two days, for which *Dates* has room from the start (``DateRangePanel``).
+    private static let longestDatesWords: [String] = {
+        let longest = SemanticMapDateRange(SeriesMapArtifacts.day(year: 1888, month: 9, day: 28), SeriesMapArtifacts.day(year: 1988, month: 9, day: 28))
+        return [CrossReferenceGraphDisplay.datesRule, CrossReferenceGraphDisplay.datesSentence(dated: 8_888, of: 8_888, in: longest)]
+    }()
 
     /// The draggable track: density marks, the selection window, edge handles.
     private func brushTrack(fullRange: ClosedRange<TimeInterval>) -> some View {

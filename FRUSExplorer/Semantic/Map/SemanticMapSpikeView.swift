@@ -5578,7 +5578,7 @@ extension SemanticMapSpikeView {
 // MARK: - The maps' range of dates (row L179)
 
 /// The two days a reader scopes the three maps to, and what they hold (row L179 of the plan of record from 2026-12-12, the
-/// owner's answer 757): the popover *Dates* opens on a Mac and an iPad, and the sheet it opens on an iPhone.
+/// owner's answer 757): what *Dates* opens on the maps. The panel, its two pickers and its size are ``DateRangePanel``'s.
 ///
 /// **A change applies at once**, as a choice in *Administration* or *Your Research* does, so the map behind answers while the
 /// reader moves a day. The scope's line stands here as well as under the controls, because an iPhone's sheet covers those.
@@ -5586,20 +5586,10 @@ extension SemanticMapSpikeView {
 /// dated to a span with it: Search's date filter finds such a document when any of its days is in the range, and a map leaves
 /// it out unless all of them are (``SemanticMapDateRange``).
 ///
-/// **Neither picker is bounded by the other's day.** Each runs from the series' first day to its last, and a day moved past
-/// the other takes the other along, for as long as it has to (`SemanticMapDateChoice`). On the Mac a picker bounded by its
-/// partner's day draws a day clamped to the partner's old one when both move in one update (L73, `MacDatePickerScanTests`),
-/// and nothing writes that day back.
-///
-/// **It is one size from the moment it opens**, with room for the longest line and *Clear Dates* dimmed until there is a range,
-/// because a popover that changes its size closes the calendar over it (`roomForWords`).
-///
-/// **The days are the corpus's own**, counted from January 1, 1970, and the pickers are drawn in UTC on the Gregorian calendar
-/// the counts are made on, so the day picked is the day applied wherever the reader is, and is the day the line names.
-///
 /// Version history:
 ///   1.0 — 2026-12-25: row L179 — initial implementation
 ///   1.1 — 2026-12-25 (R14): the panel draws its own ground, and its small words take the system's label gray
+///   1.2 — 2026-12-31: row L217 — the panel is a view of its own (``DateRangePanel``), which a document's cross-references open too
 struct SemanticMapDatesPicker: View {
 
     /// The range the maps are scoped to, or `nil` for any other scope.
@@ -5615,27 +5605,10 @@ struct SemanticMapDatesPicker: View {
     /// Leaves the range for the whole series.
     let clear: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
-    /// The reader's text size: at the largest, a picker's name stands over its day.
-    @Environment(\.dynamicTypeSize) private var textSize
     /// The series' first day and its last, once its dates are read.
     @State private var seriesDays: ClosedRange<Int32>?
     /// Whether the dates were refused, as a build whose files don't belong together refuses them.
     @State private var isUnreadable = false
-    /// The two days shown, with the day the reader chose in each picker.
-    @State private var chosen: SemanticMapDateChoice
-    #if os(iOS)
-    /// The content's height, which the sheet and the popover take: no taller than they need, so the map shows. At the largest
-    /// text sizes the content is taller than there is room for, and scrolls.
-    @State private var contentHeight: CGFloat = 260
-    #endif
-
-    /// The identifiers the UI tests find the two pickers and the button by.
-    static let firstIdentifier = "semanticMap.dates.first"
-    /// The last day's picker.
-    static let lastIdentifier = "semanticMap.dates.last"
-    /// The button that leaves the range.
-    static let clearIdentifier = "semanticMap.dates.clear"
 
     /// Creates the pickers over a range, or over the days a reader starts from.
     init(range: SemanticMapDateRange?, line: String?, leavesSomeOut: Bool, isSheet: Bool,
@@ -5646,114 +5619,31 @@ struct SemanticMapDatesPicker: View {
         self.isSheet = isSheet
         self.choose = choose
         self.clear = clear
-        let days = Self.loadedDays()
-        _seriesDays = State(initialValue: days)
-        _chosen = State(initialValue: SemanticMapDateChoice(range ?? Self.opening(over: days ?? 0...0)))
+        _seriesDays = State(initialValue: Self.loadedDays())
     }
 
     var body: some View {
-        #if os(iOS)
-        let scrolling = ScrollView {
-            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        // On a solid ground that the panel draws itself. Over the map, the system's glass let the documents' colors through,
-        // and in dark appearance on iPadOS 27.2 the panel's small words fell to 3.0:1 on it, where the captions around the
-        // panel have 6.3:1. The presentation's own background can't be relied on for a popover: it wasn't solid in dark
-        // appearance there, and wasn't drawn at all on 26.5 (R14, 2026-12-25). An iPhone's sheet has both, and they are one.
-        .background { Color(uiColor: .systemBackground).ignoresSafeArea() }
-        .presentationBackground(.background)
-        if isSheet {
-            scrolling
-                .presentationDetents([.height(contentHeight)])
-                .presentationDragIndicator(.visible)
-        } else {
-            scrolling
-                .frame(idealWidth: textSize.isAccessibilitySize ? 480 : 340, maxWidth: 480, idealHeight: contentHeight)
-        }
-        #else
-        content.frame(width: 320)
-        #endif
-    }
-
-    /// The gray of the panel's small words. On iPhone and iPad it is the system's label gray, as a caption's is under
-    /// Increase Contrast (``CaptionStyle``): 3.4:1 on the light ground, as the captions under the map, and 5.9:1 on the dark
-    /// one, or 6.0:1 and 7.1:1 with Increase Contrast, on 26.5 and 27.2 alike. SwiftUI's own secondary gray, the level and
-    /// the color alike, is drawn paler in a popover, 2.9:1 on the same light ground (R14, 2026-12-25). The Mac draws a
-    /// caption's gray, which was as dark either way.
-    private static var gray: some ShapeStyle {
-        #if os(iOS)
-        Color(uiColor: .secondaryLabel)
-        #else
-        HierarchicalShapeStyle.secondary
-        #endif
-    }
-
-    /// The title an iPhone's sheet has, the pickers, what the days hold or will do, and the way back to the whole series.
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if isSheet {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(String(localized: "semanticMap.scope.dates", defaultValue: "Dates")).font(.headline)
-                    Spacer(minLength: 12)
-                    Button(String(localized: "semanticAnalytics.done", defaultValue: "Done")) { dismiss() }
-                        .fontWeight(.semibold)
-                }
-            }
-            if let seriesDays {
-                pickers(over: Self.date(seriesDays.lowerBound)...Self.date(seriesDays.upperBound))
-                Button(String(localized: "semanticMap.dates.clear", defaultValue: "Clear Dates")) {
-                    chosen = SemanticMapDateChoice(Self.opening(over: seriesDays))
-                    clear()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(range == nil)
-                .accessibilityIdentifier(Self.clearIdentifier)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                ZStack(alignment: .topLeading) {
-                    ForEach(Self.roomForWords, id: \.self) { Text(verbatim: $0).hidden() }
-                    Text(verbatim: Self.words(line: line, leavesSomeOut: leavesSomeOut))
-                }
-                .font(.footnote)
-                .foregroundStyle(Self.gray)
-                .fixedSize(horizontal: false, vertical: true)
-            } else if isUnreadable {
+        DateRangePanel(days: seriesDays, range: range, opening: Self.opening(over: seriesDays ?? 0...0),
+                       words: Self.words(line: line, leavesSomeOut: leavesSomeOut), longestWords: Self.roomForWords,
+                       isSheet: isSheet, identifiers: "semanticMap.dates", choose: choose, clear: clear) {
+            if isUnreadable {
                 Text(SemanticMapCopy.unreadable)
-                    .font(.footnote)
-                    .foregroundStyle(Self.gray)
-                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
                     Text(String(localized: "semanticMap.scope.term.reading", defaultValue: "Reading the documents’ dates…"))
-                        .font(.footnote)
-                        .foregroundStyle(Self.gray)
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .task {
             guard seriesDays == nil else { return }
             await BundledSeriesMaps.prepare()
-            guard let days = Self.loadedDays() else {
-                isUnreadable = true
-                return
-            }
-            chosen = SemanticMapDateChoice(range ?? Self.opening(over: days))
-            seriesDays = days
-        }
-        // A range that came from elsewhere while this was open, as from another device; its own comes back as it was sent.
-        .onChange(of: range) { _, range in
-            if let range, range != chosen.range { chosen = SemanticMapDateChoice(range) }
+            seriesDays = Self.loadedDays()
+            isUnreadable = seriesDays == nil
         }
     }
 
-    /// The longest things that can stand under the pickers, which are given room for them from the start, so that the panel
-    /// is one size whatever is chosen: **an iPad closes the calendar over a popover whose size changes** (iPadOS 27.2,
-    /// measured in a test app: moving the popover doesn't). The wheels of the month and the year each set a day as they stop,
-    /// so without this the calendar closed at the month, before a reader reached the year.
+    /// The longest things that can stand under the pickers, which are given room for them from the start (``DateRangePanel``).
     private static let roomForWords: [String] = {
         var mask = SemanticMapColouring.ScopeMask(flags: [], documentCount: 888_888, volumeCount: 888, regionEraCounts: [:],
                                                   unplacedDocumentCount: 0, documentsByVolume: [:])
@@ -5785,82 +5675,7 @@ struct SemanticMapDatesPicker: View {
         return leavesSomeOut ? line + " " + notes : line
     }
 
-    /// The two pickers, each over the series' days.
-    ///
-    /// - Parameter seriesDates: The first day a picker offers, and the last.
-    private func pickers(over seriesDates: ClosedRange<Date>) -> some View {
-        let from = picker(String(localized: "semanticMap.dates.from", defaultValue: "From"), day: firstDay, over: seriesDates,
-                          identifier: Self.firstIdentifier)
-        let to = picker(String(localized: "semanticMap.dates.to", defaultValue: "To"), day: lastDay, over: seriesDates,
-                        identifier: Self.lastIdentifier)
-        return Group {
-            #if os(macOS)
-            // The Mac draws a day right beside its name, so the two days are put on one edge.
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 10) {
-                GridRow { from }
-                GridRow { to }
-            }
-            #else
-            from
-            to
-            #endif
-        }
-        .datePickerStyle(.compact)
-        .environment(\.timeZone, Self.utc.timeZone)
-        .environment(\.calendar, Self.utc)
-    }
-
-    /// One picker: its name beside its day, or, at the accessibility text sizes, over it. Beside it there, a day left so
-    /// little room on an iPhone 17 that *From* broke into three lines and *To* into two. On the Mac, the two cells of a row.
-    @ViewBuilder
-    private func picker(_ name: String, day: Binding<Date>, over seriesDates: ClosedRange<Date>,
-                        identifier: String) -> some View {
-        #if os(macOS)
-        // The picker says its own name to VoiceOver, hidden or not.
-        Text(verbatim: name).accessibilityHidden(true)
-        DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
-            .labelsHidden()
-            .accessibilityIdentifier(identifier)
-        #else
-        if textSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
-                // The picker says its own name to VoiceOver.
-                Text(verbatim: name).accessibilityHidden(true)
-                DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
-                    .labelsHidden()
-                    .accessibilityIdentifier(identifier)
-            }
-        } else {
-            DatePicker(name, selection: day, in: seriesDates, displayedComponents: .date)
-                .accessibilityIdentifier(identifier)
-        }
-        #endif
-    }
-
-    /// The first day's picker, which scopes the maps at each day it sets.
-    private var firstDay: Binding<Date> {
-        Binding(get: { Self.date(chosen.range.firstDay) }, set: { day in
-            chosen.setFirst(Self.day(day))
-            choose(chosen.range)
-        })
-    }
-
-    /// The last day's.
-    private var lastDay: Binding<Date> {
-        Binding(get: { Self.date(chosen.range.lastDay) }, set: { day in
-            chosen.setLast(Self.day(day))
-            choose(chosen.range)
-        })
-    }
-
     // MARK: Days
-
-    /// The Gregorian calendar in UTC, on which the series counts its days.
-    private static var utc: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return calendar
-    }
 
     /// The series' first day and its last, from its bundled index, or `nil` before the dates are read or where they are refused.
     private static func loadedDays() -> ClosedRange<Int32>? {
@@ -5877,10 +5692,4 @@ struct SemanticMapDatesPicker: View {
         let start = SeriesMapArtifacts.day(year: SeriesChronology.firstDecade, month: 1, day: 1)
         return SemanticMapDateRange(min(max(start, days.lowerBound), days.upperBound), days.upperBound)
     }
-
-    /// A day as a picker holds it: its first moment in UTC.
-    static func date(_ day: Int32) -> Date { Date(timeIntervalSince1970: TimeInterval(day) * 86_400) }
-
-    /// The day a picker's date falls on in UTC.
-    static func day(_ date: Date) -> Int32 { Int32((date.timeIntervalSince1970 / 86_400).rounded(.down)) }
 }
