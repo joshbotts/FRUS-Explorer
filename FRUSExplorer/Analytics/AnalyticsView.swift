@@ -235,6 +235,7 @@ extension AnalyticsYears {
 ///         collections, working corpora or saved searches, or of what a search looked in, with a line that says how many of
 ///         its documents are counted; it opens on its scope's own years, with half a year of room at each end; a chart by
 ///         year or decade with nothing in the years chosen says so; and a tapped bar opens the scope's volumes alone
+///   1.28 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac *Chart colors* opens to its numbers
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -3205,6 +3206,7 @@ struct AnalyticsView: View {
                     } label: {
                         Text(String(localized: "analytics.colors.count.v2", defaultValue: "Colors per chart"))
                     }
+                    .listedInMacMenu()
                 } label: {
                     Label(String(localized: "analytics.colors.menu", defaultValue: "Chart colors"),
                           systemImage: "paintpalette")

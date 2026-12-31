@@ -56,6 +56,7 @@ import SwiftData
 ///          so with no session recorded the delete works while there are any, and its question says that it deletes those;
 ///          the screen no longer says that History empties once the switch is off, which it doesn't; and the delete says
 ///          that it reaches the reader's other devices
+///   1.6 — 2026-12-31 (row L195): what's recorded and deleted names the lists of citations exported, which History keeps too
 struct ResearchSessionsView: View {
 
     @Environment(AppState.self) private var appState
@@ -156,10 +157,10 @@ struct ResearchSessionsView: View {
             // History window, iOS the History screen. A project's cards and tiles are the same.
             #if os(macOS)
             Text(String(localized: "settings.sessions.logging.footer.trail.mac.v2",
-                        defaultValue: "Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History window, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it."))
+                        defaultValue: "Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections and lists of citations you export. The app keeps one record of each. The History window, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it."))
             #else
             Text(String(localized: "settings.sessions.logging.footer.trail.v3",
-                        defaultValue: "Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History screen, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it."))
+                        defaultValue: "Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections and lists of citations you export. The app keeps one record of each. The History screen, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it."))
             #endif
         }
     }
@@ -204,7 +205,7 @@ struct ResearchSessionsView: View {
                 // log now reads: the same reading, search and export history the History surface
                 // and Project Home are built from.
                 Text(String(localized: "settings.sessions.activity.footer.derived",
-                            defaultValue: "The app infers sessions from the times you opened documents, ran searches, and exported collections. A gap of 30 minutes starts a new session. The same records fill the History screen and a project’s Recents."))
+                            defaultValue: "The app infers sessions from the times you opened documents, ran searches, and exported collections and lists of citations. A gap of 30 minutes starts a new session. The same records fill the History screen and a project’s Recents."))
             }
         }
     }
@@ -252,7 +253,7 @@ struct ResearchSessionsView: View {
             // had to be honest about is closed, and the copy has to say so or it under-warns
             // about a destructive action.
             Text(String(localized: "settings.sessions.manage.footer.whole",
-                        defaultValue: "This deletes the whole record of your work: every document you opened, every search you ran, and every collection you exported. It goes from this device, and from iCloud and your other devices if iCloud sync is on. Your notes, highlights, tags, and collections are not touched. To delete single entries instead, use the History screen."))
+                        defaultValue: "This deletes the whole record of your work: every document you opened, every search you ran, and every collection and list of citations you exported. It goes from this device, and from iCloud and your other devices if iCloud sync is on. Your notes, highlights, tags, and collections are not touched. To delete single entries instead, use the History screen."))
         }
     }
 
@@ -288,7 +289,7 @@ struct ResearchSessionsView: View {
                           defaultValue: "There are no recorded sessions. This deletes the recent queries in Corpus Analytics, which are only on this device. The queries you saved there are kept.")
         }
         return String(format: String(localized: "settings.sessions.delete.message.trail.v2 %@",
-                                     defaultValue: "The app permanently deletes %@: every document you opened, every search you ran, and every collection you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept."),
+                                     defaultValue: "The app permanently deletes %@: every document you opened, every search you ran, and every collection and list of citations you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept."),
                       ResearchSessionsSummary.events(summary.eventCount))
     }
 

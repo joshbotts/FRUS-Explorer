@@ -2238,7 +2238,7 @@ struct CitationLookupIndexedTests {
             try [entry.page, CitedPageMap.claimCode(entry.claimants.claim)]
                 + entry.claimants.documents.map { try position($0.documentId) }
         }
-        let known = await store.citedDocumentFacts(inVolume: volumeId)
+        let known = try await store.citedDocumentFacts(inVolume: volumeId)
         let several = Set(listed.filter { $0.claimants.isAmbiguous }.flatMap { $0.claimants.documents.map(\.documentId) })
         let facts = try several.sorted().compactMap { id -> CitedPageMap.Fact? in
             guard let fact = known[id] else { return nil }

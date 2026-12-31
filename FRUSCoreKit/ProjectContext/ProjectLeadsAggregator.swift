@@ -76,8 +76,8 @@ public enum ProjectLeadsAggregator {
     ///   - seedKeys: The project's full seed set — leads in this set are dropped.
     ///   - dismissedKeys: Leads the researcher has dismissed. A dismissed lead no longer consumes a
     ///     display slot (so dismissing one lets the next-best backfill), but it is still *returned*
-    ///     while it remains in the ranking so `applyLeads` keeps it hidden and it doesn't resurface;
-    ///     it is dropped only once it leaves the ranking entirely.
+    ///     while it remains in the ranking so `applyLeads` keeps it hidden and it doesn't resurface.
+    ///     One that has left the ranking isn't returned, and the app keeps that one as well (row L210).
     ///   - withheldKeys: Those of ``keysInTwoEditions(perSeedRelated:seedKeys:dismissedKeys:)`` whose page prints no text
     ///     (``WithheldPage``).
     ///   - limit: Maximum **visible** (non-dismissed) leads to return.
@@ -236,7 +236,12 @@ enum WithheldPage {
         guard !keys.isEmpty, let pipeline else { return [] }
         let documents = keys.compactMap(DocumentKey.init(compositeString:))
             .map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
-        let pages = (try? await pipeline.documentBodyTextsByKey(forKeys: documents)) ?? [:]
-        return Set(pages.filter { printsNoText($0.value) }.keys)
+        do {
+            let pages = try await pipeline.documentBodyTextsByKey(forKeys: documents)
+            return Set(pages.filter { printsNoText($0.value) }.keys)
+        } catch {
+            FailureCause.note(error, "Reading the pages of documents printed in two editions")
+            return []
+        }
     }
 }

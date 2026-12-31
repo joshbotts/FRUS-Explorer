@@ -136,9 +136,9 @@ Saved as a working corpus, the search warns of nothing: it holds every match. Th
 
 ¶21 · a working corpus's record of its source · `corpus.save.source.search`
 
-> Search results (years 1961; within 1 volume)
+> Search results (year 1961; within 1 volume)
 
-¶22 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years %@` · `corpus.save.narrowing.volumes.one`
+¶22 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years.one %@` · `corpus.save.narrowing.volumes.one`
 
 > Search results (within 12 volumes)
 
@@ -152,9 +152,9 @@ Saved as a working corpus, the search warns of nothing: it holds every match. Th
 
 ¶25 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one`
 
-> Meaning search — the 7 closest matches (years 1961; filters applied only to the 100 closest matches)
+> Meaning search — the 7 closest matches (year 1961; filters applied only to the 100 closest matches)
 
-¶26 · the record, for a Meaning search with a filter · `corpus.save.source.meaning %@` · `appendix.scope.years %@` · `appendix.scope.semantic.filters.askedOf.many`
+¶26 · the record, for a Meaning search with a filter · `corpus.save.source.meaning %@` · `appendix.scope.years.one %@` · `appendix.scope.semantic.filters.askedOf.many`
 
 ## 3. Facets, over the same search
 

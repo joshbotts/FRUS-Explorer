@@ -1682,7 +1682,7 @@ xcodebuild test \
 
 The same on `iPad Pro 13-inch (M5),OS=27.2`, booted first.
 
-**`CollectionSettingsColumnTests` (L59, L84 and L191, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an
+**`CollectionSettingsColumnTests` (L59, L84, L191 and L193, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an
 iPhone skips it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
 the editor is 1,162 points wide or more (`CollectionSettingsColumnMetrics`), a document's Configure opens its settings in
 a column beside the outline and the preview, no sheet over the page (no Done in any navigation bar, which only the sheet
@@ -1871,8 +1871,9 @@ iPad Pro 13-inch (M5) in 44 s under iOS 27.0, and on both of the Airs above unde
 iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTests`' cases (its entry above): under
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
 (`FRUS_UI_TEST_SEED_SAVED_SEARCH=linked`), does every tap first, then turns VoiceOver on, moves to each row and flicks up
-through its actions until VoiceOver's own *Activate Default*. It requires, Delete set aside, Export…, Rename, Duplicate
-and Word Cloud in that order, and Create Static Snapshot after them on the smart one; and Delete once (since L110, #2085;
+through its actions until VoiceOver's own *Activate Default*. It requires, Delete set aside, Export…, Rename, Duplicate,
+Word Cloud and, since L195, Save as Working Corpus… in that order, and Create Static Snapshot after them on the smart one;
+and Delete once (since L110, #2085;
 L35's version required it among them), which is the row's swipe and which VoiceOver offers of itself. The service cannot
 make VoiceOver do an action, so
 `CollectionListRowActionWiringTests` (unit) holds each action to the menu's own builder. **On the code before L35** it
@@ -2918,6 +2919,29 @@ name, which its line may follow.
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/WorkingCorpusCombineUITests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`WorkingCorpusSetsUITests` (L195) runs on an iPhone and an iPad, and nothing skips.** It drives what the row added around a
+working corpus, over the browse fixture's volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`), each test in a launch of its own:
+- **Out** (`testACorpusGoesOutAsAListOfCitationsAndHistoryKeepsIt`, with L65's corpus, `FRUS_UI_TEST_SEED_CORPUS=1`). *Export
+  Citations* in the toolbar over the corpus's documents gives *UI Test Working Corpus.ris*, and in the menu of the corpus's row
+  *UI Test Working Corpus.csv*. Each kind is read with what it's for under its name. Research ▸ History then has both under
+  *Exports*. The toolbar's item can be in More on an iPad, whose bar has Browse's own items beside it.
+- **In** (`testATagIsKeptAsACorpusAndASearchThatFindsNothingSaysSo`, with L77's tag and #1619's smart collection). *Save as
+  Working Corpus…* in the menu of a tag's row in Research asks, saying where the documents come from and that they're kept, and
+  Browse then lists the corpus. In the menu of a smart collection whose saved search finds nothing, a line at the top of the
+  screen says so and nothing is saved. **The line's own words must stand 31 points from each side of the screen,** which is the
+  plate's margin and its padding. The line is long enough to fill an iPhone's width at the default text size, which is what the
+  measure needs. An iPad's screen is too wide to wrap it, so there the measure is a control.
+- **Back** (`testASearchSavedInsideACorpusOpensInsideItAgain`, with the corpus and the Meaning seam, which Search's More menu
+  waits for). The fixture's phrase finds six documents, and three of them inside the corpus, which is applied in Filters. The
+  search is saved there, the ✕ leaves the corpus, and the search opened from *Saved searches* is inside it again.
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusSetsUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 

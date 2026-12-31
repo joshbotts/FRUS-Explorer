@@ -201,9 +201,12 @@ struct WorkingCorpusSurfaceAuditTests {
         // The same words iOS has, for each kind of set — two spellings of one fact would drift.
         let view = try Self.source("FRUSExplorer/Search/SearchView.swift")
         for host in [sheet, view] {
-            #expect(host.contains("DocumentSetCopy.banner(set.name)") && host.contains("DocumentSetCopy.leave(set.record?.kind)"))
+            // Of the set and not of its name, since what a search was saved with has none (row L195).
+            #expect(host.contains("DocumentSetCopy.banner(set)") && host.contains("DocumentSetCopy.leave(set)"))
+            #expect(host.contains("DocumentSetCopy.onlyNew(leftOut)") && host.contains("DocumentSetCopy.includeLeftOut"))
         }
-        #expect(sheet.contains(".help(DocumentSetCopy.leaveHelp(set.record?.kind))"))
+        #expect(sheet.contains("help: DocumentSetCopy.leaveHelp(set)") && sheet.contains("help: DocumentSetCopy.includeLeftOutHelp"))
+        #expect(sheet.contains(".help(help)"))
     }
 
     @Test("The results screen names the corpus it is searching inside")

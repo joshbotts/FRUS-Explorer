@@ -1369,7 +1369,7 @@ struct MeaningRowViewModelTests {
         #expect(vm.resultSetScope.captureProvenanceDescription == "Meaning search — the 10 closest matches")
         vm.facetYearKeys = ["1953"]
         #expect(await vm.search())
-        let filtered = "Meaning search — the 10 closest matches (years 1953; filters applied only to the 100 closest matches)"
+        let filtered = "Meaning search — the 10 closest matches (year 1953; filters applied only to the 100 closest matches)"
         #expect(vm.resultSetScope.captureProvenanceDescription == filtered)
         // Held for words, and put back: the record comes back with the rows.
         try #require(vm.holdBase(meaningAvailable: true) != nil)
@@ -1559,10 +1559,10 @@ struct SearchLogKeepsWhatRanTests {
             try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8).split(separator: "\n")
                 .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         }
-        for (path, calls) in [("FRUSExplorer/History/HistoryView.swift", 2), ("FRUSExplorer/App/HistoryWindowView.swift", 1)] {
+        for (path, row, calls) in [("FRUSExplorer/History/HistoryView.swift", "row", 2), ("FRUSExplorer/App/HistoryWindowView.swift", "entry", 1)] {
             let source = try code(path)
             #expect(source.components(separatedBy: ".openLoggedSearch(").count - 1 == calls, "\(path)")
-            #expect(source.components(separatedBy: "scopeSignature: \(calls == 2 ? "row" : "entry").scopeSignature").count - 1 == calls, "\(path)")
+            #expect(source.components(separatedBy: ".openLoggedSearch(\(row).queryText, scopeSignature: \(row).scopeSignature, from:").count - 1 == calls, "\(path)")
             #expect(!source.contains("SearchParameters("), "\(path) builds a search of its own from a row")
         }
         for path in ["FRUSExplorer/Search/SearchView.swift", "FRUSExplorer/App/SearchSheet.swift"] {
@@ -1711,7 +1711,7 @@ struct SearchLogKeepsWhatRanTests {
         // The next search is sent with them as they stand.
         await screen.run()
         let next = try #require(try screen.rows().first?.scopeSignature)
-        #expect(next.contains(";years=any;") && next.contains(";type=documents;") && next.contains(";docs=none;"), "\(next)")
+        #expect(next.contains(";years=any;") && next.contains(";type=documents;") && next.contains(";docs=1/"), "\(next)")
         #expect(entry.appliedCorpusId == chosenSince)
     }
 

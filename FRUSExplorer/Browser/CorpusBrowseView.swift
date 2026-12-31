@@ -85,10 +85,11 @@ enum CorporaAxis {
     /// - Parameter corpus: The corpus.
     /// - Returns: The name, or the untitled placeholder.
     static func displayName(_ corpus: WorkingCorpus) -> String {
-        corpus.name.isEmpty
-            ? String(localized: "browser.corpora.untitled", defaultValue: "Untitled Corpus")
-            : corpus.name
+        corpus.name.isEmpty ? untitled : corpus.name
     }
+
+    /// What a list calls a corpus with no name.
+    static var untitled: String { String(localized: "browser.corpora.untitled", defaultValue: "Untitled Corpus") }
 
     /// What VoiceOver reads for a corpus's row in Working Corpora: its name, then how many documents it holds, "Cuba,
     /// 40 documents". The count is `CountCopy`'s, so one document reads "1 document" and a count past 999 is grouped
@@ -235,8 +236,8 @@ enum CorporaAxis {
 // MARK: - CorporaIndexView
 
 /// The Working Corpora level (#1051 B-4, design 1i): the user's captured document sets,
-/// newest first — list and open (the capture surfaces are Search results and the semantic
-/// map's lasso, and the footer says so), and since L66 (decision 265) make a corpus from those
+/// newest first — list and open (*Save as Working Corpus* makes them on other screens, and the
+/// footer names the first of those), and since L66 (decision 265) make a corpus from those
 /// chosen: *Select* pins a bar over the list whose Actions combine them, take what they hold in
 /// common, subtract one from another, or delete them. A row's menu renames or deletes it,
 /// beside L65's *Word Cloud*.
@@ -253,6 +254,9 @@ enum CorporaAxis {
 ///   1.3 — 2026-12-03: L94 (D8) — on the Mac a click toggles a row while corpora are chosen (`WorkingCorpusChoiceRow`)
 ///   1.4 — 2026-12-05: row L110 — a row's VoiceOver label says its count through `CountCopy`, "1 document" at one,
 ///          where it said "1 documents" (`CorporaAxis.spokenRow(name:documents:)`)
+///   1.5 — 2026-12-31 (row L195, the owner's answers 1032 and 1039): a row's menu exports the corpus's citations; the words of
+///          the empty list and under the list say what a corpus is and name the places a reader would try first, where each
+///          named different ones
 struct CorporaIndexView: View {
 
     /// Opens a corpus's document drill.
@@ -302,7 +306,7 @@ struct CorporaIndexView: View {
                         systemImage: "tray.full",
                         description: Text(String(
                             localized: "browser.corpora.empty.detail",
-                            defaultValue: "A working corpus is a fixed set of documents captured from a result set — use “Save as Working Corpus” on Search results or the semantic map’s lasso."))
+                            defaultValue: "A working corpus is a set of documents that stays as you save it, so you can search inside it later. Run a search, then choose “Save as Working Corpus,” or choose it in the menu of a collection, a tag, or a saved search."))
                     )
                 }
             } else {
@@ -312,7 +316,7 @@ struct CorporaIndexView: View {
                     }
                 } footer: {
                     Text(String(localized: "browser.corpora.footer",
-                                defaultValue: "A corpus is captured from a result set — in Search results, a cross-reference graph, a date range in Chronology, or with the semantic map’s lasso — and syncs via iCloud. Select corpora to build a new one from your existing captures; each seed corpus stays as it was."))
+                                defaultValue: "A working corpus stays as you saved it, and syncs to your other devices. “Save as Working Corpus” makes one from a search, a collection, a tag, and more. With Select, you can make a new one from these, which stay as they are."))
                 }
             }
         }.measuresLastRows()
@@ -392,6 +396,7 @@ struct CorporaIndexView: View {
                 corpusId: corpus.id,
                 isEnabled: WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds).isEnabled,
                 hostTool: .corpusBrowser)
+            ExportCitationsMenu(corpus: corpus, request: $request)
             Button {
                 request = WorkingCorpusListRequest(action: .rename(corpus))
             } label: {
@@ -514,6 +519,7 @@ struct WorkingCorpusWordCloudButton: View {
 ///          (`nameIdentifier`, ``BrowsePageNameRow``), where nothing else on the screen is sure to give it
 ///   1.5 — 2026-12-24: R14 (the owner's answer 882) — each document's row is one view, so the page builds the rows on
 ///          the screen and not one for each document
+///   1.6 — 2026-12-31 (row L195, the owner's answer 1032): *Export Citations* in the toolbar
 struct CorpusDocumentsView: View {
 
     /// The identifier of the row that names the corpus on an iPad, which `BrowsePageNameTests` reads
@@ -587,6 +593,10 @@ struct CorpusDocumentsView: View {
                         isEnabled: WorkingCorpusCloudChoice(corpus,
                                                             indexedVolumeIds: appState.indexedVolumeIds).isEnabled,
                         hostTool: .corpusBrowser)
+                }
+                // Row L195: its documents as a list of citations, as its row in the list has it.
+                ToolbarItem(placement: .primaryAction) {
+                    ExportCitationsMenu(corpus: corpus, request: $request)
                 }
                 // While choosing, the bar's Done ends it.
                 if !isSelecting {
@@ -913,11 +923,11 @@ struct CorpusDocumentsView: View {
             .map { (volumeId: $0.volumeId, documentId: $0.documentId) }
         guard !keys.isEmpty else { return }
         if let store = appState.crossReferenceStore,
-           let loaded = try? await store.documentTitleFacts(for: keys) {
+           let loaded = await FailureWords.passingOver("Reading a working corpus’s titles", { try await store.documentTitleFacts(for: keys) }) {
             headers = loaded
         }
         if let pipeline = appState.indexingPipeline,
-           let loaded = try? await pipeline.datesByDocumentKey(keys) {
+           let loaded = await FailureWords.passingOver("Reading a working corpus’s dates", { try await pipeline.datesByDocumentKey(keys) }) {
             dates = loaded
         }
         #if DEBUG

@@ -6610,10 +6610,11 @@ struct MenuSecondLineAuditTests {
             read += Array(repeating: file.path, count: found.read)
             findings += found.findings
         }
-        // Anti-vacuity, in the test it guards. Measured 2026-12-23: eight, three of them the Search window's.
+        // Anti-vacuity, in the test it guards. Measured 2026-12-23: eight, three of them the Search window's. Row L196 took one
+        // of the three, + Filter, out of the borderless style, which drew its label without its outline (#2405).
         print("[MenuSecondLine] \(read.count) borderless menus on the Mac, more than one text in \(findings.count)")
         #expect(read.count >= 6, "Found only \(read.count) borderless menus: \(read)")
-        #expect(read.count { $0 == "FRUSExplorer/App/SearchSheet.swift" } >= 3, "the Search window's filters were not read: \(read)")
+        #expect(read.count { $0 == "FRUSExplorer/App/SearchSheet.swift" } >= 2, "the Search window's filters were not read: \(read)")
         #expect(findings.isEmpty, Comment(rawValue: """
             A borderless menu's label holds more than one text, and the Mac draws the first alone, so no reader sees the \
             rest. Make them one, as MacSearchWindowView.filterTokenBody does: \

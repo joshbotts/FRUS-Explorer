@@ -444,22 +444,27 @@ struct ArchivesClassAxisTests {
 
 // MARK: - AnalyticsMenusTests
 
-/// The analytics' menus as the Mac draws them, read from the source: on an iPhone and an iPad, where these tests run, neither fault
-/// shows.
+/// The analytics' menus as the Mac draws them, Chronology's among them, and two outside the analytics, read from the source: on
+/// an iPhone and an iPad, where these tests run, neither fault shows.
 ///
 /// On the Mac a menu's button has an arrow of its own, so a label that drew one too had two, and a picker in a menu is a menu one
 /// level down, so a menu of choices opened to a single item. 1.1.1 had the first in 11 of these menus, and the second in five: *Era*,
-/// *Show* and *Count by* in Archival Analytics' ranking, and *Link strength* and *Central Files* in its network.
+/// *Show* and *Count by* in Archival Analytics' ranking, and *Link strength* and *Central Files* in its network. Row L188 mended
+/// those, and row L196 the three it left and the one more arrow: *Chart colors* in Corpus Analytics and in Chronology, the preview
+/// length in a collection's *Add Documents*, and *Set tier* in an Archives Visit (the owner's answer 1035).
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188): initial implementation
+///   1.1 — 2026-12-30 (row L196): reads Chronology too, leaves out no menu, and takes `listedInMacMenu()` for the inline style, which
+///          it is on the Mac alone; and two menus outside the analytics
 @Suite("L188 — a menu in the analytics has one arrow on the Mac, and one level")
 struct AnalyticsMenusTests {
 
     @Test("A menu whose label draws an arrow hides the Mac's, and one that is a picker alone lists its choices")
     func oneArrowAndOneLevel() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let files = AppSourceTree.swiftFiles(in: root, directories: ["FRUSExplorer/Analytics", "FRUSExplorer/SeriesAnalytics"])
+        let files = AppSourceTree.swiftFiles(in: root, directories: ["FRUSExplorer/Analytics", "FRUSExplorer/SeriesAnalytics",
+                                                                     "FRUSExplorer/Chronology"])
         let read = try files.map { (name: $0.lastPathComponent, menus: Self.menus(in: try String(contentsOf: $0, encoding: .utf8))) }
         var arrows = 0
         var choices = 0
@@ -469,14 +474,39 @@ struct AnalyticsMenusTests {
                     arrows += 1
                     #expect(menu.modifiers.contains(".menuIndicator(.hidden)"), "\(name):\(menu.line) has two arrows on the Mac")
                 }
-                // *Chart colors* is left out: its one item, "Colors per chart", says what the numbers below it are.
-                if menu.isOnePicker, !menu.label.contains("analytics.colors.menu") {
+                if menu.isOnePicker {
                     choices += 1
-                    #expect(menu.content.contains(".pickerStyle(.inline)"), "\(name):\(menu.line) opens to one item on the Mac")
+                    #expect(menu.listsItsChoices, "\(name):\(menu.line) opens to one item on the Mac")
                 }
             }
         }
-        #expect(arrows == 13 && choices == 7, "read \(arrows) menus whose label draws an arrow, and \(choices) that are one picker")
+        #expect(arrows == 13 && choices == 9, "read \(arrows) menus whose label draws an arrow, and \(choices) that are one picker")
+    }
+
+    /// The preview length's picker is a view of its own, and an Archives Visit's filters are an iPhone's and an iPad's alone, so
+    /// neither file is one the scan above can read whole.
+    @Test("Add Documents' preview length lists its choices, and Set tier in an Archives Visit has one arrow")
+    func theTwoOutsideTheAnalytics() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func menus(_ file: String) throws -> [MenuCall] {
+            Self.menus(in: try String(contentsOf: root.appending(path: "FRUSExplorer/\(file)"), encoding: .utf8))
+        }
+        let length = try menus("Collections/CollectionAddDocumentsSheet.swift").filter { $0.content.contains("SnippetLengthOverridePicker(") }
+        #expect(length.map(\.listsItsChoices) == [true], "the preview length opens to one item on the Mac")
+        let tier = try menus("TripPacket/ArchiveVisitEditorView.swift").filter(\.drawsAnArrow)
+        #expect(tier.map { $0.modifiers.contains(".menuIndicator(.hidden)") } == [true], "Set tier has two arrows on the Mac")
+    }
+
+    /// The style is the Mac's alone: an iPhone and an iPad list such a picker's choices at once, and in that style they would put
+    /// its name over them.
+    @Test("listedInMacMenu() is the inline style on the Mac, and nothing elsewhere")
+    func listedInMacMenuIsTheMacsAlone() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let theme = try String(contentsOf: root.appending(path: "FRUSExplorer/Theme/FRUSTheme.swift"), encoding: .utf8)
+        let start = try #require(theme.range(of: "func listedInMacMenu() -> some View {"))
+        let body = try #require(WindowTargetingTests.balancedBlock(in: theme, from: start.lowerBound))
+        let lines = body.split(separator: "\n").dropFirst().dropLast().map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(lines == ["#if os(macOS)", "pickerStyle(.inline)", "#else", "self", "#endif"])
     }
 
     /// One `Menu` in a source.
@@ -492,6 +522,9 @@ struct AnalyticsMenusTests {
 
         /// Whether the label has an arrow in it: its own, or the one that both of Archival Analytics' chips draw.
         var drawsAnArrow: Bool { ["\"chevron.", "chip(", "chipLabel("].contains { label.contains($0) } }
+
+        /// Whether the picker in it lists its choices at the menu's first level on the Mac.
+        var listsItsChoices: Bool { [".pickerStyle(.inline)", ".listedInMacMenu()"].contains { content.contains($0) } }
 
         /// Whether a picker is all it holds.
         var isOnePicker: Bool {

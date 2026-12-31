@@ -2000,8 +2000,11 @@ private struct ChecklistMeaningStub: MeaningSearchRunning {
 /// which commits `queryText` to `submittedQuery`. `searchTrigger` derives exclusively
 /// from `submittedQuery` and `parametersVersion`.
 ///
+/// The unit target runs on iOS and compiles none of this. It runs on a Mac, by hand.
+///
 /// Version history:
 ///   1.0 — Session 129: initial tests for submit-only constraint
+///   1.1 — 2026-12-31 (row L199): Return on the words already searched searches them again
 @MainActor
 struct MacSearchViewModelTests {
 
@@ -2064,6 +2067,60 @@ struct MacSearchViewModelTests {
                 "Scope toggle should change searchTrigger when a query has already been submitted")
     }
 
+    /// The window's task runs when its trigger changes, and submitting the words already submitted changed nothing, so Return
+    /// did nothing (row L199).
+    @Test("SubmitOnlyTest: Return on the words already searched searches them again, each time")
+    func returnOnTheSameWordsSearchesAgain() {
+        let vm = MacSearchViewModel()
+        vm.queryText = "détente"
+        var triggers: Set<String> = [vm.searchTrigger]
+        for _ in 0..<3 {
+            vm.submitSearch()
+            triggers.insert(vm.searchTrigger)
+        }
+        #expect(triggers.count == 4, "a Return left the search trigger as it was: \(triggers.sorted())")
+        #expect(vm.submittedQuery == "détente")
+    }
+
+    /// A field sends Return again for as long as the key is held, and one search can take a minute.
+    @Test("SubmitOnlyTest: Return on words whose search is under way leaves it alone, and other words replace it")
+    func returnLeavesASearchUnderWayAlone() {
+        let vm = MacSearchViewModel()
+        vm.queryText = "=government"
+        vm.submitSearch()
+        vm.isSearching = true
+        let underWay = vm.searchTrigger
+        for _ in 0..<3 { vm.submitSearch() }
+        #expect(vm.searchTrigger == underWay, "the search is sent back to its beginning")
+        vm.queryText = "treaty"
+        vm.submitSearch()
+        #expect(vm.searchTrigger != underWay, "the reader's new words wait for the old ones' search")
+    }
+
+    /// *Search Error* says to try again, and has no button for it.
+    @Test("Return under Search Error runs the search again, and one that can read the index takes the error away")
+    func returnUnderSearchErrorTriesAgain() async throws {
+        let (service, dir) = try await makeAlphaBetaService()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let damaged = dir.appendingPathComponent("damaged.sqlite")
+        try DamagedIndexFile.make(from: dir.appendingPathComponent("r.sqlite"), at: damaged, ruining: "document_cache",
+                                  withItsIndexes: true)
+        let store = try FTS5Store(readingDatabaseAt: damaged)
+        let unread = SearchService(fts5Store: store, pipeline: try IndexingPipeline(readingIndexAt: damaged, fts5Store: store,
+                                                                                    resources: .none))
+        let vm = MacSearchViewModel()
+        vm.queryText = "alpha"
+        vm.submitSearch()
+        await vm.performSearch(service: unread)
+        #expect(vm.searchError != nil && vm.results.isEmpty && !vm.isSearching, "precondition: the index can't be searched")
+
+        let failed = vm.searchTrigger
+        vm.submitSearch()
+        try #require(vm.searchTrigger != failed, "Return leaves the window on Search Error")
+        await vm.performSearch(service: service)
+        #expect(vm.searchError == nil && vm.results.count == 2)
+    }
+
     // MARK: - ApplyParametersTest
 
     @Test("ApplyParametersTest: applyParameters sets both queryText and submittedQuery")
@@ -2075,6 +2132,68 @@ struct MacSearchViewModelTests {
                 "applyParameters must populate the text field")
         #expect(vm.submittedQuery == "détente",
                 "applyParameters must set submittedQuery so the programmatic search fires immediately")
+    }
+
+    // MARK: - A saved search's own set (row L195, the owner's answer 1037)
+
+    /// The window has no filter view model until Filters is first opened, and holds what a search came with until then.
+    @Test("A saved search opens inside the set it was saved in and leaves out what it left out, before Filters is first opened and after")
+    func aSavedSearchOpensInsideItsSet() throws {
+        let corpus = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "Berlin airlift", documentKeys: ["v1/d1", "v1/d2"])
+        let leftOut = ProjectDocumentsLeftOut(documentKeys: ["v1/d2"], asOf: .now)
+        // The saved search's own lists are longer: a document that isn't indexed here is among them.
+        let saved = SearchParameters(keywords: "withdraw", documentIds: ["v1/d1", "v1/d2", "v9/d1"], excludeDocumentIds: ["v1/d2"])
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("FRUSMacSet-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("t.sqlite")
+        let store = try FTS5Store(databaseURL: url)
+        let service = SearchService(fts5Store: store, pipeline: try IndexingPipeline(
+            fts5Store: store, databaseURL: url, volumesDirectory: dir, concurrencyLimit: 1))
+
+        for hasOpenedFilters in [false, true] {
+            let vm = MacSearchViewModel()
+            if hasOpenedFilters { vm.syncToFilterVM(searchService: service) }
+            let before = vm.searchTrigger
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            #expect(vm.appliedSet == corpus && vm.leftOut == leftOut && vm.searchTrigger != before)
+            #expect(vm.parameters.documentIds == corpus.documentKeys && vm.parameters.excludeDocumentIds == ["v1/d2"])
+            // Opening Filters loses neither.
+            vm.syncToFilterVM(searchService: service)
+            #expect(vm.appliedSet == corpus && vm.leftOut == leftOut && vm.filterVM?.leftOut == leftOut)
+
+            // Each line's ✕ takes off its own.
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            vm.includeLeftOut()
+            #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil && vm.parameters.documentIds == corpus.documentKeys)
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            vm.leaveAppliedSet()
+            #expect(vm.appliedSet == nil && vm.parameters.documentIds == nil && vm.parameters.excludeDocumentIds == ["v1/d2"])
+            // The next search handed over ends what's left.
+            vm.applyHandoff(SearchParameters(keywords: "coal"))
+            #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil)
+        }
+
+        // A project's scope chosen in Filters takes the place of what's left out.
+        let vm = MacSearchViewModel()
+        vm.syncToFilterVM(searchService: service)
+        vm.applyParameters(saved, savedSearch: UUID(), inside: nil, leavingOut: leftOut)
+        vm.filterVM?.projectEngagedDocumentKeys = ["v1/d1"]
+        vm.filterVM?.projectScope = .history
+        vm.applyProjectScope()
+        #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil && vm.parameters.documentIds == ["v1/d1"])
+    }
+
+    /// The same before Filters is first opened, with no index at all: the ✕ of one line leaves the other's gate standing.
+    @Test("Before Filters is first opened, putting a project's documents back leaves the search inside its set")
+    func theGatesBeforeFilters() {
+        let vm = MacSearchViewModel()
+        let set = NamedDocumentSet.savedWithASearch(["v1/d1", "v1/d2"])
+        vm.applyParameters(SearchParameters(keywords: "withdraw"), savedSearch: UUID(), inside: set,
+                           leavingOut: ProjectDocumentsLeftOut(documentKeys: ["v1/d2"], asOf: nil))
+        #expect(vm.appliedSetAlone == set)
+        vm.includeLeftOut()
+        #expect(vm.filterVM == nil && vm.appliedSet == set && vm.parameters.documentIds == set.documentKeys && vm.parameters.excludeDocumentIds == nil)
     }
 
     // MARK: - Checklist Mode parity (#189-D)

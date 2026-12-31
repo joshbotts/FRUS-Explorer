@@ -327,6 +327,7 @@ struct MacDocumentView: View {
             PersonDetailSheet(
                 person: person,
                 mentionCount: vm.selectedPersonMentionCount,
+                unread: vm.selectedPersonIsUnread,
                 onFindAllMentions: {
                     // Search the resolved cross-corpus rollup identity — the same identity whose
                     // count the sheet displays; the raw per-volume `ref` collides across volumes
@@ -1227,7 +1228,7 @@ struct MacDocumentView: View {
     /// Read again once the index has the volume, for a document drawn before it had (L173).
     private func readNeighbors() async {
         if let pipeline = appState.indexingPipeline {
-            if let docs = try? await pipeline.readingSequence(forVolume: entry.volumeId),
+            if let docs = await FailureWords.passingOver("Reading a volume’s order", { try await pipeline.readingSequence(forVolume: entry.volumeId) }),
                let idx = docs.firstIndex(where: { $0.documentId == entry.documentId }) {
                 prevEntry = idx > 0 ? docs[idx - 1] : nil
                 nextEntry = idx + 1 < docs.count ? docs[idx + 1] : nil
@@ -1443,6 +1444,8 @@ struct MacDocumentView: View {
             print("[MacDocumentView] Page ref: \(page ?? "a break") of \(volumeId) names nothing on this Mac")
             #endif
             openCrossRefVolume(volumeId, followed: .unopened(page: page), printedPage: printedPage)
+        case .unreadPage(let volumeId, let page):
+            openCrossRefVolume(volumeId, followed: .unread(page: page), printedPage: printedPage)
         }
     }
 
@@ -1497,6 +1500,7 @@ private struct TrailingIconLabelStyle: LabelStyle {
 ///   1.3 — L38 (F2, decision 219): the title is the volume's tag and the number
 ///          (`MacDocumentTitle.windowTitle(for:volume:)`), and the centre the head
 ///   1.4 — L165 (the owner's answer 732): both name the document as it names itself once it's read (`shownEntry`)
+///   1.5 — 2026-12-30 (row L196, #2423): gives the Document menu's Back and Forward this window's documents (`WindowPages`)
 struct MacDocumentWindowView: View {
 
     /// The document this window opened for.
@@ -1520,6 +1524,8 @@ struct MacDocumentWindowView: View {
     /// This window's own navigation stack — cross-reference taps push within the
     /// window rather than affecting the main window or other document windows.
     @State private var navigationPath: [DocumentBrowserEntry] = []
+    /// The documents that Back has left, for Forward (row L196, #2423).
+    @State private var pages = WindowPages<DocumentBrowserEntry>()
     /// This window's own highlight state (text selection, pending highlight link).
     @State private var highlightCoordinator = HighlightCoordinator()
     /// The documents this window has read, under their own headings and numbers (`MacDocumentView.documentsRead`).
@@ -1542,6 +1548,13 @@ struct MacDocumentWindowView: View {
     /// the title and the center draw (L165).
     private var shownEntry: DocumentBrowserEntry {
         documentsRead[currentEntry.id] ?? currentEntry
+    }
+
+    /// The Document menu's Back and Forward for this window, whose first page is the document it opened for (row L196, #2423).
+    private var historyCommands: WindowHistoryCommands {
+        WindowHistoryCommands(of: windowID,
+                              canGoBack: !navigationPath.isEmpty, goBack: { pages.goBack(on: &navigationPath) },
+                              canGoForward: !pages.ahead.isEmpty, goForward: { pages.goForward(on: &navigationPath) })
     }
 
     var body: some View {
@@ -1605,6 +1618,9 @@ struct MacDocumentWindowView: View {
         .onChange(of: currentEntry) { _, _ in
             highlightCoordinator.reset()
         }
+        // Row L196: as in the main window (`MainWindowView`).
+        .onChange(of: navigationPath) { _, path in pages.follow(path) }
+        .focusedSceneValue(\.windowHistory, historyCommands as WindowHistoryCommands?)
         // Provenance plumbing: launchers mounted in this window (rail tiles, sheets) read this
         // window's identity from the environment to stamp tool provenance.
         .environment(\.documentHostID, hostID)

@@ -199,10 +199,15 @@ public enum SemanticSharedTerms {
         let keys = ([anchor] + candidates).map {
             WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
         }
-        guard let texts = try? await pipeline.documentBodyTextsByKey(forKeys: keys),
-              let anchorText = texts["\(anchor.volumeId)/\(anchor.documentId)"],
-              !anchorText.isEmpty
-        else { return .none }
+        let texts: [String: String]
+        do {
+            texts = try await pipeline.documentBodyTextsByKey(forKeys: keys)
+        } catch {
+            // The rows do without their words, and say nothing for it.
+            if !(error is CancellationError) { FailureCause.note(error, "Reading documents to compare their words") }
+            return .none
+        }
+        guard let anchorText = texts["\(anchor.volumeId)/\(anchor.documentId)"], !anchorText.isEmpty else { return .none }
 
         let tokenizer = WordCloudTokenizer(
             stopwords: stopwords.active(includeDiplomatic: true),

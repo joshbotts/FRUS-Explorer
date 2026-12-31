@@ -42,6 +42,8 @@ import SwiftData
 ///         (``NewDocumentsView``). Until then nothing named them, and an update that did nothing else read "No changes
 ///         waiting". The line for changes to documents that carry none of the reader's research has a **Mark Reviewed**:
 ///         it stayed until each was opened and marked. It reads again as each update ends, and not only once the last has
+///   1.5 — 2026-12-30 (row L210, the owner's answer 1069): changes that can't be read are said, with *Retry*, where the section
+///         had "No changes waiting" beside a check mark. It said that before there was an index as well
 struct VolumeUpdateReviewSection: View {
 
     @Environment(AppState.self) private var appState
@@ -72,6 +74,8 @@ struct VolumeUpdateReviewSection: View {
     /// Set once the first read has returned, so the "nothing waiting" row is a finding and not a
     /// placeholder shown before the table was consulted.
     @State private var loaded = false
+    /// Whether the last read failed, or the index wouldn't open, so that what's waiting isn't known (L210).
+    @State private var isUnread = false
 
     /// How many per-volume rows to list before folding the rest into a count.
     private static let rowCap = 6
@@ -88,7 +92,15 @@ struct VolumeUpdateReviewSection: View {
 
     var body: some View {
         Section {
-            if loaded {
+            if isUnread {
+                SettingsStatusRow(label: FailureWords.updateChangesNotReadLabel, detail: FailureWords.updateChangesNotRead,
+                                  state: .warning) {
+                    Button(FailureWords.retry) { Task { await reload() } }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .accessibilityIdentifier("settings.updateReview.retry")
+                }
+            } else if loaded {
                 let all = summariesByVolume
                 let totals = VolumeUpdateReview.totals(of: all)
                 ForEach(newDocuments) { newDocumentsRow($0) }
@@ -137,7 +149,8 @@ struct VolumeUpdateReviewSection: View {
             Text(String(localized: "settings.updateReview.footer.v3",
                         defaultValue: "When a volume update changes a document that carries your research (a note, tag, highlight, quotation, collection, summary, or Archives Visit), Research lists it under “Changed by an update.” Open it to see what changed."))
         }
-        .task { await reload() }
+        // Again once there's an index, for a page open since before there was one.
+        .task(id: appState.indexingPipeline == nil) { await reload() }
         // A batch is called done two seconds after its last volume, and an Update All is one batch, so until L186 a volume's
         // row said Updated over "No changes waiting" for as long as the others took.
         .onChange(of: appState.keepingCurrent.endedUpdates) { _, _ in Task { await reload() } }
@@ -255,11 +268,16 @@ struct VolumeUpdateReviewSection: View {
     private func markNewReviewed(_ volume: VolumeUpdateReview.NewDocuments) async {
         guard let pipeline = appState.indexingPipeline else { return }
         let listed = Set(volume.documents.map(\.documentId))
-        let rows = (try? await pipeline.documentRevisions(forVolumeId: volume.volumeId)) ?? []
-        AnnotationReviewStore.record(rows.filter { listed.contains($0.documentId) && $0.recordsAddition && $0.reviewedAt == nil },
-                                     context: modelContext)
-        try? modelContext.save()
-        _ = try? await pipeline.markNewDocumentsReviewed(volumeId: volume.volumeId)
+        do {
+            let rows = try await pipeline.documentRevisions(forVolumeId: volume.volumeId)
+            AnnotationReviewStore.record(rows.filter { listed.contains($0.documentId) && $0.recordsAddition && $0.reviewedAt == nil },
+                                         context: modelContext)
+            try? modelContext.save()
+            _ = try? await pipeline.markNewDocumentsReviewed(volumeId: volume.volumeId)
+        } catch {
+            // Put away here alone, they'd stay on the reader's other devices for good. The section says that it can't read.
+            FailureWords.note(error, "Marking a volume’s new documents as reviewed")
+        }
         await reload()
         appState.revisionReviewToken += 1
     }
@@ -370,9 +388,21 @@ struct VolumeUpdateReviewSection: View {
     // MARK: - Loading
 
     private func reload() async {
-        guard let pipeline = appState.indexingPipeline else { loaded = true; return }
-        let rows = (try? await pipeline.unreviewedDocumentRevisions()) ?? []
-        let new = (try? await pipeline.newDocuments()) ?? []
+        guard let pipeline = appState.indexingPipeline else {
+            // Until the index opens the section goes on checking, and where it won't open nothing can be said of the changes.
+            isUnread = appState.searchIndexFailure != nil
+            return
+        }
+        let rows: [IndexingPipeline.DocumentRevision], new: [VolumeUpdateReview.NewDocuments]
+        do {
+            rows = try await pipeline.unreviewedDocumentRevisions()
+            new = try await pipeline.newDocuments()
+        } catch {
+            FailureWords.note(error, "Reading what volume updates changed")
+            isUnread = true
+            return
+        }
+        isUnread = false
         revisions = rows
         newDocuments = new
         #if os(macOS)

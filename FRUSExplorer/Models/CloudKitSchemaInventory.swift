@@ -150,6 +150,10 @@ import SwiftData
 ///          leaves out with the system fields. ``identifiersAwaitingDeploy`` cleared; baseline 271 → 292, with its digest;
 ///          `deployedThroughBuild` 49 → 1863, `deployedOn` → 2026-11-29. Production is append-only, so these names and
 ///          types are fixed from here: a change to one is a new field.
+///   2.5 — L193: one field of the version after 1.1.1, `CD_Collection.CD_numbersDocuments`, a Boolean (whether the
+///          collection's exports number its documents), added to the inventory **and** to ``identifiersAwaitingDeploy`` for
+///          that version's one promotion, which L207's names for the highlight colors share: 294 identifiers, 24 record
+///          types. The baseline count and digest are unchanged, so `installed − awaiting` still describes Production.
 enum CloudKitSchemaInventory {
 
     // MARK: - The installed model set (pinned by CloudKitSchemaInventoryTests)
@@ -225,6 +229,7 @@ enum CloudKitSchemaInventory {
         "CD_Collection.CD_lastModified",
         "CD_Collection.CD_name",
         "CD_Collection.CD_note",
+        "CD_Collection.CD_numbersDocuments",
         "CD_Collection.CD_opening",
         "CD_Collection.CD_pageNumbersInWord",
         "CD_Collection.CD_projectIds",
@@ -552,7 +557,11 @@ enum CloudKitSchemaInventory {
     /// remain in Production unmirrored. See `deployedIdentifierCount` for what that does to the
     /// baseline's meaning.
     static let identifiersAwaitingDeploy: [String] = [
-        // Empty since the THIRTEENTH promotion (2026-11-29, build 1863), which carried 1.1's twenty-one before the second
+        // L193: whether a collection's exports number its documents, for the FOURTEENTH promotion, the version after 1.1.1's
+        // one (with L207's names for the highlight colors). A Boolean, so the first collection a Development build saves to
+        // iCloud creates it.
+        "CD_Collection.CD_numbersDocuments",
+        // Empty from the THIRTEENTH promotion (2026-11-29, build 1863), which carried 1.1's twenty-one before the second
         // early build was archived: L43's seven Collections facts (`CD_Collection`'s citationStyle,
         // defaultIncludeRelatedDocuments, labelsJSON and opening, `CD_CollectionEntry`'s dateLine and headnoteDefault, and
         // `CD_GeneratedSummary.CD_writerName`), L48's two page choices (`CD_Collection`'s documentBreak and

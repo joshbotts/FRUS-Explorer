@@ -760,7 +760,7 @@ editors' own gloss table for filing keys — 5,424 of 32,832 rows carry a `decim
 version 81; 794 distinct class glosses in 44 volumes (`411.: U.S. trade`, `411.4141: U.S. trade relations with the
 United Kingdom`,
 `frus1958-60v04`) — and for most 1950–63 keys it is the only gloss of a key's **subject**: since #1250
-`decimal-class-labels.json` names the class and the country of a 1950–63 key, and since 1.67 the subject
+`decimal-class-labels.json` names the class and the country of a 1950–63 key, and since 1.68 the subject
 of one that gives two countries (`694.001`), but no other subject for those years, and no country for a
 class-3 key or one under a schedule's `subjectHeads` (§14.11). Do not confuse it
 with the bundled `volume-sources-index.json` (§14.11), which holds the *resolved collections* (2,400
@@ -3008,6 +3008,7 @@ app does something with each of them (`NativeCollectionFormat.swift`, `ExcerptVe
 | `includeHeadnote` on a `document` entry, and `headnoteDefault` on a `heading` | Whether a document's headnote prints: `true` or `false`; absent, the section's `headnoteDefault`, then the collection's `composition.defaultIncludeHeadnote` | `true` where you supply a `headnote`, and nothing elsewhere |
 | `citationStyle`, `opening`, `labels`, `includeRelatedDocuments` at the top level | The collection's citation style (`historyAtState`, `chicago`, `turabian`), which line leads a document with no title (`citation`, `volumeHeading`), its own words for the labels its exports print, and its *See also* default | Nothing: they are the historian's to choose |
 | `documentBreak`, `pageNumbersInWord` at the top level | Where the exports break the page between documents (`newPage`, `runOn`; absent, each format as it always has), and whether the Word file numbers its pages. The paper, Letter or A4, is the reader's device's and has no key | Nothing: they are the historian's to choose |
+| `numbersDocuments` at the top level (since the version after 1.1.1) | `true` where the exports number the documents themselves, *Item 1*, *Item 2* and so on in the collection's order, over each and in the lists that name one; absent, they do not. `labels` holds the collection's own words for a number, as `item` and `items` | Nothing: it is the historian's to choose |
 | `"selectedPassages"` as a depth (`composition.defaultBodyDepth`, or `bodyDepthOverride` on a `heading` or a `document`), and `passages` on a `document` entry: each `{ "text", "start", "end", "renderingVersion", "colorTag" }`, only `text` required | The document prints the passages alone, in its own order, under its heading and dateline, with *Left out of this collection.* in italics where its text is left out, and under it, on a line of its own, an editors' mark of omission that text held (a row of asterisks, an ellipsis or a bracketed *[omission]*, by the year its volume was published), and the footnotes the passages call; a mark left out with no words prints where the volume prints it. Each passage is found in the reader's own copy of the text, by its offsets where its `renderingVersion` is the reader's and otherwise by its words, and is checked as an excerpt is before it prints; one not found is left out, and the Note on the Text says so. The passages are kept on the entry, and print until the reader chooses highlights of their own for the document. A document at that depth with no passage prints its citation alone | The passages the reading turns on, verbatim, as retrieved; `text` alone is enough, since the app finds each by its words |
 
 A note on a document the vectors found says so in the reader's words, after its attribution line:
@@ -3563,12 +3564,14 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
-- 1.67 — 2026-12-31: a central-file number that gives two countries (plan of record row L209, the owner's answers 971, 1051 and
+- 1.68 — 2026-12-31: a central-file number that gives two countries (plan of record row L209, the owner's answers 971, 1051 and
   1053 to 1055). §4.4 and §14.11: `decimal-class-labels.json` is schema 3, and each schedule gains `pairSubjects`, the
   headings that follow a second country, `pairClasses`, what the two countries are to each other, and `ownHeadings`; classes 2 to 4 are
   arranged by country in 1910–49, and class 2 after; and `51k` is Vietnam in 1950–59 too, for the ten files that cross 1960. The
   countries' and classes' numbers are unchanged, so whether a key composes is too, and so is the external citation index's vocabulary
   digest. No change of version or floor.
+- 1.67 — 2026-12-30: §15.1a lists `numbersDocuments`, whether a collection numbers its own documents in its exports (plan of
+  record row L193). No change of version or floor.
 - 1.66 — 2026-12-30: §14.11's row for `provenance-flow-index.json` has the references between a collection and a
   central-file number, which the file lists since plan of record row L208. No change of version or floor.
 - 1.65 — 2026-12-22: §6.2 says that a phrase can match across the end of a document's heading, where the app's own searches

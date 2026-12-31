@@ -205,9 +205,9 @@ struct ResetInventoryTests {
         for status in unreached { #expect(!EraseEverythingView.reachesICloud(status), "\(status)") }
 
         let everywhere = EraseEverythingView.inventory(reachesICloud: true)
-        #expect(everywhere.contains("collection you exported. Erasing your data here will erase it from your other devices too. Your app preferences are kept, and so are your NARA and Zotero keys. This cannot be undone."))
+        #expect(everywhere.contains("collection and list of citations you exported. Erasing your data here will erase it from your other devices too. Your app preferences are kept, and so are your NARA and Zotero keys. This cannot be undone."))
         let here = EraseEverythingView.inventory(reachesICloud: false)
-        #expect(here.contains("collection you exported. The app can’t use iCloud on this device, so what’s in iCloud and on your other devices stays for now. It can come back here once the app can use iCloud again. Your app preferences are kept"))
+        #expect(here.contains("collection and list of citations you exported. The app can’t use iCloud on this device, so what’s in iCloud and on your other devices stays for now. It can come back here once the app can use iCloud again. Your app preferences are kept"))
         #expect(!here.contains("will erase it from"))
         #expect(!everywhere.contains("%") && !here.contains("%"))
         #expect(EraseEverythingView.firstQuestion(reachesICloud: true).contains("from iCloud"))

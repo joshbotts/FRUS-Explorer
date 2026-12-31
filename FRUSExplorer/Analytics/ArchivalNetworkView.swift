@@ -64,7 +64,8 @@ import SwiftUI
 ///          menu's first level
 ///   1.14 — 2026-12-30 (row L208, the owner's answer 1071): a collection's holder is named in full, "Nixon Library" where it was
 ///          "Nixon", and a search finds it by that name
-///   1.15 — 2026-12-31 (row L209, from L208): the list to choose from says so when a search finds nothing; and at the largest text
+///   1.15 — 2026-12-30 (row L196, #2423): the Document menu's Back works here
+///   1.16 — 2026-12-31 (row L209, from L208): the list to choose from says so when a search finds nothing; and at the largest text
 ///          sizes the slider's name has a line of its own, and its value room for both figures
 struct ArchivalNetworkView: View {
 
@@ -178,6 +179,18 @@ struct ArchivalNetworkView: View {
             }
         }
         .task(id: rebuildToken) { await rebuild() }
+        #if os(macOS)
+        // Row L196: Document ▸ Back does what the network's own Back does.
+        .focusedSceneValue(\.windowHistory, WindowHistoryCommands(of: "frus.archivalAnalytics", canGoBack: !history.isEmpty,
+                                                                 goBack: goBack) as WindowHistoryCommands?)
+        #endif
+    }
+
+    /// Returns to the collection that was at the center before: the Back above the network, and the Document menu's.
+    private func goBack() {
+        guard let previous = history.popLast() else { return }
+        selectedNodeId = nil
+        focus = previous
     }
 
     /// Everything the neighbourhood depends on, as one comparable value.
@@ -286,11 +299,7 @@ struct ArchivalNetworkView: View {
         }
 
         if !history.isEmpty {
-            Button {
-                guard let previous = history.popLast() else { return }
-                selectedNodeId = nil
-                focus = previous
-            } label: {
+            Button(action: goBack) {
                 Label(String(localized: "archival.network.back", defaultValue: "Back"),
                       systemImage: "chevron.backward")
                     .font(.caption)

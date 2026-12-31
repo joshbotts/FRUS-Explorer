@@ -33,6 +33,7 @@ import Foundation
 /// Version history:
 ///   1.0 — L34: initial implementation
 ///   1.1 — L121: each region a name of its own (``nameRegionsApart(_:)``)
+///   1.2 — L193: each document's own number, where the collection numbers its documents (``CollectionDocumentNumbering``)
 public struct CollectionExportPlan: Sendable {
 
     /// The contents list's rows, in the items' order: a section's heading, an apparatus block's title,
@@ -60,9 +61,13 @@ public struct CollectionExportPlan: Sendable {
     ///   - options: The export's options.
     ///   - forPreview: Whether the plan is the live preview's, which marks a requested headnote with
     ///     nothing stored (``CollectionDocumentPlan/isHeadnoteMissing``) for its author.
-    public init(items: [CollectionExportItem], options: CollectionExportOptions, forPreview: Bool = false) {
+    ///   - firstNumber: The first document's number, 1 in an export. `nil` for items whose place in the collection isn't
+    ///     known, a fragment's, which then print no number.
+    public init(items: [CollectionExportItem], options: CollectionExportOptions, forPreview: Bool = false,
+                firstNumber: Int? = 1) {
         var planned: [Item] = []
         var sectionLevel = 0
+        var number = firstNumber
         for item in items {
             switch item {
             case .heading(_, let level):
@@ -73,7 +78,8 @@ public struct CollectionExportPlan: Sendable {
                 planned.append(Item(item: item, headingLevel: 2, document: nil))
             case .document(let doc):
                 let plan = CollectionDocumentPlan(document: doc, options: options, sectionLevel: sectionLevel,
-                                                  forPreview: forPreview)
+                                                  forPreview: forPreview, number: number)
+                number = number.map { $0 + 1 }
                 planned.append(Item(item: item, headingLevel: plan.documentLevel, document: plan))
             case .prose, .excerpt:
                 planned.append(Item(item: item, headingLevel: nil, document: nil))
@@ -238,11 +244,136 @@ public struct CollectionContentsRow: Sendable, Equatable {
     }
 }
 
+// MARK: - CollectionDocumentNumbering
+
+/// A collection's own numbers for its documents (L193; the owner's answers 764 and 1043 to 1050): *Item 1*, *Item 2* and so
+/// on, which an export prints over each document and in every list that names one, where the collection asks for them
+/// (``CollectionExportOptions/numbersDocuments``).
+///
+/// - **They are the contents list's numbers** (#1993; ``CollectionContentsRow``): each document entry takes the next one, in
+///   the collection's order and through the whole of it, whatever prints of the document. A document entered twice has two. A
+///   heading, a note, a quoted passage and a list the app makes have none, and an entry with no ids, which prints nothing,
+///   has none.
+/// - **Nobody should take one for a number of the volume's.** The volumes print three kinds at a document's head already:
+///   *76.* before its heading, in 78,890 documents of 238 volumes; *No. 1262*, in 17,689 of 42; and a letter's own *No. 94.]*,
+///   in 44,201 of 345. None opens with *Item* and a number (counted over a full index at version 81, 2026-12-29). So the
+///   number is always a word and a figure, and it stands on a line of its own.
+/// - **The words are labels** the collection can reword (``CollectionWording/Label/item``, ``CollectionWording/Label/items``).
+///
+/// **How a list names a document** (answer 1044): a row that names one document gives its number and then the document, by its
+/// short form in parentheses, "Item 26 (_FRUS_, 1964–1968, vol. XXIX, pt. 1, doc. 330)" (``named(_:volumeId:documentId:)``);
+/// a row that can name many gives the numbers alone, "Items 10–12, 23, 24" (``list(of:)``).
+///
+/// Version history:
+///   1.0 — L193: initial implementation
+public struct CollectionDocumentNumbering: Sendable, Equatable {
+
+    /// The word before one number: "Item", or the collection's own.
+    public let word: String
+    /// The word before several: "Items", or the collection's own.
+    public let pluralWord: String
+    /// Each document's numbers, by `"volumeId/documentId"`, in the collection's order: two for one entered twice.
+    private let numbers: [String: [Int]]
+
+    /// The numbers of a collection's documents.
+    ///
+    /// - Parameters:
+    ///   - documents: Each document entry in the collection's order, a document entered twice in both its places.
+    ///   - wording: The collection's words, for the two before a number.
+    public init(documents: [(volumeId: String, documentId: String)], wording: CollectionWording = CollectionWording()) {
+        word = wording.text(for: .item)
+        pluralWord = wording.text(for: .items)
+        var numbers: [String: [Int]] = [:]
+        for (index, document) in documents.enumerated() {
+            numbers[Self.key(document.volumeId, document.documentId), default: []].append(index + 1)
+        }
+        self.numbers = numbers
+    }
+
+    /// A document's own number as its head prints it: "Item 3".
+    ///
+    /// - Parameters:
+    ///   - number: The number.
+    ///   - wording: The collection's words.
+    public static func name(of number: Int, wording: CollectionWording) -> String {
+        "\(wording.text(for: .item)) \(number)"
+    }
+
+    /// A document by its number, "Item 3", or by both where it was entered twice, "Items 4 and 9"; `nil` for a document the
+    /// collection does not hold.
+    public func name(volumeId: String, documentId: String) -> String? {
+        numbers[Self.key(volumeId, documentId)].map(phrase)
+    }
+
+    /// A row's words for one document (answer 1044): its number, then `citation` in parentheses, "Item 3 (_FRUS_, 1981–1988,
+    /// vol. I, doc. 76)"; `citation` as it is for a document the collection does not hold.
+    ///
+    /// - Parameters:
+    ///   - citation: The document's short form, ending in its period.
+    ///   - volumeId: The document's volume.
+    ///   - documentId: The document's id.
+    public func named(_ citation: String, volumeId: String, documentId: String) -> String {
+        name(volumeId: volumeId, documentId: documentId).map { "\($0) \(Self.inParentheses(citation))" } ?? citation
+    }
+
+    /// The numbers of several documents, as a row that can name many prints them (answer 1044): "Items 10–12, 23, 24", or
+    /// "Item 28" for one; `nil` where the collection holds none of them.
+    ///
+    /// - Parameter documents: The documents, in any order.
+    public func list(of documents: [(volumeId: String, documentId: String)]) -> String? {
+        let named = Set(documents.flatMap { numbers[Self.key($0.volumeId, $0.documentId)] ?? [] })
+        guard !named.isEmpty else { return nil }
+        return "\(named.count == 1 ? word : pluralWord) \(Self.ranges(named).joined(separator: ", "))"
+    }
+
+    /// The documents numbered `numbers` in a sentence, as the Note on the Text writes them: "Item 3", "Items 2 and 5",
+    /// "Items 1–4 and 7".
+    public func phrase(_ numbers: [Int]) -> String {
+        "\(Set(numbers).count == 1 ? word : pluralWord) \(CollectionNoteOnTheText.joined(Self.ranges(numbers)))"
+    }
+
+    /// `numbers` in order, each once, a run of three or more as a range: "10–12", "23", "24". The Note on the Text's own
+    /// phrase writes its numbers so too (``CollectionNoteOnTheText/documentsPhrase(_:)``).
+    static func ranges(_ numbers: some Sequence<Int>) -> [String] {
+        let sorted = Set(numbers).sorted()
+        var parts: [String] = []
+        var index = 0
+        while index < sorted.count {
+            var end = index
+            while end + 1 < sorted.count, sorted[end + 1] == sorted[end] + 1 { end += 1 }
+            if end - index >= 2 {
+                parts.append("\(sorted[index])–\(sorted[end])")
+            } else {
+                parts.append(contentsOf: sorted[index...end].map(String.init))
+            }
+            index = end + 1
+        }
+        return parts
+    }
+
+    /// `text` in parentheses, without its closing period, its own parentheses made brackets, as the Chicago Manual writes
+    /// parentheses inside parentheses: three volumes' short forms have them, the two on Potsdam and 1894's *Nicaragua
+    /// (Mosquito Territory)*, and so has a *See also* line's page, "doc. 660 (p. 931)".
+    static func inParentheses(_ text: String) -> String {
+        "(\(bracketed(CitationPunctuation.withoutTerminalPeriod(text))))"
+    }
+
+    /// `text` with its parentheses made brackets, to stand inside others.
+    static func bracketed(_ text: String) -> String {
+        text.replacingOccurrences(of: "(", with: "[").replacingOccurrences(of: ")", with: "]")
+    }
+
+    /// A document's key.
+    private static func key(_ volumeId: String, _ documentId: String) -> String { "\(volumeId)/\(documentId)" }
+}
+
 // MARK: - CollectionDocumentPlan
 
 /// The lines one document prints, in order, each with its text, its role, its heading level and its
 /// label (L34; the Collections design §3.8 and its three openings, §3.3).
 ///
+/// - **The collection's own number stands first,** above whichever line leads, where the collection numbers its documents
+///   (L193; ``CollectionDocumentNumbering``).
 /// - **A title of the author's leads wherever one is given**, at the heading's size, and the citation
 ///   follows as a small line. The volume's heading then stands one level down with *As published:*
 ///   inside it (decision 154): inside the text, where the text prints; where it does not, as a line of
@@ -277,6 +408,8 @@ public struct CollectionContentsRow: Sendable, Equatable {
 ///          model (`CollectionSelectedPassages`), and where no passage prints, the lines Index draws
 ///   1.5 — L121: ``regionName`` is the words a contents row names the document by (``shortForm(of:)``), where J16
 ///          named it by the citation's number alone, and the export's plan sets it apart where two would share it
+///   1.6 — L193: the collection's own number, a line of its own above the rest (`Role.number`), which begins the region's
+///          name where the volume's heading leads
 public struct CollectionDocumentPlan: Sendable, Equatable {
 
     /// The words that mark where the volume's begin, under a title of the author's (decision 154). They
@@ -297,6 +430,9 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
 
     /// What a line is: the role each format draws it by, and the role L60's tagged PDF marks it with.
     public enum Role: String, Sendable, Equatable {
+        /// The collection's own number for the document, "Item 3" (L193), where the collection numbers its documents. The
+        /// first line of the document wherever it prints.
+        case number
         /// A title of the author's.
         case title
         /// The author's date line, under their title (L43; decision 163).
@@ -393,7 +529,13 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
     /// or its closing period, "FRUS, 1961–1963, vol. VI, doc. 1" (L121, the owner's answer 355; ``regionName(of:)``).
     /// ``CollectionExportPlan`` adds the entry's place where another region of the export would share it. `nil` where
     /// another line leads, or the document has nothing to name it by.
+    ///
+    /// The collection's own number begins it where the document has one (L193): "Item 3, FRUS, 1981–1988, vol. I, doc. 76".
+    /// The web page then hides the printed line from VoiceOver, which has just said it.
     public internal(set) var regionName: String?
+
+    /// The collection's own number for the document, its first line; `nil` where it has none (L193).
+    public var numberLine: Line? { lines.first.flatMap { $0.role == .number ? $0 : nil } }
 
     // MARK: Planning one document
 
@@ -404,8 +546,10 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
     ///   - options: The export's options.
     ///   - sectionLevel: The level of the section the document is in, 1 to 3, or 0 outside any.
     ///   - forPreview: Whether the plan is the live preview's.
+    ///   - number: The document's number among the collection's, as the contents list counts them, which prints where the
+    ///     collection numbers its documents (L193); `nil` where its place isn't known.
     public init(document doc: CollectionExportDocument, options: CollectionExportOptions, sectionLevel: Int = 0,
-                forPreview: Bool = false) {
+                forPreview: Bool = false, number: Int? = nil) {
         let level = min(max(sectionLevel, 0), CollectionOutline.maxLevel) + 2
         let reading = DocumentHeadingReading(indexedHeader: doc.header, indexedDateline: doc.dateline)
         let citation = doc.citation.isEmpty ? doc.title : doc.citation
@@ -416,6 +560,11 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
         let volumeLevel = opening == .title ? level + 1 : level + (opening == .citation ? 1 : 0)
         let label = opening == .title ? Self.asPublishedLabel : nil
         var lines: [Line] = []
+
+        // The collection's own number, above whichever line leads (L193).
+        let ownNumber = options.numbersDocuments
+            ? number.map { CollectionDocumentNumbering.name(of: $0, wording: options.wording) } : nil
+        if let ownNumber { lines.append(Line(role: .number, text: ownNumber)) }
 
         // The opening: a title, or the citation at the heading's size, or the citation as a small line.
         switch opening {
@@ -495,7 +644,8 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
         self.documentLevel = level
         self.lines = lines
         self.isHeadnoteMissing = forPreview && doc.includeHeadnote && headnote == nil
-        self.regionName = opening == .volumeHeading ? Self.regionName(of: doc) : nil
+        let name = [ownNumber, Self.regionName(of: doc)].compactMap { $0 }.joined(separator: ", ")
+        self.regionName = opening == .volumeHeading && !name.isEmpty ? name : nil
     }
 
     // MARK: The source note, once
@@ -620,6 +770,123 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
     /// style prints them (``CollectionContentsRow``), and the document's region is named by them (L121).
     static func shortForm(of doc: CollectionExportDocument) -> String {
         [doc.shortCitation, doc.citation].first { !$0.isEmpty } ?? doc.title
+    }
+}
+
+// MARK: - CollectionPageText
+
+/// What Word and the PDF make of a document's nodes before they draw them (L193), where the web page has the browser do it:
+/// both write paragraphs, and a node with no paragraph around it would be one alone.
+///
+/// Version history:
+///   1.0 — L193: initial implementation
+enum CollectionPageText {
+
+    /// A document's nodes with a source note's call that stands on a line of its own put at the heading's end (the owner's
+    /// answer 1050), where the volumes from 1955 on call theirs.
+    ///
+    /// The archive's file number is a note that stands over the heading, unnumbered, in 188,958 documents of 267 volumes, and
+    /// under it or after the dateline in 1,411, 305 of them both (counted in the volumes at `e971439bc`, those that hold words
+    /// of the book's own among them). Its call, a dot, made a line of its own there in Word and the PDF. The web page and the
+    /// reader draw the archive's mark in its place, a button, and that stays where it was.
+    ///
+    /// Any call over the heading moves, a numbered one too (83 documents). **A space parts it from a call that ends the heading
+    /// already,** as in 26,076 of these documents, so that the two aren't read as one.
+    ///
+    /// No highlight moves: a call is no part of the flat text, and neither is that space. A document with no heading keeps its
+    /// calls where they are, and so does one whose calls print nothing (`FootnotePrinting.Call.omitted`).
+    ///
+    /// - Parameters:
+    ///   - nodes: The document's body.
+    ///   - notes: Which of its notes print, and so which of its calls.
+    static func callsAtTheHeading(_ nodes: [FRUSRenderNode], notes: FootnotePrinting) -> [FRUSRenderNode] {
+        for (index, node) in nodes.enumerated() {
+            switch node {
+            case .heading(let words):
+                var heading = words
+                var result: [FRUSRenderNode] = []
+                var place = 0
+                for (at, other) in nodes.enumerated() where at != index {
+                    if isDrawnCall(other, notes: notes), at < index || isUnnumberedSourceCall(other) {
+                        if endsInACall(heading) { heading.append(.elementSpace) }
+                        heading.append(other)
+                    } else {
+                        if at < index { place += 1 }
+                        result.append(other)
+                    }
+                }
+                result.insert(.heading(heading), at: place)
+                return result
+            case .editorialNoteBlock(let children):
+                // An editorial note's heading is inside its wrapper, and so is what the volume prints around it.
+                var result = nodes
+                result[index] = .editorialNoteBlock(callsAtTheHeading(children, notes: notes))
+                return result
+            default:
+                continue
+            }
+        }
+        return nodes
+    }
+
+    /// Whether the last thing `nodes` draw is a note's call, inside words set in italics as well.
+    private static func endsInACall(_ nodes: [FRUSRenderNode]) -> Bool {
+        switch nodes.last {
+        case .footnoteMarker: return true
+        case .italicText(let children), .boldText(let children), .smallCapsText(let children), .underlineText(let children),
+             .suppliedText(let children), .unknown(_, let children):
+            return endsInACall(children)
+        default: return false
+        }
+    }
+
+    /// Whether `node` is the call of a source note that the volume printed with no number: a dot.
+    private static func isUnnumberedSourceCall(_ node: FRUSRenderNode) -> Bool {
+        if case .footnoteMarker(_, .source, _, nil) = node { return true }
+        return false
+    }
+
+    /// Whether `node` is a call that draws something.
+    private static func isDrawnCall(_ node: FRUSRenderNode, notes: FootnotePrinting) -> Bool {
+        guard case .footnoteMarker(let id, _, let number, let label) = node else { return false }
+        return notes.call(key: FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: number), label: label) != .omitted
+    }
+
+    /// A piece of a letter's opening or closing: a line of its text, or a block.
+    enum LetterPart {
+        /// Nodes that stand on one line, with the volume's own breaks among them.
+        case line([FRUSRenderNode])
+        /// A dateline, a salutation, a paragraph, a list or a table.
+        case block(FRUSRenderNode)
+    }
+
+    /// A letter's opening or closing as its lines and its blocks (L193; L191's finding 7), as the web page writes it: what
+    /// stands between two blocks is one run of text, a signature with its title under it. Word and the PDF made a paragraph of
+    /// each node, so *J. W. G*[*erard*] was three lines, *Secretary of State* stood apart from the name before it, and a line
+    /// break of the volume's was an empty line. Of the volumes' 279,852 closings 53,910 are in more than one piece, and of
+    /// their 386,670 openings 13,443 (at `e971439bc`).
+    static func letterParts(_ nodes: [FRUSRenderNode]) -> [LetterPart] {
+        var parts: [LetterPart] = []
+        var line: [FRUSRenderNode] = []
+        func endLine() {
+            if !line.isEmpty { parts.append(.line(line)) }
+            line = []
+        }
+        for node in nodes {
+            if !DocxCollectionExporter.holdsBlock(node) {
+                line.append(node)
+            } else {
+                endLine()
+                // A signature that holds a list or a table is its own lines and blocks.
+                if case .unknown(_, let children) = node {
+                    parts += letterParts(children)
+                } else {
+                    parts.append(.block(node))
+                }
+            }
+        }
+        endLine()
+        return parts
     }
 }
 

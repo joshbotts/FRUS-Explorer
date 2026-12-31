@@ -168,7 +168,7 @@ struct DataExportSections: View {
                 // for the first translator who needs them to differ.
                 LabeledContent(String(localized: "settings.export.readingHistory", defaultValue: "Documents Visited"), value: trailCounts.visits.formatted())
                 LabeledContent(String(localized: "settings.export.searchHistory", defaultValue: "Searches Executed"), value: trailCounts.searches.formatted())
-                LabeledContent(String(localized: "settings.export.exportHistory", defaultValue: "Collections Exported"), value: trailCounts.exports.formatted())
+                LabeledContent(String(localized: "settings.export.exportHistory", defaultValue: "Exports"), value: trailCounts.exports.formatted())
             }
 
             Section {
@@ -197,7 +197,7 @@ struct DataExportSections: View {
                 // (`…json.footer.templates`, L47), for the templates the reader saved.
                 Text(String(
                     localized: "settings.export.json.footer.templates",
-                    defaultValue: "One JSON file with your notes, tags, highlights, collections, collection templates, custom prompts, projects, Archives Visits, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds the research trail the app recorded: the documents you opened, the searches you ran and how many documents each one found, and the collections you exported."
+                    defaultValue: "One JSON file with your notes, tags, highlights, collections, collection templates, custom prompts, projects, Archives Visits, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds the research trail the app recorded: the documents you opened, the searches you ran and how many documents each one found, and the collections and lists of citations you exported."
                 ))
             }
 
@@ -573,10 +573,9 @@ struct DataExportSections: View {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
         var urls: [URL] = []
-        for (name, content) in [("frus-query-log.md", appendix.markdown),
-                                ("frus-query-log.csv", appendix.csv)] {
-            let url = directory.appendingPathComponent(name)
-            if (try? content.write(to: url, atomically: true, encoding: .utf8)) != nil {
+        for file in ResearchDataExporter.appendixFiles(of: appendix) {
+            let url = directory.appendingPathComponent(file.name)
+            if (try? file.data.write(to: url, options: .atomic)) != nil {
                 urls.append(url)
             }
         }

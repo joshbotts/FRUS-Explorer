@@ -52,6 +52,7 @@ import SwiftData
 ///   1.4 — 2026-12-28 (row L184, the owner's answer 940): a question's row counts its closest matches, by the log's one
 ///          count line (`RecordedSearch.countLine(_:scopeSignature:locale:)`), which took the place of this view's own
 ///   1.5 — 2026-12-30 (row L194, the owner's answer 951): a question's row asks it again (`AppState.openLoggedSearch`)
+///   1.6 — 2026-12-31 (row L195, the owner's answer 1042): the third section is *Exports*, since it has lists of citations too
 struct HistoryView: View {
 
     @Environment(AppState.self) private var appState
@@ -267,13 +268,13 @@ struct HistoryView: View {
                     title: isFiltering
                         ? String(localized: "history.filtered.empty.title", defaultValue: "No Matches")
                         : String(localized: "history.exports.empty.title",
-                                 defaultValue: "No Collections Exported"),
+                                 defaultValue: "No Exports"),
                     systemImage: "square.and.arrow.up",
                     detail: isFiltering
                         ? String(localized: "history.filtered.empty.detail",
                                  defaultValue: "No history matches the current filters.")
                         : String(localized: "history.exports.empty.detail",
-                                 defaultValue: "Collections you export will appear here."))
+                                 defaultValue: "Collections and lists of citations that you export will appear here."))
             } else {
                 ForEach(visibleExports) { row in
                     exportRow(row)
@@ -283,7 +284,7 @@ struct HistoryView: View {
         } header: {
             sectionHeader(
                 title: String(localized: "history.section.exports",
-                              defaultValue: "Collections Exported"),
+                              defaultValue: "Exports"),
                 shown: snapshot.exports.count,
                 total: snapshot.totalExports)
         }

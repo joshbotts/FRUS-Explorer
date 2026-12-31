@@ -86,6 +86,8 @@ import SwiftData
 ///   1.19 — L173: `sourceNote` is asked for by `SourceNoteParser.sourceNote(_:inVolume:)`, so words of the book's own,
 ///          such as "[Translation.]", are no document's source
 ///   1.20 — L197 (#2422): a summary being made is a `SummaryRun`, which says its part and can be stopped
+///   1.21 — L210: `selectedPersonIsUnread`, for a person whose documents couldn't be counted, who read as one that no
+///          document mentions
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -157,6 +159,10 @@ public final class DocumentViewModel {
     /// Count of indexed documents that mention the currently-selected person.
     /// Set to 0 when no person is selected or when `personMentionStore` is nil.
     public var selectedPersonMentionCount: Int = 0
+
+    /// What the sheet says in place of that count, where the index couldn't be read (row L210), or `nil`. It said "Not found
+    /// in indexed documents" of someone whose name the reader had just selected in one.
+    public private(set) var selectedPersonIsUnread: String?
 
     /// The cross-corpus rollup id resolved for the currently-selected person by
     /// `loadPersonMentionCount`, or `nil` when the rollup hasn't been built or has no row for
@@ -535,7 +541,7 @@ public final class DocumentViewModel {
 
             // SQLite-first persons lookup
             let persons: [PersonEntry]
-            let sqlPersons = (try? await personMentionStore?.allPersons(forVolumeId: entry.volumeId)) ?? []
+            let sqlPersons = await FailureWords.passingOver("Reading a volume’s people") { try await personMentionStore?.allPersons(forVolumeId: entry.volumeId) } ?? []
             if sqlPersons.isEmpty {
                 persons = (try? await parser.parsePersons(volumeURL: volumeURL)) ?? []
             } else {
@@ -544,7 +550,7 @@ public final class DocumentViewModel {
 
             // SQLite-first terms lookup
             let terms: [GlossEntry]
-            let sqlTerms = (try? await personMentionStore?.allTerms(forVolumeId: entry.volumeId)) ?? []
+            let sqlTerms = await FailureWords.passingOver("Reading a volume’s abbreviations") { try await personMentionStore?.allTerms(forVolumeId: entry.volumeId) } ?? []
             if sqlTerms.isEmpty {
                 terms = (try? await parser.parseTerms(volumeURL: volumeURL)) ?? []
             } else {
@@ -840,7 +846,7 @@ public final class DocumentViewModel {
     ///         previous/next document navigation (iOS Read-mode "page-turn" gesture)
     public func loadAdjacentEntries(pipeline: IndexingPipeline?) async {
         guard let pipeline else { return }
-        if let docs = try? await pipeline.readingSequence(forVolume: entry.volumeId),
+        if let docs = await FailureWords.passingOver("Reading a volume’s order", { try await pipeline.readingSequence(forVolume: entry.volumeId) }),
            let idx = docs.firstIndex(where: { $0.documentId == entry.documentId }) {
             previousEntry = idx > 0 ? docs[idx - 1] : nil
             nextEntry = idx + 1 < docs.count ? docs[idx + 1] : nil
@@ -987,6 +993,7 @@ public final class DocumentViewModel {
     /// the person's resolved rollup id (`selectedPersonRollupId`) for rollup-scoped search.
     /// Resets to 0 / `nil` if `personMentionStore` is nil (e.g. during testing).
     public func loadPersonMentionCount(for person: PersonEntry) async {
+        selectedPersonIsUnread = nil
         guard let store = personMentionStore else {
             selectedPersonMentionCount = 0
             selectedPersonRollupId = nil
@@ -995,12 +1002,17 @@ public final class DocumentViewModel {
         // Cross-corpus count via the person's rollup (resolved from this document's volume + ref).
         // The per-volume TEI `ref` collides across volumes, so an unscoped count would conflate
         // unrelated people; fall back to the correct same-volume count if the rollup isn't built yet.
-        if let rollup = try? await store.rollupEntry(forVolumeId: entry.volumeId, ref: person.ref) {
-            selectedPersonMentionCount = rollup.mentionCount
-            selectedPersonRollupId = rollup.rollupId
-        } else {
-            selectedPersonMentionCount = (try? await store.documentCount(volumeId: entry.volumeId, ref: person.ref)) ?? 0
-            selectedPersonRollupId = nil
+        do {
+            if let rollup = try await store.rollupEntry(forVolumeId: entry.volumeId, ref: person.ref) {
+                selectedPersonMentionCount = rollup.mentionCount
+                selectedPersonRollupId = rollup.rollupId
+            } else {
+                selectedPersonMentionCount = try await store.documentCount(volumeId: entry.volumeId, ref: person.ref)
+                selectedPersonRollupId = nil
+            }
+        } catch {
+            (selectedPersonMentionCount, selectedPersonRollupId) = (0, nil)
+            selectedPersonIsUnread = FailureWords.peopleNotRead(error, "Counting the documents that mention a person")
         }
     }
 }

@@ -40,6 +40,7 @@ import SwiftUI
 ///         words, where both said only the query, so a corpus did not say how its documents were chosen
 ///   1.3 — 2026-11-29 (L66): a capture's save writes the truncation the capture records, and the save's question
 ///         takes a name where its request asks for one (a corpus made from others)
+///   1.4 — 2026-12-31 (row L195): a capture's save writes the words that found it, where a saved search did
 struct SaveWorkingCorpusSheet: View {
 
     /// The results to capture, in the order the search returned them.
@@ -113,7 +114,7 @@ struct SaveWorkingCorpusSheet: View {
                         }
                     }
                     // How the documents were chosen beyond the words, which the corpus records with them
-                    // (#1758): "years 1945" for a search narrowed by Facets to 1945.
+                    // (#1758): "year 1945" for a search narrowed by Facets to 1945.
                     if !scope.narrowing.isEmpty {
                         LabeledContent(String(localized: "corpus.save.narrowedBy", defaultValue: "Narrowed by")) {
                             Text(scope.narrowing.joined(separator: "; "))
@@ -227,8 +228,8 @@ struct WorkingCorpusSaveRequest: Identifiable {
 extension WorkingCorpusCapture {
 
     /// Writes the capture as a working corpus and saves the context: the record the Clusters index and the
-    /// semantic map's lasso write — the kept keys, no query, the description, the volumes indexed at capture
-    /// and both truncation fields.
+    /// semantic map's lasso write — the kept keys, the words that found them where words did (row L195), the
+    /// description, the volumes indexed at capture and both truncation fields.
     ///
     /// The one write a screen's capture goes through (#1990): the cross-reference graph's, and Chronology's
     /// after it (L56). A save that fails takes its corpus out of the context again, so a later save of the
@@ -250,9 +251,9 @@ extension WorkingCorpusCapture {
         let corpus = WorkingCorpus(
             name: trimmed.isEmpty ? name : trimmed,
             documentKeys: documentKeys,
-            // No query produced the set: `sourceQuery` exists so a corpus can be re-derived by hand from
-            // its words, and the description says how this one can be.
-            sourceQuery: nil,
+            // `sourceQuery` exists so a corpus can be re-derived by hand from its words. A saved search has them (row L195);
+            // a graph's set or a range of dates has none, and the description says how it can be made again.
+            sourceQuery: sourceQuery,
             sourceDescription: sourceDescription,
             indexedVolumeCountAtCapture: indexedVolumeCount,
             wasTruncatedAtCapture: recordedWasTruncated,

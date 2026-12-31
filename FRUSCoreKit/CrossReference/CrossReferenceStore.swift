@@ -79,7 +79,9 @@ import FTS5Store
 ///          document-level figures leave out because they name no one document
 ///   1.15 — 2026-12-29 (row L190, #2439): `volumeEgoGraph(forVolumeId:)` counts references to an edition the catalogue
 ///          doesn't list with those to the later one it does (``listedEditions``)
-///   1.16 — 2026-12-31 (row L209, from L190): a page of the front matter is titled by its numeral, "1917, p. IX", where it went by its id
+///   1.16 — 2026-12-30 (row L210): a node past the graph's first circle whose row can't be read throws, as one in it does,
+///          where it was drawn as a document that isn't on the device
+///   1.17 — 2026-12-31 (row L209, from L190): a page of the front matter is titled by its numeral, "1917, p. IX", where it went by its id
 public actor CrossReferenceStore {
 
     // MARK: - SQLite handle
@@ -440,8 +442,9 @@ public actor CrossReferenceStore {
                 allNodeKeys.insert(nk)
                 let np = nk.split(separator: "/", maxSplits: 1).map(String.init)
                 guard np.count == 2 else { continue }
-                extendedMeta[nk] = (try? endpointMetadata(volumeId: np[0], documentId: np[1]))
-                    ?? undatedEndpoint(volumeId: np[0], documentId: np[1], pageSpan: nil)
+                // Thrown, as for the first circle of nodes (L210): a document whose row couldn't be read was drawn as one
+                // that isn't on the device, by its volume's name and span.
+                extendedMeta[nk] = try endpointMetadata(volumeId: np[0], documentId: np[1])
             }
         }
         return newEdges

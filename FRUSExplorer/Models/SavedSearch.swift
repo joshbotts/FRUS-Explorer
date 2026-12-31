@@ -53,6 +53,8 @@ import SwiftData
 ///         property changed.
 ///   1.6 — 2026-12-17: L145 (#2264) — a run's mark keeps the count of the device that ran it, and `setPerson` clears
 ///         every device's. No stored property changed.
+///   1.7 — 2026-12-31 (row L195, the owner's answer 1037): `gates(in:indexedVolumeIds:)`, the set a search was saved in, from the
+///         list of documents it already holds. No stored property changed.
 @Model final class SavedSearch {
 
     // MARK: - Identity
@@ -282,6 +284,65 @@ import SwiftData
             documentTypeFilter:  docType,
             personRef: personRef.isEmpty ? nil : personRef
         )
+    }
+}
+
+// MARK: - The set a search is saved in (row L195, the owner's answer 1037)
+
+extension SearchParameters {
+
+    /// These parameters as *Save this search* keeps them: where the search runs inside a working corpus, with every document of
+    /// the corpus, and not only the ones in volumes indexed here.
+    ///
+    /// The list is what says which corpus the search was saved in (`SavedSearchGates`), so it has to be the corpus's own. And a
+    /// volume indexed later is then searched too, on every device. A document that isn't indexed finds nothing, so it costs
+    /// nothing to keep.
+    ///
+    /// - Parameters:
+    ///   - set: The set the search runs inside, or `nil`.
+    ///   - context: The store that holds the corpus.
+    /// - Returns: The parameters to save: these, where the set is no corpus, where the corpus has gone, and where a project's
+    ///   *History* leaves less of it.
+    @MainActor
+    func savedInsideAll(of set: NamedDocumentSet?, in context: ModelContext) -> SearchParameters {
+        guard let set, let corpusId = set.workingCorpusId, documentIds == set.documentKeys else { return self }
+        var descriptor = FetchDescriptor<WorkingCorpus>(predicate: #Predicate { $0.id == corpusId })
+        descriptor.fetchLimit = 1
+        do {
+            guard let corpus = try context.fetch(descriptor).first else { return self }
+            var saved = self
+            saved.documentIds = corpus.documentKeys
+            return saved
+        } catch {
+            FailureWords.note(error, "Reading the working corpus that a search is saved in")
+            return self
+        }
+    }
+}
+
+extension SavedSearch {
+
+    /// What kept the search to certain documents when it was saved, which Search takes up again as it opens it: the working corpus
+    /// it was saved in, or the documents alone, and the ones it left out (`SavedSearchGates`).
+    ///
+    /// - Parameters:
+    ///   - context: The store that holds the reader's corpora.
+    ///   - indexedVolumeIds: The volumes this device has indexed.
+    /// - Returns: The gates; none for a search saved outside any set.
+    @MainActor
+    func gates(in context: ModelContext, indexedVolumeIds: Set<String>) -> SavedSearchGates {
+        let parameters = searchParameters
+        var corpora: [WorkingCorpus] = []
+        if parameters.documentIds != nil {
+            do {
+                corpora = try context.fetch(FetchDescriptor<WorkingCorpus>(sortBy: [SortDescriptor(\.capturedAt, order: .reverse)]))
+            } catch {
+                // It opens inside its documents then, which is as true, and doesn't say which corpus they were.
+                FailureWords.note(error, "Reading the working corpora for a saved search")
+            }
+        }
+        return SavedSearchGates(of: parameters, savedOn: createdAt ?? lastModified, corpora: corpora.map(WorkingCorpusSource.init),
+                                indexedVolumeIds: indexedVolumeIds)
     }
 }
 

@@ -32,6 +32,8 @@ import SwiftUI
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 ///   1.2 — L173 (the owner's answer 761): the count follows a match file that lands or goes while the page is open, and
 ///      the hero's size and bar follow the count
+///   1.3 — 2026-12-30 (row L210): a spinner until the launch has loaded what says which match files there are, where it said
+///      that this version of the app can't match documents by subject
 struct SemanticStorageSection: View {
 
     @Environment(AppState.self) private var appState
@@ -39,6 +41,8 @@ struct SemanticStorageSection: View {
     /// The current figures. Reloaded on appearance, after any action that changes them, and after a match file lands or
     /// goes (L173).
     @State private var report: SemanticStorageReport = .unavailable
+    /// Whether ``report`` was counted once the launch had loaded the app's files, so that an empty one means what it says.
+    @State private var isCounted = false
     /// Set while a destructive action runs, so the buttons cannot be pressed twice.
     @State private var busy = false
     /// Shards this device could fetch right now — published, missing, and for a volume it holds.
@@ -71,8 +75,10 @@ struct SemanticStorageSection: View {
                 problemsRow
                 if !report.failures.isEmpty, appState.semanticShardDownload == nil { retryButton }
                 if report.volumesOnDisk > 0 { removeButton }
-            } else {
+            } else if isCounted {
                 unavailableRow
+            } else {
+                HStack { ProgressView(); Spacer() }
             }
         } header: {
             Text(String(localized: "settings.vectors.header", defaultValue: "Match Files"))
@@ -95,6 +101,7 @@ struct SemanticStorageSection: View {
                 defaultValue: "The app can find documents on the same subject even when they use none of the same words. Each volume needs a small extra file for this, its match file, which downloads with the volume and is removed with it (unless you disabled this). Meaning searches need these files, and so do the semantic matches in Related Documents. The feature is experimental, and how well it works on nineteenth-century material is not yet established."))
         }
         .task(id: reloadToken) { await measurement.ask(atOnce: true, reload) }
+        .onChange(of: isLoading) { Task { await measurement.ask(atOnce: true, reload) } }
         // L173: a volume's match file lands after its text, and a removed volume takes its file with it, while the page
         // is open. Each left the count as it was until the page was opened again.
         .onChange(of: appState.semanticShardsGeneration) {
@@ -374,8 +381,14 @@ struct SemanticStorageSection: View {
 
     // MARK: - Loading
 
+    /// Whether the launch hasn't loaded yet what says which match files there are, or that this version has none.
+    private var isLoading: Bool { appState.semanticShardStore == nil && !appState.hasLoadedSemanticFiles }
+
     private func reload() async {
+        // Asked first: a store that arrives while this counts is counted again.
+        let isLoading = isLoading
         report = await appState.semanticStorageReport()
+        isCounted = !isLoading
         awaiting = await appState.semanticShardsAwaitingDownload()
         awaitingCorpusWide = await appState.semanticShardsAwaitingDownload(scope: .entireCorpus)
         if report.isAvailable { appState.downloadedVolumes.noteVectorBytes(report.bytesOnDisk) }

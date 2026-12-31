@@ -118,7 +118,8 @@ struct CorrectedVolumeReindexTests {
 
     /// A correction that drops a document must leave none of its per-volume rows behind.
     ///
-    /// This is the test that fails without R-1a's `auxDeletePerVolumeRows`. Both halves matter: the
+    /// This is the test that fails where a volume's old rows aren't taken out first (R-1a; since row L199,
+    /// `IndexingPipeline.replacingRows(of:inVolume:with:)`). Both halves matter: the
     /// first re-index proves the fixture really produced the rows, so the second assertion cannot
     /// pass vacuously over a document that never had any.
     @Test("A correction that removes a document leaves no dates or source rows behind")

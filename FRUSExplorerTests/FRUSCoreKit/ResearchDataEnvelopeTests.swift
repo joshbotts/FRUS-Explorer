@@ -38,6 +38,7 @@ import CSQLite
 /// Version history:
 ///   1.0 — FRUS Explorer Light: initial implementation, with the envelope moved into the kit
 ///   1.1 — FRUS Explorer Light: format version 7
+///   1.2 — L193: format version 9
 @Suite("Research data envelope")
 struct ResearchDataEnvelopeTests {
 
@@ -100,9 +101,24 @@ struct ResearchDataEnvelopeTests {
         #expect(envelope.collections.first?.entries.allSatisfy { $0.kind == nil && $0.level == nil } == true)
     }
 
-    @Test("The format is at version 8")
+    @Test("The format is at version 9")
     func currentVersion() {
-        #expect(ResearchDataEnvelope.currentFormatVersion == 8)
+        #expect(ResearchDataEnvelope.currentFormatVersion == 9)
+    }
+
+    /// The file a library holding every type exports at version 9 (L193): version 8's, and whether the collection numbers its
+    /// documents. A version-8 file, which 1.1 and 1.1.1 wrote, doesn't say, and reads as not saying rather than as no.
+    @Test("A version-9 file says whether a collection numbers its documents, and a version-8 file doesn't")
+    func version9Decodes() throws {
+        let envelope = try decode(ResearchDataFixtures.version9)
+        #expect(envelope.formatVersion == 9 && envelope.collections.map(\.numbersDocuments) == [true])
+        let older = try decode(ResearchDataFixtures.version8)
+        #expect(older.formatVersion == 8 && older.collections.map(\.numbersDocuments) == [nil])
+        // It is the one field between them.
+        var same = envelope
+        same.formatVersion = 8
+        same.collections[0].numbersDocuments = nil
+        #expect(same == older)
     }
 
     /// The file a library holding every type exports at version 8 (L43), read back with every field version 8 added.
@@ -272,10 +288,10 @@ struct ResearchDataEnvelopeTests {
     }
 
     @Test("An envelope of every type encodes and decodes back to itself, to the byte",
-          arguments: [6, 7, 8])
+          arguments: [6, 7, 8, 9])
     func roundTrip(version: Int) throws {
         let fixture = [6: ResearchDataFixtures.version6, 7: ResearchDataFixtures.version7,
-                       8: ResearchDataFixtures.version8][version] ?? ""
+                       8: ResearchDataFixtures.version8, 9: ResearchDataFixtures.version9][version] ?? ""
         let envelope = try decode(fixture)
         let data = try envelope.jsonData()
         let again = try ResearchDataEnvelope.makeDecoder().decode(ResearchDataEnvelope.self, from: data)

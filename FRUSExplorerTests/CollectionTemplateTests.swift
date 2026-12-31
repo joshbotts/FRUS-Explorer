@@ -113,7 +113,7 @@ struct CollectionTemplateTests {
 
         let envelope = try ResearchDataExporter.makeEnvelope(modelContext: ModelContext(library),
                                                              includeGeneratedSummaries: false)
-        #expect(envelope.formatVersion == 8)
+        #expect(envelope.formatVersion == ResearchDataEnvelope.currentFormatVersion)
         let record = try #require(envelope.collectionTemplates.first)
         #expect(envelope.collectionTemplates.count == 1, "the export wrote a copy twice")
         #expect(record.id == template.id && record.name == "Course reader")

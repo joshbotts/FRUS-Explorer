@@ -128,6 +128,13 @@ struct BrokenRefsReportExporterTests {
         // Sorted: frus1901 before frus1910.
         #expect(lines[1] == "frus1901,d1,#dX,unknownAnchor,frus1901,dX")
         #expect(lines[2].hasPrefix("frus1910,,#in3,"))   // empty source_document cell
+        // The app's other CSV files begin with a mark that Excel needs (row L195). This one matches the Office's own report byte for
+        // byte, which has none.
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("broken-refs-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = try #require(BrokenRefsReportExporter.writeFiles(from: index, json: { Data("{}".utf8) }, in: directory).csv)
+        #expect(try Data(contentsOf: file) == Data(csv.utf8))
     }
 
     @Test("A field containing a comma or quote is RFC-4180 quoted and doubled")

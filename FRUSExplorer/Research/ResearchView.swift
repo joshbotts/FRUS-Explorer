@@ -193,6 +193,10 @@ struct ResearchDocumentEntry: Identifiable {
 ///   1.12 — L136 (#2244): the iPad's two panes take an inline title, as Browse's do, so a chosen
 ///          category no longer leaves a large title standing over the column's rows as they scroll
 ///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.14 — 2026-12-30 (row L210, the owner's answer 1069): changes that can't be read are said under *Changed by an update*,
+///          with *Retry*, where no annotated document was said to have changed
+///   1.15 — 2026-12-31 (row L195, the owner's answer 1025): a collection's row and a tag's keep their documents as a working
+///          corpus, and VoiceOver has the menu's items as the row's actions
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -220,8 +224,12 @@ struct ResearchView: View {
     /// R-5 P2: every unreviewed change the device's re-indexes have recorded, keyed by document.
     /// Loaded off the body path; re-read when the indexed set changes.
     @State private var unreviewedRevisions: [String: IndexingPipeline.DocumentRevision] = [:]
+    /// Whether the changes couldn't be read from the index the last time, so that which documents changed isn't known (L210).
+    @State private var changesAreUnread = false
     /// The row whose change set is open in the review sheet (R-5 P3).
     @State private var reviewEntry: ResearchDocumentEntry?
+    /// The collection or tag that its row's menu asked to keep as a working corpus (row L195).
+    @State private var setToSave: WorkingCorpusSetRequest?
     /// Every `"volumeId/documentId"` an update removed, reviewed or not (R-5 P3b-1).
     @State private var vanishedKeys: Set<String> = []
 
@@ -501,6 +509,7 @@ struct ResearchView: View {
             }
         }
         .frame(minWidth: 640, minHeight: 480)
+        .savesAsWorkingCorpus($setToSave)
         #else
         // **F-2 on Research.** Same shape as Browse's (`BrowserView.twoPaneLayout`): one outer
         // NavigationStack for the chrome, an HStack of list + a detail that RENDERS the selection
@@ -527,6 +536,8 @@ struct ResearchView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                // Row L195: over both panes, where what it says has the room to be read.
+                .savesAsWorkingCorpus($setToSave)
                 // #2244: one bar over both panes, and its title inline, as Browse's two panes have it
                 // (`BrowserView.twoPaneLayout`). A bar shrinks a large title by following ONE scroll
                 // view: the column's while nothing is chosen, and the chosen category's list once there
@@ -539,6 +550,7 @@ struct ResearchView: View {
         } else {
             NavigationStack(path: researchNavigationPath) {
                 sidebar
+                    .savesAsWorkingCorpus($setToSave)
                     .navigationDestination(for: ResearchSidebarItem.self) { item in
                         destination(for: item)
                     }
@@ -800,16 +812,19 @@ struct ResearchView: View {
                 // R-5 P2: the affected-documents filter. Shown only when there is something to
                 // review — a row that is always present with a zero is a warning the reader learns
                 // to skip, and the design's §5.5 asks for "a badge that waits", not one that nags.
-                if updatedDocumentCount > 0 {
+                // Shown without a number where the changes couldn't be read, since its list then says so (L210).
+                if updatedDocumentCount > 0 || changesAreUnread {
                     sidebarRow(.updated) {
                         Label {
                             HStack {
                                 Text(String(localized: "research.sidebar.updated",
                                             defaultValue: "Changed by an update"))
                                 Spacer()
-                                Text("\(updatedDocumentCount)")
-                                    .font(FRUSTheme.captionFont)
-                                    .foregroundStyle(.secondary)
+                                if !changesAreUnread {
+                                    Text("\(updatedDocumentCount)")
+                                        .font(FRUSTheme.captionFont)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         } icon: {
                             Image(systemName: "arrow.triangle.2.circlepath")
@@ -859,9 +874,8 @@ struct ResearchView: View {
                                     .foregroundStyle(Color.accentColor)
                             }
                         }
-                        .contextMenu {
-                            wordCloudButton(.collection(id: item.collection.id))
-                        }
+                        .contextMenu { setActions(.collection(item.collection), cloud: .collection(id: item.collection.id)) }
+                        .accessibilityActions { setActions(.collection(item.collection), cloud: .collection(id: item.collection.id)) }
                     }
                 }
             }
@@ -886,7 +900,10 @@ struct ResearchView: View {
                             }
                         }
                         .contextMenu {
-                            wordCloudButton(.userTag(id: item.tag.id))
+                            setActions(.tag(item.tag), cloud: .userTag(id: item.tag.id), hasDocuments: item.isOnADocument)
+                        }
+                        .accessibilityActions {
+                            setActions(.tag(item.tag), cloud: .userTag(id: item.tag.id), hasDocuments: item.isOnADocument)
                         }
                     }
                 }
@@ -952,7 +969,9 @@ struct ResearchView: View {
             }
         }()
         Group {
-            if docs.isEmpty {
+            if case .updated = item, changesAreUnread {
+                UnreadListView(sentence: FailureWords.updateChangesNotRead) { Task { await loadUnreviewedRevisions() } }
+            } else if docs.isEmpty {
                 ContentUnavailableView(
                     String(localized: "research.empty.noDocs", defaultValue: "No Documents"),
                     systemImage: "note.text",
@@ -1170,7 +1189,20 @@ struct ResearchView: View {
         .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 
-    // MARK: - Word Cloud
+    // MARK: - A collection's and a tag's menu
+
+    /// What the menu of a collection's row or a tag's offers: its word cloud, and its documents kept as a working corpus (row
+    /// L195, the owner's answer 1025). VoiceOver offers them as the row's actions, since it offers no menu of a row's (#2006).
+    ///
+    /// - Parameters:
+    ///   - set: The collection or the tag.
+    ///   - cloud: The same, as the word cloud's scope.
+    ///   - hasDocuments: Whether it holds a document of its own. A collection listed here does; a tag may be on notes alone.
+    @ViewBuilder
+    private func setActions(_ set: WorkingCorpusSetRequest.ReaderSet, cloud: WordCloudScope, hasDocuments: Bool = true) -> some View {
+        wordCloudButton(cloud)
+        SaveAsWorkingCorpusButton(isEnabled: hasDocuments) { setToSave = WorkingCorpusSetRequest(set: set) }
+    }
 
     /// A context-menu button that opens a word cloud for the given scope. On macOS the
     /// window opens DIRECTLY (the MainWindowView relay is retired — provenance PR 2),
@@ -1375,8 +1407,9 @@ struct ResearchView: View {
         allAnnotatedKeys.intersection(unreviewedRevisions.keys).count
     }
 
-    /// Tags paired with their distinct-document count (notes + direct tags), sorted most-used first.
-    private var sortedTagsWithCounts: [(tag: UserTag, count: Int)] {
+    /// Tags paired with their distinct-document count (notes + direct tags), sorted most-used first, and whether any document
+    /// carries the tag itself, which a working corpus takes (row L195).
+    private var sortedTagsWithCounts: [(tag: UserTag, count: Int, isOnADocument: Bool)] {
         allTags.compactMap { tag in
             let fromNotes = Set(
                 allNotes
@@ -1390,7 +1423,7 @@ struct ResearchView: View {
             )
             let count = fromNotes.union(fromDirect).count
             guard count > 0 else { return nil }
-            return (tag: tag, count: count)
+            return (tag: tag, count: count, isOnADocument: !fromDirect.isEmpty)
         }
         .sorted {
             // Most-used first, then alphabetical, then the unique tag id — a strict total order so
@@ -1447,10 +1480,18 @@ struct ResearchView: View {
     /// Reads every unreviewed change the device's re-indexes recorded (R-5 P2).
     private func loadUnreviewedRevisions() async {
         guard let pipeline = appState.indexingPipeline else { return }
-        let rows = (try? await pipeline.unreviewedDocumentRevisions()) ?? []
-        unreviewedRevisions = Dictionary(rows.map { ("\($0.volumeId)/\($0.documentId)", $0) },
-                                         uniquingKeysWith: { first, _ in first })
-        vanishedKeys = Set((try? await pipeline.vanishedDocumentKeys()) ?? [])
+        do {
+            let rows = try await pipeline.unreviewedDocumentRevisions()
+            let vanished = try await pipeline.vanishedDocumentKeys()
+            unreviewedRevisions = Dictionary(rows.map { ("\($0.volumeId)/\($0.documentId)", $0) },
+                                             uniquingKeysWith: { first, _ in first })
+            vanishedKeys = Set(vanished)
+            changesAreUnread = false
+        } catch {
+            // The rows read before stay marked as they were, and the list of the changed ones says that it couldn't be read.
+            FailureWords.note(error, "Reading which annotated documents changed")
+            changesAreUnread = true
+        }
     }
 
     private func documents(for item: ResearchSidebarItem) -> [ResearchDocumentEntry] {
@@ -1769,7 +1810,7 @@ struct ResearchRowHeads: ViewModifier {
             let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
             return parts.count == 2 ? (volumeId: parts[0], documentId: parts[1]) : nil
         }
-        return try? await store.documentTitleFacts(for: pairs)
+        return await FailureWords.passingOver("Reading the titles of Research’s documents") { try await store.documentTitleFacts(for: pairs) }
     }
 }
 

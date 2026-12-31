@@ -387,12 +387,12 @@ extension GeneratedSummary {
         let clears = draftOnlyDocuments(all)
         for row in writes {
             try? await pipeline.updateSummaryText(volumeId: row.volumeId, documentId: row.documentId,
-                                                  responseText: row.text)
+                                                  responseText: row.text, isReplay: true)
         }
         // A document whose only summaries are drafts had its draft text pushed by the old loops;
         // skipping it would freeze that text in the column. Clear it.
         for row in clears {
-            try? await pipeline.clearSummaryText(volumeId: row.volumeId, documentId: row.documentId)
+            try? await pipeline.clearSummaryText(volumeId: row.volumeId, documentId: row.documentId, isReplay: true)
         }
         return writes.count
     }
