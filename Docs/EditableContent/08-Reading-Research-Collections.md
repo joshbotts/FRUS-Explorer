@@ -8054,14 +8054,14 @@ Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") f
 #### No stored summary for this document — generate one in the…
 <!-- L34 (2026-11-27, J10): the live preview's line alone. An export prints nothing for a requested headnote with
      nothing stored, where until L34 all three formats printed these words, meant for the author, to the reader. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 688–689 | key: collection.headnote.missing -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 689–690 | key: collection.headnote.missing -->
 
 No stored summary for this document — generate one in the document view to fill this headnote.
 
 <!-- END SOURCE: collection.headnote.missing -->
 
 #### Volume not on this server — citation only (#2197)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.citationOnlyCardHTML | lines: 645–646 | key: collection.preview.volumeNotDownloaded.server -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.citationOnlyCardHTML | lines: 646–647 | key: collection.preview.volumeNotDownloaded.server -->
 
 *The note on a citation-only card in a collection's preview where the host keeps its volumes on a server, as the web edition does, in place of the app's “Volume not downloaded — citation only” (`collection.preview.volumeNotDownloaded`). An export prints no such card. The app never prints it.*
 

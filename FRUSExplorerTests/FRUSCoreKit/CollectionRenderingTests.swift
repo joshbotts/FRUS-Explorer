@@ -962,7 +962,7 @@ struct CollectionWordCloudTableTests {
         #expect(section.contains("<img alt=\"\(Self.description)\" src=\"data:image/png;base64,\(F.cloudPNG.base64EncodedString())\""))
         #expect(section.contains("""
             </figure>
-            <table class="frus-table word-cloud-table">
+            <div class="table-scroll" tabindex="0"><table class="frus-table word-cloud-table">
               <caption class="table-caption">Terms in the word cloud</caption>
               <thead><tr><th scope="col">Term</th><th scope="col" class="num">Occurrences</th></tr></thead>
               <tbody>
@@ -971,17 +971,17 @@ struct CollectionWordCloudTableTests {
                 <tr><td>line</td><td class="num">7</td></tr>
                 <tr><td>minister</td><td class="num">3</td></tr>
               </tbody>
-            </table>
+            </table></div>
             <p class="word-cloud-note">Counted in the full text of this collection’s 5 documents, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the device that made the export.</p>
             <p class="word-cloud-note">The cloud shows 4 of the 212 terms counted, the most frequent that fit it.</p>
-            <table class="frus-table word-cloud-table">
+            <div class="table-scroll" tabindex="0"><table class="frus-table word-cloud-table">
               <caption class="table-caption">Distinctive terms</caption>
               <thead><tr><th scope="col">Term</th><th scope="col" class="num">Keyness (G²)</th><th scope="col" class="num">More often here</th><th scope="col" class="num">In this collection</th><th scope="col" class="num">In the series</th></tr></thead>
               <tbody>
                 <tr><td>quarantine</td><td class="num">1,240.5</td><td class="num">38×</td><td class="num">1,204</td><td class="num">2,411</td></tr>
                 <tr><td>babelsberg</td><td class="num">80.1</td><td class="num">6.4×</td><td class="num">4</td><td class="num">fewer than 20 (unpriced)</td></tr>
               </tbody>
-            </table>
+            </table></div>
             <p class="word-cloud-note">Ranked by keyness (log-likelihood): how clearly each word that occurs at least 3 times in this collection stands out against the whole FRUS series, as FRUS Explorer counted it on October 12, 2026. A word is listed only where this collection uses it more often than the series does.</p>
             <p class="word-cloud-note">A word that occurs fewer than 20 times in the whole series is unpriced: it has no series-wide count, so it scores as if the series never used it.</p>
 
@@ -989,6 +989,9 @@ struct CollectionWordCloudTableTests {
         // The tables' styles come with them, once.
         #expect(page.components(separatedBy: "The word cloud's terms (L55)").count - 1 == 1)
         #expect(page.contains("table.word-cloud-table .num { text-align: right;"))
+        // L193: each in the box that a wide table scrolls in, with the box's style. The second is 473 points wide in the owner's
+        // own export, and a phone's page went sideways with it.
+        #expect(page.contains(".table-scroll { overflow-x: auto;"), "the tables' box has no style")
     }
 
     @Test("The Word package prints them as tables whose first row is a header row, under the drawing it describes")
