@@ -603,12 +603,13 @@ struct ReaderPageTests {
 
     @Test("What a host may add is no part of the page's stylesheet, and the reader's boxed tables are the export's")
     func whatAHostMayAddIsNoPartOfThePage() {
-        for added in ["position-try-fallbacks", "table-scroll", "overflow-wrap: break-word", "span-all"] {
+        for added in ["position-try-fallbacks", "table-scroll", "overflow-wrap: break-word", "span-all", "container-type"] {
             #expect(!ReaderPage.documentCSS.contains(added), "\(added): every host's page has it")
         }
         #expect(Self.declarations(of: "aside.footnote", in: ReaderPage.cardsInViewCSS) == ["position-try-fallbacks": "flip-block"])
         #expect(Self.declarations(of: ".table-scroll", in: ReaderPage.tableBoxCSS)["overflow-x"] == "auto")
         #expect(Self.declarations(of: ".table-scroll", in: ReaderPage.tableBoxCSS, onPaper: true)["overflow"] == "visible")
+        #expect(Self.rules(in: ReaderPage.tableTitleInViewCSS).allSatisfy { $0.atRule == "@media screen" })
     }
 
     @Test("Every text colour is at least 4.5:1 on the wash behind a footnote a cross-reference arrived at")
@@ -1264,7 +1265,7 @@ struct LargeTextRenderTests {
       <p>The institutionalized<note n="2" xml:id="d95fn2">Not printed.</note> assessment is now complete, and I believe it would be most useful if you read the Overview, which was prepared largely in this office, with some assistance.<note n="3" xml:id="d95fn3">The Comprehensive Net Assessment for 1977 is printed as Document 4. It was sent to the President with a covering memorandum on the same day.</note></p>
       \((1...12).map { "<p>Paragraph \($0) gives a good sense of what is in the much larger supporting papers, which are concise.<note n=\"\($0 + 3)\" xml:id=\"d95fn\($0 + 3)\">Note \($0 + 3), of a length to take more than one line of its card.</note></p>" }.joined())
       <list><label>(1)</label><item>Responsibilities of the intercontinental forces</item><label>(2)</label><item>Another</item></list>
-      <table rows="3" cols="7">\((1...3).map { r in "<row>" + (1...7).map { "<cell>Population \(r)\($0)</cell>" }.joined() + "</row>" }.joined())</table>
+      <table rows="3" cols="7"><head>Table 5. Shares of Global Power Resources, by Region and by Year</head>\((1...3).map { r in "<row>" + (1...7).map { "<cell>Population \(r)\($0)</cell>" }.joined() + "</row>" }.joined())</table>
     </div>
     """
 
@@ -1304,6 +1305,20 @@ struct LargeTextRenderTests {
         guard screen != .iPad else { return }
         let table = try await number("document.querySelector('.frus-table').getBoundingClientRect().width", in: harness)
         #expect(table > screen.size.width, "precondition: the table fits, and says nothing")
+    }
+
+    @Test("A table's title is within the page, and stays where it is as the table slides under it",
+          arguments: [Screen.iPhoneSE, .iPhone17], [nil, "accessibility5"] as [String?])
+    func aTablesTitleStays(_ screen: Screen, _ name: String?) async throws {
+        let harness = try await open(at: name, on: screen)
+        let raw = try #require(try await harness.evaluateString("""
+            (() => { const box = document.querySelector('.table-scroll'), title = box.querySelector('caption'), at = () => title.getBoundingClientRect();
+              const before = at(); box.scrollLeft = 150; return JSON.stringify([before.left, before.right, at().left, box.scrollLeft]); })()
+            """))
+        let places = try JSONDecoder().decode([Double].self, from: Data(raw.utf8))
+        try #require(places[3] == 150, "precondition: the table is wider than its box, and slides")
+        #expect(places[0] >= 0 && places[1] <= screen.size.width + 0.5, "the title runs from \(places[0]) to \(places[1])")
+        #expect(abs(places[2] - places[0]) < 1.5, "the title went from \(places[0]) to \(places[2]) with the table")
     }
 
     @Test("Without its box the table takes the page sideways with it, at the usual text size too")

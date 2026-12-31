@@ -124,8 +124,8 @@ public struct ReaderMeasure: Hashable, Sendable {
 ///          who turns on Differentiate Without Color. It is no part of `documentCSS`: a host adds it to the page's head
 ///   1.11 — 2026-12-31 (row L201): three more styles that a host may add: the page's sizes for a reader who has asked their
 ///          device for larger text (`largeTextCSS(for:at:)`), a footnote's card above its number where there's no room below
-///          (`cardsInViewCSS`), and the box a wide table scrolls in (`tableBoxCSS`, from the collection's export). A page
-///          whose host adds none is the page it was
+///          (`cardsInViewCSS`), and the box a wide table scrolls in (`tableBoxCSS`, from the collection's export), under a
+///          title that stays (`tableTitleInViewCSS`). A page whose host adds none is the page it was
 public enum ReaderPage {
 
     // MARK: - Page
@@ -951,6 +951,18 @@ public enum ReaderPage {
     .table-scroll { overflow-x: auto; overflow-y: hidden; margin: 0.92em 0; }
     .table-scroll > .frus-table { margin: 0; }
     @media print { .table-scroll { overflow: visible; } }
+    """
+
+    /// A boxed table's title, as wide as the page and not as the table, which stays in view while the table slides under it. A
+    /// title is the table's `<caption>` and takes the table's width, so at iOS's largest text size *Shares of Global Power
+    /// Resources* ran on out of its box, and was gone once the table was slid.
+    ///
+    /// For the reader's page, beside ``tableBoxCSS``, and for a screen alone. An export has the box without it.
+    public static let tableTitleInViewCSS = """
+    @media screen {
+      .table-scroll { container-type: inline-size; }
+      .table-scroll > .frus-table > caption.table-caption { position: sticky; left: 0; width: 100cqi; }
+    }
     """
 
     /// The widest page that counts as narrow, in points: an iPhone's held upright, and an iPad's narrow windows.

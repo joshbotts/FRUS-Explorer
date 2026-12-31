@@ -74,8 +74,8 @@ enum HTMLTemplate {
     ///     (`ReaderPage.highlightLinesCSS`). The page without them is the one it always was.
     ///   - textScale: What the text size set in iOS's Settings makes of `textSize` (`ReaderTextScale.init(_:)`), or `nil`
     ///     where it makes nothing of it, as on a Mac. The page without it is the one it always was.
-    ///   - boxesTables: Whether each table stands in a box that scrolls sideways by itself where it's wider than the page
-    ///     (`ReaderPage.tableBoxCSS`).
+    ///   - boxesTables: Whether each table stands in a box that scrolls sideways by itself where it's wider than the page, its
+    ///     title staying in view (`ReaderPage.tableBoxCSS`, `ReaderPage.tableTitleInViewCSS`).
     /// - Returns: A `String` suitable for `WKWebView.loadHTMLString(_:baseURL:)`.
     static func build(
         model: FRUSDocumentRenderModel,
@@ -89,7 +89,7 @@ enum HTMLTemplate {
         // What this page has besides the stylesheet that every host's has, each in a style of its own at the head's end.
         var styles: [String] = []
         if linesUnderHighlights { styles.append(ReaderPage.highlightLinesCSS) }
-        if boxesTables { styles.append(ReaderPage.tableBoxCSS) }
+        if boxesTables { styles += [ReaderPage.tableBoxCSS, ReaderPage.tableTitleInViewCSS] }
         if let textScale {
             styles += [ReaderPage.cardsInViewCSS, ReaderPage.largeTextCSS(for: textSize, at: textScale)]
         }
