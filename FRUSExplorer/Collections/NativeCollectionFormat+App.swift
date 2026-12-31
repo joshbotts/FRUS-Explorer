@@ -147,6 +147,10 @@ extension NativeCollectionSerializer {
                                 return CollectionSelectedPassages.importedPassages(inEntryText: value.text) ?? []
                             }
                             return passagesForFile(of: value, in: context)
+                        },
+                        standardPromptName: { id in
+                            context.flatMap { try? $0.fetch(FetchDescriptor<SummarizationPrompt>(predicate: #Predicate { $0.id == id && $0.isStandard })) }?
+                                .first?.name
                         })
     }
 
@@ -222,17 +226,22 @@ extension NativeCollectionSerializer {
     /// all. A document's own summary, and an id this store does not hold, are kept as the file names them.
     ///
     /// **A summary prompt that a document or a section chose is kept only where this store holds it** (L191; the owner's
-    /// answer 935), so that a colleague's file follows the reader's own prompt and its export doesn't stop. The reader's
-    /// own file keeps its prompts on every device they have reached. On a new device it can be opened before iCloud has
-    /// brought them, and its documents then follow the collection's prompt; the collection it was made from comes by iCloud
-    /// too, with every choice as it was.
+    /// answer 935), so that a colleague's file follows the reader's own prompt and its export doesn't stop. One of the app's
+    /// own, the collection's too, is this store's of the same name (L212): of two, before the app has made them one, the one it
+    /// will keep. The reader's own file keeps its prompts on every device they have reached. On a new device it can be opened
+    /// before iCloud has brought them, and its documents then follow the collection's prompt; the collection it was made from
+    /// comes by iCloud too, with every choice as it was.
     ///
     /// - Returns: The newly inserted `Collection` (the caller saves the context).
     @discardableResult
     static func apply(_ file: FRUSCollectionFile, into context: ModelContext) -> Collection {
         // Where the prompts can't be read, every id is kept, as before L191.
-        let prompts = (try? context.fetch(FetchDescriptor<SummarizationPrompt>())).map { Set($0.map(\.id)) }
-        let imported = importedValues(from: file, holdsPrompt: { prompts?.contains($0) ?? true })
+        let prompts = try? context.fetch(FetchDescriptor<SummarizationPrompt>())
+        let held = prompts.map { Set($0.map(\.id)) }
+        let imported = importedValues(from: file, holdsPrompt: { held?.contains($0) ?? true }, standardPrompt: { name in
+            let named = prompts?.filter { $0.isStandard && $0.name == name } ?? []
+            return named.isEmpty ? nil : SummarizationPromptSeeder.stableKeeper(named).id
+        })
         let values = imported.collection
         let collection = Collection(name: values.name, note: values.note)
         collection.defaultBodyDepth = values.defaultBodyDepth ?? collection.defaultBodyDepth
@@ -243,6 +252,7 @@ extension NativeCollectionSerializer {
         collection.applyHighlights = values.applyHighlights ?? collection.applyHighlights
         collection.includeNotes = values.includeNotes ?? collection.includeNotes
         collection.includeWordCloud = values.includeWordCloud ?? collection.includeWordCloud
+        collection.summaryPromptId = values.summaryPromptId
         collection.defaultIncludeHeadnote = values.defaultIncludeHeadnote ?? collection.defaultIncludeHeadnote
         collection.subtitle = values.subtitle
         collection.authorLine = values.authorLine

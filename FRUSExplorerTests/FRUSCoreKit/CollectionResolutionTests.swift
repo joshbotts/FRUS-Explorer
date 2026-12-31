@@ -1021,6 +1021,50 @@ struct CollectionValuesTests {
         }
     }
 
+    /// L212: *General Summary* and its like are the app's own. Every device has them by name, and none by another's ids, so a
+    /// colleague's file lost them. The file gives the name of one that the collection, a section or a document uses, and the
+    /// host answers with its own. A prompt the compiler wrote has no name in the file, and is left out as before.
+    @Test("A file names the summary prompts that are the app's own, and an import finds the host's by it (L212)")
+    func theAppsOwnPromptsTravelByName() throws {
+        let theirs = ["General Summary": UUID(), "Crisis Event": UUID()], written = UUID()
+        let ours = ["General Summary": UUID(), "Crisis Event": UUID()]
+        func entry(_ order: Int, _ kind: CollectionEntryKind, prompt: UUID?) -> CollectionEntryExport {
+            CollectionEntryExport(id: UUID(), documentId: kind == .document ? "d\(order)" : "",
+                                  volumeId: kind == .document ? "frus1961-63v11" : "", sortOrder: order, selectedNoteIds: [],
+                                  kind: kind.rawValue, text: kind == .heading ? "Part \(order)" : nil, summaryPromptIdOverride: prompt)
+        }
+        var values = CollectionExport(id: UUID(), name: "Prompts", projectIds: [], entries: [
+            entry(0, .heading, prompt: theirs["Crisis Event"]), entry(1, .document, prompt: theirs["General Summary"]),
+            entry(2, .document, prompt: written), entry(3, .document, prompt: nil)])
+        values.summaryPromptId = theirs["General Summary"]
+        let name = { (id: UUID) in theirs.first { $0.value == id }?.key }
+        let file = NativeCollectionSerializer.makeFile(from: values, includeNotes: false, resolveNoteTexts: { _ in [] },
+                                                       standardPromptName: name)
+        #expect(file.composition.summaryPromptName == "General Summary")
+        #expect(file.entries.map(\.summaryPromptName) == ["Crisis Event", "General Summary", nil, nil])
+        let decoded = try NativeCollectionSerializer.decode(NativeCollectionSerializer.encode(file))
+        #expect(decoded == file && file.minimumReaderVersion == 1, "an older app opens it")
+
+        let opened = NativeCollectionSerializer.importedValues(from: decoded, holdsPrompt: { ours.values.contains($0) },
+                                                               standardPrompt: { ours[$0] }).collection
+        #expect(opened.summaryPromptId == ours["General Summary"])
+        #expect(opened.entries.map(\.summaryPromptIdOverride) == [ours["Crisis Event"], ours["General Summary"], nil, nil])
+        // A host with no prompt of the name leaves it out, and the maker's own device finds the one it named.
+        let without = NativeCollectionSerializer.importedValues(from: decoded, holdsPrompt: { _ in false }).collection
+        #expect(without.summaryPromptId == nil && without.entries.allSatisfy { $0.summaryPromptIdOverride == nil })
+        let makers = NativeCollectionSerializer.importedValues(from: decoded, standardPrompt: { theirs[$0] }).collection
+        #expect(makers.summaryPromptId == values.summaryPromptId)
+        #expect(makers.entries.map(\.summaryPromptIdOverride) == values.entries.map(\.summaryPromptIdOverride))
+
+        // A collection whose own prompt is the compiler's says nothing of it, as before, and its file has no new key.
+        values.summaryPromptId = written
+        values.entries = [entry(0, .document, prompt: nil)]
+        let plain = NativeCollectionSerializer.makeFile(from: values, includeNotes: false, resolveNoteTexts: { _ in [] },
+                                                        standardPromptName: name)
+        #expect(plain.formatVersion == 1)
+        #expect(try !String(decoding: NativeCollectionSerializer.encode(plain), as: UTF8.self).contains("ummaryPrompt"))
+    }
+
     @Test("A collection that uses no v2 feature writes a v1 file, and a newer reader's file is refused")
     func writeMinimumAndTheGate() throws {
         let plain = CollectionExport(
@@ -3537,8 +3581,8 @@ struct ArchivalFilesCitedTests {
             "frus1952-54v02p1 d41, note 2. | files, lot 66 D 95, “Record of Actions”",
             "frus1952-54v02p1 d41, note 2. | files, lot 66 D 95, “NSC Record of Actions”",
             "Nixon Presidential Materials, NSC Files",
+            // Its two *Ibid.*s carry a box that the words over them give, so they're no rows of their own (L212).
             "frus1917-72PubDipv08 d73, note 3. | National Archives, Nixon Presidential Materials, NSC Files, Box 293, Agency Files, USIA —Vol",
-            "frus1917-72PubDipv08 d73, note 3. | Box 293",
             "Central Files, 761.00",
             "frus1946v06 d474, note 39. | 761.00/2–1146",
             "Central Files, 861.00",
@@ -3549,8 +3593,41 @@ struct ArchivalFilesCitedTests {
             "frus1977-80v20 d100, note 2. | National Archives, RG 59, Central Foreign Policy File, D770366–0499",
             "frus1977-80v20 d100, note 3. | National Archives, RG 59, Central Foreign Policy File, D770384–0430",
         ], "\(rows)")
-        #expect(block.rows.map(\.indentLevel) == [0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1])
+        #expect(block.rows.map(\.indentLevel) == [0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1])
         #expect(block.rows.allSatisfy { $0.url == nil && $0.linkTargets.isEmpty })
+    }
+
+    /// L212: a note that names a file and then says *Ibid.* of it was listed twice under the file, the second time with nothing
+    /// after it or with a box number that the first gives. The rows are the full index's own (version 81).
+    @Test("A note is listed once under a file, in the editors' words, unless its Ibid. gives a box or film number they don't")
+    func aNoteAndItsIbid() async {
+        func library(_ note: String, _ raw: String, _ index: Int, box: String? = nil) -> ExternalCitation {
+            Self.pointer("presidentialLibrary", note: note, raw, index: index, repository: "Nixon Presidential Materials",
+                         collection: "NSC Files", fileId: box, inherited: raw == "Ibid.")
+        }
+        let source = ArchivalFilesBlockSource(pointers: [
+            // frus1969-76v41 d101: the lot, then *Ibid.* with nothing carried.
+            "v/d1": [Self.pointer("lotFile", note: "4", "National Archives, RG 59, Records of U. Alexis Johnson, Lot 96D695, Telecons, March–April 1970",
+                                  lot: "96D695", lotNorm: "96D695"),
+                     Self.pointer("lotFile", note: "4", "Ibid.", index: 1, lot: "96D695", lotNorm: "96D695", inherited: true),
+                     // Another note that says *Ibid.* alone keeps its row.
+                     Self.pointer("lotFile", note: "5", "Ibid.", ordinal: 1, lot: "96D695", lotNorm: "96D695", inherited: true)],
+            // Its *Ibid.* comes first, as in frus1961-63v18 d205; then one with another box, as in frus1969-76v06 d214, whose
+            // number begins with the first one's.
+            "v/d2": [library("7", "Ibid.", 0), library("7", "Nixon Presidential Materials, NSC Files, Box 101, Vietnam Subject Files", 1, box: "Box 101"),
+                     library("7", "Ibid.", 2, box: "Box 101"), library("7", "Ibid.", 3, box: "Box 10")],
+        ])
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: [("v", "d1"), ("v", "d2")],
+                                                            dataSource: source)
+        let rows = block.rows.map { [$0.text, $0.secondaryText].compactMap { $0 }.joined(separator: " | ") }
+        #expect(rows == [
+            "Lot 96D695",
+            "v d1, note 4. | National Archives, RG 59, Records of U. Alexis Johnson, Lot 96D695, Telecons, March–April 1970",
+            "v d1, note 5.",
+            "Nixon Presidential Materials, NSC Files",
+            "v d2, note 7. | Nixon Presidential Materials, NSC Files, Box 101, Vietnam Subject Files",
+            "v d2, note 7. | Box 10",
+        ], "\(rows)")
     }
 
     @Test("A row names the note only where the volume printed a number, and the editors' words only where they say more")

@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import PDFKit
 import SwiftUI
 import Testing
 import UIKit
@@ -25,6 +26,7 @@ import WebKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation
+///   1.1 — L212: a chart stays with its heading on paper, and no page ends on an attachment's label or heading
 @Suite("The reader's page prints each highlight in its color, and stays as it was (L207)")
 @MainActor
 struct ReaderPrintingRenderTests {
@@ -238,15 +240,29 @@ struct ReaderPrintingRenderTests {
 
     /// The page as `harness`'s web view prints it: its own print formatter, drawn into a PDF, whose one page is drawn over white.
     private static func paper(_ harness: OffsetEngineTestHarness) throws -> Sheet {
+        let pdf = try pdf(harness)
+        try #require(pdf.pageCount == 1, "the document prints on \(pdf.pageCount) pages")
+        return try sheet(#require(pdf.page(at: 0)))
+    }
+
+    /// The pages that `harness`'s web view prints, by its own print formatter.
+    private static func pdf(_ harness: OffsetEngineTestHarness) throws -> PDFDocument {
         let pages = LetterPages()
         pages.addPrintFormatter(harness.webView.viewPrintFormatter(), startingAtPageAt: 0)
-        try #require(pages.numberOfPages == 1, "the document prints on \(pages.numberOfPages) pages")
-        pages.prepare(forDrawingPages: NSRange(location: 0, length: 1))
+        let count = pages.numberOfPages
+        pages.prepare(forDrawingPages: NSRange(location: 0, length: count))
         let data = UIGraphicsPDFRenderer(bounds: pages.paperRect).pdfData { context in
-            context.beginPage()
-            pages.drawPage(at: 0, in: pages.paperRect)
+            for index in 0..<count {
+                context.beginPage()
+                pages.drawPage(at: index, in: pages.paperRect)
+            }
         }
-        let page = try #require(CGDataProvider(data: data as CFData).flatMap { CGPDFDocument($0) }?.page(at: 1))
+        return try #require(PDFDocument(data: data))
+    }
+
+    /// `page`, drawn over white.
+    private static func sheet(_ page: PDFPage) throws -> Sheet {
+        let page = try #require(page.pageRef)
         let width = 612 * 2, height = 792 * 2, colors = try #require(CGColorSpace(name: CGColorSpace.sRGB))
         let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                              space: colors, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
@@ -324,6 +340,55 @@ struct ReaderPrintingRenderTests {
                 """, arguments: [:], in: nil, contentWorld: .page) as? [Int]
             #expect(widths == [200], "the copy's image isn't there when the panel opens: \(widths ?? [])")
             #expect(try Self.paper(harness).count(of: "FF00FF") > 10_000, "the map isn't on the paper")
+        }
+    }
+
+    /// L212: the charts of `frus1977-80v04` d95 are attachments of their own, each with its label, its heading and a date over it,
+    /// and those stood at a page's foot with the chart on the next. Here each of 18 begins two lines lower than the one before,
+    /// under a page's worth of text or less, and the last attachment is longer than a page, so it can't be kept whole.
+    @Test("On paper each chart is on its heading's page, and no page ends on an attachment's label or heading, wherever they fall (L212)")
+    func aChartStaysWithItsHeading() async throws {
+        try await FigureTestImages.withLibrary { library in
+            try FigureTestImages.seedVolume("frus1946v01", in: library)
+            #expect(library.store(try FigureTestImages.png(width: 300, height: 200, red: 1, green: 0, blue: 1),
+                                  volumeId: "frus1946v01", fileName: "figure_1162.png"))
+            func lines(_ count: Int, of name: String) -> String {
+                "<p>" + (1...count).map { "Line \($0) of \(name)." }.joined(separator: "<lb/>") + "</p>"
+            }
+            func attachment(_ name: String, _ content: String) -> String {
+                "<frus:attachment><note rend=\"inline\"><hi rend=\"strong\">Tab \(name)</hi></note><head>Paper Prepared in the Council</head>"
+                    + "<opener><dateline>Washington, undated</dateline></opener>\(content)</frus:attachment>"
+            }
+            let charts = (1...18).map { number in
+                lines(number * 2, of: "text \(number)")
+                    + attachment("\(number)", "<figure><head>CHART \(number)</head><graphic url=\"figure_1162\"/></figure>")
+            }.joined()
+            let long = (1...6).map { lines(30 + $0 * 2, of: "text \(30 + $0)") + attachment("L\($0)", lines(60, of: "paper \($0)")) }.joined()
+            let model = try await ListShapeFixtures.renderModel(
+                "<div type=\"document\" n=\"1\" xml:id=\"d1\"><head>1. Memorandum</head>\(charts)\(long)</div>",
+                converter: ASTToRenderNodeConverter(volumeId: "frus1946v01"))
+            let harness = OffsetEngineTestHarness(figureImages: FigureImageStore(library: library))
+            try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+            try await Self.addCopy(to: harness)
+            let pdf = try Self.pdf(harness)
+
+            var titles = 0, whole: [Int] = [], apart: [String] = [], stranded: [String] = []
+            for index in 0..<pdf.pageCount {
+                let page = try #require(pdf.page(at: index))
+                let words = (page.selection(for: page.bounds(for: .mediaBox))?.selectionsByLine() ?? [])
+                    .map { (words: ($0.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines), top: $0.bounds(for: page).maxY) }
+                    .filter { !$0.words.isEmpty }.sorted { $0.top > $1.top }.map(\.words)
+                let named = words.count { $0.hasPrefix("CHART ") }, pixels = try Self.sheet(page).count(of: "FF00FF")
+                titles += named
+                if named == 1 { whole.append(pixels) }
+                if (named == 0) != (pixels == 0) { apart.append("page \(index + 1): \(named) titles, \(pixels) pixels of a chart") }
+                if let last = words.last, last.hasPrefix("Tab ") || last.hasPrefix("Paper Prepared") { stranded.append(last) }
+            }
+            #expect(titles == 18 && pdf.pageCount > 24, "\(titles) charts' titles on \(pdf.pageCount) pages")
+            #expect(apart.isEmpty, "\(apart)")
+            // Every chart alone on its page is the whole of one.
+            #expect(whole.allSatisfy { $0 > 9_000 && abs($0 - whole[0]) < whole[0] / 50 }, "\(whole)")
+            #expect(stranded.isEmpty, "\(stranded.count) pages end on \(stranded)")
         }
     }
 }

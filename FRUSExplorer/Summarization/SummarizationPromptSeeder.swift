@@ -227,8 +227,9 @@ enum SummarizationPromptSeeder {
     /// if they ever chose *different* keepers they would delete each other's survivor and the
     /// prompt would vanish everywhere. `createdAt` alone does not decide it — a `nil` on both sides
     /// (legacy rows) leaves the comparison equal in both directions and the result depends on fetch
-    /// order, which two devices need not share. Mirrors `DuplicateRecordCleanup.stableKeeper`.
-    private static func stableKeeper(_ group: [SummarizationPrompt]) -> SummarizationPrompt {
+    /// order, which two devices need not share. Mirrors `DuplicateRecordCleanup.stableKeeper`. An import of a collection asks
+    /// it too, for the prompt that a file names (L212).
+    static func stableKeeper(_ group: [SummarizationPrompt]) -> SummarizationPrompt {
         group.min { lhs, rhs in
             let l = lhs.createdAt ?? .distantFuture
             let r = rhs.createdAt ?? .distantFuture

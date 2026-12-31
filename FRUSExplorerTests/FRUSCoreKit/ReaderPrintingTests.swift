@@ -106,6 +106,34 @@ struct ReaderPrintingTests {
         #expect(!page.isEmpty && Self.marks(lines: false).allSatisfy { $0.declarations["text-decoration"] == nil })
     }
 
+    /// L212: a collection's web page has kept an attachment whole, and a heading with what follows it, since L191. The reader's page
+    /// had no such rule, so the title of a chart that is an attachment of its own could stand at a page's foot without it. What the
+    /// rules do on paper is `ReaderPrintingRenderTests`'.
+    @Test("On paper an attachment and a figure are kept whole, a heading stays with what follows it, and the copy closes on nothing (L212)")
+    func whereThePagesBreak() throws {
+        let rules = Page.rules(in: ReaderPrinting.css(linesUnderHighlights: false))
+        func rule(_ selectors: [String], inWebKit: Bool = false) throws -> [String: String] {
+            let atRule = inWebKit ? "@media print\n@supports (font: -apple-system-body)" : "@media print"
+            return try #require(rules.first { $0.selectors == selectors.map { ".frus-paper " + $0 } && $0.atRule == atRule },
+                                "no rule for \(selectors)").declarations
+        }
+        #expect(try rule([".attachment", ".frus-figure"]) == ["break-inside": "avoid"])
+        #expect(try rule(["> :last-child"]) == ["padding-bottom": "0", "margin-bottom": "0"])
+        // An attachment's label is a `<strong>` in the line over its heading: only a block can be kept with what follows it.
+        #expect(try rule([".attachment > strong:first-child"]) == ["display": "block"])
+        let headings = [".attachment > strong:first-child", ".attachment-heading", ".list-heading", ".fn-section-heading"]
+        #expect(try rule(headings) == ["break-after": "avoid"])
+        #expect(try rule(headings, inWebKit: true) == ["break-inside": "avoid"])
+        // The box that asks for room gives its height back, so nothing on the page moves.
+        #expect(try rule(headings.map { $0 + "::after" }, inWebKit: true)
+                == ["content": "\"\"", "display": "block", "height": "var(--heading-room, 5rem)",
+                    "margin-bottom": "calc(-1 * var(--heading-room, 5rem))"])
+        // The page draws each of these classes, or its rule keeps nothing.
+        for heading in [".attachment-heading", ".list-heading", ".fn-section-heading"] {
+            #expect(!Page.rules(in: ReaderPage.documentCSS).filter { $0.selectors.contains { $0.hasSuffix(heading) } }.isEmpty, "\(heading)")
+        }
+    }
+
     @Test("The script holds its stylesheet whole: nothing in it can end the string it stands in", arguments: [false, true])
     func theScriptHoldsItsStylesheet(lines: Bool) {
         let css = ReaderPrinting.css(linesUnderHighlights: lines), script = ReaderPrinting.script(linesUnderHighlights: lines)

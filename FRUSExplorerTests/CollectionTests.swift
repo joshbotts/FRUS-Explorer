@@ -4394,6 +4394,46 @@ struct CollectionTests {
                                          holds: held.contains).isEmpty)
     }
 
+    /// L212: two people's libraries, each with the app's prompts under ids of its own, as each device makes them.
+    @Test("A colleague's collection keeps the app's own summary prompts, as this device has them, and none that they wrote (L212)")
+    @MainActor
+    func theAppsOwnPromptsReachAColleague() throws {
+        let theirs = try ModelContainer.makeTestContainer(), ours = try ModelContainer.makeTestContainer()
+        for container in [theirs, ours] { SummarizationPromptSeeder.seed(in: container) }
+        let sender = ModelContext(theirs), reader = ModelContext(ours)
+        func prompt(_ template: PromptTemplate, in context: ModelContext) throws -> SummarizationPrompt {
+            try #require(try context.fetch(FetchDescriptor<SummarizationPrompt>()).first { $0.name == template.name && $0.isStandard })
+        }
+        let general = SummarizationPromptSeeder.standardTemplates[0], another = SummarizationPromptSeeder.standardTemplates[1]
+        #expect(try prompt(general, in: sender).id != prompt(general, in: reader).id)
+        // The sender wrote a prompt of the same name too, which isn't the app's.
+        let written = SummarizationPrompt(name: another.name, promptText: "Summarize in one line.")
+        sender.insert(written)
+
+        let collection = Collection(name: "Vienna")
+        collection.summaryPromptId = try prompt(general, in: sender).id
+        sender.insert(collection)
+        for (order, id) in [try prompt(another, in: sender).id, written.id].enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: "d\(order)", volumeId: "frus1961-63v06", sortOrder: order)
+            entry.summaryPromptIdOverride = id
+            sender.insert(entry)
+            entry.collection = collection
+        }
+        try sender.save()
+
+        // Until the app has made them one, this device can hold two of a name: the import takes the one it keeps.
+        let later = SummarizationPrompt(name: general.name, promptText: general.promptText, isStandard: true)
+        later.createdAt = .now.addingTimeInterval(60)
+        reader.insert(later)
+        let file = NativeCollectionSerializer.makeFile(from: collection, includeNotes: false, resolveNoteTexts: { _ in [] })
+        let kept = try #require(try reader.fetch(FetchDescriptor<SummarizationPrompt>()).first { $0.name == general.name && $0.id != later.id }).id
+        let opened = NativeCollectionSerializer.apply(
+            try NativeCollectionSerializer.decode(NativeCollectionSerializer.encode(file)), into: reader)
+        #expect(opened.summaryPromptId == kept)
+        let entries = (opened.documentEntries ?? []).sorted { $0.sortOrder < $1.sortOrder }
+        #expect(try entries.map(\.summaryPromptIdOverride) == [prompt(another, in: reader).id, nil])
+    }
+
     // MARK: - Excerpt entries (Authoring Phase 5)
 
     @Test("Excerpt factory: highlight → capture → entry copies passage, provenance, anchors, and colour; textless highlights yield no capture")

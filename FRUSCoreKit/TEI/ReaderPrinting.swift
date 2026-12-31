@@ -29,6 +29,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation
+///   1.1 — L212: an attachment that fits on a page is kept whole, a chart stays with its heading and a heading with what follows
+///          it, and no document leaves a blank page after it (``breaksCSS``)
 public enum ReaderPrinting {
 
     /// The class of the copy that prints, the last element of the page's body while there is one.
@@ -163,6 +165,33 @@ public enum ReaderPrinting {
             "    padding: 0 0.5px;",
             "    print-color-adjust: exact;",
             "  }",
-        ] + tints + lines + ["}"]).joined(separator: "\n")
+        ] + tints + lines + [breaksCSS, "}"]).joined(separator: "\n")
     }
+
+    /// Where the copy's pages may break (L212), as a collection's web page has it (`CollectionItemHTMLRenderer.printCSS`, which
+    /// gives the reasons, WebKit's own among them). The reader's page had no such rule.
+    ///
+    /// - **An attachment is kept whole where it fits on a page,** and so is a figure. A chart is often an attachment of its own, its
+    ///   label, heading and date over it, and they stood at a page's foot with the chart on the next. A table that is one keeps its
+    ///   rows whole with it: WebKit keeps no rule about a row.
+    /// - **A heading stays with what follows it:** an attachment's label and heading, a list's, and the notes'. The attachments that
+    ///   don't fit on a page still need it.
+    /// - **The copy closes on nothing.** WebKit keeps a padding at a page's foot, and a document that ended near one had a blank page
+    ///   after it.
+    ///
+    /// Printed 24 times, each with the text moved down by 40 px more, `frus1977-80v04` d95, with five tables and four charts, left a
+    /// chart's title or a heading behind on 74 of 524 pages, and cut a row in two on 15. It takes a page more, 557 in all, and
+    /// leaves none behind and cuts none (WebKit, US Letter, margins of three quarters of an inch, 2026-12-31).
+    private static let breaksCSS = """
+          .\(copyClass) > :last-child { padding-bottom: 0; margin-bottom: 0; }
+          .\(copyClass) > :last-child > :last-child, .\(copyClass) .fn-list-item:last-child { margin-bottom: 0; }
+          .\(copyClass) .attachment, .\(copyClass) .frus-figure { break-inside: avoid; }
+          .\(copyClass) .attachment > strong:first-child { display: block; }
+          .\(copyClass) .attachment > strong:first-child, .\(copyClass) .attachment-heading, .\(copyClass) .list-heading, .\(copyClass) .fn-section-heading { break-after: avoid; }
+          @supports (font: -apple-system-body) {
+            .\(copyClass) .attachment > strong:first-child, .\(copyClass) .attachment-heading, .\(copyClass) .list-heading, .\(copyClass) .fn-section-heading { break-inside: avoid; }
+            .\(copyClass) .attachment > strong:first-child::after, .\(copyClass) .attachment-heading::after, .\(copyClass) .list-heading::after, .\(copyClass) .fn-section-heading::after { content: ""; display: block; height: var(--heading-room, 5rem); margin-bottom: calc(-1 * var(--heading-room, 5rem)); }
+            .\(copyClass) .attachment > strong:first-child { --heading-room: 9rem; }
+          }
+        """
 }
