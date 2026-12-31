@@ -769,10 +769,10 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         index no longer drops a table whose columns couldn't be read. Nothing the indexer stores changes, so no index version
 ///  5.21 — 2026-12-31 (plan of record row L199, #2410): `openReader()`, a second pipeline over the same file for a
 ///         host's searches to read by, so that none waits while this one groups the index's people. A question of several
-///         statements is then one read (`beginReading()`). What someone has just written is waited for, and so are an index
-///         being emptied, a text index being made again and subjects being numbered again (`AwaitedWrites`). And no such
-///         search finds a volume half taken out: a pass puts a table's new rows in the place of its old ones in one
-///         transaction (`replacingRows(of:inVolume:with:)`), and a volume is removed in one. A pass keeps its log short
+///         statements is then one read (`beginReading()`). What someone has just written or removed is waited for, and so
+///         are an index being emptied, a text index being made again and subjects being numbered again (`AwaitedWrites`).
+///         And no such search finds a volume half taken out: a pass puts a table's new rows in the place of its old ones in
+///         one transaction (`replacingRows(of:inVolume:with:)`), and a volume is removed in one. A pass keeps its log short
 ///         though searches read beside it, and `vacuumIndex()` empties it though one is reading (`emptyTheLog(patience:)`).
 ///         No statement of a search changes, nor anything stored, so no index version
 ///  5.22 — 2026-12-31 (row L199, from L186's record): a volume whose file is a link is known by the length of the file it leads
@@ -3707,14 +3707,27 @@ public actor IndexingPipeline {
     ///
     /// The interrupted-indexing sentinel lets go of the volume too (L167): one removed while it was
     /// marked as cut short would otherwise be marked again at every launch.
-    public func removeVolume(_ volumeId: String) async throws {
-        cachedClusterInputs = nil   // persons/mentions about to change — drop the rollup input cache
-        // In one transaction since row L199, or a search that reads beside this pipeline could find the volume's documents after
-        // their dates had gone. And one that can't be finished, on a full disk, leaves the volume as it was.
-        try inTransaction { try auxDeleteVolume(volumeId) }
-        // A volume that borrowed from this one loses what it borrowed, so its people exist exactly
-        // while the list they point into is indexed — what a fresh index of the library would hold.
-        try resolveBorrowedPersonLists(touching: volumeId)
+    ///
+    /// A search sent once this is called waits for it (``AwaitedWrites``), so it lists nothing of a volume that someone has just
+    /// removed, though a grouping of the index's people stands before the removal (row L199).
+    public nonisolated func removeVolume(_ volumeId: String) async throws {
+        try await takeOut(volumeId, awaitedAs: awaitedWrites.begin())
+    }
+
+    /// Does what ``removeVolume(_:)`` was asked, on the actor.
+    ///
+    /// - Parameter removal: Its number in ``awaitedWrites``, which ends as soon as the volume's rows are gone.
+    private func takeOut(_ volumeId: String, awaitedAs removal: Int) async throws {
+        do {
+            defer { awaitedWrites.end(removal) }
+            cachedClusterInputs = nil   // persons/mentions about to change — drop the rollup input cache
+            // In one transaction since row L199, or another connection could find the volume's documents after their dates had
+            // gone. And a removal that can't be finished, on a full disk, leaves the volume as it was.
+            try inTransaction { try auxDeleteVolume(volumeId) }
+            // A volume that borrowed from this one loses what it borrowed, so its people exist exactly
+            // while the list they point into is indexed — what a fresh index of the library would hold.
+            try resolveBorrowedPersonLists(touching: volumeId)
+        }
         Self.clearReplacedFileMark(volumeId, in: volumesDirectory)
         await stateTracker?.markCompleted(volumeId: volumeId)
         await donor?.withdraw(volumeId: volumeId)
@@ -17289,8 +17302,9 @@ enum SearchStatementStop {
 /// A search that reads beside the pipeline doesn't wait for what the pipeline is doing. But someone who saves a note and then
 /// searches for a word of it is owed the note, and its write can stand behind the grouping of the index's people. While both
 /// went through one actor they stood in one line. So the writes of what a reader has just written are counted from the moment
-/// they're asked for: a note, a summary, a tag, the corrected type of a document. A search waits for those that are under way when
-/// it's sent, and for none that comes later, so a long run of them never holds it for more than one.
+/// they're asked for: a note, a summary, a tag, the corrected type of a document. So is the removal of a volume, or the search would
+/// list what they have just removed. A search waits for those that are under way when it's sent, and for none that comes later, so
+/// a long run of them never holds it for more than one.
 ///
 /// So are an index being emptied (`removeAllVolumesFromIndex()`), which goes one table after another, and a text index being made
 /// again from the stored text (`rebuildSearchIndexFromCache()`), which is empty until it's done. So are the documents' subjects,

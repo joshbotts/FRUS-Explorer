@@ -480,6 +480,23 @@ struct SearchBesideWritesTests {
                 "a write or a search is left counted")
     }
 
+    @Test("A search sent after a volume was removed lists nothing of it, though a grouping stands before the removal")
+    func whatWasJustRemovedIsNotFound() async throws {
+        let library = try await Library()
+        let pipeline = library.pipeline, beside = library.beside
+        let grouping = await library.holdAGrouping()
+        let removal = Task { try await pipeline.removeVolume(Self.volume) }
+        try await until("the removal is asked for") { pipeline.awaitedWrites.underWayForTesting == 1 }
+        let search = Task { try await beside.search(parameters: Self.words, limit: 50).count }
+        try await until("the search waits for it") { pipeline.awaitedWrites.waitingForTesting == 1 }
+        #expect(library.grouping.isHolding, "the grouping let go by itself, so the removal never stood behind it")
+        library.grouping.letGo()
+        #expect(try await search.value == 0)
+        try await removal.value
+        try await grouping.value
+        #expect(pipeline.awaitedWrites.underWayForTesting == 0)
+    }
+
     @Test("What a launch writes again holds no search up, whatever stands before it", arguments: OwnWrite.allCases)
     func aReplayHoldsNoSearchUp(_ kind: OwnWrite) async throws {
         let library = try await Library()
