@@ -1515,7 +1515,7 @@ struct SummaryRunTests {
             .modelContainer(page.container), at: .accessibility3, in: CGSize(width: 347, height: 10_000))
         let whole = height(of: SummaryStripView(vm: reader, summary: summary, totalCount: 1, startsWhole: true)
             .environment(appState).modelContainer(page.container), at: .accessibility3, in: CGSize(width: 347, height: 10_000))
-        #expect(whole >= folded, "a summary that its line opened is \(whole) points tall, under the \(folded) of its first lines")
+        #expect(whole > folded + 200, "a summary that its line opened is \(whole) points tall, and its first four lines are \(folded)")
     }
 
     /// Seen in L197's pictures of an iPhone SE at the largest size, where the heading read *Su… · Regener…*. The strip in the

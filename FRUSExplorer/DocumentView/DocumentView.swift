@@ -3002,9 +3002,13 @@ struct SummaryStripView: View {
             context: modelContext)
     }
 
+    /// What the reader chose with *Show more* and *Show less*, or `nil` before they have.
+    @State private var chosenWhole: Bool?
+
     /// Whether the full summary text is shown. Collapsed by default so a long
     /// summary doesn't dominate the pinned header; tapping expands it inline.
-    @State private var isExpanded = false
+    /// Whole from the start where ``startsWhole`` says so.
+    private var isExpanded: Bool { chosenWhole ?? startsWhole }
 
     /// `true` once the collapsed text is detected to overflow `collapsedLineLimit`
     /// lines — gates whether the "Show more" control appears at all.
@@ -3189,7 +3193,7 @@ struct SummaryStripView: View {
                     }
                 if isTruncated || isExpanded {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
+                        withAnimation(.easeInOut(duration: 0.2)) { chosenWhole = !isExpanded }
                     } label: {
                         Text(isExpanded
                              ? String(localized: "document.summary.showLess", defaultValue: "Show less")
@@ -3210,7 +3214,6 @@ struct SummaryStripView: View {
             }
         }
         .padding(.vertical, 8)
-        .onAppear { if startsWhole { isExpanded = true } }
     }
 }
 
