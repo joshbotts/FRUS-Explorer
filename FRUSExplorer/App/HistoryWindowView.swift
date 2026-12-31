@@ -136,9 +136,9 @@ struct HistoryMenuContent: View {
         ), from: .global, using: openWindow)
     }
 
-    /// Re-runs the search in the Search window via `AppState.pendingSearch`.
+    /// Re-runs the search in the Search window via `AppState.pendingSearch`. A question is asked again.
     private func runSearch(_ entry: SearchHistoryEntry) {
-        appState.openSearch(SearchParameters(keywords: entry.queryText), from: nil)
+        appState.openLoggedSearch(entry.queryText, scopeSignature: entry.scopeSignature, from: nil)
         // The menu-bar History menu has no spawning window — clear the search binding so results
         // open via the D3 recency fallback (the window-hosted History runSearch binds `.history`).
         appState.bindTool(.search, to: nil)

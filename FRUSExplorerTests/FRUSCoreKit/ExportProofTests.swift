@@ -987,7 +987,9 @@ struct ExportProofTests {
         + ["FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift", "FRUSCoreKit/Analytics/AnalyticsChartAxis.swift",
            "FRUSCoreKit/Analytics/AnalyticsValueUnit.swift", "FRUSCoreKit/Analytics/OccurrenceAvailability.swift"]
     /// The kit's files Corpus Analytics' strings come from.
-    private static let corpusFiles = analyticsFiles + ["FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift"]
+    private static let corpusFiles = analyticsFiles
+        + ["FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift", "FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport+CountedSet.swift",
+           "FRUSCoreKit/Semantic/SemanticMapExport.swift", "FRUSCoreKit/Search/SearchScopeSignature.swift"]
     /// The kit's files Cross-Reference Analytics' strings come from.
     private static let crossReferenceFiles = analyticsFiles
         + ["FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift"]
@@ -1534,7 +1536,7 @@ struct ExportProofTests {
         document.export("The network's CSV")
         document.csv(ArchivalAnalyticsExport.network(graph, counted: authorityCount, locale: ExportProof.locale))
 
-        document.situation("6. The flows", ["The Flows mode across the series, on its three layers, and one central file's."])
+        document.situation("6. The flows", ["The Flows mode across the series, on its four layers, one central file's, and one collection's central files."])
         let handOffs = ArchivalAnalyticsExport.flows(
             title: app("archival.flows.top.title"), axisLabel: app("archival.export.axis.flows.top"),
             data: ArchivalFlowsData.corpusWide(index: flows, authority: authority), locale: ExportProof.locale)
@@ -1559,6 +1561,19 @@ struct ExportProofTests {
         document.variant(title, ArchivalAnalyticsExport.flows(
             title: title, axisLabel: ArchivalAnalyticsExport.centralFileAxis, data: oneFile, locale: ExportProof.locale),
             of: betweenFiles, hasFigure: false)
+        // Between collections and central files (row L208, the owner's answer 1013): the whole series' pairs, and the files that one
+        // collection's documents point to.
+        let crossing = ArchivalAnalyticsExport.flows(
+            title: app("archival.flows.top.title"), axisLabel: ArchivalAnalyticsExport.collectionAndFilePairAxis,
+            data: ArchivalFlowsData.corpusWideCrossing(index: flows, authority: authority, names: names), locale: ExportProof.locale)
+        document.export("\(app("archival.flows.top.title")), \(ArchivalFlowLayer.betweenCollectionsAndFiles.title.lowercased())")
+        document.csv(crossing)
+        let johnson = try #require(authority.collections.first { $0.id == "txt:johnson library|national security file" })
+        let itsFiles = ArchivalFlowsData.focusedCrossing(on: johnson, direction: direction, index: flows, names: names)
+        let filesTitle = "\(try #require(itsFiles.focusTitle)) — \(direction.title)"
+        document.variant(filesTitle, ArchivalAnalyticsExport.flows(
+            title: filesTitle, axisLabel: ArchivalAnalyticsExport.centralFileAxis, data: itsFiles, locale: ExportProof.locale),
+            of: crossing, hasFigure: false)
 
         document.situation("7. A collection's timeline", ["The \(whitman.name)'s page, its citations over time."])
         document.export("The timeline's CSV")
@@ -1575,15 +1590,26 @@ struct ExportProofTests {
     /// documents.
     private static func corpusStatement(terms: [String], axis: AnalyticsChartAxis,
                                         normalization: AnalyticsNormalizationMode,
-                                        scopeLabel: String?,
+                                        scopeLabel: String? = nil,
+                                        set: CorpusAnalyticsExport.CountedSet? = nil,
+                                        years: ClosedRange<Int> = analyticsYears,
                                         unit: AnalyticsValueUnit = .documents) -> AnalyticsProvenance {
         CorpusAnalyticsExport.provenance(
-            terms: terms, axis: axis, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
-            yearRange: analyticsYears,
+            terms: terms, axis: axis, scopeLabel: scopeLabel, set: set, indexedVolumes: indexedVolumes,
+            yearRange: years,
             isNormalized: CorpusAnalyticsExport.isNormalized(axis: axis, showsChart: true, unit: unit,
                                                              mode: normalization),
             normalizationMode: normalization, unit: unit, showsFitLine: true, locale: ExportProof.locale,
             timeZone: ExportProof.timeZone)
+    }
+
+    /// A set of `count` documents, the first `indexed` of them in a volume the device has indexed, as the chart's reader hands
+    /// it over (`CorpusChartScope.countedSet(resources:)`, row L194).
+    private static func countedSet(_ kind: ReaderSetRecord.Kind, _ name: String, _ count: Int, indexed: Int? = nil) -> CorpusAnalyticsExport.CountedSet {
+        let here = indexed ?? count
+        return CorpusAnalyticsExport.CountedSet(CorpusAnalyticsSetReading(
+            kind: kind, documentKeys: (1...count).map { $0 <= here ? "indexed/d\($0)" : "elsewhere/d\($0)" }, source: .record,
+            indexedVolumeIds: ["indexed"]), name: name)
     }
 
     @Test("Corpus Analytics: a chart's figure and CSV")
@@ -1593,18 +1619,21 @@ struct ExportProofTests {
             intro: [
                 "What a reader gets from a Corpus Analytics chart: its figure, under a short plate, and its CSV, which carries the full method. A chart by subseries or by volume exports a CSV and no figure.",
                 "Corpus Analytics builds its statement in the kit (`CorpusAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
-                "Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992.",
+                "Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992, or for a set or a search the years of its documents.",
             ],
             strings: ExportProofStrings.kit(in: Self.corpusFiles))
+        let name = ExportProofSituations.workingCorpusName
         let charts: [(title: String, description: String, statement: AnalyticsProvenance)] = [
             ("1. One term, by year", "“Berlin” by year, counting documents, as the screen opens.",
              Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, scopeLabel: nil)),
             ("2. Two terms compared, by decade", "“Berlin” and “Khrushchev” by decade; a comparison plots each decade's share of documents.",
              Self.corpusStatement(terms: ["Berlin", "Khrushchev"], axis: .byDecade, normalization: .percentOfDocuments,
                                   scopeLabel: nil)),
-            ("3. A working corpus, by month", "“Berlin” by month, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”.",
-             Self.corpusStatement(terms: ["Berlin"], axis: .byMonth, normalization: .raw,
-                                  scopeLabel: ExportProofSituations.workingCorpusName)),
+            ("3. One of the reader's volume scopes, by month", "“Berlin” by month, in the volumes of a scope named “Kennedy and Berlin”.",
+             Self.corpusStatement(terms: ["Berlin"], axis: .byMonth, normalization: .raw, scopeLabel: "Kennedy and Berlin", years: 1961...1963)),
+            ("4. A working corpus, by year", "“Berlin” by year, in the 963 documents of the working corpus “\(name)”.",
+             Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, set: Self.countedSet(.workingCorpus, name, 963),
+                                  years: 1961...1963)),
         ]
         for chart in charts {
             document.situation(chart.title, [chart.description])
@@ -1618,12 +1647,49 @@ struct ExportProofTests {
                                  of: chart.statement,
                                  note: "The same chart with Measure set to Occurrences. Its table has no column for a share of documents, so its method doesn't say what one is.")
             }
+            // Row L194: the reader's other sets, and one that isn't all indexed.
+            if chart.statement == charts[3].statement {
+                func inSet(_ set: CorpusAnalyticsExport.CountedSet) -> AnalyticsProvenance {
+                    Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, set: set, years: 1961...1963)
+                }
+                document.variant("Where the device hasn't indexed all of it", inSet(Self.countedSet(.workingCorpus, name, 963, indexed: 412)),
+                                 of: chart.statement)
+                document.variant("Where the device hasn't indexed one of its documents", inSet(Self.countedSet(.workingCorpus, name, 963, indexed: 962)),
+                                 of: chart.statement)
+                document.variant("A tag", inSet(Self.countedSet(.tag, "Containment", 41)), of: chart.statement)
+                document.variant("A tag on one document", inSet(Self.countedSet(.tag, "To read next", 1)), of: chart.statement)
+                document.variant("A collection", inSet(Self.countedSet(.collection, "The Long Telegram and Its Readers", 6)), of: chart.statement)
+                document.variant("A saved search, as a share of its documents", Self.corpusStatement(
+                    terms: ["Berlin"], axis: .byYear, normalization: .percentOfDocuments, set: Self.countedSet(.savedSearch, "Berlin blockade", 900),
+                    years: 1961...1963), of: chart.statement)
+            }
         }
+        // A chart opened from a search with other filters counts what the search looked in (the owner's answer 1019).
+        let record = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "Berlin airlift",
+                                      documentKeys: (1...282).map { "indexed/d\($0)" })
+        let blockade = SearchParameters(keywords: "withdraw", dateRange: DateRange(earliest: "1948-06-24", latest: "1949-05-12"),
+                                        documentIds: record.documentKeys)
+        func ofASearch(_ parameters: SearchParameters, inside set: NamedDocumentSet?, _ count: Int) -> AnalyticsProvenance {
+            Self.corpusStatement(terms: ["withdraw"], axis: .byYear, normalization: .raw, set: CorpusAnalyticsExport.CountedSet(
+                search: AnalyticsSearchScope(parameters, inside: set),
+                reading: CorpusAnalyticsSetReading(kind: nil, documentKeys: (1...count).map { "indexed/d\($0)" },
+                                                   source: .search(searchedVolumes: 3, keptFirst: nil), indexedVolumeIds: ["indexed"]),
+                resources: .none, locale: ExportProof.locale), years: 1948...1949)
+        }
+        let search = ofASearch(blockade, inside: record, 35)
+        document.situation("5. A search with two filters, by year", ["“withdraw” by year, opened from a search inside the working corpus “Berlin airlift”, from June 24, 1948, to May 12, 1949, which looked in 35 documents."])
+        document.export("The figure and the CSV")
+        let searchPlate = document.plate(search)
+        document.csv(search, plate: searchPlate)
+        var held = blockade
+        held.dateRange = nil
+        held.documentIds = (1...100).map { "indexed/d\($0)" }
+        document.variant("Inside a held list", ofASearch(held, inside: nil, 100), of: search)
         // The categorical axes draw no figure (`AnalyticsView.canExportFigure`), so their statement has no plate.
         let byVolume = Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw,
-                                            scopeLabel: ExportProofSituations.workingCorpusName)
+                                            set: Self.countedSet(.workingCorpus, name, 963))
         #expect(byVolume.plate == nil)
-        document.situation("4. A working corpus, by volume", ["“Berlin” by volume, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”. This axis exports a CSV and no figure."])
+        document.situation("6. A working corpus, by volume", ["“Berlin” by volume, in the 963 documents of the working corpus “\(name)”. This axis exports a CSV and no figure."])
         document.export("The CSV")
         document.csv(byVolume)
         ExportProof.check(document.text, file: "corpus-analytics.md")

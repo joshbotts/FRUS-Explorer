@@ -628,16 +628,24 @@ struct ScreenProofTests {
         // L129 (#2223): the last line names what narrowed the search, from the scope of the parameters that ran.
         let indexed = Set((1...553).map { "volume\($0)" })
         let early1960s = (1...27).map { "volume\($0)" }
-        func lastLine(corpus: String? = nil, _ change: (inout SearchParameters) -> Void) -> String {
+        func lastLine(_ kind: ReaderSetRecord.Kind = .workingCorpus, inside set: String? = nil,
+                      _ change: (inout SearchParameters) -> Void) -> String {
             var parameters = SearchParameters(keywords: "zog")
             change(&parameters)
-            let scope = ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed, workingCorpusName: corpus)
+            let scope = ZeroResultScope(parameters: parameters, indexedVolumeIds: indexed, set: set.map {
+                NamedDocumentSet(record: ReaderSetRecord(kind: kind, id: UUID()), name: $0, documentKeys: ["volume1/d1"])
+            })
             return ZeroResultCopy.denominator(for: scope, hasTextTerms: parameters.hasTextTerms,
                                               indexedVolumeCount: indexed.count, locale: locale) ?? ""
         }
         document.shows(lastLine { $0.volumeIds = early1960s }, "the last line, for a search limited to some of the volumes")
-        document.shows(lastLine(corpus: "Berlin, the blockade, etc.") { $0.documentIds = ["volume1/d1"] },
+        document.shows(lastLine(inside: "Berlin, the blockade, etc.") { $0.documentIds = ["volume1/d1"] },
                        "the last line, for a search limited to a working corpus")
+        // Row L194: a chart and a word cloud open Search inside a collection and inside a saved search too.
+        document.shows(lastLine(.collection, inside: "The Long Telegram and Its Readers") { $0.documentIds = ["volume1/d1"] },
+                       "the last line, for a search inside a collection")
+        document.shows(lastLine(.savedSearch, inside: "Berlin blockade") { $0.documentIds = ["volume1/d1"] },
+                       "the last line, for a search inside a saved search")
         document.shows(lastLine { $0.volumeIds = early1960s; $0.personRollupId = 1 },
                        "the last line, for a search narrowed any other way, or two ways at once")
 

@@ -259,6 +259,7 @@ extension VolumeSection {
 ///   1.0 — Session 11: initial implementation
 ///   1.1 — Session 2026-06-09: `Codable` conformance added (see `VolumeSection`).
 ///   1.2 — 2026-11-29 (L72, #2074): ``isContents(sectionId:)``
+///   1.3 — 2026-12-30 (row L194): ``personsSectionId``
 public struct VolumeStructure: Sendable, Codable {
     /// The volume this structure belongs to.
     public let volumeId: String
@@ -283,6 +284,30 @@ public struct VolumeStructure: Sendable, Codable {
         }
         return holds(sections)
     }
+
+    /// The section that prints the volume's list of persons, whose page on history.state.gov holds each person's entry (row
+    /// L194), or `nil` for a volume that prints none.
+    ///
+    /// The parser marks it `persons`, whatever its id: 18 volumes have it in their index. Measured over the corpus at
+    /// `e971439bc`: of the 286 volumes whose own file holds the entries, it's that section in 283. In the other three the
+    /// entries are in the section named here.
+    public var personsSectionId: String? {
+        if let section = Self.personsSections[volumeId] { return section }
+        func first(in sections: [VolumeSection]) -> String? {
+            for section in sections {
+                if section.divType == "persons" { return section.sectionId }
+                if let inner = first(in: section.subsections) { return inner }
+            }
+            return nil
+        }
+        return first(in: sections)
+    }
+
+    /// The three volumes whose persons are listed in a section of another kind: 1873's two parts, which list the
+    /// correspondents, and *The Conference of Berlin*, volume II, whose list of principal persons is another section.
+    private static let personsSections = [
+        "frus1873p1v1": "correspondents", "frus1873p1v2": "correspondence", "frus1945Berlinv02": "persons-mentioned",
+    ]
 }
 
 // MARK: - DocumentBrowserEntry

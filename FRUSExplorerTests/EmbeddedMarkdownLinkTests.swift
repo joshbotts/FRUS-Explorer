@@ -210,6 +210,13 @@ struct EmbeddedMarkdownLinkTests {
             "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
         "archival.info.flows.scope.detail.v2": (
             "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
+        // Row L208: both name the entries of *References* that can count one document twice.
+        "archival.info.flows.twice.detail": (
+            "FRUSExplorer/Theme/FRUSTheme.swift", "Text(AttributedString(markdownBody: item.detail))"),
+        "archival.flows.crossing.measured.twice.one": (
+            "FRUSExplorer/Analytics/ArchivalFlowsView.swift", "Text(AttributedString(markdownBody: measured)).font(.footnote)"),
+        "archival.flows.crossing.measured.twice.many": (
+            "FRUSExplorer/Analytics/ArchivalFlowsView.swift", "Text(AttributedString(markdownBody: measured)).font(.footnote)"),
         "archival.flows.caption.unprinted.outgoing.sameUnit.v2.one": (
             "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
             "Text(AttributedString(markdownBody: ArchivalFlowsCopy.caption(data, direction: direction)))"),

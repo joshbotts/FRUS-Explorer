@@ -36,6 +36,10 @@ import Foundation
 /// Flows draws both axes, each by itself, since row L188 (the owner's answer 947): the classes are its *Between central
 /// files*. Until then this axis was a measurement, whose size Flows' caption and export stated.
 ///
+/// ## What runs from one axis to the other
+/// A reference from a document of a collection to one of a central file, or the reverse, is on neither axis. ``Crossing``
+/// has them, for Flows' *Between collections and central files* (row L208, the owner's answers 969 and 1003).
+///
 /// ## Encoding
 /// Int-indexed vocabularies and one row per ordered (source, target) pair, including same-unit
 /// pairs — the design excludes those from display, and an artifact that had already dropped them
@@ -43,6 +47,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #764
+///   1.1 — 2026-12-30 (row L208, the owner's answers 969 and 1003): ``Crossing``
 public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
 
     /// One ordered (source unit → target unit) pair and how many references run along it.
@@ -140,6 +145,65 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
         }
     }
 
+    /// References between a collection and a central file: one end on each axis.
+    ///
+    /// From 1950 on, most source notes that give a file's number name the Department's Central Files too, so such a document has a
+    /// collection and a file. Here it counts under its file, and a document counts under its collection only where its note gives no
+    /// number (the owner's answer 1003). Counted under the Central Files, 7,558 of these references would say only that they led there.
+    ///
+    /// It has two vocabularies of its own: 61 of its collections and 412 of its files are in neither axis's, and adding them there
+    /// would renumber the rows of both.
+    public struct Crossing: Codable, Sendable, Equatable {
+
+        /// One collection, one central file, and the references that run one way between them.
+        public struct Link: Codable, Sendable, Equatable {
+            /// Index of the collection in ``Crossing/collectionIds``.
+            public let collection: Int
+            /// Index of the file in ``Crossing/classKeys``.
+            public let file: Int
+            /// The references.
+            public let count: Int
+
+            enum CodingKeys: String, CodingKey {
+                case collection = "c"
+                case file = "f"
+                case count = "n"
+            }
+
+            /// Creates a row.
+            public init(collection: Int, file: Int, count: Int) {
+                self.collection = collection
+                self.file = file
+                self.count = count
+            }
+        }
+
+        /// Authority collection ids at either end, sorted.
+        public let collectionIds: [String]
+        /// Central-file class keys at either end, sorted.
+        public let classKeys: [String]
+        /// From a document of the collection to one of the file, sorted by (collection, file).
+        public let toFiles: [Link]
+        /// From a document of the file to one of the collection, sorted the same way.
+        public let fromFiles: [Link]
+        /// Volumes with such a reference.
+        public let volumes: Int
+        /// Of the references, those that the collection axis counts too, because the note at the file's end names a collection
+        /// as well.
+        public let alsoBetweenCollections: Int
+
+        /// Creates the list.
+        public init(collectionIds: [String], classKeys: [String], toFiles: [Link], fromFiles: [Link], volumes: Int,
+                    alsoBetweenCollections: Int) {
+            self.collectionIds = collectionIds
+            self.classKeys = classKeys
+            self.toFiles = toFiles
+            self.fromFiles = fromFiles
+            self.volumes = volumes
+            self.alsoBetweenCollections = alsoBetweenCollections
+        }
+    }
+
     /// Artifact schema version.
     public let schemaVersion: Int
     /// Generation date stamp (`yyyy-MM-dd`).
@@ -154,11 +218,13 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
     public let classFlows: [Flow]
     /// The funnel.
     public let coverage: Coverage
+    /// What runs from one axis to the other.
+    public let crossing: Crossing
 
     /// Creates a flow index.
     public init(schemaVersion: Int, generated: String, collectionIds: [String],
                 classKeys: [String], collectionFlows: [Flow], classFlows: [Flow],
-                coverage: Coverage) {
+                coverage: Coverage, crossing: Crossing) {
         self.schemaVersion = schemaVersion
         self.generated = generated
         self.collectionIds = collectionIds
@@ -166,5 +232,6 @@ public struct ProvenanceFlowIndex: Codable, Sendable, Equatable {
         self.collectionFlows = collectionFlows
         self.classFlows = classFlows
         self.coverage = coverage
+        self.crossing = crossing
     }
 }

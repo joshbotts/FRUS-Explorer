@@ -28,6 +28,7 @@ import Foundation
 ///          a volume outside its catalogue where the app does
 ///   1.4 — L113 (#2107): `pageURL(volumeId:page:)`, a printed page's own page, the one rule L68's
 ///          exports and the readers' offer of a page both read
+///   1.5 — 2026-12-30 (row L194, the owner's answer 1022): `personEntry(_:inSection:)`, a person's entry in a volume's list
 public enum FRUSCanonicalURL {
 
     /// The document's public page, e.g.
@@ -55,6 +56,22 @@ public enum FRUSCanonicalURL {
     public static func volumeURL(volumeId: String) -> URL? {
         guard FRUSURLScheme.isSafeComponent(volumeId) else { return nil }
         return URL(string: "https://history.state.gov/historicaldocuments/\(volumeId)")
+    }
+
+    /// A person's entry in a volume's list of persons (row L194, the owner's answer 1022), e.g.
+    /// `https://history.state.gov/historicaldocuments/frus1969-76v25/persons#p_KHA_1`.
+    ///
+    /// Tried on the site on 2026-12-29 for the 60 people whom the series' documents name most: 49 open at the person, and 11,
+    /// in nine volumes, at the top of their list, which has no anchors there.
+    ///
+    /// - Parameters:
+    ///   - entry: The entry.
+    ///   - section: The section that prints the volume's list (`VolumeStructure.personsSectionId`), or `nil` where it can't be
+    ///     told, when the address is the volume's.
+    /// - Returns: The address.
+    public static func personEntry(_ entry: PersonRollupAnchor, inSection section: String?) -> String {
+        guard let section else { return volumeURL(volumeId: entry.volumeId)?.absoluteString ?? "" }
+        return string(volumeId: entry.volumeId, documentId: section) + "#" + entry.ref
     }
 
     /// A printed page's own page, e.g.

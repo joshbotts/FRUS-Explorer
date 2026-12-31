@@ -24,10 +24,10 @@ extension Collection {
 
     /// The collection's seven step-1 settings (L44), read as its export reads them
     /// (`CollectionDocumentSettings(composing:)`, FRUSCoreKit's): what a template's card is compared with, and what
-    /// step 1's line says changed.
+    /// step 1's line says changed. None of them is a text the reader types, so a letter in one doesn't draw the steps (L192).
     @MainActor
     var documentSettings: CollectionDocumentSettings {
-        CollectionDocumentSettings(composing: CollectionExport(self, entries: []))
+        CollectionDocumentSettings(composing: CollectionExport(self, entries: [], typedTexts: false))
     }
 
     /// Writes step 1's seven settings, which choosing a document template does (the design's §4.3), and nothing else:
@@ -450,8 +450,8 @@ extension CollectionProse {
     /// default text. `usingColorSpace(_:)` resolves a catalog colour under the current
     /// drawing appearance, so it is resolved under Aqua here, whatever appearance the export
     /// runs under (see the type doc). The call puts back the appearance it found, as a view's
-    /// drawing does.
-    private static func hexColor(_ color: NSColor) -> String? {
+    /// drawing does. The note editor asks it too which words are in black (``RichTextOwnColor``, L192).
+    static func hexColor(_ color: NSColor) -> String? {
         var light: NSColor?
         NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
             light = color.usingColorSpace(.sRGB)
@@ -463,8 +463,9 @@ extension CollectionProse {
     /// `RRGGBB` for a colour as the light appearance draws it, or `nil` for (near-)black
     /// default text. `getRed(_:green:blue:alpha:)` resolves a dynamic colour with the current
     /// trait collection, so it is resolved for the light style here, whatever appearance the
-    /// export runs under (see the type doc).
-    private static func hexColor(_ color: UIColor) -> String? {
+    /// export runs under (see the type doc). The note editor asks it too which words are in black
+    /// (``RichTextOwnColor``, L192).
+    static func hexColor(_ color: UIColor) -> String? {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
             .getRed(&r, green: &g, blue: &b, alpha: &a)

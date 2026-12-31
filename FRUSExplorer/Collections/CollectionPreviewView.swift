@@ -161,7 +161,9 @@ import AppKit
 ///          Contents for editing (`CollectionPreviewPointing.onPointAtRow`, ``CollectionRowReveal``). A list the app makes,
 ///          the project's lines, the query log and the colophon (`CollectionApparatusPart`) open Apparatus at the switch
 ///          that prints each (`CollectionPreviewPointing.onPointAtApparatus`)
-///   1.17 — 2026-12-30: L210 — *Retry* under *Preview Unavailable*
+///   1.17 — L192 (#2409): the entries, the chosen row's place and the stored rows are read when one of them changes, and
+///          not at each letter typed in Collection settings (`KeptReading`)
+///   1.18 — 2026-12-30: L210 — *Retry* under *Preview Unavailable*
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -258,12 +260,22 @@ struct CollectionPreviewView: View {
     /// What the user-data observer last reported, which tells a change from a new scope's baseline.
     @State private var userDataWatch = CollectionPreviewUserDataWatch()
 
+    /// What the page is drawn from in the entries, read again when an entry changes and not at each letter of the
+    /// collection's name (L192).
+    @State private var keptEntries = KeptReading<CollectionPreviewRefresh.EntriesReading>()
+
+    /// Where the chosen row's document stands on the page, kept in the same way.
+    @State private var keptTarget = KeptReading<(anchor: String, ordinal: Int)?>()
+
+    /// What the entries give the page: their fingerprint, and the documents and notes whose stored rows it draws.
+    private var entriesReading: CollectionPreviewRefresh.EntriesReading {
+        keptEntries.value(of: entries) { CollectionPreviewRefresh.EntriesReading(entries) }
+    }
+
     /// The scope of stored rows the page draws: a smart collection's last-resolved documents, or a
     /// static collection's document entries and the notes its entries name.
     private var userDataScope: CollectionPreviewUserDataScope {
-        collection.savedSearchId != nil
-            ? (smartScope ?? .empty)
-            : CollectionPreviewUserDataScope(entries: entries)
+        collection.savedSearchId != nil ? (smartScope ?? .empty) : entriesReading.scope
     }
 
     // MARK: - Fingerprint
@@ -277,10 +289,11 @@ struct CollectionPreviewView: View {
     /// Hash of everything the rendered page depends on (`CollectionPreviewRefresh.fingerprint`): every
     /// stored property of the collection and its entries that the page draws, what it names of the
     /// active project, and the cap. Reading these observable properties during body evaluation also
-    /// registers the SwiftUI dependencies that re-run the `.task` when they change.
+    /// registers the SwiftUI dependencies that re-run the `.task` when they change. The entries' are read
+    /// through ``keptEntries``, which is told of a change to any of them and draws this body again (L192).
     private var contentFingerprint: Int {
         CollectionPreviewRefresh.fingerprint(
-            collection: collection, entries: entries,
+            collection: collection, entriesFingerprint: entriesReading.fingerprint,
             project: CollectionPreviewRefresh.ProjectKey(collection: collection, activeProject: activeProject),
             documentCap: documentCap, refreshToken: refreshToken)
     }
@@ -289,7 +302,9 @@ struct CollectionPreviewView: View {
     /// or `nil` when no row is chosen or the chosen row is not a document's (L36).
     private var reveal: CollectionPreviewReveal? {
         guard collection.savedSearchId == nil, let chosen = place.chosen,
-              let target = Self.revealTarget(of: chosen.entryId, in: entries) else { return nil }
+              let target = keptTarget.value(of: entries, for: chosen.entryId, {
+                  Self.revealTarget(of: chosen.entryId, in: entries)
+              }) else { return nil }
         return CollectionPreviewReveal(anchor: target.anchor, serial: chosen.serial)
     }
 
@@ -305,7 +320,7 @@ struct CollectionPreviewView: View {
     static func revealTarget(of entryId: UUID, in entries: [CollectionEntry]) -> (anchor: String, ordinal: Int)? {
         var ordinal = 0
         var keys: [(volumeId: String, documentId: String)] = []
-        for entry in entries.sorted(by: { $0.sortOrder < $1.sortOrder }) where entry.entryKind == .document {
+        for entry in entries.inPositionOrder() where entry.entryKind == .document {
             ordinal += 1
             let printed = !entry.volumeId.isEmpty && !entry.documentId.isEmpty
             if printed { keys.append((volumeId: entry.volumeId, documentId: entry.documentId)) }
@@ -325,7 +340,7 @@ struct CollectionPreviewView: View {
     static func entryId(forAnchor anchor: String, in entries: [CollectionEntry]) -> UUID? {
         var keys: [(volumeId: String, documentId: String)] = []
         var ids: [UUID] = []
-        for entry in entries.sorted(by: { $0.sortOrder < $1.sortOrder })
+        for entry in entries.inPositionOrder()
         where entry.entryKind == .document && !entry.volumeId.isEmpty && !entry.documentId.isEmpty {
             keys.append((volumeId: entry.volumeId, documentId: entry.documentId))
             ids.append(entry.id)
@@ -397,6 +412,7 @@ struct CollectionPreviewView: View {
                     refreshToken += 1
                 }
             }
+            .equatable()
             .id(userDataScope)
         }
     }
@@ -658,7 +674,7 @@ struct CollectionPreviewView: View {
     static func capEntries(_ entries: [CollectionEntry], cap: Int) -> [CollectionEntry] {
         var documentCount = 0
         var out: [CollectionEntry] = []
-        for entry in entries.sorted(by: { $0.sortOrder < $1.sortOrder }) {
+        for entry in entries.inPositionOrder() {
             if entry.entryKind == .document { documentCount += 1 }
             if documentCount > cap {
                 if entry.entryKind == .generated { out.append(entry) }
@@ -1034,8 +1050,8 @@ struct CollectionSettingsReveal: Equatable, Sendable {
 extension CollectionRowPart {
     /// Whether the Mac's Contents chooses the part's row as the reader points at it (L191), as a click on the part there does.
     /// A heading's row is chosen, and its title is then edited in a field of its own color. A note's words are edited with the
-    /// choice left as it was: a chosen row is drawn in the accent color, against which a note's black words have a contrast of
-    /// 3.8 to 1, where the app keeps to 4.5.
+    /// choice left as it was: a chosen row is drawn in the accent color, where a note's black words had a contrast of 3.8 to 1
+    /// until L192 stood them on a text field's ground.
     var choosesItsRow: Bool { self == .sectionHeading }
 }
 
@@ -1411,6 +1427,22 @@ enum CollectionPreviewRefresh {
         "lastModified": "Stamped at a save, not at an edit, and drawn nowhere: every field it would stand for is hashed itself.",
     ]
 
+    /// What the entries give the page (L192): their part of the fingerprint, and the documents and notes whose stored
+    /// rows the page draws. Reading it reads every entry, so the preview keeps it until one of them changes
+    /// (``KeptReading``).
+    struct EntriesReading {
+        /// ``entriesFingerprint(_:)``.
+        let fingerprint: Int
+        /// A static collection's scope (``CollectionPreviewUserDataScope/init(entries:)``).
+        let scope: CollectionPreviewUserDataScope
+
+        /// Reads `entries`, in the outline's order.
+        init(_ entries: [CollectionEntry]) {
+            fingerprint = CollectionPreviewRefresh.entriesFingerprint(entries)
+            scope = CollectionPreviewUserDataScope(entries: entries)
+        }
+    }
+
     /// One number for everything the page is drawn from, which moves when any of it does.
     ///
     /// - Parameters:
@@ -1423,6 +1455,15 @@ enum CollectionPreviewRefresh {
     /// - Returns: The fingerprint, for `.task(id:)`.
     @MainActor
     static func fingerprint(collection: Collection, entries: [CollectionEntry], project: ProjectKey,
+                            documentCap: Int?, refreshToken: Int) -> Int {
+        fingerprint(collection: collection, entriesFingerprint: entriesFingerprint(entries), project: project,
+                    documentCap: documentCap, refreshToken: refreshToken)
+    }
+
+    /// ``fingerprint(collection:entries:project:documentCap:refreshToken:)`` over entries already read, which the preview
+    /// asks for at every drawing (L192).
+    @MainActor
+    static func fingerprint(collection: Collection, entriesFingerprint: Int, project: ProjectKey,
                             documentCap: Int?, refreshToken: Int) -> Int {
         var hasher = Hasher()
         // Which collection the page is, its title page, introduction, note and colophon (Phase 4).
@@ -1455,6 +1496,17 @@ enum CollectionPreviewRefresh {
         hasher.combine(collection.opening)
         hasher.combine(collection.labelsJSON)
         hasher.combine(collection.defaultIncludeRelatedDocuments)
+        hasher.combine(entriesFingerprint)
+        hasher.combine(documentCap)
+        hasher.combine(refreshToken)
+        return hasher.finalize()
+    }
+
+    /// The entries' part of the fingerprint: every stored property of each but those ``entryPropertiesNotDrawn`` names, in
+    /// the outline's order.
+    static func entriesFingerprint(_ entries: [CollectionEntry]) -> Int {
+        CollectionEntryOrdering.countWalk(of: entries.count)
+        var hasher = Hasher()
         for entry in entries {
             hasher.combine(entry.id)
             hasher.combine(entry.kind)
@@ -1489,8 +1541,6 @@ enum CollectionPreviewRefresh {
             hasher.combine(entry.dateLine)
             hasher.combine(entry.headnoteDefault)
         }
-        hasher.combine(documentCap)
-        hasher.combine(refreshToken)
         return hasher.finalize()
     }
 }
@@ -1640,7 +1690,11 @@ struct CollectionPreviewUserDataWatch: Equatable {
 /// its own, or a highlight made in another window, reaches it the moment it is stored — the pattern
 /// Search's checklist observer set (#189-D), never a navigation or scene-phase edge. Each query is
 /// limited to the scope's volumes and document ids, so a library's other summaries never run it.
-private struct CollectionPreviewUserDataObserver: View {
+///
+/// The queries are ``CollectionPreviewUserDataRows``'s, below it, and it's compared by its scope before it's drawn (L192).
+/// The preview is drawn at each letter of the collection's name, and each time it built the four predicates over the id of
+/// every document.
+private struct CollectionPreviewUserDataObserver: View, Equatable {
 
     /// The documents and notes followed.
     let scope: CollectionPreviewUserDataScope
@@ -1648,11 +1702,32 @@ private struct CollectionPreviewUserDataObserver: View {
     /// Called with the scope and its digest when the observer appears and whenever the digest moves.
     let onReport: (CollectionPreviewUserDataScope, Int) -> Void
 
+    /// Whether two follow the same documents and notes. What they report to is the preview's own state, the same for both.
+    nonisolated static func == (one: Self, other: Self) -> Bool { one.scope == other.scope }
+
+    var body: some View {
+        CollectionPreviewUserDataRows(scope: scope, onReport: onReport)
+    }
+}
+
+/// The stored rows ``CollectionPreviewUserDataObserver`` follows, read by a query for each kind.
+private struct CollectionPreviewUserDataRows: View {
+
+    /// The documents and notes followed.
+    let scope: CollectionPreviewUserDataScope
+
+    /// Called with the scope and its digest when the view appears and whenever the digest moves.
+    let onReport: (CollectionPreviewUserDataScope, Int) -> Void
+
     @Query private var summaries: [GeneratedSummary]
     @Query private var highlights: [DocumentHighlight]
     @Query private var notes: [ResearchNote]
     @Query private var assignments: [DocumentTagAssignment]
     @Query private var tags: [UserTag]
+
+    /// The digest, worked out again when a row changes (L192). A query draws this view again at every change to any stored
+    /// model, each letter typed in Collection settings among them.
+    @State private var keptDigest = KeptReading<Int>()
 
     /// Builds the scoped queries.
     init(scope: CollectionPreviewUserDataScope,
@@ -1678,8 +1753,11 @@ private struct CollectionPreviewUserDataObserver: View {
 
     /// The digest of the rows the queries hold, narrowed to the scope.
     private var digest: Int {
-        scope.digest(summaries: summaries, highlights: highlights, notes: notes,
-                     assignments: assignments, tags: tags)
+        let rows: [[AnyObject]] = [summaries, highlights, notes, assignments, tags]
+        return keptDigest.value(of: rows.flatMap { $0 }) {
+            scope.digest(summaries: summaries, highlights: highlights, notes: notes,
+                         assignments: assignments, tags: tags)
+        }
     }
 
     var body: some View {

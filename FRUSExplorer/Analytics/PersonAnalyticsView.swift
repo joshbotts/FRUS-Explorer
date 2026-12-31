@@ -164,7 +164,10 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///   1.17 — 2026-12-29 (row L188): the controls over the trajectories are menus where their names don't fit side by side (#2382),
 ///          and VoiceOver stops at each decade of both charts, one person's line at a time (#2401). A message in a chart's place
 ///          stands in the middle of the Mac's window, where three of the four stood at its left
-///   1.18 — 2026-12-30 (row L210, the owner's answer 1069): people that can't be read are said, under *This Chart Didn't Load*
+///   1.18 — 2026-12-30 (row L194, the owner's answer 1022): the two saved tables of people end with the address of each
+///          person's entry in a volume's list of persons, and two people of one name are told apart on the ranking by the
+///          volume that most documents name them by. Both were the index's number for the person
+///   1.19 — 2026-12-30 (row L210, the owner's answer 1069): people that can't be read are said, under *This Chart Didn't Load*
 ///          and with *Retry*, where the ranking had no one in it and two people were never named together
 struct PersonAnalyticsView: View {
 
@@ -199,6 +202,9 @@ struct PersonAnalyticsView: View {
     @State private var didSeedYearRange = false
 
     @State private var ranking: [PersonMentionRanking] = []
+    /// The volume that most documents name each of the ranked people by, where two of them have one name, by their numbers: what
+    /// tells the two apart on the chart (row L194, the owner's answer 1022).
+    @State private var namesakesVolumes: [Int: String] = [:]
     @State private var viewMode: AnalyticsViewMode = .chart
     @State private var isLoadingRanking = false
     /// Whether the index lists no person at all, in any year, as of the last reading of an empty ranking.
@@ -421,8 +427,28 @@ struct PersonAnalyticsView: View {
     /// Exports the most-mentioned-people ranking.
     private func exportRankingCSV() {
         let title = String(localized: "personAnalytics.ranking.heading", defaultValue: "Most-Mentioned People")
-        deliver(rankingInspectorTable(title: title),
-                personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil, figure: .ranking))
+        // The rows as they are now, and not as they are once the addresses have been read.
+        deliver(for: ranking.map(\.rollupId), { [self, ranking, namesakesVolumes] in
+            rankingInspectorTable(title: title, of: ranking, namesakesVolumes: namesakesVolumes, entries: $0)
+        }, personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil, figure: .ranking))
+    }
+
+    /// Writes a table of people, once the address of each person's entry has been read for its last column (row L194).
+    ///
+    /// - Parameters:
+    ///   - people: The people in the table, by their numbers.
+    ///   - table: Makes the table, given the addresses by number.
+    ///   - provenance: The methods statement to stamp above it.
+    private func deliver(for people: [Int], _ table: @escaping @MainActor ([Int: String]) -> ChartInspectorData,
+                         _ provenance: AnalyticsProvenance) {
+        Task {
+            var entries: [Int: String] = [:]
+            if let store = appState.personMentionStore {
+                entries = await PersonAnalyticsExport.entryAddresses(of: people, people: store,
+                                                                     structures: appState.indexingPipeline)
+            }
+            deliver(table(entries), provenance)
+        }
     }
 
     /// The per-person trajectory series exactly as the CSV exports them — plotted value
@@ -437,7 +463,7 @@ struct PersonAnalyticsView: View {
     private func exportTrajectoryCSV() {
         let title = String(localized: "personAnalytics.comparison.heading", defaultValue: "Mention Trajectories")
         let series = trajectoryExportSeries()
-        deliver(trajectoryInspectorTable(title: title, series: series),
+        deliver(for: series.map(\.rollupId), { [self] in trajectoryInspectorTable(title: title, series: series, entries: $0) },
                 personProvenance(figureTitle: title,
                                  periodGrain: periodGrainLabel,
                                  valueMode: normalization.pickerLabel,
@@ -498,10 +524,11 @@ struct PersonAnalyticsView: View {
     /// The trajectory's tabular form — one build shared by export and descriptor (#268).
     private func trajectoryInspectorTable(
         title: String,
-        series: [PersonComparison.Series]
+        series: [PersonComparison.Series],
+        entries: [Int: String] = [:]
     ) -> ChartInspectorData {
         AnalyticsChartTables.personTrajectoryTable(
-            title: title, periodColumn: periodGrainLabel, series: series,
+            title: title, periodColumn: periodGrainLabel, series: series, entries: entries,
             isNormalized: isNormalized)
     }
 
@@ -885,17 +912,17 @@ struct PersonAnalyticsView: View {
 
     /// The ranking's tabular form — ONE build shared by the CSV export and the Audio Graph
     /// descriptor (#268), so the sonified series and the exported one cannot drift.
-    private func rankingInspectorTable(title: String) -> ChartInspectorData {
-        // Same id/suffix pairing the chart uses (`rankingChart`'s local `rowKey`), so the
-        // "chart label" column matches the figure's y-axis text row for row.
-        let labels = disambiguatedRankingLabels(
-            ranking.map { (id: String($0.rollupId), name: $0.canonicalName, shortSuffix: String($0.rollupId)) })
+    private func rankingInspectorTable(title: String, of ranking: [PersonMentionRanking],
+                                       namesakesVolumes: [Int: String], entries: [Int: String] = [:]) -> ChartInspectorData {
+        // The chart's own labels, so the "chart label" column matches the figure's y-axis text row for row.
+        let labels = PersonAnalyticsMath.rankingLabels(ranking, volumes: namesakesVolumes)
         return AnalyticsChartTables.personRankingTable(
             title: title,
             rows: ranking.map { (rollupId: $0.rollupId,
                                  name: $0.canonicalName,
                                  axisLabel: labels[String($0.rollupId)] ?? $0.canonicalName,
-                                 documents: $0.mentionCount) })
+                                 documents: $0.mentionCount) },
+            entries: entries)
     }
 
     private var rankingChart: some View {
@@ -906,10 +933,11 @@ struct PersonAnalyticsView: View {
             .axChartDescriptor(
                 inspector: rankingInspectorTable(
                     title: String(localized: "personAnalytics.ranking.heading",
-                                  defaultValue: "Most-Mentioned People")),
+                                  defaultValue: "Most-Mentioned People"),
+                    of: ranking, namesakesVolumes: namesakesVolumes),
                 title: String(localized: "personAnalytics.ranking.heading",
                               defaultValue: "Most-Mentioned People"),
-                labelColumn: 2, valueColumn: 4)
+                labelColumn: 2, valueColumn: 3)
             // Interaction belongs to the on-screen chart only; the exported figure omits it.
             .chartOverlay { proxy in
                 GeometryReader { geo in
@@ -946,9 +974,7 @@ struct PersonAnalyticsView: View {
         // This keying is kept verbatim in the export — re-keying on names for a published figure
         // would reintroduce the merged-bar bug into the artifact of record.
         let rowKey: (PersonMentionRanking) -> String = { String($0.rollupId) }
-        let axisLabels = disambiguatedRankingLabels(
-            ranking.map { (id: rowKey($0), name: $0.canonicalName, shortSuffix: String($0.rollupId)) }
-        )
+        let axisLabels = PersonAnalyticsMath.rankingLabels(ranking, volumes: namesakesVolumes)
         return Chart(ranking) { row in
             BarMark(
                 x: .value(String(localized: "personAnalytics.axis.mentions", defaultValue: "Documents"),
@@ -1470,7 +1496,7 @@ struct PersonAnalyticsView: View {
         .chartStops(trajectoryStops, byDecade: byDecade)
         // #268: THE chart the refusal cannot protect — the table interleaves every person's
         // rows and all its cells parse, so fed whole it would sonify one zig-zag crossing
-        // every person. Split by Person (0); label = period (2); value = Plotted (5), which
+        // every person. Split by Person (0); label = period (1); value = Plotted (4), which
         // matches raw-vs-normalized exactly.
         .axChartDescriptor(
             inspector: trajectoryInspectorTable(
@@ -1479,7 +1505,7 @@ struct PersonAnalyticsView: View {
                 series: trajectoryExportSeries()),
             title: String(localized: "personAnalytics.comparison.heading",
                           defaultValue: "Mention Trajectories"),
-            labelColumn: 2, valueColumn: 5, splitBySeriesColumn: 0)
+            labelColumn: 1, valueColumn: 4, splitBySeriesColumn: 0)
         .frame(height: 300)
         .padding(.horizontal)
     }
@@ -1626,7 +1652,9 @@ struct PersonAnalyticsView: View {
             let ranked = try await store.topPeopleByMentions(inYearRange: range, limit: Self.rankingLimit, volumeIds: scopeVolumeIds)
             // No one in these years and volumes, or no one yet? Asked only where the ranking is empty.
             let anyone = ranked.isEmpty ? try await store.topPeopleByMentions(inYearRange: 1...9_999, limit: 1) : ranked
+            let volumes = await volumesOfNamesakes(among: ranked, in: store)
             ranking = ranked
+            namesakesVolumes = volumes
             listsNoOne = anyone.isEmpty
             rankingUnread = nil
         } catch {
@@ -1635,6 +1663,18 @@ struct PersonAnalyticsView: View {
         }
         rankedGeneration = generation
         isLoadingRanking = false
+    }
+
+    /// The volume that most documents name each person by, for those of `people` who share a name: "1977–1980, vol. XI, pt. 1"
+    /// for the Hamilton Fish who was a congressman, and "1873, pt. 1, vol. I" for the Secretary of State.
+    private func volumesOfNamesakes(among people: [PersonMentionRanking], in store: PersonMentionStore) async -> [Int: String] {
+        let shared = Dictionary(grouping: people, by: \.canonicalName).values.filter { $0.count > 1 }.joined().map(\.rollupId)
+        guard !shared.isEmpty else { return [:] }
+        let entries = (try? await store.mainEntries(of: shared)) ?? [:]
+        return entries.mapValues { entry in
+            appState.manifestStore.entry(forVolumeId: entry.volumeId)
+                .map { FRUSShortCitation($0).volume(in: .historyAtState, namesSeries: false) } ?? entry.volumeId
+        }
     }
 
     /// What the lookup of a typed name goes by: the text, and the grouping whose numbers its people have, since a name left in
