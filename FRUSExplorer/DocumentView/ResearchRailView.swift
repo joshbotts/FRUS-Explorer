@@ -667,7 +667,7 @@ struct ResearchRailView: View {
                 // The generate trigger routes through the host (`.summarizePromptPicker` sheet); the
                 // failure alert stays on `DocumentView` so it also shows in Read mode.
                 if let summary = vm.activeSummary {
-                    SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count)
+                    SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count, startsWhole: opensAtSummary)
                         .padding(.horizontal, hInset)
                         .padding(.vertical, 8)
                 } else if let run = vm.summaryRun {

@@ -1510,6 +1510,37 @@ struct SummaryRunTests {
         for size in [DynamicTypeSize.large, .xxxLarge] {
             #expect(strip(size) == strip(size, opensTheRail: false), "at \(size) the strip isn't what it was")
         }
+        // Opened by its line, the summary is whole in the rail.
+        let folded = height(of: SummaryStripView(vm: reader, summary: summary, totalCount: 1).environment(appState)
+            .modelContainer(page.container), at: .accessibility3, in: CGSize(width: 347, height: 10_000))
+        let whole = height(of: SummaryStripView(vm: reader, summary: summary, totalCount: 1, startsWhole: true)
+            .environment(appState).modelContainer(page.container), at: .accessibility3, in: CGSize(width: 347, height: 10_000))
+        #expect(whole >= folded, "a summary that its line opened is \(whole) points tall, under the \(folded) of its first lines")
+    }
+
+    /// Seen in L197's pictures of an iPhone SE at the largest size, where the heading read *Su… · Regener…*. The strip in the
+    /// rail, and an iPad's over the page, had the same.
+    @Test("The strip's heading is on one line at the ordinary text sizes, and in parts, none cut, where it doesn't fit")
+    @MainActor
+    func theStripsHeadingFits() throws {
+        let page = try Page(), appState = AppState()
+        let summary = GeneratedSummary(documentId: "d1", volumeId: page.volumeId, promptId: page.prompt.id, responseText: "Short.")
+        page.context.insert(summary)
+        try page.context.save()
+        let reader = page.opened()
+        // The rail's width on an iPhone SE, and in an iPad's column.
+        for width in [347, 252] as [CGFloat] {
+            func strip(_ size: DynamicTypeSize, of count: Int = 2) -> CGSize {
+                UIHostingController(rootView: SummaryStripView(vm: reader, summary: summary, totalCount: count)
+                    .environment(appState).modelContainer(page.container).dynamicTypeSize(size))
+                    .sizeThatFits(in: CGSize(width: width, height: 10_000))
+            }
+            // *Next* is the only button here: *Regenerate* needs a model that a test's host doesn't have.
+            #expect(abs(strip(.large).height - strip(.large, of: 1).height) < 1, "\(width): the heading takes a second line at the usual size")
+            for size in [DynamicTypeSize.large, .accessibility1, .accessibility5] {
+                #expect(strip(size).width <= width + 0.5, "\(width), \(size): the strip is \(strip(size).width) points wide")
+            }
+        }
     }
     #endif
 

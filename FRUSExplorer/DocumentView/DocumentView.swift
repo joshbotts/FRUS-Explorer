@@ -311,7 +311,8 @@ enum DocumentSheet: Identifiable {
 ///          remove it
 ///   3.39 — 2026-12-31 (row L201; the owner's answers 1090 to 1093): at iOS's five text sizes for accessibility, a narrow page,
 ///          as on an iPhone held upright, has narrow margins, and the bar under the text turns it in place of its edges; and
-///          the summary over it is one line, which opens it in the rail
+///          the summary over it is one line, which opens it in the rail. The summary's heading stands on several lines where
+///          one can't hold it
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -2933,6 +2934,9 @@ struct SummaryStripView: View {
     /// Opens the summary in the rail, where the strip over the page can be one line (``isOneLine``). `nil` in the rail, and over
     /// an iPad's page, which has room for the summary at every text size.
     var onOpenInRail: (() -> Void)?
+    /// Whether the summary is shown whole from the start, and not its first four lines: in a rail that its line over the page
+    /// opened, since that's what the reader asked for (L201).
+    var startsWhole = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Both mounts sit inside `DocumentView`'s environment, which supplies these — the rail's copy
@@ -3042,66 +3046,100 @@ struct SummaryStripView: View {
         .padding(.bottom, 4)
     }
 
+    /// What the strip is, which prompt made the summary, and its buttons: on one line where the name of the strip and the
+    /// buttons fit on it, and otherwise under one another, as at iOS's text sizes for accessibility (L201). The line read
+    /// *Su… · Regener…* there, on an iPhone SE at the largest.
+    private func heading(_ resolution: SummarizationPrompt.Resolution) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                title.fixedSize()
+                if let made = promptLine(resolution, isBesideTheTitle: true) {
+                    made
+                } else {
+                    Spacer(minLength: 0)
+                }
+                buttons(resolution)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                title
+                promptLine(resolution, isBesideTheTitle: false)
+                HStack(spacing: 16) { buttons(resolution) }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                title
+                promptLine(resolution, isBesideTheTitle: false)
+                buttons(resolution)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The strip's name.
+    private var title: some View {
+        Label(String(localized: "document.summary.label", defaultValue: "Summary"), systemImage: "sparkles")
+            .font(.caption.bold())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    /// The prompt that MADE this summary, by name — the same rule and the same key the macOS block uses, so the two twins
+    /// cannot describe one summary two ways. The name is the reader's own and of any length, so it takes the room it's given,
+    /// cut at its end, and has no say in which form of the heading fits. A dot parts it from the strip's own name beside it, and
+    /// on a line of its own it needs none.
+    private func promptLine(_ resolution: SummarizationPrompt.Resolution, isBesideTheTitle: Bool) -> (some View)? {
+        resolution.provenanceName.map { name in
+            Text(isBesideTheTitle ? String(format: String(localized: "summary.block.prompt %@", defaultValue: "· %@"), name) : name)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .lineLimit(isBesideTheTitle ? 1 : 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: isBesideTheTitle ? .trailing : .leading)
+        }
+    }
+
+    /// *Next*, where the document has more than one summary, and *Regenerate*.
+    @ViewBuilder
+    private func buttons(_ resolution: SummarizationPrompt.Resolution) -> some View {
+        if totalCount > 1 {
+            Button {
+                vm.activeSummaryIndex = (vm.activeSummaryIndex + 1) % totalCount
+            } label: {
+                Text(String(localized: "document.summary.next", defaultValue: "Next"))
+                    .font(.caption)
+                    .fixedSize()
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(String(localized: "document.summary.next.a11y", defaultValue: "View next summary"))
+        }
+        // R-5 P3b-6: iOS had NO regenerate control at all — the rail offers "Summarize this
+        // Document" only in the branch reached when no summary exists. It lives HERE rather
+        // than in that rail branch because the strip is also the pinned iPhone and Read-mode
+        // surface, where it is the only place a summary appears; one edit covers both.
+        if resolution.prompt != nil, canRegenerate {
+            Button {
+                Task { await regenerate() }
+            } label: {
+                Text(String(localized: "summary.block.regenerate", defaultValue: "Regenerate"))
+                    .font(.caption)
+                    .fixedSize()
+            }
+            .buttonStyle(.borderless)
+            // Both mounts are alive at once on iPhone, so without this the second press is
+            // a silent no-op against the view model's own `!isSummarizing` guard.
+            .disabled(vm.isSummarizing || vm.documentPlainText.isEmpty)
+            .accessibilityLabel(String(localized: "summary.block.regenerate.a11y",
+                                       defaultValue: "Regenerate this summary"))
+        }
+    }
+
     /// The strip with the summary in it, in the rail and wherever a page has the room.
     private var wholeStrip: some View {
         // Resolved once per pass: it runs a SwiftData fetch, and this view re-renders as the rail
         // scrolls and as the document body reflows.
         let resolution = promptResolution
         return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label(
-                    String(localized: "document.summary.label", defaultValue: "Summary"),
-                    systemImage: "sparkles"
-                )
-                .font(.caption.bold())
-                .foregroundStyle(.secondary)
-                Spacer()
-                // The prompt that MADE this summary, by name — the same rule and the same key the
-                // macOS block uses, so the two twins cannot describe one summary two ways.
-                if let name = resolution.provenanceName {
-                    Text(String(format: String(localized: "summary.block.prompt %@",
-                                               defaultValue: "· %@"), name))
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        // User-named and unbounded: without this it pushes the strip's own
-                        // controls off the row on iPhone.
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .layoutPriority(-1)
-                }
-                if totalCount > 1 {
-                    Button {
-                        vm.activeSummaryIndex = (vm.activeSummaryIndex + 1) % totalCount
-                    } label: {
-                        Text(String(localized: "document.summary.next",
-                                    defaultValue: "Next"))
-                            .font(.caption)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(
-                        String(localized: "document.summary.next.a11y",
-                               defaultValue: "View next summary")
-                    )
-                }
-                // R-5 P3b-6: iOS had NO regenerate control at all — the rail offers "Summarize this
-                // Document" only in the branch reached when no summary exists. It lives HERE rather
-                // than in that rail branch because the strip is also the pinned iPhone and Read-mode
-                // surface, where it is the only place a summary appears; one edit covers both.
-                if resolution.prompt != nil, canRegenerate {
-                    Button {
-                        Task { await regenerate() }
-                    } label: {
-                        Text(String(localized: "summary.block.regenerate", defaultValue: "Regenerate"))
-                            .font(.caption)
-                    }
-                    .buttonStyle(.borderless)
-                    // Both mounts are alive at once on iPhone, so without this the second press is
-                    // a silent no-op against the view model's own `!isSummarizing` guard.
-                    .disabled(vm.isSummarizing || vm.documentPlainText.isEmpty)
-                    .accessibilityLabel(String(localized: "summary.block.regenerate.a11y",
-                                               defaultValue: "Regenerate this summary"))
-                }
-            }
+            heading(resolution)
             // L197 (#2422): which part the new summary is on, with its *Stop*. The word above only dims meanwhile, so
             // that nothing beside it moves.
             if let run = vm.summaryRun {
@@ -3172,6 +3210,7 @@ struct SummaryStripView: View {
             }
         }
         .padding(.vertical, 8)
+        .onAppear { if startsWhole { isExpanded = true } }
     }
 }
 
