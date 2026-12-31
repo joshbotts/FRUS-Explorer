@@ -1334,7 +1334,7 @@ None of “%@” is indexed on this device yet — download and index its volume
 
 *A working corpus had this line; a collection, a saved search and the documents another search looked in have it since L194 (your answer 1023), when Corpus Analytics or a word cloud opens Search inside one. `%@` is the set's name.*
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.banner | lines: 166–166 | key: search.corpusScope.label %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.banner | lines: 168–168 | key: search.corpusScope.label %@ -->
 
 Inside “%@”
 
@@ -1344,7 +1344,7 @@ Inside “%@”
 
 *In Filters, and what VoiceOver says of the ✕ over the results. For another search's documents it is a held list's, “Stop searching within these results.”*
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.leave | lines: 244–248 | keys: search.corpusScope.clear.a11y, search.setScope.leave.collection, search.setScope.leave.savedSearch -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.leave | lines: 246–250 | keys: search.corpusScope.clear.a11y, search.setScope.leave.collection, search.setScope.leave.savedSearch -->
 
 **A working corpus:** Leave this working corpus
 
@@ -1356,7 +1356,7 @@ Inside “%@”
 
 #### Tooltip — the ✕ that leaves it
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.leaveHelp | lines: 261–268 | keys: search.corpusScope.clear.help, search.setScope.leave.collection.help, search.setScope.leave.savedSearch.help -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.leaveHelp | lines: 263–270 | keys: search.corpusScope.clear.help, search.setScope.leave.collection.help, search.setScope.leave.savedSearch.help -->
 
 **A working corpus:** Leave this working corpus and search the full scope again
 
@@ -1370,7 +1370,7 @@ Inside “%@”
 
 *A search saved inside a working corpus opens inside it again since L195 (your answer 1037), under the corpus's name. This is the line where the app has no name for the set: a corpus that's been deleted, or a project's History scope. Interpolated at runtime — keep every `%@`, `%1$@` and `%2$@` exactly as written, numbers included.*
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.banner | lines: 180–181 | keys: search.setScope.savedWith.one %@, search.setScope.savedWith %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.banner | lines: 182–183 | keys: search.setScope.savedWith.one %@, search.setScope.savedWith %@ -->
 
 **One:** Inside %@ document saved with this search
 
@@ -1380,7 +1380,7 @@ Inside “%@”
 
 #### The button that leaves those documents
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.leave | lines: 188–188 | key: search.setScope.leave.savedWith -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.leave | lines: 190–190 | key: search.setScope.leave.savedWith -->
 
 Leave these documents
 
@@ -1388,7 +1388,7 @@ Leave these documents
 
 #### Tooltip — the ✕ that leaves them
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.leaveHelp | lines: 195–196 | key: search.setScope.leave.savedWith.help -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.leaveHelp | lines: 197–198 | key: search.setScope.leave.savedWith.help -->
 
 Leave these documents and search the full scope again
 
@@ -1398,7 +1398,7 @@ Leave these documents and search the full scope again
 
 *A search saved with* Only new to this project *leaves out the documents the project had that day (L195, your answer 1037). It is a line of its own under the one above, and a row in Filters.*
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.onlyNew | lines: 211–213 | keys: search.leftOut.label %@, search.leftOut.label.undated -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.onlyNew | lines: 213–215 | keys: search.leftOut.label %@, search.leftOut.label.undated -->
 
 **With the day the search was saved:** Only new to your project as of %@
 
@@ -1408,7 +1408,7 @@ Leave these documents and search the full scope again
 
 #### The button that takes them in again
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.includeLeftOut | lines: 219–219 | key: search.leftOut.include -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.includeLeftOut | lines: 221–221 | key: search.leftOut.include -->
 
 Include your project’s documents
 
@@ -1416,7 +1416,7 @@ Include your project’s documents
 
 #### Tooltip — the ✕ that takes them in again
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.includeLeftOutHelp | lines: 224–224 | key: search.leftOut.include.help -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.includeLeftOutHelp | lines: 226–226 | key: search.leftOut.include.help -->
 
 Include your project’s documents and search again
 
@@ -1426,7 +1426,7 @@ Include your project’s documents and search again
 
 *Filters has had it for a volume scope. Since L195 it is also under* No Results *for a saved search whose working corpus has no volume indexed here.*
 
-<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.noneIndexed | lines: 233–234 | key: search.scope.custom.noneIndexed %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/NamedDocumentSet.swift | DocumentSetCopy.noneIndexed | lines: 235–236 | key: search.scope.custom.noneIndexed %@ -->
 
 No volumes of “%@” are indexed yet — download and index its volumes first.
 

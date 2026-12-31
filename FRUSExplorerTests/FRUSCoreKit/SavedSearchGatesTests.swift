@@ -63,6 +63,10 @@ struct SavedSearchGatesTests {
         }
         // Two corpora of the same documents are one set by two names. The first given is named.
         #expect(Self.gates(Self.airlift, corpora: [Self.corpus("Newer", Self.airlift), Self.corpus("Older", Self.airlift)]).set?.name == "Newer")
+        // Import from JSON keeps a corpus's list as the file has it, so one can hold a document twice, and the search saved in it does.
+        let twice = Self.airlift + ["frus1948v02/d1"]
+        for saved in [Self.airlift, twice] { #expect(Self.gates(saved, corpora: others + [Self.corpus("Twice", twice)]).set?.name == "Twice") }
+        #expect(Self.gates(twice, corpora: [Self.corpus("Once", Self.airlift)]).set?.name == "Once")
         // None of it indexed here is a set that finds nothing, and still the corpus.
         let elsewhere = Self.gates(["frus1950v04/d3"], corpora: [Self.corpus("Elsewhere", ["frus1950v04/d3"])]).set
         #expect(elsewhere?.name == "Elsewhere" && elsewhere?.documentKeys == [])

@@ -135,8 +135,10 @@ public struct SavedSearchGates: Equatable, Sendable {
     public init(of parameters: SearchParameters, savedOn date: Date?, corpora: [WorkingCorpusSource], indexedVolumeIds: Set<String>) {
         if let saved = parameters.documentIds {
             let documents = Set(saved)
+            // Compared as sets: a corpus brought in from a JSON file can hold a document twice. The count only saves making a set of
+            // one that's too small.
             let corpus = documents.isEmpty ? nil : corpora.first {
-                $0.documentKeys.count == documents.count && Set($0.documentKeys) == documents
+                $0.documentKeys.count >= documents.count && Set($0.documentKeys) == documents
             }
             set = corpus.map {
                 NamedDocumentSet(
