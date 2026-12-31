@@ -140,6 +140,12 @@ private struct NoteAssignmentPickerSheet: View {
     /// drag so the row lands at once.
     @State private var ordered: [NoteAssignmentPicker.Item] = []
 
+    #if os(iOS)
+    /// Whether the list is being reordered. It's the sheet's own, as `ArchiveVisitTierSheet`'s is: the system's starts again
+    /// each time that what presents the sheet is drawn (row L200).
+    @State private var editMode: EditMode = .inactive
+    #endif
+
     private var filtered: [NoteAssignmentPicker.Item] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return ordered }
@@ -229,6 +235,7 @@ private struct NoteAssignmentPickerSheet: View {
                     }
                 }
             }
+            .environment(\.editMode, $editMode)
             #else
             .searchable(text: $query)
             .toolbar {

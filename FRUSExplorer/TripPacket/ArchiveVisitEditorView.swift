@@ -1861,6 +1861,12 @@ struct ArchiveVisitTierSheet: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    #if os(iOS)
+    /// Whether the tiers are being edited. It's the sheet's own: the one the system gives a sheet starts again each time that
+    /// what presents the sheet is drawn, and the rows being edited slid aside and back (row L200).
+    @State private var editMode: EditMode = .inactive
+    #endif
+
     var body: some View {
         #if os(macOS)
         VStack(spacing: 0) {
@@ -1889,6 +1895,7 @@ struct ArchiveVisitTierSheet: View {
                     Button(String(localized: "common.done", defaultValue: "Done")) { dismiss() }
                 }
             }
+            .environment(\.editMode, $editMode)
         }
         #endif
     }

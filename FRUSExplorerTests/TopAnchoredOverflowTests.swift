@@ -418,7 +418,7 @@ struct SearchRowsRoomTests {
 
 // MARK: - ResultsPlaceTests
 
-/// Which result a list laid out anew comes back to (row L200). The turn itself is `SearchOnItsSideTests`'.
+/// Which result Search's list comes back to when it's laid out anew (row L200). The turn itself is `SearchOnItsSideTests`'.
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L200): initial implementation
@@ -428,44 +428,51 @@ struct ResultsPlaceTests {
 
     private static let page = (1...25).map { "d\($0)" }
 
-    /// The results `from` to `to`, 100 points each, the first of them at `y`, under a list that begins at 200.
+    /// The results `from` to `to`, 100 points each, the first of them at `y`, in a list that begins at 200 and is at rest.
     private static func place(from: Int, to: Int, at y: CGFloat) -> ResultsPlace {
         let place = ResultsPlace()
-        place.listTop = 200
+        place.top = 200
         for (step, number) in (from...to).enumerated() {
             place.record("d\(number)", at: CGRect(x: 0, y: y + CGFloat(step) * 100, width: 375, height: 100))
         }
-        place.settle(among: page)
+        place.note(among: page)
         return place
     }
 
     @Test("The first result with two lines or half of itself under the list's top is the one")
     func theFirstThatCanBeRead() {
-        #expect(Self.place(from: 9, to: 13, at: 100).first == "d10", "the ninth is over the top, and the tenth at it")
-        #expect(Self.place(from: 9, to: 13, at: 145).first == "d9", "45 points of the ninth are left")
-        #expect(Self.place(from: 9, to: 13, at: 140).first == "d10", "40 aren't enough")
-        #expect(Self.place(from: 9, to: 13, at: 140).anchor(among: Self.page, rowsScroll: true) == "d10")
+        #expect(Self.place(from: 9, to: 13, at: 100).anchor(among: Self.page) == "d10", "the ninth is over the top, and the tenth at it")
+        #expect(Self.place(from: 9, to: 13, at: 145).anchor(among: Self.page) == "d9", "45 points of the ninth are left")
+        #expect(Self.place(from: 9, to: 13, at: 140).anchor(among: Self.page) == "d10", "40 aren't enough")
     }
 
-    @Test("At its own top the list comes back to its top, with the rows over the results where they are its first")
+    @Test("A list at its own top stays as it is, with the rows over the results or without")
     func theTopStaysTheTop() {
         for y in [200, 365] as [CGFloat] {
-            let place = Self.place(from: 1, to: 4, at: y)
-            #expect(place.first == nil)
-            #expect(place.anchor(among: Self.page, rowsScroll: true) == ResultsPlace.top)
-            #expect(place.anchor(among: Self.page, rowsScroll: false) == "d1")
+            #expect(Self.place(from: 1, to: 4, at: y).anchor(among: Self.page) == nil)
         }
-        #expect(Self.place(from: 1, to: 4, at: 190).first == "d1", "ten points on, it's the first result that is held")
+        #expect(Self.place(from: 1, to: 4, at: 190).anchor(among: Self.page) == "d1", "ten points on, it's the first result that is held")
+        #expect(ResultsPlace().anchor(among: Self.page) == nil, "a list that has just come up")
     }
 
-    @Test("A result that isn't on the page any more holds nothing, and one off the screen isn't the first")
-    func anotherPage() {
+    @Test("Where the result has gone from the list the next one is brought back, and none from another list")
+    func theResultHasGone() {
         let place = Self.place(from: 9, to: 13, at: 200)
-        #expect(place.first == "d9")
-        #expect(place.anchor(among: ["e1", "e2"], rowsScroll: false) == "e1")
-        #expect(place.anchor(among: [], rowsScroll: false) == nil)
+        #expect(place.anchor(among: Self.page) == "d9")
+        #expect(place.anchor(among: Self.page.filter { $0 != "d9" && $0 != "d10" }) == "d11", "Checklist Mode hides what has been read")
+        #expect(place.anchor(among: ["e1", "e2"]) == nil)
+        #expect(place.anchor(among: []) == nil)
+    }
+
+    @Test("A result that has left the screen isn't the one at the top")
+    func offTheScreen() {
+        let place = Self.place(from: 9, to: 13, at: 200)
         place.record("d9", at: nil)
-        place.settle(among: Self.page)
-        #expect(place.first == "d10")
+        place.note(among: Self.page)
+        #expect(place.anchor(among: Self.page) == "d10")
+        // With nothing on the screen, as behind a document, what was noted stands.
+        for number in 9...13 { place.record("d\(number)", at: nil) }
+        place.note(among: Self.page)
+        #expect(place.anchor(among: Self.page) == "d10")
     }
 }

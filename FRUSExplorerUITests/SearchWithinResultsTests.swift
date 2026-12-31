@@ -897,6 +897,10 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
 ///
 /// Two more hold the phone upright at the largest text sizes, where the rows leave a result no room either: they scroll there too.
 ///
+/// `testTheResultsKeepTheirPlace` brings the third result to the top and turns the phone, turns it back, and turns it over a
+/// document. The third is at the top each time. A list keeps its place in points, and on its side those are the second result's.
+/// The last looks at the title, which the field's place on its side puts at the left: upright it's in the middle again.
+///
 /// ## Devices
 /// An iPhone SE (3rd generation) and an iPhone 17, `OS=27.0`. It skips on an iPad, whose window has the height.
 ///
@@ -937,24 +941,103 @@ final class SearchOnItsSideTests: XCTestCase {
         try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5", onItsSide: false)
     }
 
-    private func assertAResultCanBeRead(at category: String?, named size: String, onItsSide: Bool) throws {
+    /// The third result is at the top of the list on its side as it was upright, and through a document.
+    func testTheResultsKeepTheirPlace() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
-        app = LayerScreen.launch(contentSizeCategory: category, iCloudOff: true)
-        let screen = LayerScreen(app: app), place = "\(size), \(onItsSide ? "on its side" : "upright")"
+        app = LayerScreen.launch(contentSizeCategory: "UICTContentSizeCategoryXXXL", iCloudOff: true)
+        let screen = LayerScreen(app: app)
+        findTheFixture(screen, "XXXL")
+        let third = screen.fixtureRows.element(boundBy: 2)
+        XCTAssertTrue(third.waitForExistence(timeout: LayerScreen.patience), "the search listed fewer than three results")
+        let name = heading(of: third)
+        for _ in 0..<8 {
+            let left = (screen.fixtureRows.allElementsBoundByIndex.first { heading(of: $0) == name }?.frame.minY ?? 0) - listTop()
+            guard abs(left) > 12 else { break }
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: left > 0 ? listTop() + 190 : listTop() + 20))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(left, -160), 160))), withVelocity: 200, thenHoldForDuration: 0.4)
+        }
+        func requireTheThird(_ when: String) {
+            Thread.sleep(forTimeInterval: 1.5)
+            let first = resultAtTheTop(screen)
+            print("[#2365] XXXL, \(when): “\(first?.name ?? "none")” is \(Int(first?.under ?? -1)) points under the list's top, \(Int(listTop()))")
+            XCTAssertEqual(first?.name, name, "\(when), another result is at the top")
+        }
+        requireTheThird("upright")
+        turn(onItsSide: true)
+        requireTheThird("turned")
+        turn(onItsSide: false)
+        requireTheThird("turned back")
+
+        let row = try XCTUnwrap(screen.fixtureRows.allElementsBoundByIndex.first { heading(of: $0) == name })
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.frame.midX, dy: max(row.frame.minY, listTop()) + 30)).tap()
+        let back = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Search', 'Back'}")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: LayerScreen.patience), "the result opened no document")
+        turn(onItsSide: true)
+        XCTAssertTrue(back.waitForExistence(timeout: LayerScreen.patience), "the document has no way back on its side")
+        back.tap()
+        XCTAssertTrue(screen.fixtureRows.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the results didn't come back")
+        requireTheThird("back from a document that was read on its side")
+        turn(onItsSide: false)
+        requireTheThird("and turned back")
+    }
+
+    /// The title is in the middle of the bar when the phone has been turned and turned back.
+    func testTheTitleIsInTheMiddleAgain() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch()
+        let title = app.navigationBars["Search"].staticTexts["Search"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: LayerScreen.patience), "Search has no title")
+        XCTAssertEqual(title.frame.midX, app.frame.midX, accuracy: 6, "the title isn't in the middle as the app opens")
+        turn(onItsSide: true)
+        Thread.sleep(forTimeInterval: 1.5)
+        turn(onItsSide: false)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(title.frame.midX, app.frame.midX, accuracy: 6, "the title stays at the left once the phone is turned back")
+    }
+
+    /// Searches for what the fixture holds. The words are found once it's indexed; the count stands over the results at every size.
+    private func findTheFixture(_ screen: LayerScreen, _ place: String) {
         screen.waitForTheMeaningEngine()
-        // The words are found once the fixture is indexed; the count stands over the results at every size.
         let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' results'")).firstMatch
         for _ in 1...5 {
             screen.submit(LayerScreen.fixturePhrase, waitForEmptying: false)
             if count.waitForExistence(timeout: 12) { break }
         }
         XCTAssertTrue(count.exists, "\(place): the search found nothing")
-        if onItsSide {
-            XCUIDevice.shared.orientation = .landscapeLeft
-            let deadline = Date().addingTimeInterval(LayerScreen.patience)
-            while app.frame.width < app.frame.height, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
-            XCTAssertGreaterThan(app.frame.width, app.frame.height, "the phone did not turn")
+    }
+
+    private func turn(onItsSide: Bool) {
+        XCUIDevice.shared.orientation = onItsSide ? .landscapeLeft : .portrait
+        let deadline = Date().addingTimeInterval(LayerScreen.patience)
+        while (app.frame.width > app.frame.height) != onItsSide, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+        XCTAssertEqual(app.frame.width > app.frame.height, onItsSide, "the phone did not turn")
+    }
+
+    /// Where the results begin: under the field, or under the rows that stay over them.
+    private func listTop() -> CGFloat {
+        let field = app.searchFields.firstMatch, list = app.collectionViews.firstMatch
+        return max(field.exists ? field.frame.maxY : 0, list.exists ? list.frame.minY : 0)
+    }
+
+    /// A result's heading: its label up to the first comma, as `LayerScreen` reads one.
+    private func heading(of row: XCUIElement) -> String { String(row.label.prefix { $0 != "," }) }
+
+    /// The first result with a line or more of itself between the list's top and the banner, and how far under that top it begins.
+    private func resultAtTheTop(_ screen: LayerScreen) -> (name: String, under: CGFloat)? {
+        let top = listTop(), foot = screen.element("tabShell.syncBanner").frame.minY
+        for row in screen.fixtureRows.allElementsBoundByIndex {
+            let frame = row.frame
+            if min(frame.maxY, foot) - max(frame.minY, top) > 30 { return (heading(of: row), frame.minY - top) }
         }
+        return nil
+    }
+
+    private func assertAResultCanBeRead(at category: String?, named size: String, onItsSide: Bool) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
+        app = LayerScreen.launch(contentSizeCategory: category, iCloudOff: true)
+        let screen = LayerScreen(app: app), place = "\(size), \(onItsSide ? "on its side" : "upright")"
+        findTheFixture(screen, place)
+        if onItsSide { turn(onItsSide: true) }
 
         let meaning = app.segmentedControls.buttons["Meaning"].firstMatch
         XCTAssertTrue(meaning.waitForExistence(timeout: LayerScreen.patience) && meaning.isHittable,

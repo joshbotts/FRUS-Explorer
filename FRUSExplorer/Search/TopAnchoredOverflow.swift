@@ -154,11 +154,12 @@ struct SearchRowsRoom: Equatable {
 
 // MARK: - ResultsPlace
 
-/// Which result stands at the top of Search's list, so that a list laid out anew comes back to it (row L200, #2365).
+/// Which result stands at the top of Search's list, so that the list comes back to it when it's laid out anew (row L200, #2365).
 ///
-/// Turning a phone lays the list out for another width, where each result has another height, and takes the rows over the results
-/// in among its own or gives them back. The list keeps its offset, in points, and those are another result's by then. So does
-/// a document read with the phone turned, on the way back, and a line that comes or goes over the results at the largest text sizes.
+/// A list keeps its place in points. Turning a phone gives each result another height, and takes the rows over the results in
+/// among the list's own or gives them back, so the same points are another result's: one that stood 23rd gave way to the 21st.
+/// A document read with the phone turned does the same on the way back, and so does a line that comes or goes over the results at
+/// the largest text sizes.
 ///
 /// It isn't observed: it's written as the reader scrolls, and nothing is drawn from it.
 ///
@@ -167,69 +168,92 @@ struct SearchRowsRoom: Equatable {
 @MainActor
 final class ResultsPlace {
 
-    /// The id of the rows over the results, where they are the list's first.
-    static let top = "search.results.top"
-
     /// Where the results on the screen stand, in the window.
     private var frames: [String: CGRect] = [:]
     /// Where the list begins, in the window: under the field, or under the rows that stay.
-    var listTop: CGFloat = 0
-    /// The result that stood at the top when the list last came to rest, or `nil` where the list was at its own top.
-    private(set) var first: String?
+    var top: CGFloat = 0
+    /// Whether the list is at rest.
+    var isAtRest = true
+    /// The page's results from the one at the top on, in their order, as the list last came to rest. Empty where the list was at
+    /// its own top.
+    private var fromTheTop: [String] = []
 
     /// Records where a result stands, or that it has left the screen.
     func record(_ id: String, at frame: CGRect?) { frames[id] = frame }
 
-    /// Notes the result at the top, once the list is at rest: the first with half of itself, or two lines, under the list's top.
+    /// Notes the result at the top: the first with half of itself, or two lines, under the list's top.
     ///
     /// - Parameter results: The page's results, in their order.
-    func settle(among results: [String]) {
-        let shown = results.first { id in
+    func note(among results: [String]) {
+        let first = results.firstIndex { id in
             guard let frame = frames[id] else { return false }
-            return frame.maxY - listTop > min(44, frame.height / 2)
+            return frame.maxY - top > min(44, frame.height / 2)
         }
-        guard let shown, let frame = frames[shown] else { return }
-        // At its own top the list has the page's first result, whole, with or without the rows over it.
-        first = shown == results.first && frame.minY >= listTop - 1 ? nil : shown
+        guard let first, let frame = frames[results[first]] else { return }
+        fromTheTop = first == 0 && frame.minY >= top - 1 ? [] : Array(results[first...])
     }
 
-    /// The row to bring back to the top: the result noted, or the list's own first row.
-    func anchor(among results: [String], rowsScroll: Bool) -> String? {
-        if let first, results.contains(first) { return first }
-        return rowsScroll ? Self.top : results.first
+    /// The result to bring back to the top: the one noted or, where Checklist Mode has hidden that since, the next.
+    ///
+    /// - Parameter results: The page's results, in their order.
+    /// - Returns: The result's id, or `nil` where the list can stay as it is.
+    func anchor(among results: [String]) -> String? {
+        let here = Set(results)
+        return fromTheTop.first(where: here.contains)
     }
 }
 
-/// Brings a list that is laid out anew back to the result that stood at its top (``ResultsPlace``).
+extension EnvironmentValues {
+    /// Where the rows of Search's list record their places.
+    @Entry var resultsPlace: ResultsPlace?
+}
+
+/// Brings Search's list back to the result that stood at its top, when the list is laid out anew (``ResultsPlace``).
+///
+/// It belongs inside the list's identity, whose place it keeps: another page, or another search, is another list, at its top.
 struct KeepsPlaceInResults: ViewModifier {
-    /// The place, which the rows record.
-    let place: ResultsPlace
     /// The page's results, in their order.
     let results: [String]
     /// Whether the rows over the results are the list's own first rows.
     let rowsScroll: Bool
-    /// The list's reader.
-    let proxy: ScrollViewProxy
 
+    @State private var place = ResultsPlace()
     @State private var width: CGFloat = 0
+    /// The way back that is under way, which the next one replaces.
+    @State private var wayBack: Task<Void, Never>?
 
     func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                place.listTop = frame.minY
-                if width != frame.width { width = frame.width }
-            }
-            .onScrollPhaseChange { _, phase in if phase == .idle { place.settle(among: results) } }
-            .onChange(of: width) { was, _ in if was > 0 { comeBack() } }
-            .onChange(of: rowsScroll) { comeBack() }
+        ScrollViewReader { proxy in
+            content
+                .environment(\.resultsPlace, place)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    place.top = frame.minY
+                    if width != frame.width { width = frame.width }
+                }
+                .onScrollPhaseChange { _, phase in
+                    place.isAtRest = phase == .idle
+                    if place.isAtRest { place.note(among: results) }
+                }
+                .onChange(of: width) { was, _ in if was > 0 { goBack(by: proxy) } }
+                .onChange(of: rowsScroll) { goBack(by: proxy) }
+                // Another order, or a row less, with no scroll to say so.
+                .task(id: results) {
+                    try? await Task.sleep(for: .milliseconds(600))
+                    if !Task.isCancelled, place.isAtRest { place.note(among: results) }
+                }
+        }
     }
 
-    /// Once the list has its new rows and heights.
-    private func comeBack() {
-        guard let anchor = place.anchor(among: results, rowsScroll: rowsScroll) else { return }
-        Task {
-            try? await Task.sleep(for: .milliseconds(20))
-            proxy.scrollTo(anchor, anchor: .top)
+    /// Once the list has its new rows, and again once the turn is over: the rows that stay come back over the list as it ends.
+    private func goBack(by proxy: ScrollViewProxy) {
+        guard let result = place.anchor(among: results) else { return }
+        wayBack?.cancel()
+        wayBack = Task {
+            for wait in [20, 450] {
+                try? await Task.sleep(for: .milliseconds(wait))
+                guard !Task.isCancelled, place.isAtRest else { return }
+                proxy.scrollTo(result, anchor: .top)
+            }
         }
     }
 }
@@ -238,12 +262,11 @@ struct KeepsPlaceInResults: ViewModifier {
 struct StandsInResults: ViewModifier {
     /// The result's id.
     let id: String
-    /// Where it's recorded.
-    let place: ResultsPlace
+    @Environment(\.resultsPlace) private var place
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place.record(id, at: $0) }
-            .onDisappear { place.record(id, at: nil) }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place?.record(id, at: $0) }
+            .onDisappear { place?.record(id, at: nil) }
     }
 }

@@ -354,8 +354,6 @@ struct SearchView: View {
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
-    /// Which result stands at the top of the list, for a list laid out anew.
-    @State private var place = ResultsPlace()
     /// Whether the field stands where a phone on its side has it. It follows ``isOnItsSide`` while the field isn't being typed in.
     @State private var fieldIsOnItsSide = false
 
@@ -670,6 +668,7 @@ struct SearchView: View {
                 )
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbarRole(barRole)
                 #endif
                 // #377 Phase 5: on regular-width iPad the top-inset "Working on:" banner is suppressed
                 // (floating tab bar overlay, #238); surface the research question as a subtitle instead.
@@ -1346,6 +1345,12 @@ struct SearchView: View {
         .automatic
         #endif
     }
+
+    #if os(iOS)
+    /// What the bar is told it's for. With the field in the title's place it puts the title at the left, and it leaves it there
+    /// when the phone is upright again unless it's told what it is (row L200).
+    private var barRole: ToolbarRole { isPhone && !fieldIsOnItsSide ? .navigationStack : .automatic }
+    #endif
 
     /// Applies and runs a `pendingSearch` handoff, then clears it so it fires once.
     ///
@@ -2142,7 +2147,6 @@ struct SearchView: View {
                 askingRows
                 scopeRows
             }
-            .id(ResultsPlace.top)
             if showsRows { resultsFixedRows }
         }
         // In a list's row a button with no style of its own would answer for the whole row.
@@ -2549,7 +2553,7 @@ struct SearchView: View {
                 }
             )
         } else {
-            resultsListInPlace
+            resultsList
         }
     }
 
@@ -2875,14 +2879,6 @@ struct SearchView: View {
         vm.navigationPath.append(entry)
     }
 
-    /// The list of results, brought back to the result the reader had at its top when it's laid out anew (row L200).
-    private var resultsListInPlace: some View {
-        ScrollViewReader { proxy in
-            resultsList
-                .modifier(KeepsPlaceInResults(place: place, results: vm.pagedResults.map(\.id), rowsScroll: rowsScroll, proxy: proxy))
-        }
-    }
-
     private var resultsList: some View {
         List {
             #if os(iOS)
@@ -2899,6 +2895,7 @@ struct SearchView: View {
         #else
         .listStyle(.inset)
         #endif
+        .modifier(KeepsPlaceInResults(results: vm.pagedResults.map(\.id), rowsScroll: rowsScroll))
         // Re-identify the list when the page changes so it scrolls back to the top
         // instead of retaining the previous page's offset. A page marked reviewed, or brought
         // back, changes every row under the same index, so it counts as a change of page
@@ -2956,7 +2953,7 @@ struct SearchView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .modifier(StandsInResults(id: result.id, place: place))
+                .modifier(StandsInResults(id: result.id))
                 // #1684: the label replaces everything the row draws, so it says the row as drawn,
                 // heading first. It had been the heading alone.
                 .accessibilityLabel(SearchResultAccessibility.label(for: result, tags: chips))

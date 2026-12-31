@@ -437,9 +437,14 @@ final class ArchivesVisitPlanTests: XCTestCase {
 /// A list in *Edit* while the app is indexing: a row's round minus opens its **Delete**, and that stays until it's touched.
 ///
 /// Row L182 found it in a visit's *Priority Tiers*, on an iPhone 17 with the whole library to index: the rows slid aside and
-/// back as volumes finished, and **Delete** was gone before it could be tapped, five times of five, in 1.1.1 as well. The visit
-/// behind the sheet read every volume's state in its own body, so each volume that finished drew it, and the sheet over it,
-/// again.
+/// back, and **Delete** was gone before it could be tapped, five times of five, in 1.1.1 as well. The Research tab, which
+/// presents the visits, read the indexing's progress in its own body, so each step drew it, and every sheet over it, again; and a
+/// sheet drawn again starts its *Edit* anew where that is the system's own. The note editor's lists of tags and projects did the same.
+///
+/// ## A row that has gone
+/// The same tests found that deleting the last row of a collection's outline ended the app, with no indexing: the row was asked
+/// for its swipe once more as it closed, and read its entry by a place that the outline no longer had. Three delete a collection's
+/// only document, and one the last of several.
 ///
 /// ## The fixture
 /// No library is needed. `FRUS_UI_TEST_BUSY_INDEX` has the app report a volume finished every second, for as long as it runs
@@ -512,13 +517,59 @@ final class EditingWhileIndexingTests: XCTestCase {
     /// And by a swipe, which is the shortest way there.
     func testASwipeDeletesACollectionsOnlyDocument() throws { try deleteACollectionsOnlyDocument(whileIndexing: false, bySwipe: true) }
 
+    /// The last of several is as far past the outline's end once it has gone. Two blocks that the app writes stand after this
+    /// collection's documents, so they go first.
+    func testASwipeDeletesTheLastOfSeveralDocuments() throws {
+        launch(["FRUS_UI_TEST_SEED_PROJECT": "coverage"], startingOn: .collections, isBusy: false)
+        // `UITestProjectSeeder.coverageCollectionName`.
+        openCollection("UI Test Coverage Collection")
+        for name in ["Sources & Archives", "Persons Index", "d486"] {
+            let row = app.cells.containing(NSPredicate(format: "label == %@", name)).firstMatch
+            for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(row.exists && row.isHittable, "the outline doesn't end in \(name). Texts: \(texts())")
+            row.swipeLeft()
+            let delete = app.buttons["Delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: Self.patience), "a swipe over \(name) opened no Delete")
+            delete.tap()
+            XCTAssertTrue(row.waitForNonExistence(timeout: Self.patience), "\(name)'s Delete did nothing")
+            XCTAssertEqual(app.state, .runningForeground, "the app ended as \(name)'s row closed")
+        }
+        XCTAssertTrue(app.staticTexts["d480"].waitForExistence(timeout: Self.patience), "the document before it went too. Texts: \(texts())")
+    }
+
+    /// The note editor's list of projects, where **Edit** gives each row a handle to drag it by. A list that starts its *Edit* anew at
+    /// each step of the indexing is never at rest, and each touch here waits a minute for it.
+    func testTheNotePickersListComesToRest() throws {
+        launch(["FRUS_UI_TEST_SEED_NOTE": "1", "FRUS_UI_TEST_SEED_PROJECT": "1"], startingOn: .research)
+        XCTAssertTrue(navigator.select(.research, resolveTimeout: 15).tapped, "no Research tab")
+        let cell = app.cells.containing(NSPredicate(format: "label BEGINSWITH 'All Notes'")).firstMatch
+        let notes = cell.exists ? cell : app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All Notes'")).firstMatch
+        XCTAssertTrue(notes.waitForExistence(timeout: Self.patience), "Research has no All Notes. Texts: \(texts())")
+        notes.tap()
+        // `UITestResearchSeeder.noteBody`.
+        let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'UI Test Research Note'")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: Self.patience), "All Notes doesn't list the seeded note. Texts: \(texts())")
+        note.tap()
+        let projects = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Projects. '")).firstMatch
+        for _ in 0..<6 where !(projects.exists && projects.isHittable) { app.swipeUp() }
+        XCTAssertTrue(projects.exists && projects.isHittable, "the note's editor has no Projects. Texts: \(texts())")
+        projects.tap()
+        let edit = app.toolbars.buttons["Edit"].firstMatch, done = app.toolbars.buttons["Done"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: Self.patience), "the list of projects has no Edit. Tree:\n\(app.debugDescription)")
+
+        let began = Date()
+        edit.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: Self.patience))
+        done.tap()
+        let took = Date().timeIntervalSince(began)
+        print("[L200] Edit and Done took \(String(format: "%.1f", took)) s while the app was indexing")
+        XCTAssertLessThan(took, 45, "the list was never at rest in Edit while the app was indexing")
+    }
+
     private func deleteACollectionsOnlyDocument(whileIndexing isBusy: Bool, bySwipe: Bool = false) throws {
         launch(["FRUS_UI_TEST_SEED_PROJECT": "1", "FRUS_UI_TEST_SEED_VOLUME": "frus1961-63v06"], startingOn: .collections, isBusy: isBusy)
-        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "no Collections tab")
         // `UITestProjectSeeder.collectionName`.
-        let collection = app.collectionViews.staticTexts["UI Test Unattached Collection"].firstMatch
-        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "the seeded collection is not listed")
-        collection.tap()
+        openCollection("UI Test Unattached Collection")
         let document = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'UI Test Document One'")).firstMatch
         XCTAssertTrue(document.waitForExistence(timeout: Self.patience), "the collection lists no document. Texts: \(texts())")
 
@@ -535,6 +586,13 @@ final class EditingWhileIndexingTests: XCTestCase {
     }
 
     // MARK: - Steps
+
+    private func openCollection(_ name: String) {
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "no Collections tab")
+        let collection = app.collectionViews.staticTexts[name].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "\(name) is not listed. Texts: \(texts())")
+        collection.tap()
+    }
 
     private func launch(_ environment: [String: String], startingOn tab: TabDestination, isBusy: Bool = true) {
         app = XCUIApplication()
