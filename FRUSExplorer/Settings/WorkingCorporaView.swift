@@ -41,7 +41,8 @@ import SwiftUI
 ///          (`WorkingCorpusActions.swift`); rename and delete through the same questions as Browse's list
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.5 — L174 (the owner's answer 788): every delete asks first, the row's swipe and its menu included
-///   1.6 — 2026-12-31 (row L195, the owner's answer 1039): the empty list's words are Browse's
+///   1.6 — 2026-12-31 (row L195, the owner's answers 1032 and 1039): a row's menu exports the corpus's citations, and the empty
+///          list's words are Browse's
 struct WorkingCorporaView: View {
 
     @Environment(AppState.self) private var appState
@@ -180,14 +181,16 @@ struct WorkingCorporaView: View {
         .padding(.vertical, 2)
     }
 
-    /// A corpus's own actions: its word cloud, of its documents indexed here (L65), disabled while none is; a new
-    /// name; and a delete, which asks first, as every delete does since L174 (the owner's answer 788).
+    /// A corpus's own actions: its word cloud, of its documents indexed here (L65), disabled while none is; its documents as a
+    /// list of citations (row L195); a new name; and a delete, which asks first, as every delete does since L174 (the owner's
+    /// answer 788).
     @ViewBuilder
     private func rowActions(_ corpus: WorkingCorpus) -> some View {
         let resolution = WorkingCorpusResolver(
             indexedVolumeIds: Set(appState.indexedVolumeIds)).resolve(corpus)
         WorkingCorpusWordCloudButton(corpusId: corpus.id,
                                      isEnabled: resolution.indexedCount > 0)
+        ExportCitationsMenu(corpus: corpus, request: $request)
         Button {
             request = WorkingCorpusListRequest(action: .rename(corpus))
         } label: {

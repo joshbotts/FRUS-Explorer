@@ -669,7 +669,7 @@ enum ResearchImportCopy {
         case .searchHistoryEntry:
             return String(localized: "settings.import.type.searchHistoryEntry", defaultValue: "Searches Executed")
         case .exportHistoryEntry:
-            return String(localized: "settings.import.type.exportHistoryEntry", defaultValue: "Collections Exported")
+            return String(localized: "settings.import.type.exportHistoryEntry", defaultValue: "Exports")
         case .archiveVisitPlan:
             return String(localized: "settings.import.type.archiveVisitPlan", defaultValue: "Archives Visits")
         case .archiveVisitDocument:

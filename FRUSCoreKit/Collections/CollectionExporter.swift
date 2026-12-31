@@ -2629,12 +2629,23 @@ public enum CollectionExportNaming {
     /// format's write in the temporary directory. The export's title, and a `.fruscollection` file's own
     /// name field, keep the whole name; only the file's name is cut.
     public static func fileName(savedName: String, suffix: String) -> String {
-        let written = title(savedName: savedName)
+        fileName(title: title(savedName: savedName), untitled: title(savedName: ""), suffix: suffix)
+    }
+
+    /// The same for anything else that has a name, such as a working corpus (row L195).
+    ///
+    /// - Parameters:
+    ///   - title: Its name as its lists show it.
+    ///   - untitled: What a list calls one with no name, for a title that leaves nothing a file can be named by.
+    ///   - suffix: What the file's name ends in.
+    /// - Returns: The file's name.
+    public static func fileName(title: String, untitled: String, suffix: String) -> String {
+        let written = title
             .components(separatedBy: hostileCharacters)
             .joined(separator: "-")
         let stem = ExportFileName.fitting(String(written.drop(while: { $0 == "." || $0.isWhitespace })),
                                           reserving: ExportFileName.length(of: suffix))
-        return (stem.isEmpty ? title(savedName: "") : stem) + suffix
+        return (stem.isEmpty ? untitled : stem) + suffix
     }
 
     /// The name of the Zotero collection a collection saved under `savedName` becomes when the export

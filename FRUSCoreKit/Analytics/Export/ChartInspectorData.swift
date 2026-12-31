@@ -217,4 +217,18 @@ public struct ChartInspectorData: Identifiable, Sendable, Hashable {
             return line.isEmpty ? "#" : "#," + quoteCSV(line)
         }
     }
+
+    /// The byte order mark of UTF-8, `EF BB BF`.
+    private static let byteOrderMark = Data([0xEF, 0xBB, 0xBF])
+
+    /// A CSV's bytes: the byte order mark, then the text in UTF-8 (row L195, the owner's answer 1033).
+    ///
+    /// Excel tells a CSV in UTF-8 by this mark. Without it, Excel takes the file for one in the computer's older encoding, and
+    /// “Chargé” and every dash come out as other signs. (Excel isn't on the Mac that this was written on: that was read, and not
+    /// tried.) Quick Look shows nothing of the mark, and pandas steps over it. R has to be told of it
+    /// (`fileEncoding = "UTF-8-BOM"`), which both manuals say.
+    ///
+    /// - Parameter text: The file's text.
+    /// - Returns: The file.
+    public static func csvFile(_ text: String) -> Data { byteOrderMark + Data(text.utf8) }
 }

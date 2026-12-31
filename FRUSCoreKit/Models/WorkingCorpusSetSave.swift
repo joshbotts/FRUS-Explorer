@@ -149,17 +149,39 @@ public enum WorkingCorpusSetSave: Equatable, Sendable {
     /// - Returns: The description, with no period.
     public func sourceDescription(locale: Locale = .autoupdatingCurrent) -> String {
         let form = switch self {
-        case .tag: String(localized: "workingCorpus.set.source.tag %@", defaultValue: "The tag “%@”")
-        case .collection: String(localized: "workingCorpus.set.source.collection %@", defaultValue: "The collection “%@”")
-        case .smartCollection:
-            String(localized: "workingCorpus.set.source.smartCollection %@", defaultValue: "The smart collection “%@”")
-        case .savedSearch: String(localized: "workingCorpus.set.source.savedSearch %@", defaultValue: "The saved search “%@”")
+        case .tag: SourceForm.tag
+        case .collection: SourceForm.collection
+        case .smartCollection: SourceForm.smartCollection
+        case .savedSearch: SourceForm.savedSearch
         }
         let set = String(format: form, name)
         guard let found else { return set }
         let narrowed = ResultSetScope.description(set, narrowedBy: found.narrowing)
         guard found.total > found.documentKeys.count else { return narrowed }
         return narrowed + ResultSetScope.highestScoringClause(kept: found.documentKeys.count, of: found.total, locale: locale)
+    }
+
+    /// The four descriptions as formats, each with `%@` where the set's name goes. ``describesASet(_:)`` reads a description's
+    /// first words by them.
+    private enum SourceForm {
+        static var tag: String { String(localized: "workingCorpus.set.source.tag %@", defaultValue: "The tag “%@”") }
+        static var collection: String { String(localized: "workingCorpus.set.source.collection %@", defaultValue: "The collection “%@”") }
+        static var smartCollection: String {
+            String(localized: "workingCorpus.set.source.smartCollection %@", defaultValue: "The smart collection “%@”")
+        }
+        static var savedSearch: String { String(localized: "workingCorpus.set.source.savedSearch %@", defaultValue: "The saved search “%@”") }
+        static var all: [String] { [tag, collection, smartCollection, savedSearch] }
+    }
+
+    /// Whether `description` is one that ``sourceDescription(locale:)`` writes, so that its corpus was saved from one of the
+    /// reader's sets. The set is named there, so a list of citations doesn't add a saved search's words (`CitationList`).
+    ///
+    /// - Parameter description: The corpus's `sourceDescription`.
+    /// - Returns: `true` for such a corpus.
+    static func describesASet(_ description: String) -> Bool {
+        SourceForm.all.contains { form in
+            form.components(separatedBy: "%").first.map { !$0.isEmpty && description.hasPrefix($0) } ?? false
+        }
     }
 
     /// What the question says after the description and the coverage: how many documents a tag leaves out, and that the corpus

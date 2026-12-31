@@ -85,10 +85,11 @@ enum CorporaAxis {
     /// - Parameter corpus: The corpus.
     /// - Returns: The name, or the untitled placeholder.
     static func displayName(_ corpus: WorkingCorpus) -> String {
-        corpus.name.isEmpty
-            ? String(localized: "browser.corpora.untitled", defaultValue: "Untitled Corpus")
-            : corpus.name
+        corpus.name.isEmpty ? untitled : corpus.name
     }
+
+    /// What a list calls a corpus with no name.
+    static var untitled: String { String(localized: "browser.corpora.untitled", defaultValue: "Untitled Corpus") }
 
     /// What VoiceOver reads for a corpus's row in Working Corpora: its name, then how many documents it holds, "Cuba,
     /// 40 documents". The count is `CountCopy`'s, so one document reads "1 document" and a count past 999 is grouped
@@ -253,8 +254,9 @@ enum CorporaAxis {
 ///   1.3 — 2026-12-03: L94 (D8) — on the Mac a click toggles a row while corpora are chosen (`WorkingCorpusChoiceRow`)
 ///   1.4 — 2026-12-05: row L110 — a row's VoiceOver label says its count through `CountCopy`, "1 document" at one,
 ///          where it said "1 documents" (`CorporaAxis.spokenRow(name:documents:)`)
-///   1.5 — 2026-12-31 (row L195, the owner's answer 1039): the words of the empty list and under the list say what a corpus is
-///          and name the places a reader would try first, where each named different ones
+///   1.5 — 2026-12-31 (row L195, the owner's answers 1032 and 1039): a row's menu exports the corpus's citations; the words of
+///          the empty list and under the list say what a corpus is and name the places a reader would try first, where each
+///          named different ones
 struct CorporaIndexView: View {
 
     /// Opens a corpus's document drill.
@@ -394,6 +396,7 @@ struct CorporaIndexView: View {
                 corpusId: corpus.id,
                 isEnabled: WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds).isEnabled,
                 hostTool: .corpusBrowser)
+            ExportCitationsMenu(corpus: corpus, request: $request)
             Button {
                 request = WorkingCorpusListRequest(action: .rename(corpus))
             } label: {
@@ -516,6 +519,7 @@ struct WorkingCorpusWordCloudButton: View {
 ///          (`nameIdentifier`, ``BrowsePageNameRow``), where nothing else on the screen is sure to give it
 ///   1.5 — 2026-12-24: R14 (the owner's answer 882) — each document's row is one view, so the page builds the rows on
 ///          the screen and not one for each document
+///   1.6 — 2026-12-31 (row L195, the owner's answer 1032): *Export Citations* in the toolbar
 struct CorpusDocumentsView: View {
 
     /// The identifier of the row that names the corpus on an iPad, which `BrowsePageNameTests` reads
@@ -589,6 +593,10 @@ struct CorpusDocumentsView: View {
                         isEnabled: WorkingCorpusCloudChoice(corpus,
                                                             indexedVolumeIds: appState.indexedVolumeIds).isEnabled,
                         hostTool: .corpusBrowser)
+                }
+                // Row L195: its documents as a list of citations, as its row in the list has it.
+                ToolbarItem(placement: .primaryAction) {
+                    ExportCitationsMenu(corpus: corpus, request: $request)
                 }
                 // While choosing, the bar's Done ends it.
                 if !isSelecting {
