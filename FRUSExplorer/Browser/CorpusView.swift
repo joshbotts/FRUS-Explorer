@@ -89,26 +89,28 @@ import SwiftData
 ///   2.11 — L21 (UI review A11Y-5, #1921): each "Browse by" tile is handed its VoiceOver label as
 ///          `spokenLabel`, and the tile gives Voice Control its visible word as a name as well
 ///   2.12 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   2.13 — 2026-12-31 (row L200, the owner's answer 1087): no research question under its title. Its hosts have the
+///          "Working on:" line over it on every device
 struct CorpusView: View {
 
     let vm: BrowserViewModel
 
-    /// Whether this instance writes to its navigation bar: the "FRUS Corpus" title, the large
-    /// display mode, and the "Working on:" research-question subtitle (#1367).
+    /// Whether this instance writes to its navigation bar: the "FRUS Corpus" title and the large
+    /// display mode (#1367).
     ///
     /// `false` only for the list pane of Browse's iPad two-pane. That layout puts this view and
     /// the detail level in one `HStack` inside a SINGLE `NavigationStack`, so one bar spans both
-    /// panes and whatever this view writes reaches all of it. It used to write all three, on the
-    /// reasoning that the list pane should keep the question "because it is the pane that is
-    /// always present" — and being always present is exactly why it always won. The bar read
-    /// "FRUS Corpus" over every level beside it, the level's own title appeared nowhere, and the
-    /// question ran from this 340 pt pane across the divider into the detail pane. Silent, it lets
-    /// the detail level's own title reach the bar at every depth — measured by the B0 probe on
-    /// iPadOS 26.5 and 27.0 — and `BrowserView.twoPaneLayout` applies the question once, to the
-    /// whole bar.
+    /// panes and whatever this view writes reaches all of it. It used to write both, with the
+    /// project's question as a subtitle, on the reasoning that the list pane should keep the
+    /// question "because it is the pane that is always present" — and being always present is
+    /// exactly why it always won. The bar read "FRUS Corpus" over every level beside it, the
+    /// level's own title appeared nowhere, and the question ran from this 340 pt pane across the
+    /// divider into the detail pane. Silent, it lets the detail level's own title reach the bar at
+    /// every depth — measured by the B0 probe on iPadOS 26.5 and 27.0. The question is a line over
+    /// both panes since row L200, and `BrowserView.twoPaneLayout` draws it.
     ///
     /// Everywhere else — the single-column stack, where this view is the root and alone under
-    /// its bar — it writes all three, as it always has. `UIObstructionTests` scenario 15 checks the
+    /// its bar — it writes both, as it always has. `UIObstructionTests` scenario 15 checks the
     /// two-pane on an iPad; scenarios 14 and 15b check the stack's "FRUS Corpus" root on iPhone.
     var showsNavigationChrome: Bool = true
 
@@ -959,7 +961,7 @@ enum BrowseTileInputLabels {
 
 /// What `CorpusView` writes to its navigation bar, applied as one unit or not at all (#1367).
 ///
-/// Three modifiers behind one switch, because they fail together: any one of them written from
+/// Two modifiers behind one switch, because they fail together: either of them written from
 /// the two-pane's list pane reaches the bar over both panes. See
 /// `CorpusView.showsNavigationChrome`.
 ///
@@ -969,7 +971,7 @@ enum BrowseTileInputLabels {
 /// review).
 private struct CorpusNavigationChrome: ViewModifier {
 
-    /// Whether the title, the large display mode and the research question are written.
+    /// Whether the title and the large display mode are written.
     let isShown: Bool
 
     /// The chrome, or the content untouched.
@@ -980,10 +982,6 @@ private struct CorpusNavigationChrome: ViewModifier {
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.large)
                 #endif
-                // #377 Phase 5: on regular-width iPad the top-inset "Working on:" banner is
-                // suppressed (it collides with the floating tab bar, #238); the research question
-                // is this subtitle instead.
-                .workingOnSubtitle()
         } else {
             content
         }

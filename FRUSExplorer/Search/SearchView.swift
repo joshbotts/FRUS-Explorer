@@ -674,9 +674,6 @@ struct SearchView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarRole(barRole)
                 #endif
-                // #377 Phase 5: on regular-width iPad the top-inset "Working on:" banner is suppressed
-                // (floating tab bar overlay, #238); surface the research question as a subtitle instead.
-                .workingOnSubtitle()
                 // System search bar — integrates with the navigation bar on iOS
                 // and the toolbar area on macOS (inspector context).
                 // `.navigationBarDrawer(.always)` pins the search field in its own
@@ -947,8 +944,9 @@ struct SearchView: View {
                 #endif
                 .navigationDestination(for: DocumentBrowserEntry.self) { entry in
                     #if os(iOS)
-                    // #377 Phase 5 follow-up: a document opened from Search results also keeps the
-                    // "Working on:" subtitle on regular-width iPad (no-op elsewhere).
+                    // #377 Phase 5 follow-up: a document opened from Search results has the project's
+                    // question under its title on a regular-width iPad (no-op elsewhere). The line over
+                    // the results is the page's, not the document's.
                     // #751: keep the reading journey in the Search tab. A cross-reference used to
                     // switch to Browse and strand this document here, so Back unwound unrelated
                     // Browse history instead of returning to what the reader was reading. macOS
