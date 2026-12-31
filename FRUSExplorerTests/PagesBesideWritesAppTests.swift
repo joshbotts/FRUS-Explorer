@@ -18,7 +18,7 @@ import Testing
 /// ## What broke
 /// A document opened during a grouping stayed at *Opening document…* on an iPhone or an iPad until it was over, and at a bare
 /// spinner on the Mac. Its page asked the pipeline what an update had changed before it began to read the volume's file, and which
-/// type the document has before it drew the text. A chapter in Browse stayed at its spinner, and Chronology at *Loading…*.
+/// type the document has before it drew the text. A chapter in Browse stayed at *Loading documents…*, and Chronology at a spinner.
 ///
 /// ## What these drive
 /// The index opened as the app opens it (`SearchIndexFile.open()`), its grouping held in the middle of its writes, and each page's

@@ -54,10 +54,10 @@ final class PagesReaders: @unchecked Sendable {
 /// ## Why
 /// An actor does one thing at a time, and some of what the pipeline does is long. It groups the index's people after a queue of
 /// downloads has ended, after a volume is removed, after a reader joins or separates two people, and at the first launch after
-/// an update of the app: a second for a library of 50 volumes, and about six for the whole series, on a Mac. Every page asked
-/// the same actor. So a document opened meanwhile stood at *Opening document…* until the grouping was over, since its type is
-/// asked before its text is drawn; and Browse, Chronology, Corpus Analytics and the word clouds stood still too. Row L199 had
-/// seen to a search.
+/// an update that groups them by another rule: about a second for a library of 50 volumes, and six for the whole series, on a
+/// Mac. Every page asked the same actor. So a document opened meanwhile stood at *Opening document…* until the grouping was
+/// over, since its type is asked before its text is drawn; and Browse, Chronology, Corpus Analytics and the word clouds stood
+/// still too. Row L199 had seen to a search.
 ///
 /// ## How a page asks
 /// As it always did: `try await pipeline.documents(forVolume:)`. Each read below has the name, the arguments and the defaults of
