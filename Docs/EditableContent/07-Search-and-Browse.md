@@ -4655,10 +4655,10 @@ Documents grouped by the language they share, computed from the text — labels 
 
 <!-- END SOURCE: browser.corpus.tile.clusters.help -->
 
-#### Tooltip — Fixed document sets captured from Search results or the…
+#### Tooltip — Sets of documents you’ve saved, so you can search inside…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.yourSetsSection | lines: 602–603 | key: browser.corpus.corpora.help -->
 
-Fixed document sets captured from Search results or the semantic map — browse each one’s documents, grouped by volume
+Sets of documents you’ve saved, so you can search inside them. Browse each one’s documents, grouped by volume.
 
 <!-- END SOURCE: browser.corpus.corpora.help -->
 
