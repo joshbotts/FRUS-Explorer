@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20, §21, §22, §23. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 766 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 768 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -2212,7 +2212,7 @@ Every search the app recorded, in a Markdown table and a CSV. Each row lists the
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3149–3150 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3156–3157 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences, so the two can move in opposite directions.
 
@@ -2987,7 +2987,7 @@ Enable at least one of Documents, Notes, or Summaries to search.
 
 #### An empty search (iOS)
 
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1750–1751 | key: search.error.empty | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1752–1753 | key: search.error.empty | shared: iOS only -->
 
 *Shown under the title Search Error when a search runs with nothing typed and no filter that searches on its own.*
 
@@ -4062,13 +4062,39 @@ One person
 <!-- END SOURCE: search.narrowing.person -->
 
 #### Front matter left out — No front matter
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.activeNarrowings | lines: 3140–3140 | key: search.narrowing.frontMatter | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.activeNarrowings | lines: 3159–3159 | key: search.narrowing.frontMatter | shared: iOS only -->
 
 No front matter
 
 *A chip in Narrowed by, on iPhone and iPad, while Include front matter is off in Filters. Its ✕ turns front matter back on (row L200, your answer 1088).*
 
 <!-- END SOURCE: search.narrowing.frontMatter -->
+
+#### What a search doesn’t read — No document text, No summaries, No research notes
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.activeNarrowings | lines: 3141–3151 | keys: search.narrowing.documentText, search.narrowing.summaries, search.narrowing.notes | shared: iOS only -->
+
+**With *Include document text* off:** No document text
+
+**With *Include summaries* off:** No summaries
+
+**With *Include research notes* off:** No research notes
+
+*Three chips in Narrowed by, on iPhone and iPad, for a Keywords search. The ✕ on each turns what it names back on (row L218).*
+
+<!-- END SOURCE: search.narrowing.documentText/.summaries/.notes -->
+
+#### A project’s scope — Project history, Project focus
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.projectScopeNarrowing | lines: 3191–3194 | keys: search.narrowing.project.history, search.narrowing.project.focus.onlyNew, search.narrowing.project.focus | shared: iOS only -->
+
+**With *History* chosen:** Project history
+
+**With *Focus* chosen:** Project focus
+
+**With *Focus*, and *Only new to this project* on:** Project focus, only new
+
+*A chip in Narrowed by, on iPhone and iPad, while a project’s scope is chosen in Filters. Its ✕ goes back to the entire corpus (row L218).*
+
+<!-- END SOURCE: search.narrowing.project.history/.focus.onlyNew/.focus -->
 
 #### Tooltip — How to read these results. The concordance covers %@; the…
 <!-- SOURCE: FRUSExplorer/App/SearchSheet.swift | MacSearchWindowView.searchToolbar | lines: 1204–1205 | key: search.reading.help %@ | shared: macOS only -->
@@ -4894,14 +4920,14 @@ Use this when one person appears under different names and the app kept them apa
 <!-- END SOURCE: people.detail.mergeManual.footer -->
 
 #### “%1$@” and “%2$@” will become a single identity. Merging is…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1157–1158 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1156–1157 | key: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 “%1$@” and “%2$@” will become a single identity. Merging is transitive — if you later merge a third record with either one, all three become one identity. You can undo this from Corrections.
 
 <!-- END SOURCE: people.detail.mergeConfirm.message %1$@ %2$@ -->
 
 #### These records match different entries in the bundled…
-<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1161–1162 | key: people.detail.mergeConfirm.authorityWarning -->
+<!-- SOURCE: FRUSExplorer/Browser/PersonIndexView.swift | PersonIndexDetailSheet.mergeConfirmMessage | lines: 1160–1161 | key: people.detail.mergeConfirm.authorityWarning -->
 
 These records match different entries in the bundled name-authority data, so they may be distinct. Merge only if you’re sure.
 
