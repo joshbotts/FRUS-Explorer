@@ -41,6 +41,7 @@ import Testing
 ///         Checklist Mode leaves on screen
 ///   1.5 — 2026-12-28 (row L184): the token caption is told what the search covers, so its pin is taken again (#2385), and a
 ///         search that never ran is left out of the trail (#2348)
+///   1.6 — 2026-12-31 (row L199): Return on the words already searched searches them again
 @Suite("Search within results on the Mac, the wiring (#1577 lane 5)")
 struct MacSearchWithinResultsWiringTests {
 
@@ -251,6 +252,26 @@ struct MacSearchWithinResultsWiringTests {
     }
 
     // MARK: The search
+
+    /// The words in the field are the ones submitted already, so only the version can tell the window's task that Return was
+    /// pressed (row L199). `MacSearchViewModelTests` does it, on the Mac: this target doesn't compile it.
+    @Test("Return on the words already searched searches them again, unless their search is under way")
+    func returnSearchesTheSameWordsAgain() throws {
+        #expect(Self.codeLines(try Self.declaration("func submitSearch() {", in: Self.model)) == [
+            "func submitSearch() {",
+            "guard submittedQuery == queryText else {",
+            "submittedQuery = queryText",
+            "return",
+            "}",
+            "if !isSearching { parametersVersion += 1 }",
+            "}",
+        ], "Return on the same words does nothing, or sends a search that is under way back to its beginning")
+        #expect(Self.code(try Self.source(Self.model)).contains(
+            #"var searchTrigger: String { "\(searchMode.rawValue)|\(submittedQuery)|\(parametersVersion)" }"#),
+                "the window's task isn't keyed on the version")
+        #expect(Self.code(try Self.source(Self.window)).contains(".onSubmit { searchVM.submitSearch() }"),
+                "the field's Return goes elsewhere")
+    }
 
     /// The search task's first steps, in order: number the run; do nothing for rows that answer it; find the filter's
     /// person and hand the run on (#2210); carry the shown rows' tags into the list; and inside a held list an empty

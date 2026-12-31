@@ -154,6 +154,8 @@ import SwiftData
 ///          **+ Filter** (#2385)
 ///   1.26 — 2026-12-29 (row L198): `lookedForResults`, for the window's count, which said "No results" of a search that
 ///          failed and of a question the Mac had no model to ask
+///   1.27 — 2026-12-31 (row L199): Return on the words already searched searches them again (`submitSearch()`), as on iPhone
+///          and iPad. It did nothing, under *Search Error* as well, which says to try again
 @Observable
 @MainActor
 final class MacSearchViewModel {
@@ -244,7 +246,7 @@ final class MacSearchViewModel {
 
     var parameters: SearchParameters = SearchParameters()
 
-    /// Triggers a re-search whenever any filter changes. Observed via `searchTrigger`.
+    /// Triggers a re-search whenever any filter changes, and when Return asks for the same words again. Observed via `searchTrigger`.
     var parametersVersion: Int = 0
 
     /// Combined token for `.task(id:)` — changes when the submitted query, any filter, or the
@@ -1979,8 +1981,17 @@ final class MacSearchViewModel {
     /// `.onSubmit` (Return key) so searches fire only when the user explicitly submits.
     /// A hand-off sets it as well (`applyParameters(_:)`), and holding or leaving a list
     /// (#1577 lane 5) empties it and puts it back.
+    ///
+    /// Words that are submitted already would leave the trigger as it was. So the version is bumped for them, and Return
+    /// searches again, as on iPhone and iPad: under *Search Error*, which says to try again, or once another volume is indexed
+    /// (row L199). Not while their search is under way. That would only begin again, and one for an exact word as common as
+    /// *government* takes a minute.
     func submitSearch() {
-        submittedQuery = queryText
+        guard submittedQuery == queryText else {
+            submittedQuery = queryText
+            return
+        }
+        if !isSearching { parametersVersion += 1 }
     }
 
     /// Executes a search against `SearchService` using `submittedQuery` and the current `parameters`.
