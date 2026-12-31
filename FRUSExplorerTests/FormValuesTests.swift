@@ -146,19 +146,19 @@ struct FormValuesTests {
         /// Another window here.
         case anotherWindow
 
-        /// Deletes `record`, which `two`'s screens hold, and saves.
+        /// Deletes `record`, the one of its kind that `two` stores and the screens hold, and saves.
         @MainActor
         func delete<Model: PersistentModel>(_ record: Model, of two: TwoWriters) throws {
             switch self {
             case .anotherDevice:
-                let id = record.persistentModelID
                 try two.elsewhere(.anotherContainer) { context, _, _ in
-                    for row in try context.fetch(FetchDescriptor<Model>()) where row.persistentModelID == id { context.delete(row) }
+                    for row in try context.fetch(FetchDescriptor<Model>()) { context.delete(row) }
                 }
             case .anotherWindow:
                 two.screens.delete(record)
                 try two.screens.save()
             }
+            #expect(try ModelContext(try TwoWriters.open(two.url)).fetchCount(FetchDescriptor<Model>()) == 0, "nothing was deleted")
         }
     }
 
