@@ -202,6 +202,8 @@ import SwiftUI
 ///   1.48 — 2026-12-30 (row L194, the owner's answers 1019 and 1023): the bar over the results names a collection or a saved
 ///         search that a chart or a word cloud opened Search inside, as it names a working corpus; and Visualize in Corpus
 ///         Analytics charts the documents that the search looked in
+///   1.49 — 2026-12-30 (row L196, #2405; the owner's answer 1035): + Filter is drawn with its outline, and offers a question
+///         to the whole series no Front matter
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -1476,7 +1478,8 @@ struct MacSearchWindowView: View {
     @ViewBuilder
     private var addFilterMenu: some View {
         let addable = SearchFilterTokens.addableFields(parameters: searchVM.parameters,
-                                                       labels: filterTokenLabels)
+                                                       labels: filterTokenLabels,
+                                                       over: searchVM.coverageAtRest)
         Menu {
             ForEach(addable) { field in
                 switch field.editor {
@@ -1498,23 +1501,23 @@ struct MacSearchWindowView: View {
                 }
             }
         } label: {
-            HStack(spacing: 3) {
-                Image(systemName: "plus").font(.caption2)
-                Text(String(localized: "search.token.add", defaultValue: "Filter"))
-                    .font(.subheadline)
-            }
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 3)
-            .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
-            .fixedSize()
+            // One text, plus sign included, in a plain button: the Mac draws such a label whole, outline and all, and the whole
+            // capsule takes the click. A borderless menu left the outline out (#2405), since it draws a picture and a title and
+            // nothing else, and a label of two parts would be two buttons to VoiceOver.
+            Text("\(Image(systemName: "plus")) \(String(localized: "search.token.add", defaultValue: "Filter"))")
+                .font(.subheadline)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
+                .contentShape(Capsule())
+                .fixedSize()
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .disabled(addable.isEmpty)
-        .help(String(localized: "search.token.add.help",
-                     defaultValue: "Add a filter — date, years, volume, person, tags, type, front matter or subject"))
+        .help(SearchFilterTokens.addHelp(over: searchVM.coverageAtRest))
         .accessibilityLabel(String(localized: "search.token.add.a11y", defaultValue: "Add a filter"))
     }
 

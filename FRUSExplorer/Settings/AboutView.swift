@@ -24,10 +24,10 @@ enum AboutLinks {
     static let claude            = "https://claude.ai"
     static let frusExplorerRepo  = "https://github.com/joshbotts/FRUS-Explorer"
 
-    // Platform user manuals (rendered Markdown on GitHub; `HEAD` follows the default
-    // branch so the link never goes stale across renames/merges).
-    static let iosManual     = "https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/iOS-User-Manual.md"
-    static let macManual     = "https://github.com/joshbotts/FRUS-Explorer/blob/HEAD/Docs/macOS-User-Manual.md"
+    // Platform user manuals (rendered Markdown on GitHub): the version's own in a copy from the
+    // App Store, and the default branch's in any other (`UserManual`, row L196).
+    static let iosManual     = UserManual.address(of: UserManual.iOSFile)
+    static let macManual     = UserManual.address(of: UserManual.macFile)
 
     /// The iPad and iPhone quick start: the website's page `Scripts/build_website_pages.py` writes from
     /// `Docs/iOS-Quick-Start.md`. About's Resources and the Research tab's Quick Start row open it.
@@ -35,13 +35,22 @@ enum AboutLinks {
     /// The Mac quick start, the page written from `Docs/macOS-Quick-Start.md`: About and Help open it.
     static let macQuickStart = "https://frusexplorer.app/quick-start-mac"
 
+    // This platform's own two, for the Help menu, which the Mac and the iPad share (row L196).
+    #if os(macOS)
+    static let quickStart    = macQuickStart
+    static let userManual    = macManual
+    #else
+    static let quickStart    = iosQuickStart
+    static let userManual    = iosManual
+    #endif
+
     // The on-device model's open-source row (B4): Google's model card, which states its licence.
     // The two Gemma Terms links it replaced went with the 300m, whose terms needed them.
     static let embeddingGemma2   = "https://huggingface.co/google/embeddinggemma-2"
     static let llamaCpp          = "https://github.com/ggml-org/llama.cpp"
 
     /// The privacy policy, the page App Store Connect's Privacy Policy URL names. About ▸ Legal and
-    /// the Mac's Help menu link it, since App Review Guideline 5.1.1(i) asks for the policy "within
+    /// the Help menu link it, since App Review Guideline 5.1.1(i) asks for the policy "within
     /// the app in an easily accessible manner" as well as in the metadata (#1917, ASR-2).
     static let privacyPolicy     = "https://frusexplorer.app/privacy"
     /// The support page, App Store Connect's Support URL, which gives the developer's address
@@ -97,6 +106,8 @@ enum AboutLinks {
 ///   1.5 — 2026-11-03: the platform's quick start above its manual in Resources.
 ///   1.6 — L17 (#1917, ASR-2): Legal links the privacy policy and the support page.
 ///   1.7 — 2026-11-20, for 1.0 (1861): the quick starts open the website's pages, not GitHub's.
+///   1.8 — 2026-12-30 (row L196, the owner's answer 1040): a copy from the App Store opens its own version's manual
+///         (`UserManual`), where every copy opened the newest
 struct AboutView: View {
 
     @Environment(AppState.self) private var appState
@@ -350,7 +361,7 @@ challenges and the United States’s role in the world.
     ///
     /// Below it, the privacy policy and the support page (#1917, ASR-2): App Review looks for both
     /// inside the app, and the policy's guideline makes no exception for an app that collects
-    /// nothing. They open in the in-app browser, as Resources' links do, and the Mac's Help menu
+    /// nothing. They open in the in-app browser, as Resources' links do, and the Help menu
     /// links them too.
     @ViewBuilder
     private var legalSection: some View {

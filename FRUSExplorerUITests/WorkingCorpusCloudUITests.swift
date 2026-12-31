@@ -111,7 +111,8 @@ final class WorkingCorpusCloudUITests: XCTestCase {
     }
 
     /// Corpus Analytics ▸ the scope's button ▸ *Your Research* ▸ *Working Corpus*: the chart counts the corpus's documents, says
-    /// how many of them it can, and its link opens Search inside the corpus (row L194).
+    /// how many of them it can, and its link opens Search inside the corpus. *Visualize in Corpus Analytics* there charts what the
+    /// search looked in, the corpus again (row L194).
     func testAChartCountsTheCorpusAndItsLinkSearchesInsideIt() throws {
         launch()
         try openWorkingCorporaInSettingsOnceIndexed()
@@ -142,7 +143,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
         XCTAssertTrue(link.waitForExistence(timeout: Self.patience), "The chart's link doesn't count the corpus's three. Buttons: \(buttons())")
         keepScreenshot(named: "The corpus's chart")
         link.tap()
-        try requireSearchInsideTheCorpus()
+        try requireSearchInsideTheCorpus { try self.requireTheChartOfThatSearch() }
     }
 
     /// The menu of a word in the corpus's cloud: *Search within this corpus* opens Search inside it (row L194).
@@ -274,8 +275,8 @@ final class WorkingCorpusCloudUITests: XCTestCase {
     }
 
     /// Search is open inside the corpus: it says so over its results, which are the corpus's three documents. Its ✕ leaves the
-    /// corpus, and the same search then lists the fixture's others.
-    private func requireSearchInsideTheCorpus(file: StaticString = #filePath, line: UInt = #line) throws {
+    /// corpus, and the same search then lists the fixture's others. `inside` runs before it's left.
+    private func requireSearchInsideTheCorpus(file: StaticString = #filePath, line: UInt = #line, inside: () throws -> Void = {}) throws {
         let banner = app.staticTexts["Inside “\(Self.corpusName)”"].firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: Self.patience), "Search doesn't say that it's inside the corpus. Texts: \(texts())",
                       file: file, line: line)
@@ -286,6 +287,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
                       file: file, line: line)
         XCTAssertEqual(others.count, 0, "Search lists a document that isn't in the corpus. Buttons: \(buttons())", file: file, line: line)
         keepScreenshot(named: "Search, inside the corpus")
+        try inside()
 
         let leave = app.buttons["Leave this working corpus"].firstMatch
         XCTAssertTrue(leave.exists, "Nothing leaves the corpus. Buttons: \(buttons())", file: file, line: line)
@@ -295,6 +297,23 @@ final class WorkingCorpusCloudUITests: XCTestCase {
         XCTAssertTrue(others.firstMatch.exists, "The search outside the corpus doesn't list the others. Buttons: \(buttons())", file: file, line: line)
         XCTAssertFalse(banner.exists, "Search still says that it's inside the corpus", file: file, line: line)
         keepScreenshot(named: "Search, the corpus left")
+    }
+
+    /// Search's *Visualize in Corpus Analytics*: the chart counts the documents that the search looked in, which are the corpus's.
+    /// The word has a chip, and the term field is free for another. Closes the chart again.
+    private func requireTheChartOfThatSearch(file: StaticString = #filePath, line: UInt = #line) throws {
+        let visualize = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visualize in Corpus Analytics'")).firstMatch
+        XCTAssertTrue(visualize.waitForExistence(timeout: Self.patience), "Search offers no chart. Buttons: \(buttons())", file: file, line: line)
+        visualize.tap()
+        let counted = app.staticTexts["analytics.countedSet"].firstMatch
+        XCTAssertTrue(counted.waitForExistence(timeout: Self.patience), "The search's chart doesn't say what it counts. Texts: \(texts())",
+                      file: file, line: line)
+        XCTAssertTrue(counted.label.hasPrefix("Counts 3 of the working corpus’s 4 documents."), "The search's chart counts something else: \(counted.label)",
+                      file: file, line: line)
+        XCTAssertNotEqual(app.textFields["analytics.termField"].firstMatch.value as? String, Self.sharedWord,
+                          "The term field keeps the word that has its chip", file: file, line: line)
+        keepScreenshot(named: "The search's chart")
+        UITestPresentation.dismissAnyPresentation(in: app)
     }
 
     /// The labels of the static texts on screen, for a failure's message.

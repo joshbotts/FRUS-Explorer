@@ -16,12 +16,13 @@
 
 # Entering the website into Squarespace
 
-Six pages go on frusexplorer.app. The site holds their **1.1** versions since 2026-12-13, the day 1.1
-(1865) was released. The kit holds their **1.1.1** versions since 2026-12-25, which go up at 1.1.1's
-release, but for Home (the next section). The 1.1 versions were read against 1.1 (1864) on 2026-12-03,
-and you reviewed them on 2026-12-11. Their 1.0 (1861) versions were read against 1.0 (1812), TestFlight build
-53, on 2026-11-10, and against 1.0 (1861) itself, the build submitted to App Review, on 2026-11-20.
-Every figure on them was recounted from each build's bundle.
+Six pages go on frusexplorer.app. The site holds their **1.1.1** versions since 2026-12-29, but for
+Home, which waits for 1 January 2027 (the next section). They were read against 1.1.1 (1867) on
+2026-12-25, and you approved their words that day. The 1.1 versions went up on 2026-12-13: they were
+read against 1.1 (1864) on 2026-12-03, and you reviewed them on 2026-12-11. The 1.0 (1861) versions
+were read against 1.0 (1812), TestFlight build 53, on 2026-11-10, and against 1.0 (1861) itself, the
+build submitted to App Review, on 2026-11-20. Every figure on them was recounted from each build's
+bundle.
 
 | Page | Address | How it goes in | From |
 |---|---|---|---|
@@ -35,32 +36,35 @@ Every figure on them was recounted from each build's bundle.
 Work in that order. App Store Connect needs the first two addresses, Support links to the two
 quick starts, and Home links to all of the others.
 
-## 1.1.1, approved on 25 December: at 1.1.1's release, and Home on 1 January if that is later
+## 1.1.1, approved on 25 December: on the site since 29 December, but for Home, which waits for 1 January 2027
 
 You approved the words of Home, Support, Privacy and the two quick starts on 25 December ("Yes, as
-shown", answer 906), each beside what the site says now. Compared with what the site has held since
-13 December, the kit's files differ by those words and nothing else. You approved the tour's fifteen sentences
+shown", answer 906), each beside what the site said then. You approved the tour's fifteen sentences
 that evening, with its pictures and the quick starts' ("Yes, as shown", answer 911).
 
-**Until release day, the site shows 1.1.1's pictures beside 1.1's words.** The two quick starts and
-the tour load their pictures from GitHub, so they change when the pull request that holds these pages
-is merged. You chose to have that as soon as the pictures are approved ("When they're ready", answer
-907), as it was for 1.1, whose pictures went up before 13 December.
+**From 26 December until then, the site showed 1.1.1's pictures beside 1.1's words.** The two quick
+starts and the tour load their pictures from GitHub, so they changed when the pull request that
+holds these pages was merged. You chose that ("When they're ready", answer 907), as it was for 1.1.
 
-**On release day,** paste the pages below. **There is no image to upload.** Leave Home if it is still
-2026: it says *166 years*, counted from 1861, which is true from 1 January 2027.
+**They went up on 29 December, the day 1.1.1 was released for iPhone and iPad.** The orchestrating
+session changed 54 lines in six blocks in the Claude app's Browser pane, from 14:42 to 14:49 UTC, on
+your word ("Yes, update them", answer 929) and with you signed in to Squarespace. It checked each
+block's whole text before the edit and again before saving. Each was read back whole from the live
+page by 14:49 UTC. There was no image to upload. The Mac's quick start went up with the rest, ahead
+of the Mac's 1.1.1, which went out on 30 December. What each block held before, and what it holds
+now:
 
-| Page | Block | On the site | In the kit | When to paste, and what changes |
+| Page | Block | Before | On the site now | Since, and what changed |
 |---|---|---|---|---|
-| Privacy | its one Code Block | `b14b21cf` | `70bb585b`, until its date is set | Release day. The two match-file buttons have their new names, *Download Missing Match Files* and *Download Match Files for Every Volume*. A sentence says what an erase leaves when the app can't use iCloud. *Judgement* is *judgment*. **Its date becomes release day's**, set in `Docs/Privacy-Policy.md` with the submission's records, so its fingerprint changes before you paste it |
-| Support | its one Code Block | `3b6e41a5` | `5566695a` | Release day. *What is Meaning search?*, and the example reads *Version 1.1.1 (1867)* |
-| Quick start, iPad and iPhone | its one Code Block | `30390e2f` | `7dac3012` | Release day. Its notice names 1.1.1 (build 1867); the row in Browse that says what an update brings; *On the Map* and *Meanwhile*, among eight tiles; and what the facets break down |
-| Quick start, Mac | its one Code Block | `5fb73ee8` | `542dff20` | Release day. Its notice, *On the Map*, *Meanwhile* and the facets, as above, and the descriptions of two pictures |
-| Tour | its first large block | `df39873c` | `ee4c9e07` | Release day. *263,644* source notes in *478* volumes, and *75* volumes with none, counted again in December; *FRUS + NARA Catalog*; *Meanwhile* among the rail's tiles; what four pictures now show; and build 1867 in eleven captions |
-| Tour | its second large block | `b3025a02` | `46a30e95` | Release day. The lag's *the years it covers*, a log's *at least 15,000*, what the citation picture now shows, and build 1867 in seven captions |
-| Home | its one Code Block | `25a52140` | `8e109010` | **Release day or 1 January 2027, whichever is later.** *165 years* becomes *166 years* in the headline, the paragraph under it and *Built on the editors' work* |
+| Privacy | its one Code Block | `b14b21cf` | `465811d5` | 29 December. The two match-file buttons have their new names, *Download Missing Match Files* and *Download Match Files for Every Volume*. A sentence says what an erase leaves when the app can't use iCloud. *Judgement* is *judgment*. Its date is December 29, 2026, the day 1.1.1 went out on iPhone and iPad |
+| Support | its one Code Block | `3b6e41a5` | `db035512` | 29 December. *What is Meaning search?*, and the example reads *Version 1.1.1 (1867)*. Changed twice more that day: at 19:02 UTC, how to add a new volume by hand (answer 992), and by 22:52, its two links to the user manuals, which open 1.1.1's own (answer 1040) |
+| Quick start, iPad and iPhone | its one Code Block | `30390e2f` | `0a237e3f` | 29 December. Its notice names 1.1.1 (build 1867); the row in Browse that says what an update brings; *On the Map* and *Meanwhile*, among eight tiles; and what the facets break down. Changed again by 22:52 UTC that day: its 17 links to the user manual open 1.1.1's own (answer 1040) |
+| Quick start, Mac | its one Code Block | `5fb73ee8` | `9541f676` | 29 December. Its notice, *On the Map*, *Meanwhile* and the facets, as above, and the descriptions of two pictures. Changed again by 22:52 UTC that day: its 20 links to the user manual open 1.1.1's own (answer 1040) |
+| Tour | its first large block | `df39873c` | `ee4c9e07` | 29 December. *263,644* source notes in *478* volumes, and *75* volumes with none, counted again in December; *FRUS + NARA Catalog*; *Meanwhile* among the rail's tiles; what four pictures now show; and build 1867 in eleven captions |
+| Tour | its second large block | `b3025a02` | `46a30e95` | 29 December. The lag's *the years it covers*, a log's *at least 15,000*, what the citation picture now shows, and build 1867 in seven captions |
+| Home | its one Code Block | `25a52140` | still `25a52140`; the kit has `8e109010` | **Paste it on or after 1 January 2027.** *165 years* becomes *166 years* in the headline, the paragraph under it and *Built on the editors' work* |
 
-The footer (`6a78a398`) stays, and so do the tour's film and its closing block.
+The footer (`6a78a398`) stayed, and so did the tour's film and its closing block.
 
 ## 1.1, read against 1864 on 3 December and reviewed on 11 December: on the site since 13 December
 
@@ -189,10 +193,10 @@ that day: [the next section](#what-the-site-holds) has what the site holds now.
 
 ## What the site holds
 
-**Since 13 December, read at 22:27 UTC, every block holds 1.1's file:** the fingerprints in the 1.1
-section's table, the second of this guide, with the footer's `6a78a398` and the tour's closing,
-`5fa9945b`. The kit moved on to 1.1.1's on 25 December (the first section). What follows is how it
-stood before.
+**Since 29 December, every block but Home's holds 1.1.1's file:** the fingerprints in the 1.1.1
+section's table, at the top of this guide, with the footer's `6a78a398` and the tour's closing,
+`5fa9945b`. From 13 December they held 1.1's, in the table after it. What follows is how it stood
+before.
 
 **On 18 November, at 23:18 UTC, every block on the site held its current file.** After R5 (#1953) merged, R5's session pasted again, at your word, the three blocks that had fallen behind. It worked in the Claude app's browser pane under your sign-in. Each file was typed into its Code Block, and the editor's text was read back and matched by SHA-256 to the file, less its final newline, before Save:
 - the iPad and iPhone quick start, from `e487f964` to `bb9f168e`: T2's alt text;
@@ -561,10 +565,10 @@ this table:
 
 | File | Goes in | Size | Fingerprint |
 |---|---|---|---|
-| [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 13,129 bytes | `70bb585b` |
-| [paste/support.txt](paste/support.txt) | `/support` | 7,969 bytes | `27bebd25` |
-| [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,863 bytes | `7dac3012` |
-| [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,380 bytes | `542dff20` |
+| [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 13,130 bytes | `465811d5` |
+| [paste/support.txt](paste/support.txt) | `/support` | 7,987 bytes | `db035512` |
+| [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 27,016 bytes | `0a237e3f` |
+| [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,560 bytes | `9541f676` |
 | [paste/footer.txt](paste/footer.txt) | the footer of every page | 1,253 bytes | `6a78a398` |
 | [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,709 bytes | `b8eb5187` |
 | [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,550 bytes | `8e109010` |

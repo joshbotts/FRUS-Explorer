@@ -46,6 +46,8 @@ import Foundation
 ///   1.7 — 2026-12-30 (row L194, the owner's answer 1022): ``entryAddresses(of:people:structures:)``, for the last column of
 ///          the two tables, and the statement says what that column gives. The relationship's statement no longer speaks of a
 ///          column that its table hasn't
+///   1.8 — 2026-12-30 (row L210): ``entryAddresses(of:people:structures:)`` throws where the index can't be read, and gave no
+///          addresses, so that a table was saved with its last column empty
 public enum PersonAnalyticsExport {
 
     /// Which of Person Analytics' two charts a statement is of, with what it says of that chart. Its picture and its table
@@ -147,12 +149,15 @@ public enum PersonAnalyticsExport {
     ///   - people: The index's people.
     ///   - structures: The index's volumes, whose outlines say where each prints its list; `nil` gives a volume's own address.
     /// - Returns: The addresses by number. Someone the index doesn't have is left out.
+    /// - Throws: What the index throws when it can't say who they are, or where a volume prints its list (row L210). A table
+    ///   saved without them would have nothing in its last column, or the volumes' addresses, under a method that says it gives
+    ///   each person's entry.
     public static func entryAddresses(of numbers: [Int], people: PersonMentionStore,
-                                      structures: IndexingPipeline?) async -> [Int: String] {
-        let entries = (try? await people.mainEntries(of: numbers)) ?? [:]
+                                      structures: IndexingPipeline?) async throws -> [Int: String] {
+        let entries = try await people.mainEntries(of: numbers)
         var sections: [String: String?] = [:]
         for volumeId in Set(entries.values.map(\.volumeId)) {
-            sections[volumeId] = (try? await structures?.cachedVolumeStructure(forVolumeId: volumeId))?.personsSectionId
+            sections[volumeId] = try await structures?.cachedVolumeStructure(forVolumeId: volumeId)?.personsSectionId
         }
         return entries.mapValues { FRUSCanonicalURL.personEntry($0, inSection: sections[$0.volumeId] ?? nil) }
     }

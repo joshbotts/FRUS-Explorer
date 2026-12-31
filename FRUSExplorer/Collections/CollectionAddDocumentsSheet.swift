@@ -256,6 +256,7 @@ enum CollectionDocumentDiscovery {
 ///   1.3 — 2026-12-09 (row Copy-6m): the Add button, the toast and the citations' tally are FRUSCoreKit's
 ///         `CollectionScreenCopy`, word for word
 ///   1.4 — 2026-12-29 (row L198, issues 2403 and 2407): each tab says when the index couldn't be opened or read
+///   1.5 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac the preview length's menu opens to its choices
 struct CollectionAddDocumentsSheet: View {
 
     // MARK: - Inputs
@@ -582,6 +583,7 @@ struct CollectionAddDocumentsSheet: View {
                 // Preview length for this sheet (#189-C) — "Follow global" defers to Settings.
                 Menu {
                     SnippetLengthOverridePicker(override: $addDocSnippetOverride)
+                        .listedInMacMenu()
                 } label: {
                     Image(systemName: "text.alignleft")
                         .foregroundStyle(.secondary)
@@ -1113,7 +1115,7 @@ struct CollectionAddDocumentsSheet: View {
             }
         }
         if let store = appState.crossReferenceStore,
-           let headers = try? await store.documentHeaders(for: refs) {
+           let headers = await FailureWords.passingOver("Reading cited documents’ headings", { try await store.documentHeaders(for: refs) }) {
             citationHeaders = headers
         }
 
@@ -1222,7 +1224,7 @@ struct CollectionAddDocumentsSheet: View {
         .task(id: tag.id) {
             let keys = tagPicks.map { (volumeId: $0.volumeId, documentId: $0.documentId) }
             guard !keys.isEmpty, let store = appState.crossReferenceStore,
-                  let headers = try? await store.documentHeaders(for: keys) else { return }
+                  let headers = await FailureWords.passingOver("Reading tagged documents’ headings", { try await store.documentHeaders(for: keys) }) else { return }
             if Task.isCancelled { return }
             tagPicks = tagPicks.map { pick in
                 var enriched = pick

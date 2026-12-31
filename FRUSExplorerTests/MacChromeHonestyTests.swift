@@ -1225,6 +1225,8 @@ struct MacCollectionPopoverScanTests {
             ".collectionApparatusControl(.project)",
             ".collectionApparatusControl(.queryLog)",
             ".collectionSettingsStop(\"composition.citationStyle.picker\")",
+            // One id for the stop and for a click on a document's number, on every device (L193).
+            ".collectionSettingsStop(Self.numberingControlID,keepsID:true)",
             ".collectionSettingsStop(\"composition.wording.group\")",
             ".collectionSettingsStop(\"composition.wording.field.\\(label.rawValue)\")",
             ".collectionSettingsStop(\"composition.page.documentBreak\")",

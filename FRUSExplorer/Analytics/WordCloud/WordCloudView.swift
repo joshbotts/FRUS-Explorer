@@ -711,6 +711,7 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.23 — 2026-12-30 (row L194, the owner's answers 1016, 1017 and 1024): a word's menu searches, and charts, the cloud's own
 ///          documents too, whatever they are (`CloudWordPlace`); and every item looks for each form of the word that the cloud
 ///          counts, and for a name of several words as a phrase (`CloudWordSearch`)
+///   1.24 — 2026-12-30 (row L196, #2423): the Mac's Document ▸ Back closes a comparison, as the toolbar's ‹ does
 
 struct WordCloudView: View {
 
@@ -850,6 +851,9 @@ struct WordCloudView: View {
         }
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 520)
+        // Row L196: Document ▸ Back closes a comparison, as the toolbar's ‹ does.
+        .focusedSceneValue(\.windowHistory, WindowHistoryCommands(of: scope.signature, canGoBack: comparison != nil,
+                                                                 goBack: { comparison = nil }) as WindowHistoryCommands?)
         #endif
         .task(id: TaskKey(signature: scope.signature, exclude: excludeBoilerplate, lens: lens,
                           settings: settingsToken, language: LanguageAnalysisMonitor.shared.revision)) {
@@ -1117,7 +1121,6 @@ struct WordCloudView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: score.term))
                 // Announced as what it IS. Reusing the frequency row's "%lld occurrences" would read
                 // a log-likelihood aloud as an occurrence count.
@@ -1457,6 +1460,9 @@ struct WordCloudView: View {
     }
 
     /// Ranked term list — also the accessibility representation of the cloud.
+    ///
+    /// Each row is its button's own element. `.accessibilityElement(children: .ignore)` had put another in its place, which
+    /// VoiceOver didn't call a button, and which on the Mac had no count and couldn't be pressed (row L194).
     private var rankedList: some View {
         let maxCount = visibleTerms.first?.count ?? 1
         return List {
@@ -1483,7 +1489,6 @@ struct WordCloudView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: term.term))
                 .accessibilityValue(Text(CountCopy.phrase(
                     term.count,

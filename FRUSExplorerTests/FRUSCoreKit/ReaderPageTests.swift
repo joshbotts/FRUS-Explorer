@@ -752,6 +752,8 @@ struct CollectionExportContrastTests {
         ".summary-placeholder-note": [".summary-placeholder"],
         // L146 (#2274): the live preview's untitled section, as its heading on the page and as its row in the contents.
         ".untitled-section": ["body", "nav"],
+        // L193: the collection's own number, in a heading and over one.
+        ".doc-number": ["body"],
     ]
 
     @Test("Every text colour of the export's own layer is at least 4.5:1 on each background it is drawn on")
@@ -779,9 +781,9 @@ struct CollectionExportContrastTests {
             }
         }
         // Counted: a parser that read no rule, or a layer left out of `ownLayersCSS`, would pass
-        // by measuring nothing. 32 rules draw text; two are drawn on two grounds.
+        // by measuring nothing. 33 rules draw text; two are drawn on two grounds.
         #expect(seen == Set(Self.grounds.keys), "listed and not found: \(Set(Self.grounds.keys).subtracting(seen).sorted())")
-        #expect(measured == 34)
+        #expect(measured == 35)
     }
 
     /// #2274: `opacity` fades everything a rule draws, by an amount `everyOwnColourMeetsAA` cannot read when the rule

@@ -77,7 +77,7 @@ struct PersonAnalyticsQueryTests {
                             3: PersonRollupAnchor(volumeId: "v5", ref: "p_E")], "a number no one has is left out")
         #expect(try await store.mainEntries(of: []).isEmpty)
         // With no outline to say where a volume prints its list, the address is the volume's.
-        let addresses = await PersonAnalyticsExport.entryAddresses(of: [1, 99], people: store, structures: nil)
+        let addresses = try await PersonAnalyticsExport.entryAddresses(of: [1, 99], people: store, structures: nil)
         #expect(addresses == [1: "https://history.state.gov/historicaldocuments/v2"])
     }
 

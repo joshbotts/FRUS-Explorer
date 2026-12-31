@@ -49,6 +49,7 @@ import SwiftData
 ///          indexed yet" where it read "none"
 ///   1.6 — L174 (the owner's answer 794): the question before a delete hangs on the row that asks it
 ///   1.7 — L192 (#2398): on iPhone and iPad the whole *Add Volumes By…* row opens its menu (`MenuRow`)
+///   1.8 — L210: a person whose volumes can't be read says so under *Add Volumes By…*, which had added none without a word
 struct CustomScopesView: View {
 
     @Environment(AppState.self) private var appState
@@ -235,6 +236,10 @@ struct CustomScopeEditorView: View {
     /// lands and silently drop the person's volumes. Save is disabled while nonzero.
     @State private var pendingPersonUnions = 0
 
+    /// What the editor says under *Add Volumes By…* where the volumes that mention a chosen person couldn't be read, so none
+    /// was added (row L210).
+    @State private var personUnread: String?
+
     /// A failed `modelContext.save()`, surfaced instead of swallowed. Non-nil presents the alert
     /// and the editor stays open, so the user's selection is still there to retry or copy out.
     @State private var saveError: String?
@@ -382,13 +387,17 @@ struct CustomScopeEditorView: View {
         guard let store = appState.personMentionStore,
               let rollupId = entry.rollupId else { return }
         pendingPersonUnions += 1
+        personUnread = nil
         Task {
             // The View is MainActor-isolated, so this non-detached Task inherits it —
             // both mutations below are main-thread. `defer` re-enables Save even when
             // the query fails or the person has no mention rows.
             defer { pendingPersonUnions -= 1 }
-            guard let counts = try? await store.volumeMentionCounts(forRollupId: rollupId) else { return }
-            selection.formUnion(counts.map(\.volumeId))
+            do {
+                selection.formUnion(try await store.volumeMentionCounts(forRollupId: rollupId).map(\.volumeId))
+            } catch {
+                personUnread = FailureWords.peopleNotRead(error, "Reading the volumes that mention a person")
+            }
         }
     }
 
@@ -419,6 +428,7 @@ struct CustomScopeEditorView: View {
                                      defaultValue: "Scope name"),
                               text: $name)
                     addByFacetMenu
+                    if let personUnread { Text(personUnread).font(.callout).foregroundStyle(.secondary) }
                 } footer: {
                     Text(footerText)
                 }
@@ -508,6 +518,14 @@ struct CustomScopeEditorView: View {
             .padding(.vertical, 10)
             .sheet(item: $facetSheet) { facet in
                 facetPicker(facet)
+            }
+            if let personUnread {
+                Text(personUnread)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 10)
             }
 
             List {

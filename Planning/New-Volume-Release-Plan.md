@@ -1080,7 +1080,8 @@ exists and has no force option, so a correction is invisible to it until its sto
 
 **Phase E — gated extras** (ship without them if the drops have not landed; see D-4)
 14. `DocumentSubjectIndexGenerator` + `VolumeSubjectProfilesGenerator`, if the OH export includes
-    the new volume.
+    the new volume. If it doesn't, the volume's page has promised its subjects all the same: the list at
+    the end of this section says what to do.
 15. `PersonAuthorityIndexGenerator` → `POCOMIndexGenerator`, if the registry does; bump
     `currentPersonRollupVersion` in the same commit.
 
@@ -1152,6 +1153,39 @@ exists and has no force option, so a correction is invisible to it until its sto
       again by its suite, and A11 has the pictures.
 21. Update `Planning/DEVELOPMENT-PLAN.md` with what actually happened, including anything this
     plan got wrong.
+
+### What the release that covers a volume, or a chapter, owes the readers who have it already
+
+Added 2026-12-30 (rows L205 and L211). From the version after 1.1.1 on, readers have had the volume
+or the chapter since the Office's own day. Their app told them of it, and its page said what waits "after
+an app update." This release is that update, so it owes them what that page promised. The same list holds
+for path A (§10b).
+
+1. **The volume's entry in `manifest.json`** (step 2), with each chapter's day where the volume comes out
+   in parts. That entry alone ends what the app was saying: the line on the volume's page goes, and each
+   device that has the volume indexes it once more by itself, once (§9). A reader's copy, notes and
+   highlights stay, and nothing is downloaded again.
+2. **The three things the page promised.** It says: "Meaning searches, Series Maps, and Subjects will
+   include it after an app update."
+   - **Matches by meaning:** the volume's vectors, and its shard, which the owner pushes before the build
+     (step 13).
+   - **Its place on Series Maps:** the map's layout, and the series maps drawn after it (§4.5).
+   - **Its subjects,** which wait for the Office's own export (step 14, D-4). **If the release goes out
+     without them, the line has gone all the same,** and nothing on the page says that they're still to
+     come. So tell the owner, whose word it is whether the release's note says it.
+3. **What the page doesn't name, and readers will look for:** the count of the volume's documents, which
+   comes from `administration-profiles-index.json`, and which the lists leave out of a new volume's row,
+   and of one with a new chapter, until this release; Browse's Administrations, Archives, Annotations
+   and Clusters; and the volume's own *Editors’ Annotations*. Phases B to D bring them all, so none may
+   be left for later.
+4. **Its note** (A12), for those who weren't told: readers of 1.1.1 and before, and anyone who didn't open
+   the app in between. A reader who was told isn't told again.
+5. **The counts that a text states** (§7.1, and steps 17a and 19 to 20c). A reader has seen 554 volumes in
+   Browse beside 553 in Subjects. After this release the two agree.
+6. **One test's list,** where a chapter came out: `VolumeChapterParserTests.theShippedManifest` (§8).
+7. **A look at it on a device that has had the volume since the Office's day,** from the version before:
+   the line is gone, the volume was indexed once more, a note made in between is where it was, and a search
+   by meaning finds one of its documents.
 
 ---
 

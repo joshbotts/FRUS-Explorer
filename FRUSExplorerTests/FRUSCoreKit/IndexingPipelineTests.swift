@@ -11952,7 +11952,7 @@ struct IndexVersion76Tests {
             // The reader's read of the divisions is the indexer's, one query.
             for page in [PageNumber.roman(3), .roman(6), .roman(15), .arabic(1), .arabic(3), .roman(4)] {
                 let indexed = try await pipeline.divisions(startingOn: page, inVolume: volume)
-                #expect(await store.divisions(startingOn: page, inVolume: volume) == indexed, "\(page)")
+                #expect(try await store.divisions(startingOn: page, inVolume: volume) == indexed, "\(page)")
             }
 
             // With the volume not on the device, a roman page opens it, naming no page, and an arabic
@@ -12161,7 +12161,7 @@ struct IndexVersion77Tests {
             // The reader's reads are the indexer's, one query each.
             for page in [PageNumber.arabic(1875), .roman(16), .arabic(524), .arabic(1)] {
                 let indexed = try await pipeline.divisions(printing: page, inVolume: volume)
-                #expect(await store.divisions(printing: page, inVolume: volume) == indexed, "\(page)")
+                #expect(try await store.divisions(printing: page, inVolume: volume) == indexed, "\(page)")
             }
             #expect(try await pipeline.divisions(printing: .arabic(1875), inVolume: volume) == ["index"])
             #expect(try await pipeline.divisions(printing: .roman(16), inVolume: volume) == ["sources"])
@@ -12170,7 +12170,7 @@ struct IndexVersion77Tests {
             #expect(try await pipeline.divisions(printing: .arabic(524), inVolume: volume).isEmpty,
                     "a page page_ranges names is kept as a division's too")
             #expect(try await pipeline.holder(ofPageBreak: "pg-seq-299-chart-1", inVolume: volume) == "d2")
-            #expect(await store.holder(ofPageBreak: "pg-seq-299-chart-1", inVolume: volume) == "d2")
+            #expect(try await store.holder(ofPageBreak: "pg-seq-299-chart-1", inVolume: volume) == "d2")
             #expect(try await pipeline.holder(ofPageBreak: "pg_1875", inVolume: volume) == "index")
             // A break a document holds by its number is a page_ranges row, not recorded here, and one
             // no division holds, before the compilation opens, is not recorded either: nothing opens it.

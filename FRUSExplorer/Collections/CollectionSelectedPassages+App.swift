@@ -69,7 +69,7 @@ extension CollectionSelectedPassages {
             return Resolution(origin: origin, offered: 0, printed: 0, notFound: 0, placed: true)
         }
         if origin != .collectionFile, let pipeline = appState.indexingPipeline,
-           let revision = try? await pipeline.documentRevision(volumeId: vid, documentId: did),
+           let revision = await FailureWords.passingOver("Reading which text a passage is of", { try await pipeline.documentRevision(volumeId: vid, documentId: did) }),
            !revision.bodyHash.isEmpty, passages.allSatisfy({ $0.renderingVersion == revision.bodyHash }) {
             return Resolution(origin: origin, offered: passages.count, printed: passages.count, notFound: 0, placed: true)
         }
@@ -80,7 +80,7 @@ extension CollectionSelectedPassages {
         }
         var body: String?
         if origin == .collectionFile, let pipeline = appState.indexingPipeline {
-            body = try? await pipeline.fetchDocumentBodyText(volumeId: vid, documentId: did)
+            body = await FailureWords.passingOver("Reading a document to place its passages") { try await pipeline.fetchDocumentBodyText(volumeId: vid, documentId: did) }
         }
         return resolve(highlights: highlights, selectedHighlightIds: entry.selectedHighlightIds, imported: imported,
                        model: model, bodyText: body).resolution

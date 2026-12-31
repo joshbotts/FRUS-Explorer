@@ -2000,8 +2000,11 @@ private struct ChecklistMeaningStub: MeaningSearchRunning {
 /// which commits `queryText` to `submittedQuery`. `searchTrigger` derives exclusively
 /// from `submittedQuery` and `parametersVersion`.
 ///
+/// The unit target runs on iOS and compiles none of this. It runs on a Mac, by hand.
+///
 /// Version history:
 ///   1.0 — Session 129: initial tests for submit-only constraint
+///   1.1 — 2026-12-31 (row L199): Return on the words already searched searches them again
 @MainActor
 struct MacSearchViewModelTests {
 
@@ -2062,6 +2065,60 @@ struct MacSearchViewModelTests {
         vm.scopeNotes = false
         #expect(vm.searchTrigger != triggerAfterSubmit,
                 "Scope toggle should change searchTrigger when a query has already been submitted")
+    }
+
+    /// The window's task runs when its trigger changes, and submitting the words already submitted changed nothing, so Return
+    /// did nothing (row L199).
+    @Test("SubmitOnlyTest: Return on the words already searched searches them again, each time")
+    func returnOnTheSameWordsSearchesAgain() {
+        let vm = MacSearchViewModel()
+        vm.queryText = "détente"
+        var triggers: Set<String> = [vm.searchTrigger]
+        for _ in 0..<3 {
+            vm.submitSearch()
+            triggers.insert(vm.searchTrigger)
+        }
+        #expect(triggers.count == 4, "a Return left the search trigger as it was: \(triggers.sorted())")
+        #expect(vm.submittedQuery == "détente")
+    }
+
+    /// A field sends Return again for as long as the key is held, and one search can take a minute.
+    @Test("SubmitOnlyTest: Return on words whose search is under way leaves it alone, and other words replace it")
+    func returnLeavesASearchUnderWayAlone() {
+        let vm = MacSearchViewModel()
+        vm.queryText = "=government"
+        vm.submitSearch()
+        vm.isSearching = true
+        let underWay = vm.searchTrigger
+        for _ in 0..<3 { vm.submitSearch() }
+        #expect(vm.searchTrigger == underWay, "the search is sent back to its beginning")
+        vm.queryText = "treaty"
+        vm.submitSearch()
+        #expect(vm.searchTrigger != underWay, "the reader's new words wait for the old ones' search")
+    }
+
+    /// *Search Error* says to try again, and has no button for it.
+    @Test("Return under Search Error runs the search again, and one that can read the index takes the error away")
+    func returnUnderSearchErrorTriesAgain() async throws {
+        let (service, dir) = try await makeAlphaBetaService()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let damaged = dir.appendingPathComponent("damaged.sqlite")
+        try DamagedIndexFile.make(from: dir.appendingPathComponent("r.sqlite"), at: damaged, ruining: "document_cache",
+                                  withItsIndexes: true)
+        let store = try FTS5Store(readingDatabaseAt: damaged)
+        let unread = SearchService(fts5Store: store, pipeline: try IndexingPipeline(readingIndexAt: damaged, fts5Store: store,
+                                                                                    resources: .none))
+        let vm = MacSearchViewModel()
+        vm.queryText = "alpha"
+        vm.submitSearch()
+        await vm.performSearch(service: unread)
+        #expect(vm.searchError != nil && vm.results.isEmpty && !vm.isSearching, "precondition: the index can't be searched")
+
+        let failed = vm.searchTrigger
+        vm.submitSearch()
+        try #require(vm.searchTrigger != failed, "Return leaves the window on Search Error")
+        await vm.performSearch(service: service)
+        #expect(vm.searchError == nil && vm.results.count == 2)
     }
 
     // MARK: - ApplyParametersTest

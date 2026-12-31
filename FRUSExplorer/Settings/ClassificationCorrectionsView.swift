@@ -150,9 +150,9 @@ struct ClassificationCorrectionsSheet: View {
         let pipeline = appState.indexingPipeline
         var built: [CorrectionRow] = []
         for override in overrides {
-            let header = try? await pipeline?.documentHeader(
-                volumeId: override.volumeId, documentId: override.documentId)
-            let title = (header ?? nil) ?? "\(override.volumeId) · \(override.documentId)"
+            let header = await FailureWords.passingOver("Reading a corrected document’s heading") {
+                try await pipeline?.documentHeader(volumeId: override.volumeId, documentId: override.documentId) }
+            let title = header ?? "\(override.volumeId) · \(override.documentId)"
             let direction = override.isEditorialNote
                 ? String(localized: "classification.corrections.row.toNote",
                          defaultValue: "Reclassified as an editorial note")

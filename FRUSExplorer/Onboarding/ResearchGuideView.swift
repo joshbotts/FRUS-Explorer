@@ -28,6 +28,8 @@ import SwiftUI
 /// - **iOS/iPadOS**: presented as a sheet from **Settings ▸ About**, off `AboutView`'s own
 ///   `showsResearchGuide` state. It used to hang off an `AppState` flag, which every open iPad
 ///   window's Settings tab was bound to at once (#752 / L-43).
+/// - **An iPad's menu bar**: presented by `GuideWindow` over the window in front, whatever it shows, from
+///   Help (row L196)
 /// - **macOS**: a value-based `WindowGroup(for: ResearchGuideWindowID.self)` (#363 #7 — the
 ///   singleton `Window(id: "frus.researchGuide")` it replaced is gone), reachable from the Help menu
 ///
@@ -36,6 +38,7 @@ import SwiftUI
 ///         `IndexingEducationView.PresentationContext`
 ///   1.1 — 2026-09-23: #1352 review — the macOS entry point is the value-based window group,
 ///         not the `Window(id:)` scene #363 #7 retired
+///   1.2 — 2026-12-30 (row L196): an iPad's Help menu opens it too
 struct ResearchGuideView: View {
 
     @Environment(AppState.self) private var appState

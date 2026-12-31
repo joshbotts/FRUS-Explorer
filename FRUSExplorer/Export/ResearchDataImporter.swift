@@ -681,6 +681,8 @@ extension Collection: ResearchImportable {
         // The page's two choices (version 8, L48), which the plan resolves as it resolves L43's facts.
         documentBreak = record.documentBreak
         if let value = record.pageNumbersInWord { pageNumbersInWord = value }
+        // Whether it numbers its documents (version 9, L193), which the plan resolves in the same way.
+        if let value = record.numbersDocuments { numbersDocuments = value }
         // The entries are records of their own (`ResearchImportPlan.collectionEntries`).
         createdAt = record.createdAt
         lastModified = record.lastModified

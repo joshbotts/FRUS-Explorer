@@ -99,6 +99,8 @@ import XCTest
 ///         first case on a new simulator tapped behind it
 ///   1.11 — 2026-12-28 (row L181): L40's case skips on a window that opened narrower than the screen, and says why;
 ///         #1368's guard lets XCTest wait for the app, whose state it could miss while it slept
+///   1.12 — 2026-12-30 (row L196): `testChronologyLeftOpenAtAQuitComesBackAsItWasLeft`: the days, the order and the chart
+///         that the reader left, where the window came back on the days it had been opened with
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -292,6 +294,40 @@ final class AuxWindowCloseTests: XCTestCase {
             The app was quit with a document's own window in front, and came back on \
             \(anyHittable(browseTabItems) ? "a main window (#2214)" : "no window showing a document").\n\(tree())
             """)
+    }
+
+    /// Chronology's window, in front when the app quits, comes back on the days that it listed, in the order and with or
+    /// without the chart that the reader left it (row L196, the owner's answer 1036).
+    ///
+    /// Until then it came back on the days it had been opened with, oldest first and with its chart. The two launches are
+    /// told different days to open Chronology on (`FRUS_UI_TEST_CHRONOLOGY_RANGE`): the first the three months that the
+    /// fixture's six documents are dated in, and the second a year that has none. So a window that had kept nothing
+    /// would list nothing, and *Search in this range* would not be there to find.
+    func testChronologyLeftOpenAtAQuitComesBackAsItWasLeft() throws {
+        app.launchEnvironment["FRUS_UI_TEST_CHRONOLOGY_RANGE"] = "\(ChronologyRangeFixture.firstDay)/\(ChronologyRangeFixture.lastDay)"
+        launch(withFixture: true)
+        try AnalysisToolsMenu.open("Chronology", in: app, through: navigator)
+        try waitForAuxWindow("Chronology")
+        let inRange = named("Search in this range"), newestFirst = named("Newest first"), showChart = named("Show chart")
+        XCTAssertTrue(waitUntil(timeout: 30) { self.anyHittable(inRange) },
+                      "Chronology listed none of the fixture's documents.\n\(tree())")
+        for button in ["Oldest first", "Hide chart"] {
+            try XCTUnwrap(firstHittable(named(button)), "Chronology's toolbar has no \(button).\n\(tree())").tap()
+        }
+        XCTAssertTrue(waitUntil { self.anyHittable(newestFirst) && self.anyHittable(showChart) },
+                      "Chronology didn't turn its order round and put its chart away.\n\(tree())")
+        keepScreenshot("1 Chronology as it was left")
+
+        app.launchEnvironment["FRUS_UI_TEST_CHRONOLOGY_RANGE"] = "1861-01-01/1861-12-31"
+        quitFromTheHomeScreenAndRelaunch()
+        let onItsDays = waitUntil(timeout: 30) { self.anyHittable(inRange) }
+        keepScreenshot("2 after the relaunch")
+        XCTAssertTrue(onItsDays, """
+            The app was quit with Chronology in front, and didn't come back on the days it listed: \
+            \(anyHittable(browseTabItems) ? "a main window is in front" : "its list is another's").\n\(tree())
+            """)
+        XCTAssertTrue(anyHittable(newestFirst), "Chronology came back with its order turned round.\n\(tree())")
+        XCTAssertTrue(anyHittable(showChart), "Chronology came back with the chart that was put away.\n\(tree())")
     }
 
     /// A link tapped in another app while a document's own window is in front opens in the main window (L125).
@@ -674,6 +710,11 @@ final class AuxWindowCloseTests: XCTestCase {
     /// window's copy: with two windows showing the same document, the tree holds both rails.
     private func firstHittable(_ query: XCUIElementQuery) -> XCUIElement? {
         query.allElementsBoundByIndex.first { $0.exists && $0.isHittable }
+    }
+
+    /// The buttons that carry `label`.
+    private func named(_ label: String) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "label == %@", label))
     }
 
     /// Whether any element of `query` can be tapped.

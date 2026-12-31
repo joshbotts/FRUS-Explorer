@@ -44,6 +44,8 @@ import SwiftUI
 ///          index itself
 ///   1.3 — 2026-12-28 (row L186, #2368): reads the list again when an indexing pass over its volume ends, as after an
 ///          update, where it kept the old one until it was opened again
+///   1.4 — 2026-12-30 (row L210, the owner's answer 1069): a list that can't be read says so, with *Retry*, where it said that
+///          the volume's editors published none
 struct FrontMatterPersonsView: View {
 
     /// The volume whose persons list is being shown.
@@ -53,6 +55,8 @@ struct FrontMatterPersonsView: View {
 
     @State private var persons: [PersonEntry] = []
     @State private var isLoading = true
+    /// What the list says where it couldn't be read from the index (L210), or `nil` where it was.
+    @State private var unread: String?
     /// How many indexing passes over the volume had ended when the list was last read, or `nil` before the first read.
     ///
     /// Guards `loadPersons(after:)` against duplicate runs: `.task` is attached to the body's
@@ -88,6 +92,14 @@ struct FrontMatterPersonsView: View {
                             .font(.callout)
                     }
                     .padding(.vertical, 4)
+                }
+            } else if let unread {
+                Section {
+                    UnreadListRow(sentence: unread) {
+                        isLoading = true
+                        loadedPasses = nil
+                        Task { await loadPersons(after: finishedPasses) }
+                    }
                 }
             } else if displayPersons.isEmpty {
                 Section {
@@ -154,10 +166,18 @@ struct FrontMatterPersonsView: View {
             isLoading = false
             return
         }
-        let entries = (try? await store.allPersons(forVolumeId: volumeId)) ?? []
+        let entries: [PersonEntry], failure: String?
+        do {
+            entries = try await store.allPersons(forVolumeId: volumeId)
+            failure = nil
+        } catch {
+            entries = []
+            failure = FailureWords.peopleNotRead(error, "Reading a volume’s persons")
+        }
         // A pass that has ended meanwhile reads its own.
         guard loadedPasses == passes else { return }
         persons = entries
+        unread = failure
         isLoading = false
         #if DEBUG
         print("[FrontMatterPersonsView] Loaded \(entries.count) persons for \(volumeId)")

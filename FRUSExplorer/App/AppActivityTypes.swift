@@ -67,7 +67,7 @@ enum ContinuedActivityKind: Equatable, Sendable {
 /// Continued activities held until the app can act on them, then handed over in the order they came.
 ///
 /// The Mac's app delegate receives Handoff and Spotlight continuations (#2156), and cannot open a window;
-/// the main window installs the handler that can. On a launch by the Handoff click the window may install
+/// the first window to open installs the handler that can. On a launch by the Handoff click it may install
 /// it after the activity has arrived, so `receive(_:)` holds an activity while there is no handler, and
 /// `setHandler(_:)` hands over what was held. Once installed, the handler takes each activity as it comes,
 /// and it stays installed when the window that installed it closes.

@@ -459,7 +459,7 @@ enum ResearchDataExporter {
     private static func citation(forVolumeId volumeId: String, documentId: String, appState: AppState) async -> String? {
         guard let pipeline = appState.indexingPipeline,
               let volumeEntry = appState.manifestStore.entry(forVolumeId: volumeId),
-              let documents = try? await pipeline.documents(forVolume: volumeId),
+              let documents = await FailureWords.passingOver("Reading a volume to cite a note’s document", { try await pipeline.documents(forVolume: volumeId) }),
               let documentEntry = documents.first(where: { $0.documentId == documentId })
         else { return nil }
 
@@ -1410,10 +1410,14 @@ enum IndexDatabaseExporter {
         var problems: [String] = []
         var stmt: OpaquePointer?
         if sqlite3_prepare_v2(db, "PRAGMA quick_check", -1, &stmt, nil) == SQLITE_OK {
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            var step = sqlite3_step(stmt)
+            while step == SQLITE_ROW {
                 let row = String(cString: sqlite3_column_text(stmt, 0))
                 if row != "ok" { problems.append("quick_check: \(row)") }
+                step = sqlite3_step(stmt)
             }
+            // A check that breaks off hasn't found the copy whole (L210). It had passed for one that had.
+            if step != SQLITE_DONE { problems.append("quick_check could not run") }
         } else {
             problems.append("quick_check could not run")
         }

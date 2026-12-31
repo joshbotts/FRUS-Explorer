@@ -31,6 +31,7 @@ import SwiftUI
 ///         the view's, and the offer card's search runs in the view's one task, keyed on the host's search and on
 ///         the card's requests, where it ran in a `Task` nothing cancelled
 ///   1.5 — 2026-11-24: FRUS Explorer Light's S27a — the caption's sentences are FRUSCoreKit's (``SemanticFallbackCopy``)
+///   1.6 — 2026-12-31 (row L199, #2410): the documents it lists are looked up through the search service
 struct SemanticSearchFallbackView: View {
 
     /// The executed query, verbatim (the submitted one, never the live field).
@@ -97,18 +98,19 @@ struct SemanticSearchFallbackView: View {
         return SemanticFallbackSearch.Engine(
             modelStatus: { await appState.semanticModelStatus() },
             search: { query in try await searcher.search(query) },
-            resolve: { hits in await resolve(hits) })
+            resolve: { hits in try await resolve(hits) })
     }
 
     /// Resolves hits for display: indexed documents get their own header from `document_cache`
     /// (the `candidateRecords` fence, used here as a LOOKUP rather than a fence); the rest get
     /// their volume's shown title (`displayTitle`) and the not-downloaded treatment.
-    private func resolve(_ hits: [SemanticQuerySearcher.Hit]) async -> [SemanticFallbackSearch.ResolvedHit] {
+    ///
+    /// - Throws: What stopped the read of the index: the documents on this device would be offered for download (L210).
+    private func resolve(_ hits: [SemanticQuerySearcher.Hit]) async throws -> [SemanticFallbackSearch.ResolvedHit] {
         let indexed = appState.indexedVolumeIds
         let keys = hits.filter { indexed.contains($0.volumeID) }
             .map { DocumentKey(volumeId: $0.volumeID, documentId: $0.documentID) }
-        let records = (try? await appState.indexingPipeline?
-            .candidateRecords(forKeys: keys)) ?? [:]
+        let records = try await appState.searchService?.candidateRecords(forKeys: keys) ?? [:]
         return hits.map { hit in
             let record = records[DocumentKey(volumeId: hit.volumeID, documentId: hit.documentID)]
             let entry = appState.manifestStore.entry(forVolumeId: hit.volumeID)
@@ -307,8 +309,9 @@ final class SemanticFallbackSearch {
         var modelStatus: @MainActor () async -> AppState.SemanticModelStatus
         /// The search itself, `SemanticQuerySearcher.search(_:limit:)`.
         var search: @MainActor (String) async throws -> SemanticQuerySearcher.Results
-        /// The hits, resolved against the index and the manifest for display.
-        var resolve: @MainActor ([SemanticQuerySearcher.Hit]) async -> [ResolvedHit]
+        /// The hits, resolved against the index and the manifest for display. It throws where the index can't be read, and the
+        /// search then failed (L210).
+        var resolve: @MainActor ([SemanticQuerySearcher.Hit]) async throws -> [ResolvedHit]
     }
 
     /// What the surface shows.
@@ -348,7 +351,7 @@ final class SemanticFallbackSearch {
         do {
             let results = try await engine.search(query)
             guard isCurrent(run) else { return }
-            let resolved = await engine.resolve(results.hits)
+            let resolved = try await engine.resolve(results.hits)
             guard isCurrent(run) else { return }
             // The searcher counts a volume as downloading only when its fetch request said a
             // download is under way (#1527).
@@ -371,6 +374,7 @@ final class SemanticFallbackSearch {
                 defaultValue: "This search is too long for the model. Try a shorter phrasing."))
         } catch {
             guard isCurrent(run) else { return }
+            FailureWords.note(error, "Searching by meaning under a keyword search")
             phase = .failed(String(
                 localized: "search.semantic.failed",
                 defaultValue: "Semantic search could not run. Try again."))

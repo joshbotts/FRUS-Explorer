@@ -32,7 +32,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///
 /// ## Network Monitoring
 /// AppState owns an `NWPathMonitor` and keeps `isOnline` accurate in real time.
-/// `FRUSExplorerApp` observes `isOnline` to enable/suspend the `DownloadManager`.
+/// The launch sets `networkChanged`, which pauses the `DownloadManager` and takes it up again.
 ///
 /// ## Download Manager
 /// `downloadManager` is set once at app launch by `FRUSExplorerApp`. Views that
@@ -238,7 +238,12 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.48 — 2026-12-30 (row L194, the owner's answers 749 and 951): `openSearch(_:savedSearch:inside:isQuestion:from:)` takes a
 ///          set of documents for the search to run inside, and says whether its words are a question; and
 ///          `openLoggedSearch(_:scopeSignature:from:)` runs a search of the log again
-///   4.49 — 2026-12-31 (row L195, the owner's answer 1037): `openSearch` takes the documents that a saved search leaves out
+///   4.49 — 2026-12-30 (row L210): `hasLoadedSemanticFiles`, so that *Match Files* and *Meaning Search* wait for the launch to load
+///          them, where each said that this version hasn't got them; and ``downloadQueue`` holds a volume while a failed attempt
+///          waits for the next
+///   4.50 — 2026-12-30 (row L196, #2418, #2376): `pendingSearchField` and `openSearchField(from:)`, the Find menu's Search on
+///          an iPad; and `networkChanged`, which was the main window's to hear
+///   4.51 — 2026-12-31 (row L195, the owner's answer 1037): `openSearch` takes the documents that a saved search leaves out
 
 // MARK: - CloudKitSyncState
 
@@ -846,6 +851,12 @@ final class AppState {
     /// EVENT. Set once, by `FRUSExplorerApp.finishLaunch()`, immediately after `prepareCore()` returns.
     var areCloudVectorsReady = false
 
+    /// Whether the launch has loaded what searches by meaning need, or found that this version of the app hasn't got it
+    /// (row L210). It does that after the first screen is drawn, so until then a store that isn't there says nothing yet, and
+    /// *Match Files* and *Meaning Search* show a spinner. Each said "Not available," and went on saying it for as long as
+    /// its page stayed open. Set once, at the end of `FRUSExplorerApp.finishLaunch()`.
+    var hasLoadedSemanticFiles = false
+
     /// Debounce handle for the settings pull that follows a successful CloudKit event (#665).
     ///
     /// Rescheduled on every success, so the pull runs once a couple of seconds after sync goes
@@ -1135,6 +1146,23 @@ final class AppState {
     /// Kept accurate in real time by the private `NWPathMonitor`. Views can observe
     /// this property directly without importing Network.framework.
     var isOnline: Bool = true
+
+    /// What the app does as the network goes and comes back, which the launch sets: it pauses the downloads, and takes them up
+    /// again (row L196, #2376). Here and on no window, since an iPad can come back with a tool's window alone: the main window's
+    /// scene had it, so there the downloads went on as the network went, and weren't taken up as it returned.
+    @ObservationIgnored var networkChanged: (@MainActor (_ isOnline: Bool) -> Void)?
+
+    /// Takes the network's state from the monitor, and says so where it changed. A test calls it in the monitor's place.
+    ///
+    /// - Parameter online: Whether the device has a network path now.
+    func networkPathChanged(isOnline online: Bool) {
+        guard isOnline != online else { return }
+        isOnline = online
+        #if DEBUG
+        print("[FRUSExplorer] Network status changed: \(online ? "online" : "offline")")
+        #endif
+        networkChanged?(online)
+    }
 
     // MARK: - Download Manager
 
@@ -1809,9 +1837,9 @@ final class AppState {
 
     /// How many of each volume's downloads have been cancelled since launch, by volume id (L162, #2313).
     ///
-    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled, and while a failed attempt
-    /// waits to retry, so a volume that has left the queue may still be on its way. This count moves only for a
-    /// cancel, which ends the wait. ``recordDownloadOutcome(_:outcome:)`` moves it.
+    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled and when it has failed for good, and
+    /// alone it doesn't say which. (Until row L210 it let one go while a failed attempt waited to retry too.) This count
+    /// moves only for a cancel. ``recordDownloadOutcome(_:outcome:)`` moves it.
     private(set) var cancelledDownloads: [String: Int] = [:]
 
     // MARK: - Person Rollup Signal
@@ -2045,9 +2073,9 @@ final class AppState {
     /// so cross-reference / person analytics show "No Data" until the app is relaunched, even though
     /// the index is fully intact (#275). Recreating the stores yields fresh connections against the
     /// settled database; the old connections close in their `deinit`. Bumping
-    /// `readOnlyStoresGeneration` lets dashboards on screen reload. `searchService` /
-    /// `indexingPipeline` read through the pipeline's own writer connection, which sees the
-    /// rebuild's writes directly, so they are intentionally left untouched.
+    /// `readOnlyStoresGeneration` lets dashboards on screen reload. `indexingPipeline`, which reads by the connection that writes,
+    /// and `searchService`, whose own holds no read open between two searches (`IndexingPipeline.openReader()`, row L199), each
+    /// read the index as it was last committed, so they are intentionally left untouched.
     ///
     /// No-op if `databaseURL` has not been set yet (index infrastructure never came up).
     /// `refreshReadOnlyStores()` **plus** the person-rollup drift check — the call every action
@@ -2154,6 +2182,13 @@ final class AppState {
     /// `pendingSearch` is also read in a first-load `.task`. The payload carries nothing; the request is the message.
     /// Set through ``openSearchTips(from:)``.
     var pendingSearchTips: Handoff<Bool>? = nil
+
+    #if os(iOS)
+    /// A request to put the cursor in Search's field, from the Find menu's Search (⌥⌘F; row L196, #2418). A hand-off, as
+    /// ``pendingSearchTips`` is and for its reasons. The Mac's one Search window follows ``searchQueryFocusToken``.
+    /// Set through ``openSearchField(from:)``.
+    var pendingSearchField: Handoff<Bool>? = nil
+    #endif
 
     /// Cross-view handoff from Search to Corpus Analytics (and vice versa).
     ///
@@ -3130,7 +3165,7 @@ final class AppState {
             return
         }
         Task { @MainActor [weak self] in
-            let found = try? await pipeline.unindexedDownloadedVolumeIds()
+            let found = await FailureWords.passingOver("Counting volumes to index") { try await pipeline.unindexedDownloadedVolumeIds() }
             guard let self, let batch = self.indexingBatch else { return }
             guard let found else {
                 // A transient failure: the next volume asks again. With no next volume, nothing
@@ -3428,7 +3463,7 @@ final class AppState {
 
     /// Re-reads ``indexedVolumeIds`` from the index and waits for it to land.
     func reseedIndexedVolumeIds(pipeline: IndexingPipeline) async {
-        await reseedIndexedVolumeIds(reading: { try? pipeline.allIndexedVolumeIds() })
+        await reseedIndexedVolumeIds(reading: { await FailureWords.passingOver("Reading which volumes are indexed") { try pipeline.allIndexedVolumeIds() } })
     }
 
     /// Replaces ``indexedVolumeIds`` with what `read` finds, keeping every change made while it
@@ -4143,16 +4178,7 @@ final class AppState {
     private func startNetworkMonitor() {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                let wasOnline = self.isOnline
-                self.isOnline = online
-                #if DEBUG
-                if wasOnline != online {
-                    print("[FRUSExplorer] Network status changed: \(online ? "online" : "offline")")
-                }
-                #endif
-            }
+            Task { @MainActor [weak self] in self?.networkPathChanged(isOnline: online) }
         }
         pathMonitor.start(queue: pathMonitorQueue)
     }
@@ -4749,6 +4775,12 @@ extension AppState {
     }
 
     #if os(iOS)
+    /// Asks Search to go back to its results and put the cursor in its field, ready to type (row L196, #2418), addressed as
+    /// ``openSearchTips(from:)`` addresses its request. Pair it with `openTab(.search, from:)`.
+    func openSearchField(from sceneID: SceneID?) {
+        pendingSearchField = Handoff(target: sceneID ?? .anyWindow, payload: true)
+    }
+
     /// Brings a tab forward as a scene-addressed hand-off (#338 step 5, folding the old shared
     /// `pendingTab`). Addresses the producing window's `\.sceneID` (scene-less producers pass
     /// `.anyWindow`), so the tab switch lands in the SAME window as its content hand-off — the two can
@@ -5055,10 +5087,11 @@ struct AuxWindowOriginModifier: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if republishesSceneID {
-                content
+                // Row L196: the Help menu opens the guide over this window, which has the window's own identity.
+                content.modifier(OffersResearchGuide())
                     .environment(\.sceneID, appState.auxWindowSceneID(forOrigin: originRaw, standingIn: windowToken))
             } else {
-                content
+                content.modifier(OffersResearchGuide())
             }
         }
         .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))

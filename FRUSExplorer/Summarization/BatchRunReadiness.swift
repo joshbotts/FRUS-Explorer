@@ -246,6 +246,6 @@ enum BatchSavedSearch {
     /// - Returns: The count, or `nil` when it could not be had, or the task was cancelled: the index stops counting then.
     static func total(of parameters: SearchParameters, in service: SearchService?) async -> Int? {
         guard let service else { return nil }
-        return try? await service.searchCount(parameters: parameters)
+        return await FailureWords.passingOver("Counting a saved search for a batch") { try await service.searchCount(parameters: parameters) }
     }
 }

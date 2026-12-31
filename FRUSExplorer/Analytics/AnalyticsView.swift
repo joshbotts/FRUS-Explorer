@@ -235,6 +235,7 @@ extension AnalyticsYears {
 ///         collections, working corpora or saved searches, or of what a search looked in, with a line that says how many of
 ///         its documents are counted; it opens on its scope's own years, with half a year of room at each end; a chart by
 ///         year or decade with nothing in the years chosen says so; and a tapped bar opens the scope's volumes alone
+///   1.28 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac *Chart colors* opens to its numbers
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -373,7 +374,7 @@ struct AnalyticsView: View {
     @State private var compareNormalizationMode: AnalyticsNormalizationMode = .percentOfDocuments
 
     /// Corpus document totals per year — the `% of documents` denominator (CA-4),
-    /// fetched (in ``chartScope``) alongside the term data in `runSearch()`.
+    /// fetched (in ``chartScope``) alongside the term data in `reloadData()`.
     @State private var documentTotalsByYear: [Int: Int] = [:]
 
     /// Corpus document totals per decade bucket — the By-Decade `% of documents`
@@ -451,7 +452,7 @@ struct AnalyticsView: View {
     /// range carried over from another view (currently: Search's over-cap
     /// handoff — see `AnalyticsParameters`).
     ///
-    /// - Parameter initialParameters: When non-nil, `termInput`/`committedTerm`
+    /// - Parameter initialParameters: When non-nil, `committedTerm`
     ///   and the year-range bounds are seeded from it and a search is run
     ///   automatically as soon as the view appears, so the chart is already
     ///   populated — mirroring how `SearchView(initialParameters:)` immediately
@@ -1195,14 +1196,14 @@ struct AnalyticsView: View {
         guard let params else { return }
         let term = params.term.trimmingCharacters(in: .whitespaces)
         guard !term.isEmpty else { return }
-        termInput = term
+        termInput = ""   // The word has its chip. Left in the field, it began the next one that the reader typed.
         // Always assign the years and the scope (including none) so a later corpus-wide handoff
         // clears those left over from a previous one on the long-lived macOS window. Until row L194 the years
         // stayed, so a search with no dates opened a chart of an earlier search's.
         years.open(params)
         chartScope = CorpusChartScope(volumeIds: params.scopeVolumeIds, label: params.scopeLabel, record: params.scopeRecord,
                                       search: params.scopeSearch)
-        runSearch()
+        runSearch(term: term)
     }
 
     /// Opens the `Analytics → Search` hand-off: ``handoffDestination``, the search whose count
@@ -1584,14 +1585,9 @@ struct AnalyticsView: View {
         if !committedTerm.isEmpty, chartScope.set != nil {
             if let reading = chartScope.reading {
                 if let line = CorpusAnalyticsCopy.countedSet(reading) {
-                    Text(verbatim: line)
-                        .font(.caption2)
-                        .foregroundStyle(StatusLineStyle(isWarning: reading.notIndexed > 0))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    CountedSetLine(text: line, isWarning: reading.notIndexed > 0)
                         .padding(.horizontal)
                         .padding(.bottom, 4)
-                        .accessibilityIdentifier(Self.countedSetIdentifier)
                 }
             } else if runsASavedSearch {
                 HStack(spacing: 6) {
@@ -1606,9 +1602,6 @@ struct AnalyticsView: View {
             }
         }
     }
-
-    /// The line's identifier, which a UI test finds it by.
-    static let countedSetIdentifier = "analytics.countedSet"
 
     /// The compact year-range chip, dimmed (not hidden) on the categorical axes whose breakdowns
     /// ignore the range — `categoricalYearNote` below the row explains it (design decision, Wave B).
@@ -1983,7 +1976,7 @@ struct AnalyticsView: View {
     ///
     /// `totals` is `documentTotalsByYear` for the By-Year axis and
     /// `documentTotalsByDecade` for the By-Decade axis — the scoped corpus denominator
-    /// fetched in `runSearch()`, keyed the same way the chart buckets its periods.
+    /// fetched in `reloadData()`, keyed the same way the chart buckets its periods.
     private func normalizedValue(count: Int, period: Int, totals: [Int: Int]) -> Double? {
         guard isNormalized else { return Double(count) }
         guard let total = totals[period], total > 0 else { return nil }
@@ -2036,10 +2029,12 @@ struct AnalyticsView: View {
     /// Swift Charts' framework-default formatting (locale thousands grouping, e.g.
     /// "4,187"), preserving the original document-count axis byte-for-byte — the raw
     /// path only supplies grid line + tick + a default `AxisValueLabel()`, exactly as
-    /// before this axis was made explicit for the normalized mode.
+    /// before this axis was made explicit for the normalized mode. Its marks are whole numbers
+    /// (row L194): over one or two documents, which a small set often comes to, the framework's own
+    /// counted in halves.
     @AxisContentBuilder
     private var valueAxisMarks: some AxisContent {
-        AxisMarks { value in
+        AxisMarks(values: isNormalized ? .automatic : .automatic(minimumStride: 1)) { value in
             AxisGridLine()
             AxisTick()
             if isNormalized {
@@ -3211,6 +3206,7 @@ struct AnalyticsView: View {
                     } label: {
                         Text(String(localized: "analytics.colors.count.v2", defaultValue: "Colors per chart"))
                     }
+                    .listedInMacMenu()
                 } label: {
                     Label(String(localized: "analytics.colors.menu", defaultValue: "Chart colors"),
                           systemImage: "paintpalette")
@@ -3409,15 +3405,9 @@ struct AnalyticsView: View {
 
     // MARK: - Search Action
 
-    /// Commits a search term and loads its data. Defaults to the live text field (`termInput`) for
-    /// the user-typed Search / Return path; callers re-running for a state change (e.g. a scope
-    /// change) call `reloadData()` directly so they never depend on the field's current contents.
-    ///
-    /// D1 Phase 1: a Search press commits exactly one term (a later phase lets the user add up to
-    /// five). The fan-out over `committedTerms` in `reloadData()` already handles a multi-term set.
-    private func runSearch(term explicitTerm: String? = nil) {
-        let term = (explicitTerm ?? termInput).trimmingCharacters(in: .whitespaces)
-        guard !term.isEmpty else { return }
+    /// Charts one term in place of those on screen, for a chart that another screen opens. Return in the field adds a term to
+    /// them instead (``addTerm()``), and a change of state, such as the scope's, calls `reloadData()`.
+    private func runSearch(term: String) {
         committedTerms = [term]
         reloadData()
     }
@@ -3585,5 +3575,42 @@ struct AnalyticsView: View {
             }
             if token == fetchToken { isLoading = false }
         }
+    }
+}
+
+// MARK: - CountedSetLine
+
+/// The line under the chart's chips that says how many of a set's documents it counts (row L194), in amber where some are in
+/// volumes this device hasn't indexed.
+///
+/// It's whole where the screen has the room. At the largest text size it takes five rows of an iPhone SE's screen, which left
+/// the chart 13 points. So where it's taller than its share it scrolls in a strip, as the word cloud's note does
+/// (``PrintedFormsNote``).
+struct CountedSetLine: View {
+
+    /// What it says: `CorpusAnalyticsCopy.countedSet(_:)`.
+    let text: String
+    /// Whether some of the set's documents aren't indexed here.
+    let isWarning: Bool
+
+    /// The line's identifier, which a UI test finds it by.
+    static let identifier = "analytics.countedSet"
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            label.fixedSize(horizontal: false, vertical: true)
+            ScrollView { label }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: PrintedFormsNote.scrollingHeight)
+        }
+    }
+
+    /// The text, at the width the chips have.
+    private var label: some View {
+        Text(verbatim: text)
+            .font(.caption2)
+            .foregroundStyle(StatusLineStyle(isWarning: isWarning))
+            .accessibilityIdentifier(Self.identifier)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

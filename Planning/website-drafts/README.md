@@ -111,6 +111,12 @@ Home's *Questions* gains *Is there an Android or Windows version?*, after *What 
 answer is drawn from a reply of the owner's, and calls them "the developer", as the rest of the site
 does. It went up with 1.1's Home.
 
+**Read against 1.1.1 (1867) on 2026-12-25** (sitting T4), and approved by the owner that day, Home,
+Support, Privacy and the quick starts in one answer (906) and the tour with its pictures in another
+(911). `Docs/Website/README.md` has each change and what it rests on. The pages went up on
+2026-12-29, the day 1.1.1 was released for iPhone and iPad, which is the Privacy Policy's date. Home
+says 166 years, so it waits for 2027-01-01.
+
 ## What is here
 
 | File | What it is | What it becomes |

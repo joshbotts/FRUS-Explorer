@@ -657,8 +657,12 @@ struct TagColumnReconcileTests {
             .joined(separator: "\n")
         let reconciles = calls(to: "DocumentTagAssignment.reconcileTagColumn", in: source)
         #expect(reconciles.count == 2, "got \(reconciles.count) calls")
-        #expect(reconciles.filter { $0.contains("sweepingStaleRows: true") }.count == 1,
-                "one call, the import-settle one, always sweeps")
+        // Row L210: once the tags that only an older index held are in the model, which a launch sees to and tries again
+        // at the next one where the index can't be read. A sweep before then would clear them.
+        #expect(reconciles.filter { $0.contains("sweepingStaleRows: DocumentTagAssignment.legacyTagsAreCarriedOver()") }.count == 1,
+                "one call, the import-settle one, sweeps whatever iCloud's switch says")
+        #expect(reconciles.filter { $0.contains("DocumentTagAssignment.legacyTagsAreCarriedOver()") }.count == 2,
+                "a call sweeps before the tags that only the index held have been carried over")
         // Since L12 the launch pass is static, so it is given iCloud's flag rather than reading the
         // container setup; the scan reads both halves, the sweep and the flag the boot passes in.
         #expect(reconciles.filter { $0.contains("sweepingStaleRows: !cloudKitEnabled") }.count == 1,

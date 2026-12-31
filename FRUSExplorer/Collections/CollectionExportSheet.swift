@@ -68,6 +68,8 @@ import UIKit
 ///   1.15 — L191: before Export the sheet says that no summary prompt is chosen, where the collection prints summaries and
 ///          has none (#2373; FRUSCoreKit's `CollectionMissingPrompts`); and on the Mac *Cancel* in the save panel keeps the
 ///          finished export (#2374)
+///   1.16 — L193 (L191's finding 11): at the accessibility text sizes the mark before what this device lacks is part of its
+///          words, where it ran into the line under it
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -177,18 +179,35 @@ struct ExportSheetView: View {
                 .accessibilityIdentifier("collection.export.sentence.counting")
         }
         if let deviceLacks {
+            deviceLacksLine(deviceLacks)
+                .accessibilityIdentifier("collection.export.lacks")
+        }
+    }
+
+    /// `words`, what this device lacks, behind a warning mark. The mark carries the colour; the words keep the text's, which
+    /// orange on white would not keep legible.
+    ///
+    /// At the accessibility text sizes the mark is part of the words (L193; L191's finding 11), as a button's icon is
+    /// (`ButtonWords`). A list draws a `Label`'s icon at the reader's own size there, and these words are held to a smaller
+    /// one (``textSizeLimit``), so the mark ran into the line under it. The size is read here, outside that limit.
+    @ViewBuilder
+    private func deviceLacksLine(_ words: String) -> some View {
+        let mark = Image(systemName: "exclamationmark.triangle.fill")
+        if dynamicTypeSize.isAccessibilitySize {
+            Text("\(Text(mark).foregroundStyle(FRUSTheme.warningText)) \(words)")
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(words)
+        } else {
             Label {
-                Text(deviceLacks)
+                Text(words)
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
-                // The icon carries the colour; the words keep the text's, which orange on white would not keep legible.
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(FRUSTheme.warningText)
+                mark.foregroundStyle(FRUSTheme.warningText)
             }
             // One element, the icon's and the words' frame: the identifier fell to the icon alone without it.
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("collection.export.lacks")
         }
     }
 
@@ -819,7 +838,7 @@ struct ExportSheetView: View {
                               asking pipeline: IndexingPipeline?) async -> ExcerptVerificationReport {
         let keys = Set(requests.map { WordCloudDocumentKey(volumeId: $0.volumeId,
                                                            documentId: $0.documentId) })
-        let bodies = (try? await pipeline?.documentBodyTextsByKey(forKeys: Array(keys))) ?? [:]
+        let bodies = await FailureWords.passingOver("Reading documents to check excerpts") { try await pipeline?.documentBodyTextsByKey(forKeys: Array(keys)) } ?? [:]
         let outcomes = ExcerptVerifier.verify(requests, bodyTexts: bodies)
         // R-5 P3b-1 (design Q-7 g): the verifier reads a vanished document and a freed volume
         // alike — no body text — and used to tell the reader "their volumes are not downloaded"
@@ -829,8 +848,8 @@ struct ExportSheetView: View {
         for request in outcomes.filter({ $0.value == .documentNotIndexed }).keys {
             let key = "\(request.volumeId)/\(request.documentId)"
             guard changeKinds[key] == nil else { continue }
-            let row = try? await pipeline?.documentRevision(volumeId: request.volumeId,
-                                                           documentId: request.documentId)
+            let row = await FailureWords.passingOver("Reading what became of an excerpt’s document") {
+                try await pipeline?.documentRevision(volumeId: request.volumeId, documentId: request.documentId) }
             changeKinds[key] = row?.changeKind ?? ""
         }
         return ExcerptVerificationReport(
@@ -1056,8 +1075,10 @@ struct ExportSheetView: View {
         stoppedZoteroSend = earlier
         // How many of the documents sent before the history counts already: a finish records the rest.
         let recorded = earlier?.recordedItemCount ?? 0
+        var isResolved = false
         do {
             let docs = try await resolvedZoteroDocuments()
+            isResolved = true
             // The records the RIS file prints, under the options it is written with: each document's research
             // notes go only where they print (#2000). The send took every item as resolved and read no setting.
             let items = ZoteroCollectionExporter.records(
@@ -1108,8 +1129,9 @@ struct ExportSheetView: View {
                 ZoteroAPIError.network("").errorDescription ?? ""
             }
             // #358: the send failed, but the collection is resolved and the file route does not
-            // depend on whatever broke the API call. Offer it rather than ending here.
-            zoteroFileRecoveryOffered = true
+            // depend on whatever broke the API call. Offer it rather than ending here. Where it was the
+            // resolve that failed, the file would fail in the same way (L210).
+            zoteroFileRecoveryOffered = isResolved
         }
     }
 

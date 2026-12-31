@@ -676,6 +676,21 @@ names a volume in the graph's list and cards, where they had its file's name. It
 - **Two things are made from these:** the App Store's frame 06 on the iPad and on the Mac, and the tour's `graph.jpg` (step 12), cut from the iPad's.
 - **No capture shows Volume Connections,** whose colors, lines and key are new.
 
+### Stale since L196, on the Mac alone (2026-12-30)
+
+Row L196 moves the Corpus Browser's three buttons out of its toolbar and draws **+ Filter** with its outline. It looked at every capture in
+`macos/`. All eight are on a list above already, for something else, so a retake owes nothing new but what's below.
+
+- `browser`, `browse-all-volumes` and `browse-annotations`: the bar over the sidebar has three buttons, for People, the order and the filter. It
+  has only the button that hides the sidebar now. **People** and **Subjects** are rows under *Editors*, each with a small arrow at its end, which
+  moves the rows below them down by two, and the order and the filter stand at the end of the *Subseries* heading.
+- `search`, `search-meaning`, `search-tips`, `search-zero-result-meaning` and `saved-searches`: **+ Filter**, beside the sentence on filters, has
+  no outline. It has one now, a capsule in a thin gray line. Nothing else in them changes.
+- **The alt texts stand:** none names the buttons or the outline.
+- **Three things are made from these:** the Mac quick start embeds `browser` and `search`, the repository's README embeds `search`, and the App
+  Store's Mac frames 01 and 12 are `search` and `search-meaning`.
+- **No capture shows a menu,** an iPad's menu bar or a window that has come back, so the rest of the row changes none.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

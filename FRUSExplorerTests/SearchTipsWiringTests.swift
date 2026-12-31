@@ -50,6 +50,8 @@ import Foundation
 ///         hit twin draws them too, and the help's keys from `moreMenu`.
 ///   1.4 — row L120: `macPanelChrome` reads the panel's columns as `TipColumns(minimumWidth:)`, a layout laid out
 ///         whole, where they were a lazy grid's `.adaptive(minimum:)`, whose first jump to its end stopped short
+///   1.5 — 2026-12-30 (row L196, #2418): the iPad's Find menu sends both its requests to the window in front, where it sent
+///         them to any; and Search asks for the cursor in the field (`iPadFindMenuPutsTheCursorInSearch`)
 @Suite("Search Tips are wired where the owner put them")
 struct SearchTipsWiringTests {
 
@@ -444,11 +446,41 @@ struct SearchTipsWiringTests {
         let menu = try Self.declaration("struct IOSFindMenuContent: View {", in: app)
         #expect(menu.contains("\"menu.find.searchTips\""), "no Search Tips item in the iPadOS Find menu")
         let span = try Self.span(from: "\"menu.find.searchTips\"", to: "Button(", in: menu)
-        #expect(span.contains("appState.openTab(.search, from: nil)"))
-        #expect(span.contains("appState.openSearchTips(from: nil)"))
+        #expect(span.contains("appState.openTab(.search, from: tabs?.scene)"))
+        #expect(span.contains("appState.openSearchTips(from: tabs?.scene)"))
         #expect(!span.contains(".keyboardShortcut"), "Q2 decided no new keyboard shortcut")
         let shortcuts = menu.components(separatedBy: ".keyboardShortcut(").count - 1
         #expect(shortcuts == 2, "the iPadOS Find menu carries exactly ⌘F and ⌥⌘F; found \(shortcuts)")
+    }
+
+    /// #2418: ⌥⌘F opened the tab and left the cursor out of its field, so a reader with a keyboard had to touch the screen
+    /// before typing. The tab and the cursor go to the same window, the one in front.
+    @Test("iPadOS: Find ▸ Search raises the Search tab and asks it for the cursor, both in the window in front (#2418)")
+    func iPadFindMenuPutsTheCursorInSearch() throws {
+        let menu = try Self.declaration("struct IOSFindMenuContent: View {", in: try Self.source(Self.app))
+        #expect(menu.contains("@FocusedValue(\\.windowTabs) private var tabs"))
+        let span = try Self.span(from: "\"menu.find.search\"", to: ".keyboardShortcut(", in: menu)
+        #expect(span.contains("appState.openTab(.search, from: tabs?.scene)"))
+        #expect(span.contains("appState.openSearchField(from: tabs?.scene)"))
+
+        let view = try Self.source(Self.searchView)
+        let consume = try Self.declaration("private func consumePendingSearchField(in window: WindowCover) {", in: view)
+        #expect(consume.contains("consumeHandoff(\\.pendingSearchField, for: sceneID, orAnyWindow: true)"))
+        // Both only while nothing is over the window, asked again each time round: before the tab is drawn it's in no window, and
+        // a note being written in a sheet over a document would go with the document.
+        let uncovered = try Self.block(after: "if !window.isCovered {", in: consume)
+        #expect(uncovered.contains("vm.navigationPath.removeAll()"), "a document over the results has no field to type in")
+        #expect(uncovered.contains("searchFieldFocused = true"))
+        #expect(consume.components(separatedBy: "navigationPath").count == 2 && consume.components(separatedBy: "searchFieldFocused = true").count == 2,
+                "a step is taken under a sheet")
+        let body = try Self.declaration("var body: some View {", in: view)
+        let arguments = try Self.arguments(of: ".modifier(SearchFieldRequest(", in: body)
+        #expect(arguments.contains("pending: appState.pendingSearchField"))
+        #expect(arguments.contains("consume: consumePendingSearchField"))
+        let reader = try Self.declaration("private struct SearchFieldRequest: ViewModifier {", in: view)
+        #expect(try Self.block(after: ".onAppear {", in: reader).contains("consume(window)"), "a request made before Search appears is never read")
+        #expect(reader.contains("if request != nil, isOnScreen { consume(window) }"), "a Search tab that is off the screen must leave it")
+        #expect(reader.contains(".background(WindowCoverReader(cover: window))"), "a window that is never told answers that it's covered")
     }
 
     @Test("iOS: SearchView consumes the request once, on appearing and while on screen, and presents from the stack")

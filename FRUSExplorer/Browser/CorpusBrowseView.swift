@@ -923,11 +923,11 @@ struct CorpusDocumentsView: View {
             .map { (volumeId: $0.volumeId, documentId: $0.documentId) }
         guard !keys.isEmpty else { return }
         if let store = appState.crossReferenceStore,
-           let loaded = try? await store.documentTitleFacts(for: keys) {
+           let loaded = await FailureWords.passingOver("Reading a working corpus’s titles", { try await store.documentTitleFacts(for: keys) }) {
             headers = loaded
         }
         if let pipeline = appState.indexingPipeline,
-           let loaded = try? await pipeline.datesByDocumentKey(keys) {
+           let loaded = await FailureWords.passingOver("Reading a working corpus’s dates", { try await pipeline.datesByDocumentKey(keys) }) {
             dates = loaded
         }
         #if DEBUG

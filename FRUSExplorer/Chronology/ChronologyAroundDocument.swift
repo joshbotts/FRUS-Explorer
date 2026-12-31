@@ -35,6 +35,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-18 (row L147, #2276): initial implementation
+///   1.1 — 2026-12-30 (row L210): an index that can't be read throws, where it gave no range, as for a document with no date
 enum ChronologyAroundDocument {
 
     /// The days added before a document's first day and after its last: a week.
@@ -67,18 +68,11 @@ enum ChronologyAroundDocument {
     ///   - volumeID: The document's volume.
     ///   - documentID: The document's id within it.
     ///   - pipeline: The device's index.
-    /// - Returns: The range, or `nil` when the index holds no date for the document, or cannot be read.
+    /// - Returns: The range, or `nil` when the index holds no date for the document.
+    /// - Throws: What stopped the read: a document whose date can't be read may well have one.
     static func parameters(volumeID: String, documentID: String,
-                           in pipeline: IndexingPipeline) async -> ChronologyParameters? {
-        let dates: [String: DocumentDateMetadata]
-        do {
-            dates = try await pipeline.dateMetadataByDocumentKey([(volumeId: volumeID, documentId: documentID)])
-        } catch {
-            #if DEBUG
-            print("[ChronologyAroundDocument] The index's dates could not be read for \(volumeID)/\(documentID): \(error)")
-            #endif
-            return nil
-        }
+                           in pipeline: IndexingPipeline) async throws -> ChronologyParameters? {
+        let dates = try await pipeline.dateMetadataByDocumentKey([(volumeId: volumeID, documentId: documentID)])
         guard let date = dates["\(volumeID)/\(documentID)"] else { return nil }
         return parameters(firstISO: date.dateISO, lastISO: date.dateISOMax)
     }

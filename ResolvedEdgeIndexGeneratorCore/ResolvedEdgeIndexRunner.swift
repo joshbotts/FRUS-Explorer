@@ -587,7 +587,7 @@ public enum ResolvedEdgeIndexRunner {
             }
             var volumeFacts: [CitedPageMap.Fact] = []
             if !withFacts.isEmpty {
-                let read = await store.citedDocumentFacts(inVolume: volumeId)
+                let read = try await store.citedDocumentFacts(inVolume: volumeId)
                 for id in withFacts.sorted() {
                     guard let fact = read[id], let position = index[id],
                           fact.printedNumber != nil || fact.day != nil else { continue }

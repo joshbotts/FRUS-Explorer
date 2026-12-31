@@ -462,6 +462,35 @@ struct CorpusAnalyticsSetReaderTests {
 }
 
 #if os(iOS)
+// MARK: - CountedSetLineTests
+
+/// The line on the set a chart counts, over a chart that has the rest of the screen. It took its own height whatever was left,
+/// and at the largest text size the chart of a set had 13 points of an iPhone SE's screen.
+@Suite("L194: the line on a chart's set is whole where there's room, and never takes the chart's")
+@MainActor
+struct CountedSetLineTests {
+
+    @Test("The line is whole in the room it needs, and in less it takes no more than it's offered", arguments: DynamicTypeSize.allCases)
+    func theLineGivesWayToTheChart(_ size: DynamicTypeSize) throws {
+        let reading = CorpusAnalyticsSetReading(kind: .tag, documentKeys: ["v1/d1", "v1/d2", "v2/d1", "v2/d2"], source: .record,
+                                                indexedVolumeIds: ["v1"])
+        let text = try #require(CorpusAnalyticsCopy.countedSet(reading))
+        func height(offered: CGFloat) -> CGFloat {
+            UIHostingController(rootView: CountedSetLine(text: text, isWarning: true).environment(\.dynamicTypeSize, size))
+                .sizeThatFits(in: CGSize(width: 343, height: offered)).height
+        }
+        let whole = height(offered: 10_000)
+        #expect(height(offered: whole) == whole, "\(size): it scrolls where it fits")
+        for offered in [whole / 2, whole - 1] {
+            #expect(height(offered: offered) <= offered, "\(size): offered \(offered), it took \(height(offered: offered))")
+        }
+        if size == .accessibility5 {
+            #expect(whole > 200, "the line is short at the largest size, so this test is vacuous: \(whole)")
+            #expect(height(offered: whole - 1) == PrintedFormsNote.scrollingHeight, "the strip is two rows tall")
+        }
+    }
+}
+
 // MARK: - ReaderSetObserverTests
 
 /// An open chart follows its set (the owner's answer 1018). The observer is hosted behind nothing, over a store of its own.

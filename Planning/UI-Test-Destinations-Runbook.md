@@ -1682,7 +1682,7 @@ xcodebuild test \
 
 The same on `iPad Pro 13-inch (M5),OS=27.2`, booted first.
 
-**`CollectionSettingsColumnTests` (L59, L84 and L191, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an
+**`CollectionSettingsColumnTests` (L59, L84, L191 and L193, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an
 iPhone skips it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
 the editor is 1,162 points wide or more (`CollectionSettingsColumnMetrics`), a document's Configure opens its settings in
 a column beside the outline and the preview, no sheet over the page (no Done in any navigation bar, which only the sheet

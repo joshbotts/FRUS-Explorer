@@ -156,7 +156,10 @@ import Observation
 ///          working corpus's four fields. A chart or a word cloud hands over a collection or a saved search to search inside
 ///          (`take(handedOver:)`), which the next hand-over ends; and a corpus is told from another by its record.
 ///          `chartOfTheSearch(tagName:volumesName:)` took the place of `dateRangeYears`
-///   2.29 — 2026-12-31 (row L195, the owner's answer 1037): a saved search opens inside the working corpus it was saved in, or
+///   2.29 — 2026-12-31 (row L199, #2410): `loadUserTagCounts(scope:tags:service:)` has the search service count, as the panel's
+///          other numbers are counted, so that the tags' don't wait for a grouping of the index's people. The counts are the same.
+///          And `isSearchingForTheSame`, by which Return leaves a search that is under way alone, as on the Mac
+///   2.30 — 2026-12-31 (row L195, the owner's answer 1037): a saved search opens inside the working corpus it was saved in, or
 ///          inside the documents it was saved with, and leaves out what it left out (`leftOut`)
 @Observable
 @MainActor
@@ -1163,7 +1166,7 @@ final class SearchViewModel {
         for page in [currentPage, currentPage + 1] {
             let waiting = lines.filling(rows(onPage: page, of: displayedResults), ofList: list).filter(\.awaitsSnippet)
             guard !waiting.isEmpty else { continue }
-            guard let cut = try? await searchService.snippets(for: waiting, parameters: search),
+            guard let cut = await FailureWords.passingOver("Cutting results’ lines", { try await searchService.snippets(for: waiting, parameters: search) }),
                   list == executedSearchVersion else { return }
             lines.keep(cut, ofList: list)
         }
@@ -1179,7 +1182,7 @@ final class SearchViewModel {
         guard let search else { return [:] }
         let waiting = self.rows(onPage: 0, of: shown(rows)).filter(\.awaitsSnippet)
         guard !waiting.isEmpty else { return [:] }
-        return (try? await searchService.snippets(for: waiting, parameters: search)) ?? [:]
+        return await FailureWords.passingOver("Cutting the first results’ lines") { try await searchService.snippets(for: waiting, parameters: search) } ?? [:]
     }
 
     // MARK: - Dependencies
@@ -2424,6 +2427,20 @@ final class SearchViewModel {
     /// leaves it, and its screen, alone; an emptied field replaces only a search for words.
     var isSearchingWithNoWords: Bool { isSearching && submittedQuery.isEmpty }
 
+    /// Whether the search under way is the one that the field and the filters ask for now, through the same engine (row L199).
+    ///
+    /// `SearchView` asks it at Return, which then does nothing. It would only send the search back to its beginning, and one for
+    /// an exact word as common as *government* takes a minute. Once the search has ended, Return searches again. The filters
+    /// count as well as the words, since Return can be what sends a filter that has changed.
+    var isSearchingForTheSame: Bool {
+        guard isSearching, let sent = sentSearch?.parameters, lastRunWasSemantic == (searchMode == .meaning) else { return false }
+        // Its words as a run sends them (``keepSentSearch(_:)``).
+        var asked = searchParameters
+        let words = keywords.trimmingCharacters(in: .whitespacesAndNewlines)
+        asked.keywords = words.isEmpty ? nil : words
+        return asked == sent
+    }
+
     func clearAll() {
         // Given the same clear as a hand-off, though only a test calls this (#1577 lane 4).
         leaveBaseForHandoff()
@@ -2759,10 +2776,9 @@ final class SearchViewModel {
     func loadUserTagCounts(
         scope: UserTagCountScope,
         tags: [UserTag],
-        service: SearchService?,
-        pipeline: IndexingPipeline?
+        service: SearchService?
     ) async {
-        guard let pipeline, !tags.isEmpty else { return }
+        guard let service, !tags.isEmpty else { return }
         isCountingUserTags = true
         defer { isCountingUserTags = false }
         do {
@@ -2770,20 +2786,13 @@ final class SearchViewModel {
             switch scope {
             case .match(let matchParameters):
                 // The keyword route, unchanged: rebuild the executed match and count over it.
-                // `service` is needed only here — a key-set count consults no expression, which
-                // is exactly how the Meaning leak happened (#1310).
-                guard let service else { return }
-                let expressions = try await service.matchExpressions(for: matchParameters)
-                let filters = await service.filtersForTesting(matchParameters)
-                counts = try await pipeline.userTagCounts(
-                    corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
-                    filters: filters, tagIds: tags.map(\.id.uuidString))
+                counts = try await service.userTagCounts(parameters: matchParameters, tagIds: tags.map(\.id.uuidString))
             case .resultKeys(let keys):
                 // The keys are already filtered by the backend, so no filters are applied and no
-                // expression is asked for.
-                counts = try await pipeline.userTagCounts(
-                    corpusMatch: nil, userContentMatch: nil, filters: SearchSQLFilters(),
-                    tagIds: tags.map(\.id.uuidString),
+                // expression is asked for. No parameters are given either: a count that asked for an
+                // expression, which is how the Meaning leak happened (#1310), would fail for want of words.
+                counts = try await service.userTagCounts(
+                    parameters: SearchParameters(), tagIds: tags.map(\.id.uuidString),
                     documentKeys: keys.map { (volumeId: $0.volumeId, documentId: $0.documentId) })
             }
             guard !Task.isCancelled else { return }

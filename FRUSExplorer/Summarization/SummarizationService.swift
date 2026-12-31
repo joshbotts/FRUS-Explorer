@@ -152,7 +152,7 @@ actor SummarizationService {
         // hash and compare unequal to every real one.
         var sourceContentHash: String? = nil
         if let pipeline = indexingPipeline,
-           let row = try? await pipeline.documentRevision(volumeId: volumeId, documentId: documentId),
+           let row = await FailureWords.passingOver("Reading which text a summary is of", { try await pipeline.documentRevision(volumeId: volumeId, documentId: documentId) }),
            !row.contentHash.isEmpty {
             sourceContentHash = row.contentHash
         }

@@ -18,7 +18,7 @@ import Foundation
 // MARK: - ResearchDataFixtures
 
 /// One research data export of each format version, kept so every later decoder is held to them.
-/// The current version's is ``version8``; every earlier one is in ``earlierVersions``.
+/// The current version's is ``version9``; every earlier one is in ``earlierVersions``.
 ///
 /// Each holds one record of every type its version carried, in the shape that version's records
 /// had (read from `Export/ResearchDataExporter.swift` at the commit that set each version, and for
@@ -35,6 +35,7 @@ import Foundation
 ///   1.3 — L43: version 8, and version 7 among the earlier versions
 ///   1.4 — L48: version 8's collection with its page's two choices, which L48 adds to version 8
 ///   1.5 — L47: version 8's saved template (`collectionTemplates`), which L47 adds to version 8
+///   1.6 — L193: version 9, and version 8 among the earlier versions
 enum ResearchDataFixtures {
 
     /// The fixtures' ids: `id(1)` is the project, 2 the tag, 3 the note, 4 the highlight, 5 the
@@ -69,7 +70,15 @@ enum ResearchDataFixtures {
     /// Every earlier version's file, by version.
     static let earlierVersions: [(version: Int, json: String)] = [
         (1, version1), (2, version2), (3, version3), (4, version4), (5, version5), (6, version6), (7, version7),
+        (8, version8),
     ]
+
+    /// A version-9 file (L193): version 8's, with the one field version 9 added, whether the collection numbers its documents,
+    /// where the encoder's sorted keys put it.
+    static let version9 = version8
+        .replacingOccurrences(of: "\n  \"formatVersion\" : 8,\n", with: "\n  \"formatVersion\" : 9,\n")
+        .replacingOccurrences(of: "\n      \"opening\" : \"volumeHeading\",\n",
+                              with: "\n      \"numbersDocuments\" : true,\n      \"opening\" : \"volumeHeading\",\n")
 
     /// A version-1 file.
     static let version1 = #"""

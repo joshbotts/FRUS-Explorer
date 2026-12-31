@@ -1139,7 +1139,8 @@ private struct CollectionDetailPane<Banner: View>: View {
                                               onPoint: { point(at: $0, part: $1) },
                                               onPointAtFrontMatter: { point(atFrontMatter: $0) },
                                               onPointAtRow: { point(atRow: $0, part: $1) },
-                                              onPointAtApparatus: { point(atApparatus: $0) }))
+                                              onPointAtApparatus: { point(atApparatus: $0) },
+                                              onPointAtNumber: { pointAtNumber() }))
                         // L149: a floor, so the window stops narrowing before the preview gives way.
                         .frame(minWidth: MacCollectionManagerView.previewMinWidth, maxWidth: .infinity)
                 }
@@ -1456,6 +1457,16 @@ private struct CollectionDetailPane<Banner: View>: View {
         settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
         showCollectionSettingsPopover = true
         AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(part: part)).post()
+    }
+
+    /// Answers a click on the collection's own number over a document, with *Show Parts* on (L193): opens the ⚙ popover with
+    /// *Number the documents* in view, and tells VoiceOver so. The switch takes no keyboard focus, and the popover's first
+    /// field, the name, loses it (``CollectionSettingsRevealScroll``). A smart collection's documents are numbered too, and it
+    /// has the same switch.
+    private func pointAtNumber() {
+        settingsReveal = CollectionSettingsReveal.nextOfNumber(after: settingsReveal)
+        showCollectionSettingsPopover = true
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.openedNumberSettingsAnnouncement).post()
     }
 
     /// Refocuses the inspector on `entryId` — but only when it is already open (#188-E). A

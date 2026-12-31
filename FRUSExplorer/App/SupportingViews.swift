@@ -1922,6 +1922,8 @@ private struct PromptPickerRowMac: View {
 struct PersonDetailSheet: View {
     let person: PersonEntry
     let mentionCount: Int
+    /// What stands in place of the count where the index couldn't be read (row L210).
+    let unread: String?
     let onFindAllMentions: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -1958,7 +1960,8 @@ struct PersonDetailSheet: View {
                             Label("Find all mentions", systemImage: "magnifyingglass")
                         }
                     } else {
-                        Text("Not found in indexed documents")
+                        Text(unread ?? String(localized: "document.persons.noMentions",
+                                              defaultValue: "Not found in indexed documents"))
                             .foregroundStyle(.secondary)
                             .font(.subheadline)
                     }

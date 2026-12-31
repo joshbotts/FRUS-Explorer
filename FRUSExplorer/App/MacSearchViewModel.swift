@@ -156,7 +156,9 @@ import SwiftData
 ///          failed and of a question the Mac had no model to ask
 ///   1.27 — 2026-12-30 (row L194): `appliedSet`, the set of documents that searches run inside, which a chart or a word cloud
 ///          can hand over before the window has ever opened Filters
-///   1.28 — 2026-12-31 (row L195, the owner's answer 1037): a saved search opens inside the set it was saved in, and `leftOut`
+///   1.28 — 2026-12-31 (row L199): Return on the words already searched searches them again (`submitSearch()`), as on iPhone
+///          and iPad. It did nothing, under *Search Error* as well, which says to try again
+///   1.29 — 2026-12-31 (row L195, the owner's answer 1037): a saved search opens inside the set it was saved in, and `leftOut`
 ///          holds the documents it leaves out
 @Observable
 @MainActor
@@ -248,7 +250,7 @@ final class MacSearchViewModel {
 
     var parameters: SearchParameters = SearchParameters()
 
-    /// Triggers a re-search whenever any filter changes. Observed via `searchTrigger`.
+    /// Triggers a re-search whenever any filter changes, and when Return asks for the same words again. Observed via `searchTrigger`.
     var parametersVersion: Int = 0
 
     /// Combined token for `.task(id:)` — changes when the submitted query, any filter, or the
@@ -697,7 +699,7 @@ final class MacSearchViewModel {
         for page in [currentPage, currentPage + 1] {
             let waiting = lines.filling(rows(onPage: page, of: displayedResults), ofList: list).filter(\.awaitsSnippet)
             guard !waiting.isEmpty else { continue }
-            guard let cut = try? await service.snippets(for: waiting, parameters: search),
+            guard let cut = await FailureWords.passingOver("Cutting results’ lines", { try await service.snippets(for: waiting, parameters: search) }),
                   list == executedSearchVersion else { return }
             lines.keep(cut, ofList: list)
         }
@@ -713,7 +715,7 @@ final class MacSearchViewModel {
         guard let search, let service = searchService else { return [:] }
         let waiting = self.rows(onPage: 0, of: shown(rows)).filter(\.awaitsSnippet)
         guard !waiting.isEmpty else { return [:] }
-        return (try? await service.snippets(for: waiting, parameters: search)) ?? [:]
+        return await FailureWords.passingOver("Cutting the first results’ lines") { try await service.snippets(for: waiting, parameters: search) } ?? [:]
     }
 
     // MARK: - Checklist Mode (#189-D)
@@ -2057,8 +2059,17 @@ final class MacSearchViewModel {
     /// `.onSubmit` (Return key) so searches fire only when the user explicitly submits.
     /// A hand-off sets it as well (`applyParameters(_:)`), and holding or leaving a list
     /// (#1577 lane 5) empties it and puts it back.
+    ///
+    /// Words that are submitted already would leave the trigger as it was. So the version is bumped for them, and Return
+    /// searches again, as on iPhone and iPad: under *Search Error*, which says to try again, or once another volume is indexed
+    /// (row L199). Not while their search is under way. That would only begin again, and one for an exact word as common as
+    /// *government* takes a minute.
     func submitSearch() {
-        submittedQuery = queryText
+        guard submittedQuery == queryText else {
+            submittedQuery = queryText
+            return
+        }
+        if !isSearching { parametersVersion += 1 }
     }
 
     /// Executes a search against `SearchService` using `submittedQuery` and the current `parameters`.
