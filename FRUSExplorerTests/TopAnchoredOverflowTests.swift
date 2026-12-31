@@ -479,7 +479,8 @@ struct ResultsPlaceTests {
 
 // MARK: - ReadingPlaceTests
 
-/// How far the reading made in another's place is to go (row L200). The turn itself is `SearchOnItsSideTests`'.
+/// How far the reading made in another's place is to go, and that it goes there once its list is up (row L200). The turn itself is
+/// `SearchOnItsSideTests`'.
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L200): initial implementation
@@ -506,5 +507,64 @@ struct ReadingPlaceTests {
         #expect(place.wayBack(to: shown) == nil)
         place.record(.zero, of: shown)
         #expect(place.wayBack(to: shown) == nil)
+    }
+
+    /// A reading as the three are: a line of its own over a list, which comes up once what it shows has been read.
+    private struct Reading: View {
+        let place: ReadingPlace
+        let shown: AnyHashable
+        /// How long the read takes.
+        let wait: Duration
+        @State private var isRead = false
+
+        var body: some View {
+            VStack(spacing: 0) {
+                Color.blue.frame(height: 40)
+                if isRead {
+                    List(0..<200, id: \.self) { Text(verbatim: "Line \($0)") }
+                        .listStyle(.plain)
+                        .modifier(ComesUpInReading())
+                } else {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .modifier(KeepsReadingPlace(place: place, shown: shown))
+            .task {
+                try? await Task.sleep(for: wait)
+                isRead = true
+            }
+        }
+    }
+
+    /// The Timeline reads its dates first, and Collocates the words around every match, so a list can come up seconds after the
+    /// reading does. On this row's first code the reading was looked for in its first half second alone, and the second case failed.
+    @Test("A reading is put back however long its list takes to come up, and noted again from there", arguments: [0, 1_500])
+    func aLateListIsPutBack(wait: Int) async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                 "The test host has no window scene to lay out in")
+        let place = ReadingPlace(), shown: AnyHashable = ["timeline", "3", "list"]
+        place.record(CGPoint(x: 0, y: 1_200), of: shown)
+        let controller = UIHostingController(rootView: Reading(place: place, shown: shown, wait: .milliseconds(wait)))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 320, height: 480)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        func list(in view: UIView) -> UIScrollView? {
+            view as? UIScrollView ?? view.subviews.lazy.compactMap { list(in: $0) }.first
+        }
+        func gone() -> CGFloat? { list(in: controller.view).map { $0.contentOffset.y + $0.adjustedContentInset.top } }
+        // Within a row of where it was: the list learns its rows' heights as it draws them.
+        for _ in 0..<300 where abs((gone() ?? 0) - 1_200) > 44 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(abs((gone() ?? 0) - 1_200) <= 44, "the list is \(gone() ?? -1) points down, not 1,200")
+
+        // Past the last look, what the reader moves is what the next one goes back to.
+        try await Task.sleep(for: .milliseconds(800))
+        let reading = try #require(list(in: controller.view), "the list has gone")
+        reading.contentOffset = CGPoint(x: 0, y: 300 - reading.adjustedContentInset.top)
+        #expect(place.wayBack(to: shown) == CGPoint(x: 0, y: 300))
     }
 }

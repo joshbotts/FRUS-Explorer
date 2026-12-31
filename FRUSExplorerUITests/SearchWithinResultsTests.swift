@@ -1046,7 +1046,8 @@ final class SearchOnItsSideTests: XCTestCase {
         requireTheSame("and turned back")
     }
 
-    /// The Concordance is as far to the side once the phone has been turned and turned back, and the Timeline is still a list.
+    /// Once the phone has been turned and turned back, the Concordance is as far to the side, and the Timeline is still a list, as far
+    /// down.
     func testTheOtherReadingsKeepTheirPlace() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
         app = LayerScreen.launch(iCloudOff: true)
@@ -1073,10 +1074,23 @@ final class SearchOnItsSideTests: XCTestCase {
         let list = app.segmentedControls.buttons["List"].firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: LayerScreen.patience), "the Timeline has no List")
         list.tap()
+        let third = results.element(boundBy: 2)
+        XCTAssertTrue(third.waitForExistence(timeout: LayerScreen.patience), "the Timeline lists nothing")
+        let name = heading(of: third), before = third.frame.minY
+        func stands() -> CGFloat { results.allElementsBoundByIndex.first { heading(of: $0) == name }?.frame.minY ?? -1 }
+        let hold = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX, dy: third.frame.midY))
+        hold.press(forDuration: 0.05, thenDragTo: hold.withOffset(CGVector(dx: 0, dy: -80)), withVelocity: 200, thenHoldForDuration: 0.4)
+        let stood = stands()
+        XCTAssertLessThan(stood, before - 30, "the Timeline's list didn't move")
         turn(onItsSide: true)
+        Thread.sleep(forTimeInterval: 1.5)
         turn(onItsSide: false)
         XCTAssertTrue(list.waitForExistence(timeout: LayerScreen.patience), "the Timeline didn't come back")
         XCTAssertTrue(list.isSelected, "the Timeline is a chart again once the phone is turned")
+        // Its dates are read again first.
+        Thread.sleep(forTimeInterval: 1.5)
+        print("[#2365] the Timeline's “\(name)” stood at \(Int(before)), at \(Int(stood)) once moved, and at \(Int(stands())) turned back")
+        XCTAssertEqual(stands(), stood, accuracy: 12, "turned back, the Timeline isn't where it was")
     }
 
     /// Chooses another way of reading the results from the binoculars' menu.
@@ -1163,8 +1177,9 @@ final class SearchOnItsSideTests: XCTestCase {
             XCTAssertLessThan(app.tabBars.firstMatch.frame.minY - bannerFrame.minY, 60, "\(place): the banner is more than a line")
         }
 
-        // By a finger beside the rows' controls, until a result stands under the field.
-        let row = screen.fixtureRows.firstMatch
+        // By a finger beside the rows' controls, until a result stands under the field. Beside the field and not at the screen's edge,
+        // which on its side is the strip along a phone's camera.
+        let row = screen.fixtureRows.firstMatch, beside = app.searchFields.firstMatch.frame.minX - 8
         var moves = 0
         func room() -> CGFloat {
             guard row.exists else { return 0 }
@@ -1172,9 +1187,9 @@ final class SearchOnItsSideTests: XCTestCase {
             return min(row.frame.maxY, banner.frame.minY) - max(row.frame.minY, foot)
         }
         while room() < Self.least, moves < 8 {
-            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: bannerFrame.minY - 12))
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: beside, dy: bannerFrame.minY - 12))
             from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: 8, dy: bannerFrame.minY - 12 - min(120, bannerFrame.minY - fieldFoot + 40))))
+                .withOffset(CGVector(dx: beside, dy: bannerFrame.minY - 12 - min(120, bannerFrame.minY - fieldFoot + 40))))
             moves += 1
         }
         print("[#2365] \(place): window \(app.frame.size), field foot \(Int(fieldFoot)), banner \(Int(bannerFrame.minY))-\(Int(bannerFrame.maxY)), "
@@ -1186,9 +1201,9 @@ final class SearchOnItsSideTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(room(), Self.least, "\(place): no result can be read after \(moves) moves")
 
         for _ in 0..<8 where !(meaning.exists && meaning.isHittable) {
-            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: fieldFoot + 16))
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: beside, dy: fieldFoot + 16))
             from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: 8, dy: fieldFoot + 220)))
+                .withOffset(CGVector(dx: beside, dy: fieldFoot + 220)))
         }
         XCTAssertTrue(meaning.exists && meaning.isHittable, "\(place): a pull doesn't bring the choice back")
     }

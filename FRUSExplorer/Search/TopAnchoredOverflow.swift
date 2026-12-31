@@ -281,6 +281,9 @@ struct StandsInResults: ViewModifier {
 /// each of them anew. The Concordance's lines have one height at every width, so the same offset is the same line, and as far to
 /// the side.
 ///
+/// A reading made anew can take a while to have its list again: the Timeline reads its dates first, and Collocates the words
+/// around every match. So the list says when it comes up (``ComesUpInReading``), and it's put back then.
+///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L200): initial implementation
 @MainActor
@@ -289,6 +292,17 @@ final class ReadingPlace {
     fileprivate(set) var shown: AnyHashable?
     /// How far it had gone from its own top and left edge.
     fileprivate(set) var offset = CGPoint.zero
+    #if os(iOS)
+    /// What puts the reading on the screen back where it was.
+    fileprivate weak var follower: ReadingScroll.Follower?
+    #endif
+
+    /// The reading's list has come up, and can be put back.
+    func listCameUp() {
+        #if os(iOS)
+        follower?.look()
+        #endif
+    }
 
     /// Records how far a reading has gone.
     func record(_ offset: CGPoint, of shown: AnyHashable) {
@@ -303,6 +317,18 @@ final class ReadingPlace {
     }
 }
 
+extension EnvironmentValues {
+    /// Where the reading around a list keeps its place. None where the reading is never made anew, as on the Mac and in Collections.
+    @Entry var readingPlace: ReadingPlace?
+}
+
+/// Says that the list or table of a reading is up (``ReadingPlace``). It belongs on the list itself, inside ``KeepsReadingPlace``.
+struct ComesUpInReading: ViewModifier {
+    @Environment(\.readingPlace) private var place
+
+    func body(content: Content) -> some View { content.onAppear { place?.listCameUp() } }
+}
+
 /// Puts a reading back where the reader had it, when it's made anew (``ReadingPlace``).
 struct KeepsReadingPlace: ViewModifier {
     /// Where the last one stood. The host keeps it.
@@ -312,7 +338,9 @@ struct KeepsReadingPlace: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.background { ReadingScroll(place: place, shown: shown).accessibilityHidden(true) }
+        content
+            .environment(\.readingPlace, place)
+            .background { ReadingScroll(place: place, shown: shown).accessibilityHidden(true) }
         #else
         // A window on the Mac isn't turned, and its layout is one.
         content
@@ -341,6 +369,7 @@ private struct ReadingScroll: UIViewRepresentable {
         private var wayBack: CGPoint?
         private weak var reading: UIScrollView?
         private var follows: NSKeyValueObservation?
+        private var looking: Task<Void, Never>?
 
         init(place: ReadingPlace, shown: AnyHashable) {
             self.place = place
@@ -355,32 +384,46 @@ private struct ReadingScroll: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil, reading == nil else { return }
-            // The reading's own view comes up a moment after this one, and a lazy table learns how tall it is as it's drawn.
-            Task { [weak self] in
+            guard window != nil else { return }
+            place.follower = self
+            if reading == nil { look() }
+        }
+
+        /// Looks for the reading's scroll view, and takes it back once it's there: as this comes up, and again as the list does,
+        /// which can be a read of the index later. The way back is kept until then.
+        func look() {
+            if reading?.window == nil { reading = nil; follows = nil }
+            looking?.cancel()
+            looking = Task { [weak self] in
+                // The list's own view comes up a moment after SwiftUI says so, and a lazy table learns how tall it is as it's drawn.
                 for wait in [20, 120, 400] {
                     try? await Task.sleep(for: .milliseconds(wait))
+                    guard !Task.isCancelled else { return }
                     self?.goBack()
                 }
-                self?.wayBack = nil
+                if self?.reading != nil { self?.wayBack = nil }
             }
         }
 
         private func goBack() {
             guard window != nil, !bounds.isEmpty, let reading = reading ?? find() else { return }
             if self.reading == nil { follow(reading) }
-            guard let wayBack, !reading.isDragging else { return }
+            let page = page()
+            guard let wayBack, !isTheReaders(reading), page.map(isTheReaders) != true else { return }
             let inset = reading.adjustedContentInset
             let furthest = CGPoint(x: max(0, reading.contentSize.width + inset.left + inset.right - reading.bounds.width),
                                    y: max(0, reading.contentSize.height + inset.top + inset.bottom - reading.bounds.height))
             reading.contentOffset = CGPoint(x: min(wayBack.x, furthest.x) - inset.left, y: min(wayBack.y, furthest.y) - inset.top)
             // In a page that scrolls, past the rows over the reading as well.
-            if wayBack.y > 1, let page = page() {
+            if wayBack.y > 1, let page {
                 page.contentOffset.y = min(convert(CGPoint.zero, to: page).y - page.adjustedContentInset.top,
                                            max(-page.adjustedContentInset.top,
                                                page.contentSize.height + page.adjustedContentInset.bottom - page.bounds.height))
             }
         }
+
+        /// Whether the reader is moving a scroll view, or has just let it go.
+        private func isTheReaders(_ view: UIScrollView) -> Bool { view.isTracking || view.isDragging || view.isDecelerating }
 
         private func follow(_ reading: UIScrollView) {
             self.reading = reading
