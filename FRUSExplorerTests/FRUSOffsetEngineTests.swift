@@ -1681,13 +1681,15 @@ struct SelectionEditMenuItemTests {
     @Test("The web view asks which colours the menu begins with each time it builds one")
     func theColoursAreAskedForAsTheMenuOpens() throws {
         let (webView, coordinator) = webView(reporting: Self.bodySelection, recorder: Recorder())
-        var used: [DocumentHighlight.Color] = [.yellow, .green], asked = 0
-        webView.selectionColors = { asked += 1; return .init(used: used) }
+        /// The colours used last, and how often the web view has asked for them.
+        @MainActor final class Used { var colors: [DocumentHighlight.Color] = [.yellow, .green], asked = 0 }
+        let used = Used()
+        webView.selectionColors = { used.asked += 1; return .init(used: used.colors) }
         #expect(try #require(webView.selectionGroup()).children.prefix(2).map(Self.spokenName) == ["Highlight Yellow", "Highlight Green"])
-        used = [.yellow, .teal]
+        used.colors = [.yellow, .teal]
         #expect(try #require(webView.selectionGroup()).children.prefix(2).map(Self.spokenName) == ["Highlight Yellow", "Highlight Teal"])
         coordinator.receive(.selection(Self.footnoteSelection))
-        #expect(webView.selectionGroup() != nil && asked == 2)
+        #expect(webView.selectionGroup() != nil && used.asked == 2)
         withExtendedLifetime(coordinator) {}
     }
 
