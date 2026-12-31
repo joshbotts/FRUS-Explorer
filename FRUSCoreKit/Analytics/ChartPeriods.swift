@@ -62,6 +62,34 @@ public enum WholeDecades {
     private static func first(_ year: Int) -> Int { year / 10 * 10 }
 }
 
+// MARK: - YearAxis
+
+/// The x-axis of Corpus Analytics' charts over years (row L194).
+///
+/// A bar stands on its year, so an axis of exactly the years shown cut the first bar and the last in half. Over 1861–1992 that
+/// was a sliver at each edge. A chart opens on its scope's own years now, and 43 volumes cover a single one: such a chart was
+/// a bar with no year under it.
+///
+/// Version history:
+///   1.0 — 2026-12-30: row L194
+public enum YearAxis {
+
+    /// The axis: half a year more at each end than the years shown, or, for decades, half a decade more (``WholeDecades/axis(for:)``).
+    ///
+    /// - Parameters:
+    ///   - years: The years the chart shows.
+    ///   - byDecade: Whether its marks are decades'.
+    public static func domain(for years: ClosedRange<Int>, byDecade: Bool) -> ClosedRange<Double> {
+        let ends = byDecade ? WholeDecades.axis(for: years) : years
+        let room = byDecade ? 0 : 0.5
+        return Double(ends.lowerBound) - room...Double(ends.upperBound) + room
+    }
+
+    /// Whether each year has a line and a label of its own: on a chart of ten years or fewer, where the marks that Swift Charts
+    /// chooses can fall between two years.
+    public static func marksEachYear(_ years: ClosedRange<Int>) -> Bool { years.count <= ChartStop.yearsApart }
+}
+
 // MARK: - ChartStop
 
 /// One stop that VoiceOver makes along a chart over years: a decade, the years of one that the chart shows, or a single year

@@ -232,6 +232,8 @@ struct CollectionDuplicateSettingsTests {
         // L48: the page's two choices the collection keeps.
         collection.documentBreak = CollectionDocumentBreak.runOn.rawValue
         collection.pageNumbersInWord = true
+        // L193: whether it numbers its documents.
+        collection.numbersDocuments = true
         context.insert(collection)
         let kinds: [CollectionEntryKind] = [.heading, .document, .prose, .excerpt, .generated]
         for (index, kind) in kinds.enumerated() {
@@ -870,6 +872,10 @@ struct NoteOnTheTextSettingsLineTests {
         context.insert(entry)
         try context.save()
         #expect(!CollectionApparatusStep.wantsNoteOnTheText(collection), "a document printed whole: nothing to say")
+        // L193: the collection's own numbers are the author's too, and the Note says what they are.
+        collection.numbersDocuments = true
+        #expect(CollectionApparatusStep.wantsNoteOnTheText(collection), "the collection's own numbers")
+        collection.numbersDocuments = false
 
         // A headnote of Apple Intelligence's, found in the store: the Note would name its writer.
         entry.includeHeadnote = true
@@ -1316,7 +1322,7 @@ struct HeadnoteButtonsTests {
 
     /// Every button the card can show, with nothing for them to do.
     private var buttons: HeadnoteButtons {
-        HeadnoteButtons(hasHeadnote: true, offersBlankStart: true, offersDraft: true, canDraft: true, isDrafting: false,
+        HeadnoteButtons(hasHeadnote: true, offersBlankStart: true, offersDraft: true, canDraft: true,
                         edit: {}, writeYourOwn: {}, draft: {})
     }
 

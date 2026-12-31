@@ -1115,7 +1115,7 @@ struct CollectionAddDocumentsSheet: View {
             }
         }
         if let store = appState.crossReferenceStore,
-           let headers = try? await store.documentHeaders(for: refs) {
+           let headers = await FailureWords.passingOver("Reading cited documents’ headings", { try await store.documentHeaders(for: refs) }) {
             citationHeaders = headers
         }
 
@@ -1224,7 +1224,7 @@ struct CollectionAddDocumentsSheet: View {
         .task(id: tag.id) {
             let keys = tagPicks.map { (volumeId: $0.volumeId, documentId: $0.documentId) }
             guard !keys.isEmpty, let store = appState.crossReferenceStore,
-                  let headers = try? await store.documentHeaders(for: keys) else { return }
+                  let headers = await FailureWords.passingOver("Reading tagged documents’ headings", { try await store.documentHeaders(for: keys) }) else { return }
             if Task.isCancelled { return }
             tagPicks = tagPicks.map { pick in
                 var enriched = pick

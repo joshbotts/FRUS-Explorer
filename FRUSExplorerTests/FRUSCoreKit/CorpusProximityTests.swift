@@ -563,18 +563,19 @@ struct CorpusProximityTests {
             #expect(fetchIndex < loopIndex, "the structure fetch moved inside the candidate loop")
         }
 
-        /// A throw escaping the scorer is the worst available outcome and the hardest to notice:
-        /// `RelatedDocumentsEngine` coalesces it to `[:]`, so the axis silently contributes nothing
-        /// for *every* candidate and the panel simply looks a little different.
+        /// A throw escaping the scorer costs the axis every candidate. `RelatedDocumentsEngine` takes it for an axis that
+        /// couldn't be looked at (row L210; until then it silently coalesced it to `[:]`), so a structure that can't be read
+        /// would lose the anchor's own volume its place as well, which the floor still gives it.
         @Test("The structure fetch cannot throw out of the scorer")
         func fetchCannotThrow() throws {
             let scorer = try Self.scorerCode()
             #expect(scorer.contains("try? await pipeline.cachedVolumeStructure"),
-                    "the fetch must be `try?` — the engine coalesces a throw to no contribution")
+                    "the fetch must be `try?` — the engine takes a throw for no contribution from the whole axis")
 
             let engine = try Self.source("FRUSCoreKit/RelatedDocuments/RelatedDocumentsEngine.swift")
-            #expect(engine.contains("(try? await scorer.scores("),
-                    "the premise above changed: the engine no longer swallows a scorer throw")
+            #expect(engine.contains("scorerScores[scorer.axis] = try await scorer.scores(")
+                        && engine.contains("Self.note(error, on: scorer.axis, in: &unread)"),
+                    "the premise above changed: a scorer's throw no longer leaves its axis out, and unread")
         }
 
         /// The degradation value, asserted where it is actually written. `sameVolumeFloor` being

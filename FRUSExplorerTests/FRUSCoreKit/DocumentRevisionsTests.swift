@@ -1681,30 +1681,38 @@ struct IndexedVolumeFileTests {
 /// Damages an index as a failing disk does, for a test: one page in its middle, so that the index still opens (L173).
 enum DamagedIndexFile {
 
-    /// Copies the index at `index` to `copy`, and writes over the first page of `table` in the copy.
+    /// Copies the index at `index` to `copy`, and writes over the first page of `table` in the copy, and over those of its
+    /// indexes where `withItsIndexes` says to (L210): a read that an index answers by itself never comes to the table's own.
     ///
     /// What is still in the write-ahead log goes into the file first, so nothing may be in the middle of reading the index.
-    static func make(from index: URL, at copy: URL, ruining table: String) throws {
+    /// With no `table` the copy is sound.
+    static func make(from index: URL, at copy: URL, ruining table: String?, withItsIndexes: Bool = false) throws {
         var db: OpaquePointer?
         defer { sqlite3_close(db) }
         let opened = sqlite3_open(index.path, &db)
         try #require(opened == SQLITE_OK)
-        /// The number `sql` answers with.
-        func number(_ sql: String) throws -> Int {
+        /// The numbers `sql` answers with, at least one.
+        func numbers(_ sql: String) throws -> [Int] {
             var statement: OpaquePointer?
             defer { sqlite3_finalize(statement) }
             try #require(sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK)
-            try #require(sqlite3_step(statement) == SQLITE_ROW, "\(sql) answers nothing")
-            return Int(sqlite3_column_int64(statement, 0))
+            var numbers: [Int] = []
+            while sqlite3_step(statement) == SQLITE_ROW { numbers.append(Int(sqlite3_column_int64(statement, 0))) }
+            try #require(!numbers.isEmpty, "\(sql) answers nothing")
+            return numbers
         }
-        try #require(try number("PRAGMA wal_checkpoint(TRUNCATE)") == 0, "something is reading the index")
-        let page = try number("SELECT rootpage FROM sqlite_master WHERE name = '\(table)'")
-        let size = try number("PRAGMA page_size")
+        try #require(try numbers("PRAGMA wal_checkpoint(TRUNCATE)") == [0], "something is reading the index")
+        let pages = try table.map {
+            try numbers("SELECT rootpage FROM sqlite_master WHERE \(withItsIndexes ? "tbl_name" : "name") = '\($0)' AND rootpage > 0")
+        } ?? []
+        let size = try numbers("PRAGMA page_size")[0]
         try FileManager.default.copyItem(at: index, to: copy)
         let file = try FileHandle(forWritingTo: copy)
         defer { try? file.close() }
-        try file.seek(toOffset: UInt64((page - 1) * size))
-        try file.write(contentsOf: Data(repeating: 0xA5, count: size))
+        for page in pages {
+            try file.seek(toOffset: UInt64((page - 1) * size))
+            try file.write(contentsOf: Data(repeating: 0xA5, count: size))
+        }
     }
 
     /// Whether SQLite finds the index at `url` sound.

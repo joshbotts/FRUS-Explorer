@@ -47,6 +47,10 @@ struct WorkingCorpusVisibilityTests {
         return (vm, { try? FileManager.default.removeItem(at: dir) })
     }
 
+    /// A corpus of one document, as the tests that need any corpus apply it.
+    private let minerals = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "minerals",
+                                            documentKeys: ["v1/d1"])
+
     // MARK: - The filter vocabulary
 
     @Test("An applied corpus counts as an active filter")
@@ -55,8 +59,7 @@ struct WorkingCorpusVisibilityTests {
         let (vm, cleanup) = try viewModel()
         defer { cleanup() }
         #expect(!vm.hasActiveFilters, "a fresh view model must report no filters")
-        vm.appliedWorkingCorpusKeys = ["v1/d1"]
-        vm.appliedWorkingCorpusName = "minerals"
+        vm.appliedSet = minerals
         #expect(vm.hasActiveFilters,
                 "the filter glyph read 'no filters' while a corpus gated every row")
     }
@@ -66,11 +69,10 @@ struct WorkingCorpusVisibilityTests {
     func clearFiltersClearsTheCorpus() throws {
         let (vm, cleanup) = try viewModel()
         defer { cleanup() }
-        vm.appliedWorkingCorpusKeys = ["v1/d1"]
-        vm.appliedWorkingCorpusName = "minerals"
+        vm.appliedSet = minerals
         vm.clearFilters()
-        #expect(vm.appliedWorkingCorpusKeys == nil)
-        #expect(vm.appliedWorkingCorpusName == nil)
+        #expect(vm.appliedSet == nil)
+        #expect(vm.searchParameters.documentIds == nil)
         #expect(!vm.hasActiveFilters)
     }
 
@@ -82,9 +84,43 @@ struct WorkingCorpusVisibilityTests {
     func clearingProducesNil() throws {
         let (vm, cleanup) = try viewModel()
         defer { cleanup() }
-        vm.appliedWorkingCorpusKeys = []
-        vm.clearWorkingCorpus()
-        #expect(vm.appliedWorkingCorpusKeys == nil)
+        vm.appliedSet = NamedDocumentSet(record: minerals.record, name: "minerals", documentKeys: [])
+        #expect(vm.searchParameters.documentIds == [], "precondition: a set that holds nothing gates everything")
+        vm.leaveAppliedSet()
+        #expect(vm.searchParameters.documentIds == nil)
+    }
+
+    // MARK: - Two corpora of one name (row L194)
+
+    /// Names aren't unique: a corpus made again from the same search has the first one's name. Filters went by the name, so it
+    /// marked both as applied, in 1.1.1 too, and gave the first one's source and coverage for the second.
+    @Test("Of two corpora with one name, only the one applied is marked")
+    @MainActor
+    func twoCorporaOfOneName() throws {
+        let (vm, cleanup) = try viewModel()
+        defer { cleanup() }
+        let first = WorkingCorpus(name: "Berlin", documentKeys: ["v1/d1", "v1/d2"])
+        let second = WorkingCorpus(name: "Berlin", documentKeys: ["v1/d3"], sourceDescription: "Made again")
+        #expect(vm.apply(second, indexedVolumeIds: ["v1"]))
+        #expect(vm.isApplied(second)); #expect(!vm.isApplied(first))
+        #expect([first, second].first(where: vm.isApplied)?.sourceDescription == "Made again")
+        #expect(vm.searchParameters.documentIds == ["v1/d3"])
+        // One with nothing indexed here is refused, and the one applied before it stays.
+        let elsewhere = WorkingCorpus(name: "Berlin", documentKeys: ["v9/d1"])
+        #expect(!vm.apply(elsewhere, indexedVolumeIds: ["v1"]))
+        #expect(vm.isApplied(second)); #expect(!vm.isApplied(elsewhere))
+        vm.leaveAppliedSet()
+        #expect(!vm.isApplied(second)); #expect(vm.searchParameters.documentIds == nil)
+    }
+
+    /// The five places in Filters that ask which corpus is applied ask by the record: the group's own line, its warning, its
+    /// row, the button that leaves the corpus, and whether a set needs a section of its own.
+    @Test("Filters asks which corpus is applied by its record, and nowhere by its name")
+    func filtersGoesByTheRecord() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let view = try String(contentsOf: root.appending(path: "FRUSExplorer/Search/SearchFilterView.swift"), encoding: .utf8)
+        #expect(view.components(separatedBy: "vm.isApplied").count - 1 == 5)
+        #expect(!view.contains("== corpus.name")); #expect(!view.contains("$0.name == name"))
     }
 
     // MARK: - The provenance that was written and never read
@@ -158,21 +194,25 @@ struct WorkingCorpusSurfaceAuditTests {
     @Test("macOS names the corpus too, from the same shared string")
     func macOSBannerExists() throws {
         let sheet = try Self.source("FRUSExplorer/App/SearchSheet.swift")
-        #expect(sheet.contains("private var workingCorpusBanner"))
+        #expect(sheet.contains("private var appliedSetBanner"))
         // Mounted, not merely declared.
-        #expect(sheet.contains("WorkingOnBanner()\n            workingCorpusBanner"),
+        #expect(sheet.contains("WorkingOnBanner()\n            appliedSetBanner"),
                 "the banner must be mounted above the results, beside its sibling")
-        // The same localized key iOS uses — two spellings of one fact would drift.
-        #expect(sheet.contains("search.corpusScope.label %@"))
+        // The same words iOS has, for each kind of set — two spellings of one fact would drift.
+        let view = try Self.source("FRUSExplorer/Search/SearchView.swift")
+        for host in [sheet, view] {
+            #expect(host.contains("DocumentSetCopy.banner(set.name)") && host.contains("DocumentSetCopy.leave(set.record?.kind)"))
+        }
+        #expect(sheet.contains(".help(DocumentSetCopy.leaveHelp(set.record?.kind))"))
     }
 
     @Test("The results screen names the corpus it is searching inside")
     func bannerExists() throws {
         let view = try Self.source("FRUSExplorer/Search/SearchView.swift")
-        #expect(view.contains("private var workingCorpusBanner"))
+        #expect(view.contains("private var appliedSetBanner"))
         // Mounted, not merely declared — the defect being fixed is a property that existed and
         // was rendered nowhere, which is exactly what an unmounted banner would reproduce.
-        #expect(view.contains("workingCorpusBanner\n                        volumeScopeBanner"),
+        #expect(view.contains("appliedSetBanner\n                        volumeScopeBanner"),
                 "the banner must be mounted beside its sibling in the safe-area stack")
     }
 
@@ -181,7 +221,7 @@ struct WorkingCorpusSurfaceAuditTests {
     @Test("The macOS chip distinguishes a corpus from a project gate")
     func macChipNamesTheScope() throws {
         let mac = try Self.source("FRUSExplorer/App/MacSearchViewModel.swift")
-        #expect(mac.contains("case (true, false): parts.append(\"corpus\")"))
-        #expect(mac.contains("case (true, true):  parts.append(\"corpus + project\")"))
+        #expect(mac.contains("case .workingCorpus?: \"corpus\""))
+        #expect(mac.contains("parts.append([set, project || set == nil ? \"project\" : nil].compactMap(\\.self).joined(separator: \" + \"))"))
     }
 }

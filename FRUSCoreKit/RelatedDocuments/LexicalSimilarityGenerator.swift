@@ -46,6 +46,7 @@ import Foundation
 ///   1.0 — W-17 session 2: initial implementation
 ///   1.1 — 2026-11-08: FRUS Explorer Light's S23a — FRUSCoreKit's; reads the host's dependencies,
 ///          the stopwords among them (the app's `WordCloudStopwords.active(includeDiplomatic: true)`)
+///   1.2 — 2026-12-30: row L210 — an index that can't be read throws, where the axis gave nothing or weighed fewer words
 @MainActor
 struct LexicalSimilarityGenerator: SimilarityGenerator {
 
@@ -84,9 +85,10 @@ struct LexicalSimilarityGenerator: SimilarityGenerator {
 
         // The anchor's own text is the query's source. A row with no body text (a
         // container quasi-document, an unindexed anchor) has no wording to match.
+        // Neither is one whose text can't be read: that throws, and the engine names the axis (row L210).
         let anchorKey = WordCloudDocumentKey(volumeId: anchor.volumeId, documentId: anchor.documentId)
-        guard let texts = try? await pipeline.documentBodyTextsByKey(forKeys: [anchorKey]),
-              let anchorText = texts["\(anchor.volumeId)/\(anchor.documentId)"],
+        let texts = try await pipeline.documentBodyTextsByKey(forKeys: [anchorKey])
+        guard let anchorText = texts["\(anchor.volumeId)/\(anchor.documentId)"],
               !anchorText.isEmpty else { return .empty }
 
         // Stage 1: surface words by anchor term frequency.
@@ -100,8 +102,8 @@ struct LexicalSimilarityGenerator: SimilarityGenerator {
         // Stage 2: price each word's stem against fts5vocab and select by tf/df.
         var priced: [(word: String, tfOverDf: Double)] = []
         for (word, tf) in ranked {
-            guard let stem = try? await searchService.indexStem(of: word),
-                  let entry = try? await searchService.corpusTermProfile(forStem: stem),
+            guard let stem = try await searchService.indexStem(of: word),
+                  let entry = try await searchService.corpusTermProfile(forStem: stem),
                   entry.documentFrequency > 0, entry.documentFrequency <= Self.dfCeiling
             else { continue }
             priced.append((word: word, tfOverDf: Double(tf) / Double(entry.documentFrequency)))

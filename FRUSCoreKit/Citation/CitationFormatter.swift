@@ -290,8 +290,8 @@ public enum CitableDocumentNumber {
     /// of the number it does not have. The one implementation of D5: the Mac collection row, a
     /// generated block's list token, and since #1491 the Mac reader's captions, the citation
     /// popover, the Mac Search row and the breadcrumb all read it. With `volumeId`, for a list spanning volumes, the volume follows the id
-    /// inside the parentheses — "Unnumbered (d710a-1, frus1945Berlinv02)" — as a numbered
-    /// document's token is followed by its volume ("12 (frus1969-76v01)").
+    /// inside the parentheses, as a numbered document's token is followed by its volume: its id, "Unnumbered (d710a-1,
+    /// frus1945Berlinv02)", or since L193 the words a collection's list names it by, "Unnumbered (d710a-1, 1946, vol. VI)".
     public static func unnumberedLabel(documentId: String, volumeId: String? = nil) -> String {
         guard let volumeId else {
             return String(format: String(localized: "document.unnumbered.label %@",
@@ -1312,8 +1312,12 @@ public struct FRUSShortCitation: Sendable, Equatable {
     /// The volume in `style`: "_FRUS_, 1946, vol. VI" in History at State, "*FRUS*, 1946, vol. 6" in Chicago and
     /// Turabian, each style's italics as its full citation marks them.
     ///
-    /// - Parameter style: The collection's citation style.
-    public func volume(in style: CitationStyle) -> String {
+    /// - Parameters:
+    ///   - style: The collection's citation style.
+    ///   - namesSeries: Whether the series is named first. It isn't where every volume in sight is one of its own, as in the
+    ///     labels that tell two people of one name apart (row L194): "1977–1980, vol. XI, pt. 1". Nor is it in a list of a
+    ///     collection's documents, which names each one's volume where the collection spans volumes (row L193).
+    public func volume(in style: CitationStyle, namesSeries: Bool = true) -> String {
         let arabic: Bool
         let series: String
         switch style {
@@ -1328,7 +1332,7 @@ public struct FRUSShortCitation: Sendable, Equatable {
             if partComesFirst { locator.insert(text, at: 0) } else { locator.append(text) }
         }
         if isMicroficheSupplement { locator.append("Microfiche Supplement") }
-        return ([series] + names + locator + [edition].compactMap { $0 }).joined(separator: ", ")
+        return ((namesSeries ? [series] : []) + names + locator + [edition].compactMap { $0 }).joined(separator: ", ")
     }
 
     /// A document of the volume in `style`: "_FRUS_, 1946, vol. VI, doc. 475.", ending in one period as every full

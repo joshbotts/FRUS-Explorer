@@ -327,6 +327,7 @@ struct MacDocumentView: View {
             PersonDetailSheet(
                 person: person,
                 mentionCount: vm.selectedPersonMentionCount,
+                unread: vm.selectedPersonIsUnread,
                 onFindAllMentions: {
                     // Search the resolved cross-corpus rollup identity — the same identity whose
                     // count the sheet displays; the raw per-volume `ref` collides across volumes
@@ -1227,7 +1228,7 @@ struct MacDocumentView: View {
     /// Read again once the index has the volume, for a document drawn before it had (L173).
     private func readNeighbors() async {
         if let pipeline = appState.indexingPipeline {
-            if let docs = try? await pipeline.readingSequence(forVolume: entry.volumeId),
+            if let docs = await FailureWords.passingOver("Reading a volume’s order", { try await pipeline.readingSequence(forVolume: entry.volumeId) }),
                let idx = docs.firstIndex(where: { $0.documentId == entry.documentId }) {
                 prevEntry = idx > 0 ? docs[idx - 1] : nil
                 nextEntry = idx + 1 < docs.count ? docs[idx + 1] : nil
@@ -1443,6 +1444,8 @@ struct MacDocumentView: View {
             print("[MacDocumentView] Page ref: \(page ?? "a break") of \(volumeId) names nothing on this Mac")
             #endif
             openCrossRefVolume(volumeId, followed: .unopened(page: page), printedPage: printedPage)
+        case .unreadPage(let volumeId, let page):
+            openCrossRefVolume(volumeId, followed: .unread(page: page), printedPage: printedPage)
         }
     }
 

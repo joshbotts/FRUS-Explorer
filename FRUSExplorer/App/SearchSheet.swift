@@ -199,7 +199,10 @@ import SwiftUI
 ///         the second named the document type, which that panel lost to the token row
 ///   1.47 — 2026-12-29 (row L198): no "No results" over a search that failed or the search model's offer, since neither
 ///         looked (`MacSearchViewModel.lookedForResults`); and a Concordance the index couldn't be read for says so
-///   1.48 — 2026-12-30 (row L196, #2405; the owner's answer 1035): + Filter is drawn with its outline, and offers a question
+///   1.48 — 2026-12-30 (row L194, the owner's answers 1019 and 1023): the bar over the results names a collection or a saved
+///         search that a chart or a word cloud opened Search inside, as it names a working corpus; and Visualize in Corpus
+///         Analytics charts the documents that the search looked in
+///   1.49 — 2026-12-30 (row L196, #2405; the owner's answer 1035): + Filter is drawn with its outline, and offers a question
 ///         to the whole series no Front matter
 struct MacSearchWindowView: View {
 
@@ -394,7 +397,7 @@ struct MacSearchWindowView: View {
 
             // #377 Phase 5: the ambient "Working on: <question>" lens (self-padded; zero height when inactive).
             WorkingOnBanner()
-            workingCorpusBanner
+            appliedSetBanner
             // #1577 lane 5: the held list, named where the corpus is, inside it.
             heldListRow
 
@@ -505,7 +508,7 @@ struct MacSearchWindowView: View {
                             // #2223: the last line names what the search that ran was narrowed to.
                             scope: ZeroResultScope(parameters: searchVM.submittedSearchParameters,
                                                    indexedVolumeIds: appState.indexedVolumeIds,
-                                                   workingCorpusName: searchVM.workingCorpusNameAlone),
+                                                   set: searchVM.appliedSetAlone),
                             hasTextTerms: searchVM.submittedSearchParameters.hasTextTerms,
                             decomposition: inspectorController.zeroResultDecomposition(
                                 for: searchVM.submittedSearchParameters))
@@ -723,9 +726,7 @@ struct MacSearchWindowView: View {
             // `.onChange` only fires on subsequent value changes — it misses the
             // initial `pendingSearch` that was already set when the Window scene
             // created a fresh `MacSearchWindowView` instance.
-            if let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) {
-                searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)
-            }
+            if let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) { take(search) }
             // #1299: Find ▸ Search Tips… usually opens this window as well, so its request is read here too.
             if appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil {
                 searchVM.showTips = true
@@ -759,7 +760,7 @@ struct MacSearchWindowView: View {
         }
         .onChange(of: appState.pendingSearch) { _, _ in
             guard let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) else { return }
-            searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)
+            take(search)
         }
         .onChange(of: appState.pendingSearchTips) { _, _ in
             guard appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil else { return }
@@ -1949,7 +1950,7 @@ struct MacSearchWindowView: View {
             // reads its term with the keyword parser, so above a Meaning list it would count the
             // documents holding every word of the question, which is not the list beside it.
             if searchVM.searchMode == .keywords,
-               loaded > 0, !searchVM.submittedQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+               loaded > 0, searchVM.offersAChart {
                 Spacer(minLength: 8)
                 Button {
                     openSearchInAnalytics()
@@ -1988,9 +1989,10 @@ struct MacSearchWindowView: View {
         .overlay { if isLoadingConcordance { ProgressView() } }
     }
 
-    /// The applied working corpus, named on the window it governs.
+    /// The set of documents that searches run inside, named on the window it governs: a working corpus applied in Filters, or
+    /// a set that a chart or a word cloud handed over (row L194).
     ///
-    /// The macOS half of iOS's `workingCorpusBanner`, which #606 added on one platform only. Until
+    /// The macOS half of iOS's `appliedSetBanner`, which #606 added on one platform only. Until
     /// now the Mac named the corpus nowhere: `activeFilterSummary` contributes the bare token
     /// "corpus" among other filter names, so the only positive signal that a document-grain scope
     /// was in force was the result count changing when it was removed.
@@ -1999,15 +2001,14 @@ struct MacSearchWindowView: View {
     /// about what the window is showing rather than a control — the same reasoning that put it
     /// above the results on iOS.
     @ViewBuilder
-    private var workingCorpusBanner: some View {
-        if let name = searchVM.filterVM?.appliedWorkingCorpusName {
+    private var appliedSetBanner: some View {
+        if let set = searchVM.appliedSet {
             HStack(spacing: 6) {
                 Image(systemName: "tray.full.fill")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                Text(String(format: String(localized: "search.corpusScope.label %@",
-                                           defaultValue: "Inside “%@”"), name))
+                Text(DocumentSetCopy.banner(set.name))
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -2015,17 +2016,15 @@ struct MacSearchWindowView: View {
                 Button {
                     // The document gate alone: re-applying the filter view model undid a facet's
                     // narrowing, which it never sees (#1646).
-                    searchVM.leaveWorkingCorpus()
+                    searchVM.leaveAppliedSet()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help(String(localized: "search.corpusScope.clear.help",
-                             defaultValue: "Leave this working corpus and search the full scope again"))
-                .accessibilityLabel(String(localized: "search.corpusScope.clear.a11y",
-                                           defaultValue: "Leave this working corpus"))
+                .help(DocumentSetCopy.leaveHelp(set.record?.kind))
+                .accessibilityLabel(DocumentSetCopy.leave(set.record?.kind))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
@@ -2386,6 +2385,15 @@ struct MacSearchWindowView: View {
             }
             )
         }
+    }
+
+    /// Takes a search that another screen opened here, which the window's search task then runs.
+    ///
+    /// A question from the log goes to Meaning, once there is an engine to ask: for a moment after launch there isn't, nor a
+    /// picker, and its words are looked for then, as every row's were (row L194).
+    private func take(_ search: SearchHandoff) {
+        searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,
+                              asQuestion: search.isQuestion && appState.semanticQuerySearcher != nil)
     }
 
     /// Builds the Meaning engine from the booted semantic stack, or `nil` when unavailable.
@@ -2772,35 +2780,21 @@ struct MacSearchWindowView: View {
 
     // MARK: - Actions
 
-    /// Builds an `AnalyticsParameters` snapshot from the current search and hands off
-    /// to Corpus Analytics via `AppState.pendingAnalytics`. Available for any keyword
-    /// search (not only over-cap ones).
+    /// Opens the chart of the search on screen: its words, in the documents that it looked in
+    /// (`MacSearchViewModel.chartOfTheSearch(tagName:volumesName:)`, row L194). Available for any keyword search (not only
+    /// over-cap ones).
     ///
-    /// Carries `submittedQuery` as the chart term and — when `parameters.dateRange`
-    /// is set — its `earliest`/`latest` ISO years as the chart's year-range bounds,
-    /// so the chart opens already focused on the same window the search was scoped
-    /// to. Opens `frus.analytics` DIRECTLY (the MainWindowView relay is retired —
-    /// provenance PR 2), binding it to this Search window's own provenance;
-    /// `AnalyticsView` applies the parameters and runs the chart query immediately.
+    /// Opens `frus.analytics` DIRECTLY (the MainWindowView relay is retired — provenance PR 2), binding it to this Search
+    /// window's own provenance; `AnalyticsView` applies the parameters and runs the chart query immediately.
     private func openSearchInAnalytics() {
-        let term = searchVM.submittedQuery.trimmingCharacters(in: .whitespaces)
-        guard !term.isEmpty else { return }
-        appState.openAnalytics(
-            AnalyticsParameters(
-                term: term,
-                yearRangeStart: searchVM.parameters.dateRange?.earliest.flatMap(Self.isoYear),
-                yearRangeEnd: searchVM.parameters.dateRange?.latest.flatMap(Self.isoYear)
-            ),
-            from: nil
-        )
+        guard let params = searchVM.chartOfTheSearch(
+            tagName: { id in allUserTags.first { $0.id == id }?.name },
+            volumesName: { CorpusAnalyticsCopy.scopeName(ofVolumes: $0, indexed: appState.indexedVolumeIds) {
+                appState.manifestStore.entry(forVolumeId: $0)?.displayTitle ?? $0
+            } }) else { return }
+        appState.openAnalytics(params, from: nil)
         appState.bindTool(.analytics, to: appState.provenance(of: .search))
         openWindow.fronting(id: "frus.analytics")
-    }
-
-    /// Extracts the four-digit year from an ISO `yyyy-MM-dd` date string, as
-    /// stored in `DateRange.earliest`/`latest`. Returns `nil` for malformed input.
-    private static func isoYear(_ isoDate: String) -> Int? {
-        Int(isoDate.prefix(4))
     }
 
     /// Opens the result in this Search window's provenance host (the window the user

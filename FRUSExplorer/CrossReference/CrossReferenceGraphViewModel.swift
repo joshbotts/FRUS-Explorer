@@ -587,7 +587,7 @@ final class CrossReferenceGraphViewModel {
             let keys = graph.nodeMetadata.values.map {
                 (volumeId: $0.volumeId, documentId: $0.documentId)
             }
-            nodeConnectionCounts = (try? await store.connectionCounts(forKeys: keys)) ?? [:]
+            nodeConnectionCounts = await FailureWords.passingOver("Counting a graph’s references") { try await store.connectionCounts(forKeys: keys) } ?? [:]
             await loadUnprintedUnits(keys: keys)
             rebuildDisplay()
         }
@@ -615,8 +615,8 @@ final class CrossReferenceGraphViewModel {
         guard let pipeline = indexingPipeline else { unitsByDocument = [:]; return }
         var rowsByDocument: [String: [ExternalCitation]] = [:]
         for key in keys {
-            let rows = (try? await pipeline.externalCitations(volumeId: key.volumeId,
-                                                              documentId: key.documentId)) ?? []
+            let rows = await FailureWords.passingOver("Reading a graph’s archival citations") {
+                try await pipeline.externalCitations(volumeId: key.volumeId, documentId: key.documentId) } ?? []
             guard !rows.isEmpty else { continue }
             rowsByDocument["\(key.volumeId)/\(key.documentId)"] = rows
         }

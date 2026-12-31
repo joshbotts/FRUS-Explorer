@@ -123,6 +123,7 @@ public enum ReaderLink: Equatable, Sendable {
 ///          opens the division a page is printed in where none begins on it, a break named by its id,
 ///          and, for a page of a volume on the device that nothing opens, `.unopenedPage`: the
 ///          volume's page in Browse, which says so
+///   1.8 — 2026-12-30 (row L210): `PageLink.unreadPage`, for a page that the device's index couldn't be asked about
 public enum FRUSURLScheme {
 
     /// What `url` names when it is a link in the reader's page, or `nil` when it is not one: a
@@ -386,6 +387,10 @@ public enum WholeVolumeLink: Equatable, Sendable {
 ///   from the map too. That is a volume downloaded and not yet indexed — the one the alert's Download
 ///   Volume has just fetched, whose document links already open — or a copy that prints the page
 ///   where the build's corpus does not.
+/// - **A page of a volume on the device whose index can't be read** (row L210) answers from the map as
+///   well, and where the map lists nothing it opens the volume's page in Browse
+///   (``unreadPage(volumeId:page:)``), which says that the app couldn't read what's on the page. It read
+///   as a page that nothing is printed on until then.
 /// - **A page of a volume on the device that nothing names** — a page the volume does not print, a
 ///   blank page between its parts — opens the volume's page in Browse (``unopenedPage(volumeId:page:)``,
 ///   #2075, L72), which says, in words for a downloaded volume, that the page could not be opened.
@@ -434,6 +439,8 @@ public enum WholeVolumeLink: Equatable, Sendable {
 ///          a document the page is printed in
 ///   1.5 — 2026-12-07 (L113, #2107): ``printedPage(inCatalogue:volumeFile:)``, the page on history.state.gov
 ///          that the volume's page in Browse offers when a link opens it
+///   1.6 — 2026-12-30 (row L210): ``unreadPage(volumeId:page:)``, where the device's index couldn't be read or isn't open,
+///          for which the destination was ``unopenedPage(volumeId:page:)``
 public enum PageLink: Equatable, Sendable {
     /// The document the page names, or, on a page no document holds, the division that begins on it
     /// (L39), else the division the page is printed in (#2075, L72), which the reader opens by its id
@@ -451,6 +458,10 @@ public enum PageLink: Equatable, Sendable {
     /// words for a downloaded volume. `page` is the page as the link names it (`1875`, `XLIV`), or
     /// `nil` for a break the link names by its id alone. Until L72 such a link opened nothing.
     case unopenedPage(volumeId: String, page: String?)
+    /// The volume's page in Browse, for a page of a volume on the device that the app couldn't ask its index about, since the
+    /// index can't be read or isn't open (row L210). Browse says so. ``unopenedPage(volumeId:page:)`` says that nothing the
+    /// app can open is printed on the page, which nobody knows here. `page` is the page as that case names it.
+    case unreadPage(volumeId: String, page: String?)
 
     /// Where a link to `page` of `volumeId` goes: a document or division of the volume, the volume
     /// itself when it is not on the device, or, when it is and nothing opens the page, the volume's
@@ -502,6 +513,10 @@ public enum PageLink: Equatable, Sendable {
     /// the page index's answer first, as the edge the index stored for it did (#1509); the index stores
     /// no edge for a Contents line, so no count moves.
     ///
+    /// **Where the index can't be read** (row L210), the map still answers for a citation's link: the document it lists is
+    /// the one that the index of a volume like this one names, and it opens from the volume's file. It doesn't answer for a
+    /// Contents line, which names what begins on its page, since the map can list a document that only runs onto it.
+    ///
     /// - Parameters:
     ///   - store: The device's page index, or `nil` when it is not open; a volume on the device then
     ///     answers from the map alone.
@@ -513,28 +528,68 @@ public enum PageLink: Equatable, Sendable {
                                    store: PageRangeStore?,
                                    map: @Sendable () -> CitedPageMap?,
                                    fromContents: Bool = false) async -> PageLink {
-        if onDevice, let store, fromContents {
-            if let claimants = (try? await store.documents(forPage: page, inVolume: volumeId)) ?? nil,
-               claimants.claim == .begins, let first = claimants.documents.first {
-                return .document(volumeId: volumeId, documentId: first.documentId)
-            }
-            if let division = await store.divisions(startingOn: .arabic(page), inVolume: volumeId).first {
-                return .document(volumeId: volumeId, documentId: division)
-            }
-        }
-        if onDevice, let store {
-            if let document = (try? await store.document(forPage: page, inVolume: volumeId, citing: citing)) ?? nil {
-                return .document(volumeId: volumeId, documentId: document)
-            }
-            if let division = await store.divisions(startingOn: .arabic(page), inVolume: volumeId).first {
-                return .document(volumeId: volumeId, documentId: division)
-            }
-            if let division = await store.divisions(printing: .arabic(page), inVolume: volumeId).first {
-                return .document(volumeId: volumeId, documentId: division)
-            }
-        }
+        let held = onDevice ? await read(from: store) { store in
+            try await documentOrDivision(onPage: page, of: volumeId, citing: citing, in: store, fromContents: fromContents)
+        } : .nothing
+        if case .found(let documentId) = held { return .document(volumeId: volumeId, documentId: documentId) }
+        if case .unread = held, fromContents { return .unreadPage(volumeId: volumeId, page: String(page)) }
         return destination(page: page, volumeId: volumeId, citing: citing, onDevice: onDevice,
-                           deviceDocument: nil, map: map())
+                           deviceDocument: nil, map: map()).unread(held)
+    }
+
+    /// What the device's index names on an arabic page, in the order a link of its kind asks: the document or division it
+    /// opens, or `nil` where the page names none.
+    private static func documentOrDivision(onPage page: Int, of volumeId: String, citing: PageCitationHint?,
+                                           in store: PageRangeStore, fromContents: Bool) async throws -> String? {
+        if fromContents {
+            if let claimants = try await store.documents(forPage: page, inVolume: volumeId),
+               claimants.claim == .begins, let first = claimants.documents.first {
+                return first.documentId
+            }
+            if let division = try await store.divisions(startingOn: .arabic(page), inVolume: volumeId).first {
+                return division
+            }
+        }
+        if let document = try await store.document(forPage: page, inVolume: volumeId, citing: citing) { return document }
+        if let division = try await store.divisions(startingOn: .arabic(page), inVolume: volumeId).first { return division }
+        return try await store.divisions(printing: .arabic(page), inVolume: volumeId).first
+    }
+
+    /// What asking the device's index about a page came to.
+    private enum Read {
+        /// The document or division it names.
+        case found(String)
+        /// It names nothing, or the volume isn't on the device and wasn't asked about.
+        case nothing
+        /// The index isn't open, or couldn't be read.
+        case unread
+
+        /// The document or division, where it names one.
+        var document: String? {
+            if case .found(let documentId) = self { return documentId }
+            return nil
+        }
+    }
+
+    /// Asks `store` by `question`, and tells an index that has nothing from one that can't be read, which it notes in the
+    /// log (row L210).
+    private static func read(from store: PageRangeStore?,
+                             _ question: (PageRangeStore) async throws -> String?) async -> Read {
+        guard let store else { return .unread }
+        do {
+            guard let documentId = try await question(store) else { return .nothing }
+            return .found(documentId)
+        } catch {
+            FailureCause.note(error, "Finding what a link’s page holds")
+            return .unread
+        }
+    }
+
+    /// This destination, but for ``unopenedPage(volumeId:page:)`` where the index gave no answer (`held`): then nobody knows
+    /// that the page holds nothing.
+    private func unread(_ held: Read) -> PageLink {
+        guard case .unread = held, case .unopenedPage(let volumeId, let page) = self else { return self }
+        return .unreadPage(volumeId: volumeId, page: page)
     }
 
     /// Where a link to `page` of `volumeId`'s front matter, numbered in Roman numerals, goes
@@ -563,18 +618,16 @@ public enum PageLink: Equatable, Sendable {
     /// page is printed in (``PageSpanResolver/romanPageDocument(rows:divisions:)``), else the division
     /// that prints it (a list of sources past its first page, #2075).
     ///
-    /// - Parameter store: The device's index, or `nil` when it is not open, when a page of a volume
-    ///   on the device names nothing.
+    /// - Parameter store: The device's index, or `nil` when it is not open, when the app can't say what a
+    ///   page of a volume on the device names (``unreadPage(volumeId:page:)``, row L210).
     public static func destination(romanPage page: Int, volumeId: String, onDevice: Bool,
                                    store: PageRangeStore?) async -> PageLink {
-        var deviceDocument: String?
-        if onDevice, let store {
-            deviceDocument = await store.document(forRomanPage: page, inVolume: volumeId)
-            if deviceDocument == nil {
-                deviceDocument = await store.divisions(printing: .roman(page), inVolume: volumeId).first
-            }
-        }
-        return destination(romanPage: page, volumeId: volumeId, onDevice: onDevice, deviceDocument: deviceDocument)
+        let held = onDevice ? await read(from: store) { store in
+            if let document = try await store.document(forRomanPage: page, inVolume: volumeId) { return document }
+            return try await store.divisions(printing: .roman(page), inVolume: volumeId).first
+        } : .nothing
+        return destination(romanPage: page, volumeId: volumeId, onDevice: onDevice, deviceDocument: held.document)
+            .unread(held)
     }
 
     /// Where a link to the page break whose `xml:id` is `anchor` goes (`CrossRefDestination.pageAnchor`,
@@ -599,13 +652,15 @@ public enum PageLink: Equatable, Sendable {
     /// ``destination(pageAnchor:volumeId:onDevice:deviceHolder:)``, asking `store` for a volume on
     /// the device.
     ///
-    /// - Parameter store: The device's index, or `nil` when it is not open, when a break of a volume
-    ///   on the device names nothing.
+    /// - Parameter store: The device's index, or `nil` when it is not open, when the app can't say what
+    ///   holds a break of a volume on the device (``unreadPage(volumeId:page:)``, row L210).
     public static func destination(pageAnchor anchor: String, volumeId: String, onDevice: Bool,
                                    store: PageRangeStore?) async -> PageLink {
-        var holder: String?
-        if onDevice { holder = await store?.holder(ofPageBreak: anchor, inVolume: volumeId) }
-        return destination(pageAnchor: anchor, volumeId: volumeId, onDevice: onDevice, deviceHolder: holder)
+        let held = onDevice ? await read(from: store) { store in
+            try await store.holder(ofPageBreak: anchor, inVolume: volumeId)
+        } : .nothing
+        return destination(pageAnchor: anchor, volumeId: volumeId, onDevice: onDevice, deviceHolder: held.document)
+            .unread(held)
     }
 
     /// The printed page on history.state.gov (``FRUSCanonicalURL/pageURL(volumeId:page:)``) that the
@@ -621,7 +676,9 @@ public enum PageLink: Equatable, Sendable {
     ///   its page only where the device's copy prints it (``volume(atFile:printsPage:)``). Of the 177
     ///   such links L72 counted, 33 name a page the volume does not print, which the site answers 404;
     ///   the others, a page printed outside every division and a blank page between two documents, it
-    ///   shows. A break named by its id alone names no page, so it is offered none.
+    ///   shows. A break named by its id alone names no page, so it is offered none. A page that the app
+    ///   couldn't ask its index about (``unreadPage(volumeId:page:)``, row L210) is offered by the same rule,
+    ///   which reads the volume's file.
     /// - **A volume outside the catalogue**, which the reader opens on the site as a link to the whole
     ///   volume does, and a side-loaded volume, which the site may not have: none. At that corpus 9 page
     ///   links name a volume outside the catalogue, and none a page the site has: 6 to pages
@@ -641,7 +698,7 @@ public enum PageLink: Equatable, Sendable {
             return nil
         case .volume(let volumeId, let page):
             return page.flatMap { FRUSCanonicalURL.pageURL(volumeId: volumeId, page: String($0)) }
-        case .unopenedPage(let volumeId, let page):
+        case .unopenedPage(let volumeId, let page), .unreadPage(let volumeId, let page):
             guard let page, let volumeFile, let url = FRUSCanonicalURL.pageURL(volumeId: volumeId, page: page),
                   Self.volume(atFile: volumeFile, printsPage: page) else { return nil }
             return url

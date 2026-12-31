@@ -2020,8 +2020,8 @@ private struct CorpusVolumeDetailView: View {
         // L20 (#1920, HCD-3): a download that failed with its retries spent returns the page to the
         // download prompt, which shows the failure with Retry, and is said. Until L20 the page stayed
         // on "Downloading…" for good: nothing above leaves that phase when no file arrives. The
-        // failure, not the queue, is what is heard, since a failed attempt also leaves the queue while
-        // it waits for its retry.
+        // failure, not the queue, is what is heard, since a volume leaves the queue when its file has
+        // arrived too.
         .onChange(of: appState.downloadFailures[volume.volumeId]) { previous, failure in
             guard previous == nil, let failure else { return }
             if case .downloading = phase { phase = .notDownloaded }

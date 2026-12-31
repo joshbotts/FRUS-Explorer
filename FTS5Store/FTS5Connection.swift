@@ -42,6 +42,10 @@ import CSQLite
 ///   1.3 — 2026-11-11 (FRUS Explorer Light, S21d): `init(readingDatabaseAt:immutable:)`, whose
 ///          `immutable: false` opens read-only but not immutable (`FTS5Store.readOnlyURI(for:)`), for an
 ///          index its host writes on another connection; immutable by default, opened as before
+///   1.4 — 2026-12-30 (row L210): a read that fails throws. `stems(of:)`, `tableExists(_:)` and `userVersion()` took a
+///          failure for the end of the list, for a table that isn't there and for version 0, and an index whose
+///          version couldn't be read had its search table dropped and made again. `tableHasColumn(_:inTable:)` is
+///          gone: nothing called it
 final class FTS5Connection {
 
     private(set) var db: OpaquePointer?
@@ -163,8 +167,10 @@ final class FTS5Connection {
     /// - Returns: `true` if an existing FTS5 table was dropped and recreated; the
     ///   caller should rebuild the index contents (for external-content schemas, via
     ///   the FTS5 `rebuild` command against the populated content table).
+    /// - Throws: What stopped it, a version or a table that couldn't be read among it (row L210). The table is dropped
+    ///   only where the file says that it predates this generation.
     func createSchema(schema: FTS5Schema) throws -> Bool {
-        let version = userVersion()
+        let version = try userVersion()
 
         if version >= Self.currentSchemaGeneration {
             do {
@@ -176,7 +182,7 @@ final class FTS5Connection {
             return false
         }
 
-        let existed = tableExists(schema.tableName)
+        let existed = try tableExists(schema.tableName)
         do {
             if existed {
                 // The vocab table goes first. SQLite does not cascade: dropping
@@ -283,18 +289,17 @@ final class FTS5Connection {
         try exec("DELETE FROM temp.fts5_stem_probe")
         defer { try? exec("DELETE FROM temp.fts5_stem_probe") }
 
-        let insert = try prepare("INSERT INTO temp.fts5_stem_probe(t) VALUES (?)")
-        sqlite3_bind_text(insert, 1, text, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
-        let rc = sqlite3_step(insert)
-        sqlite3_finalize(insert)
-        guard rc == SQLITE_DONE else {
-            throw FTS5Error.sqliteError(code: rc, message: String(cString: sqlite3_errmsg(db)))
+        do {
+            let insert = try prepare("INSERT INTO temp.fts5_stem_probe(t) VALUES (?)")
+            defer { sqlite3_finalize(insert) }
+            sqlite3_bind_text(insert, 1, text, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+            try step(insert)
         }
 
         let select = try prepare("SELECT term FROM temp.fts5_stem_probe_vocab ORDER BY term")
         defer { sqlite3_finalize(select) }
         var terms: [String] = []
-        while sqlite3_step(select) == SQLITE_ROW {
+        while try step(select) {
             if let raw = sqlite3_column_text(select, 0) {
                 terms.append(String(cString: raw))
             }
@@ -304,40 +309,24 @@ final class FTS5Connection {
 
     // MARK: - Schema Helpers
 
-    /// Returns `true` if a table (or virtual table) with the given name exists.
-    func tableExists(_ table: String) -> Bool {
-        var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(
-            db, "SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name = ?",
-            -1, &stmt, nil
-        ) == SQLITE_OK, let s = stmt else { return false }
-        defer { sqlite3_finalize(s) }
-        sqlite3_bind_text(s, 1, table, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
-        return sqlite3_step(s) == SQLITE_ROW
-    }
-
-    /// Returns `true` if the named column exists in the named SQLite table.
+    /// Whether the database has a table, a virtual table or a view with the given name.
     ///
-    /// Uses `PRAGMA table_info`, which works on both regular tables and FTS5 virtual tables.
-    func tableHasColumn(_ column: String, inTable table: String) -> Bool {
-        var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "PRAGMA table_info(\(table))", -1, &stmt, nil) == SQLITE_OK,
-              let s = stmt else { return false }
-        defer { sqlite3_finalize(s) }
-        while sqlite3_step(s) == SQLITE_ROW {
-            // Column index 1 is `name` in PRAGMA table_info rows.
-            if let ptr = sqlite3_column_text(s, 1), String(cString: ptr) == column { return true }
-        }
-        return false
+    /// - Throws: What stopped the read. A file that can't be read isn't one without the table (row L210).
+    func tableExists(_ table: String) throws -> Bool {
+        let stmt = try prepare("SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name = ?")
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, table, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+        return try step(stmt)
     }
 
-    /// Reads `PRAGMA user_version` from the database. Returns `0` if unavailable.
-    func userVersion() -> Int {
-        var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "PRAGMA user_version", -1, &stmt, nil) == SQLITE_OK,
-              let s = stmt else { return 0 }
-        defer { sqlite3_finalize(s) }
-        return sqlite3_step(s) == SQLITE_ROW ? Int(sqlite3_column_int64(s, 0)) : 0
+    /// Reads `PRAGMA user_version` from the database: 0 in one that was made before versions were kept, or a new one.
+    ///
+    /// - Throws: What stopped the read. Answering 0 for it said that the index was of the oldest kind, and
+    ///   ``createSchema(schema:)`` then dropped its search table and made it again (row L210).
+    func userVersion() throws -> Int {
+        let stmt = try prepare("PRAGMA user_version")
+        defer { sqlite3_finalize(stmt) }
+        return try step(stmt) ? Int(sqlite3_column_int64(stmt, 0)) : 0
     }
 
     /// Sets `PRAGMA user_version` on the database.

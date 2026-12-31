@@ -326,9 +326,27 @@ struct BatchSavedSearchTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let form = try String(contentsOf: root.appendingPathComponent(
             "FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift"), encoding: .utf8)
-        #expect(form.contains("limit: BatchSavedSearch.limit)) ?? []"), "the run takes its limit from somewhere else")
+        #expect(form.contains("limit: BatchSavedSearch.limit)"), "the run takes its limit from somewhere else")
         #expect(!form.contains("10_000"), "the form has a limit of its own")
         #expect(form.contains(".task(id: selectedSavedSearchId) { await countSelectedSearch() }"))
         #expect(form.contains("if let total = savedSearchTotal, let line = BatchSavedSearch.cutLine(total: total) {"))
+    }
+
+    /// A search that couldn't be run was a scope of no documents, so a run began over none of them, and ended with "Nothing to
+    /// summarize" (row L210). The form is SwiftUI state with no seam, so its order is read here; the words are Search's own.
+    @Test("A saved search that can't be run is said, and no run starts")
+    func aSearchThatFailsStartsNothing() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let form = try String(contentsOf: root.appendingPathComponent(
+            "FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift"), encoding: .utf8)
+        #expect(!form.contains("try? await searchService.search("), "a search that fails is taken for one that finds nothing")
+        let asked = try #require(form.range(of: "scope = try await buildScope()"))
+        let said = try #require(form.range(of: "notStarted = savedSearchFailure(error)\n                return\n", range: asked.upperBound..<form.endIndex),
+                                "the form goes on to the run after a search that failed")
+        // The run is kept for the background before it starts, so that a search that failed can't start one there either.
+        let kept = try #require(form.range(of: "BackgroundSummarizationRequestStore.save(", range: asked.upperBound..<form.endIndex), "the run moved")
+        let run = try #require(form.range(of: "await service.start(", range: asked.upperBound..<form.endIndex), "the run moved")
+        #expect(said.upperBound <= kept.lowerBound && kept.upperBound <= run.lowerBound)
+        #expect(form.contains("} else if !isRunning, let notStarted {"), "nothing says why the run didn't start")
     }
 }

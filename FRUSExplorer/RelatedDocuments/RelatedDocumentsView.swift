@@ -30,7 +30,9 @@ import SwiftUI
 ///   1.4 — 2026-12-22 (plan of record row L165; the owner's answer 732): a row's chips are ``WhyRelatedChips``, on as
 ///          many lines as they need
 ///   1.5 — L173 (the owner's answer 799): an index that would not open is said, where the list prepared one for good
-///   1.6 — 2026-12-30 (row L196): tells its window the weights and the scope as they're settled (`onTuned`)
+///   1.6 — 2026-12-30 (row L210, the owner's answer 1069): an empty list whose documents couldn't be looked for says so, with
+///          *Retry*, where it read "No Related Documents"
+///   1.7 — 2026-12-30 (row L196): tells its window the weights and the scope as they're settled (`onTuned`)
 struct RelatedDocumentsContent: View {
 
     /// Shared app state — resolves the scope, runs the ranking, and receives the row-tap hand-off.
@@ -76,6 +78,9 @@ struct RelatedDocumentsContent: View {
     /// is at weight 0 — which since 2026-09-10 is a value the reader chooses, not the one it ships
     /// at (the default was raised from 0 to 0.5).
     @State private var offIndexLeads: SemanticOffIndexLeads = .none
+    /// Whether an axis couldn't be read for the list on screen (`RelatedDocumentsResult.unreadAxes`). An empty list then says
+    /// nothing of the document, and the page says that instead (L210). One with rows stands, without what that axis would add.
+    @State private var couldNotLook = false
     @State private var isLoading = true
     /// Bumped when a weight slider settles, to re-fire the load without putting the continuously
     /// changing weight values directly in the `.task` id (which would re-rank on every drag tick).
@@ -124,6 +129,8 @@ struct RelatedDocumentsContent: View {
                         .givesWayToIndexFailure(in: appState)
                 } else if isLoading {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if rows.isEmpty, offIndexLeads.documentCount == 0, couldNotLook {
+                    UnreadListView(sentence: FailureWords.relatedDocumentsNotLookedFor) { weightReloadToken += 1 }
                 } else if rows.isEmpty, offIndexLeads.documentCount == 0 {
                     ContentUnavailableView(
                         String(localized: "related.empty", defaultValue: "No Related Documents"),
@@ -135,7 +142,7 @@ struct RelatedDocumentsContent: View {
                         // no neighbour in this library is precisely the reader S-3 exists for, so
                         // the verdict is stated here rather than swallowed by the section below.
                         if rows.isEmpty {
-                            Text(emptyDetail)
+                            Text(couldNotLook ? FailureWords.relatedDocumentsNotLookedFor : emptyDetail)
                                 .font(.caption).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -220,6 +227,7 @@ struct RelatedDocumentsContent: View {
             totalBeforeLimit = result.totalBeforeLimit
             poolCutFrom = result.poolCutFrom
             offIndexLeads = result.offIndexLeads
+            couldNotLook = !result.unreadAxes.isEmpty
             // The new rows' shared words have not been compared yet, so nothing is said of how
             // until the pass below has compared them.
             sharedTermsNote = nil

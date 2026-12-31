@@ -538,7 +538,7 @@ struct CrossReferenceGraphView: View {
 
     /// What a visit of the capture's documents lists on this device: the packet the plan editor would
     /// derive from them, both halves on, read through the same data source and bundled indexes
-    /// (`ArchiveVisitEditorView`'s). `nil` when the device has no index to read it from.
+    /// (`ArchiveVisitEditorView`'s). `nil` when the device has no index to read it from, or it can't be read (L210).
     private func visitPreview(of capture: CrossReferenceGraphCapture) async -> CrossReferenceGraphVisitPreview? {
         guard let pipeline = appState.indexingPipeline else { return nil }
         let manifest = appState.manifestStore.catalogueEntries
@@ -548,6 +548,7 @@ struct CrossReferenceGraphView: View {
         let model = await TripPacketBuilder.build(
             sourceDocuments: capture.seeds, referenceDocuments: capture.seeds, researchQuestion: nil,
             dataSource: dataSource, indexes: .bundled)
+        guard dataSource.reads.failure == nil else { return nil }
         return CrossReferenceGraphVisitPreview(model: model, capture: capture,
                                                indexedVolumeIds: appState.indexedVolumeIds)
     }

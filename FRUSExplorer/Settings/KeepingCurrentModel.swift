@@ -283,7 +283,7 @@ final class KeepingCurrentModel {
     /// The download queue changed.
     func downloadStateDidChange(_ state: DownloadManagerState) {
         activeVolumeIds = Set(state.activeVolumeIds)
-        queuedVolumeIds = activeVolumeIds.union(state.pendingVolumeIds)
+        queuedVolumeIds = Set(state.allQueuedVolumeIds)
         // Only forward. A row that has started stays Downloading through a failed attempt's wait
         // for its retry, and a row that has left the queue keeps its state until the transfer's
         // own report says how it ended.

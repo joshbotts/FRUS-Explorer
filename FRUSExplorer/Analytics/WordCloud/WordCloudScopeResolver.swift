@@ -35,6 +35,8 @@ import SwiftData
 ///          (`personMentionStore`), as Search does when it is opened
 ///   1.6 — 2026-12-22: L172 (the owner's answers 740 and 786) — a date range is every document dated in it, where it was
 ///          the earliest 5,000; and a saved search counted in part says how much of it (`searchCut`)
+///   1.7 — 2026-12-30: L194 — a collection linked to a saved search is that search's results, which are what it prints, where
+///          it was the documents that such a collection leaves out, and so nothing
 @MainActor
 struct WordCloudScopeResolver {
 
@@ -53,7 +55,8 @@ struct WordCloudScopeResolver {
         /// record has gone.
         var coverage: WorkingCorpusResolution? = nil
         /// How much of a saved search the keys are, where it has more results than the cloud counts (L172), which the
-        /// cloud says under its title and in its exports. `nil` for every other scope, and for a search counted whole.
+        /// cloud says under its title and in its exports. So for a collection linked to one. `nil` for every other scope, and
+        /// for a search counted whole.
         var searchCut: SavedSearchCut? = nil
     }
 
@@ -118,6 +121,16 @@ struct WordCloudScopeResolver {
             // "Untitled Collection", the same label the picker and the rail give it — never a blank heading.
             let title = collection.map { CollectionEditorNaming.listName(savedName: $0.name) }
                 ?? String(localized: "wordcloud.scope.collection", defaultValue: "Collection")
+            // One linked to a saved search holds that search's results, and prints nothing that was added to it by hand
+            // (`SmartCollectionRule`). Its cloud read the entries, and came out empty (L194). A search that has been deleted
+            // leaves it with nothing.
+            if let searchId = collection?.savedSearchId {
+                guard let saved = try savedSearch(searchId) else {
+                    return Resolved(scope: scope, title: title, keys: [], isCorpus: false)
+                }
+                let found = try await results(of: saved)
+                return Resolved(scope: scope, title: title, keys: found.keys, isCorpus: false, searchCut: found.cut)
+            }
             let keys = (collection?.documentEntries ?? []).map {
                 WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
             }
@@ -132,27 +145,12 @@ struct WordCloudScopeResolver {
             return Resolved(scope: scope, title: title, keys: keys, isCorpus: false)
 
         case let .savedSearch(id):
-            var descriptor = FetchDescriptor<SavedSearch>(predicate: #Predicate { $0.id == id })
-            descriptor.fetchLimit = 1
-            let saved = try modelContext.fetch(descriptor).first
+            let saved = try savedSearch(id)
             let title = saved?.name ?? String(localized: "wordcloud.scope.search",
                                               defaultValue: "Saved search")
-            var keys: [WordCloudDocumentKey] = []
-            var searchCut: SavedSearchCut?
-            if let saved, let searchService {
-                let parameters = await saved.searchParameters.findingPerson(using: personMentionStore)
-                let limit = SavedSearchCut.limit
-                let results = try await searchService.search(parameters: parameters, limit: limit)
-                keys = results.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
-                // A list as long as the limit may be a longer one cut (L172). The search gives only what it was asked
-                // for, so its count is a second read, of the same match under the same filters. One that fails fails
-                // the cloud, as the search itself would: a cloud that can't tell doesn't pass for the whole search.
-                if results.count >= limit {
-                    searchCut = SavedSearchCut(counted: results.count,
-                                               total: try await searchService.searchCount(parameters: parameters))
-                }
-            }
-            return Resolved(scope: scope, title: title, keys: keys, isCorpus: false, searchCut: searchCut)
+            guard let saved else { return Resolved(scope: scope, title: title, keys: [], isCorpus: false) }
+            let found = try await results(of: saved)
+            return Resolved(scope: scope, title: title, keys: found.keys, isCorpus: false, searchCut: found.cut)
 
         case let .customScope(id):
             // #258 Phase 5. Dereference the record (never copy the member list into the
@@ -242,6 +240,29 @@ struct WordCloudScopeResolver {
         }
     }
 
+    /// A saved search's record, or `nil` for one that has been deleted.
+    private func savedSearch(_ id: UUID) throws -> SavedSearch? {
+        var descriptor = FetchDescriptor<SavedSearch>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try modelContext.fetch(descriptor).first
+    }
+
+    /// The results of a saved search that a cloud counts, its first 1,000 (`SavedSearchCut.limit`), and how much of it they
+    /// are where it has more.
+    private func results(of saved: SavedSearch) async throws -> (keys: [WordCloudDocumentKey], cut: SavedSearchCut?) {
+        guard let searchService else { return ([], nil) }
+        let parameters = await saved.searchParameters.findingPerson(using: personMentionStore)
+        let limit = SavedSearchCut.limit
+        let results = try await searchService.search(parameters: parameters, limit: limit)
+        let keys = results.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
+        // A list as long as the limit may be a longer one cut (L172). The search gives only what it was asked
+        // for, so its count is a second read, of the same match under the same filters. One that fails fails
+        // the cloud, as the search itself would: a cloud that can't tell doesn't pass for the whole search.
+        guard results.count >= limit else { return (keys, nil) }
+        return (keys, SavedSearchCut(counted: results.count,
+                                     total: try await searchService.searchCount(parameters: parameters)))
+    }
+
     /// Document keys for one volume, or an empty array when the volume isn't indexed.
     private func keys(forVolume volumeId: String) async throws -> [WordCloudDocumentKey] {
         let entries = (try await pipeline?.documents(forVolume: volumeId)) ?? []
@@ -322,6 +343,7 @@ struct WorkingCorpusCloudChoice: Equatable {
 ///   1.0 — 2026-11-30: L77 — initial implementation
 ///   1.1 — 2026-12-12: #2210 (L124) — a saved search by person finds its person in the index as it stands
 ///          (`personMentionStore`), as Search does when it is opened
+///   1.2 — 2026-12-30 (row L194): `savedSearch(readFor:id:)`, which Corpus Analytics' reader asks too
 @MainActor
 struct SemanticMapScopeReader {
 
@@ -373,20 +395,7 @@ struct SemanticMapScopeReader {
     /// - Returns: The reading.
     func read(_ kind: SemanticMapScopeRecord.Kind, id: UUID) async -> SemanticMapScopeReading {
         if let reading = readWithoutSearching(kind, id: id) { return reading }
-        let searchId: UUID
-        switch kind {
-        case .collection:
-            // `readWithoutSearching` answered every collection but one linked to a saved search.
-            guard let linked = fetch(Collection.self, #Predicate<Collection> { $0.id == id })?.savedSearchId else {
-                return gone(kind)
-            }
-            searchId = linked
-        case .savedSearch:
-            searchId = id
-        case .tag, .workingCorpus:
-            return gone(kind)
-        }
-        guard let saved = fetch(SavedSearch.self, #Predicate<SavedSearch> { $0.id == searchId }) else {
+        guard let saved = savedSearch(readFor: kind, id: id) else {
             return SemanticMapScopeReading(kind: kind, documentKeys: [],
                                            source: kind == .collection ? .linkedSearchGone : .gone)
         }
@@ -407,6 +416,23 @@ struct SemanticMapScopeReader {
             #endif
             return SemanticMapScopeReading(kind: kind, documentKeys: [], source: .searchFailed)
         }
+    }
+
+    /// The saved search that a set ``readWithoutSearching(_:id:)`` has no answer for is read by: itself, or the one a
+    /// collection follows. `nil` where that search has gone.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind of set.
+    ///   - id: Its record's id.
+    /// - Returns: The search.
+    func savedSearch(readFor kind: SemanticMapScopeRecord.Kind, id: UUID) -> SavedSearch? {
+        let searchId: UUID? = switch kind {
+        case .savedSearch: id
+        case .collection: fetch(Collection.self, #Predicate<Collection> { $0.id == id })?.savedSearchId
+        case .tag, .workingCorpus: nil
+        }
+        guard let searchId else { return nil }
+        return fetch(SavedSearch.self, #Predicate<SavedSearch> { $0.id == searchId })
     }
 
     /// A set's name as its item in the map's menu reads it, or `nil` for one whose record has gone.

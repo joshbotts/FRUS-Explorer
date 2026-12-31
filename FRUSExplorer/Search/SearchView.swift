@@ -310,8 +310,10 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///         read, with no count and no page turner, and an order can be chosen over it (`sortOffered`); a page's lines are cut
 ///         when it's shown, their place kept meanwhile (`AwaitedSnippetLines`); and Save as Working Corpus… waits for a
 ///         search under way
-///   1.53 — 2026-12-30 (row L196, #2418): an iPad's ⌥⌘F puts the cursor in the field (`SearchFieldRequest`)
-
+///   1.53 — 2026-12-30 (row L194, the owner's answers 1019 and 1023): the bar over the results names a collection or a saved
+///         search that a chart or a word cloud opened Search inside, as it names a working corpus; and Visualize in Corpus
+///         Analytics charts the documents that the search looked in
+///   1.54 — 2026-12-30 (row L196, #2418): an iPad's ⌥⌘F puts the cursor in the field (`SearchFieldRequest`)
 struct SearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -702,7 +704,7 @@ struct SearchView: View {
                     // volume-scope banner. Both reserve zero height when inactive.
                     VStack(spacing: 0) {
                         WorkingOnBanner()
-                        workingCorpusBanner
+                        appliedSetBanner
                         volumeScopeBanner
                     }
                 }
@@ -1384,8 +1386,11 @@ struct SearchView: View {
         // Anything the service will execute, this has to be willing to start: the rule is
         // `SearchParameters.namesASearchToRun`, written out here until #1596 (it was the fifth
         // enumeration of one rule, and missed subject-only hand-offs until #1022). A hand-off it
-        // admits also sets the picker to Keywords, since its parameters are the keyword engine's.
-        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch) {
+        // admits also sets the picker to Keywords, since its parameters are the keyword engine's. A question from
+        // the log goes to Meaning, once there is an engine to ask: for a moment after launch there isn't, nor a picker, and
+        // its words are looked for then, as every row's were (row L194).
+        if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,
+                           asQuestion: search.isQuestion && appState.semanticQuerySearcher != nil) {
             Task { await runSearch() }
         }
     }
@@ -2026,9 +2031,10 @@ struct SearchView: View {
 
     // MARK: - Scope Banners
 
-    /// The applied working corpus, named on the screen it governs.
+    /// The set of documents that searches run inside, named on the screen it governs: a working corpus applied in Filters, or
+    /// a set that a chart or a word cloud handed over (row L194).
     ///
-    /// `appliedWorkingCorpusName` has existed since M-1 with a doc comment promising "the
+    /// The applied corpus's name had existed since M-1 with a doc comment promising "the
     /// applied-scope chip", and nothing rendered it — so a researcher searching inside a corpus
     /// saw a bare result count, an unfilled filter glyph (the corpus was absent from
     /// `hasActiveFilters`) and nothing at all naming the scope every row had passed through.
@@ -2036,20 +2042,19 @@ struct SearchView: View {
     /// Deliberately the sibling of ``volumeScopeBanner`` rather than a new idiom: the two are the
     /// same idea at two grains, and a researcher who has learned one should recognise the other.
     @ViewBuilder
-    private var workingCorpusBanner: some View {
-        if let name = vm.appliedWorkingCorpusName {
+    private var appliedSetBanner: some View {
+        if let set = vm.appliedSet {
             HStack(spacing: 8) {
                 Image(systemName: "tray.full.fill")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                Text(String(format: String(localized: "search.corpusScope.label %@",
-                                           defaultValue: "Inside “%@”"), name))
+                Text(DocumentSetCopy.banner(set.name))
                     .font(.footnote)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 8)
                 Button {
-                    vm.clearWorkingCorpus()
+                    vm.leaveAppliedSet()
                     // Only a search that is on screen is run again. With none, the run had nothing
                     // to find and put a Search Error panel where the prompt was.
                     if vm.hasSearched {
@@ -2060,8 +2065,7 @@ struct SearchView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel(String(localized: "search.corpusScope.clear.a11y",
-                                           defaultValue: "Leave this working corpus"))
+                .accessibilityLabel(DocumentSetCopy.leave(set.record?.kind))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -2246,7 +2250,7 @@ struct SearchView: View {
                         // #2223: the last line names what the search that ran was narrowed to.
                         scope: ZeroResultScope(parameters: vm.submittedSearchParameters,
                                                indexedVolumeIds: appState.indexedVolumeIds,
-                                               workingCorpusName: vm.workingCorpusNameAlone),
+                                               set: vm.appliedSetAlone),
                         hasTextTerms: vm.submittedSearchParameters.hasTextTerms,
                         decomposition: inspectorController.zeroResultDecomposition(
                             for: vm.submittedSearchParameters))
@@ -2522,9 +2526,8 @@ struct SearchView: View {
             // When the result set is capped, it also helps find a date range that
             // narrows the match set. Keyword mode only: the chart plots LEXICAL term
             // frequency, and a Meaning query is not a term — plotting it would be a
-            // category error wearing a chart.
-            if vm.searchMode == .keywords,
-               !vm.keywords.trimmingCharacters(in: .whitespaces).isEmpty {
+            // category error wearing a chart. And over the results of words, which the chart is of (row L194).
+            if vm.searchMode == .keywords, vm.offersAChart {
                 Button {
                     openSearchInAnalytics()
                 } label: {
@@ -2586,27 +2589,17 @@ struct SearchView: View {
         .buttonStyle(.borderless)
     }
 
-    /// Builds an `AnalyticsParameters` snapshot from the current search and hands off
-    /// to Corpus Analytics via `AppState.pendingAnalytics`. Available for any keyword
-    /// search (not only over-cap ones).
+    /// Opens the chart of the search on screen: its words, in the documents that it looked in
+    /// (`SearchViewModel.chartOfTheSearch(tagName:volumesName:)`). Available for any keyword search (not only over-cap ones).
     ///
-    /// Carries the submitted keywords as the chart term, and — when an explicit
-    /// date filter is active — the filter's start/end years as the chart's
-    /// year-range bounds, so the chart opens already focused on the same window
-    /// the search was scoped to. `phrase`/`prefixWildcard` are intentionally not
-    /// folded in: `CorpusAnalyticsService` charts a single plain-text term, and
-    /// `keywords` is the field most search sessions actually populate.
+    /// Until row L194 it took the words and the years of the date filter, and dropped every other filter without a word: a
+    /// search inside a working corpus of 282 documents opened the chart of all 321,000 (the owner's answer 1019).
     private func openSearchInAnalytics() {
-        let term = vm.keywords.trimmingCharacters(in: .whitespaces)
-        guard !term.isEmpty else { return }
-        // The years of the days the search runs on, in the zone they are read and written in (#2013): a chart of 1961
-        // to 1963 followed to Search comes back as 1961 to 1963, where it came back from 1960 west of UTC.
-        let years = vm.dateRangeYears
-        let params = AnalyticsParameters(
-            term: term,
-            yearRangeStart: years?.start,
-            yearRangeEnd: years?.end
-        )
+        guard let params = vm.chartOfTheSearch(
+            tagName: { id in vm.availableUserTags.first { $0.id == id }?.name },
+            volumesName: { CorpusAnalyticsCopy.scopeName(ofVolumes: $0, indexed: appState.indexedVolumeIds) {
+                appState.manifestStore.entry(forVolumeId: $0)?.displayTitle ?? $0
+            } }) else { return }
 
         // UI review F-13, fixed by CW-9b's `corpusAnalyticsScene`. Where a window is available the
         // chart opens as its own scene and **the reader stays in Search** — no hand-off, and
@@ -2628,7 +2621,7 @@ struct SearchView: View {
         appState.openTab(.browse, from: sceneID)
         #endif
         #if DEBUG
-        print("[SearchView] Over-cap handoff to Analytics — term: \"\(term)\", years: \(String(describing: years?.start))–\(String(describing: years?.end))")
+        print("[SearchView] Handoff to Analytics — term: \"\(params.term)\", years: \(String(describing: params.yearRangeStart))–\(String(describing: params.yearRangeEnd)), scope: \(params.scopeLabel ?? "corpus")")
         #endif
     }
 

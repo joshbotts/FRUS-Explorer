@@ -33,6 +33,8 @@ import SwiftData
 ///          title and chrome byte-identical
 ///   1.3 — 2026-12-28 (row L183, #2350): a person is found by any name the volumes print for them, as in People, and the
 ///          row says which. The list looked at people's main names alone, so "Chou En-lai" found no one
+///   1.4 — 2026-12-30 (row L210, the owner's answer 1069): people that can't be read are said, with *Retry*, where the list
+///          had no results
 struct PersonMergePickerSheet: View {
 
     /// The current person's rollup id, excluded from the results.
@@ -64,6 +66,8 @@ struct PersonMergePickerSheet: View {
     /// The rows currently shown — `candidates` filtered by the debounced search text.
     @State private var results: [PersonIndexEntry] = []
     @State private var isLoading = true
+    /// What the list says where the people couldn't be read from the index (L210), or `nil` where they were.
+    @State private var unread: String?
     @State private var searchText = ""
 
     /// Debounce for the search filter (plan item 1: ~18,600 rollups feed this list, so
@@ -133,6 +137,11 @@ struct PersonMergePickerSheet: View {
         Group {
             if isLoading {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let unread {
+                UnreadListView(sentence: unread) {
+                    isLoading = true
+                    Task { await load() }
+                }
             } else if results.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else {
@@ -186,8 +195,15 @@ struct PersonMergePickerSheet: View {
 
     private func load() async {
         guard let store = appState.personMentionStore else { isLoading = false; return }
-        let all = (try? await store.allPersonsSortedByName()) ?? []
-        spellings = (try? await store.spellings()) ?? PersonSpellings(of: all)
+        let all: [PersonIndexEntry]
+        do {
+            all = try await store.allPersonsSortedByName()
+            unread = nil
+        } catch {
+            all = []
+            unread = FailureWords.peopleNotRead(error, "Reading the people to choose from")
+        }
+        spellings = await FailureWords.passingOver("Reading people’s other names") { try await store.spellings() } ?? PersonSpellings(of: all)
         candidates = all.filter { $0.rollupId != excludingRollupId }
         showWhom(searchText)
         isLoading = false
@@ -345,7 +361,7 @@ struct PersonCorrectionsSheet: View {
 
     /// The person's name for an anchor, or the raw `volumeId/ref` when it no longer resolves.
     private func resolvedName(_ store: PersonMentionStore?, volumeId: String, ref: String) async -> String {
-        if let name = try? await store?.personName(volumeId: volumeId, ref: ref), !name.isEmpty {
+        if let name = await FailureWords.passingOver("Reading a corrected person’s name", { try await store?.personName(volumeId: volumeId, ref: ref) }), !name.isEmpty {
             return name
         }
         return "\(volumeId)/\(ref)"

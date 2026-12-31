@@ -32,6 +32,7 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — L197 (#2422): initial implementation
+///   1.1 — L193: a run can be the draft of a collection's headnote (``SummaryRuns/startHeadnote(of:volumeId:documentId:documentText:prompt:provider:service:save:)``)
 @MainActor
 @Observable
 final class SummaryRun: Identifiable {
@@ -46,6 +47,8 @@ final class SummaryRun: Identifiable {
         case failed(String)
     }
 
+    /// What ``SummaryRuns`` keeps it under: its document, or a collection's entry for a headnote's draft (L193).
+    fileprivate let key: String
     /// The volume the document is in.
     let volumeId: String
     /// The document being summarized.
@@ -61,7 +64,8 @@ final class SummaryRun: Identifiable {
     /// Those who wait for the end, with what each does the moment it comes.
     @ObservationIgnored private var waiting: [(take: (End) -> Void, turn: CheckedContinuation<End, Never>)] = []
 
-    fileprivate init(volumeId: String, documentId: String) {
+    fileprivate init(key: String, volumeId: String, documentId: String) {
+        self.key = key
         self.volumeId = volumeId
         self.documentId = documentId
     }
@@ -116,10 +120,12 @@ final class SummaryRun: Identifiable {
 
 // MARK: - SummaryRuns
 
-/// The single documents being summarized now, by document (L197, #2422), whichever page or sheet started each.
+/// The single documents being summarized now, by document (L197, #2422), whichever page or sheet started each; and the
+/// headnotes being drafted, by the collection's entry each is for (L193).
 ///
 /// Version history:
 ///   1.0 — L197 (#2422): initial implementation
+///   1.1 — L193: a headnote's draft, which its collection keeps
 @MainActor
 @Observable
 final class SummaryRuns {
@@ -127,7 +133,7 @@ final class SummaryRuns {
     /// The app's one register.
     static let shared = SummaryRuns()
 
-    /// Each document's run, under its `volumeId/documentId`.
+    /// Each document's run, under its `volumeId/documentId`, and each headnote's, under its entry (``headnoteKey(_:)``).
     private var running: [String: SummaryRun] = [:]
 
     private init() {}
@@ -151,8 +157,8 @@ final class SummaryRuns {
                provider: any SummarizationProvider, service: SummarizationService,
                activeProjectId: UUID?) -> SummaryRun {
         if let run = run(volumeId: volumeId, documentId: documentId) { return run }
-        let run = SummaryRun(volumeId: volumeId, documentId: documentId)
-        running["\(volumeId)/\(documentId)"] = run
+        let run = SummaryRun(key: "\(volumeId)/\(documentId)", volumeId: volumeId, documentId: documentId)
+        running[run.key] = run
         run.start { report in
             try await service.summarizeDiscarding(
                 documentId: documentId, volumeId: volumeId, documentText: documentText, prompt: prompt,
@@ -161,10 +167,52 @@ final class SummaryRuns {
         return run
     }
 
+    // MARK: A headnote's draft (L193)
+
+    /// What a headnote's draft is kept under. No document's key begins so, since a volume's id is `frus…`.
+    private static func headnoteKey(_ entryId: UUID) -> String { "headnote/\(entryId)" }
+
+    /// The run drafting a collection entry's headnote, or `nil` when none is.
+    func headnoteRun(of entryId: UUID) -> SummaryRun? { running[Self.headnoteKey(entryId)] }
+
+    /// Starts the draft of a collection entry's headnote, or answers the run that is going on for it already (L193; the
+    /// owner's answer 981). It's kept under the entry and not under the document, since the document may be summarized in its
+    /// own page at the same time.
+    ///
+    /// **`save` writes what comes back**, since a headnote is its collection's and never among the document's summaries. It's
+    /// called on the main actor right after the run is asked whether it was stopped, so nothing is saved of a stopped one.
+    ///
+    /// - Parameters:
+    ///   - entryId: The collection's entry whose headnote it is.
+    ///   - volumeId: The volume the document is in.
+    ///   - documentId: The document.
+    ///   - documentText: What the model reads.
+    ///   - prompt: The prompt, as a snapshot taken on the main actor.
+    ///   - provider: The model.
+    ///   - service: The service that reads the parts.
+    ///   - save: Keeps the draft. What it throws is the run's failure.
+    func startHeadnote(of entryId: UUID, volumeId: String, documentId: String, documentText: String,
+                       prompt: SummarizationPromptSnapshot, provider: any SummarizationProvider,
+                       service: SummarizationService,
+                       save: @escaping @MainActor @Sendable (String) throws -> Void) -> SummaryRun {
+        if let run = headnoteRun(of: entryId) { return run }
+        let run = SummaryRun(key: Self.headnoteKey(entryId), volumeId: volumeId, documentId: documentId)
+        running[run.key] = run
+        run.start { report in
+            let text = try await service.generateSummaryText(
+                documentText: documentText, prompt: prompt, provider: provider,
+                documentId: documentId, volumeId: volumeId, onStep: report).text
+            try await MainActor.run {
+                try Task.checkCancellation()
+                try save(text)
+            }
+        }
+        return run
+    }
+
     /// Takes a run that has ended off the register.
     fileprivate func remove(_ run: SummaryRun) {
-        let key = "\(run.volumeId)/\(run.documentId)"
-        if running[key] === run { running[key] = nil }
+        if running[run.key] === run { running[run.key] = nil }
     }
 }
 
@@ -221,7 +269,8 @@ enum SummaryRunCopy {
 // MARK: - SummaryRunRow
 
 /// The line a document's summary shows while it's being made, with its *Stop* (L197, #2422): one row for the rail on every
-/// device, the strip over the page, and the review of a changed document.
+/// device, the strip over the page, and the review of a changed document; and since L193 for a headnote being drafted, in a
+/// collection.
 ///
 /// VoiceOver reads the line when it's asked, and isn't told of each part, since the longest document has more than 60.
 ///
