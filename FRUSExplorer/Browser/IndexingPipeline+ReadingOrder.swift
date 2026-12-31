@@ -26,6 +26,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — #1690's first line, plan of record A14: initial implementation
+///   1.1 — 2026-12-31 (row L213): both lists read beside the pipeline
 extension IndexingPipeline {
 
     /// The rows the index holds for `volumeId`, in the volume's reading order (`indexedRowsInReadingOrder(_:structure:volumeId:)`).
@@ -37,6 +38,12 @@ extension IndexingPipeline {
         let rows = try documents(forVolume: volumeId)
         return Self.indexedRowsInReadingOrder(rows, structure: try cachedVolumeStructure(forVolumeId: volumeId),
                                               volumeId: volumeId)
+    }
+
+    /// ``indexedDocumentsInReadingOrder(forVolume:)``, for a page: beside whatever the pipeline is doing, as the kit's own reads
+    /// are asked (`IndexingPipeline+Pages.swift`).
+    nonisolated func indexedDocumentsInReadingOrder(forVolume volumeId: String) async throws -> [DocumentBrowserEntry] {
+        try await beside(reading: .types) { try $0.indexedDocumentsInReadingOrder(forVolume: volumeId) }
     }
 
     /// `rows` in the order the volume's outline reads them, as the reader steps through it: each section's own text,

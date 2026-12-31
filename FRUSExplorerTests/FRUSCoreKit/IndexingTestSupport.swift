@@ -94,6 +94,148 @@ func removeIsolatedStamps(_ suite: String) {
     #endif
 }
 
+// MARK: - Holding the pipeline half way (row L199)
+
+/// Keeps whatever comes to it waiting, for as long as a test needs something of the pipeline's held half way.
+///
+/// It lets go by itself after ten seconds, unless it's given another time, so that a question which does wait for what is held comes
+/// back, and the test that says it shouldn't can say so.
+final class Hold: @unchecked Sendable {
+
+    private let lock = NSLock()
+    private var hasLetGo = false
+    private let reached = DispatchSemaphore(value: 0)
+    private let go = DispatchSemaphore(value: 0)
+    private let limit: TimeInterval
+
+    init(limit: TimeInterval = 10) {
+        self.limit = limit
+    }
+
+    /// What is held calls this, and waits in it. The second to come isn't held.
+    func hold() {
+        guard isHolding else { return }
+        reached.signal()
+        _ = go.wait(timeout: .now() + limit)
+        lock.lock()
+        hasLetGo = true
+        lock.unlock()
+    }
+
+    /// Whether nothing has been let go yet.
+    var isHolding: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !hasLetGo
+    }
+
+    /// Lets go.
+    func letGo() {
+        lock.lock()
+        hasLetGo = true
+        lock.unlock()
+        go.signal()
+    }
+
+    /// Returns once something is held.
+    func untilHeld() async {
+        await withCheckedContinuation { goOn in
+            DispatchQueue.global().async { [reached] in
+                reached.wait()
+                goOn.resume()
+            }
+        }
+    }
+}
+
+/// Something that happened, or didn't, noted on whatever thread it happens on.
+final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var raised = false
+
+    /// Notes it.
+    func raise() {
+        lock.lock()
+        raised = true
+        lock.unlock()
+    }
+
+    /// Whether it happened.
+    var isRaised: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return raised
+    }
+}
+
+/// How many times something happened, counted on whatever thread it happens on.
+final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var times = 0
+
+    /// Counts one more.
+    func count() {
+        lock.lock()
+        times += 1
+        lock.unlock()
+    }
+
+    /// How many so far.
+    var value: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return times
+    }
+}
+
+/// Waits for `condition`, and throws where it hasn't come true in five seconds.
+func until(_ what: String, _ condition: @Sendable () async throws -> Bool) async throws {
+    let deadline = ContinuousClock.now + .seconds(5)
+    while try await !condition() {
+        try #require(ContinuousClock.now < deadline, "never: \(what)")
+        try await Task.sleep(for: .milliseconds(5))
+    }
+}
+
+/// What another connection finds of the index, looked at as each of the pipeline's statements begins: what every statement before
+/// it had committed.
+final class Onlooker: @unchecked Sendable {
+    private var db: OpaquePointer?
+    private let questions: [String]
+    /// What it found, each time it looked. Written on the pipeline's thread, and read once that's done.
+    private(set) var seen: [[Int]] = []
+
+    /// - Parameters:
+    ///   - index: The index's file.
+    ///   - questions: Statements that each answer with one number.
+    init(_ index: URL, _ questions: [String]) throws {
+        self.questions = questions
+        try #require(sqlite3_open_v2(index.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
+    }
+
+    deinit { sqlite3_close(db) }
+
+    /// Looks.
+    func look() {
+        seen.append(questions.map { sql in
+            var statement: OpaquePointer?
+            defer { sqlite3_finalize(statement) }
+            guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, sqlite3_step(statement) == SQLITE_ROW else { return -1 }
+            return Int(sqlite3_column_int64(statement, 0))
+        })
+    }
+
+    /// Has `work` done by `pipeline` with an onlooker at each statement, and gives what it saw.
+    static func watching(_ pipeline: IndexingPipeline, of index: URL, _ questions: [String],
+                         _ work: (IndexingPipeline) async throws -> Void) async throws -> [[Int]] {
+        let onlooker = try Onlooker(index, questions)
+        await pipeline.setStatementTraceForTesting(StatementTraceForTesting { _ in onlooker.look() })
+        try await work(pipeline)
+        await pipeline.setStatementTraceForTesting(nil)
+        return onlooker.seen
+    }
+}
+
 // MARK: - A host's copy of the index, with its readers' writing in a store of its own
 
 /// One reader's row of a host's `user_search`: the text the app's writers put in the index's columns

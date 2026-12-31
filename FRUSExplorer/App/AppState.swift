@@ -2073,9 +2073,9 @@ final class AppState {
     /// so cross-reference / person analytics show "No Data" until the app is relaunched, even though
     /// the index is fully intact (#275). Recreating the stores yields fresh connections against the
     /// settled database; the old connections close in their `deinit`. Bumping
-    /// `readOnlyStoresGeneration` lets dashboards on screen reload. `indexingPipeline`, which reads by the connection that writes,
-    /// and `searchService`, whose own holds no read open between two searches (`IndexingPipeline.openReader()`, row L199), each
-    /// read the index as it was last committed, so they are intentionally left untouched.
+    /// `readOnlyStoresGeneration` lets dashboards on screen reload. `indexingPipeline`, whose pages read by a connection of their
+    /// own (row L213), and `searchService`, whose searches do (row L199), hold no read open between two questions, and each reads
+    /// the index as it was last committed, so they are intentionally left untouched.
     ///
     /// No-op if `databaseURL` has not been set yet (index infrastructure never came up).
     /// `refreshReadOnlyStores()` **plus** the person-rollup drift check — the call every action
