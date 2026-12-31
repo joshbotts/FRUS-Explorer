@@ -25,8 +25,8 @@ enum CorpusAnalyticsCopy {
 
     // MARK: - Choosing the years on the chart
 
-    /// The line under the years' own fields that says that the chart takes them too. On an iPhone and an iPad it takes two
-    /// fingers, since one scrolls the page, and on the Mac a drag.
+    /// The line under the years' own fields that says that the chart takes them too: with two fingers on an iPhone and an iPad,
+    /// where one finger does nothing however long it rests, and with a drag on the Mac.
     static var yearsOnTheChart: String {
         #if os(macOS)
         String(localized: "analytics.yearRange.onTheChart.mac",
