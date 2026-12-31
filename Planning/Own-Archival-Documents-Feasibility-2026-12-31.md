@@ -26,7 +26,7 @@
 1. **Build it in FRUS Explorer, not as a companion,** but as a package target of its own, so it can be lifted out later (§7).
 2. **Give the reader's documents their own index.** Never put them in FRUS's (§3).
 3. **Build the FRUS connections before the cloud models.** Other apps already chat with PDFs. No other app is known to hold what this one knows about the Department's files (§5).
-4. **Run two spikes first** (§9). Either could change the plan, and neither touches the app.
+4. **Run three spikes first** (§9). Two are measurements that could change the plan, and none touches the shipped app.
 
 ## 2. What carries over, and what doesn't
 
