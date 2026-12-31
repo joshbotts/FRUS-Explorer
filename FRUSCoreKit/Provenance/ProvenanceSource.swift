@@ -68,6 +68,8 @@ public enum ProvenanceTier: Int, Comparable, CaseIterable, Sendable {
 ///   1.6 — 2026-12-23 (row L176, the owner's answer 836): what a match leaves unmatched is counted with the rest, where the
 ///          sentence said that it was left out; and ``frusTextAmongOthers``, for a statement with more than one source.
 ///          The labels say "NARA Catalog", as the rest of the screen does (answer 806), with curly apostrophes
+///   1.7 — 2026-12-31 (row L209, the owner's answer 1082): a saved table of central files names the State Department's filing
+///          manuals, where it named the decimal schedule alone (``methodPartnerName``); what a chip says aloud is unchanged
 public enum ProvenanceSource: String, CaseIterable, Sendable {
 
     /// The volumes themselves: their text, their apparatus, and anything read from them alone.
@@ -82,7 +84,8 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
     /// The Office of the Historian's subject taxonomy and the document-level subject drop.
     case ohSubjects
 
-    /// The State Department's own decimal classification schedule, as published in NARA's manuals.
+    /// The State Department's own filing manuals, as NARA publishes them: the decimal classification schedules, and the
+    /// handbooks of the Subject-Numeric File that followed them in 1963.
     case stateDeptSchedule
 
     /// This app's word lists — the lexicons and stopwords behind the clouds and keyness.
@@ -151,7 +154,7 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
         case .naraCatalog, .ohPeopleRegister, .ohSubjects, .stateDeptSchedule:
             return String(format: String(localized: "provenance.method.joined %@",
                                          defaultValue: "FRUS Explorer also matched the volumes to %@. The matching is FRUS Explorer’s own. Where FRUS Explorer found no match, it left the item unmatched rather than guess."),
-                          partnerName)
+                          methodPartnerName)
         case .appWordLists, .appModel:
             return String(localized: "provenance.method.computed",
                           defaultValue: "FRUS Explorer computed part of this, with an AI model or with rules of its own. Cite that part as FRUS Explorer’s output, not as the historical record.")
@@ -168,7 +171,18 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
                defaultValue: "FRUS Explorer read the text and editorial apparatus of the FRUS volumes. Where a value comes from printed prose, FRUS Explorer extracted it.")
     }
 
-    /// The partner named inside a joined method sentence.
+    /// The partner as ``methodSentence`` names it: ``partnerName``, but for the State Department's (row L209, the owner's
+    /// answer 1082). A saved table of central files has the Subject-Numeric File's names beside the decimal file's, so it
+    /// names the filing manuals of both. ``partnerName`` is what a chip says aloud, and the only chip with this source is
+    /// on a decimal file's number (``SourceExplorerProvenance/unprintedPointerSource(for:)``), so it goes on naming the
+    /// decimal schedule.
+    var methodPartnerName: String {
+        guard self == .stateDeptSchedule else { return partnerName }
+        return String(localized: "provenance.partner.filingManuals",
+                      defaultValue: "the State Department’s filing manuals")
+    }
+
+    /// The partner a joined source names, as a chip says it aloud; ``methodPartnerName`` is the method sentence's.
     public var partnerName: String {
         switch self {
         case .naraCatalog:
