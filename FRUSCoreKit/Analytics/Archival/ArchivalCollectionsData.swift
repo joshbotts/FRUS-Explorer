@@ -76,12 +76,13 @@ extension ArchivalVolumeCoverage {
 
 /// One bar in a Collections-mode ranking.
 public struct ArchivalRankingRow: Identifiable, Sendable, Equatable {
-    /// The unit's stable key — an authority collection id, or a class key.
+    /// The unit's stable key — an authority collection id, or a class key, with the years of its meaning where the number had two
+    /// (``CentralFileID``).
     public let id: String
-    /// The label drawn on the axis. Unique within a ranking; see
-    /// ``ArchivalCollectionsData/disambiguate(_:)``.
+    /// The label drawn on the axis. Unique within a ranking of collections; see
+    /// ``ArchivalCollectionsData/disambiguate(_:)``. A central file's is its number, which two files can share (``axisValue``).
     public let label: String
-    /// The row's own name before disambiguation, for detail copy and accessibility.
+    /// The row's own name before disambiguation, for detail copy and accessibility. A central file's is its number.
     public let name: String
     /// The custodian bucket the bar is coloured by.
     public let category: ArchivalRepositoryCategory
@@ -105,11 +106,17 @@ public struct ArchivalRankingRow: Identifiable, Sendable, Equatable {
     /// The country's number that ``glossAlternates`` are filed under, as the file's prints it (`61`, `11F`), or `nil` where there are
     /// none (row L214, the owner's answer 1102).
     public var countryNumber: String? = nil
+    /// The years a central file's number had this meaning, where it had another too, or `nil` (row L215, the owner's answer 1122):
+    /// `868.00` is Greece's until 1949, and Yugoslavia's from 1950. ``gloss`` says them where the ranking has both.
+    public var years: ClosedRange<Int>? = nil
 
     /// Whether this row folds names a reader would need to see to act on it.
     public var isFamily: Bool {
-        leaves.count > 1 || (leaves.count == 1 && leaves[0].key != id)
+        leaves.count > 1 || (leaves.count == 1 && leaves[0].key != name)
     }
+    /// What a chart keys the row's bar by, since Swift Charts draws two bars of one value as one: its label, and the years after a number
+    /// that two files share.
+    public var axisValue: String { years.map { DecimalClassLabelTable.dated(label, $0) } ?? label }
     /// The class key's reading in plain words, or `nil` (#828).
     ///
     /// Declared LAST so the memberwise initialiser takes it last and no existing call site has to
@@ -281,6 +288,8 @@ public struct ArchivalRanking: Sendable, Equatable {
 ///          volumes (`coverageSpan(forKey:bands:)`), and a row says which number its other places are filed under
 ///   2.4 — 2026-12-31 (row L215, the owner's answer 1113): each file's years keep its documents in each volume's (``FileYears``), and
 ///          one call names a row with what else its number is (``name(forKey:bands:)``), where three asked by the span
+///   2.5 — 2026-12-31 (row L215, the owner's answer 1122): a number that the Department gave two meanings is two files, each with the
+///          volumes of its own years (`make`'s `renumbered`)
 public struct ArchivalCollectionsData: Sendable {
 
     /// The authority id of the `Central Files` umbrella — the record the design hides by
@@ -362,7 +371,7 @@ public struct ArchivalCollectionsData: Sendable {
     /// print. The two are never added — that addition is the defect #783 removed.
     public let collectionPointers: [[String: Int]]
 
-    /// Per-band references naming each central-file CLASS — the class lens's pointer vocabulary
+    /// Per-band references naming each central-file CLASS, by its ``CentralFileID`` — the class lens's pointer vocabulary
     /// (#834). Empty before schema 2, which is why the weight was withheld on this lens.
     public let classPointers: [[String: Int]]
 
@@ -414,6 +423,8 @@ public struct ArchivalCollectionsData: Sendable {
     ///
     ///   - authorityCount: The authority's count and day (`CollectionAuthorityIndex.seriesCount(countedWith:)`),
     ///     which an export of the named collections' Volumes weight names; `nil` names none (row L118).
+    ///   - renumbered: The central files' numbers that had two meanings, with the years of each (``ProvenanceFlowIndex/renumbered``), so that
+    ///     each counts as two files (row L215). With none, a number is one file, named by most of its documents.
     ///
     /// A host passes the tables it loaded by URL. The app's `make(authority:usage:coverage:external:labels:)`
     /// passes its stores (`ArchivalCollectionsData+App.swift`), through the form below.
@@ -423,11 +434,12 @@ public struct ArchivalCollectionsData: Sendable {
                             external: ExternalCitationIndex?,
                             labels: DecimalClassLabelTable?,
                             subjectNumericLabels: SubjectNumericLabelTable?,
-                            authorityCount: AnalyticsProvenance.SeriesCount? = nil)
+                            authorityCount: AnalyticsProvenance.SeriesCount? = nil,
+                            renumbered: [String: [ClosedRange<Int>]] = [:])
         -> ArchivalCollectionsData {
         make(authority: authority, usage: usage, coverage: coverage, external: external,
              labels: labels, readingSubjectNumericLabels: { subjectNumericLabels },
-             authorityCount: authorityCount)
+             authorityCount: authorityCount, renumbered: renumbered)
     }
 
     /// The same derivation, with the subject-numeric table asked of `subjectNumericLabels` at each
@@ -441,7 +453,8 @@ public struct ArchivalCollectionsData: Sendable {
                      labels: DecimalClassLabelTable?,
                      readingSubjectNumericLabels subjectNumericLabels: @escaping @Sendable ()
                          -> SubjectNumericLabelTable?,
-                     authorityCount: AnalyticsProvenance.SeriesCount? = nil)
+                     authorityCount: AnalyticsProvenance.SeriesCount? = nil,
+                     renumbered: [String: [ClosedRange<Int>]] = [:])
         -> ArchivalCollectionsData {
         let bandCount = ArchivalEraBand.all.count
         var bandByVolume: [String: Int] = [:]
@@ -476,6 +489,8 @@ public struct ArchivalCollectionsData: Sendable {
         var classLeaves = [[String: [ArchivalClassLeaf]]](repeating: [:], count: bandCount)
         var classYears = [[String: FileYears]](repeating: [:], count: bandCount)
         var bandNoteCounts = [Int](repeating: 0, count: bandCount)
+        // A number that the Department gave two meanings is two files, whatever the ranking counts.
+        let periods = Self.periods(renumbered, usage: usage, coverage: coverage)
         if let usage {
             // The collection lens takes its volume weight from the authority instead (see the
             // type's note), so the counts this pass produces for it are deliberately dropped.
@@ -483,7 +498,7 @@ public struct ArchivalCollectionsData: Sendable {
                       bandByVolume: bandByVolume, into: &collectionDocuments)
             (classVolumes, classLeaves) = tallyClasses(
                 usage.classes, keys: usage.classKeys, volumes: usage.volumes,
-                bandByVolume: bandByVolume, coverage: coverage,
+                bandByVolume: bandByVolume, coverage: coverage, periods: periods,
                 into: &classDocuments, years: &classYears)
             for (index, volumeId) in usage.volumes.enumerated() {
                 guard let band = bandByVolume[volumeId],
@@ -510,7 +525,8 @@ public struct ArchivalCollectionsData: Sendable {
             // beside `POL 27` and take neither its gloss nor its leaves. A decimal key folds to itself.
             external.forEachClassReference { classKey, volumeId, count in
                 guard let band = bandByVolume[volumeId] else { return }
-                let group = CollectionKeying.subjectNumericGroup(classKey) ?? classKey
+                let folded = CollectionKeying.subjectNumericGroup(classKey) ?? classKey
+                let group = file(folded, citedIn: coverage[volumeId], periods: periods[folded])
                 classPointers[band][group, default: 0] += count
                 classPointerLeaves[band][group, default: [:]][classKey, default: 0] += count
                 if let years = coverage[volumeId] {
@@ -543,6 +559,31 @@ public struct ArchivalCollectionsData: Sendable {
             externalCount: external?.seriesCount)
     }
 
+    /// The numbers that the Department gave two meanings, each ready to say which of them a volume's years are in (row L215, the owner's
+    /// answer 1122).
+    ///
+    /// Which numbers they are comes from the flow index, whose generator reads the year each document was filed in
+    /// (``ProvenanceFlowIndex/renumbered``), so the ranking and Flows count the same files. The ranking has each volume's years and not each
+    /// document's, which puts five documents of 22,359 under the other file, by their own. In the volumes of 1948 to 1960, the one era that
+    /// has both, 53 numbers are two files there, with 4,492 documents.
+    private static func periods(_ renumbered: [String: [ClosedRange<Int>]], usage: CollectionUsageIndex?,
+                                coverage: [String: ArchivalVolumeCoverage]) -> [String: CentralFilePeriods] {
+        renumbered.reduce(into: [:]) { periods, number in
+            guard number.value.count > 1 else { return }
+            var years: [ClosedRange<Int>: Int] = [:]
+            for (volumeId, documents) in usage?.documentsByVolume(forClassKey: number.key) ?? [:] {
+                if let span = coverage[volumeId] { years[span.firstYear...span.lastYear, default: 0] += documents }
+            }
+            periods[number.key] = CentralFilePeriods(number.value, citedIn: years)
+        }
+    }
+
+    /// The file that a number is in one volume (``CentralFileID``): the number, or the number with the years of its meaning there.
+    private static func file(_ key: String, citedIn volume: ArchivalVolumeCoverage?, periods: CentralFilePeriods?) -> String {
+        guard let periods, let volume else { return key }
+        return CentralFileID(number: key, years: periods.period(of: volume.firstYear...volume.lastYear)).text
+    }
+
     /// The class vocabulary's per-band totals, **folded to one grain**, with the leaves kept.
     ///
     /// ## Why the fold happens here and not at display time
@@ -565,6 +606,7 @@ public struct ArchivalCollectionsData: Sendable {
     private static func tallyClasses(_ rows: [CollectionUsageIndex.UsageRow], keys: [String],
                                      volumes: [String], bandByVolume: [String: Int],
                                      coverage: [String: ArchivalVolumeCoverage],
+                                     periods: [String: CentralFilePeriods],
                                      into documents: inout [[String: Int]],
                                      years: inout [[String: FileYears]])
         -> ([[String: Int]], [[String: [ArchivalClassLeaf]]]) {
@@ -575,11 +617,12 @@ public struct ArchivalCollectionsData: Sendable {
         for row in rows where keys.indices.contains(row.key) {
             let leaf = keys[row.key]
             // A decimal file number folds to itself: it is already the unit a pull slip names.
-            let group = CollectionKeying.subjectNumericGroup(leaf) ?? leaf
+            let folded = CollectionKeying.subjectNumericGroup(leaf) ?? leaf
             for (position, volumeIndex) in row.volumes.enumerated()
             where volumes.indices.contains(volumeIndex) {
                 let volumeId = volumes[volumeIndex]
                 guard let band = bandByVolume[volumeId] else { continue }
+                let group = file(folded, citedIn: coverage[volumeId], periods: periods[folded])
                 documents[band][group, default: 0] += row.counts[position]
                 volumeSets[band][group, default: []].insert(volumeId)
                 // Every contributor's years are kept, with its documents: a key cited from both sides
@@ -731,6 +774,9 @@ public struct ArchivalCollectionsData: Sendable {
                 return a.key < b.key
             }
 
+        // A number's years are said where these eras have two files of it, under any weight: in the volumes through 1947 `868.00` is
+        // Greece's alone.
+        let shared = lens == .centralFileClasses ? sharedNumbers(bands: indices) : []
         let rows = ranked.prefix(limit).map { key, value -> ArchivalRankingRow in
             switch lens {
             case .namedCollections:
@@ -745,15 +791,18 @@ public struct ArchivalCollectionsData: Sendable {
                 // The single injection point: every surface that draws a class row — the
                 // ranking, the uncapped list, the exports, the guide card — reaches it through
                 // this call, which is what #828's "one label source" means in practice.
-                let named = name(forKey: key, bands: indices)
-                return ArchivalRankingRow(id: key, label: key, name: key,
+                let named = name(forKey: key, bands: indices), file = CentralFileID(key)
+                let years = shared.contains(file.number) ? file.years : nil
+                return ArchivalRankingRow(id: key, label: file.number, name: file.number,
                                           category: .stateDepartment, value: value,
                                           leaves: mergedLeaves(forKey: key, bands: indices, weight: weight),
-                                          glossAlternates: named.otherNames, countryNumber: named.countryNumber, gloss: named.name)
+                                          glossAlternates: named.otherNames, countryNumber: named.countryNumber, years: file.years,
+                                          gloss: named.name.map { name in years.map { DecimalClassLabelTable.dated(name, $0) } ?? name })
             }
         }
 
-        let labelled = Self.disambiguate(Array(rows), records: records)
+        // Two files of one number are told apart by their years, and no two other files have one number.
+        let labelled = lens == .namedCollections ? Self.disambiguate(Array(rows), records: records) : Array(rows)
         return ArchivalRanking(rows: labelled,
                                hiddenUmbrellaValue: (hiddenValue ?? 0) > 0 ? hiddenValue : nil,
                                unitsReached: ranked.count,
@@ -761,6 +810,14 @@ public struct ArchivalCollectionsData: Sendable {
                                bandNoteCount: indices.reduce(0) { $0 + bandNoteCounts[$1] },
                                shownValue: labelled.reduce(0) { $0 + $1.value },
                                seriesCount: seriesCount(lens: lens, weight: weight))
+    }
+
+    /// The numbers that `bands` have two files of.
+    private func sharedNumbers(bands: [Int]) -> Set<String> {
+        let files = Set(bands.flatMap { Array(classDocuments[$0].keys) + classPointers[$0].keys })
+        var years: [String: Int] = [:]
+        for file in files.lazy.map(CentralFileID.init) where file.years != nil { years[file.number, default: 0] += 1 }
+        return Set(years.filter { $0.value > 1 }.keys)
     }
 
     /// One class key's reading in plain words, from the coverage of the volumes citing IT (#828).
@@ -795,12 +852,17 @@ public struct ArchivalCollectionsData: Sendable {
     /// it stayed bare, which left `795.00`, 1,445 documents of the 1948–1960 era, without the word Korea, and until row L215 it was
     /// "Korea" alone.
     ///
+    /// ## A number that two manuals name is two files (row L215, the owner's answer 1122)
+    /// Its key has the years of one meaning, and the name is what the manuals of those years give.
+    ///
     /// - Parameters:
-    ///   - key: A folded class key.
+    ///   - key: A folded class key, with its years where the number had two meanings.
     ///   - bands: The band indices being ranked.
     /// - Returns: The name, with the other places its country's number names. It has none when no manual covers the key's years
     ///   (``years(forKey:bands:)``).
     private func name(forKey key: String, bands: [Int]) -> DecimalClassLabelTable.FileName {
+        let file = CentralFileID(key)
+        if let own = file.years { return labels?.file(file.number, in: own) ?? .init() }
         guard let years = years(forKey: key, bands: bands), let span = years.span else { return .init() }
         // TWO FILING SYSTEMS REACH THIS ONE CALL. The class vocabulary holds decimal file numbers
         // and subject-numeric designators, and no decimal rule can read the latter, which is why they

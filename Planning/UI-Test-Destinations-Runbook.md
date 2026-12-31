@@ -2401,14 +2401,15 @@ volume, and never skip.** They read data that ships with the app. Run both on th
 (M5), the iPad under 27.2 (#2253).
 
 `ArchivalFlowsFilesTests` is *Flows* between the State Department's central files (the owner's answer 947), and between
-collections and those files (answers 1011 and 1012), in four tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
+collections and those files (answers 1011 and 1012), in five tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
 and that file's page in Browse. It is the only test of the hand-off, since Browse opens the page from a value the
-analytics page leaves for it. On the iPad that page must begin with its name, since the tabs stand where the bar would
+analytics page leaves for it. The file is `893.00` as it was to 1949, one of the two that the number has had since row L215, so its page opens
+at once. Another test has a file that means the same in two filing periods, `396.1-GE`, whose button asks which. On the iPad that page must begin with its name, since the tabs stand where the bar would
 draw its title, and *Back* is a button of its own over the page. The analytics window is in the iPad's tree too, with a
 navigation bar of its own, so a test that presses the first bar's first button presses that one. One finds a file by
-another name of its country. The third is at the largest text size, where the diagram is a list: it holds the card, its
+another name of its country. One is at the largest text size, where the diagram is a list: it holds the card, its
 button and the row to the screen's two edges. With one button in the card kept at its own width, the whole page was
-wider than an iPhone, and its words ran off both sides. The fourth chooses a file and then a collection from the one list
+wider than an iPhone, and its words ran off both sides. The last chooses a file and then a collection from the one list
 that has both, and reads the card of each: a collection's opens the collection, and a file's its page in Browse. The list opens
 whole the second time, whatever was searched for the first (row L214), and the suite's `search(_:)` fails if it doesn't.
 

@@ -25,6 +25,9 @@ struct FileYears: Equatable, Sendable {
     /// One span, with one document in it.
     init(_ years: ClosedRange<Int>) { counts = [years: 1] }
 
+    /// The spans a host has counted.
+    init(_ counts: [ClosedRange<Int>: Int]) { self.counts = counts }
+
     /// Adds `count` documents from volumes that cover `years`.
     mutating func add(_ count: Int, in years: ClosedRange<Int>) { counts[years, default: 0] += count }
 
@@ -38,6 +41,81 @@ struct FileYears: Equatable, Sendable {
     }
 }
 
+// MARK: - CentralFileID
+
+/// Which of the Department's files a number is: the number alone, or, where the Department gave it two meanings, the number with the years
+/// of one (row L215, the owner's answer 1122).
+///
+/// `868.00` was Greece's political affairs until 1949, and is Yugoslavia's economic matters from 1950. They are two files that share a
+/// number and nothing else, so Archival Analytics counts them as two, each with its own years and name.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L215, the owner's answer 1122)
+public struct CentralFileID: Hashable, Sendable {
+
+    /// The number, as a source note writes it and a pull slip needs it.
+    public let number: String
+    /// The first and the last year the number had this meaning, or `nil` for a number that had no other.
+    public let years: ClosedRange<Int>?
+
+    /// A file by its number, and by its years where the number has another.
+    public init(number: String, years: ClosedRange<Int>? = nil) {
+        self.number = number
+        self.years = years
+    }
+
+    /// The file that ``text`` writes: `868.00|1950-1963`, or a number by itself.
+    public init(_ text: String) {
+        let parts = text.split(separator: "|", omittingEmptySubsequences: false)
+        let ends = parts.last?.split(separator: "-").compactMap { Int($0) } ?? []
+        if parts.count == 2, ends.count == 2, ends[0] <= ends[1] {
+            self.init(number: String(parts[0]), years: ends[0]...ends[1])
+        } else {
+            self.init(number: text)
+        }
+    }
+
+    /// The file as the flow index keeps it and a list tells it apart: `868.00|1950-1963`. No number has the bar in it.
+    public var text: String { years.map { "\(number)|\($0.lowerBound)-\($0.upperBound)" } ?? number }
+}
+
+// MARK: - CentralFilePeriods
+
+/// The years that each meaning of a number had, for a number with more than one (``DecimalClassLabelTable/periods(of:citedIn:)``).
+public struct CentralFilePeriods: Equatable, Sendable {
+
+    /// The years of each meaning, the earliest first. There are two or more.
+    public let all: [ClosedRange<Int>]
+    /// The ones that most of its documents are from.
+    private let usual: ClosedRange<Int>?
+
+    /// The meanings of a number, with what tells which of them is the usual one.
+    ///
+    /// - Parameters:
+    ///   - all: The years of each meaning, the earliest first.
+    ///   - years: How many of its documents, or citations, are from each span of years.
+    public init(_ all: [ClosedRange<Int>], citedIn years: [ClosedRange<Int>: Int]) {
+        self.all = all
+        let counts = all.map { period in
+            years.reduce(0) { sum, span in all.filter { $0.overlaps(span.key) } == [period] ? sum + span.value : sum }
+        }
+        usual = zip(all, counts).max { $0.1 == $1.1 ? $0.0.lowerBound > $1.0.lowerBound : $0.1 < $1.1 }?.0
+    }
+
+    /// The meaning that the number had in `years`, a document's own year or the years a volume covers.
+    ///
+    /// A volume whose years reach two meanings says neither, so its documents count with most of the others. In the series that is
+    /// `310` in one volume of 1958 to 1960.
+    ///
+    /// - Returns: The meaning's years, or `nil` where there are none to choose from.
+    public func period(of years: ClosedRange<Int>) -> ClosedRange<Int>? {
+        let reached = all.filter { $0.overlaps(years) }
+        // Before the file began, or between two meanings, or after its last manual.
+        guard let first = reached.first else { return all.last { $0.upperBound < years.lowerBound } ?? all.first }
+        return reached.count > 1 && usual.map(reached.contains) == true ? usual : first
+    }
+}
+
 // MARK: - Reading a number
 
 /// Which manual a number is read by, and what it says by each.
@@ -46,6 +124,8 @@ struct FileYears: Equatable, Sendable {
 ///   1.0 — 2026-12-31 (row L215, the owner's answers 1113 and 1118): from `DecimalClassLabelTable.swift`, where a schedule was read by the
 ///          first year and the last. The manuals of 1950 and 1955 are told apart, a number can have a name or a form of its own, and most of
 ///          a file's documents decide where the manuals differ
+///   1.1 — 2026-12-31 (row L215, the owner's answer 1122): a number that two manuals name is two files, for the ranking and for Flows
+///          (``periods(of:citedIn:)``, ``file(_:in:)``)
 extension DecimalClassLabelTable {
 
     /// What a file is called, and what else its number is.
@@ -156,6 +236,82 @@ extension DecimalClassLabelTable {
         if pairs.count == 1, let both = pairs.first, let both { return Self.fileName(both, of: key, by: known, isAgreed: false) }
         return Self.fileName(Self.sharedCountry(of: key, by: known).map(Self.readable), of: key, by: known, isAgreed: false)
     }
+
+    // MARK: A number that was two files
+
+    /// The years of each meaning that the manuals give a number, or `nil` for a number with one.
+    ///
+    /// ## Two meanings are two names, by manuals that its documents are filed under
+    /// A name counts where its manual reads the number to its last figure. `656.9813` is the Netherlands, Indonesia and a transfer of
+    /// territory by the handbook of 1960 alone; the manuals before it have no country 98, and place it with the Netherlands, which
+    /// isn't another meaning. Where no manual reads all of it, the places they give are compared. A class that this table has no
+    /// numbers for says nothing here, so `501` stays one file.
+    ///
+    /// ## Each meaning's years are its manuals'
+    /// They run from the first manual that gives the name to the last, whether or not *FRUS* cites the file in all of them: `868.00` is
+    /// Yugoslavia's from 1950 to 1963. Where a manual between two meanings has no such number, its years go with the earlier.
+    ///
+    /// Over the whole series, by the year each document was filed in, 102 numbers have two meanings, with 22,359 documents: 97 changed in
+    /// 1950 and five in 1960. None has three. `ProvenanceFlowIndexGenerator` asks this of every document and keeps the list
+    /// (``ProvenanceFlowIndex/renumbered``), which the ranking goes by too, since a volume's years can mislead: three papers of 1950 on
+    /// Soviet espionage are in a volume of 1949, where their `761.5211` would be the Soviet Union's peace with Spain.
+    ///
+    /// - Parameters:
+    ///   - key: A decimal class key as a source note wrote it.
+    ///   - years: How many of its documents, or citations, are from each span of years.
+    /// - Returns: The meanings' years.
+    public func periods(of key: String, citedIn years: [ClosedRange<Int>: Int]) -> CentralFilePeriods? {
+        let reached = years.keys.map { span in
+            let starts = self.reached(by: span).map(\.schedule.startYear)
+            return manuals.indices.filter { starts.contains(manuals[$0].schedule.startYear) }
+        }
+        guard Set(reached.joined()).count > 1 else { return nil }
+        let readings = manuals.map { Self.reading(of: key, by: $0) }
+        let isReadWhole = reached.joined().contains { readings[$0]?.isWhole == true }
+        func name(_ manual: Int) -> String? { readings[manual].flatMap { $0.isWhole || !isReadWhole ? $0.name : nil } }
+
+        // Each meaning, with the first and the last manual that gives it, over those its documents are filed under. A volume whose years
+        // reach two meanings is no evidence of either.
+        let cited = Set(reached.filter { Set($0.compactMap(name)).count == 1 }.joined()).sorted()
+        var meanings: [(name: String, first: Int, last: Int)] = []
+        for manual in cited {
+            guard let name = name(manual) else { continue }
+            if meanings.last?.name == name { meanings[meanings.count - 1].last = manual } else { meanings.append((name, manual, manual)) }
+        }
+        guard meanings.count > 1 else { return nil }
+        // Then over the manuals beside them.
+        for index in meanings.indices {
+            let floor = index == 0 ? 0 : meanings[index - 1].last + 1
+            while meanings[index].first > floor, name(meanings[index].first - 1) == meanings[index].name { meanings[index].first -= 1 }
+        }
+        for index in meanings.indices {
+            let isLast = index == meanings.count - 1, ceiling = isLast ? manuals.count : meanings[index + 1].first
+            while meanings[index].last + 1 < ceiling {
+                let next = name(meanings[index].last + 1)
+                guard next == meanings[index].name || (next == nil && !isLast) else { break }
+                meanings[index].last += 1
+            }
+        }
+        return CentralFilePeriods(meanings.map { manuals[$0.first].schedule.startYear...manuals[$0.last].schedule.endYear }, citedIn: years)
+    }
+
+    /// What a file is called whose number has another file: by the manuals of its own years (``periods(of:citedIn:)``).
+    func file(_ key: String, in years: ClosedRange<Int>) -> FileName {
+        let read = manuals.filter { years.contains($0.schedule.startYear) }
+            .compactMap { manual in Self.reading(of: key, by: manual).map { (reading: $0, manual: manual) } }
+        guard let first = (read.first { $0.reading.isWhole } ?? read.first)?.reading else { return FileName() }
+        return Self.fileName(first.name, of: key, by: read.filter { $0.reading.name == first.name }.map(\.manual), isAgreed: true)
+    }
+
+    /// A file's name with its years, where its number has another file: "Greece — Political affairs (1910–1949)".
+    static func dated(_ name: String, _ years: ClosedRange<Int>) -> String {
+        String(format: String(localized: "archival.classLabel.dated %@ %@", defaultValue: "%1$@ (%2$@)"), name, inWords(years))
+    }
+
+    /// A file's years: "1910–1949".
+    static func inWords(_ years: ClosedRange<Int>) -> String { "\(years.lowerBound)–\(years.upperBound)" }
+
+    // MARK: The manuals
 
     /// The manuals of the years in `span`, or none where it ends before the file began or runs past its end: such a volume's
     /// numbers may be another system's.

@@ -155,6 +155,8 @@ final class AnalyticsCompareFromTableTests: XCTestCase {
 ///   1.1 — 2026-12-30 (row L208, the owner's answers 1011 and 1012): what runs between collections and central files; and *Mode* is
 ///          tapped again where a tap was lost
 ///   1.2 — 2026-12-31 (row L214, the owner's answer 1104): the list for a second focus opens whole, not on the first's search
+///   1.3 — 2026-12-31 (row L215, the owner's answer 1122): a number with two meanings is two files, so 893.00's page opens at once, and a
+///          test of its own has a file that asks which period
 @MainActor
 final class ArchivalFlowsFilesTests: XCTestCase {
 
@@ -278,8 +280,9 @@ final class ArchivalFlowsFilesTests: XCTestCase {
                       "choosing a file drew no diagram: \(buttonsOnScreen)")
         picture("the diagram")
 
-        // Its heaviest: 46 references to 893.00, whose card names both files and what the app has on the other.
-        let block = app.buttons["893.00, China — Political affairs"].firstMatch
+        // Its heaviest: 46 references to 893.00, whose card names both files and what the app has on the other. The number has another
+        // meaning from 1950, so its name has its years (row L215, the owner's answer 1122).
+        let block = app.buttons["893.00, China — Political affairs (1910–1949)"].firstMatch
         XCTAssertTrue(block.waitForExistence(timeout: 5), "the diagram has no block for 893.00: \(buttonsOnScreen)")
         scroll(to: block)
         block.tap()
@@ -290,11 +293,7 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         XCTAssertTrue(app.buttons["Show Archival Neighbors"].firstMatch.exists)
         picture("the card")
         browse.tap()
-        // Used in two of the Department's filing periods, so it asks which.
-        let period = app.buttons["Decimal file · 1910–1949"].firstMatch
-        XCTAssertTrue(period.waitForExistence(timeout: 5), "893.00 has two periods and the button asked of none: \(buttonsOnScreen)")
-        period.tap()
-
+        // The number is used in two of the Department's filing periods, and this file in one, so its page opens at once.
         let page = app.navigationBars["893.00 — China — Political affairs"].firstMatch
         XCTAssertTrue(page.waitForExistence(timeout: 20), "Browse isn't on the file's page: \(buttonsOnScreen)")
         // An iPad's tabs stand where the bar would draw its title, so the page begins with its name there.
@@ -309,6 +308,31 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Archives"].firstMatch.waitForExistence(timeout: 10), "Back left the axis: \(buttonsOnScreen)")
     }
 
+    /// A number that means the same in two filing periods is one file with a page in each, so the button asks which. Until row L215 the
+    /// test above asked it of 893.00.
+    func testAFileOfTwoFilingPeriodsAsksWhich() throws {
+        try openFilesLayer()
+        search("795.00")
+        let korea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "795.00, Korea — Political affairs")).firstMatch
+        XCTAssertTrue(korea.waitForExistence(timeout: 20), "795.00 isn't found by its number: \(buttonsOnScreen)")
+        korea.tap()
+        let block = app.buttons["396.1-GE, International conferences at Geneva"].firstMatch
+        XCTAssertTrue(block.waitForExistence(timeout: 20), "the diagram has no block for 396.1-GE: \(buttonsOnScreen)")
+        scroll(to: block)
+        block.tap()
+        let browse = app.buttons["Show Volumes in Browse"].firstMatch
+        XCTAssertTrue(browse.waitForExistence(timeout: 10), "the card offers no page in Browse: \(buttonsOnScreen)")
+        scroll(to: browse)
+        browse.tap()
+        let period = app.buttons["Decimal file · 1950–1959"].firstMatch
+        XCTAssertTrue(period.waitForExistence(timeout: 5), "396.1-GE has two periods and the button asked of none: \(buttonsOnScreen)")
+        XCTAssertTrue(app.buttons["Decimal file · 1960–1963"].firstMatch.exists)
+        picture("which filing period")
+        period.tap()
+        XCTAssertTrue(app.navigationBars["396.1-GE — International conferences at Geneva"].firstMatch.waitForExistence(timeout: 20),
+                      "Browse isn't on the file's page: \(buttonsOnScreen)")
+    }
+
     /// At the largest text size the diagram is a list, a row's card opens under the row, and nothing is wider than the screen:
     /// a button in the card that kept its width pushed the page's own words off both sides.
     func testAtTheLargestTextSizeThePageKeepsToTheScreen() throws {
@@ -321,7 +345,7 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         XCTAssertTrue(file.waitForExistence(timeout: 20), "893.51 isn't found by its number: \(buttonsOnScreen)")
         file.tap()
 
-        let row = app.buttons["893.00, China — Political affairs"].firstMatch
+        let row = app.buttons["893.00, China — Political affairs (1910–1949)"].firstMatch
         scroll(to: row)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the list has no row for 893.00: \(buttonsOnScreen)")
         row.tap()

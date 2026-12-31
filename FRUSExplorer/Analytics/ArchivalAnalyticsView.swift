@@ -96,6 +96,8 @@ import Charts
 ///         off the page
 ///   1.23 — 2026-12-31 (row L214, the owner's answers 1102 and 1104): the ranking's controls are two rows of three where one row doesn't
 ///          fit, as on an iPad held upright; and VoiceOver says what else a file's number names
+///   1.24 — 2026-12-31 (row L215, the owner's answer 1122): a number that the Department gave two meanings is two files in the ranking,
+///          each with a bar of its own and its years after its name, and each opens its own documents
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -395,12 +397,7 @@ struct ArchivalAnalyticsView: View {
         .sheet(item: $classNeighborsTarget) { target in
             if let appState {
                 ArchivalNeighborsSheet(appState: appState) { scopeVolumeIds in
-                    await .ofSource(in: appState.indexingPipeline) {
-                        try await $0.archivalNeighbors(
-                            forLotFile: nil, recordGroup: nil, series: nil, repository: nil,
-                            decimalClass: target.classKey,
-                            scopeVolumeIds: scopeVolumeIds)
-                    }
+                    await target.request.load(appState: appState, scopeVolumeIds: scopeVolumeIds)
                 }
                 .environment(appState)
                 .environment(\.sceneID, sceneID ?? .anyWindow)
@@ -523,7 +520,7 @@ struct ArchivalAnalyticsView: View {
                               authority: authority,
                               onOpenCollection: { collectionDetail = $0 },
                               onOpenNeighbors: { openNeighbors(for: $0) },
-                              onOpenFileNeighbors: { openClassNeighbors($0) },
+                              onOpenFileNeighbors: { openClassNeighbors($0.key, years: $0.years) },
                               onBrowseFile: { browse($0) },
                               onExport: { exportBox.deliver($0.table, $0.provenance) })
             // #838(3): as above — the mode ends by pointing at the ⓘ.
@@ -991,7 +988,7 @@ struct ArchivalAnalyticsView: View {
             guard appState != nil, let record = data.record(forId: row.id) else { return }
             collectionDetail = record
         case .centralFileClasses:
-            openClassNeighbors(row.id)
+            openClassNeighbors(row.name, years: row.years)
         }
     }
 
@@ -1165,12 +1162,11 @@ struct ArchivalAnalyticsView: View {
                         .onTapGesture { location in
                             guard let anchor = proxy.plotFrame else { return }
                             let plot = geo[anchor]
-                            // The Y axis is categorical on `label`, which `disambiguate` has
-                            // already made unique within the ranking — so the label round-trips
-                            // to exactly one row.
-                            guard let label = proxy.value(atY: location.y - plot.origin.y + (names?.middleOverBar ?? 0),
+                            // The Y axis is categorical on `axisValue`, which is unique within the
+                            // ranking — so it round-trips to exactly one row.
+                            guard let value = proxy.value(atY: location.y - plot.origin.y + (names?.middleOverBar ?? 0),
                                                           as: String.self),
-                                  let row = ranking.rows.first(where: { $0.label == label })
+                                  let row = ranking.rows.first(where: { $0.axisValue == value })
                             else { return }
                             open(row, data: data)
                         }
@@ -1184,7 +1180,8 @@ struct ArchivalAnalyticsView: View {
     /// environment, so everything this reads — the weight's title, the category colours, the row
     /// labels, and where the files' names go — must already be resolved by the time it is called. All of it is.
     ///
-    /// The axis keys each bar by its number alone, since two files can have one name and Swift Charts would merge their bars.
+    /// The axis keys each bar by its number, since two files can have one name and Swift Charts would merge their bars. Two files can have
+    /// one number as well, and those have their years after it (``ArchivalRankingRow/axisValue``).
     @ViewBuilder
     private func rankingChart(_ ranking: ArchivalRanking, names: RankedFileNames?) -> some View {
         Chart {
@@ -1192,7 +1189,7 @@ struct ArchivalAnalyticsView: View {
                 BarMark(
                     x: .value(weight.title, row.value),
                     y: .value(String(localized: "archival.ranking.y",
-                                     defaultValue: "Archival unit"), row.label),
+                                     defaultValue: "Archival unit"), row.axisValue),
                     height: names?.areOverBars == true ? .fixed(RankedFileNames.barHeight) : .automatic
                 )
                 .foregroundStyle(by: .value(
@@ -1223,8 +1220,8 @@ struct ArchivalAnalyticsView: View {
                     // nothing: `CategoryAxisTitles` draws each name beside its bar, where iOS 27.2 and
                     // macOS 27.2 drew the axis's half a row up (R5).
                     AxisValueLabel(horizontalSpacing: 8) {
-                        if let label = value.as(String.self) {
-                            title(label, in: ranking, names: names).hidden()
+                        if let value = value.as(String.self) {
+                            title(value, in: ranking, names: names).hidden()
                         }
                     }
                 }
@@ -1232,9 +1229,9 @@ struct ArchivalAnalyticsView: View {
         }
         // Over the plot and not behind it, so that a name over its bar covers the grid's lines.
         .chartOverlay { proxy in
-            CategoryAxisTitles(chart: proxy, categories: ranking.rows.map(\.label),
-                               placement: names?.areOverBars == true ? .overBars(clearance: RankedFileNames.clearance) : .atLeadingEdge) { label in
-                title(label, in: ranking, names: names)
+            CategoryAxisTitles(chart: proxy, categories: ranking.rows.map(\.axisValue),
+                               placement: names?.areOverBars == true ? .overBars(clearance: RankedFileNames.clearance) : .atLeadingEdge) { value in
+                title(value, in: ranking, names: names)
             }
         }
         // A number with no room is left out. On an iPhone the names take most of the row, and the numbers under the bars read
@@ -1251,11 +1248,12 @@ struct ArchivalAnalyticsView: View {
 
     /// What the chart writes for a bar: a collection's name, or a central file's number with what it means.
     @ViewBuilder
-    private func title(_ label: String, in ranking: ArchivalRanking, names: RankedFileNames?) -> some View {
-        if let names, let row = ranking.rows.first(where: { $0.label == label }) {
+    private func title(_ axisValue: String, in ranking: ArchivalRanking, names: RankedFileNames?) -> some View {
+        let row = ranking.rows.first { $0.axisValue == axisValue }
+        if let names, let row {
             RankedFileTitle(row: row, names: names)
         } else {
-            Text(label)
+            Text(row?.label ?? axisValue)
         }
     }
 
@@ -1887,11 +1885,15 @@ struct ArchivalAnalyticsView: View {
     ///
     /// A class routes to the class-keyed request, never to a collection detail — it is a subject
     /// heading inside a filing system, not a body of records, and there is no record to open.
-    private func openClassNeighbors(_ classKey: String) {
-        let request = ArchivalNeighborsRequest.decimalClass(classKey)
+    ///
+    /// - Parameters:
+    ///   - classKey: The class.
+    ///   - years: A central file's own years, where its number had two meanings, or `nil`.
+    private func openClassNeighbors(_ classKey: String, years: ClosedRange<Int>? = nil) {
+        let request = ArchivalNeighborsRequest.decimalClass(classKey, years: years)
         #if os(iOS)
         guard opensAuxWindows else {
-            classNeighborsTarget = ArchivalClassNeighborsTarget(classKey: classKey)
+            classNeighborsTarget = ArchivalClassNeighborsTarget(request: request)
             return
         }
         appState?.openAuxWindow(request, from: sceneID, using: openWindow)
@@ -1949,8 +1951,8 @@ private struct ArchivalLibraryNeighborsTarget: Identifiable {
 /// The same `.sheet(item:)` fallback for a central-file class, whose neighbours are a
 /// `decimal_class` query rather than a collection match.
 private struct ArchivalClassNeighborsTarget: Identifiable {
-    /// The class key.
-    let classKey: String
+    /// The query for the class's documents.
+    let request: ArchivalNeighborsRequest
     let id = UUID()
 }
 

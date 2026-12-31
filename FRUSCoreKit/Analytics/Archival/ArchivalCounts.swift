@@ -695,13 +695,23 @@ public enum ArchivalCounts {
     }
 
     /// A ranked unit as a table names it, in the chart's own table and in the full list's: a collection by its name, and a central
-    /// file by its number and what that means, "793.94 — China and Japan" (rows L188 and L209, the owner's answer 985).
+    /// file by its number and what that means, "793.94 — China and Japan" (rows L188 and L209, the owner's answer 985). Where the name has
+    /// its years, since another file has the number too, what else the number names goes in with them: "861.00 — Union of Soviet Socialist
+    /// Republics — Political affairs (1910–1949; 61 also names Russia)" (row L215).
     ///
     /// - Parameter row: The ranked row.
     /// - Returns: The cell.
     public static func tableLabel(of row: ArchivalRankingRow) -> String {
         guard let gloss = row.gloss else { return row.label }
-        return "\(row.label) — \(exportReading(gloss: gloss, others: alsoNames(row)))"
+        var name = gloss, also = alsoNames(row)
+        if let years = row.years, let others = also {
+            let ending = DecimalClassLabelTable.dated("", years)
+            if name.hasSuffix(ending) {
+                name.removeLast(ending.count)
+                also = "\(DecimalClassLabelTable.inWords(years)); \(others)"
+            }
+        }
+        return "\(row.label) — \(exportReading(gloss: name, others: also))"
     }
 }
 

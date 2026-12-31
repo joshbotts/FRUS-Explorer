@@ -69,6 +69,8 @@ import SwiftUI
 ///   1.10 — 2026-12-31 (row L214, the owner's answers 1102 and 1104): the pairs on the two layers between collections are as they are on
 ///      the newer ones, each name whole over who holds it; the list for the focus opens whole; and what else a file's number names has a
 ///      line of its own. VoiceOver says who holds a collection, in a pair and on a block
+///   1.11 — 2026-12-31 (row L215, the owner's answer 1122): a number that the Department gave two meanings is two files, each with its
+///      years after its name, and its card opens its own documents and its own page in Browse
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -84,8 +86,8 @@ struct ArchivalFlowsView: View {
     let onOpenCollection: (AuthorityCollectionRecord) -> Void
     /// Opens Archival Neighbors for a collection.
     let onOpenNeighbors: (AuthorityCollectionRecord) -> Void
-    /// Opens Archival Neighbors for a central file, by its number.
-    let onOpenFileNeighbors: (String) -> Void
+    /// Opens Archival Neighbors for a central file: its documents, and not those of another file with its number.
+    let onOpenFileNeighbors: (CentralFile) -> Void
     /// Opens a central file's page on Browse's Archives axis.
     let onBrowseFile: (VolumeListSpec) -> Void
     /// Hands a table and its methods statement up to the shell, which owns the share sheet.
@@ -99,8 +101,8 @@ struct ArchivalFlowsView: View {
     @State private var fileNames: CentralFileNames?
     /// What the focus can be on each layer that has files, made when the reader first opens that layer's list.
     @State private var choices: [ArchivalFlowLayer: [ArchivalFlowChoice]] = [:]
-    /// The pages that the selected file has in Browse, one for each filing period that cites it.
-    @State private var filePages: [ArchivesClassAxis.ClassPage] = []
+    /// The pages that the selected file has in Browse, one for each filing period that cites it, with the file they are for.
+    @State private var filePages: (file: String, pages: [ArchivesClassAxis.ClassPage])?
     /// Which way the focused hand-off runs.
     @State private var direction: ArchivalFlowDirection = .outgoing
     /// Which body of references is drawn (#784).
@@ -132,8 +134,8 @@ struct ArchivalFlowsView: View {
             .sheet(isPresented: $isChoosingFocus) {
                 if layer.hasFiles { choicePicker } else { focusPicker }
             }
-            .task(id: "\(focus?.id ?? focusFile?.key ?? "")|\(direction.rawValue)|\(layer.rawValue)") { await rebuild() }
-            .task(id: selectedFileKey) { await findPages() }
+            .task(id: "\(focus?.id ?? focusFile?.id ?? "")|\(direction.rawValue)|\(layer.rawValue)") { await rebuild() }
+            .task(id: selectedFile?.id) { await findPages() }
     }
 
     /// Rebuilds off the main actor, for the same reason the Network does.
@@ -172,7 +174,7 @@ struct ArchivalFlowsView: View {
     /// The same for the two layers that have central files. The files' names are read once, with the bundled tables they come from.
     private func rebuildFiles() async {
         let inputs = (index: index, entries: entriesById, authority: authority, names: fileNames, layer: layer,
-                      focus: focus, file: focusFile?.key, direction: direction)
+                      focus: focus, file: focusFile?.id, direction: direction)
         let built = await Task.detached(priority: .userInitiated) {
             let names = inputs.names ?? CentralFileNames(coverage: ArchivalVolumeCoverage.map(from: Array(inputs.entries.values)))
             let crosses = inputs.layer == .betweenCollectionsAndFiles
@@ -195,24 +197,24 @@ struct ArchivalFlowsView: View {
         cached = built.data
     }
 
-    /// The number of the file whose card is open, or `nil`.
-    private var selectedFileKey: String? {
+    /// The file whose card is open, or `nil`.
+    private var selectedFile: CentralFile? {
         guard let selectedEndpointId else { return nil }
-        return cached?.endpoints.first { $0.id == selectedEndpointId }?.file?.key
+        return cached?.endpoints.first { $0.id == selectedEndpointId }?.file
     }
 
     /// Finds the pages in Browse for the file whose card is open.
     private func findPages() async {
-        filePages = []
-        guard let key = selectedFileKey else { return }
+        filePages = nil
+        guard let file = selectedFile else { return }
         let entries = entriesById
         let found = await Task.detached(priority: .userInitiated) { () -> [ArchivesClassAxis.ClassPage] in
             guard let usage = CollectionUsageIndexStore.shared else { return [] }
-            return ArchivesClassAxis.pages(forKey: key, usage: usage,
+            return ArchivesClassAxis.pages(forKey: file.key, years: file.years, usage: usage,
                                            coverage: ArchivalVolumeCoverage.map(from: Array(entries.values)))
         }.value
         guard !Task.isCancelled else { return }
-        filePages = found
+        filePages = (file.id, found)
     }
 
     @ViewBuilder
@@ -884,27 +886,27 @@ struct ArchivalFlowsView: View {
     }
 
     /// What the app has on a central file: the documents in the reader's index that came from it, and the volumes that cite
-    /// it, on its page in Browse. A file has a page for each filing period that cites it, since a number's meaning can change
-    /// with the period, so one with several asks which.
+    /// it, on its page in Browse. A file has a page for each filing period that cites it, so one with several asks which. Where its number
+    /// had two meanings it has the pages of its own years, and `868.00` as Greece's file opens at once.
     @ViewBuilder
     private func fileActions(_ file: CentralFile) -> some View {
         Button {
-            onOpenFileNeighbors(file.key)
+            onOpenFileNeighbors(file)
         } label: {
             Label(String(localized: "archival.flows.card.neighbors",
                          defaultValue: "Show Archival Neighbors"),
                   systemImage: "square.stack.3d.up")
         }
-        if let usage = CollectionUsageIndexStore.shared, let first = filePages.first, first.row.key == file.key {
+        if let usage = CollectionUsageIndexStore.shared, let filePages, filePages.file == file.id, let first = filePages.pages.first {
             let label = Label(String(localized: "archival.flows.card.browse", defaultValue: "Show Volumes in Browse"),
                               systemImage: "books.vertical")
-            if filePages.count == 1 {
+            if filePages.pages.count == 1 {
                 Button {
                     onBrowseFile(ArchivesClassAxis.spec(for: first.row, era: first.era, usage: usage))
                 } label: { label }
             } else {
                 Menu {
-                    ForEach(filePages) { page in
+                    ForEach(filePages.pages) { page in
                         Button(page.era.title) {
                             onBrowseFile(ArchivesClassAxis.spec(for: page.row, era: page.era, usage: usage))
                         }
@@ -923,7 +925,7 @@ struct ArchivalFlowsView: View {
             String(localized: "archival.flows.none.title", defaultValue: "No References to Show"),
             systemImage: "arrow.triangle.branch",
             description: Text(Self.noFlowsSentence(layer: data.layer, direction: direction,
-                                                   focus: data.focus?.name ?? data.focusFile?.key ?? "",
+                                                   focus: data.focus?.name ?? data.focusFile?.numberInWords ?? "",
                                                    onFile: data.focusFile != nil))
         )
         // On the Mac it's as wide as its words, and stood at the page's left.
@@ -1218,7 +1220,7 @@ struct ArchivalFlowsView: View {
         .task { await listChoices() }
     }
 
-    /// Lists a layer's choices once: naming 5,785 files takes too long to do again for each letter typed.
+    /// Lists a layer's choices once: naming 5,845 files takes too long to do again for each letter typed.
     private func listChoices() async {
         guard choices[layer] == nil else { return }
         let inputs = (index: index, entries: entriesById, authority: authority, names: fileNames, layer: layer)

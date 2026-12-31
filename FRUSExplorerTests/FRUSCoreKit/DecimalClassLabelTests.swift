@@ -584,19 +584,19 @@ struct DecimalClassLabelTests {
             one the per-key span rescued.
             """)
         #expect(band1.contains { $0.id == "862.00" && $0.gloss == "Germany — Political affairs" })
-        // And those whose volumes' years reach two manuals read what the two agree on, or what most of their documents' own say (rows L188
-        // and L215, the owner's answers 970 and 1113). Six of them are among the chart's twelve, and were bare numbers.
+        // And those whose volumes' years reach two manuals read what the two agree on (row L188, the owner's answer 970), or are two files
+        // with their years (row L215, answer 1122). Six of them are among the chart's twelve, and were bare numbers.
         let first = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents, hidingUmbrella: false).rows
         #expect(first.count == ArchivalCollectionsData.rowCap)
-        for (key, name) in [("795.00", "Korea — Political affairs"), ("893.00", "China — Political affairs"), ("740.5", "Europe — National defense"),
+        for (key, name) in [("795.00", "Korea — Political affairs"), ("893.00", "China — Political affairs (1910–1949)"), ("740.5", "Europe — National defense"),
                             ("396.1-GE", "International conferences at Geneva"), ("320", "United Nations General Assembly")] {
-            #expect(first.contains { $0.id == key && $0.gloss == name }, "\(first.map { "\($0.id) \($0.gloss ?? "bare")" })")
+            #expect(first.contains { $0.name == key && $0.gloss == name }, "\(first.map { "\($0.id) \($0.gloss ?? "bare")" })")
         }
         #expect(first.filter { $0.gloss == nil }.map(\.id) == ["501.BB", "501.BC"], "the United Nations until 1949, whose class the table hasn't")
-        #expect(band1.count > 3_300, "\(band1.count): 3,388 of the era's 3,643 decimal files, and 2,933 until row L215")
+        #expect(band1.count > 3_300, "\(band1.count): 3,442 of the era's 3,696 decimal files are named, and 2,933 of 3,643 were until row L215")
         #expect(band1.contains { $0.id == "400.116" && $0.gloss == "United States — Export trade" }, "two schedules (row L187)")
-        #expect(band1.contains { $0.id == "868.00" && $0.gloss == "Greece — Political affairs" },
-                "Greece's number until 1949 and Yugoslavia's after, and most of its documents here are from 1948 and 1949 (row L215)")
+        #expect(band1.filter { $0.name == "868.00" }.map(\.gloss) == ["Greece — Political affairs (1910–1949)", "Yugoslavia — Economic matters (1950–1963)"],
+                "Greece's number until 1949 and Yugoslavia's after")
 
         // Bands 2–4 open in 1961. All three labelled nothing while the file carried one decimal
         // schedule; band 2 labelled 448 once the 1950s and 1960s decimal schedules were parsed;

@@ -28,6 +28,8 @@ import SQLite3
 ///
 /// Version history:
 ///   1.0 — 2026-12-22 (row L171, the owner's answer 739)
+///   1.1 — 2026-12-31 (row L215): the index is opened by ``FullIndexFile``, and ``withIndex(from:files:_:)`` lends it to whatever a run
+///          reads there (`DocumentFilings` too)
 public struct CitedPagePlacements: Sendable {
 
     /// One document's references to one page.
@@ -86,14 +88,19 @@ public struct CitedPagePlacements: Sendable {
 
     /// Reads the placements of a full index of `files`.
     static func load(from source: IndexSource, files: [URL]) async throws -> CitedPagePlacements {
+        try await withIndex(from: source, files: files) { try read(database: $0) }
+    }
+
+    /// What `read` takes from a full index of `files`, which is built for it where `source` says so, and then removed unless it's kept.
+    static func withIndex<Reading>(from source: IndexSource, files: [URL], _ read: (URL) throws -> Reading) async throws -> Reading {
         switch source {
         case .existing(let database):
-            return try read(database: database)
+            return try read(database)
         case .build(let kept, let resources):
             let folder = kept ?? FileManager.default.temporaryDirectory
                 .appendingPathComponent("provenance-flow-index-\(UUID().uuidString)", isDirectory: true)
             defer { if kept == nil { try? FileManager.default.removeItem(at: folder) } }
-            return try read(database: try await buildIndex(of: files, in: folder, resources: resources))
+            return try read(try await buildIndex(of: files, in: folder, resources: resources))
         }
     }
 
@@ -102,30 +109,9 @@ public struct CitedPagePlacements: Sendable {
     /// Refuses an index at another version, and one built without the page map, which places no page of another volume.
     /// Either would count fewer references than a reader's device draws, while the run reported success.
     static func read(database: URL) throws -> CitedPagePlacements {
-        var handle: OpaquePointer?
-        defer { sqlite3_close(handle) }
-        guard sqlite3_open_v2(database.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
-            throw ProvenanceFlowError.unreadableIndex(database.path, handle.map { String(cString: sqlite3_errmsg($0)) } ?? "")
-        }
-        /// Runs `sql` and gives each row's columns as text, a NULL as `nil`.
-        func each(_ sql: String, _ body: ([String?]) -> Void) throws {
-            var statement: OpaquePointer?
-            defer { sqlite3_finalize(statement) }
-            var step = sqlite3_prepare_v2(handle, sql, -1, &statement, nil)
-            if step == SQLITE_OK { step = sqlite3_step(statement) }
-            while step == SQLITE_ROW {
-                body((0..<sqlite3_column_count(statement)).map { column in
-                    sqlite3_column_text(statement, column).map { String(cString: $0) }
-                })
-                step = sqlite3_step(statement)
-            }
-            guard step == SQLITE_DONE else {
-                throw ProvenanceFlowError.unreadableIndex(database.path, handle.map { String(cString: sqlite3_errmsg($0)) } ?? "")
-            }
-        }
-
+        let index = try FullIndexFile(database)
         var versions: [String?] = []
-        try each("SELECT MIN(index_version), MAX(index_version) FROM document_revisions") { versions = $0 }
+        try index.each("SELECT MIN(index_version), MAX(index_version) FROM document_revisions") { versions = $0 }
         let current = String(IndexingPipeline.currentDateIndexVersion)
         guard versions == [current, current] else {
             throw ProvenanceFlowError.staleIndex(found: versions.map { $0 ?? "none" }.joined(separator: "…"), current: current)
@@ -133,7 +119,7 @@ public struct CitedPagePlacements: Sendable {
 
         var placements: [Key: [String?]] = [:]
         var intoOtherVolumes = 0, placedInOtherVolumes = 0
-        try each("""
+        try index.each("""
             SELECT source_volume_id, source_document_id, COALESCE(target_volume_id, source_volume_id),
                    COALESCE(cited_page_id, target_document_id),
                    CASE WHEN cited_page_id IS NULL THEN NULL ELSE target_document_id END
@@ -177,5 +163,41 @@ public struct CitedPagePlacements: Sendable {
         try await pipeline.indexAllVolumes()
         generatorLog("[ProvenanceFlow] indexed in \(Int(Date().timeIntervalSince(started))) s")
         return database
+    }
+}
+
+// MARK: - FullIndexFile
+
+/// A full index, open to be read.
+final class FullIndexFile {
+
+    private let path: String
+    private var handle: OpaquePointer?
+
+    /// Opens the index at `database`, or throws where there is none that SQLite can read.
+    init(_ database: URL) throws {
+        path = database.path
+        guard sqlite3_open_v2(path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { throw unreadable }
+    }
+
+    deinit { sqlite3_close(handle) }
+
+    /// Runs `sql` and gives each row's columns as text, a NULL as `nil`.
+    func each(_ sql: String, _ body: ([String?]) -> Void) throws {
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        var step = sqlite3_prepare_v2(handle, sql, -1, &statement, nil)
+        if step == SQLITE_OK { step = sqlite3_step(statement) }
+        while step == SQLITE_ROW {
+            body((0..<sqlite3_column_count(statement)).map { column in
+                sqlite3_column_text(statement, column).map { String(cString: $0) }
+            })
+            step = sqlite3_step(statement)
+        }
+        guard step == SQLITE_DONE else { throw unreadable }
+    }
+
+    private var unreadable: ProvenanceFlowError {
+        .unreadableIndex(path, handle.map { String(cString: sqlite3_errmsg($0)) } ?? "")
     }
 }

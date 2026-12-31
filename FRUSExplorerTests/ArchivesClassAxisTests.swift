@@ -48,6 +48,14 @@ struct ArchivesClassAxisTests {
         #expect(pages("POL 27 VIET S").map(\.era.system) == [.subjectNumeric, .subjectNumeric])
         // Cited only in volumes of 1958 to 1960, which cross two eras, so no list has it and it has no page to open.
         #expect(pages("770B.2614").isEmpty && pages("no such class").isEmpty)
+        // A file whose number had two meanings has the pages of its own years, so Flows opens China's politics or its economy at once
+        // (row L215, the owner's answer 1122).
+        func own(_ key: String, _ years: ClosedRange<Int>) -> [String?] {
+            ArchivesClassAxis.pages(forKey: key, years: years, usage: usage, coverage: coverage).map { "\($0.era.span.lowerBound) \($0.row.gloss ?? "")" }
+        }
+        #expect(own("893.00", 1910...1949) == ["1910 China — Political affairs"] && own("893.00", 1950...1963) == ["1950 China — Economic matters"])
+        #expect(own("396.1-BE", 1950...1959) == ["1950 International conferences at Berlin"])
+        #expect(own("396.1-BE", 1960...1963) == ["1960 International conferences at Belgrade"])
         // The same row the era's own list has, for each of the classes above.
         var compared = 0
         for era in ArchivesClassAxis.eras() {
@@ -58,6 +66,31 @@ struct ArchivesClassAxisTests {
             }
         }
         #expect(compared == 8, "compared \(compared) rows")
+    }
+
+    /// The volumes a file with years of its own can have documents in, which *Show Archival Neighbors* keeps to (row L215, the owner's answer
+    /// 1122): with every volume downloaded, the list has as many documents as the ranking says.
+    @Test("A file whose number had two meanings has the volumes of its own years, and each volume is one file's (L215)")
+    func volumesOfAFilesOwnYears() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared), flows = try #require(ProvenanceFlowIndexStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        let data = ArchivalCollectionsData.make(authority: [], usage: usage, coverage: coverage)
+        var ranked: [String: Int] = [:]
+        for band in ArchivalEraBand.all {
+            for row in data.ranking(band: band, lens: .centralFileClasses, weight: .documents, hidingUmbrella: false, limit: .max).rows {
+                ranked[row.id, default: 0] += row.value
+            }
+        }
+        #expect(flows.renumbered.count == 102)
+        for (number, periods) in flows.renumbered {
+            let cited = usage.documentsByVolume(forClassKey: number), volumes = periods.map { ArchivesClassAxis.volumes(ofFileIn: $0, coverage: coverage) }
+            for (period, own) in zip(periods, volumes) {
+                let documents = cited.filter { own.contains($0.key) }.values.reduce(0, +)
+                #expect(documents == ranked[CentralFileID(number: number, years: period).text], "\(number) \(period)")
+            }
+            #expect(volumes.reduce(0) { $0 + $1.count } == Set(volumes.joined()).count, "\(number): no volume is in two of its files")
+            #expect(Set(cited.keys).isSubset(of: volumes.joined()), "\(number): nor in none")
+        }
     }
 
     /// A page handed to Browse is taken once, by the window it's addressed to, and it is the page of that file and era.

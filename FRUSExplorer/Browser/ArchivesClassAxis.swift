@@ -45,6 +45,8 @@ import Foundation
 ///   1.7 — 2026-12-31 (row L214, the owner's answer 1102): a row has the number that its other places are filed under
 ///   1.8 — 2026-12-31 (row L215, the owner's answer 1113): a row is named by the years of its own volumes within the era, since the
 ///          Department's manuals of 1950 and 1955 share the section for 1950–1959 (``name(of:era:citedIn:)``)
+///   1.9 — 2026-12-31 (row L215, the owner's answer 1122): a file whose number had two meanings has the pages and the volumes of its own
+///          years alone (``pages(forKey:years:usage:coverage:)``, ``volumes(ofFileIn:coverage:)``)
 enum ArchivesClassAxis {
 
     // MARK: Types
@@ -281,15 +283,31 @@ enum ArchivesClassAxis {
     ///
     /// - Parameters:
     ///   - key: The class key.
+    ///   - years: A central file's own years, where its number had two meanings: the pages of the other are left out. `nil` for all.
     ///   - usage: The bundled usage index.
     ///   - coverage: Volume coverage spans.
     /// - Returns: The pages.
-    static func pages(forKey key: String, usage: CollectionUsageIndex,
+    static func pages(forKey key: String, years: ClosedRange<Int>? = nil, usage: CollectionUsageIndex,
                       coverage: [String: ArchivalVolumeCoverage]) -> [ClassPage] {
-        eras().compactMap { era in
+        eras().filter { years?.overlaps($0.span) ?? true }.compactMap { era in
             row(forKey: key, era: era, members: volumes(inEra: era, coverage: coverage), usage: usage, coverage: coverage)
                 .map { ClassPage(era: era, row: $0) }
         }
+    }
+
+    /// The volumes that a file with years of its own can have documents in, where its number had two meanings (row L215, the owner's
+    /// answer 1122): each volume by its middle year, since one can cover both.
+    ///
+    /// A volume from before the decimal file opened, or from after it closed, counts with the first meaning or the last, as in the
+    /// Collections ranking.
+    ///
+    /// - Parameters:
+    ///   - years: The file's years.
+    ///   - coverage: Volume coverage spans.
+    /// - Returns: The volumes' ids.
+    static func volumes(ofFileIn years: ClosedRange<Int>, coverage: [String: ArchivalVolumeCoverage]) -> Set<String> {
+        let closes = DecimalClassLabelStore.shared?.schedules.map(\.endYear).max() ?? 1963
+        return Set(coverage.filter { years.contains(min(max($0.value.midpointYear, decimalFloor), closes)) }.keys)
     }
 
     /// What no era lists: the documents that cite a class of a filing system none of whose schedules governs their volume.
