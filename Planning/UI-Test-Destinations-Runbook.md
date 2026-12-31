@@ -23,7 +23,14 @@ at an accessibility text size and need a floating tab bar too narrow for its fiv
 `testEveryTabIsReachableAtAccessibilityTextSize`, turns the bar to a later page and back, and 14b,
 `testSidebarRouteReachesAPagedTabWithoutLeakingTheRepresentation`, reaches Settings through the sidebar and requires the
 sidebar put back as it was. They skip on an iPhone, being iPad-only, and on the iPad Pro 13-inch, whose bar shows all five
-tabs at that size: 2 tests, 2 passed on the mini. Expect **19 tests: 11 skipped on the iPhone and 6 on the iPad Pro**.
+tabs at that size: 2 tests, 2 passed on the mini. Expect **20 tests: 12 skipped on the iPhone and 6 on the iPad Pro**.
+
+**Scenario 6b, *Working on:* on an iPad** (row L200, the owner's answer 1087), is `testWorkingOnIsOneLineUnderTheBarOnAnIPadHoweverItsTabsAreDrawn`.
+A project's question was the navigation bar's subtitle on a wide iPad, and iPadOS draws no title and no subtitle over a list
+while the tabs float over the bar (#1430). It's a line now, as on an iPhone. The test turns the iPad on its side, and with the
+tabs in the sidebar and then floating, whichever the install had first, it reads Browse's first page, *My Scopes* and Search. In each there must be one line and only one, since Browse's two
+columns could each draw their own; it must stand under every bar at the top; and nothing may be drawn over it. Scenarios 15 and
+16 read the same line, where they read the subtitle. Scenario 6 stays an iPhone's, for the Back button in its second half.
 
 **`BrowseNestedSectionTests` (#1301) must run on BOTH an iPad and an iPhone, and one destination
 gives you only one idiom's layout tests.** The suite self-skips on the wrong idiom in both
@@ -3007,6 +3014,25 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
+**`SearchOnItsSideTests` (row L200, #2365 and the owner's answer 1085, in `SearchWithinResultsTests.swift`) is iPhone-only and wants the smallest screen**: an iPhone SE (3rd generation), and an iPhone 17 beside it. It skips on an iPad, whose window has the height. It searches with the phone upright, turns it, and reads the page there, with the banner a reader with iCloud off sees.
+
+- **Three put the phone on its side,** at L, AX3 and AX5. The choice of Keywords or Meaning can be tapped, and shares a line with the buttons. The banner is one line. After a finger has moved the page, a result has 80 points or more between the field and the banner, and a pull brings the choice back.
+- **Two hold it upright,** at AX3 and AX5, where the rows over the results leave one no room either.
+- **One brings a result from further down to the top** and turns the phone, turns it back, and turns it over a document. The same result is at the top each time. A list keeps its place in points, and on its side those are another result's.
+- **One does that for the Concordance,** moved to the side first, and for the Timeline as a list. A turn makes those anew.
+- **One reads where the title stands.** On its side the field takes the title's place and the title goes to the left. Upright again, it's in the middle.
+
+**What it found.** On an iPhone SE on its side, at the standard size, 15 points were left for the list, which didn't scroll the rows away, and from XXXL up the choice was behind the field as well. An iPhone 17 showed the first heading's first line at L and nothing at AX3.
+
+**The same rule reaches three older suites.** `SearchLayerBaseRowFitTests`, `MeaningStripFitTests` and `ResultSelectionBarFitTests` had asked that a result begin above the banner, if by a point, at rest. Since row L200 what stands over the results scrolls away with them where it leaves a result no room, so the three ask for 44 points of one, at rest or after a scroll (`SearchResultRoom`), and the record says which. The rooms at rest that their entries give stand where the rows still stay.
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone SE (3rd generation),OS=27.0" \
+  -only-testing FRUSExplorerUITests/SearchOnItsSideTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300
+```
+
 **`SaveSearchSheetTests` (in `SearchWithinResultsTests.swift`) runs on an iPhone and an iPad, and its test must stay the launch's first Save this search.** It lists the fixture's six documents by their phrase (the `SearchWithinResultsTests` entry above says what the fixture holds), opens More ▸ Save this search, and requires the sheet's name field to hold the phrase and its Save to be on within 30 s, with nothing typed; then Save must close the sheet, and Saved searches must list a search under that name (the store is in memory under `FRUS_UI_TEST_MODE`, so the row is that launch's). One test, which never skips; the sheet is one view on both devices.
 
 **The defect it guards** (found 2026-10-17 by `SearchWithinResultsTests`): the sheet opened with the search's words in its name field and its Save off, and Save came on only once the name was edited. More ▸ Save this search set the name and the sheet's Bool, two `@State`s of `SearchView` that its body never read, so the body did not run again, and the sheet was built from the closure made before the tap. **Measured** with a temporary probe, `Logger` lines in the command's action, `SearchView.body`, the sheet's content, its Save item and its `onAppear` (iPhone 17 `2CD5886D…`, iOS 27.0, 2026-10-18): the action set the name to the phrase and the Bool to true; no body ran after it; the sheet's content read the name as empty and its own Bool as false, and built Save disabled; `onAppear`, outside the update, read both as set; and no body ran again for 44 s, while the test's wait found Save off at each of its six checks, until its teardown tapped Cancel. The field showed the words because a binding reads the stored value; Save's `.disabled` was worked out once, from the old name. #1590's `SummarizationPromptCopyTests` guards the same shape, and like it this needs the first presentation of a launch: anything that reads the name first hides it. The fix is #1590's: the command makes a `SaveSearchRequest` (the words, and the search it saves), the screen presents `.sheet(item:)`, and `SaveSearchSheet` keeps the name as its own state. The Mac's Search window built its own sheet the same way, with the same defect (the Mac check copy at `f83acb37`, on a fresh launch: Save drawn dimmed at 1 s and 6 s, and a click on it did nothing); it presents `SaveSearchSheet` too now, with the Mac body it had.
@@ -3345,11 +3371,12 @@ xcrun xcresulttool export attachments --path <a scratch folder>/iphone.xcresult 
 - **One lists every line of a target's boxes** (L182, the owner's answer 949). A target opens on its first six, in its closed row, and a touch on that row opens it. So the test presses **Show all boxes** and checks that the other lines are listed and that the row is still closed.
 - **One reads the mark on a digitized document**, which must stand under that document and under no other. It finds the mark by the words VoiceOver reads, which leave out the arrow.
 - **Four ask before a delete**: a plan from its swipe, the plan's own **Delete**, a stored target, and a priority tier. Under iOS 27 the question is a popover on both devices, and its arrow points at the view that carries it. The anchor rule is L174's (`SettingsDeleteQuestionTests`): the popover stands beside the row that asked, and for the plan's own **Delete**, beside the menu in the bar. The swiped plan and tier must still be listed two seconds after the question opens, since a swipe button with the destructive role takes its row out of the list, and the question with it (R6a, F10).
+- **One opens the plan's packet** (row L200, #2420 and the owner's answer 1086), which is the next page of the visit's own sheet. The bar must be called *Packet*, with **Share** and no **Done**, and the visit's bar must be gone: under a sheet it stays in the tree, which is how the test tells a page from a third sheet. A topic typed there must still be in its field after Back and **Export packet** again. **Done** used to save a topic that was half a second old or less. No test can tap that soon, so `tripPacketSheetFinishCommitsBeforeClosing` (unit target) holds the page to saving as it leaves.
 
 Each test launches the app, so the first index of the volume is part of each one's time.
 
-- **Remove the app first** (`xcrun simctl uninstall <device> bottsywattsy.FRUS-Explorer`), unless its library is only the fixture. While the app indexes a library, the *Priority Tiers* list doesn't settle in Edit: its rows slide aside and back, and the **Delete** behind a row's round minus is gone before it can be tapped, so the tier's test fails. On an iPhone 17 under iOS 27.0, with all 553 volumes and no index stamp (`frusExplorer.dateIndexVersion`), it failed five times of five with 1.1.1's own app and five of five with row L182's. On clean installs it passed eight times of eight, on both devices. The fault is the app's, and it stands (L182, 2026-12-28).
-- **A fresh install's first launch indexes the fixture and opens the app's guide over the screen.** The guide took the first test's first tap on both devices, so each launch waits it out, as the download suites do (`DownloadSeamWalk.settleAfterLaunch(in:)`).
+- **Remove the app first** (`xcrun simctl uninstall <device> bottsywattsy.FRUS-Explorer`), unless its library is only the fixture. While the app indexed a library, the *Priority Tiers* list didn't settle in Edit: its rows slid aside and back, and the **Delete** behind a row's round minus was gone before it could be tapped, so the tier's test failed. On an iPhone 17 under iOS 27.0, with all 553 volumes and no index stamp (`frusExplorer.dateIndexVersion`), it failed five times of five with 1.1.1's own app and five of five with row L182's. On clean installs it passed eight times of eight, on both devices. The fault was the app's, and row L200 mended it: `EditingWhileIndexingTests`, the next entry, is its guard.
+- **A fresh install's first launch indexes the fixture, and opened the app's guide over the screen** until row L200. The guide took the first test's first tap on both devices, so each launch waited it out, as the download suites do (`DownloadSeamWalk.settleAfterLaunch(in:)`). The app keeps it closed in a UI test now, unless the launch sets `FRUS_UI_TEST_SHOW_GUIDE=1`.
 
 **Measured on 2026-12-28** (L182), on clean installs: 8 tests, 8 passed, on each device, in 340 s on an iPhone 17 under iOS 27.0 and in 352 s on an iPad Pro 13-inch (M5) under iOS 27.2.
 
@@ -3367,6 +3394,21 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/ArchivesVisitPlanTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`EditingWhileIndexingTests` (row L200, in `ArchivesVisitPlanTests.swift`) runs on an iPhone and an iPad, and nothing skips.** It deletes a row from a list in *Edit*, while the app is indexing and at rest.
+
+- **Three keep the app indexing.** With `FRUS_UI_TEST_BUSY_INDEX=1` the app reports a volume finished every second, from the moment the test signals and for as long as it runs (`UITestBrowseSeams.keepIndexingOnSignal(in:)`), so no library is needed. In a visit's *Priority Tiers* and in a collection's outline, the round minus opens a row's **Delete**, which must still be there after four volumes. In the note editor's list of projects, **Done** must answer within 45 seconds: a list that starts its *Edit* anew at each step is never at rest, and XCUITest waits a minute for that before and after each touch. That list must also stay open by itself first, for a second and a half.
+- **Three delete the last row of a collection's outline, with no indexing.** The only document, by *Edit* and by a swipe; and then, over four seeded collections (`FRUS_UI_TEST_SEED_PROJECT=rows`), the last document of three, a heading, an empty note block, a note block with text, and the first of three.
+
+**What it found.** The Research tab read the indexing's progress in its own body, so each step drew the tab again, about four times a second, with every sheet it had presented, and a sheet drawn again starts the system's own *Edit* anew. On 1.1.1's app a tier's **Delete** was gone 1.2 s after the indexing began. Row L182 had met it in the app's own library. **And deleting the last document, or a heading at the end, closed 1.1.1's app,** on an iPhone 17 under iOS 27.0 and an iPad Pro 13-inch under 27.2: the list asked the row for its swipe actions once more as it closed, and the row read its entry by a place the outline no longer had. An empty note block, a note with text and the first of three didn't. Opened again, the app had the row deleted and the rest as it was. The Mac's app stays open when the only document is deleted by its row's trash.
+
+```bash
+# one build, then the iPhone under 27.0 and the iPad under 27.2
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/EditingWhileIndexingTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
