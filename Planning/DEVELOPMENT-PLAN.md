@@ -11065,3 +11065,15 @@ Row L208 of the plan of record from 2026-12-26, on `claude/l208-flows-collection
 **Records.** The plan: L208's record, and its decisions. Both manuals, the analysis guide's row, the kit's runbook and the generators'. EditableContent: 31 blocks, two of them in the place of two whose strings are gone, and the ranges the row moved. The export proof: the new table, and one collection's. `.claude/rules/ui-tests.md` and the UI runbook. No picture is stale.
 
 **Not done:** a device, iOS 26, and VoiceOver by ear.
+
+## Session 2026-12-30 — the note to the Office of the Historian, sent as a link, has a page of its own (the owner's answers 999a and 999b)
+
+Documents only: `Planning/OH-Note-2026-12-22.md`, the new `Planning/OH-Note-2026-12-22-Owner-Notes.md`, one word in the opening lines of `office_errors.py`, and the plan's §8. No app code, no test, no bundled file. No issue was filed.
+
+**What it did:**
+- **The page the Office opens holds only the note.** The owner sent the Office a link on December 30, 2026, and offered to post the findings as issues (999a). The page still opened with "DRAFT, not filed," and its second half was advice to the owner. That half has a file of its own now, and its sections keep their numbers.
+- **The note's words fit the page they are on.** They were written for an issue in the Office's repository, so "the TEI you publish here" and "a clone of this repository" named the wrong one, and the numbers of two of the Office's issues were bare. Seven places changed, and the words now fit the page and an issue alike. The rest is the text the owner approved, word for word.
+- **What to do if the Office asks for issues** is in that file's B.1, and in the plan's §8.
+- **The note, its folder, and `v2` keep their names and places,** since the Office has the link.
+
+**What went wrong on the way:** the note was laid out to be pasted into an issue, and nobody had read its page as the Office would. A document with a part for somebody else has to be two files before anyone is given its address.
