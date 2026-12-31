@@ -167,6 +167,9 @@ import SwiftData
 ///          days two presidents share by
 ///   1.26 — L191 (#2426): ``resolveWithEntries(collection:entries:allNotes:purpose:)``, each item with the entry it was made
 ///          from, which the preview marks its headings and notes by
+///   1.27 — 2026-12-30: L210 (the owner's answer 1069) — the data source's references and printed pages throw where the
+///          index can't be read, and a collection with documents in it isn't resolved where the index wouldn't open. Either
+///          way no file is made, and the preview says so
 @MainActor
 class CollectionContentResolver {
 
@@ -262,7 +265,8 @@ class CollectionContentResolver {
     ///     for `.export`, are the images that are not on the device fetched first. Default
     ///     `false`: BibTeX prints citations, and the preview must fetch nothing.
     /// - Returns: Ordered export items ready for any `CollectionExporter`.
-    /// - Throws: `CollectionResolveError` for smart-resolution and summary-prompt failures,
+    /// - Throws: `CollectionResolveError` for smart-resolution and summary-prompt failures and for an index that couldn't
+    ///   be read (L210), `BrowserIndexingError.pipelineUnavailable` for one that wouldn't open,
     ///   `ExportError.renderingFailed` when on-demand summary generation is impossible,
     ///   `CancellationError` when the surrounding task was cancelled mid-resolve (v1.1).
     func resolve(
@@ -272,6 +276,7 @@ class CollectionContentResolver {
         purpose: ResolvePurpose,
         printsFigureImages: Bool = false
     ) async throws -> [CollectionExportItem] {
+        try checkTheIndexOpened(for: entries)
         let volumesReady = await readyVolumes(of: collection, entries: entries, purpose: purpose)
         return try await assembly(for: collection, allNotes: allNotes, volumesReady: volumesReady)
             .resolve(entries: Self.entries(entries, of: collection), introduction: Self.introduction(of: collection),
@@ -292,6 +297,7 @@ class CollectionContentResolver {
         allNotes: [ResearchNote],
         purpose: ResolvePurpose
     ) async throws -> [CollectionResolvedItem] {
+        try checkTheIndexOpened(for: entries)
         let volumesReady = await readyVolumes(of: collection, entries: entries, purpose: purpose)
         return try await assembly(for: collection, allNotes: allNotes, volumesReady: volumesReady)
             .resolveWithEntries(entries: Self.entries(entries, of: collection),
@@ -345,6 +351,7 @@ class CollectionContentResolver {
         allNotes: [ResearchNote],
         purpose: ResolvePurpose
     ) async throws -> [CollectionExportDocument] {
+        try checkTheIndexOpened(for: entries)
         let volumesReady = await readyVolumes(of: collection, entries: entries, purpose: purpose)
         return try await assembly(for: collection, allNotes: allNotes, volumesReady: volumesReady)
             .resolveDocuments(entries: Self.entries(entries, of: collection), purpose: purpose)
@@ -490,6 +497,15 @@ class CollectionContentResolver {
         CollectionContentAssembly.renderNodePlainText(node)
     }
 
+    /// Stops a resolve of `entries` where the app's index wouldn't open and there's a document among them (L210): its
+    /// number, its date and its sources are all the index's, and the file said of each that there is none. An app that's
+    /// still starting is asked again when its index opens, as before.
+    private func checkTheIndexOpened(for entries: [CollectionEntry]) throws {
+        if appState.searchIndexFailure != nil, entries.contains(where: { $0.entryKind == .document }) {
+            throw BrowserIndexingError.pipelineUnavailable
+        }
+    }
+
     // MARK: - The values the assembly reads
 
     /// The assembly for one resolve of `collection`: its values with every entry, `allNotes` as
@@ -586,19 +602,19 @@ class CollectionContentResolver {
             await resolver.cachedAST(volumeId: volumeId, documentId: documentId)
         }
 
-        func crossReferenceTargets(volumeId: String, documentId: String) async
+        func crossReferenceTargets(volumeId: String, documentId: String) async throws
             -> [(volumeId: String, documentId: String)]? {
             guard let store = resolver.appState.crossReferenceStore else { return nil }
-            let edges = (try? await store.outboundEdges(forDocumentId: documentId, volumeId: volumeId)) ?? []
-            return edges.map { (volumeId: $0.targetVolumeId, documentId: $0.targetDocumentId) }
+            return try await store.outboundEdges(forDocumentId: documentId, volumeId: volumeId)
+                .map { (volumeId: $0.targetVolumeId, documentId: $0.targetDocumentId) }
         }
 
         /// The documents' references as the index resolved them (L51; decision 190), from the cross-reference store,
         /// with the page a page pass chose a document by and what a page left open names; `nil` before the store is
         /// open, as `crossReferenceTargets` answers.
-        func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]? {
+        func citedReferences(for documents: [(volumeId: String, documentId: String)]) async throws -> [CitedReference]? {
             guard let store = resolver.appState.crossReferenceStore else { return nil }
-            return (try? await store.citedReferences(forDocuments: documents)) ?? []
+            return try await store.citedReferences(forDocuments: documents)
         }
 
         var personMentionStore: PersonMentionStore? { resolver.appState.personMentionStore }
@@ -611,11 +627,12 @@ class CollectionContentResolver {
 
         /// The pages each document is printed on (L54), from the reader's page store, by volume; none before the index
         /// is open.
-        func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
+        func printedPages(for documents: [(volumeId: String, documentId: String)]) async throws
+            -> [String: ClosedRange<Int>] {
             guard let store = resolver.appState.pageRangeStore else { return [:] }
             var pages: [String: ClosedRange<Int>] = [:]
             for (volumeId, members) in Dictionary(grouping: documents, by: \.volumeId) {
-                let found = await store.printedPages(forDocuments: members.map(\.documentId), inVolume: volumeId)
+                let found = try await store.printedPages(forDocuments: members.map(\.documentId), inVolume: volumeId)
                 for (documentId, range) in found { pages["\(volumeId)/\(documentId)"] = range }
             }
             return pages

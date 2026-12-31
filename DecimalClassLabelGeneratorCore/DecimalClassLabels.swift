@@ -158,10 +158,23 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
         /// The class digits arranged by country — the only ones a key decomposes in.
         ///
         /// Stored rather than inferred: it is a property of the schedule, and it changed at the
-        /// 1950 renumbering (6/7/8 before, 4–9 after, with a different split). Class 3 of the later
-        /// schedules is arranged by conference and organization, not by country (plan of record
-        /// row L158).
+        /// 1950 renumbering (2 to 4 and 6 to 8 before, 2 and 4 to 9 after, with a different split).
+        /// Class 3 of the later schedules is arranged by conference and organization, not by country
+        /// (plan of record row L158). The classes on extradition, protection and claims joined it with
+        /// row L209, since every one of their numbers begins with a country too.
         public let countryArrangedClasses: [String]
+        /// The classes arranged by TWO countries that don't stand alike, with what the two are to each other: `"3"` →
+        /// `"protection"`, where the first is the country in which interests were protected and the second is whose they were
+        /// (row L209). A class of political relations, whose two do stand alike, is in ``relationsClasses``.
+        public let pairClasses: [String: String]
+        /// `classDigit` → (the figures after a second country → the manual's heading): `"7"` → `"15"` → `"Boundary questions. Composition of
+        /// differences"`, for `724.3415` (row L209).
+        ///
+        /// Kept apart from ``subjects``, whose suffix follows ONE country: `8**.15` and `7**.††15` are other headings.
+        public let pairSubjects: [String: [String: String]]
+        /// The numbers to which the manual gives a heading of their own, `710.001`, the Pan American Union. What else follows their heads
+        /// isn't a second country, unless it is the head's own number again (row L209).
+        public let ownHeadings: [String: String]
         /// The heads, a class digit and the figures before the point, that this schedule files by
         /// SUBJECT though their class is arranged by country: `"601"`, diplomatic representation,
         /// whose countries are in the suffix (plan of record row L158).
@@ -206,6 +219,8 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
         public init(id: String, startYear: Int, endYear: Int, source: String,
                     classes: [String: String], countryArrangedClasses: [String],
                     relationsClasses: [String], subjectHeads: [String] = [],
+                    pairClasses: [String: String] = [:], pairSubjects: [String: [String: String]] = [:],
+                    ownHeadings: [String: String] = [:],
                     countries: [String: String],
                     countryAlternates: [String: [String]],
                     subjects: [String: [String: String]], sources: Sources) {
@@ -217,6 +232,9 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
             self.classes = classes
             self.countryArrangedClasses = countryArrangedClasses
             self.subjectHeads = subjectHeads
+            self.pairClasses = pairClasses
+            self.pairSubjects = pairSubjects
+            self.ownHeadings = ownHeadings
             self.countries = countries
             self.countryAlternates = countryAlternates
             self.subjects = subjects
@@ -270,6 +288,11 @@ public struct DecimalClassKey: Sendable, Equatable {
     /// `811.114` (a country and a subject) without a hand-maintained exception list — the
     /// manual's own rule, "use smaller number of country for **", is what makes the two shapes
     /// distinguishable at all.
+    ///
+    /// ## It splits a key at its point, and no further
+    /// A second country with a subject after it (`724.3415`), and the two of a claim or a protection, are read by the app's own reader
+    /// alone (FRUSCoreKit's `DecimalClassLabelTable.Schedule.pair(of:)`, row L209), over ``DecimalClassLabels/Schedule/pairClasses`` and
+    /// ``DecimalClassLabels/Schedule/pairSubjects``. Here the suffix of such a key is its ``subject``, whole.
     ///
     /// - Parameters:
     ///   - key: A decimal class key as a source note wrote it.

@@ -141,7 +141,7 @@ extension View {
 ///
 /// The toast is the only sign of three results: an Archives Visit duplicated, an inquiry topic
 /// re-seeded from the project, and documents added to a collection. Until #1594 nothing posted
-/// an announcement for it, so a VoiceOver user heard nothing, and the capsule was gone before it
+/// an announcement for it, so a VoiceOver user heard nothing, and the toast was gone before it
 /// could be found by touch; a reader who chose Duplicate and heard nothing could choose it again
 /// and make a second copy.
 ///
@@ -154,10 +154,28 @@ extension View {
 ///
 /// Version history:
 ///   1.0 — 2026-10-09: #1594 — initial implementation
+///   1.1 — 2026-12-31 (row L195): ``workingDelay``, for a line that says what the app is doing; a long line stays up for as
+///          long as it takes to read (``duration(of:)``); and a margin at the sides (``sideMargin``)
 enum TransientToast {
 
-    /// How long a toast stays up.
+    /// How long a toast stays up at the least.
     static let duration: Duration = .seconds(2.6)
+
+    /// How long a toast stays up: 0.3 seconds for each word, which is an easy reading pace, and never under ``duration``. Until
+    /// row L195 every toast had 2.6 seconds, and the longest, of 15 words, was gone before it could be read.
+    ///
+    /// - Parameter message: The toast's text.
+    /// - Returns: Its time on the screen.
+    static func duration(of message: String) -> Duration {
+        max(duration, .milliseconds(300 * message.split(whereSeparator: \.isWhitespace).count))
+    }
+
+    /// The space between a toast and each side of the view it stands on.
+    static let sideMargin: CGFloat = 16
+
+    /// How long something runs before the screen says that it does (`View.workingLine(_:)`). Most searches are done sooner,
+    /// and a line that came and went under a closing menu would only flash.
+    static let workingDelay: Duration = .seconds(0.4)
 
     /// How long after a toast appears its announcement is posted: long enough for a closing menu
     /// or sheet to have finished moving VoiceOver's focus.
@@ -174,11 +192,38 @@ enum TransientToast {
     }
 }
 
+// MARK: - ToastPlate
+
+/// The shape a line at the top of a view stands on: a toast's, and that of a line that says what the app is doing.
+///
+/// Its corners keep one roundness however many lines it holds, and it keeps a margin at each side (row L195). It was a capsule with
+/// no margin, so a line that wrapped touched both edges of an iPhone's screen, and at the largest text sizes its letters ran out
+/// of the round ends. A line that fits looks as it did, since the corners' radius is half its height. Where a long line would be
+/// taller than the screen, at the largest size on the smallest iPhone, its letters are made smaller until the whole of it shows.
+private struct ToastPlate: ViewModifier {
+
+    private static let shape = RoundedRectangle(cornerRadius: 20)
+
+    func body(content: Content) -> some View {
+        content
+            .font(.callout.weight(.medium))
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.regularMaterial, in: Self.shape)
+            .overlay(Self.shape.strokeBorder(.quaternary))
+            .shadow(radius: 8, y: 2)
+            .padding(.horizontal, TransientToast.sideMargin)
+            .padding(.top, 12)
+            .transition(.move(edge: .top).combined(with: .opacity))
+    }
+}
+
 // MARK: - TransientToastModifier
 
-/// A brief confirmation toast pinned to the top of a view, auto-dismissing after ~2.6s
+/// A brief confirmation toast pinned to the top of a view, auto-dismissing after 2.6 seconds, or longer for a longer line
 /// (Composer redesign 5). Set `message` to a non-nil string to show it; it clears itself.
-/// A capsule with the material background so it reads over any content, announced to VoiceOver
+/// A plate with the material background so it reads over any content, announced to VoiceOver
 /// (``TransientToast``; it said so from 2026-07-12 and posted nothing until #1594).
 private struct TransientToastModifier: ViewModifier {
     @Binding var message: String?
@@ -188,14 +233,7 @@ private struct TransientToastModifier: ViewModifier {
             .overlay(alignment: .top) {
                 if let message {
                     Text(message)
-                        .font(.callout.weight(.medium))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(.regularMaterial, in: Capsule())
-                        .overlay(Capsule().strokeBorder(.quaternary))
-                        .shadow(radius: 8, y: 2)
-                        .padding(.top, 12)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .modifier(ToastPlate())
                         .accessibilityAddTraits(.isStaticText)
                         .task(id: message) {
                             // A second toast set while this one is up cancels this task. The
@@ -204,7 +242,7 @@ private struct TransientToastModifier: ViewModifier {
                             do {
                                 try await Task.sleep(for: TransientToast.announcementDelay)
                                 AccessibilityNotification.Announcement(TransientToast.announcement(message)).post()
-                                try await Task.sleep(for: TransientToast.duration - TransientToast.announcementDelay)
+                                try await Task.sleep(for: TransientToast.duration(of: message) - TransientToast.announcementDelay)
                             } catch {
                                 return
                             }
@@ -213,6 +251,50 @@ private struct TransientToastModifier: ViewModifier {
                 }
             }
             .animation(.spring(duration: 0.3), value: message)
+    }
+}
+
+// MARK: - WorkingLineModifier
+
+/// A line at the top of a view that says what the app is doing for as long as it does it, on the toast's plate (row L195). It
+/// waits ``TransientToast/workingDelay`` before it's drawn, and VoiceOver is told once it is.
+private struct WorkingLineModifier: ViewModifier {
+    /// What the app is doing, or `nil`.
+    let line: String?
+    /// Whether it has been at it long enough to say so.
+    @State private var isShown = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                ZStack {
+                    if isShown, let line {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text(line)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .modifier(ToastPlate())
+                    }
+                }
+                .animation(.spring(duration: 0.3), value: isShown && line != nil)
+            }
+            .task(id: line) {
+                isShown = false
+                guard let line, (try? await Task.sleep(for: TransientToast.workingDelay)) != nil else { return }
+                isShown = true
+                AccessibilityNotification.Announcement(TransientToast.announcement(line)).post()
+            }
+    }
+}
+
+extension View {
+
+    /// Says at the top of the view what the app is doing, for as long as `line` stands, where that takes longer than a moment.
+    ///
+    /// - Parameter line: What it's doing, or `nil` for nothing.
+    func workingLine(_ line: String?) -> some View {
+        modifier(WorkingLineModifier(line: line))
     }
 }
 

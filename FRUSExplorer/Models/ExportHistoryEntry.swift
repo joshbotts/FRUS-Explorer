@@ -56,7 +56,9 @@ import SwiftData
 
     /// The export format, as `ExportFormat.rawValue` — plus the one value that is not a member of
     /// that enum, `"zotero-api"`, which the Web-API send used in the legacy event payload and
-    /// which is kept verbatim so migrated rows and live rows read the same.
+    /// which is kept verbatim so migrated rows and live rows read the same. A working corpus's list
+    /// of citations is `CitationList.Format.rawValue` (row L195), which reads as it is, because an
+    /// app that doesn't know a format shows this text.
     var format: String = ""
 
     /// How many documents the export carried. For the Zotero API push this is the count the server
@@ -64,7 +66,7 @@ import SwiftData
     /// recorded the same thing.
     var documentCount: Int = 0
 
-    /// The collection's name at export time, or `nil`.
+    /// The collection's name at export time, or the working corpus's for a list of citations (row L195), or `nil`.
     ///
     /// Optional for CloudKit schema compatibility, and genuinely absent on migrated rows: the
     /// legacy `.export` payload carried only the format and the document count, so a migrated row
@@ -142,9 +144,9 @@ enum ExportHistoryRecorder {
     /// Records one completed export, unless research logging is off.
     ///
     /// - Parameters:
-    ///   - format: `ExportFormat.rawValue`, or `"zotero-api"` for the Web-API send.
+    ///   - format: `ExportFormat.rawValue`, `CitationList.Format.rawValue`, or `"zotero-api"` for the Web-API send.
     ///   - documentCount: How many documents went out.
-    ///   - collectionName: The collection's name; trimmed, and dropped when empty.
+    ///   - collectionName: The collection's name, or the working corpus's; trimmed, and dropped when empty.
     ///   - projectId: The active project, or `nil`.
     ///   - context: The context the entry is inserted into.
     ///   - defaults: The store the research-logging gate is read from. Defaults to `.standard`;

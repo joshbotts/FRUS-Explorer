@@ -303,7 +303,9 @@ enum DocumentSheet: Identifiable {
 ///   3.36 — L197 (#2422): a summary being made says which part it's on, with *Stop* (`SummaryRunRow`), in the strip and,
 ///          for a first one, where the strip will be. At the accessibility text sizes the summary there steps aside for it.
 ///          A finished summary of a long document says *Summarized in parts*, for *in sections* (the owner's answer 981)
-///   3.37 — 2026-12-31 (row L207; the owner's answers 963, 1059 and 1063): seven highlight colors, by the reader's names for
+///   3.37 — L210 (the owner's answer 1069): a page link whose page couldn't be read from the index says so on the volume's
+///          page, and a selected person whose documents couldn't be counted isn't *Not found in indexed documents*
+///   3.38 — 2026-12-31 (row L207; the owner's answers 963, 1059 and 1063): seven highlight colors, by the reader's names for
 ///          them. The menu over a selection begins with the two used last and *Highlight*, which lists all seven; and a tap on
 ///          a highlight says its color, moves it to another and takes it off (`HighlightCard`), where it asked only whether to
 ///          remove it
@@ -1097,6 +1099,7 @@ struct DocumentView: View {
                 PersonDetailSheet(
                     person: person,
                     mentionCount: vm.selectedPersonMentionCount,
+                    unread: vm.selectedPersonIsUnread,
                     // #1351: the search opens in a Search TAB, so it is offered only where a tab
                     // hand-off lands in front of the reader — not in a popped-out document window,
                     // whose borrowed scene would switch the launcher's tab behind it.
@@ -1783,6 +1786,8 @@ struct DocumentView: View {
             print("[DocumentView] Page ref: \(page ?? "a break") of \(volumeId) names nothing on the device")
             #endif
             openCrossRefVolume(volumeId, followed: .unopened(page: page), printedPage: printedPage)
+        case .unreadPage(let volumeId, let page):
+            openCrossRefVolume(volumeId, followed: .unread(page: page), printedPage: printedPage)
         }
     }
 
@@ -3311,6 +3316,8 @@ private struct CrossProjectNoteRow: View {
 private struct PersonDetailSheet: View {
     let person: PersonEntry
     let mentionCount: Int
+    /// What stands in place of the count where the index couldn't be read (row L210).
+    let unread: String?
     /// Runs the corpus-wide search for this person, or nil where it cannot open in front of the
     /// reader (#1351) — the sheet then states the count without offering the button.
     let onFindAllMentions: (() -> Void)?
@@ -3349,8 +3356,8 @@ private struct PersonDetailSheet: View {
                             )
                         }
                     } else {
-                        Text(String(localized: "document.persons.noMentions",
-                                    defaultValue: "Not found in indexed documents"))
+                        Text(unread ?? String(localized: "document.persons.noMentions",
+                                              defaultValue: "Not found in indexed documents"))
                             .foregroundStyle(.secondary)
                             .font(.subheadline)
                     }

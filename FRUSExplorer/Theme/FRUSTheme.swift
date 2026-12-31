@@ -154,6 +154,7 @@ struct FeatureInfoItem: Identifiable {
 ///         quotation mark
 ///   1.16 — 2026-12-29 (row L188, the owner's answer 947): Flows draws the central files, so its rows say where the years
 ///         before 1945 are, what the unprinted layer alone leaves out, and how a file gets its name
+///   1.17 — 2026-12-30 (row L194, the owner's answer 1023): Corpus Analytics' has a row on charting the reader's own research
 struct FeatureInfoButton<Footer: View>: View {
     /// Popover heading and the button's accessibility label.
     let heading: String
@@ -306,6 +307,10 @@ extension FeatureInfoButton where Footer == EmptyView {
                     detail: String(localized: "analytics.info.dating.body.v3",
                                    defaultValue: "Each document sits at its editor-annotated date. Where the editors date it to a range, it sits at the range’s first day. That’s about 5% of the series’ documents and pages, and some of those ranges run for years. A page with no date, most often a chapter’s opening page or front matter, sits at the first year its volume covers on By Year and By Decade and is left out of By Month and By Day.")),
                 FeatureInfoItem(
+                    title: String(localized: "analytics.info.ownResearch.title", defaultValue: "Charting your own research"),
+                    detail: String(localized: "analytics.info.ownResearch.body",
+                                   defaultValue: "Under the scope’s button you can choose one of your tags, collections, working corpora, or saved searches. The chart then counts that set’s documents alone, and % of documents is a share of those. It can count a document only if you’ve indexed its volume, so a line under the button says when some are missing. The chart keeps up with a tag or a collection as you change it. When you open the chart from a search, it counts the documents that the search looked in.")),
+                FeatureInfoItem(
                     title: String(localized: "analytics.info.searchCount.title",
                                   defaultValue: "Why Search’s count can differ"),
                     detail: String(localized: "analytics.info.searchCount.body",
@@ -385,7 +390,7 @@ extension FeatureInfoButton where Footer == EmptyView {
                     title: String(localized: "archival.info.flows.files.title",
                                   defaultValue: "A central file’s name comes from its number"),
                     detail: String(localized: "archival.info.flows.files.detail",
-                                   defaultValue: "A number such as 893.51 gives a country and a subject: China, and its financial conditions. The app reads both from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. A file used both before and after shows what its manuals agree on, which is often the country alone. The app names the files on countries’ political relations, trade, and internal affairs. Most files that show a number and no name are on other subjects, such as conferences, embassies, claims, and the protection of citizens abroad. For some, the manuals disagree, or don’t list the file.")),
+                                   defaultValue: "A number such as 893.51 gives a country and a subject: China, and its financial conditions. Many give a second country as well: 724.3415 is Bolivia, Paraguay, and their boundary. The number 00 is The World, for a file that isn’t about one particular country. The app reads these meanings from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. A file used both before and after shows what its manuals agree on, which is often the country alone. The app names the files of the two World Wars for the war. It also names those on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. Most files that show a number and no name are on other subjects, such as conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree, or don’t list the file.")),
                 FeatureInfoItem(
                     title: String(localized: "archival.info.flows.scope.title.v2",
                                   defaultValue: "What Flows reads of unprinted material, and what it does not"),
@@ -397,10 +402,10 @@ extension FeatureInfoButton where Footer == EmptyView {
                     detail: String(localized: "archival.info.flows.ibid.detail",
                                    defaultValue: "Some of these citations come from an “Ibid.” — the editor wrote the archive out once and then referred back to it. The app follows that back the way a reader would, but it is a reading, not a quotation. The share it accounts for is stated on the chart.")),
                 FeatureInfoItem(
-                    title: String(localized: "archival.info.flows.mixed.title",
-                                  defaultValue: "Citations that cross filing systems are counted in neither diagram"),
-                    detail: String(localized: "archival.info.flows.mixed.detail.v2",
-                                   defaultValue: "Some references cross between the two filing systems: from a document in a lot file or a presidential library to one with a central-file number, or the reverse. There are about 9,000 of these across the series. They are counted in neither diagram.")),
+                    title: String(localized: "archival.info.flows.twice.title",
+                                  defaultValue: "A document can count in two diagrams"),
+                    detail: String(localized: "archival.info.flows.twice.detail",
+                                   defaultValue: "In the volumes for 1950 and later, many source notes name the State Department’s Central Files and then give the file’s number, as “Central Files, 751J.00/11–261” does. **Between collections** counts a document like that under Central Files. **Between collections and central files** counts it under 751J.00. There, a document counts under its collection only when its note gives no number.")),
                 FeatureInfoItem(
                     title: String(localized: "archival.info.flows.browse.title",
                                   defaultValue: "You cannot browse these citations"),
@@ -416,7 +421,7 @@ extension FeatureInfoButton where Footer == EmptyView {
                 FeatureInfoItem(
                     title: String(localized: "archival.info.units.title", defaultValue: "Collections and classes are different things"),
                     detail: String(localized: "archival.info.units.detail.v3",
-                                   defaultValue: "A named collection is a body of records with a custodian. A central-file class is a subject heading inside one of the State Department’s central filing systems — 763.72 in the decimal file for the European War, POL 27 VIET S in the Subject-Numeric File for the war in South Vietnam. The two are never mixed in one ranking. Classes are ranked at one depth: a decimal file number stands for itself, while subject-numeric designators are grouped to their category and number, or to their category alone when they have no number, and a grouped row opens to the exact designators underneath it. Before 1948 the series cites classes far more than collections. After 1976 it barely cites classes at all.")),
+                                   defaultValue: "A named collection is a body of records with a custodian. A central-file class is a subject heading inside one of the State Department’s central filing systems — 763.72 in the decimal file for World War I, POL 27 VIET S in the Subject-Numeric File for the war in South Vietnam. The two are never mixed in one ranking. Classes are ranked at one depth: a decimal file number stands for itself, while subject-numeric designators are grouped to their category and number, or to their category alone when they have no number, and a grouped row opens to the exact designators underneath it. Before 1948 the series cites classes far more than collections. After 1976 it barely cites classes at all.")),
             ]
         )
     }
@@ -1646,6 +1651,25 @@ extension ScrollViewProxy {
         scrollTo(id, anchor: anchor)
         #else
         withAnimation { scrollTo(id, anchor: anchor) }
+        #endif
+    }
+}
+
+// MARK: - A menu's one picker on the Mac
+
+extension View {
+    /// Lists a picker's choices in the menu that holds it, under the picker's name, on the Mac. Left as it is, the Mac puts a
+    /// picker in a menu one level down, so a menu that holds nothing else opens to a single item (row L196; row L188 met it in
+    /// Archival Analytics). An iPhone and an iPad list the choices at once, with no name over them, and stay as they are.
+    ///
+    /// Version history:
+    ///   1.0 — 2026-12-30 (row L196, the owner's answer 1035): initial implementation
+    @ViewBuilder
+    func listedInMacMenu() -> some View {
+        #if os(macOS)
+        pickerStyle(.inline)
+        #else
+        self
         #endif
     }
 }

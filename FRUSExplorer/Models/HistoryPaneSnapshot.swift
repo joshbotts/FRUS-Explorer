@@ -388,7 +388,7 @@ struct HistoryPaneSnapshot: Equatable, Sendable {
         }
     }
 
-    /// One recorded collection export.
+    /// One recorded export, of a collection or, since row L195, of a working corpus as a list of citations.
     ///
     /// The third trail type had no rows in this snapshot at all until the R-2a review: the
     /// migration's accepted duplicate residual was justified by "visibly and individually
@@ -398,11 +398,11 @@ struct HistoryPaneSnapshot: Equatable, Sendable {
         let id: HistoryRowID
         /// The entry's own id: the key a per-row delete re-fetches on.
         var entryID: UUID { id.entryID }
-        /// `ExportFormat.rawValue`, or `"zotero-api"` for the Zotero Web-API push.
+        /// `ExportFormat.rawValue`, `CitationList.Format.rawValue`, or `"zotero-api"` for the Zotero Web-API push.
         let format: String
         /// How many documents went out.
         let documentCount: Int
-        /// The collection's name at export time. Always `nil` on rows migrated from a legacy
+        /// The collection's or the corpus's name at export time. Always `nil` on rows migrated from a legacy
         /// `SessionEvent`, whose payload carried only the format and the count.
         let collectionName: String?
         /// When the export completed.
@@ -411,14 +411,15 @@ struct HistoryPaneSnapshot: Equatable, Sendable {
         let projectId: UUID?
 
         /// The format's human name — `ExportFormat`'s own wording where the raw value is one of
-        /// its cases, plus the one value that is not (`"zotero-api"`, the Web-API push), and the
-        /// raw string itself for anything a future build writes that this one does not know.
+        /// its cases, a list of citations' (`CitationList.Format`, row L195), the one value that is
+        /// neither (`"zotero-api"`, the Web-API push), and the raw string itself for anything a
+        /// future build writes that this one does not know.
         var formatDisplayName: String {
             if format == "zotero-api" {
                 return String(localized: "history.exports.format.zoteroAPI",
                               defaultValue: "Zotero (web)")
             }
-            return ExportFormat(rawValue: format)?.displayName ?? format
+            return ExportFormat(rawValue: format)?.displayName ?? CitationList.Format(rawValue: format)?.recordedName ?? format
         }
 
         /// The row's primary line: the collection's name where it was recorded, else the format.

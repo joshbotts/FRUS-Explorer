@@ -4960,7 +4960,7 @@ struct SystemOrangeAuditTests {
                 code: "case .bestGuess: return .orange", count: 1,
                 reason: "a match strategy's color: its icon takes it, and its words are mixed 45% toward the text's"),
         Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
-                code: "legendItem(color: .orange, text: String(", count: 2,
+                code: "item(color: .orange, text: String(", count: 2,
                 reason: "the legend's dot for the documents this one cites; its words are the text's color"),
         Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
                 code: ".background(.orange.opacity(0.08))", count: 1,
@@ -4969,11 +4969,29 @@ struct SystemOrangeAuditTests {
                 code: "case .outbound: fillColor = isSelected ? .orange.opacity(0.7) : .orange.opacity(0.3)", count: 1,
                 reason: "the fill of a document this one cites, on the graph's canvas"),
         Allowed(path: "FRUSExplorer/CrossReference/CrossReferenceGraphView.swift",
-                code: "case .clusterOutbound: fillColor = isSelected ? .orange.opacity(0.5) : .orange.opacity(0.2)",
-                count: 1, reason: "the fill of a volume this one cites, on the graph's canvas"),
+                code: "case .outbound: fillColor = .orange.opacity(strength)", count: 1,
+                reason: "the fill of a group of documents this one cites, on the graph's canvas"),
         Allowed(path: "FRUSExplorer/CrossReference/ReferenceListPanel.swift",
-                code: "case .outbound, .clusterOutbound: return .orange", count: 1,
-                reason: "the icon of a document or volume this one cites, matching the graph's fill"),
+                code: "case .outbound: return .orange", count: 1,
+                reason: "the icon of a document this one cites, matching the graph's fill"),
+        Allowed(path: "FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift",
+                code: "drawEdge(&context, from: from, to: to, color: .orange, weight: CGFloat(edge.count) / maxCount,", count: 1,
+                reason: "the line to a volume that the one at the center cites, on Volume Connections' canvas (L190)"),
+        Allowed(path: "FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift",
+                code: "context.fill(disc.intersection(Path(right)), with: .color(.orange.opacity(strength)))", count: 1,
+                reason: "half the fill of a volume that both cites the one at the center and is cited by it"),
+        Allowed(path: "FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift",
+                code: "context.fill(disc, with: .color((citing.contains(id) ? Color.blue : .orange).opacity(strength)))", count: 1,
+                reason: "the fill of a volume that the one at the center cites"),
+        Allowed(path: "FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift",
+                code: "if let referencesFrom { count(referencesFrom, arrow: \"arrow.right\", color: .orange) }", count: 1,
+                reason: "the arrow beside a count in the volume's panel, in its line's color; the words are the text's"),
+        Allowed(path: "FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift",
+                code: "Rectangle().fill(meaning == .citedBy ? Color.orange : .blue)", count: 1,
+                reason: "a swatch of Volume Connections' key; its words are the text's color"),
+        Allowed(path: "FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift",
+                code: "Rectangle().fill(meaning == .cites ? Color.blue : .orange)", count: 1,
+                reason: "a swatch of Volume Connections' key; its words are the text's color"),
         Allowed(path: "FRUSExplorer/DocumentView/DocumentChangeBanner.swift",
                 code: ".background(.orange.opacity(0.08))", count: 1,
                 reason: "the wash under a document's change banner, whose words are the text's color"),
@@ -6592,10 +6610,11 @@ struct MenuSecondLineAuditTests {
             read += Array(repeating: file.path, count: found.read)
             findings += found.findings
         }
-        // Anti-vacuity, in the test it guards. Measured 2026-12-23: eight, three of them the Search window's.
+        // Anti-vacuity, in the test it guards. Measured 2026-12-23: eight, three of them the Search window's. Row L196 took one
+        // of the three, + Filter, out of the borderless style, which drew its label without its outline (#2405).
         print("[MenuSecondLine] \(read.count) borderless menus on the Mac, more than one text in \(findings.count)")
         #expect(read.count >= 6, "Found only \(read.count) borderless menus: \(read)")
-        #expect(read.count { $0 == "FRUSExplorer/App/SearchSheet.swift" } >= 3, "the Search window's filters were not read: \(read)")
+        #expect(read.count { $0 == "FRUSExplorer/App/SearchSheet.swift" } >= 2, "the Search window's filters were not read: \(read)")
         #expect(findings.isEmpty, Comment(rawValue: """
             A borderless menu's label holds more than one text, and the Mac draws the first alone, so no reader sees the \
             rest. Make them one, as MacSearchWindowView.filterTokenBody does: \

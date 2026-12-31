@@ -63,7 +63,7 @@ struct FilterPanelCollapseTests {
         for line in slice.split(separator: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard !trimmed.hasPrefix("//") else { continue }
-            for name in ["projectScopeSection", "dateRangeSection", "workingCorpusSection",
+            for name in ["projectScopeSection", "dateRangeSection", "appliedSetSection", "workingCorpusSection",
                          "customScopeSection", "subjectFacetSection", "volumeScopeSectionMac",
                          "volumeScopeSectioniOS", "personSection", "documentTypeSection",
                          "userTagsSection", "scopeSection", "resultPreviewSection"]
@@ -137,7 +137,7 @@ struct FilterPanelCollapseTests {
         // The force rule covers both a refusal and an incompletely-reachable applied corpus.
         let rule = try #require(text.range(of: "private var workingCorpusNeedsAttention"))
         let ruleBody = text[rule.upperBound...].prefix(600)
-        #expect(ruleBody.contains("corpusWarningName != nil"))
+        #expect(ruleBody.contains("refusedCorpusId != nil"))
         #expect(ruleBody.contains("!resolution.isComplete"))
 
         // And the collapsed label states what the set IS, not just how many there are.
@@ -168,6 +168,7 @@ struct FilterPanelCollapseTests {
             let custom = try #require(order.firstIndex(of: "customScopeSection"))
             let person = try #require(order.firstIndex(of: "personSection"))
             #expect(corpus < custom, "\(body): working corpora must precede volume scopes")
+            #expect(order.firstIndex(of: "appliedSetSection") == corpus - 1, "\(body): what gates every search comes before the lists it isn't in (row L194)")
 
             // `documentTypeSection` is iOS-only since M-4 — see `bothBodiesAgree`. Its ordering
             // rule is asserted where the section exists, rather than dropped: person still holds
@@ -367,6 +368,32 @@ struct FilterSearchScopeTests {
         // Words looked for in a held Meaning list are a Keywords search, and have the whole section as before.
         vm.leaveBase()
         #expect(try await Self.form(vm, in: .meaning) == question, "the switch went with the list")
+    }
+
+    /// Row L194: a chart and a word cloud open Search inside a collection or a saved search, which no row of Filters lists. For
+    /// a reader with no working corpora there wasn't even a group that could say so.
+    @Test("A set that Search was opened inside has a section of its own in Filters, and so has a working corpus deleted since (row L194)")
+    func aHandedOverSetHasItsSection() async throws {
+        let (vm, remove) = try await Self.viewModel()
+        defer { remove() }
+        // A filter in force already, so that both forms have the Clear Filters row.
+        vm.documentTypeFilter = .editorialNotesOnly
+        for mode in SearchMode.allCases {
+            let before = try await Self.form(vm, in: mode)
+            for kind in [ReaderSetRecord.Kind.collection, .savedSearch, .workingCorpus] {
+                vm.take(handedOver: NamedDocumentSet(record: ReaderSetRecord(kind: kind, id: UUID()), name: "Kennan", documentKeys: ["v1/d1"]))
+                let inside = try await Self.form(vm, in: mode)
+                #expect(inside.sections - before.sections == 1 && inside.rows - before.rows == 2,
+                        "\(kind), \(mode): its name, and the button that leaves it: \(inside) against \(before)")
+            }
+            // Row L195: what a saved search was saved with, and what it leaves out, each with the button that ends it.
+            vm.take(handedOver: .savedWithASearch(["v1/d1"]), leavingOut: ProjectDocumentsLeftOut(documentKeys: ["v1/d2"], asOf: .now))
+            let both = try await Self.form(vm, in: mode)
+            #expect(both.sections - before.sections == 2 && both.rows - before.rows == 4, "\(mode): \(both) against \(before)")
+            vm.includeLeftOut()
+            vm.leaveAppliedSet()
+            #expect(try await Self.form(vm, in: mode) == before)
+        }
     }
 
     /// Filters hosted in a window of the test host's, and what its form counts.

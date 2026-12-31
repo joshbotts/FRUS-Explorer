@@ -45,6 +45,9 @@ import Foundation
 ///          “Berlin” and “Moscow”, where they stood in straight ones with commas; and ``figureTitle(terms:axis:locale:)``
 ///          is the heading over the chart as well, so a file's title ends "by Year" as the screen's does. A chart by
 ///          decade whose years cut one says that it counts whole decades (`decadesAreCut`)
+///   1.7 — 2026-12-30 (row L194, the owner's answer 1023): a chart of one of the reader's sets, or of the documents a search
+///          looked in, names it in its scope, its corpus line and its figure (``CountedSet``), and says that a share is of
+///          the scope's documents
 public enum CorpusAnalyticsExport {
 
     /// Whether the share-of-documents mode applies to `axis`: the date-based By Year and By Decade axes, which have a
@@ -126,7 +129,8 @@ public enum CorpusAnalyticsExport {
     /// - Parameters:
     ///   - terms: The committed terms.
     ///   - axis: The chart's axis.
-    ///   - scopeLabel: The scope the counts are narrowed to, or `nil` for the whole index.
+    ///   - scopeLabel: The volumes the counts are narrowed to, or `nil` for the whole index, or for a set.
+    ///   - set: The set of documents that the counts are narrowed to, or `nil`. The corpus caveat is then the set's.
     ///   - indexedVolumes: The volumes indexed on the device, set against the series as the host last checked it:
     ///     the corpus caveat names their count, or says they cover the whole series as checked online, with the
     ///     reader's day of the check, or every volume this version offers when the host has not checked (row L118).
@@ -145,6 +149,7 @@ public enum CorpusAnalyticsExport {
     ///   - timeZone: The reader's time zone, in which the short plate names the day of the online check.
     /// - Returns: The statement, with a short plate on the date axes, which draw a figure (row Copy-5).
     public static func provenance(terms: [String], axis: AnalyticsChartAxis, scopeLabel: String?,
+                                  set: CountedSet? = nil,
                                   indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
                                   isNormalized: Bool,
                                   normalizationMode: AnalyticsNormalizationMode,
@@ -158,7 +163,7 @@ public enum CorpusAnalyticsExport {
             figureTitle: figureTitle(terms: terms, axis: axis, locale: locale),
             terms: terms,
             axisLabel: axis.pickerLabel,
-            scopeLabel: scopeLabel,
+            scopeLabel: set?.factsName ?? scopeLabel,
             indexedVolumeCount: indexedVolumes.count,
             seriesCoverage: indexedVolumes.coverage,
             // The categorical breakdowns ignore the range entirely — say so rather than implying it applied.
@@ -170,14 +175,23 @@ public enum CorpusAnalyticsExport {
                 ? (isNormalized ? normalizationMode.pickerLabel : AnalyticsNormalizationMode.raw.pickerLabel)
                 : nil,
             countingUnit: unit.axisLabel,
+            corpusStatement: set?.corpusStatement(indexedVolumeCount: indexedVolumes.count, locale: locale),
             // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
-            plate: plate(terms: terms, axis: axis, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
+            plate: plate(terms: terms, axis: axis, scopeLabel: scopeLabel, set: set, indexedVolumes: indexedVolumes,
                          isNormalized: isNormalized, showsFitLine: showsFitLine, unit: unit, cutYears: cut,
                          locale: locale, timeZone: timeZone),
             // The table gives no share of occurrences, so the statement explains none (row L172).
             explainsShares: unit == .documents
         )
         statement.wholeDecades = cut.map(WholeDecades.covering)
+        if let set {
+            statement.scopeStatement = set.scopeStatement
+            // Of the set's documents, and not of all those in the volumes they are in.
+            statement.valuesStatement = statement.valueMode.map {
+                String(format: String(localized: "analytics.export.caveat.values.set %@",
+                                      defaultValue: "Values: %@. A share is the period’s matching documents divided by all of its documents in this scope, so a term does not seem to rise only because there are more documents."), $0)
+            }
+        }
         return statement
     }
 
@@ -193,7 +207,7 @@ public enum CorpusAnalyticsExport {
     ///
     /// The volumes are named as ``AnalyticsProvenance/corpusCaveat(for:)`` names them
     /// (``AnalyticsProvenance/plateVolumes(_:locale:timeZone:)``).
-    static func plate(terms: [String], axis: AnalyticsChartAxis, scopeLabel: String?,
+    static func plate(terms: [String], axis: AnalyticsChartAxis, scopeLabel: String?, set: CountedSet? = nil,
                       indexedVolumes: AnalyticsProvenance.IndexedVolumes, isNormalized: Bool, showsFitLine: Bool,
                       unit: AnalyticsValueUnit, cutYears: ClosedRange<Int>? = nil, locale: Locale,
                       timeZone: TimeZone) -> AnalyticsProvenance.Plate? {
@@ -285,7 +299,7 @@ public enum CorpusAnalyticsExport {
             ? String(localized: "analytics.plate.corpus.undated.volume",
                      defaultValue: "A document with no date counts in the first year its volume covers.")
             : String(localized: "analytics.plate.corpus.undated.left", defaultValue: "A document with no date is left out.")
-        let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
+        let scope = set.map { [$0.plateSentence(locale: locale)] } ?? scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
             // A name that ends in a period takes no second one (the owner's answer 738).
             [SemanticMapPlateScope.insideQuotes(String(format: String(
                 localized: "analytics.plate.corpus.scope %@",

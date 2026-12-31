@@ -469,7 +469,7 @@ struct DocumentChangeReviewSheet: View {
         var bodies: [String: String] = [:]
         if let pipeline = appState.indexingPipeline {
             let key = WordCloudDocumentKey(volumeId: volumeId, documentId: documentId)
-            bodies = (try? await pipeline.documentBodyTextsByKey(forKeys: [key])) ?? [:]
+            bodies = await FailureWords.passingOver("Reading a document to check its excerpts") { try await pipeline.documentBodyTextsByKey(forKeys: [key]) } ?? [:]
         }
         let outcomes = ExcerptVerifier.verify(pairs.map(\.1), bodyTexts: bodies)
         let upgraded = ExcerptVerifier.upgradingVanished(

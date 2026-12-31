@@ -733,10 +733,10 @@ struct ClusterDocumentsView: View {
             }
             .buttonStyle(.plain)
         case .needsIndex, .needsDownload:
-            // The degraded row: gray ids, and the affordance — never a dead end.
+            // The degraded row: its volume's name and its number, in gray (#2384), and the affordance — never a dead end.
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(ref.volumeId) · \(ref.documentId)")
+                    Text(CrossReferenceTargetLabel.place(volumeId: ref.volumeId, documentId: ref.documentId, facts: nil, entry: entry))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Text(String(localized: "browser.clusters.row.notIndexed",
@@ -851,12 +851,12 @@ struct ClusterDocumentsView: View {
         // dates. The metadata task is re-keyed by every index pass, so the load it supersedes is
         // usually for the same cluster, and this check is what keeps the newer load's answer.
         if let store = appState.crossReferenceStore,
-           let loaded = try? await store.documentTitleFacts(for: pairs) {
+           let loaded = await FailureWords.passingOver("Reading a cluster’s titles", { try await store.documentTitleFacts(for: pairs) }) {
             guard !Task.isCancelled else { return }
             headers = loaded
         }
         if let pipeline = appState.indexingPipeline,
-           let loaded = try? await pipeline.datesByDocumentKey(pairs) {
+           let loaded = await FailureWords.passingOver("Reading a cluster’s dates", { try await pipeline.datesByDocumentKey(pairs) }) {
             guard !Task.isCancelled else { return }
             dates = loaded
         }

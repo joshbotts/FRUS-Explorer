@@ -88,6 +88,12 @@ import Charts
 ///         collections it has the first twelve (#2400); Network's last line has the page's margin (#2394); and two charts leave
 ///         out the axis labels they have no room for (#2383). On the Mac each filter's menu has one arrow, and its choices at
 ///         the first level, and Your Library's messages stand in the middle of the window
+///   1.21 — 2026-12-30 (row L208, the owner's answer 1071): Your Library names a collection's holder in full, on the page and in
+///         its saved table
+///   1.22 — 2026-12-31 (row L209, the owner's answers 985 and 1056): the ranking of central files shows what each number means, on the
+///         chart, in the picture saved from it and in its table: over the bars on an iPhone, under the number elsewhere, and in a list of
+///         rows at the largest text sizes. At those sizes Your Library's two charts have their keys under them, where long names ran
+///         off the page
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -119,6 +125,8 @@ struct ArchivalAnalyticsView: View {
     /// Folds the four-segment mode control into a menu on iPhone (UI review P-8). This was the
     /// only analytics dashboard that read no size class at all.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// The reader's text size, which sets how tall a ranked file's row is, and at the largest sizes takes the files out of the chart.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The hosting scene, so hand-offs target this window (#338).
     @Environment(\.sceneID) private var sceneID
     @Environment(\.openWindow) private var openWindow
@@ -211,6 +219,9 @@ struct ArchivalAnalyticsView: View {
     @State private var libraryReadFailed = false
     /// Whether a reading is under way, so that the index changing under it doesn't start another.
     @State private var isReadingLibrary = false
+
+    /// The ranking chart's width, zero until it's drawn, which says how wide its column of names can be.
+    @State private var rankingWidth: CGFloat = 0
 
     /// The chart whose data the table inspector is showing.
     @State private var inspectorData: ChartInspectorData?
@@ -1065,7 +1076,7 @@ struct ArchivalAnalyticsView: View {
             hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
             bandVolumeCount: ranking.bandVolumeCount,
             noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue,
-            scopeLabel: scopeLabel, counted: ranking.seriesCount,
+            scopeLabel: scopeLabel, glossesWritten: ranking.rows.contains { $0.gloss != nil }, counted: ranking.seriesCount,
             umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale)
         SeriesChartCard(
             title: title,
@@ -1078,9 +1089,10 @@ struct ArchivalAnalyticsView: View {
             onInspect: { inspectorData = $0 },
             controls: {
                 exportControl(table: table, provenance: provenance) { format in
+                    let names = fileNames(on: ranking, forFigure: true)
                     exportBox.deliverFigure(format, provenance: provenance,
-                                            chartHeight: CGFloat(ranking.rows.count) * 26 + 60) {
-                        rankingChart(ranking)
+                                            chartHeight: Self.rankingHeight(ranking, names: names)) {
+                        rankingChart(ranking, names: names)
                     }
                 }
             }
@@ -1093,26 +1105,46 @@ struct ArchivalAnalyticsView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 12)
+            } else if unitLens == .centralFileClasses, dynamicTypeSize.isAccessibilitySize {
+                RankedFileRows(rows: ranking.rows, unit: weight.title,
+                               spoken: { (name: spokenName(of: $0), value: accessibilityValue(for: $0)) },
+                               open: { open($0, data: data) })
             } else {
                 interactiveRankingChart(ranking, data: data)
-                    .frame(height: CGFloat(ranking.rows.count) * 26 + 60)
+                    .frame(height: Self.rankingHeight(ranking, names: fileNames(on: ranking, forFigure: false)))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rankingWidth = $0 }
             }
         }
     }
 
-    /// The ranking chart itself, separated from its card so the figure exporter can render it.
+    /// Where the chart puts the files' names, or `nil` for a ranking of collections and for one none of whose files has a name.
     ///
-    /// `AnalyticsFigureCanvas` renders detached from the view hierarchy and inherits no
-    /// environment, so everything this reads — the weight's title, the category colours, the row
-    /// labels — must already be resolved by the time it is called. All of it is.
+    /// - Parameters:
+    ///   - ranking: The ranking drawn.
+    ///   - forFigure: Whether it is for a picture saved from the chart, whose names stand beside the bars at the standard text size
+    ///     whatever the page has.
+    private func fileNames(on ranking: ArchivalRanking, forFigure: Bool) -> RankedFileNames? {
+        let names = ranking.rows.compactMap(\.gloss)
+        guard unitLens == .centralFileClasses, !names.isEmpty else { return nil }
+        return forFigure
+            ? .placing(names, chartWidth: AnalyticsFigureExporter.defaultWidth, overBars: false, at: .large)
+            : .placing(names, chartWidth: rankingWidth, overBars: horizontalSizeClass == .compact, at: dynamicTypeSize)
+    }
+
+    /// The ranking chart's height: 26 points a bar, or what its files' names need, and 60 for its axis.
+    private static func rankingHeight(_ ranking: ArchivalRanking, names: RankedFileNames?) -> CGFloat {
+        names?.chartHeight(rows: ranking.rows.count) ?? CGFloat(ranking.rows.count) * 26 + 60
+    }
+
     /// The ranking chart with its tap-through, for the screen only.
     ///
-    /// Interaction is added here rather than inside ``rankingChart(_:)`` because that body is
+    /// Interaction is added here rather than inside ``rankingChart(_:names:)`` because that body is
     /// also what the figure exporter rasterises, and a hit-test overlay in a PNG is dead weight
     /// — the same split Person Analytics draws between its screen chart and its export.
     private func interactiveRankingChart(_ ranking: ArchivalRanking,
                                          data: ArchivalCollectionsData) -> some View {
-        rankingChart(ranking)
+        let names = fileNames(on: ranking, forFigure: false)
+        return rankingChart(ranking, names: names)
             .chartOverlay { proxy in
                 GeometryReader { geo in
                     Rectangle()
@@ -1124,7 +1156,7 @@ struct ArchivalAnalyticsView: View {
                             // The Y axis is categorical on `label`, which `disambiguate` has
                             // already made unique within the ranking — so the label round-trips
                             // to exactly one row.
-                            guard let label = proxy.value(atY: location.y - plot.origin.y,
+                            guard let label = proxy.value(atY: location.y - plot.origin.y + (names?.middleOverBar ?? 0),
                                                           as: String.self),
                                   let row = ranking.rows.first(where: { $0.label == label })
                             else { return }
@@ -1134,14 +1166,22 @@ struct ArchivalAnalyticsView: View {
             }
     }
 
+    /// The ranking chart itself, separated from its card so the figure exporter can render it.
+    ///
+    /// `AnalyticsFigureCanvas` renders detached from the view hierarchy and inherits no
+    /// environment, so everything this reads — the weight's title, the category colours, the row
+    /// labels, and where the files' names go — must already be resolved by the time it is called. All of it is.
+    ///
+    /// The axis keys each bar by its number alone, since two files can have one name and Swift Charts would merge their bars.
     @ViewBuilder
-    private func rankingChart(_ ranking: ArchivalRanking) -> some View {
+    private func rankingChart(_ ranking: ArchivalRanking, names: RankedFileNames?) -> some View {
         Chart {
             ForEach(ranking.rows) { row in
                 BarMark(
                     x: .value(weight.title, row.value),
                     y: .value(String(localized: "archival.ranking.y",
-                                     defaultValue: "Archival unit"), row.label)
+                                     defaultValue: "Archival unit"), row.label),
+                    height: names?.areOverBars == true ? .fixed(RankedFileNames.barHeight) : .automatic
                 )
                 .foregroundStyle(by: .value(
                     String(localized: "archival.ranking.legend", defaultValue: "Custodian"),
@@ -1156,11 +1196,7 @@ struct ArchivalAnalyticsView: View {
                 // is the one place a reader cannot glance at the row beneath for it.
                 // #1257: VoiceOver hears the alternates count too, since the popover that
                 // carries it on screen is not reachable from the chart.
-                .accessibilityLabel(Text([row.label, row.gloss,
-                                          row.glossAlternates.isEmpty ? nil
-                                              : ArchivalCounts.andOthers(row.glossAlternates.count)]
-                                            .compactMap { $0 }
-                    .joined(separator: ", ")))
+                .accessibilityLabel(Text(spokenName(of: row)))
                 .accessibilityValue(Text(accessibilityValue(for: row)))
             }
         }
@@ -1168,20 +1204,25 @@ struct ArchivalAnalyticsView: View {
             domain: ArchivalRepositoryCategory.ordered.map(\.displayName),
             range: ArchivalRepositoryCategory.ordered.map(\.color))
         .chartYAxis {
-            AxisMarks(preset: .extended, position: .leading) { value in
-                // The axis's own label holds the name column at the name's width and draws
-                // nothing: `CategoryAxisTitles` draws each name beside its bar, where iOS 27.2 and
-                // macOS 27.2 drew the axis's half a row up (R5).
-                AxisValueLabel(horizontalSpacing: 8) {
-                    if let label = value.as(String.self) {
-                        Text(label).hidden()
+            // Names over the bars need no column.
+            if names?.areOverBars != true {
+                AxisMarks(preset: .extended, position: .leading) { value in
+                    // The axis's own label holds the name column at the name's width and draws
+                    // nothing: `CategoryAxisTitles` draws each name beside its bar, where iOS 27.2 and
+                    // macOS 27.2 drew the axis's half a row up (R5).
+                    AxisValueLabel(horizontalSpacing: 8) {
+                        if let label = value.as(String.self) {
+                            title(label, in: ranking, names: names).hidden()
+                        }
                     }
                 }
             }
         }
-        .chartBackground { proxy in
-            CategoryAxisTitles(chart: proxy, categories: ranking.rows.map(\.label), placement: .atLeadingEdge) { label in
-                Text(label)
+        // Over the plot and not behind it, so that a name over its bar covers the grid's lines.
+        .chartOverlay { proxy in
+            CategoryAxisTitles(chart: proxy, categories: ranking.rows.map(\.label),
+                               placement: names?.areOverBars == true ? .overBars(clearance: RankedFileNames.clearance) : .atLeadingEdge) { label in
+                title(label, in: ranking, names: names)
             }
         }
         // A number with no room is left out. On an iPhone the names take most of the row, and the numbers under the bars read
@@ -1194,6 +1235,22 @@ struct ArchivalAnalyticsView: View {
             }
         }
         .chartXAxisLabel(weight.title)
+    }
+
+    /// What the chart writes for a bar: a collection's name, or a central file's number with what it means.
+    @ViewBuilder
+    private func title(_ label: String, in ranking: ArchivalRanking, names: RankedFileNames?) -> some View {
+        if let names, let row = ranking.rows.first(where: { $0.label == label }) {
+            RankedFileTitle(row: row, names: names)
+        } else {
+            Text(label)
+        }
+    }
+
+    /// What VoiceOver calls a bar: its name, or its number, what that means, and how many other places the number names.
+    private func spokenName(of row: ArchivalRankingRow) -> String {
+        [row.label, row.gloss, row.glossAlternates.isEmpty ? nil : ArchivalCounts.andOthers(row.glossAlternates.count)]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 
     /// The ranking card's title, which follows the unit lens — the two lenses rank different
@@ -1231,7 +1288,7 @@ struct ArchivalAnalyticsView: View {
                 String(localized: "archival.table.custodian", defaultValue: "Custodian"),
                 weight.title,
             ],
-            rowCells: ranking.rows.map { [$0.label, $0.category.displayName, "\($0.value)"] })
+            rowCells: ranking.rows.map { [ArchivalCounts.tableLabel(of: $0), $0.category.displayName, "\($0.value)"] })
     }
 
     /// The per-card export control, in `SeriesChartCard`'s controls slot.
@@ -1384,6 +1441,7 @@ struct ArchivalAnalyticsView: View {
             }
         ) {
             Self.libraryCompositionChart(profile)
+                .provenanceKeyUnderneath()
         }
     }
 
@@ -1494,6 +1552,7 @@ struct ArchivalAnalyticsView: View {
             .chartYAxisLabel(String(localized: "archival.table.documents",
                                     defaultValue: "Documents"))
             .frame(height: 260)
+            .provenanceKeyUnderneath()
         }
     }
 
@@ -1568,7 +1627,7 @@ struct ArchivalAnalyticsView: View {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(item.record.name).font(.callout)
-                                    if let repository = item.record.repository {
+                                    if let repository = item.record.repositoryName {
                                         Text(repository).font(.caption2)
                                             .foregroundStyle(.secondary)
                                     }
@@ -1611,7 +1670,7 @@ struct ArchivalAnalyticsView: View {
             ],
             rowCells: profile.collections.map {
                 [$0.record.name,
-                 $0.record.repository ?? ArchivalRepositoryCategory.from($0.record).displayName,
+                 $0.record.repositoryName ?? ArchivalRepositoryCategory.from($0.record).displayName,
                  "\($0.documentCount)"]
             })
     }

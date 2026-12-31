@@ -29,7 +29,7 @@ import Foundation
 /// ## Offline Behaviour
 /// When the app is offline, `enqueueDownload` accepts requests and persists them but
 /// does not start transfers. Call `resumeQueuedDownloads()` when connectivity is
-/// restored (done automatically by `FRUSExplorerApp` via `AppState.isOnline`). The
+/// restored (the launch does it, through `AppState.networkChanged`). The
 /// background session additionally waits for connectivity on its own
 /// (`waitsForConnectivity`), so a transfer started just before going offline resumes
 /// by itself.
@@ -97,6 +97,8 @@ import Foundation
 ///          and the manager conforms to the kit's `DownloadedVolumeFiles`, which the check reads
 ///   2.7 — L20 (#1920, HCD-2): `cancelAll()` cancels every download and empties the saved queue;
 ///          a cancel during a failed attempt's backoff now holds, where the retry came back after it
+///   2.8 — 2026-12-30 (row L210): a volume stays in the published queue while a failed attempt's backoff runs, so that the
+///          app goes on saying it's downloading until the last attempt has failed
 ///
 /// ## Figure Images (#1516)
 /// When a volume's download finishes, `fetchFigureImages(for:)` reads the names its `<figure>`s
@@ -184,6 +186,9 @@ public actor DownloadManager {
 
     /// Volume IDs with a transfer currently in flight.
     private var activeVolumeIds: Set<String> = []
+
+    /// Volume IDs whose last attempt failed and whose retry waits out its backoff, in the order they failed (row L210).
+    private var retryingVolumeIds: [String] = []
 
     /// Running in-process Tasks for the **test** path, keyed by volumeId.
     /// Empty in production (the background engine owns transfer lifecycle).
@@ -339,7 +344,8 @@ public actor DownloadManager {
     public var currentState: DownloadManagerState {
         DownloadManagerState(
             activeVolumeIds: Array(activeVolumeIds),
-            pendingVolumeIds: pendingQueue
+            pendingVolumeIds: pendingQueue,
+            retryingVolumeIds: retryingVolumeIds
         )
     }
 
@@ -407,6 +413,7 @@ public actor DownloadManager {
         pendingQueue.append(volumeId)
         pendingUrls[volumeId] = downloadUrl
         retryCounts.removeValue(forKey: volumeId)
+        retryingVolumeIds.removeAll { $0 == volumeId }
         if onDisk { updatingVolumeIds.insert(volumeId) }
         persistQueue()
 
@@ -446,6 +453,7 @@ public actor DownloadManager {
         pendingQueue.removeAll { $0 == volumeId }
         pendingUrls.removeValue(forKey: volumeId)
         retryCounts.removeValue(forKey: volumeId)
+        retryingVolumeIds.removeAll { $0 == volumeId }
         updatingVolumeIds.remove(volumeId)
 
         persistQueue()
@@ -487,6 +495,7 @@ public actor DownloadManager {
         pendingQueue.removeAll()
         pendingUrls.removeAll()
         retryCounts.removeAll()
+        retryingVolumeIds.removeAll()
         updatingVolumeIds.removeAll()
 
         persistQueue()
@@ -615,6 +624,7 @@ public actor DownloadManager {
             for volumeId in inFlight {
                 activeVolumeIds.insert(volumeId)
                 pendingQueue.removeAll { $0 == volumeId }
+                retryingVolumeIds.removeAll { $0 == volumeId }
             }
             if !inFlight.isEmpty {
                 persistQueue()
@@ -1186,6 +1196,7 @@ public actor DownloadManager {
            retryCounts[volumeId, default: 0] < Self.maxRetryCount {
             let attempt = retryCounts[volumeId, default: 0] + 1
             retryCounts[volumeId] = attempt
+            retryingVolumeIds.append(volumeId)
             #if DEBUG
             print("[DownloadManager] ✗ \(volumeId) failed (attempt \(attempt)): \(error). Retrying…")
             #endif
@@ -1212,6 +1223,9 @@ public actor DownloadManager {
         }
 
         processQueue()
+        // Offline that starts nothing, and publishes nothing either: a volume whose last attempt had failed stayed in the
+        // queue, and its page went on saying that it was downloading (row L210).
+        if !isEnabled { notifyStateChanged() }
     }
 
     /// Re-enqueues a failed download at the back of the pending queue, preserving
@@ -1221,10 +1235,11 @@ public actor DownloadManager {
     /// (`updatingVolumeIds`), whose old copy is always on disk (#1660) — and a volume cancelled
     /// during the wait, whose address a cancel has dropped (L20, #1920).
     private func retryDownload(volumeId: String, downloadUrl: String) {
+        retryingVolumeIds.removeAll { $0 == volumeId }
         guard pendingUrls[volumeId] != nil,
               updatingVolumeIds.contains(volumeId) || !isVolumeDownloaded(volumeId),
               !activeVolumeIds.contains(volumeId),
-              !pendingQueue.contains(volumeId) else { return }
+              !pendingQueue.contains(volumeId) else { return notifyStateChanged() }
         pendingQueue.append(volumeId)
         pendingUrls[volumeId] = downloadUrl
         persistQueue()

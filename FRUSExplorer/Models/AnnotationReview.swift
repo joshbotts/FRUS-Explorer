@@ -300,12 +300,12 @@ enum AnnotationReviewStore {
         // Down: stamp what other devices reviewed, where this device's text still matches.
         let documentRows = ledger.filter { $0.annotationType == AnnotationReviewKind.document.rawValue }
         if !documentRows.isEmpty {
-            outcome.stamped = (try? await pipeline.applyAnnotationReviews(documentRows)) ?? 0
+            outcome.stamped = await FailureWords.passingOver("Marking what other devices reviewed") { try await pipeline.applyAnnotationReviews(documentRows) } ?? 0
         }
 
         // Up: give this device's own stamps a row, so they leave the device.
         let known = Set(documentRows.map { Self.backfillKey($0.volumeId, $0.documentId, $0.contentHash, $0.changeKind) })
-        let reviewed = (try? await pipeline.reviewedDocumentRevisions()) ?? []
+        let reviewed = await FailureWords.passingOver("Reading what this device reviewed") { try await pipeline.reviewedDocumentRevisions() } ?? []
         for revision in reviewed
         where !known.contains(Self.backfillKey(revision.volumeId, revision.documentId,
                                                revision.contentHash, revision.changeKind)) {

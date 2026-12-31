@@ -81,6 +81,10 @@ import CryptoKit
 //          passes a slice's scale on for the years down its side, and `exportGraphFigure` measures its labels at the
 //          standard text size. ExportProofTests' copy measures the regions' names too, and three of its figures name one
 //          region fewer: a president's term and a scope of volumes 11, and a range of dates 5
+//   1.14 — 2026-12-30 (row L194): one digest and two facts re-taken. Corpus Analytics keeps its years as one value, which
+//          opens on the same ones, and its statement is given the set it counts
+//   1.15 — 2026-12-31 (row L209, the owner's answer 985): one fact re-taken. The ranking's call says when its rows have what a
+//          file's number means, which its table has written since
 
 #if canImport(Darwin)
 
@@ -332,7 +336,7 @@ enum ExportProofAppStrings {
                            lines: 5, digest: "2c318bd9cb7902a0cc2b62406d65764c47547ec3b2853ceffdf2655b3053fc6a"),
         ExportProofBuilder(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
                            opening: "    private func seedDefaultYearRange() {",
-                           lines: 5, digest: "0c25cbd2268b98e46238da4c2c711a4074533e2b5a55e0a5f85f754a45af49e5"),
+                           lines: 5, digest: "438f03b27eae71228ae2f81573ac75232417fcb5f9d7bb82d8922abf8bdfb476"),
         ExportProofBuilder(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
                            opening: "    private func seedDefaultYearRange() {",
                            lines: 5, digest: "0c25cbd2268b98e46238da4c2c711a4074533e2b5a55e0a5f85f754a45af49e5"),
@@ -444,9 +448,9 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
                               text: "private var normalizationMode: AnalyticsNormalizationMode = .raw"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
-                              text: "@State private var yearRangeStart: Int = 1861"),
+                              text: "@State private var years = AnalyticsYears(bounds: ChartScrubRange.corpusFirstYear...Calendar.current.component(.year, from: Date()))"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
-                              text: "terms: committedTerms, axis: chartAxis, scopeLabel: scopeLabel, indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd, isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit, showsFitLine: showFitLine, decadesAreCut: decadesAreCut)"),
+                              text: "terms: committedTerms, axis: chartAxis, scopeLabel: chartScope.set == nil ? chartScope.label : nil, set: chartScope.countedSet(resources: .bundled), indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd, isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit, showsFitLine: showFitLine, decadesAreCut: decadesAreCut)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
                               text: "private static let matrixVolumeLimit = 15"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
@@ -546,7 +550,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "let ranking = data.ranking(band: band, lens: unitLens, weight: weight, hidingUmbrella: hidesUmbrella)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-                              text: "hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached, bandVolumeCount: ranking.bandVolumeCount, noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: scopeLabel, counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale)"),
+                              text: "hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached, bandVolumeCount: ranking.bandVolumeCount, noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: scopeLabel, glossesWritten: ranking.rows.contains { $0.gloss != nil }, counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "profile: profile, indexedVolumes: indexedVolumes)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",

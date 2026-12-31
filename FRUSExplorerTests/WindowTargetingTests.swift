@@ -932,7 +932,7 @@ struct WindowTargetingTests {
         ("Chronology/ChronologyView.swift", "private func searchInRange()"),
         ("Analytics/AnalyticsView.swift", "private func navigateToSearch("),
         ("Analytics/WordCloud/WordCloudView.swift", "private func analyze(for term: String"),
-        ("Analytics/WordCloud/WordCloudView.swift", "private func search(for term: String)"),
+        ("Analytics/WordCloud/WordCloudView.swift", "private func openSearch(_ parameters: SearchParameters"),
         ("Analytics/WordCloud/WordCloudView.swift", "private func viewInChronology()"),
         ("Analytics/ArchivalAnalyticsView.swift", ".onNavigateAwayFromCollection {"),
     ]
@@ -1031,7 +1031,7 @@ struct WindowTargetingTests {
         ("Analytics/AnalyticsView.swift", "private func openScopedDocumentsInSearch(", 1),
         ("Analytics/AnalyticsView.swift", "private func navigateToSearch(", 1),
         ("Analytics/WordCloud/WordCloudView.swift", "private func analyze(for term: String", 2),
-        ("Analytics/WordCloud/WordCloudView.swift", "private func search(for term: String)", 2),
+        ("Analytics/WordCloud/WordCloudView.swift", "private func openSearch(_ parameters: SearchParameters", 2),
         ("Analytics/WordCloud/WordCloudView.swift", "private func viewInChronology()", 2),
         ("App/FRUSExplorerApp.swift", "onRelatedDocumentTapped: { vid, did in", 2),
     ]

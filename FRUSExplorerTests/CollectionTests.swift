@@ -17403,6 +17403,7 @@ struct CollectionDeletionTests {
         for (key, call) in [("menu.collection.manage", "present(.manageCollections)"),
                             ("menu.collection.rename", "manager?.renameCollection()"),
                             ("menu.collection.duplicate", "manager?.duplicateCollection()"),
+                            ("menu.collection.saveAsWorkingCorpus", "manager?.saveAsWorkingCorpus()"),
                             ("menu.collection.delete", "manager?.deleteCollection()")] {
             let start = try #require(menu.range(of: "\"\(key)\""), "the Collection menu has no «\(key)»")
             let rest = menu[start.upperBound...]

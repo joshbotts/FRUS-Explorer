@@ -25,6 +25,12 @@ import SwiftData
 /// `ProjectLeadEntry` records — preserving each lead's `firstSurfacedAt` (the "new since you last
 /// looked" anchor) and any `dismissed` flag.
 ///
+/// **The leads sync, and each device ranks over its own index alone.** So a recompute takes away only what this
+/// device could judge (``Looked``), and never a lead that the researcher dismissed (row L210; the owner's answer 1068:
+/// "Mend both"). Until then a lead that wasn't found again was deleted whatever the reason, dismissed or not: an index that
+/// couldn't be read emptied the list on every device, and so did a phone without the project's volumes, each time the
+/// project was opened there.
+///
 /// `@MainActor` because the engine reads `AppState`; its work is bounded and `async`, so it
 /// yields between per-seed ranks rather than blocking the UI. Callers should debounce it and
 /// re-run when the project's collections or noted documents change.
@@ -232,6 +238,9 @@ enum ProjectLeadsService {
         // until some later save *and* another recompute trigger). Cheap for a small changeset,
         // a no-op when clean.
         try? context.save()
+        // A window left open at a quit asks before there's an index: the years and the volumes below are read from it, and
+        // each ranking waits for it as well (`RelatedDocumentsEngine.rank(…, appState:)`).
+        await appState.launchWork?.value
         let clock = ContinuousClock()
         let startedAt = clock.now
         let recomputeState = signposter.beginInterval("recompute", id: signposter.makeSignpostID())
@@ -248,9 +257,9 @@ enum ProjectLeadsService {
             // No seed → no basis to rank, so there are no visible suggestions. Clear the visible
             // (non-dismissed) leads but KEEP the researcher's dismissed markers: an empty seed is a
             // degenerate/transient state (a reorg, or a remove-then-re-add of the last collection
-            // document), and wiping every ProjectLeadEntry here — as a blunt `applyLeads([])` would,
-            // since its cleanup deletes any entry absent from an empty candidate set — would lose the
-            // dismissals and resurface those leads as NEW once the seed repopulates.
+            // document), and wiping every ProjectLeadEntry here would lose the dismissals and resurface
+            // those leads as NEW once the seed repopulates. This asks nothing of the index: the project
+            // itself says that there's nothing to be related to.
             clearVisibleLeads(forProject: projectId, in: context)
             return .none
         }
@@ -259,6 +268,10 @@ enum ProjectLeadsService {
         // matched a decimal file on its number alone, across the filing periods that used it again.
         let seedYears = await RelatedDocumentsEngine.anchorYears(
             of: seedKeys.prefix(seedCap).compactMap(DocumentKey.init(compositeString:)), in: appState.indexingPipeline)
+        // Before the ranking, so that a volume indexed while it runs isn't taken for one that it read.
+        let heldVolumes = await Self.volumesHeld(
+            among: seedSet.union(leadKeys(forProject: projectId, in: context)), in: appState.indexingPipeline)
+        var unreadSeeds = Set<String>()
         var perSeed: [(seed: String, related: [(key: String, score: Double)])] = []
         var recordByKey: [String: CandidateRecord] = [:]   // display fields for the shown leads
         var rankingTime = Duration.zero
@@ -287,6 +300,7 @@ enum ProjectLeadsService {
             slowestSeed = max(slowestSeed, seedElapsed)
             seedsRanked += 1
             candidatesRanked += result.totalBeforeLimit
+            if !result.unreadAxes.isEmpty { unreadSeeds.insert(seedKey) }
             perSeed.append((seed: seedKey,
                             related: result.rows.map { ($0.key.compositeString, $0.totalScore) }))
             for row in result.rows where recordByKey[row.key.compositeString] == nil {
@@ -309,7 +323,8 @@ enum ProjectLeadsService {
             signposter.endInterval("recompute", recomputeState, "cancelled")
             return .none
         }
-        applyLeads(candidates, records: recordByKey, forProject: projectId, in: context)
+        applyLeads(candidates, records: recordByKey, forProject: projectId, in: context,
+                   looked: Looked(seedKeys: seedSet, heldVolumes: heldVolumes, unreadSeeds: unreadSeeds))
 
         // S-2: what the project reaches BEYOND the reader's library — one multi-probe pass over
         // the bundled sign bits, probed by every seed at once, on the same consent gate the axis
@@ -349,15 +364,80 @@ enum ProjectLeadsService {
         for entry in visible { context.delete(entry) }
     }
 
+    // MARK: - What a recompute may take away
+
+    /// What this device could look at in one recompute, which decides what the recompute may take away (row L210; the owner's
+    /// answer 1068).
+    ///
+    /// A lead that wasn't found again is no longer related, or it wasn't looked for: one of the documents that led to it
+    /// isn't in this device's index or couldn't be read, or its own volume isn't here to be found in. Only the first is a
+    /// reason to take it away, and the records sync, so what one device deletes is gone from them all.
+    struct Looked {
+        /// The project's documents, every one, among them those past `seedCap`, which aren't ranked.
+        let seedKeys: Set<String>
+        /// The volumes in this device's index, among those of the project's documents and of its leads, or `nil` where the
+        /// index couldn't say.
+        let heldVolumes: Set<String>?
+        /// The project's documents that a read failed for, so that what they lead to isn't known.
+        let unreadSeeds: Set<String>
+
+        /// Whether `lead`, which the recompute didn't find again, may go.
+        ///
+        /// - **A dismissed one, never.** It's what the researcher said of the document, and without it the document comes
+        ///   back as a new lead.
+        /// - **One that is in the project now, always.** It is no suggestion any more, whatever the index says.
+        /// - **Any other** only where its own volume is in this index, and so is each document that led to it, and read. One
+        ///   that has left the project since has no more say.
+        func mayTakeAway(_ lead: ProjectLeadEntry) -> Bool {
+            if lead.dismissed { return false }
+            if seedKeys.contains(lead.documentKey) { return true }
+            guard let heldVolumes, heldVolumes.contains(lead.volumeId) else { return false }
+            return lead.contributingSeedKeys.filter(seedKeys.contains).allSatisfy { seed in
+                !unreadSeeds.contains(seed)
+                    && DocumentKey(compositeString: seed).map { heldVolumes.contains($0.volumeId) } ?? true
+            }
+        }
+    }
+
+    /// The keys of the project's leads, dismissed ones too.
+    private static func leadKeys(forProject projectId: UUID, in context: ModelContext) -> [String] {
+        let pid = projectId
+        return ((try? context.fetch(FetchDescriptor<ProjectLeadEntry>(
+            predicate: #Predicate { $0.projectId == pid }))) ?? []).map(\.documentKey)
+    }
+
+    /// The volumes that `documentKeys` are in and that the index holds whole, or `nil` where the index isn't open or can't
+    /// say.
+    ///
+    /// Asked of the index and not of `AppState.indexedVolumeIds`, which goes on naming a volume while Rebuild From Scratch
+    /// has yet to store it again. A volume whose pass was cut short can lack what a document led by. Off the main actor,
+    /// since the question can wait for a pass that is writing.
+    nonisolated static func volumesHeld(among documentKeys: Set<String>, in pipeline: IndexingPipeline?) async -> Set<String>? {
+        guard let pipeline else { return nil }
+        let volumes = Set(documentKeys.compactMap { DocumentKey(compositeString: $0)?.volumeId })
+        return await Task.detached {
+            do {
+                return try volumes.filter { try pipeline.isVolumeIndexed($0) && !pipeline.isStoreUnfinished($0) }
+            } catch {
+                FailureWords.note(error, "Finding which of a project’s volumes are indexed")
+                return nil
+            }
+        }.value
+    }
+
     /// Upserts the computed `candidates` into `ProjectLeadEntry` records for the project:
     /// updates the score/seeds of existing (non-dismissed) leads, inserts new ones (stamping
-    /// `firstSurfacedAt`), and deletes leads that are no longer candidates. A dismissed lead's
-    /// ranking is left untouched (so it stays hidden), and it is deleted only when it drops out
-    /// of the candidate set entirely.
+    /// `firstSurfacedAt`), and deletes those that are no longer candidates and that this device could judge
+    /// (``Looked/mayTakeAway(_:)``). A dismissed lead's ranking is left untouched, so it stays hidden, and it is
+    /// kept whether or not it was found again.
+    ///
+    /// - Parameter looked: What this device could look at in the recompute that found the candidates. It has no default: a
+    ///   caller that leaves it out would delete what it never looked for.
     static func applyLeads(_ candidates: [ProjectLeadCandidate],
                            records: [String: CandidateRecord] = [:],
                            forProject projectId: UUID,
                            in context: ModelContext,
+                           looked: Looked,
                            now: Date = .now) {
         let pid = projectId
         let existing = ((try? context.fetch(FetchDescriptor<ProjectLeadEntry>(
@@ -391,7 +471,7 @@ enum ProjectLeadsService {
             }
         }
 
-        for entry in existing where !candidateKeys.contains(entry.documentKey) {
+        for entry in existing where !candidateKeys.contains(entry.documentKey) && looked.mayTakeAway(entry) {
             context.delete(entry)
         }
     }

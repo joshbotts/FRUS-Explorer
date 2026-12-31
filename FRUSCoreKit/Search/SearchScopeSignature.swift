@@ -78,6 +78,9 @@ import FTS5Store
 ///          were not recorded. A search for one subject records it (`topic=`), and a subject area is named as one
 ///   2.1 — 2026-12-28 (row L184, the owner's answer 940): ``listsClosestMatches(_:)``, which tells a question's row from
 ///          one that ranked a held list
+///   2.2 — 2026-12-30 (row L194): ``narrowingPhrases(of:resources:locale:)``, for the chart of a search
+///   2.3 — 2026-12-31 (row L195, the owner's answer 1042): a search kept to one year says "year 1948", where it said
+///          "years 1948"
 public enum SearchScopeSignature {
 
     /// The beginning of every Meaning signature, and the whole of one that 1.0 or 1.1 recorded for a search across the
@@ -170,7 +173,7 @@ public enum SearchScopeSignature {
     /// volumes, or the retired subject tags. A set of documents is what was ranked, not a filter, and is recorded apart.
     ///
     /// **`top=` says how far the filters reached.** The engine ranks first, and the filters are applied to the matches it
-    /// lists, so "years 1973" beside a count of 3 means three of the closest hundred, not that three documents of 1973 are
+    /// lists, so "year 1973" beside a count of 3 means three of the closest hundred, not that three documents of 1973 are
     /// close. The number is the run's own, so a row stays true should the length of the list ever change.
     ///
     /// - Parameters:
@@ -496,6 +499,27 @@ public enum SearchScopeSignature {
         return phrases
     }
 
+    /// What narrowed which documents a search looked in, each filter in the log's own words and order. The saved files of a
+    /// chart that counts those documents say so by it (`CorpusAnalyticsExport.CountedSet`, row L194).
+    ///
+    /// The search's words aren't among them, nor where in a document it looked for them. Nor is the set of documents it ran
+    /// inside, which the caller names.
+    ///
+    /// - Parameters:
+    ///   - parameters: The search.
+    ///   - resources: The host's data files, which name a subject area.
+    ///   - locale: The locale that formats the days and the counts.
+    /// - Returns: The phrases; none for a search that nothing narrowed.
+    public static func narrowingPhrases(of parameters: SearchParameters, resources: IndexingResources,
+                                        locale: Locale) -> [String] {
+        var pairs: [String: String] = [:]
+        for part in signature(for: parameters).split(separator: ";") {
+            guard let split = part.firstIndex(of: "=") else { continue }
+            pairs[String(part[..<split])] = String(part[part.index(after: split)...])
+        }
+        return meaningFilterPhrases(pairs, resources: resources, locale: locale)
+    }
+
     /// "filters applied only to the 100 closest matches" (the owner's answer 833), which ends the filters of a Meaning search
     /// that ranked more than it listed.
     ///
@@ -533,6 +557,9 @@ public enum SearchScopeSignature {
             if years == "none" {
                 phrases.append(String(localized: "appendix.scope.years.none",
                                       defaultValue: "no years selected"))
+            } else if !years.contains(",") {
+                // One year read "years 1948" (row L195, the owner's answer 1042).
+                phrases.append(String(localized: "appendix.scope.years.one %@", defaultValue: "year \(years)"))
             } else {
                 phrases.append(String(localized: "appendix.scope.years %@",
                                       defaultValue: "years \(years.replacingOccurrences(of: ",", with: ", "))"))

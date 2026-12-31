@@ -181,6 +181,7 @@ public struct CitedReference: Sendable, Equatable {
 ///          (on-device summary surfaced in the node info panel)
 ///   1.2 — #1799: `dateISOMax`, `dating` and `citedPage`, for a node dated by the documents on its
 ///          page or by its volume
+///   1.3 — 2026-12-31 (row L209): `isPage`, which a page of the front matter is too
 public struct CrossReferenceNodeMetadata: Sendable {
 
     /// What dated a node the device holds no row for (#1799).
@@ -218,6 +219,10 @@ public struct CrossReferenceNodeMetadata: Sendable {
 
     /// Stable dictionary key: `"volumeId/documentId"`.
     public var nodeKey: String { "\(volumeId)/\(documentId)" }
+
+    /// Whether the node is a page and not a document, so that there is nothing for it to open: `pg_531`, or `pg_IX` of the front matter,
+    /// which has a title and no ``citedPage`` (row L209).
+    public var isPage: Bool { documentId.hasPrefix("pg_") }
 
     public init(
         documentId: String,

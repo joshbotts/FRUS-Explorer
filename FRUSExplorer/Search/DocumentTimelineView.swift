@@ -33,6 +33,9 @@ import Charts
 /// Version history:
 ///   1.0 — Session 88
 ///   1.1 — 2026-12-29 (row L188, #2401): VoiceOver stops at each year of the chart, or at each decade where it shows more than ten
+///   1.2 — 2026-12-30 (row L210, the owner's answer 1069): dates that can't be read are said, with *Retry*, where none of the
+///         documents was said to have one
+///   1.3 — 2026-12-31 (row L199, #2410): the dates come through the search service, as the list did
 struct DocumentTimelineView: View {
 
     // MARK: - Item Model
@@ -84,6 +87,8 @@ struct DocumentTimelineView: View {
     @State private var yearSections: [YearSection] = []
     @State private var undatedCount: Int = 0
     @State private var isLoading = true
+    /// Whether the documents' dates couldn't be read from the index (L210).
+    @State private var isUnread = false
     @State private var displayMode: DisplayMode = .chart
 
     // MARK: - Body
@@ -94,6 +99,10 @@ struct DocumentTimelineView: View {
                 ProgressView(String(localized: "timeline.loading",
                                     defaultValue: "Loading timeline\u{2026}"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if isUnread {
+                UnreadListView(title: ChronologyCopy.failedTitle, sentence: FailureWords.documentDatesNotRead) {
+                    Task { await loadTimeline() }
+                }
             } else if yearSections.isEmpty {
                 ContentUnavailableView(
                     String(localized: "timeline.empty.title",
@@ -289,14 +298,23 @@ struct DocumentTimelineView: View {
 
     private func loadTimeline() async {
         isLoading = true
+        isUnread = false
         yearSections = []
         undatedCount = 0
-        guard let pipeline = appState.indexingPipeline, !items.isEmpty else {
+        guard let index = appState.searchService, !items.isEmpty else {
             isLoading = false
             return
         }
         let pairs = items.map { (volumeId: $0.volumeId, documentId: $0.documentId) }
-        let dates = (try? await pipeline.datesByDocumentKey(pairs)) ?? [:]
+        let dates: [String: String]
+        do {
+            dates = try await index.datesByDocumentKey(pairs)
+        } catch {
+            FailureWords.note(error, "Reading the dates of a timeline’s documents")
+            isUnread = true
+            isLoading = false
+            return
+        }
 
         var yearToItems: [Int: [Item]] = [:]
         var undated = 0

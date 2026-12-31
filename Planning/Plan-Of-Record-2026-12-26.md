@@ -1,6 +1,6 @@
 # Plan of record — from 2026-12-26: the version after 1.1.1
 
-**Base:** `v2` @ `c43039b7` (2026-12-26, #2434's merge: six kit members made public and two kit tests mended, by the web edition's sessions). The app is still 1.1.1's. The tree reads version 1.1.1, build 1867, which the owner submitted on both platforms on 2026-12-26 and tagged `1.1.1-release` at `4313ab3a`. Apple approved it for iPhone and iPad on the evening of 2026-12-26. The owner held that for the Mac's until 2026-12-29, and released it that day without waiting (answer 928). The Mac's was still in Apple's queue then, so readers there have 1.1 (1865) until it's approved. Index **v81**, 553 volumes, 314,616 documents. `v2`'s run at `c43039b7` (52007142121) passed A and B, and C was cancelled at its four-hour limit. No pull request was open, and 97 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04), and so does the app's copy. Its last new volume came on 2026-09-09.
+**Base:** `v2` @ `c43039b7` (2026-12-26, #2434's merge: six kit members made public and two kit tests mended, by the web edition's sessions). The app is still 1.1.1's. The tree reads version 1.1.1, build 1867, which the owner submitted on both platforms on 2026-12-26 and tagged `1.1.1-release` at `4313ab3a`. Apple approved it for iPhone and iPad on the evening of 2026-12-26. The owner held that for the Mac's until 2026-12-29, and released it that day without waiting (answer 928). The Mac's was still in Apple's queue then, and went out on 2026-12-30 (answer 996, §9). Index **v81**, 553 volumes, 314,616 documents. `v2`'s run at `c43039b7` (52007142121) passed A and B, and C was cancelled at its four-hour limit. No pull request was open, and 97 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04), and so does the app's copy. Its last new volume came on 2026-09-09.
 
 **Status: LIVE — the plan of record from 2026-12-26.** The owner asked for it once the findings kept for after 1.1.1 were filed (decision 1549), and approved it the same day, as the page they read shows it (decision 1550).
 
@@ -585,6 +585,40 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 1749. **A passage is in the collection already when the same words of the same document are.** Where words stand in a document twice, their places tell them apart, but only while the document's text is the one both were taken from. A color says nothing about it, since a reader can change a highlight's color after it went in.
 
 1750. **A note's words can be read whatever they stand on, and what's stored for them, and for what's typed among them, doesn't change.** On the Mac a chosen note's words stand on a text field's ground. And words with no color of their own, or a fixed black, are shown in the text's own color, which is white in the dark appearance. *Rejected:* turning a chosen note's words white, as a heading's title does, since they can have colors that the reader gave them; and AppKit's color mapping for the dark appearance, which turns the reader's own colors around as well.
+
+### L190's, 2026-12-30
+
+*1751, 1752, 1754, 1755 and 1761 rest on the owner's answers and on the page they read. 1753 is the orchestrator's, by the owner's rule on second editions. The rest are this row's own, and 1763 to 1765 come from its looks. The owner can change any of them.*
+
+1751. **Volume Connections draws every volume where it can be seen and chosen,** blue where it cites the volume at the center, orange where it's cited by it, and half of each for both, with a line for each way and a key (answer 1005, "Yes, as drawn", at 19:14 UTC on 2026-12-29). Chosen over keeping green. Circles are drawn at 18 points, and down to 9 where a sheet can't hold them.
+
+1752. **A volume that the catalog doesn't list goes by the name its id gives,** "FRUS, 1981–1988, vol. XII", and its card says "The app’s catalog doesn’t list this volume, so you can’t download it here." (answer 1006, "Yes, as drawn", at 19:18 UTC). Chosen over the charts' short form, and over a line that says why.
+
+1753. **An edition that the catalog leaves out counts as the later one it lists** (the orchestrator, at 19:14 UTC, by the owner's rule of November 2 on second editions). One rule where a volume's graph is read, for any volume whose later edition alone is listed. A first edition that a reader added from a file of their own stays a volume of its own.
+
+1754. **VoiceOver says a volume's references both ways,** "70 references to this volume, 13 from it." (answer 1007, "Yes, with the counts", at 19:19 UTC). Chosen over the direction alone.
+
+1755. **A document's graph draws in groups what its canvas has no room for,** and leaves nothing out (answer 1014, "In groups", at 19:53 UTC). Chosen over a cap of the nearest and most cited, and over leaving it. It's whole where each circle has 60 points a side, about where half the circles have room for a name, and otherwise it takes the finest of four groupings that gives each 70.
+
+1756. **A group is of one kind and one basis.** Documents that cite the center, those it cites and farther ones are never together, so a group has their color. A group of years whose documents are all of one volume is that volume's. On the network a group's line shows no footnote, since it stands for many. On the timeline it shows its documents'.
+
+1757. **An opened group may need a sheet larger than the screen,** up to four times as wide, which is as far as the graph zooms out. It's shown whole, and *Reset view* shows it whole again. That holds for the timeline too, and there for a canvas too low for the circles of one date, such as an iPhone SE's with the sheet at half height.
+
+1758. **Past one hop, only the line that leads each circle back to the center pulls it.** The center and its direct references are pushed apart twice as hard as the rest (5 to 2.5, archives at 2), chosen over 24 sets of weights on 173 drawings: the first tried, 6, 3 and 2, cost direct references their names.
+
+1759. **The list opens a group for the document chosen there, and closes it for the next.** A reader going down a list of hundreds would open them all. A group the reader opened stays open until *Close Groups*, a new depth or another document at the center.
+
+1760. **Where the three columns of a one-hop graph don't fit, or one of them holds a group, it's placed as a network.** They keep 60 points between two circles however low the canvas is, and a group's name takes two or three lines.
+
+1761. **The short key says "Further hops",** on a second row where one can't hold the words (answer 1020, "Further hops", at 20:02 UTC). Chosen over *Farther* and *Cited document* on one row. Its text, and the line's over a graph in groups, stop growing at the first accessibility size, as a bar's does (answer 671).
+
+1762. **A circle takes a touch as far as 24 points from its middle, and never over another circle.**
+
+1763. **On the timeline no circle leaves its date.** It moves up or down, and where the date is full the timeline is larger. The first mend pushed circles to the side there, as the network's step does, and measured over real graphs it put some as far as 906 points along the axis, among another year's.
+
+1764. **A group of dates is settled before any is opened,** so that opening one changes no other. An opened group's archives widen the *Undated* column. While the groups were made again for that width, in this row's own first version, a tap on NSC 68's largest group left it closed.
+
+1765. **The drawing is the canvas's size, however large the graph's sheet.** It scales what it draws, and the hit areas over it are scaled as views. A sheet drawn as a view of its own size came out blank on a simulated 13-inch iPad. It was 8,444 pixels wide, and the simulator allows one surface 8,192. It wasn't tried on a device, where a drawing of that size would take over 200 MB.
 
 ---
 
@@ -1361,6 +1395,60 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Then a design for three hops** (#2427), drawn from real documents. NSC 68 (`frus1950v01` d85) has about 3,200 pairs of circles that overlap. The choices to draw are groups, or a cap on what's shown with a line that says what was left out.
 - **Asks the owner** to choose from pictures, and to see Volume Connections' new colors and key. If neither design is wanted, #2427 stays open and the row lands with the rest.
 
+**L190's record, 2026-12-30.** Built on `claude/l190-the-two-graphs` from `v2` at `e7ec4aeee`, in L189's session and worktree, with L192's head (which holds L198, L197, L205 and L211) merged in on December 30: `c89fe0b9f` as `2f448d709`, and `3839bfa4f` as `99de2f133`. Issues 2384, 2427, 2436, 2437, 2438 and 2439, and the owner's answers 1005, 1006, 1007, 1014 and 1020. Shared code: `FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift` (new), `CrossReferenceGraphDisplay.swift` and `CrossReferenceStore.swift`; `Analytics/GraphNodeLabels.swift`; and `Citation/CitationFormatter.swift`. No index version, no stored property, no iCloud change and no bundled file.
+
+**Shown first** (decision 183), over a full index at version 81:
+
+- **Volume Connections hid volumes (2436).** Of the 97 volumes linked to *FRUS*, 1907, pt. II, 39 lay wholly under others in the Mac's window, 89 on an iPhone as the sheet opens, and 71 with it pulled up. A tap reached the top one alone. 198 of the 601 volume graphs hid one on an iPhone, and 13 on the Mac. A circle lay under the center's name in 61 of them on an iPhone 17 as the sheet opens, and in 263 on an iPhone SE.
+- **Its colors said nothing (2437, 2438).** Blue, green and purple had no key, blue and purple are one color in Dark Mode to a reader who can't see green, and two volumes that cite each other shared one line.
+- **57 volumes went by their files' names (2439),** in the graphs of 49 volumes. Fifty are of 1977 and later, six are microfiche supplements, and one is a first edition whose second the catalog lists. None of the 1,260 references to them names a document, so none becomes a circle in a document's graph.
+- **A document's graph at three hops was a pile (2427, 2384).** NSC 68 had 1,285 circles on a 13-inch iPad. All but 3 touched another, and 9 had a name. Its timeline's *Undated* column was full of archives, and a group called "542 docs · Feb 1952" held documents of November 1950 to December 1953.
+- **Its timeline hid circles too, which no issue said.** Over the timelines of 96 real graphs, a circle stood behind the center's name 63 times on an iPhone 17, 77 in the Mac's window and 78 on an iPad. With an iPhone SE's sheet at half height, 146 ran past the top and 78 stood on the axis. A group that a reader opened was a pile: 178 of 213 on an iPhone had circles lying on one another, and 206 of 268 on the Mac.
+- **And its center was loose, which no issue said.** Above 30 direct references the graph drew folders, one for each volume, and past one hop it drew the same documents again among the farther ones, with no line to the center: 33 of NSC 68's 39. Only 14 of its 1,285 circles led back to it. That was so for 215 documents, the ones with the most references.
+
+**What it does now:**
+
+- **Every volume can be seen and chosen** (1005). Circles that would lie on one another move apart as the layout's last step, and clear of the center's name. Where a sheet can't hold them at 18 points they're drawn smaller, down to 9, until it's pulled up: 23 of the 601 graphs on an iPhone 17 as it opens, 200 on an iPhone SE, and none on the Mac.
+- **Blue cites the volume at the center, orange is cited by it, and half of each is both,** with a line for each way, side by side, and a key under the graph.
+- **A volume that the catalog doesn't list has a name** (1006): "FRUS, 1981–1988, vol. XII", read from its id, and its card says that you can't download it here. The first edition of 1977–1980, volume IX, counts with the second.
+- **VoiceOver says how often each volume cites the one at the center, and is cited by it** (1007).
+- **A document's graph is whole where each circle has 60 points a side, and in groups where it hasn't** (1014): the farther documents by volume first, then the direct references, then by their volumes' years. A line over it says how many documents and pages it holds. A tap or a click opens a group in place, and *Close Groups* closes them all, which nothing did.
+- **The list, VoiceOver and the two saves have every document,** whatever's in groups. The rule of 30 is gone. A document chosen in the list opens the group that holds it.
+- **On the timeline a group holds documents of one kind,** those that cite the center, those it cites, or farther ones, in that kind's color, and it's named for the years or months it spans. An archive goes with its document.
+- **Every circle on the timeline can be seen, at its own date.** One that would stand on another, or behind the center's name, moves up or down to the nearest free place. Where a date is full, the timeline is laid out larger and shown whole, and the documents of an opened group are drawn smaller where even that isn't enough. Over the timelines of 96 real graphs on nine canvases, none has two dated circles touching as it opens, one behind the center's name, or one past the top or on the axis. A group that's opened stays open, and changes no other. Of 275 groups opened on an iPhone 17, 259 are drawn with nothing touching. The other 16 have more documents within a few days than the largest timeline is high, as the conferences of 1943 and 1945 do.
+- **Past one hop a graph is placed by the lines that lead back to the center.** Over 173 drawings of real graphs that are drawn whole, no two circles touch, where 1,062 pairs did, and 82 names in 100 fit, where 72 did. NSC 68 at three hops on a 13-inch iPad is 137 circles, none touching another, and 85 of its 121 documents and groups have a name.
+- **At one hop,** ten or more references on one side no longer run off an iPhone's canvas at both ends, and a graph in groups gives its groups their names: the Atlantic Charter's stood in a column with room for two names of ten.
+- **A touch or a click takes the circle you see,** in both graphs.
+- **VoiceOver says how far each document is.** It said "3 hops" of every farther one at three hops: 194 of NSC 68's 902 are two away.
+- **The short key says what gray is,** *Further hops* (1020), on a second row where an iPhone's graph has archives too. It names the archives of a graph whose only ones are central files, which neither key did. It and the line over the graph stop growing at the first accessibility size, by the owner's rule for bars (671).
+- **Volumes go by their names in a document's graph too:** its cards, its list, the strip of documents visited, and Browse ▸ *Semantic Clusters*.
+
+**Checked:**
+
+- **The code that ships, over the full index's own graphs,** in a small program that compiles the kit's files and both view models: all 601 volume graphs at eight sizes of canvas, and 95 documents' graphs, with NSC 68's, Kennedy's letter's of October 27, 1962 (1961–1963, vol. XI, Doc. 95) and the Atlantic Charter's, on an iPhone's, an iPad's and the Mac's canvases. No volume is hidden on any, and every circle stands clear but on an iPhone SE at the largest text size as the sheet opens: 42 of the 601 graphs have some touching there, and none once it's pulled up.
+- **The new tests were seen to fail.** 98 rules were broken one at a time in a copy, and the suites run over each. The first time through, twelve breaks failed nothing. One of them changes nothing that a reader could see, and for the other eleven a test was sharpened or added, and seen to fail.
+- **Both graphs in the app, over the full index:** 106 pictures from an iPhone 17, an iPhone SE and a 13-inch iPad, in simulators, and 24 of the Mac app, in a hidden copy. They're at text sizes from the default to the largest, with the sheet at half height and pulled up, on the iPad with the list and without it, and in light and dark. The walks tapped and clicked groups, volumes, *Close Groups* and *Explore connections*. What they found is in the session's entry, and all of it is mended.
+- **While developing:** the 431 suites that call, name or search what this row changes, on an iPhone 17 under iOS 27.0. The first run failed 2 of 4,336 tests, both for something in the test. The last passed 4,334 of 4,346 and skipped 12. Two UI tests passed: `SeriesMapsViewsTests/testTheViewsBesideTheMap` on an iPhone 17, which opens a document's graph over the maps, and `AuxWindowCloseTests/testCrossReferenceGraphDoneReturnsToTheDocument` on an iPad Pro 13-inch under iOS 27.2.
+- **The landing set,** at `84b02ac21` (tree `ab4cb8edc`) over `3839bfa4f`, 21:03 to 21:39 UTC on December 30, all passing: `swift test`, 7,022 tests in 814 suites; the unit target on the shared iPhone 17 (iOS 27.0), 11,188 tests in 1,416 suites, 17 of them skipped; the Mac build, with the two known warnings; the kit's build; and hygiene, 8 of 8. No proof was rewritten.
+- **Not run:** CI before the pull request, a device, and VoiceOver by ear.
+
+**Found, and left:**
+
+- **On the timeline, opening a group could narrow the range to its dates.** Kennedy's letter of October 27, 1962, has a group of 93 documents of a few weeks. Opened in place on an axis of 35 years, they make one column from the top of an iPad to its foot. The strip under the graph spreads them out when the reader narrows it by hand. That would be another design than the one approved, so it's left.
+- On an iPhone, VoiceOver can't reach the card of a document chosen on the graph, with its *Recenter* and *View Document*: the graph's list stands in for the card too. In *List* it can. It was so before.
+- References to the first editions of two volumes that the catalog lists in both, `frus1951-54Iran` (2) and `frus1969-76ve15p2` (23), aren't among the unbroken links between volumes, so no volume graph draws them.
+- **In *Undated*, circles can still touch where the column holds about 40.** They do in 2 of the 96 timelines on an iPhone 17 and in the Mac's window, where they did in 29 and in 25, and in none on an iPad. The column's rule is as it was (#2081). It holds fewer, since an archive goes with its document's group: 42 at most, where NSC 68's held 351.
+
+**L192's head, merged:** six files conflicted, one of them code, and that was two lines of the graph window's version history. The graphs now take their volumes from `catalogueEntries` and `citableEntries` (L205), so a volume published since the app was made has its name in both, and what they say when they can't be read is L198's sentence.
+
+**For what comes next:**
+
+- **For testers:** "The cross-reference graphs can be read at any size. A document with hundreds of references two or three hops out is drawn in groups, by volume, by years or by date, and a tap opens one. Volume Connections shows every volume, blue if it cites the one at the center and orange if it's cited by it."
+- **For the owner's device pass:** NSC 68 (*FRUS*, 1950, vol. I, Doc. 85), *Graph*, three hops, in *Network*: tap a group, zoom in, tap *Close Groups*. Then *Timeline*. Then *Cross-Volume Connections* on *FRUS*, 1907, pt. II, on an iPhone: tap a few volumes with the sheet at half height, and pull it up.
+- **Pictures it makes stale:** `cross-reference-graph`, `graph-save-corpus` and `graph-save-visit`, in `ipad/` and `macos/`. The first is the store's frame 06 on both, and the tour's step 12 is cut from the iPad's. Neither manual pictures Volume Connections. They're listed in `Docs/screenshots/README.md`, under *Stale since L190*.
+- **Owed:** those captures, which are the owner's to decide with T5's, and the web edition's note, after the merge.
+- **At the head (2026-12-30):** `v2` at `5f1579d21` (#2459, the note to the Office, over #2458, the release's record, and #2457, L192) merged in as `9690ebda1`, from L192's tested head, `3839bfa4f`, the last commit that both sides hold. Seven documents conflicted, all records: this branch had `v2`'s older copies, so `v2`'s were taken whole. What came in is documents and the website's page script, so the app, the kit and the tests are the landing set's.
+
 **L206. A person's share is of the documents that could have named them** (answers 954, 960 and 961; idea 3). Small; shared code.
 - *% of documents* in Person Analytics divided by every dated document of the year, though the app can only count a name where the volume's editors tagged people. For the years before 1952 few did. Now it divides by the dated documents in volumes whose editors tagged people, and a year or a decade with fewer than 15 of those has no share.
 - **It mends a fault it found** (the orchestrator's choice): after the index numbered its people afresh, the page drew someone else's documents under the name the reader chose. 1.0, 1.1 and 1.1.1 have it, and #747 mended Search alone.
@@ -1543,6 +1631,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **For the owner's device pass:** restart an iPhone or an iPad, open a collection with a note, and tap **Text Color** in the first minute: the picker comes, if only after three or four seconds. Then highlight a few passages in two colors, in documents of one collection, and choose them by color.
 - **Pictures it makes stale:** none. No picture shows the sheet, and the settings and the preview look as they did.
 - **Owed:** the web edition's note, after the merge. No shared code changed, but its parity tests look for 11 strings of the app's own that are gone from six files of this row: the words of the sheet's button, and lines that they mirror.
+- **Merged** as #2457, `d627a40a`, a squash onto `d0a9d81b` (#2456) at 19:14:30 UTC on 2026-12-30, by the orchestrator, from its head `254fb5cf`, whose tree, `6a1b784ab`, it keeps; auto-merge was off, and it closed #2366, #2398 and #2409. A and B passed on that head. Its landing set ran at `3839bfa4`. Recorded by L190, at its head.
 
 **L193. A collection's own numbers** (answer 764). Medium to large; shared code.
 - A setting, off until a reader turns it on (answer 764). It changes decision 164's item 3.
@@ -2090,9 +2179,10 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 ## 8. What only the owner does
 
-- **For 1.1.1:** releasing each platform once Apple approves it, and the website's pages (R17).
-- **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, if 1.1.1 came out before that day (answers 512 and 903).
-- **Once 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it. A third could join them: three documents of the two volumes on the Potsdam conference (250, 710a-151 and 755) have "Traman Papers" in their source notes, where the printed pages have "Truman Papers" (L208, read from the scans).
+- **For 1.1.1:** done. iPhone and iPad's went out on 2026-12-29 and the Mac's on 2026-12-30, and the website has 1.1.1's words, but for Home (R17's record of the release, §9).
+- **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, `8e109010` (answers 512 and 903).
+- **Now that 1.1.1 is out:** filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`). It was finished on December 30, 2026. The errors found since December 22 are in it, and its open rows were read on the scanned pages (answers 997 and 998).
+  - **Merged** as #2459, `5f1579d2`, a squash onto `d29ec4f6` (#2458) at 21:32:56 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `9ef32445`, whose tree, `f045080e6`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L190, at its head.
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
 - **For L193:** the iCloud schema deploy, with L207's field in it.
@@ -2111,7 +2201,21 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 - **Pointers updated:** `Completed/README.md`, `App-Copy-Strategy-2026-12-04.md`, and any live document that names the plan of 2026-12-12.
 - **The session log:** an entry at the end of `DEVELOPMENT-PLAN.md`.
 
-**In the same pull request:** R17's record of the submission, with decisions 1545 to 1548. **In one of its own, once 1.1.1 is out on the Mac:** R17's record of the release, the Privacy Policy's date, and what the website holds then.
+**In the same pull request:** R17's record of the submission, with decisions 1545 to 1548. **In one of its own:** R17's record of the release, below, the Privacy Policy's date, and what the website holds.
+
+**R17's record of the release: iPhone and iPad's on 2026-12-29, the Mac's on 2026-12-30.** On `claude/r17-release-records`, in R14's own session and worktree. Documents alone: no code, no build, no index version, no stored property and no iCloud change. Its record of the submission is in the plan before this one.
+
+- **iPhone and iPad's went out on 2026-12-29,** by the owner's hand and to everyone at once, ahead of the Mac's (answer 928, decision 1545). Apple's public page gives 14:32:51 UTC, and the owner said so at 14:38:56 (answer 995). Apple's lookup still gave 1.1 at 14:34:40, and gave 1.1.1 in all 21 countries asked by 14:41:15.
+- **The Mac's went out on 2026-12-30,** the same way. Apple's lookup and its public page give 18:39:37 UTC, and the owner said at 18:39:44, "mac version was approved and i released it" (answer 996). The lookup had it in all 21 countries by 18:45:54, and the US page by 18:48.
+- **Neither long text on the App Store is the approved one.** *What's New* is the owner's own edit of it, one for each platform: 2,630 characters on iPhone and iPad and 2,483 on the Mac, for 2,887. Each speaks of its own devices alone. The description is 1.1's on all three, without decision 1530's two changes, and it changes only with a new version. The name, the subtitle and the promotional text are the kit's, character for character. `Planning/Store-Listing-Draft.md` has the differences (§2 and §3).
+- **The pictures there are 1.1.1's.** The orchestrating session had looked at iPhone and iPad's by 15:03 UTC on 2026-12-29, for what only 1.1.1's show. On the iPad, the reader's rail has eight tiles, *Meanwhile* among them, Chronology's list stands at October 22, 1962, and the citation found has its document's title. On the iPhone, Chronology counts 1,155 documents. The same session looked at the Mac's ten between 18:46 and 18:48 UTC on 2026-12-30, on the page in Great Britain, whose pictures have the US page's addresses. It compared each, as it showed on the screen, with the two kept sets, where 1.1's and 1.1.1's differ: nine are 1.1.1's, and the sixth, *Keep track*, is the same picture in both. None was compared pixel for pixel, as 1.1's were.
+- **The website has 1.1.1's words since 2026-12-29, but for Home.** The orchestrating session changed 54 lines in six blocks in the Claude app's Browser pane, from 14:42 to 14:49 UTC, on the owner's word ("Yes, update them", answer 929) and with the owner signed in to Squarespace. It checked each block's whole text before the edit and again before saving. Each block was read back whole from the live page by 14:49 UTC: Privacy `465811d5`, Support `5566695a`, the quick starts `7dac3012` and `542dff20`, and the tour's two large blocks, `ee4c9e07` and `46a30e95`. The Mac's quick start went up with the rest, ahead of the Mac's 1.1.1, as the owner knew when they said yes. **Support and the quick starts changed again that day,** on the owner's word: at 19:02 UTC Support gained how to add a new volume by hand (answer 992), and by 22:52 UTC the site's 39 links to the two user manuals opened 1.1.1's own, at the tag `1.1.1-release`, since `v2`'s manuals describe the next version (answer 1040). Support is now `db035512`, and the quick starts are `0a237e3f` and `9541f676`.
+- **The Privacy Policy is dated December 29, 2026,** the day 1.1.1 went out on iPhone and iPad (decision 1541). The site and the repository have the same page.
+- **Home,** `8e109010`, says *166 years*, which is true from January 1, 2027, so it waits for that day. The site keeps 1.1's, `25a52140`, until then.
+- **`v2` opened to this plan's rows** when #2440 merged as `efde71d5f` at 15:59:55 UTC on 2026-12-29 (answer 928).
+- **R17 took no decision of its own here,** and nothing was posted.
+- **Left after this:** the promotional text's *166 years*, Home's paste, and the note to the Office (§8).
+- **Merged** as #2458, `d29ec4f6`, a squash onto `d627a40a` (#2457) at 19:32:03 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `2988f3d6`, whose tree, `9e606d304`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A and the Mac's text scans (answer 648). Recorded by L190, at its head.
 
 **Kept for the new session,** in the notes folder of 1.1.1's orchestrator: `Issues-filed-after-1.1.1.md` (each issue, its number and the row that found it), `After-1.1.1-findings-gathered.md` (what became of the other findings), and the handover.
 

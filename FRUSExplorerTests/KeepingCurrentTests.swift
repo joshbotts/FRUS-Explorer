@@ -96,6 +96,12 @@ private final class TransferReports {
     func record(_ volumeId: String, _ outcome: DownloadTransferOutcome) { reports.append((volumeId, outcome)) }
 }
 
+/// Every queue a manager published, in order (row L210).
+@MainActor
+private final class PublishedQueues {
+    var all: [[String]] = []
+}
+
 /// Polls `condition` on the main actor until it holds or `timeout` passes.
 @MainActor
 private func eventually(timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool) async -> Bool {
@@ -197,6 +203,40 @@ struct KeepingCurrentDownloadTests {
             #expect(failure.urlErrorCode == .timedOut)
             #expect(await transfer.attempts == 1 + DownloadManager.maxRetryCount)
             #expect(try String(contentsOf: dm.volumeURL(for: "frus1900"), encoding: .utf8) == "<old/>")
+        }
+    }
+
+    /// Row L210, from row L205's walk. A failed attempt waits 5 seconds for the next, and the one after it 10. The queue let the
+    /// volume go for that long, so every page in the app offered to download it, as though nothing were going on.
+    ///
+    /// Where the device has gone offline by the last failure nothing starts, and nothing said that the volume had left the
+    /// queue: its page went on saying that it was downloading.
+    @Test("A volume stays in the queue from its first attempt until its last has failed, and then leaves it", arguments: [false, true])
+    func aVolumeWaitingForItsRetryIsQueued(goesOffline: Bool) async throws {
+        try await withScratchVolumes { dir in
+            let reports = TransferReports(), queues = PublishedQueues()
+            let transfer = ScriptedTransfer(failures: .max, delay: .milliseconds(goesOffline ? 400 : 10))
+            let dm = DownloadManager(volumesDirectory: dir, downloadTask: transfer.task,
+                                     onStateChanged: { @MainActor state in queues.all.append(state.allQueuedVolumeIds) },
+                                     preferences: scratchDefaults(),
+                                     onTransferFinished: { @MainActor id, outcome in reports.record(id, outcome) },
+                                     retryBackoff: .milliseconds(120))
+            await dm.resumeQueuedDownloads()
+            await dm.enqueueDownload(catalogueEntry("frus1900"))
+            if goesOffline {
+                let deadline = ContinuousClock.now.advanced(by: .seconds(60))
+                while await transfer.attempts < 1 + DownloadManager.maxRetryCount, ContinuousClock.now < deadline {
+                    try await Task.sleep(for: .milliseconds(5))
+                }
+                await dm.suspend()
+            }
+            #expect(await eventually(timeout: .seconds(30)) { reports.reports.count == 1 && queues.all.last == [] },
+                    "it failed for good, and the queue still reads \(queues.all.last ?? [])")
+            #expect(await transfer.attempts == 1 + DownloadManager.maxRetryCount)
+            // From the volume's arrival to the last word on it.
+            let since = queues.all.drop { $0.isEmpty }.dropLast()
+            #expect(since.count >= 3, "a state for each attempt: \(queues.all)")
+            #expect(since.allSatisfy { $0 == ["frus1900"] }, "the queue let the volume go between two attempts: \(queues.all)")
         }
     }
 
@@ -801,12 +841,12 @@ struct DownloadCancelAllUnitTests {
             await dm.resumeQueuedDownloads()
             await dm.enqueueDownload(catalogueEntry("frus1900"))
             // The first attempt has failed, and its retry is waiting out the backoff: the attempt is
-            // counted as it starts, and the volume leaves the queue once it has failed.
+            // counted as it starts, and the manager lists the volume as waiting once it has failed (row L210).
             let deadline = ContinuousClock.now.advanced(by: .seconds(60))
             var waiting = false
             while !waiting, await transfer.attempts < 2, ContinuousClock.now < deadline {
                 try await Task.sleep(for: .milliseconds(5))
-                let hasFailed = await dm.currentState.allQueuedVolumeIds.isEmpty
+                let hasFailed = await dm.currentState.retryingVolumeIds == ["frus1900"]
                 waiting = await transfer.attempts == 1 && hasFailed
             }
             guard waiting else {

@@ -64,10 +64,13 @@ enum AnalyticsExportOutcome {
 ///   1.2 — 2026-12-13 (row L126): a file is named for the reader's own day, at the moment its statement prints, not
 ///         for the day in UTC
 ///   1.3 — 2026-12-29 (row L198, the owner's answer 977): a save that fails says why and what to do in the app's words
+///   1.4 — 2026-12-31 (row L195): `deliverWritten`, for a file that took a moment to write, whose save panel leaves the rest of
+///          the app's work going; a CSV begins with the mark that Excel needs (the owner's answer 1038)
 @MainActor
 enum AnalyticsExportDelivery {
 
-    /// Delivers UTF-8 text (a provenance-stamped CSV) as `filename`.
+    /// Delivers UTF-8 text (a provenance-stamped CSV) as `filename`. A CSV begins with the mark that Excel needs to read it as
+    /// UTF-8 (`ChartInspectorData.csvFile(_:)`, the owner's answer 1038), and text of another kind doesn't.
     ///
     /// - Parameters:
     ///   - text: The file's contents.
@@ -75,11 +78,8 @@ enum AnalyticsExportDelivery {
     ///   - contentType: The file's type, for the macOS save panel.
     /// - Returns: What happened — a file to share, a saved destination, a cancellation, or a failure.
     static func deliver(text: String, filename: String, contentType: UTType = .commaSeparatedText) -> AnalyticsExportOutcome {
-        guard let data = text.data(using: .utf8) else {
-            return .failed(String(localized: "analytics.export.error.encode",
-                                  defaultValue: "The export could not be encoded as text."))
-        }
-        return deliver(data: data, filename: filename, contentType: contentType)
+        deliver(data: contentType == .commaSeparatedText ? ChartInspectorData.csvFile(text) : Data(text.utf8),
+                filename: filename, contentType: contentType)
     }
 
     /// Delivers raw bytes (an image or PDF) as `filename`. See `deliver(text:filename:contentType:)`.
@@ -118,6 +118,33 @@ enum AnalyticsExportDelivery {
             return .failed(FailureWords.sentence(for: error, "Making a file to share", otherwise: ExportError.fileNotMade))
         }
         #endif
+    }
+
+    /// Delivers raw bytes that took a moment to write, for a caller that has awaited them (row L195).
+    ///
+    /// The save panel is opened from the run loop, as a button's action opens one, and not from the caller's task. A task's code
+    /// is one job of the main queue, and nothing else on the main actor runs until that job ends: a download's progress, or a
+    /// search in another window, would stand still for as long as the panel is open. See ``fromTheRunLoop(_:)``.
+    ///
+    /// - Parameters:
+    ///   - data: The file's contents.
+    ///   - filename: The suggested name, extension included.
+    ///   - contentType: The file's type, for the macOS save panel.
+    /// - Returns: What happened, as `deliver(data:filename:contentType:)` says it.
+    static func deliverWritten(_ data: Data, filename: String, contentType: UTType) async -> AnalyticsExportOutcome {
+        await fromTheRunLoop { deliver(data: data, filename: filename, contentType: contentType) }
+    }
+
+    /// Runs `work` from the main run loop, between two jobs of the main queue, so that a panel which nests the run loop leaves the
+    /// main queue free. Measured on 2026-12-31 with a run loop nested for 0.6 seconds: another main-actor task ran 0 times when it
+    /// was nested inside a task, and 23 times this way.
+    ///
+    /// - Parameter work: What to run.
+    /// - Returns: What it gives.
+    static func fromTheRunLoop<Value: Sendable>(_ work: @escaping @MainActor @Sendable () -> Value) async -> Value {
+        await withCheckedContinuation { continuation in
+            RunLoop.main.perform { MainActor.assumeIsolated { continuation.resume(returning: work()) } }
+        }
     }
 
     /// A filesystem-safe filename stem built from a chart title, with a date stamp so repeat exports

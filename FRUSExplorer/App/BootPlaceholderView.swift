@@ -43,6 +43,8 @@ import SwiftUI
 ///   1.1 — L125: `waitsForBoot()`, which shows it in place of a window's content until the boot is done
 ///   1.2 — L173 (the owner's answer 799): `SearchIndexFailureCopy` and `givesWayToIndexFailure(in:)`, for an index
 ///          that would not open
+///   1.3 — 2026-12-30: L210 (the owner's answer 1069) — `UnreadListView` and `UnreadListRow`, for a list that an open index
+///          couldn't give
 struct BootPlaceholderView: View {
 
     /// Optional line under the spinner, naming what this particular surface is waiting for.
@@ -123,6 +125,70 @@ extension View {
         } else {
             SearchIndexFailedView()
         }
+    }
+}
+
+// MARK: - A list the index couldn't give
+
+/// What stands in place of a list that couldn't be read from an open index: the title, what failed and what to do about it,
+/// and *Retry* (L210; the owner's answer 1069).
+///
+/// For a page or a panel of its own. On iPhone and iPad the system's view scrolls by itself where the sentence is taller than
+/// the page, and on the Mac it fills the column, or the search field over it would sink (row L198 measured both).
+///
+/// Version history:
+///   1.0 — 2026-12-30 (L210): initial implementation
+struct UnreadListView: View {
+    /// The title. *This List Didn’t Load*, unless the page has one of its own.
+    var title = FailureWords.listNotLoaded
+    /// What failed, and what to do about it.
+    let sentence: String
+    /// Reads the list again.
+    let retry: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(title, systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(sentence)
+        } actions: {
+            Button(FailureWords.retry, action: retry)
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("unreadList.retry")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The same in a row of a list or a form that has other rows (L210).
+///
+/// Version history:
+///   1.0 — 2026-12-30 (L210): initial implementation
+struct UnreadListRow: View {
+    /// What failed, in a few words. `nil` where the sentence says it all.
+    var title: String?
+    /// What failed, and what to do about it.
+    let sentence: String
+    /// Reads the list again.
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title {
+                Label(title, systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+            }
+            Text(sentence)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: retry) {
+                Label(FailureWords.retry, systemImage: "arrow.clockwise")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("unreadList.retry")
+        }
+        .padding(.vertical, 6)
     }
 }
 

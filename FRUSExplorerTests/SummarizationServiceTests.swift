@@ -1559,6 +1559,38 @@ struct SummaryRunTests {
         #expect(end == .failed("The summarizer returned no text. Try again."), "\(end)")
     }
 
+    /// Row L210's rule, that a read which failed is never "nothing": the card said that a document has no text where it was the
+    /// index, or the volume's file, that couldn't be read.
+    @Test("A document's text that couldn't be read for a headnote is said to be unread, and not missing")
+    @MainActor
+    func aTextThatCouldNotBeRead() async throws {
+        let damagedIndex = IndexingError.sqliteError(code: 11, message: "database disk image is malformed")
+        let damagedFile = FRUSParserError.xmlError(CocoaError(.fileReadCorruptFile))
+        /// What the card says of a text read so, or the text itself.
+        func card(indexed: Result<String?, any Error>, printed: Result<String?, any Error>) async -> String? {
+            do {
+                return try await CollectionEntryInspector.headnoteText { try indexed.get() } printed: { try printed.get() }
+            } catch {
+                return CollectionEntryInspector.headnoteTextNotRead(error)
+            }
+        }
+        // The index can't be read, and the volume's file isn't here to answer for it.
+        #expect(await card(indexed: .failure(damagedIndex), printed: .success(nil)) == FailureWords.volumeDocumentsNotRead)
+        // The file is damaged, and the index has nothing, or can't be read either.
+        let ofTheFile = try #require(damagedFile.errorDescription)
+        #expect(await card(indexed: .success(nil), printed: .failure(damagedFile)) == ofTheFile)
+        #expect(await card(indexed: .failure(damagedIndex), printed: .failure(damagedFile)) == ofTheFile)
+        // The file has the same text, so an index that can't be read loses nothing.
+        #expect(await card(indexed: .failure(damagedIndex), printed: .success("The telegram.")) == "The telegram.")
+        // A file isn't parsed for a text that the index gives.
+        #expect(await card(indexed: .success("The telegram."), printed: .failure(damagedFile)) == "The telegram.")
+        // A document with no text is still that, whichever of the two says so.
+        for nothing in [nil, "", " \n"] as [String?] {
+            #expect(await card(indexed: .success(nothing), printed: .success(nothing)) == nil)
+            #expect(await card(indexed: .failure(damagedIndex), printed: .success(nothing ?? "")) == nil)
+        }
+    }
+
     // MARK: The words
 
     @Test("The line's words, for a document of one part and of many")

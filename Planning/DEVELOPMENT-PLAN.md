@@ -10974,3 +10974,72 @@ Row L192 of the plan of record from 2026-12-26, for issues 2366, 2398 and 2409, 
 **Records.** The plan: L192's record and its eight decisions. EditableContent: four blocks added, with the Amendment-Log's line. Both manuals. Two rows in `.claude/rules/ui-tests.md` and their entries in the runbook. The web edition's note, after the merge.
 
 **Not done:** CI, a device, VoiceOver by ear, and a Mac's settings on a real screen: they were closed in hidden copies.
+
+## Session 2026-12-30 — R17, the release of 1.1.1 (1867): out on iPhone and iPad on December 29, and on the Mac on December 30, with the website's pages (the owner's answers 928, 929, 995 and 996)
+
+Row R17's second half, on `claude/r17-release-records`, in R14's own session and worktree. Documents alone. The first half, the submission, is this log's entry of December 26.
+
+**Why.** The owner let iPhone and iPad's go out while Apple still had the Mac's (928). So the two platforms have a day each, and the release a record of its own.
+
+**What happened:**
+- **The owner released iPhone and iPad's on December 29,** by hand (995). Apple's public page gives 14:32:51 UTC, and within nine minutes its lookup gave 1.1.1 in all 21 countries asked.
+- **And the Mac's on December 30** (996), at 18:39:37 UTC. The lookup had it in all 21 within seven minutes.
+- **The website's five pages went up on December 29,** and each was read back whole by 14:49 UTC. The orchestrating session changed 54 lines in six blocks in the Claude app's Browser pane, from 14:42 to 14:49 UTC, on the owner's word ("Yes, update them", answer 929) and with the owner signed in to Squarespace. It checked each block's whole text before the edit and again before saving. Support and the two quick starts changed again that day, on the owner's word (992 and 1040). Home says *166 years*, so it waits for January 1, 2027.
+- **The Privacy Policy is dated December 29** too, on the site and here.
+
+**What went wrong on the way:**
+- **This record was drafted before the Mac's day was known, and three of its dates were wrong once it was.** *That day* and *the same day* came after the Mac's line, and meant the day before it. No check could see that. Reading the whole text with the real days in it did.
+
+**How it was checked.** Apple's public page was read with a script for the iPhone, the iPad and the Mac, two minutes after iPhone and iPad's release, when it still gave 1.1, and again after eight, when it gave 1.1.1 for those two. The Mac's was read from Apple's lookup six minutes after its release, and from its page once that had it. Each text was compared with the kit's, character for character. The pictures were looked at on the pages. The website's nine blocks were read whole against the paste files on both days. The repository's eight checks, both paste kits' and the pages' own, and the app's text scans, run by themselves. No app was built or run.
+
+**Found.** **A record of what was entered is a guess until the store's page is read.** 1.0's sheet and this one each said what was meant, and both times the page said something else. So a submission's record says what the card gave, and the release's says what the page has. And **Apple's lookup answers for the Mac too,** when it's asked for `entity=desktopSoftware`: the version, its time and both long texts. It had the Mac's 1.1.1 at 18:45:30 UTC, when the US page still gave 1.1, and it can be asked every few minutes. The page is kept for 15 minutes, and answers 429 when it's read often. The lookup keeps a day-old answer for an address it has been asked before, so each one should end in the time.
+
+**Records.** The plan of 2026-12-26: its head, what's left for the owner (§8), and R17's record of the release (§9). The plan before it: what became of decisions 1530, 1545 and 1546, and its §8. `Planning/Store-Listing-Draft.md` and the entry sheet: what the page has. The Privacy Policy's date, with the page and the paste made from it. The website's guide and notes: what the site holds.
+
+## Session 2026-12-30 — the note to the Office of the Historian, finished for the owner to file (the owner's answers 997 and 998)
+
+Documents only: `Planning/OH-Note-2026-12-22.md` and its folder. No app code, no test, no bundled file. Nothing was posted: the owner files the note.
+
+**What it did:**
+- **The errors found since December 22 are in the note** (997, "Yes, add them"): nine misread words, five notes that have lost a reference, six entries that say "from until", and a year in the Office's register of chiefs of mission. Each kind was looked for in every volume.
+- **The 191 rows that only the page could settle were read on the page** (998, "Look up the open rows."), on the Office's own image server, with nothing downloaded. 136 are confirmed, 22 are slips in the print, and 14 are still questions. In the other 19 the page has the date that is stored, and the file's words are wrong. That's a mark of its own now.
+- **Two new items, found while the pages were open.** 7,964 page breaks in 13 volumes open another page's scan. In 20 places two papers that follow one another stand the other way round from the book. Both have a rule in `office_errors.py`, which stops when it meets a place that nobody has read.
+
+**What went wrong on the way:**
+- **Three questions pointed the wrong way.** The note suggested August 12, 1949, for a telegram that the page dates August 19, as the file stores it. A row that sets a stored date against the file's words can't say which of the two is the misreading. Only the page can.
+- **A sheet of scans said that one volume had none.** They were there, and smaller than the size asked for: the server refuses to enlarge a scan, and the browser shows that refusal as a missing picture.
+- **One page near the end of each volume wasn't enough.** A scan number that falls behind its page is what gives a fault away, and six volumes shift after the page I had looked at. (All six were right: a blank page had never been scanned.)
+
+**How it was checked.** The script ran whole at the Office's `e971439bc`, and at a made-up later commit with 13 rows corrected, one made worse, and one stretch mended in part: it named each, and said that the rest stand. The 43 quotations in the changed rows were looked up in the files, and six more were read on the scans.
+
+**Found, for the app.** It takes a paper's pages from the files' page breaks, so it cites wrong pages for the 40 papers of those 20 pairs: `frus1948v04` `d192` begins on page 269, and the app has 268. Nothing is filed.
+
+**Not done:** nobody has read the 191 rows, or the two new items, a second time.
+
+## Session 2026-12-30 — L190: the two cross-reference graphs can be read (#2384, #2427, #2436 to #2439; the owner's answers 1005, 1006, 1007, 1014 and 1020)
+
+Row L190 of the plan of record from 2026-12-26, on `claude/l190-the-two-graphs`, from `v2` at `e7ec4aeee`, in L189's session and worktree. Shared code. No index version, no stored property, no iCloud change.
+
+**Why.** Both graphs drew more circles than their canvas had room for, one on another. In a volume's graph the ones underneath couldn't be seen or tapped. In a document's, at three hops, few had a name, and the document at the center had lost most of its own references, which were drawn a second time with no line to it. Neither graph said what every color meant.
+
+**What it did:** the plan's record has it in full. In short, a volume's graph shows every volume in colors that say which way the references run, and a document's graph is drawn in groups that open where it can't be drawn whole.
+
+**What went wrong on the way:**
+- **The first rule for moving circles apart left them touching where they had little room.** A push straight along the canvas's edge leaves a row pressing on itself for good, so each push leans a little to one side. The first lean was too strong, and 453 pairs stayed touching in the graphs with the least room.
+- **The weights in the drawings the owner saw cost direct references their names** when the real code placed all 173 graphs: 92 in 100, where 97 had one before. 24 sets were compared, and the one taken gives 95, with no circle touching another.
+- **A test I had just written passed for the wrong reason.** It said that the line over the graph has no part in whether the graph's in groups, and it went on passing when the rule was broken, since its graph had one circle too many and was in groups either way. Breaking each rule on purpose found it, with ten other gaps.
+- **I ran that half-hour of compiling outside the Mac's queue,** against the rules for a quick build, until I read them again and moved the rest of it in.
+- **The source scans failed on five things in the row's own code** when they were first compiled, and a type check sees none of them. The volume graph's canvas had moved out of the declaration that three scans read, and a frame stood between the document graph's scale and its offset, so the scan of zooming canvases passed it over. A function named `sheet(for:on:)` read as a presenter of a sheet. A page's name had moved to another file than the list of ungrouped numbers has it in, and a disc in two halves takes two fills. The first three were mended in the code, and the last two in the scans' own lists.
+- **The looks found what the measurements hadn't.** I had measured the network and the volume graphs to the last circle, and never the timeline, which opens first. The first pictures of it had a circle behind the center's name on every size. Measuring it then found that a tap on a large group opened nothing, and that my own first mend bent dates.
+- **An opened timeline was blank on a simulated iPad,** though every circle had a place and every measurement passed. Only a picture could say so.
+- **Each mend was looked at again, and the second round found one more:** on a low canvas, or at the largest text, the lowest group's name stood on the timeline's years.
+- **My walk through the app was wrong twice before the app was.** It never left the timeline when asked for the network, and it tapped 30 points too low on the timeline. The pictures showed both.
+- **The last of the 98 breaks failed nothing.** The test of a one-hop graph's names drew a graph with archives in it, and that was never placed in columns. It has none now, and says so first.
+
+**How it was checked.** The plan's record has it in full: the code that ships over every volume's graph of a full index, 98 documents' graphs and 96 of their timelines; 98 rules broken one at a time; the suites; and pictures of both graphs on an iPhone 17, an iPhone SE, a 13-inch iPad and the Mac.
+
+**Found.** **A rule about what's drawn has to be asked before anything's drawn.** The line that says a graph is in groups takes height from the graph, and by the canvas alone it would have kept itself there. **And a fault can hide behind another:** the center's lost references were in no issue, because nobody could see one line among 1,285 circles.
+
+**Records.** The plan: L190's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 20 blocks added, 53 ranges. The screenshots' README. And the Merged lines of the three pull requests before this one: L192's, the release's and the note's.
+
+**Not done:** a device, and VoiceOver by ear.

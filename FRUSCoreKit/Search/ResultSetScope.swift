@@ -135,7 +135,7 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///         results", "… of the 4,012 results that pass your filters", "None of the 24 results could be ranked"), its
 ///         cut, and its capture's warning and record, each counted from the rows the ranking ranked
 ///   1.6 — #1758: ``narrowing``, what narrowed the list beyond its words, which the capture sheet shows and
-///         ``captureProvenanceDescription`` records ("Search results (years 1945)")
+///         ``captureProvenanceDescription`` records ("Search results (year 1945)")
 ///   1.7 — Session 2026-10-25 (FRUS Explorer Light, S17b): the Meaning search's provenance sentence and the rule
 ///         that reads it back (`isMeaningCaptureProvenance(_:)`) are FRUSCoreKit's `WorkingCorpusProvenance`
 ///   1.8 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit word for word, with `SearchRunLedger` and
@@ -153,6 +153,8 @@ public struct SearchRunLedger: Equatable, Sendable {
 ///   2.2 — 2026-12-23 (row L178): a list that holds every document its search matches is whole, though it fills its
 ///         ceiling (``didHitFetchLimit``)
 ///   2.3 — 2026-12-28 (row L185): the note no longer says that each word of a phrase counts, since a phrase counts as one
+///   2.4 — 2026-12-31 (row L195): what narrowed a list, and how much of its match it is, are said by two functions that a
+///         saved search kept as a corpus says them by too
 public struct ResultSetScope: Equatable, Sendable {
 
     // MARK: - The sets
@@ -703,10 +705,33 @@ public struct ResultSetScope: Equatable, Sendable {
     /// - Parameter total: The documents the rows are the highest-scoring of.
     /// - Returns: The clause, with its leading dash.
     private func highestScoringClause(of total: Int) -> String {
+        Self.highestScoringClause(kept: loaded, of: total, locale: locale)
+    }
+
+    /// The same clause for a saved search that finds more than a corpus holds (row L195, `WorkingCorpusSetSave`).
+    ///
+    /// - Parameters:
+    ///   - kept: The documents kept.
+    ///   - total: The documents they are the highest-scoring of.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The clause, with its leading dash.
+    static func highestScoringClause(kept: Int, of total: Int, locale: Locale) -> String {
         String(format: String(
             localized: "corpus.save.source.truncated.total %@ %@",
             defaultValue: " — the highest-scoring %1$@ of %2$@ matches"),
-            grouped(loaded), grouped(total))
+            kept.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
+    }
+
+    /// What a set is, with what narrowed the search that found it beside it: “Search results (year 1945)”.
+    ///
+    /// - Parameters:
+    ///   - description: What the set is.
+    ///   - narrowing: The phrases (``narrowing(ofRowsSignedBy:route:askedOf:resources:locale:)``).
+    /// - Returns: The description, as it was given where nothing narrowed the search.
+    static func description(_ description: String, narrowedBy narrowing: [String]) -> String {
+        guard !narrowing.isEmpty else { return description }
+        return String(format: String(localized: "corpus.save.source.narrowed %@ %@", defaultValue: "%1$@ (%2$@)"),
+                      description, narrowing.joined(separator: "; "))
     }
 
     /// What checklist mode is keeping out of the capture.
@@ -771,13 +796,9 @@ public struct ResultSetScope: Equatable, Sendable {
             // A keyword list: a corpus stores a set and not an order.
             description = String(localized: "corpus.save.source.search", defaultValue: "Search results")
         }
-        if !narrowing.isEmpty {
-            // What narrowed the list, beside what it is (#1758): after a Meaning search's count, so
-            // that the record still begins as `isMeaningCaptureProvenance(_:)` reads it.
-            description = String(format: String(localized: "corpus.save.source.narrowed %@ %@",
-                                                 defaultValue: "%1$@ (%2$@)"),
-                                  description, narrowing.joined(separator: "; "))
-        }
+        // What narrowed the list, beside what it is (#1758): after a Meaning search's count, so
+        // that the record still begins as `isMeaningCaptureProvenance(_:)` reads it.
+        description = Self.description(description, narrowedBy: narrowing)
         if didHitFetchLimit, case .rankedByMeaning(let unranked, let wholeMatch?) = route {
             // The closest of a whole match, which is not the highest-scoring slice of it (#1577 lane 6), counted as
             // the warning counts them.
@@ -821,7 +842,7 @@ public struct ResultSetScope: Equatable, Sendable {
     /// found under (`SearchScopeSignature.signature(for:)`), as ``narrowing`` holds it (#1758).
     ///
     /// In the method appendix's words for a search's scope (`SearchScopeSignature.describe(_:)`), so a
-    /// corpus and the trail's row for the search it came from describe one scope alike: "years 1945",
+    /// corpus and the trail's row for the search it came from describe one scope alike: "year 1945",
     /// "dated January 1, 1945, to December 31, 1945", "editorial notes only", "filtered to one person". The fields searched
     /// are said only when they are not every field, since every field narrows nothing. And two phrases are
     /// the capture's own: a set of volumes or of documents (an applied working corpus, a project's

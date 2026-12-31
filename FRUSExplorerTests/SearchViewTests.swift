@@ -676,6 +676,15 @@ struct SearchDateFilterZoneTests {
         return (dir, vm)
     }
 
+    /// The years that *Visualize in Corpus Analytics* opens its chart on, for a search under the date filter as it stands. The
+    /// chart takes them from the search since row L194 (`AnalyticsSearchHandoff.chart(of:inside:tagName:volumesName:)`).
+    private func chartsYears(_ vm: SearchViewModel) -> (start: Int?, end: Int?) {
+        var search = vm.searchParameters
+        search.keywords = "missile"
+        let chart = AnalyticsSearchHandoff.chart(of: search, inside: nil, tagName: { _ in nil }, volumesName: { "\($0.count)" })
+        return (chart?.yearRangeStart, chart?.yearRangeEnd)
+    }
+
     /// The *Narrowed by* chip's label for the date filter, or `nil` when it is off.
     private func dateChip(_ vm: SearchViewModel) -> String? {
         vm.activeNarrowings.first { $0.id == "date" }?.label
@@ -796,8 +805,8 @@ struct SearchDateFilterZoneTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         vm.applyParameters(AnalyticsSearchHandoff.parameters(term: "missile", axis: .byYear, startYear: 1961,
                                                              endYear: 1963, yearsNarrowed: true, scopeVolumeIds: nil))
-        let start = vm.dateRangeYears?.start
-        let end = vm.dateRangeYears?.end
+        let start = chartsYears(vm).start
+        let end = chartsYears(vm).end
         #expect(start == 1961, "the chart comes back from \(String(describing: start)) in \(zoneID)")
         #expect(end == 1963, "the chart comes back to \(String(describing: end)) in \(zoneID)")
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1961-01-01", latest: "1963-12-31"))
@@ -826,8 +835,8 @@ struct SearchDateFilterZoneTests {
         #expect(Self.shownDay(vm.dateRangeStart, in: zone) == "1948-01-01", "From shows another day in \(zoneID)")
         #expect(Self.shownDay(vm.dateRangeEnd, in: zone) == "1948-12-31", "To shows another day in \(zoneID)")
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1948-01-01", latest: "1948-12-31"))
-        #expect(vm.dateRangeYears?.start == 1948)
-        #expect(vm.dateRangeYears?.end == 1948)
+        #expect(chartsYears(vm).start == 1948)
+        #expect(chartsYears(vm).end == 1948)
     }
 
     /// Onboarding makes a project's range in the device's zone (`ManifestStore.corpusYearStart(_:)` and
@@ -944,7 +953,7 @@ struct SearchDateFilterZoneTests {
         vm.applyFacetNarrowing(.year("1914"))
         #expect(Self.shownDay(vm.dateRangeStart, in: zone) == "1914-01-01")
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1914-01-01", latest: "1914-12-31"))
-        #expect(vm.dateRangeYears?.start == 1914)
+        #expect(chartsYears(vm).start == 1914)
     }
 
     // MARK: A change of the device's zone under a live view model (#2160, L99)
@@ -1014,8 +1023,8 @@ struct SearchDateFilterZoneTests {
         vm.dateRangeTimeZone = to
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1961-01-01", latest: "1961-12-31"),
                 "a facet's year in \(fromID), searched in \(toID)")
-        #expect(vm.dateRangeYears?.start == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
-        #expect(vm.dateRangeYears?.end == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
+        #expect(chartsYears(vm).start == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
+        #expect(chartsYears(vm).end == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
     }
 
     /// The issue's other symptom: a From of 1 January read as 31 December moves the years Visualize in Corpus Analytics
@@ -1034,8 +1043,8 @@ struct SearchDateFilterZoneTests {
             vm.dateRangeEnd = try Self.date(1963, 12, 31, at: hour, minute, in: from)
             vm.dateRangeTimeZone = to
             let pick = "picked at \(hour):\(minute) in \(fromID), read in \(toID)"
-            #expect(vm.dateRangeYears?.start == 1961, "From's year, \(pick)")
-            #expect(vm.dateRangeYears?.end == 1963, "To's year, \(pick)")
+            #expect(chartsYears(vm).start == 1961, "From's year, \(pick)")
+            #expect(chartsYears(vm).end == 1963, "To's year, \(pick)")
         }
     }
 
@@ -1991,8 +2000,11 @@ private struct ChecklistMeaningStub: MeaningSearchRunning {
 /// which commits `queryText` to `submittedQuery`. `searchTrigger` derives exclusively
 /// from `submittedQuery` and `parametersVersion`.
 ///
+/// The unit target runs on iOS and compiles none of this. It runs on a Mac, by hand.
+///
 /// Version history:
 ///   1.0 — Session 129: initial tests for submit-only constraint
+///   1.1 — 2026-12-31 (row L199): Return on the words already searched searches them again
 @MainActor
 struct MacSearchViewModelTests {
 
@@ -2055,6 +2067,60 @@ struct MacSearchViewModelTests {
                 "Scope toggle should change searchTrigger when a query has already been submitted")
     }
 
+    /// The window's task runs when its trigger changes, and submitting the words already submitted changed nothing, so Return
+    /// did nothing (row L199).
+    @Test("SubmitOnlyTest: Return on the words already searched searches them again, each time")
+    func returnOnTheSameWordsSearchesAgain() {
+        let vm = MacSearchViewModel()
+        vm.queryText = "détente"
+        var triggers: Set<String> = [vm.searchTrigger]
+        for _ in 0..<3 {
+            vm.submitSearch()
+            triggers.insert(vm.searchTrigger)
+        }
+        #expect(triggers.count == 4, "a Return left the search trigger as it was: \(triggers.sorted())")
+        #expect(vm.submittedQuery == "détente")
+    }
+
+    /// A field sends Return again for as long as the key is held, and one search can take a minute.
+    @Test("SubmitOnlyTest: Return on words whose search is under way leaves it alone, and other words replace it")
+    func returnLeavesASearchUnderWayAlone() {
+        let vm = MacSearchViewModel()
+        vm.queryText = "=government"
+        vm.submitSearch()
+        vm.isSearching = true
+        let underWay = vm.searchTrigger
+        for _ in 0..<3 { vm.submitSearch() }
+        #expect(vm.searchTrigger == underWay, "the search is sent back to its beginning")
+        vm.queryText = "treaty"
+        vm.submitSearch()
+        #expect(vm.searchTrigger != underWay, "the reader's new words wait for the old ones' search")
+    }
+
+    /// *Search Error* says to try again, and has no button for it.
+    @Test("Return under Search Error runs the search again, and one that can read the index takes the error away")
+    func returnUnderSearchErrorTriesAgain() async throws {
+        let (service, dir) = try await makeAlphaBetaService()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let damaged = dir.appendingPathComponent("damaged.sqlite")
+        try DamagedIndexFile.make(from: dir.appendingPathComponent("r.sqlite"), at: damaged, ruining: "document_cache",
+                                  withItsIndexes: true)
+        let store = try FTS5Store(readingDatabaseAt: damaged)
+        let unread = SearchService(fts5Store: store, pipeline: try IndexingPipeline(readingIndexAt: damaged, fts5Store: store,
+                                                                                    resources: .none))
+        let vm = MacSearchViewModel()
+        vm.queryText = "alpha"
+        vm.submitSearch()
+        await vm.performSearch(service: unread)
+        #expect(vm.searchError != nil && vm.results.isEmpty && !vm.isSearching, "precondition: the index can't be searched")
+
+        let failed = vm.searchTrigger
+        vm.submitSearch()
+        try #require(vm.searchTrigger != failed, "Return leaves the window on Search Error")
+        await vm.performSearch(service: service)
+        #expect(vm.searchError == nil && vm.results.count == 2)
+    }
+
     // MARK: - ApplyParametersTest
 
     @Test("ApplyParametersTest: applyParameters sets both queryText and submittedQuery")
@@ -2066,6 +2132,68 @@ struct MacSearchViewModelTests {
                 "applyParameters must populate the text field")
         #expect(vm.submittedQuery == "détente",
                 "applyParameters must set submittedQuery so the programmatic search fires immediately")
+    }
+
+    // MARK: - A saved search's own set (row L195, the owner's answer 1037)
+
+    /// The window has no filter view model until Filters is first opened, and holds what a search came with until then.
+    @Test("A saved search opens inside the set it was saved in and leaves out what it left out, before Filters is first opened and after")
+    func aSavedSearchOpensInsideItsSet() throws {
+        let corpus = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "Berlin airlift", documentKeys: ["v1/d1", "v1/d2"])
+        let leftOut = ProjectDocumentsLeftOut(documentKeys: ["v1/d2"], asOf: .now)
+        // The saved search's own lists are longer: a document that isn't indexed here is among them.
+        let saved = SearchParameters(keywords: "withdraw", documentIds: ["v1/d1", "v1/d2", "v9/d1"], excludeDocumentIds: ["v1/d2"])
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("FRUSMacSet-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("t.sqlite")
+        let store = try FTS5Store(databaseURL: url)
+        let service = SearchService(fts5Store: store, pipeline: try IndexingPipeline(
+            fts5Store: store, databaseURL: url, volumesDirectory: dir, concurrencyLimit: 1))
+
+        for hasOpenedFilters in [false, true] {
+            let vm = MacSearchViewModel()
+            if hasOpenedFilters { vm.syncToFilterVM(searchService: service) }
+            let before = vm.searchTrigger
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            #expect(vm.appliedSet == corpus && vm.leftOut == leftOut && vm.searchTrigger != before)
+            #expect(vm.parameters.documentIds == corpus.documentKeys && vm.parameters.excludeDocumentIds == ["v1/d2"])
+            // Opening Filters loses neither.
+            vm.syncToFilterVM(searchService: service)
+            #expect(vm.appliedSet == corpus && vm.leftOut == leftOut && vm.filterVM?.leftOut == leftOut)
+
+            // Each line's ✕ takes off its own.
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            vm.includeLeftOut()
+            #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil && vm.parameters.documentIds == corpus.documentKeys)
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            vm.leaveAppliedSet()
+            #expect(vm.appliedSet == nil && vm.parameters.documentIds == nil && vm.parameters.excludeDocumentIds == ["v1/d2"])
+            // The next search handed over ends what's left.
+            vm.applyHandoff(SearchParameters(keywords: "coal"))
+            #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil)
+        }
+
+        // A project's scope chosen in Filters takes the place of what's left out.
+        let vm = MacSearchViewModel()
+        vm.syncToFilterVM(searchService: service)
+        vm.applyParameters(saved, savedSearch: UUID(), inside: nil, leavingOut: leftOut)
+        vm.filterVM?.projectEngagedDocumentKeys = ["v1/d1"]
+        vm.filterVM?.projectScope = .history
+        vm.applyProjectScope()
+        #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil && vm.parameters.documentIds == ["v1/d1"])
+    }
+
+    /// The same before Filters is first opened, with no index at all: the ✕ of one line leaves the other's gate standing.
+    @Test("Before Filters is first opened, putting a project's documents back leaves the search inside its set")
+    func theGatesBeforeFilters() {
+        let vm = MacSearchViewModel()
+        let set = NamedDocumentSet.savedWithASearch(["v1/d1", "v1/d2"])
+        vm.applyParameters(SearchParameters(keywords: "withdraw"), savedSearch: UUID(), inside: set,
+                           leavingOut: ProjectDocumentsLeftOut(documentKeys: ["v1/d2"], asOf: nil))
+        #expect(vm.appliedSetAlone == set)
+        vm.includeLeftOut()
+        #expect(vm.filterVM == nil && vm.appliedSet == set && vm.parameters.documentIds == set.documentKeys && vm.parameters.excludeDocumentIds == nil)
     }
 
     // MARK: - Checklist Mode parity (#189-D)
@@ -2439,8 +2567,9 @@ struct FilterVolumeListReloadTests {
                                 indexedIds: ["frus1969-76v01", "frus1969-76v02", "frus1977-80v01"])
         vm.selectedSubseriesIds = ["1969-76"]
         vm.selectedVolumeIds = ["frus1977-80v01"]
-        vm.appliedWorkingCorpusKeys = ["frus1977-80v01/d1"]
-        vm.appliedWorkingCorpusName = "One"
+        let corpus = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "One",
+                                      documentKeys: ["frus1977-80v01/d1"])
+        vm.appliedSet = corpus
         #expect(vm.effectiveVolumeIds == ["frus1969-76v01", "frus1969-76v02", "frus1977-80v01"])
 
         // A volume finishes indexing, and the list is read again.
@@ -2449,8 +2578,7 @@ struct FilterVolumeListReloadTests {
         #expect(vm.availableVolumes.count == 4, "precondition: the list was read again")
         #expect(vm.selectedSubseriesIds == ["1969-76"])
         #expect(vm.selectedVolumeIds == ["frus1977-80v01"])
-        #expect(vm.appliedWorkingCorpusName == "One")
-        #expect(vm.appliedWorkingCorpusKeys == ["frus1977-80v01/d1"])
+        #expect(vm.appliedSet == corpus)
         #expect(vm.effectiveVolumeIds == ["frus1969-76v01", "frus1969-76v02", "frus1969-76v03", "frus1977-80v01"],
                 "the subseries takes in the volume indexed since")
     }

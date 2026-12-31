@@ -126,9 +126,9 @@ public protocol CollectionGeneratedBlockDataSource {
     /// volume by where the collection spans volumes (L52). The default is the volume's id.
     func shortVolumeCitation(volumeId: String) -> String
 
-    /// A volume by its short form without the series' name (L193; `FRUSShortCitation.volumeName(in:)`), "1964–1968, vol. XXIX,
-    /// pt. 1", in the collection's style: what a list of the collection's documents names each one's volume by where the
-    /// collection spans volumes. The default is the volume's id, which the lists printed until then.
+    /// A volume by its short form without the series' name (L193; `FRUSShortCitation.volume(in:namesSeries:)`), "1964–1968,
+    /// vol. XXIX, pt. 1", in the collection's style: what a list of the collection's documents names each one's volume by where
+    /// the collection spans volumes. The default is the volume's id, which the lists printed until then.
     func shortVolumeName(volumeId: String) -> String
 
     /// The collection's own numbers for its documents (L193), by which every block then names them: "Item 3 (_FRUS_,

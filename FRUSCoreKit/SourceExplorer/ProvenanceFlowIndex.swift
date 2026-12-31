@@ -36,7 +36,12 @@ import Foundation
 ///   against 40.4% on the collections'.
 ///
 /// Flows draws each axis by itself since row L188 (the owner's answer 947): the class axis as *Between central files*, one
-/// file at a time or the heaviest pairs. A reference whose two ends are on different axes, some 9,000 of them, is on neither.
+/// file at a time or the heaviest pairs.
+///
+/// ## From one axis to the other
+/// ``crossing`` has the references between a collection and a central file: 16,307 over 6,714 pairs, from 322 volumes (row L208,
+/// the owner's answers 969 and 1003). A document counts there under its file where its note gives a number, so 7,558 of them
+/// are on the collections' axis too, under the Department's Central Files.
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #764
@@ -47,6 +52,7 @@ import Foundation
 ///   1.3 — 2026-12-22 (row L171, the owner's answers 739 and 798): references by a printed page are in the file, and
 ///          `AxisCoverage.volumesBetweenUnits` says how many volumes lead from one unit to another
 ///   1.4 — 2026-12-29 (row L188, the owner's answer 947): the class axis is read too, by the look-ups that name a class key
+///   1.5 — 2026-12-30 (row L208, the owner's answers 969 and 1003): ``crossing``
 public struct ProvenanceFlowIndex: Decodable, Sendable {
 
     /// One ordered (source → target) pair and its reference count.
@@ -107,6 +113,63 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
         let classes: AxisCoverage
     }
 
+    /// References between a collection and a central file: one end on each axis.
+    ///
+    /// A document counts under its file where its source note gives a number, and under its collection only where the note gives
+    /// none. Its two vocabularies are its own: a collection or a file can be here and at no end of a reference on its own axis.
+    struct Crossing: Decodable, Sendable {
+
+        /// One collection, one central file, and the references that run one way between them.
+        struct Link: Decodable, Sendable {
+            /// Index of the collection in ``Crossing/collectionIds``.
+            let collection: Int
+            /// Index of the file in ``Crossing/classKeys``.
+            let file: Int
+            /// The references.
+            let count: Int
+
+            enum CodingKeys: String, CodingKey {
+                case collection = "c"
+                case file = "f"
+                case count = "n"
+            }
+        }
+
+        /// Authority collection ids at either end, sorted.
+        let collectionIds: [String]
+        /// Class keys at either end, sorted.
+        let classKeys: [String]
+        /// From a document of the collection to one of the file.
+        let toFiles: [Link]
+        /// From a document of the file to one of the collection.
+        let fromFiles: [Link]
+        /// Volumes with such a reference.
+        let volumes: Int
+        /// Of the references, those that the collections' axis counts too.
+        let alsoBetweenCollections: Int
+
+        /// The references, both ways.
+        var references: Int { toFiles.reduce(0) { $0 + $1.count } + fromFiles.reduce(0) { $0 + $1.count } }
+        /// The pairs, each way counted by itself.
+        var pairCount: Int { toFiles.count + fromFiles.count }
+
+        /// The central files that a collection's documents point to, or whose documents point to it, in the index's own order.
+        func files(ofCollection id: String, _ direction: ArchivalFlowDirection) -> [(key: String, count: Int)] {
+            guard let index = collectionIds.firstIndex(of: id) else { return [] }
+            return (direction == .outgoing ? toFiles : fromFiles)
+                .filter { $0.collection == index && classKeys.indices.contains($0.file) }
+                .map { (classKeys[$0.file], $0.count) }
+        }
+
+        /// The collections that a central file's documents point to, or whose documents point to it, in the index's own order.
+        func collections(ofFile key: String, _ direction: ArchivalFlowDirection) -> [(id: String, count: Int)] {
+            guard let index = classKeys.firstIndex(of: key) else { return [] }
+            return (direction == .outgoing ? fromFiles : toFiles)
+                .filter { $0.file == index && collectionIds.indices.contains($0.collection) }
+                .map { (collectionIds[$0.collection], $0.count) }
+        }
+    }
+
     /// Artifact schema version.
     let schemaVersion: Int
     /// Generation date stamp.
@@ -121,6 +184,8 @@ public struct ProvenanceFlowIndex: Decodable, Sendable {
     let classFlows: [Flow]
     /// The funnel.
     let coverage: Coverage
+    /// What runs from one axis to the other, or `nil` in a file made before row L208.
+    let crossing: Crossing?
 
     /// How many volumes this file counted, and the day it counted them: what an archival export that claims the whole
     /// series from it names (row L118, the owner's answer 260). `nil` when `generated` is not a day.

@@ -134,6 +134,8 @@ public enum RelatedDocumentsRanker {
 ///          `.index`, reads it from the index by the statement the fetch has always run, so the app's
 ///          calls are unchanged
 ///   1.4 — row L172 (the owner's answer 747): ``anchorYears(of:in:)``, the years of a caller's several anchors
+///   1.5 — 2026-12-30 (row L210): the result names the axes that couldn't be read (`RelatedDocumentsResult.unreadAxes`),
+///          where one that failed gave nothing and nobody was told
 public enum RelatedDocumentsEngine {
 
     /// The bounded candidate producers. Archival is listed first, so on a key a candidate is produced
@@ -178,10 +180,17 @@ public enum RelatedDocumentsEngine {
     ///   - anchors: The documents to be ranked from.
     ///   - pipeline: The index they are in.
     /// - Returns: Their years. A document the index gives no date is absent, and ranks as it did, on the number alone: none
-    ///   of the series' 112,763 documents filed under a decimal number with no year in it, on 2026-12-22.
+    ///   of the series' 112,763 documents filed under a decimal number with no year in it, on 2026-12-22. So do all of them
+    ///   where the dates can't be read, which goes in the log.
     public static func anchorYears(of anchors: [DocumentKey], in pipeline: IndexingPipeline?) async -> [DocumentKey: Int] {
         guard let pipeline, !anchors.isEmpty else { return [:] }
-        let dates = (try? await pipeline.documentDates(for: anchors.map(\.tuple))) ?? [:]
+        let dates: [String: String]
+        do {
+            dates = try await pipeline.documentDates(for: anchors.map(\.tuple))
+        } catch {
+            FailureCause.note(error, "Reading the years of documents to rank from")
+            return [:]
+        }
         return Dictionary(anchors.compactMap { anchor in
             dates[anchor.compositeString].flatMap { Int($0.prefix(4)) }.map { (anchor, $0) }
         }, uniquingKeysWith: { year, _ in year })
@@ -211,8 +220,9 @@ public enum RelatedDocumentsEngine {
     ///     corpus Hamming pass whose only consumer is a section on screen.
     ///   - dependencies: The live index, the stores and the semantic axis, from the host; the app's
     ///     are `RelatedDocumentsDependencies(appState:)`.
-    /// - Returns: The ranked result, or `.empty` when the index isn't ready or nothing matched. A
-    ///   failing axis is coalesced to "no contribution", never a thrown error to the caller.
+    /// - Returns: The ranked result. An axis that couldn't be read contributes nothing, and the others still do: it is
+    ///   never thrown to the caller, and ``RelatedDocumentsResult/unreadAxes`` names it. With no index open, every axis
+    ///   that these weights ask is unread.
     @MainActor
     public static func rank(
         anchor: DocumentKey,
@@ -225,7 +235,11 @@ public enum RelatedDocumentsEngine {
         includeOffIndexLeads: Bool = true,
         dependencies: RelatedDocumentsDependencies
     ) async -> RelatedDocumentsResult {
-        guard dependencies.indexingPipeline != nil else { return .empty }
+        guard dependencies.indexingPipeline != nil else {
+            return RelatedDocumentsResult(rows: [], totalBeforeLimit: 0, unreadAxes: Set(
+                generators.map(\.axis).filter { Self.runsGenerator($0, at: weights) }))
+        }
+        var unread = Set<SimilarityAxis>()
 
         // Fetch a candidate pool at least as deep as the display limit (and never below the floor),
         // so the scorers re-rank a pool larger than what's shown rather than just reordering the
@@ -243,9 +257,15 @@ public enum RelatedDocumentsEngine {
         var poolCutFrom: Int?
         for generator in generators
         where Self.runsGenerator(generator.axis, at: weights) {
-            let pool = (try? await generator.candidates(
-                for: anchor, anchorYear: anchorYear, limit: candidateFetchLimit,
-                scopeVolumeIds: scopeVolumeIds, dependencies: dependencies)) ?? .empty
+            let pool: GeneratedPool
+            do {
+                pool = try await generator.candidates(
+                    for: anchor, anchorYear: anchorYear, limit: candidateFetchLimit,
+                    scopeVolumeIds: scopeVolumeIds, dependencies: dependencies)
+            } catch {
+                pool = .empty
+                Self.note(error, on: generator.axis, in: &unread)
+            }
             let produced = pool.candidates
             poolCutFrom = Self.absorbing(pool, into: poolCutFrom)
             var strengths: [DocumentKey: Double] = [:]
@@ -309,15 +329,19 @@ public enum RelatedDocumentsEngine {
 
         let candidateKeys = Array(Set(generatorStrengths.values.flatMap(\.keys)).subtracting([anchor]))
         guard !candidateKeys.isEmpty else {
-            return RelatedDocumentsResult(rows: [], totalBeforeLimit: 0, offIndexLeads: offIndexLeads)
+            return RelatedDocumentsResult(rows: [], totalBeforeLimit: 0, offIndexLeads: offIndexLeads, unreadAxes: unread)
         }
 
         // Scorers over the bounded candidate set — skip any axis the user zeroed (its query is work
         // the ranker would discard anyway).
         var scorerScores: [SimilarityAxis: [DocumentKey: Double]] = [:]
         for scorer in scorers where weights[scorer.axis] > 0 {
-            scorerScores[scorer.axis] = (try? await scorer.scores(
-                anchor: anchor, candidates: candidateKeys, dependencies: dependencies)) ?? [:]
+            do {
+                scorerScores[scorer.axis] = try await scorer.scores(
+                    anchor: anchor, candidates: candidateKeys, dependencies: dependencies)
+            } catch {
+                Self.note(error, on: scorer.axis, in: &unread)
+            }
         }
 
         let ranked = RelatedDocumentsRanker.rank(
@@ -352,12 +376,24 @@ public enum RelatedDocumentsEngine {
             let keys = rows.map { (volumeId: $0.volumeId, documentId: $0.documentId) }
             // The summaries are read where the host keeps them (#1907); from the index, the default,
             // by the statement this fetch ran before it took a source.
-            if let snippets = try? await pipeline.documentSnippets(forKeys: keys, userSource: userSource) {
+            do {
+                let snippets = try await pipeline.documentSnippets(forKeys: keys, userSource: userSource)
                 for i in rows.indices { rows[i].snippet = snippets[rows[i].key.compositeString] }
+            } catch {
+                // A row stands without its line.
+                FailureCause.note(error, "Reading the lines of related documents")
             }
         }
         return RelatedDocumentsResult(rows: rows, totalBeforeLimit: ranked.rankableCount,
-                                      poolCutFrom: poolCutFrom, offIndexLeads: offIndexLeads)
+                                      poolCutFrom: poolCutFrom, offIndexLeads: offIndexLeads, unreadAxes: unread)
+    }
+
+    /// Notes that `axis` couldn't be read, in `unread` and in the log. A ranking that was stopped, since a newer one took its
+    /// place, wasn't refused anything, and is left out of both.
+    private static func note(_ error: any Error, on axis: SimilarityAxis, in unread: inout Set<SimilarityAxis>) {
+        guard !(error is CancellationError) else { return }
+        unread.insert(axis)
+        FailureCause.note(error, "Finding related documents", during: axis.rawValue)
     }
 
     /// Folds one generator's pool into the running "largest cut" (#645).

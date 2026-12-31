@@ -215,10 +215,13 @@ extension SearchParameters {
     /// These parameters as a hand-off or a recalled search runs them on a screen whose applied
     /// working corpus is `corpus`: inside that corpus, and under no other document gate (#1646).
     ///
-    /// A snapshot's own gates are never inherited. Its `documentIds` and `excludeDocumentIds` carry
+    /// A snapshot's own gates are never inherited here. Its `documentIds` and `excludeDocumentIds` carry
     /// the project's History and Focus scopes, which are live, manual choices (#377 Phase 2), or a
     /// corpus as it stood when the search was saved. The applied working corpus is the screen's own
     /// state and stays applied: its banner goes on naming it, so the search runs inside it.
+    ///
+    /// A saved search does run inside the set it was saved in, since row L195. Its host reads that set from the
+    /// search's own list (``SavedSearchGates``), applies it so that a line names it, and passes it here as the corpus.
     ///
     /// iPhone and iPad have always run a hand-off this way, because `SearchViewModel` composes the
     /// gate from the corpus it holds each time it builds parameters. The Mac's window holds whole
@@ -399,6 +402,8 @@ public enum WorkingCorpusProvenance {
 ///          (``recordedWasTruncated``, ``recordedTotalMatchCount``); a screen's capture records what it recorded before
 ///   1.2 — 2026-12-19 (#2197): `statement(coverage:notes:place:locale:)`, the statement where the host's volumes are: on
 ///          a server, as the web edition's are, its documents "indexed on this server"
+///   1.3 — 2026-12-31 (row L195): ``sourceQuery``, the words of a saved search kept as a corpus, and the statement's first
+///          line sets its period inside the quotation marks of a set's name
 public struct WorkingCorpusCapture: Equatable, Sendable {
 
     /// The name the corpus is saved under (``name(subject:stamp:)``).
@@ -410,6 +415,9 @@ public struct WorkingCorpusCapture: Equatable, Sendable {
     public let total: Int
     /// Where the set came from, for the corpus lists and the exports.
     public let sourceDescription: String
+    /// The words that found the set, or `nil` where no words did (row L195). A saved search has them; a graph, a range of
+    /// dates or a part of a map has none.
+    public let sourceQuery: String?
     /// What the record's two truncation fields say of the set: cut short where the budget cut it, and otherwise
     /// whole for a screen's capture, or what the sources say of themselves for a corpus made from others (L66).
     public let truncationAtCapture: CorpusCaptureTruncation
@@ -435,13 +443,16 @@ public struct WorkingCorpusCapture: Equatable, Sendable {
     ///   - keys: Every document it holds, each once and in the order the budget keeps them.
     ///   - sourceDescription: Where the set came from.
     ///   - truncation: What the record says of the set where the budget keeps all of it.
-    public init(name: String, keys: [String], sourceDescription: String, truncation: CorpusCaptureTruncation) {
+    ///   - sourceQuery: The words that found the set, or `nil` where no words did.
+    public init(name: String, keys: [String], sourceDescription: String, truncation: CorpusCaptureTruncation,
+                sourceQuery: String? = nil) {
         var seen = Set<String>()
         let unique = keys.filter { seen.insert($0).inserted }
         self.name = name
         self.documentKeys = Array(unique.prefix(SemanticMapPicking.corpusCaptureLimit))
         self.total = unique.count
         self.sourceDescription = sourceDescription
+        self.sourceQuery = sourceQuery
         self.truncationAtCapture = unique.count > SemanticMapPicking.corpusCaptureLimit
             ? .truncated(total: unique.count) : truncation
     }
@@ -522,7 +533,7 @@ public struct WorkingCorpusCapture: Equatable, Sendable {
     /// - Returns: The statement, one sentence to a line.
     public func statement(coverage: WorkingCorpusResolution, notes: [String] = [],
                           locale: Locale = .autoupdatingCurrent) -> String {
-        var lines = ["\(sourceDescription).", "\(coverage.coverageDescription)."]
+        var lines = [sourceSentence, "\(coverage.coverageDescription)."]
         if let truncation = truncationLine(locale: locale) { lines.append(truncation) }
         lines.append(contentsOf: notes)
         return lines.joined(separator: "\n")
@@ -542,11 +553,15 @@ public struct WorkingCorpusCapture: Equatable, Sendable {
     public func statement(coverage: WorkingCorpusResolution, notes: [String] = [], place: LibraryPlace,
                           locale: Locale = .autoupdatingCurrent) -> String {
         guard place == .server else { return statement(coverage: coverage, notes: notes, locale: locale) }
-        var lines = ["\(sourceDescription).", "\(coverage.coverageDescription(for: .server))."]
+        var lines = [sourceSentence, "\(coverage.coverageDescription(for: .server))."]
         if let truncation = truncationLine(locale: locale) { lines.append(truncation) }
         lines.append(contentsOf: notes)
         return lines.joined(separator: "\n")
     }
+
+    /// The description as the statement's first sentence, with its period inside the quotation marks of a name that ends it:
+    /// The tag “Containment.” (row L195).
+    private var sourceSentence: String { SemanticMapPlateScope.insideQuotes("\(sourceDescription).") }
 
     /// What the save did, said after it: the name it was saved under, or that it failed.
     ///

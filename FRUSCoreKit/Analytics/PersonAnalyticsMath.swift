@@ -83,7 +83,23 @@ public struct PersonTrajectoryPoint: Identifiable, Equatable, Sendable {
 ///          sides once, for the chart and for the saved table, whose rows took `sourceYears(forPeriod:byDecade:)`.
 ///          ``line(through:datedTotals:range:byDecade:isShare:)`` takes those documents by year in place of the years
 ///          alone, so that a line breaks where a share is left out; and ``leavesOutShares(documents:datedTotals:range:byDecade:)``
+///   1.4 — 2026-12-30 (row L194): ``rankingLabels(_:volumes:)``
 public enum PersonAnalyticsMath {
+
+    /// The names on the ranking's axis, by each person's number as a string, which is what its bars are keyed by. Two people
+    /// of one name are told apart by the volume that most documents name each by (row L194, the owner's answer 1022): *Fish,
+    /// Hamilton · 1977–1980, vol. XI, pt. 1*. It was their numbers, which mean nothing outside the app.
+    ///
+    /// - Parameters:
+    ///   - ranking: The people ranked.
+    ///   - volumes: The volume of each of those who share a name, by number, as the axis names it. Until it's read, their
+    ///     numbers stand in for it.
+    /// - Returns: The names, no two alike.
+    public static func rankingLabels(_ ranking: [PersonMentionRanking], volumes: [Int: String]) -> [String: String] {
+        disambiguatedRankingLabels(ranking.map {
+            (id: String($0.rollupId), name: $0.canonicalName, shortSuffix: volumes[$0.rollupId] ?? String($0.rollupId))
+        })
+    }
 
     /// One person's periods, in order of time: each year or decade that names them, with both sides of its share and what
     /// the chart draws. A row of the saved table, and a point of the chart where there is something to draw.

@@ -320,6 +320,20 @@ struct ArchivalFlowsDataTests {
         #expect(data.endpoints.reduce(0) { $0 + $1.count } == data.totalReferences)
     }
 
+    /// The owner's answer 1071. A block's color still comes from the keyword the authority is built on.
+    @Test("A block says who holds it in full, and so does the label of one whose name another has")
+    func aBlockNamesItsRepositoryInFull() throws {
+        let flows = try #require(ProvenanceFlowIndexStore.shared)
+        let records = try #require(CollectionAuthorityStore.shared)
+        let central = try #require(records.record(id: "txt:department of state|central files 1970-73"))
+        let first = try #require(ArchivalFlowsData.focused(on: central, direction: .outgoing, index: flows, authority: records).endpoints.first)
+        #expect(first.label == "NSC Files" && first.repository == "Nixon Library" && first.category == .presidentialLibrary)
+        let labels = ArchivalFlowsData.focused(on: try #require(records.record(id: "txt:nixon|nsc file")), direction: .outgoing,
+                                               index: flows, authority: records).allEndpoints.map(\.label)
+        #expect(labels.contains("NSC Institutional Files · Nixon Library") && labels.contains("President’s Office Files · Nixon Library"))
+        #expect(!labels.contains { $0.hasSuffix("· Nixon") }, "\(labels.filter { $0.contains(" · ") })")
+    }
+
     @Test("Every shipped focus's blocks carry unique labels")
     func shippedLabelsAreUnique() throws {
         let flows = try #require(ProvenanceFlowIndexStore.shared)
@@ -634,7 +648,13 @@ struct ArchivalFlowsCopyTests {
         for direction in ArchivalFlowDirection.allCases {
             let text = Self.caption(layer, direction, 40, inside: 0)
             #expect(text.filter { $0 == "." }.count == 1, "one sentence, not \(text)")
-            #expect(Self.caption(layer, direction, 40, inside: 7).hasPrefix(text + " "), "and it is the first of two")
+            let withSomeInside = Self.caption(layer, direction, 40, inside: 7)
+            // Between a collection and a file nothing is left out: the two are never the same.
+            if layer == .betweenCollectionsAndFiles {
+                #expect(withSomeInside == text)
+            } else {
+                #expect(withSomeInside.hasPrefix(text + " "), "and it is the first of two")
+            }
         }
     }
 
@@ -836,10 +856,10 @@ struct ArchivalFlowsCentralFilesTests {
         let (index, names) = try Self.shipped()
         let choices = ArchivalFlowsData.fileChoices(index: index, names: names)
         #expect(choices.count == 5_785)
-        #expect(choices.first?.file.key == "740.00119" && choices.first?.references == 1_677)
+        #expect(choices.first?.file?.key == "740.00119" && choices.first?.references == 1_677)
         #expect(zip(choices, choices.dropFirst()).allSatisfy { $0.references >= $1.references })
         let large = choices.filter { $0.references >= 20 }
-        let named = large.count { $0.file.name != nil }
+        let named = large.count { $0.file?.name != nil }
         #expect(large.count == 519)
         // 317 by the ranking's rule alone, which leaves China's 893.00, Korea's 795.00 and Indochina's 751G.00 as numbers.
         #expect(named >= 420, "\(named) of \(large.count) files with twenty references or more have a name")
@@ -849,30 +869,30 @@ struct ArchivalFlowsCentralFilesTests {
     func searchingTheChoices() throws {
         let (index, names) = try Self.shipped()
         let choices = ArchivalFlowsData.fileChoices(index: index, names: names)
-        func found(_ query: String) -> [CentralFileChoice] { CentralFileChoice.matching(query, among: choices) }
+        func found(_ query: String) -> [ArchivalFlowChoice] { ArchivalFlowChoice.matching(query, among: choices) }
 
         #expect(found("").count == choices.count && found("   ").count == choices.count)
         let number = found("793.94")
-        #expect(number.first?.file.key == "793.94")
-        #expect(number.dropFirst().first?.file.key.hasPrefix("793.94") == true, "then the numbers that begin with it")
-        #expect(found("793.94/7465").first?.file.key == "793.94", "a document's whole number finds its file")
-        #expect(found("pol27viets").first?.file.key == "POL 27 VIET S" || found("pol 27 viet s").first?.file.key == "POL 27 VIET S")
+        #expect(number.first?.file?.key == "793.94")
+        #expect(number.dropFirst().first?.file?.key.hasPrefix("793.94") == true, "then the numbers that begin with it")
+        #expect(found("793.94/7465").first?.file?.key == "793.94", "a document's whole number finds its file")
+        #expect(found("pol27viets").first?.file?.key == "POL 27 VIET S" || found("pol 27 viet s").first?.file?.key == "POL 27 VIET S")
         // By name, in the order of the list: the largest file of China's comes before the smaller.
         let china = found("china").filter { $0.foundBy == nil }
-        #expect(china.first?.file.key == "793.94" && china.contains { $0.file.key == "893.00" })
-        #expect(found("financial china").contains { $0.file.key == "893.51" }, "words in any order")
-        #expect(found("indochina").contains { $0.file.key == "751G.00" }, "the manual prints Indo China")
+        #expect(china.first?.file?.key == "793.94" && china.contains { $0.file?.key == "893.00" })
+        #expect(found("financial china").contains { $0.file?.key == "893.51" }, "words in any order")
+        #expect(found("indochina").contains { $0.file?.key == "751G.00" }, "the manual prints Indo China")
         // By another name of the country, which the row then says.
         let russia = found("russia")
-        #expect(russia.first?.file.key == "861.00" && russia.first?.foundBy == "Russia",
-                "the file with the most references that the manuals also list as Russia's: \(russia.prefix(3).map(\.file.title))")
+        #expect(russia.first?.file?.key == "861.00" && russia.first?.foundBy == "Russia",
+                "the file with the most references that the manuals also list as Russia's: \(russia.prefix(3).map(\.file?.title))")
         // Sakhalin Island's is named "(Russian portion)", which holds the word and isn't it.
         let whole = russia.prefix { $0.foundBy == "Russia" }.count
-        let part = try #require(russia.firstIndex { $0.file.key == "861B.6363" }, "a part of a word is found too")
+        let part = try #require(russia.firstIndex { $0.file?.key == "861B.6363" }, "a part of a word is found too")
         #expect(part >= whole && russia.prefix(part).allSatisfy { $0.foundBy != nil })
         #expect(zip(russia.prefix(whole), russia.prefix(whole).dropFirst()).allSatisfy { $0.references >= $1.references },
                 "inside a group the list keeps its order")
-        #expect(found("russi").first?.file.key == "861.00", "and halfway through the word, where every match is a part of one")
+        #expect(found("russi").first?.file?.key == "861.00", "and halfway through the word, where every match is a part of one")
         #expect(found("zzzz").isEmpty)
     }
 
@@ -919,5 +939,412 @@ struct ArchivalFlowsCentralFilesTests {
         let authority = try #require(CollectionAuthorityStore.shared)
         let collections = caveats(ArchivalFlowsData.corpusWide(index: index, authority: authority))
         #expect(collections.count == 2 && !collections.contains { $0.contains("central-file") }, "\(collections)")
+    }
+}
+
+// MARK: - FlowHolderTests
+
+/// Who holds a collection, under its block's label (row L209, from L208's second find).
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L209): initial implementation
+@Suite("Archival analytics — a flow's block says who holds it once (L209)")
+struct FlowHolderTests {
+
+    @Test("A label that has its holder, since another collection has its name, isn't followed by the holder again")
+    func theHolderIsSaidOnce() {
+        func block(_ id: String, _ name: String, _ holder: String?) -> ArchivalFlowEndpoint {
+            ArchivalFlowEndpoint(id: id, label: name, repository: holder, category: .otherInstitution, count: 1, foldedCount: 0)
+        }
+        let blocks = ArchivalFlowsData.disambiguate([
+            block("a", "NSC Institutional Files", "Nixon Library"), block("b", "NSC Institutional Files", "National Archives"),
+            block("c", "Whitman File", "Eisenhower Library"), block("d", "White House Tapes", nil),
+        ])
+        #expect(blocks.map(\.label) == ["NSC Institutional Files · Nixon Library", "NSC Institutional Files · National Archives",
+                                        "Whitman File", "White House Tapes"])
+        #expect(blocks.map(\.holderUnderLabel) == [nil, nil, "Eisenhower Library", nil])
+        #expect(blocks.map(\.repository) == ["Nixon Library", "National Archives", "Eisenhower Library", nil], "the saved table still has each")
+    }
+
+    @Test("In the series' diagrams between collections, a block's label and its line never say the holder twice")
+    func inTheSeriesDiagrams() throws {
+        let index = try #require(ProvenanceFlowIndexStore.shared), authority = try #require(CollectionAuthorityStore.shared)
+        var saidInLabel = 0, blocks = 0
+        for candidate in ArchivalFlowsData.focusCandidates(index: index, authority: authority).prefix(200) {
+            let data = ArchivalFlowsData.focused(on: candidate.record, direction: .outgoing, index: index, authority: authority)
+            for block in data.endpoints {
+                blocks += 1
+                guard let holder = block.repository else { continue }
+                #expect(!(block.label.hasSuffix(holder) && block.holderUnderLabel != nil), "\(block.label)")
+                saidInLabel += block.holderUnderLabel == nil ? 1 : 0
+            }
+        }
+        #expect(blocks > 1_000 && saidInLabel > 0, "\(saidInLabel) of \(blocks) blocks have the holder in their label")
+    }
+}
+
+// MARK: - ArchivalFlowsCrossingTests
+
+/// The Flows mode's layer between collections and the State Department's central files (row L208, the owner's answers 969,
+/// 1003 and 1011 to 1013), over the shipped files.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L208): initial implementation
+@Suite("Archival analytics — flows between collections and central files")
+struct ArchivalFlowsCrossingTests {
+
+    private static let english = Locale(identifier: "en_US")
+    /// The Johnson Library's, whose documents point to the most central files of the war in Vietnam.
+    private static let johnson = "txt:johnson library|national security file"
+
+    private struct Shipped {
+        let index: ProvenanceFlowIndex, authority: CollectionAuthorityIndex, names: CentralFileNames
+        func record(_ id: String) throws -> AuthorityCollectionRecord { try #require(authority.record(id: id), "no \(id)") }
+        func collection(_ id: String, _ direction: ArchivalFlowDirection) throws -> ArchivalFlowsData {
+            ArchivalFlowsData.focusedCrossing(on: try record(id), direction: direction, index: index, names: names)
+        }
+        func file(_ key: String, _ direction: ArchivalFlowDirection) -> ArchivalFlowsData {
+            ArchivalFlowsData.focusedCrossing(onFile: key, direction: direction, index: index, authority: authority, names: names)
+        }
+    }
+
+    private static func shipped() throws -> Shipped {
+        // Each by itself, or `#require` takes the optional a parameter takes and lets a missing table through.
+        let index = try #require(ProvenanceFlowIndexStore.shared), usage = try #require(CollectionUsageIndexStore.shared)
+        let labels = try #require(DecimalClassLabelStore.shared), subjects = try #require(SubjectNumericLabelStore.shared)
+        let authority = try #require(CollectionAuthorityStore.shared)
+        return Shipped(index: index, authority: authority,
+                       names: CentralFileNames(usage: usage, coverage: ArchivalVolumeCoverage.map(from: try testManifestEntries()),
+                                               labels: labels, subjectNumericLabels: subjects))
+    }
+
+    // MARK: What is counted
+
+    @Test("The shipped file has 16,307 references between the two, and says which are between collections too")
+    func whatTheFileHolds() throws {
+        let index = try Self.shipped().index
+        let crossing = try #require(index.crossing, "the shipped file has no crossing list")
+        #expect(crossing.references == 16_307 && crossing.pairCount == 6_714 && crossing.volumes == 322)
+        #expect(crossing.toFiles.reduce(0) { $0 + $1.count } == 8_540 && crossing.fromFiles.reduce(0) { $0 + $1.count } == 7_767)
+        #expect(crossing.collectionIds.count == 723 && crossing.classKeys.count == 2_105)
+        #expect(crossing.alsoBetweenCollections == 7_558)
+        #expect(crossing.collectionIds == crossing.collectionIds.sorted() && crossing.classKeys == crossing.classKeys.sorted())
+        // Its vocabularies are its own: 61 collections and 412 files are at no end of a reference on their own axis.
+        #expect(Set(crossing.collectionIds).subtracting(index.collectionIds).count == 61)
+        #expect(Set(crossing.classKeys).subtracting(index.classKeys).count == 412)
+    }
+
+    @Test("A file made before the list has none, and the layer is then empty")
+    func anOlderFile() throws {
+        let json = """
+        {"schemaVersion": 1, "generated": "2026-12-22", "collectionIds": ["a"], "classKeys": ["793.94"], "collectionFlows": [],
+         "classFlows": [], "coverage": {"volumesScanned": 553, "volumesWithEdges": 527, "referencesScanned": 1,
+         "referencesInsideDocuments": 1, "documentEdges": 1, "sameVolumeEdges": 1, "footnoteEdges": 1,
+         "collections": {"joinedReferences": 0, "sameUnitReferences": 0, "pairCount": 0, "unitCount": 0},
+         "classes": {"joinedReferences": 0, "sameUnitReferences": 0, "pairCount": 0, "unitCount": 0}}}
+        """
+        let index = try JSONDecoder().decode(ProvenanceFlowIndex.self, from: Data(json.utf8))
+        let shipped = try Self.shipped()
+        #expect(index.crossing == nil)
+        let series = ArchivalFlowsData.corpusWideCrossing(index: index, authority: shipped.authority, names: shipped.names)
+        #expect(series.isEmpty && series.crossingFacts == nil && series.layer == .betweenCollectionsAndFiles)
+        #expect(ArchivalFlowsData.crossingChoices(index: index, authority: shipped.authority, names: shipped.names).isEmpty)
+    }
+
+    // MARK: The views
+
+    @Test("The whole series lists the heaviest pairs, one of each kind to a pair, and what the layer counts")
+    func theWholeSeries() throws {
+        let shipped = try Self.shipped()
+        let data = ArchivalFlowsData.corpusWideCrossing(index: shipped.index, authority: shipped.authority, names: shipped.names)
+        #expect(data.layer == .betweenCollectionsAndFiles && !data.isFocused && data.endpoints.isEmpty)
+        #expect(data.topPairs.count == ArchivalFlowsData.topPairCap)
+        #expect(data.topPairs.prefix(5).map { "\($0.source.label) → \($0.target.label): \($0.source.count)" } == [
+            "740.00119 → Truman Papers: 418", "740.00119 → CFM Files, Lot M–88: 411", "Truman Papers → 740.00119: 365",
+            "CFM Files, Lot M–88 → 740.00119: 197", "National Security File → POL 27 VIET S: 107",
+        ])
+        #expect(data.topPairs.allSatisfy { ($0.source.file == nil) != ($0.target.file == nil) }, "a collection and a file, always")
+        #expect(zip(data.topPairs, data.topPairs.dropFirst()).allSatisfy { $0.source.count >= $1.source.count })
+        #expect(data.crossingFacts == ArchivalFlowsData.CrossingFacts(references: 16_307, pairs: 6_714, volumes: 322,
+                                                                      alsoBetweenCollections: 7_558))
+        #expect(data.volumesBetweenCollections == nil && data.volumesBetweenFiles == nil && data.classSameUnitReferences == nil)
+        // The other layers don't carry this one's counts.
+        #expect(ArchivalFlowsData.corpusWide(index: shipped.index, authority: shipped.authority).crossingFacts == nil)
+    }
+
+    @Test("A collection leads to files, and the block that folds the rest counts files")
+    func aCollection() throws {
+        let shipped = try Self.shipped()
+        let out = try shipped.collection(Self.johnson, .outgoing)
+        #expect(out.focusTitle == "National Security File" && out.focusFile == nil && out.focusCategory == .presidentialLibrary)
+        #expect(out.totalReferences == 585 && out.allEndpoints.count == 204 && out.sameUnitReferences == 0)
+        #expect(out.leadsToFiles && out.allEndpoints.allSatisfy { $0.file != nil && $0.category == .stateDepartment })
+        #expect(out.endpoints.first?.label == "POL 27 VIET S" && out.endpoints.first?.count == 107)
+        #expect(out.endpoints.first?.file?.name == "Vietnam, South — MILITARY OPERATIONS")
+        #expect(out.endpoints.count == ArchivalFlowsData.endpointCap + 1 && out.endpoints.last?.label == "194 more files")
+        #expect(out.endpoints.reduce(0) { $0 + $1.count } == out.totalReferences, "nothing is dropped without being counted")
+        let into = try shipped.collection(Self.johnson, .incoming)
+        #expect(into.totalReferences == 461 && into != out)
+    }
+
+    @Test("A file leads to collections, which are told apart where two have one name, and the rest are counted as collections")
+    func aFile() throws {
+        let shipped = try Self.shipped()
+        let into = shipped.file("751J.00", .incoming), out = shipped.file("751J.00", .outgoing)
+        #expect(into.focusTitle == "751J.00, Laos" && into.focus == nil && into.focusCategory == .stateDepartment)
+        #expect(into.totalReferences == 94 && into.allEndpoints.count == 18 && out.totalReferences == 53)
+        #expect(!into.leadsToFiles && into.allEndpoints.allSatisfy { $0.file == nil })
+        #expect(into.endpoints.first?.label == "National Security Files" && into.endpoints.first?.repository == "Kennedy Library")
+        #expect(into.endpoints.first?.count == 49 && into.endpoints.last?.label == "8 more collections")
+        // In every file's diagram, both ways, no two blocks read alike.
+        var alike: [String] = []
+        for key in try #require(shipped.index.crossing).classKeys {
+            for direction in ArchivalFlowDirection.allCases {
+                let labels = shipped.file(key, direction).allEndpoints.map(\.label)
+                if Set(labels).count != labels.count { alike.append("\(key) \(direction)") }
+            }
+        }
+        #expect(alike.isEmpty, "\(alike.prefix(5))")
+    }
+
+    @Test("A focus with nothing to draw one way still says which kind it leads to, so that its saved table has that kind's columns")
+    func nothingOneWay() throws {
+        let shipped = try Self.shipped()
+        // Two of the four on the owner's page: no reference runs from 860H.01 to a collection, nor from S/S–NSC Files to a file.
+        let file = shipped.file("860H.01", .outgoing), intoFile = shipped.file("860H.01", .incoming)
+        let collection = try shipped.collection("lot:66D148", .outgoing), intoCollection = try shipped.collection("lot:66D148", .incoming)
+        #expect(file.isEmpty && !intoFile.isEmpty)
+        #expect(collection.isEmpty && !intoCollection.isEmpty)
+        #expect(!file.leadsToFiles && collection.leadsToFiles)
+        let between = ArchivalFlowsData.focused(onFile: "no such file", direction: .outgoing, index: shipped.index, names: shipped.names)
+        #expect(between.isEmpty && between.leadsToFiles)
+    }
+
+    @Test("Each reference is in one collection's diagram and in one file's, whichever of the two the reader chooses")
+    func theTwoSidesAgree() throws {
+        let shipped = try Self.shipped()
+        let crossing = try #require(shipped.index.crossing)
+        for direction in ArchivalFlowDirection.allCases {
+            let byCollection = crossing.collectionIds.reduce(0) { sum, id in
+                sum + crossing.files(ofCollection: id, direction).reduce(0) { $0 + $1.count }
+            }
+            // What runs out of a collection runs into a file.
+            let other: ArchivalFlowDirection = direction == .outgoing ? .incoming : .outgoing
+            let byFile = crossing.classKeys.reduce(0) { sum, key in
+                sum + crossing.collections(ofFile: key, other).reduce(0) { $0 + $1.count }
+            }
+            #expect(byCollection == byFile && byCollection == (direction == .outgoing ? 8_540 : 7_767))
+        }
+        #expect(crossing.files(ofCollection: "no such collection", .outgoing).isEmpty)
+        #expect(crossing.collections(ofFile: "no such file", .outgoing).isEmpty)
+    }
+
+    // MARK: Choosing a focus
+
+    @Test("One list has both kinds, those with the most references first")
+    func theList() throws {
+        let shipped = try Self.shipped()
+        let choices = ArchivalFlowsData.crossingChoices(index: shipped.index, authority: shipped.authority, names: shipped.names)
+        #expect(choices.count == 723 + 2_105, "\(choices.count)")
+        #expect(choices.prefix(3).map(\.id) == ["740.00119", "txt:|truman paper", "lot:M88"], "\(choices.prefix(3).map(\.id))")
+        #expect(choices.first?.references == 1_842)
+        #expect(zip(choices, choices.dropFirst()).allSatisfy { $0.references >= $1.references })
+        #expect(choices.allSatisfy { ($0.file == nil) != ($0.collection == nil) })
+        #expect(choices.prefix(200).count { $0.collection != nil } == 87)
+        // Each line opens a diagram with something in it, one way or the other.
+        let none = choices.filter { choice in
+            ArchivalFlowDirection.allCases.allSatisfy { direction in
+                choice.file.map { shipped.file($0.key, direction).isEmpty }
+                    ?? (try? shipped.collection(choice.id, direction).isEmpty) ?? true
+            }
+        }
+        #expect(none.isEmpty, "\(none.prefix(3).map(\.id))")
+    }
+
+    @Test("One search finds a file by its number or its name, and a collection by its name, its holder or its lot's number")
+    func searchingTheList() throws {
+        let shipped = try Self.shipped()
+        let choices = ArchivalFlowsData.crossingChoices(index: shipped.index, authority: shipped.authority, names: shipped.names)
+        func found(_ query: String) -> [ArchivalFlowChoice] { ArchivalFlowChoice.matching(query, among: choices) }
+
+        let vietnam = found("vietnam")
+        #expect(vietnam.first?.file?.key == "POL 27 VIET S")
+        #expect(vietnam.contains { $0.collection?.name == "Vietnam Working Group Files: Lot 66 D 193" })
+        #expect(vietnam.contains { $0.file != nil } && vietnam.count < 100, "\(vietnam.count)")
+        #expect(found("751J.00").first?.file?.key == "751J.00")
+        #expect(found("751J.00/11–261").first?.file?.key == "751J.00", "a document's whole number finds its file")
+        // By who holds it, and by a word of its name with one of its holder's.
+        #expect(found("eisenhower library").first?.collection?.name == "Whitman File")
+        #expect(found("johnson national security").contains { $0.id == Self.johnson })
+        // FRUS prints this lot's number with a dash and no space, and a reader types it any way.
+        for typed in ["54D270", "54 D 270", "Lot 54–D270", "lot 54 d 270", "54-D270"] {
+            #expect(found(typed).first?.id == "lot:54D270", "\(typed) found \(found(typed).first?.id ?? "nothing") first")
+        }
+        #expect(found("60 D 627/CF 5").first?.id == "lot:60D627", "what follows a slash is the document's folder")
+        // An office's symbol has a slash of its own. Its letters are words of "President’s Secretary’s File" too, which isn't meant.
+        let secretariat = found("S/S")
+        #expect(!secretariat.isEmpty && secretariat.allSatisfy { $0.collection?.name.contains("S/S") == true },
+                "\(secretariat.filter { $0.collection?.name.contains("S/S") != true }.prefix(3).map(\.id))")
+        #expect(found("zzzz").isEmpty && found(" ").count == choices.count)
+    }
+
+    /// The owner's answer 1071. The authority is built on keywords, and two of them aren't names: "Nixon" and "Naval Historical".
+    @Test("A block has its repository's full name, and the list finds a collection by that name or by its keyword")
+    func aRepositorysFullName() throws {
+        let shipped = try Self.shipped()
+        let berlin = try #require(shipped.file("POL 28 GER B", .incoming).endpoints.first)
+        #expect(berlin.label == "NSC Files" && berlin.repository == "Nixon Library" && berlin.category == .presidentialLibrary)
+        let burke = try #require(shipped.file("511.00", .incoming).endpoints.first { $0.label == "Burke Papers" })
+        #expect(burke.repository == "Naval Historical Center" && burke.category == .otherInstitution)
+
+        let choices = ArchivalFlowsData.crossingChoices(index: shipped.index, authority: shipped.authority, names: shipped.names)
+        for (name, keyword, count) in [("Nixon Library", "nixon", 9), ("Naval Historical Center", "Naval Historical", 1)] {
+            let held = choices.filter { $0.collection?.repositoryName == name }.map(\.id)
+            #expect(held.count == count, "\(held)")
+            #expect(ArchivalFlowChoice.matching(name, among: choices).map(\.id) == held, "by its name")
+            #expect(ArchivalFlowChoice.matching(keyword, among: choices).map(\.id) == held, "by its keyword")
+        }
+        #expect(ArchivalFlowChoice.matching("nixon library nsc files", among: choices).first?.id == "txt:nixon|nsc file")
+    }
+
+    // MARK: Words
+
+    @Test("The caption, the card and what is measured say which of the two the focus is")
+    func theSentences() throws {
+        let shipped = try Self.shipped()
+        let johnson = try shipped.collection(Self.johnson, .outgoing), into = try shipped.collection(Self.johnson, .incoming)
+        let laos = shipped.file("751J.00", .outgoing), intoLaos = shipped.file("751J.00", .incoming)
+        func caption(_ data: ArchivalFlowsData, _ direction: ArchivalFlowDirection) -> String {
+            ArchivalFlowsCopy.caption(data, direction: direction, locale: Self.english)
+        }
+        #expect(caption(johnson, .outgoing) == "This collection has 585 references to central files.")
+        #expect(caption(into, .incoming) == "Central files have 461 references to this collection.")
+        #expect(caption(laos, .outgoing) == "This file has 53 references to collections.")
+        #expect(caption(intoLaos, .incoming) == "Collections have 94 references to this file.")
+        func card(_ count: Int, of total: Int, onFile: Bool, _ direction: ArchivalFlowDirection) -> String {
+            ArchivalFlowsCopy.card(count, of: total, layer: .betweenCollectionsAndFiles, onFile: onFile, direction: direction,
+                                   locale: Self.english)
+        }
+        #expect(card(107, of: 585, onFile: false, .outgoing) == "107 references, 18% of the 585 that run from this collection to central files.")
+        #expect(card(69, of: 461, onFile: false, .incoming) == "69 references, 15% of the 461 that run from central files to this collection.")
+        #expect(card(21, of: 53, onFile: true, .outgoing) == "21 references, 40% of the 53 that run from this file to collections.")
+        #expect(card(49, of: 94, onFile: true, .incoming) == "49 references, 52% of the 94 that run from collections to this file.")
+        #expect(card(1, of: 1, onFile: false, .outgoing) == "1 reference, the only one that runs from this collection to a central file.")
+        #expect(card(1, of: 1, onFile: false, .incoming) == "1 reference, the only one that runs from a central file to this collection.")
+        #expect(card(1, of: 1, onFile: true, .outgoing) == "1 reference, the only one that runs from this file to a collection.")
+        #expect(card(1, of: 1, onFile: true, .incoming) == "1 reference, the only one that runs from a collection to this file.")
+        #expect(ArchivalFlowsCopy.crossingMeasured(try #require(johnson.crossingFacts), volumesScanned: johnson.volumesScanned,
+                                                   locale: Self.english)
+                == "Of the series’ 553 volumes, 322 have a reference between a collection and a central file. "
+                + "There are 16,307 of those references, over 6,714 pairs. "
+                + "Of them, 7,558 also count in **Between collections**, but under the State Department’s Central Files and not "
+                + "under each file.")
+    }
+
+    @Test("Each sentence with a count has a form for one")
+    func theSentencesAtOne() throws {
+        let shipped = try Self.shipped()
+        // A collection and a file with one reference, each way, found in the shipped file so that the sentence is a real one.
+        let crossing = try #require(shipped.index.crossing)
+        func one(_ direction: ArchivalFlowDirection) throws -> (collection: ArchivalFlowsData, file: ArchivalFlowsData) {
+            let id = try #require(crossing.collectionIds.first { crossing.files(ofCollection: $0, direction).reduce(0) { $0 + $1.count } == 1 })
+            let key = try #require(crossing.classKeys.first { crossing.collections(ofFile: $0, direction).reduce(0) { $0 + $1.count } == 1 })
+            return (try shipped.collection(id, direction), shipped.file(key, direction))
+        }
+        let out = try one(.outgoing), into = try one(.incoming)
+        #expect(ArchivalFlowsCopy.caption(out.collection, direction: .outgoing) == "This collection has 1 reference to a central file.")
+        #expect(ArchivalFlowsCopy.caption(into.collection, direction: .incoming) == "A central file has 1 reference to this collection.")
+        #expect(ArchivalFlowsCopy.caption(out.file, direction: .outgoing) == "This file has 1 reference to a collection.")
+        #expect(ArchivalFlowsCopy.caption(into.file, direction: .incoming) == "A collection has 1 reference to this file.")
+        let single = ArchivalFlowsData.CrossingFacts(references: 1, pairs: 1, volumes: 1, alsoBetweenCollections: 1)
+        #expect(ArchivalFlowsCopy.crossingMeasured(single, volumesScanned: 553, locale: Self.english)
+                == "Of the series’ 553 volumes, 1 has a reference between a collection and a central file. "
+                + "There is 1 of those references, over 1 pair. Of them, 1 also counts in **Between collections**, but under the "
+                + "State Department’s Central Files and not under its file.")
+        let apart = ArchivalFlowsData.CrossingFacts(references: 2, pairs: 2, volumes: 1, alsoBetweenCollections: 0)
+        #expect(!ArchivalFlowsCopy.crossingMeasured(apart, volumesScanned: 553).contains("also"))
+    }
+
+    @Test("A saved table says what a row is, what it covers, and which end a document counts under")
+    func theExports() throws {
+        let shipped = try Self.shipped()
+        let johnson = try shipped.collection(Self.johnson, .outgoing)
+        let statement = ArchivalAnalyticsExport.flows(title: "T", axisLabel: ArchivalAnalyticsExport.centralFileAxis, data: johnson,
+                                                      locale: Self.english)
+        #expect(statement.scopeLabel == "National Security File")
+        let caveats = statement.extraCaveats
+        try #require(caveats.count == 4, "\(caveats)")
+        #expect(caveats[0] == "Read this first: of all the references between printed documents, 94.6% are footnotes. A row describes how "
+            + "the editors annotated. While annotating a document from a collection, they pointed the reader to a document from a "
+            + "central file, or the other way around. It is not a relationship between the records themselves.")
+        #expect(caveats[1].hasPrefix("Coverage: of the 553 volumes counted, 322 have a reference between a collection and one of the State "
+            + "Department’s central files. A file is a number of the decimal file, such as 793.94,"))
+        #expect(caveats[1].hasSuffix("The figures carry no document dates: the stored data is a collection, a file, and a count. You cannot "
+            + "narrow this view to a period."))
+        #expect(caveats[2] == "Counted: a document counts under a central file where its source note gives the file’s number, and under "
+            + "its collection where the note gives no number. Many notes name the State Department’s Central Files and give a number "
+            + "too. The table of references between collections counts those documents under the Central Files.")
+        #expect(caveats[3].hasPrefix("Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals"))
+        // The whole series' has the same four, and its rows are pairs.
+        let series = ArchivalAnalyticsExport.flows(
+            title: "T", axisLabel: ArchivalAnalyticsExport.collectionAndFilePairAxis,
+            data: ArchivalFlowsData.corpusWideCrossing(index: shipped.index, authority: shipped.authority, names: shipped.names),
+            locale: Self.english)
+        #expect(series.extraCaveats == caveats && series.scopeLabel == nil)
+        #expect(series.axisLabel == "Pair of a collection and a central file")
+    }
+}
+
+// MARK: - ArchivalFlowGeometryTests
+
+/// How the diagram divides its width and where its ribbons run (row L208, the owner's answer 1004).
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L208): initial implementation
+@Suite("Archival analytics — the diagram's proportions")
+struct ArchivalFlowGeometryTests {
+
+    /// From an iPhone SE's page, and a narrower one, to a wide Mac window's.
+    private static let widths: [Double] = [240, 288, 343, 370, 408, 668, 1_000, 1_068, 1_600]
+
+    @Test("The two sides never meet, and the ribbons have a fifth of the page at the least", arguments: ArchivalFlowGeometryTests.widths)
+    func theSidesLeaveRoom(width: Double) {
+        for words in [20.0, 90, 160, 900] {
+            let focus = ArchivalFlowGeometry.focusWidth(forWords: words, in: width)
+            let blocks = ArchivalFlowGeometry.destinationWidth(in: width)
+            #expect(width - focus - blocks >= width / 5, "\(focus) and \(blocks) of \(width)")
+            #expect(focus <= width / 3 && focus >= min(words, width / 3), "the block is no narrower than its words, and a third at most")
+        }
+    }
+
+    @Test("In a wide window the block is as wide as its words, and no wider")
+    func theBlockIsItsWords() {
+        #expect(ArchivalFlowGeometry.focusWidth(forWords: 92, in: 1_068) == 92, "it took 659 points before")
+        #expect(ArchivalFlowGeometry.focusWidth(forWords: 12, in: 1_068) == 60)
+        #expect(ArchivalFlowGeometry.focusWidth(forWords: 146, in: 370) == 370.0 / 3)
+        #expect(ArchivalFlowGeometry.destinationWidth(in: 1_068) == 1_068 * 0.34 && ArchivalFlowGeometry.destinationWidth(in: 668) == 260)
+        #expect(ArchivalFlowGeometry.destinationWidth(in: 370) == 370 * 0.46)
+    }
+
+    @Test("Ribbons leave the block one under another, in their blocks' order, centered on it", arguments: [
+        [107, 31, 22, 12, 11, 10, 9, 9, 8, 8, 358], [49, 8, 8, 5, 4, 3, 3, 2, 2, 2, 8], [418], [1, 1], [1_842, 1],
+    ])
+    func ribbonsDoNotCoverEachOther(counts: [Int]) throws {
+        let ribbons = ArchivalFlowGeometry.ribbons(for: counts, middle: 240)
+        #expect(ribbons.count == counts.count)
+        for (above, below) in zip(ribbons, ribbons.dropFirst()) {
+            #expect(abs((below.y - below.thickness / 2) - (above.y + above.thickness / 2) - 1.5) < 0.000_001, "they all left from one point")
+        }
+        let top = try #require(ribbons.first), bottom = try #require(ribbons.last)
+        #expect(abs((top.y - top.thickness / 2) + (bottom.y + bottom.thickness / 2) - 480) < 0.000_001, "centered on the block")
+        #expect(ribbons.map(\.thickness).max() == 22 && ribbons.allSatisfy { $0.thickness >= 2 })
+        // Together they fit beside the blocks they lead to, which are 36 points tall at the least, 8 apart.
+        #expect((bottom.y + bottom.thickness / 2) - (top.y - top.thickness / 2) <= Double(counts.count) * 44 - 8)
+    }
+
+    @Test("With nothing to draw there is no ribbon")
+    func noRibbons() {
+        #expect(ArchivalFlowGeometry.ribbons(for: [], middle: 100).isEmpty)
+        #expect(ArchivalFlowGeometry.ribbons(for: [0], middle: 100) == [.init(y: 100, thickness: 2)])
     }
 }

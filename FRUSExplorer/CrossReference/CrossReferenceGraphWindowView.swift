@@ -93,6 +93,8 @@ import SwiftUI
 ///   1.9 — 2026-12-23 (row L176, the owner's answer 838): Volume Connections says whose citations it draws, in its
 ///          footer, to VoiceOver and at the pointer; with no index a volume's graph says so in the words every page has
 ///   1.10 — 2026-12-29 (row L198): Browse Documents says when the index couldn't be read for the volume's list
+///   1.11 — 2026-12-29 (row L190, #2384): the list of volumes gives each one's name under its title, where it gave its file's
+///   1.12 — 2026-12-30 (row L196, #2423): the Document menu's Back does what the Back on the screen does (`pickerHistory`)
 struct CrossReferenceGraphWindowView: View {
 
     /// Which window this is: a document's own, or the one that belongs to none (UI review M-2, #2211).
@@ -262,6 +264,20 @@ struct CrossReferenceGraphWindowView: View {
                 }
         }
         .frame(minWidth: 480, minHeight: 440)
+        .focusedSceneValue(\.windowHistory, pickerHistory as WindowHistoryCommands?)
+    }
+
+    /// The Document menu's Back over this window's lists and a volume's graph (row L196, #2423): the graph's own Back while it
+    /// has one, which returns to the volume that was at the center before, and otherwise the toolbar's, which returns to the
+    /// list of volumes. The graph of a document gives its own (`CrossReferenceGraphView`).
+    private var pickerHistory: WindowHistoryCommands {
+        if case .volumeGraph(let graph) = stage, graph.canNavigateBack, let store = appState.crossReferenceStore {
+            return WindowHistoryCommands(of: ObjectIdentifier(graph), canGoBack: true, goBack: {
+                Task { await graph.navigateBack(from: store, naming: { appState.manifestStore.entry(forVolumeId: $0) }) }
+            })
+        }
+        return WindowHistoryCommands(of: "frus.crossReferenceGraph", canGoBack: !isAtVolumePicker,
+                                     goBack: { withAnimation { stage = .selectVolume } })
     }
 
     private var pickerNavigationTitle: String {
@@ -327,7 +343,7 @@ struct CrossReferenceGraphWindowView: View {
                                     .font(.body)
                                     .foregroundStyle(.primary)
                                     .lineLimit(2)
-                                Text(vol.volumeId)
+                                Text(ReaderCopy.volumeName(vol.volumeId, entry: vol))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

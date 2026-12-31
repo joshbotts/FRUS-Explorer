@@ -108,7 +108,7 @@ struct CorpusVolumePageFollowTests {
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(), in: .notDownloaded) == .nothing)
     }
 
-    @Test("The page's own download waits for its indexing when it lands, and stays while it waits to retry")
+    @Test("The page's own download waits for its indexing when it lands, and stays when the queue lets the volume go")
     func theOwnDownloadLands() {
         let waiting = Self.at(queued: true)
         #expect(CorpusVolumePageFollow.follow(from: Self.at(), to: waiting, in: .downloading) == .nothing)
@@ -118,8 +118,8 @@ struct CorpusVolumePageFollowTests {
                 == .awaitIndexing)
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(downloaded: true, indexed: true),
                                               in: .downloading) == .reopen)
-        // A failed attempt leaves the queue while it waits to retry. A failure with its retries spent is
-        // the page's `downloadFailures` observer's to show.
+        // The queue lets a volume go when its download has failed for good. That's the page's `downloadFailures`
+        // observer's to show.
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(), in: .downloading) == .nothing)
     }
 
@@ -188,7 +188,7 @@ struct CorpusVolumePageFollowTests {
         let waiting = Self.at(queued: true)
         // Cancel All empties the queue and reports each cancel after it, so the page can hear the two apart.
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(), in: .downloading) == .nothing,
-                "the queue alone cannot tell a cancel from a failed attempt that waits to retry")
+                "the queue alone cannot tell a cancel from a download that has failed for good")
         #expect(CorpusVolumePageFollow.follow(from: Self.at(), to: Self.at(cancels: 1), in: .downloading) == .reopen,
                 "the page stayed on Downloading… with nothing downloading")
         #expect(CorpusVolumePageFollow.follow(from: waiting, to: Self.at(cancels: 1), in: .downloading) == .reopen,
@@ -703,8 +703,17 @@ struct VolumeFilesSignalTests {
         try await WiredLibrary.with(documents: nil, retryBackoff: .seconds(60), transfer: failing) { library in
             let page = FollowingPage(in: library.appState, phase: .downloading)
             #expect(await library.download() == .queued)
-            // Queued, then let go: the attempt has failed, and its retry waits a minute.
-            #expect(await eventually { page.changes >= 2 && library.appState.downloadQueue.isEmpty })
+            // The attempt has failed, and its retry waits a minute. The volume is still queued for that long (row L210):
+            // the queue let it go, and every page in the app offered to download it.
+            var isWaiting = false
+            for _ in 0..<400 where !isWaiting {
+                isWaiting = await library.manager.currentState.retryingVolumeIds == [WiredLibrary.volumeId]
+                if !isWaiting { try await Task.sleep(for: .milliseconds(25)) }
+            }
+            try #require(isWaiting, "precondition: the volume waits for its retry")
+            #expect(await eventually { page.changes >= 1 })
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(library.appState.downloadQueue == [WiredLibrary.volumeId], "the queue let the volume go")
             #expect(page.steps.isEmpty, "the page gave up on a download that is still coming")
             #expect(page.phase == .downloading)
             #expect(await library.manager.cancelAll() == 1, "precondition: the volume was waiting for its retry")

@@ -691,16 +691,23 @@ public struct RelatedDocumentsResult: Sendable {
     /// asked for it.
     public let offIndexLeads: SemanticOffIndexLeads
 
-    /// The empty result — no live index, or no candidates.
+    /// The axes that couldn't be read for this document (row L210): a read of the index failed, or no index is open.
+    ///
+    /// Each of them gives no candidates and no scores, so the others' list still stands, but it can be short. An empty list
+    /// that names one doesn't say that nothing is related to the document, and a surface says that it couldn't look.
+    public let unreadAxes: Set<SimilarityAxis>
+
+    /// The empty result: no candidates.
     public static let empty = RelatedDocumentsResult(rows: [], totalBeforeLimit: 0)
 
     /// Creates a result.
     public init(rows: [RelatedDocumentRow], totalBeforeLimit: Int, poolCutFrom: Int? = nil,
-         offIndexLeads: SemanticOffIndexLeads = .none) {
+         offIndexLeads: SemanticOffIndexLeads = .none, unreadAxes: Set<SimilarityAxis> = []) {
         self.rows = rows
         self.totalBeforeLimit = totalBeforeLimit
         self.poolCutFrom = poolCutFrom
         self.offIndexLeads = offIndexLeads
+        self.unreadAxes = unreadAxes
     }
 }
 

@@ -66,6 +66,7 @@ import Testing
 ///   1.11 — 2026-12-05 (row Copy-1b): Person Analytics' export statement and decade-share caveat moved into
 ///         FRUSCoreKit's `Analytics/Export/PersonAnalyticsExport.swift`, so `sources` names it
 ///   1.12 — 2026-12-22 (row L171, the owner's answer 798): what Flows says of a collection with nothing to draw
+///   1.13 — 2026-12-30 (row L208, the owner's answer 1071): a repository is drawn by its name, never by its keyword
 @Suite("Archival copy rules (#838)")
 struct ArchivalCopyRulesTests {
 
@@ -332,8 +333,9 @@ struct ArchivalCopyRulesTests {
     /// that counts none, and that the references' style "postdates 1945".
     @Test("Each layer and each direction with nothing to draw has a sentence of its own")
     func nothingToDrawSaysWhichWay() {
-        func sentence(_ layer: ArchivalFlowLayer, _ direction: ArchivalFlowDirection, _ focus: String) -> String {
-            ArchivalFlowsView.noFlowsSentence(layer: layer, direction: direction, focus: focus)
+        func sentence(_ layer: ArchivalFlowLayer, _ direction: ArchivalFlowDirection, _ focus: String,
+                      onFile: Bool = false) -> String {
+            ArchivalFlowsView.noFlowsSentence(layer: layer, direction: direction, focus: focus, onFile: onFile)
         }
         // Four real ones in the file made at index version 81.
         #expect(sentence(.betweenPrinted, .outgoing, "Henry Kissinger Papers")
@@ -344,6 +346,15 @@ struct ArchivalCopyRulesTests {
             == "No footnote on a document from President’s Daily Diary names unprinted material in another collection.")
         #expect(sentence(.toUnprinted, .incoming, "Taylor Papers")
             == "No footnote on a document from another collection names unprinted material in Taylor Papers.")
+        // Between collections and central files the focus is either (row L208, the owner's answer 1013). Four real ones again.
+        #expect(sentence(.betweenCollectionsAndFiles, .outgoing, "S/S–NSC Files, Lot 66 D 148")
+            == "No reference runs from S/S–NSC Files, Lot 66 D 148 to a central file.")
+        #expect(sentence(.betweenCollectionsAndFiles, .incoming, "National Security Affairs")
+            == "No reference runs from a central file to National Security Affairs.")
+        #expect(sentence(.betweenCollectionsAndFiles, .outgoing, "860H.01", onFile: true)
+            == "No reference runs from 860H.01 to a collection.")
+        #expect(sentence(.betweenCollectionsAndFiles, .incoming, "762A.5", onFile: true)
+            == "No reference runs from a collection to 762A.5.")
         // A name that ends in an abbreviation's period keeps it inside the sentence, and lends it to the sentence's end.
         let papers = "Papers of Arthur Schlesinger, Jr."
         #expect(sentence(.betweenPrinted, .outgoing, papers) == "No reference runs from Papers of Arthur Schlesinger, Jr. to another collection.")
@@ -381,6 +392,49 @@ struct ArchivalCopyRulesTests {
                 "the mode picker's own compact fallback is the precedent this decision rests on")
         #expect(view.contains("ViewThatFits(in: .horizontal)"),
                 "the row must still fall back to a stack rather than truncating on a narrow width")
+    }
+
+    /// The owner's answer 1071. The authority is built on a keyword for each repository, and two aren't names: "Nixon" stood for
+    /// the Nixon Library in every list, block, label and saved table here, and "Naval Historical" for the Naval Historical Center.
+    @Test("Archival Analytics names a repository in full: its keyword is read only to group, to color and to ask the index")
+    func aRepositoryIsNamedInFull() throws {
+        // Each file that reads a `repository`, and how many times. A block of Flows (`endpoint.repository`) has the name already, and its
+        // view asks `holderUnderLabel` since row L209, which doesn't repeat a name that the block's label has.
+        let expected = [
+            "../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift": 2,    // the kind of holder, which has a color
+            "../FRUSCoreKit/Analytics/Archival/ArchivalLibraryProfile.swift": 2,   // the index's own column, not a record's
+            "../FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift": 2,        // a block's
+            "Analytics/ArchivalFlowsView.swift": 0,
+            "Analytics/ArchivalAnalyticsView.swift": 1,                            // the query for a collection's documents
+            "../FRUSCoreKit/Analytics/Archival/ArchivalCollectionsData.swift": 0,
+            "../FRUSCoreKit/Analytics/Archival/ArchivalNetworkData.swift": 0,
+            "../FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift": 0,
+            "../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift": 0,
+            "Analytics/ArchivalNetworkView.swift": 0,
+            "Analytics/ArchivalAllUnitsSheet.swift": 0,
+            "SeriesAnalytics/TopCollectionsCard.swift": 0,
+        ]
+        let read = try Regex(#"\.repository(?![A-Za-z])"#)
+        for (file, count) in expected {
+            let lines = try Self.source(file).components(separatedBy: "\n")
+                .filter { $0.contains(".repository") && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+                    && $0.firstMatch(of: read) != nil }
+            #expect(lines.count == count, """
+                \(file) reads `repository` \(lines.count) times, not \(count). Text a reader sees takes `repositoryName`, and a \
+                list that is searched `isFound(by:)`: \(lines.map { $0.trimmingCharacters(in: .whitespaces) })
+                """)
+        }
+    }
+
+    /// Archival Analytics has three lists to choose from: a collection for the Network, a collection for Flows, and a collection or a
+    /// central file for Flows. The last said so when a search found nothing, and the other two were blank (row L209, from L208).
+    @Test("Each list to choose from says so when a search finds nothing in it")
+    func anEmptiedListSaysSo() throws {
+        for (file, lists) in ["Analytics/ArchivalNetworkView.swift": 1, "Analytics/ArchivalFlowsView.swift": 2] {
+            let source = try Self.source(file)
+            #expect(source.components(separatedBy: ".searchable(text: $searchText,").count - 1 == lists, "\(file)")
+            #expect(source.components(separatedBy: "ContentUnavailableView.search(text: searchText)").count - 1 == lists, "\(file)")
+        }
     }
 
     /// The `defaultValue:` of a `String(localized:)` whose key is `key`, or `nil`.

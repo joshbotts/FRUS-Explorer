@@ -1192,7 +1192,7 @@ public struct FRUSVolumeTitle: Sendable, Equatable {
 ///   1.0 — L49: initial implementation
 ///   1.1 — L104: `appendix(volumeId:)` internal, and `namesMicroficheSupplement(volumeId:)`, which the full
 ///          citation's title reads too (`VolumeManifestEntry.citationTitle`)
-///   1.2 — L193: `volumeName(in:)`, the volume without the series' name
+///   1.2 — 2026-12-29 (row L190, #2439): `name(readFrom:)`, for a volume the catalog doesn't list
 public struct FRUSShortCitation: Sendable, Equatable {
 
     /// A number as the volume prints it and in arabic figures: "VI" and "6"; "E–15" and "E–15".
@@ -1312,23 +1312,19 @@ public struct FRUSShortCitation: Sendable, Equatable {
     /// The volume in `style`: "_FRUS_, 1946, vol. VI" in History at State, "*FRUS*, 1946, vol. 6" in Chicago and
     /// Turabian, each style's italics as its full citation marks them.
     ///
-    /// - Parameter style: The collection's citation style.
-    public func volume(in style: CitationStyle) -> String {
+    /// - Parameters:
+    ///   - style: The collection's citation style.
+    ///   - namesSeries: Whether the series is named first. It isn't where every volume in sight is one of its own, as in the
+    ///     labels that tell two people of one name apart (row L194): "1977–1980, vol. XI, pt. 1". Nor is it in a list of a
+    ///     collection's documents, which names each one's volume where the collection spans volumes (row L193).
+    public func volume(in style: CitationStyle, namesSeries: Bool = true) -> String {
+        let arabic: Bool
         let series: String
         switch style {
-        case .historyAtState: series = "_FRUS_"
-        case .chicago, .turabian: series = "*FRUS*"
+        case .historyAtState: (arabic, series) = (false, "_FRUS_")
+        case .chicago, .turabian: (arabic, series) = (true, "*FRUS*")
         }
-        return "\(series), \(volumeName(in: style))"
-    }
-
-    /// The volume in `style` without the series' name (L193): "1946, vol. VI" in History at State, "1946, vol. 6" in Chicago
-    /// and Turabian. A collection's list names a document's volume by it where the collection spans volumes, since every
-    /// document the list names is *FRUS*'s.
-    ///
-    /// - Parameter style: The collection's citation style.
-    public func volumeName(in style: CitationStyle) -> String {
-        func figures(_ numeral: Numeral) -> String { style == .historyAtState ? numeral.printed : numeral.arabic }
+        func figures(_ numeral: Numeral) -> String { arabic ? numeral.arabic : numeral.printed }
         var locator: [String] = []
         if let volumeNumber { locator.append((isSeveralVolumes ? "vols. " : "vol. ") + figures(volumeNumber)) }
         if let part {
@@ -1336,7 +1332,7 @@ public struct FRUSShortCitation: Sendable, Equatable {
             if partComesFirst { locator.insert(text, at: 0) } else { locator.append(text) }
         }
         if isMicroficheSupplement { locator.append("Microfiche Supplement") }
-        return (names + locator + [edition].compactMap { $0 }).joined(separator: ", ")
+        return ((namesSeries ? [series] : []) + names + locator + [edition].compactMap { $0 }).joined(separator: ", ")
     }
 
     /// A document of the volume in `style`: "_FRUS_, 1946, vol. VI, doc. 475.", ending in one period as every full
@@ -1349,6 +1345,32 @@ public struct FRUSShortCitation: Sendable, Equatable {
         var text = volume(in: style)
         if let documentNumber { text += ", doc. \(documentNumber)" }
         return text + "."
+    }
+
+    // MARK: A volume the catalog doesn't list
+
+    /// A volume's name read out of its id, for one the catalog doesn't list and so gives no title for: `frus1981-88v12` as
+    /// "FRUS, 1981–1988, vol. XII", the form History at State gives the volumes beside it (#2439, the owner's answer 1006).
+    ///
+    /// It reads years and then, in this order, a volume or a run of them, a part and a microfiche supplement:
+    /// `frus1981-88v47p2`, `frus1958-60v15-16mSupp1`. Those are the shapes of the 57 volumes that others cite and the catalog
+    /// doesn't list, counted 2026-12-29 in a full index at version 81. It reads no other, since an id that names a run, an
+    /// appendix or an edition says less than the volume's title would.
+    ///
+    /// - Parameter volumeId: The volume's id.
+    /// - Returns: The name, or `nil` for an id of another shape.
+    static func name(readFrom volumeId: String) -> String? {
+        guard let id = volumeId.wholeMatch(
+            of: /frus([0-9]{4}(?:-[0-9]{2})?)(?:v([0-9]+)(?:-([0-9]+))?)?(?:p([0-9]+))?(?:(mSupp)([0-9]+)?)?/) else { return nil }
+        var name = ["FRUS", years(fromSubseries: String(id.1))]
+        if let first = id.2.flatMap({ Int($0) }) {
+            let last = id.3.flatMap { Int($0) } ?? first
+            guard first > 0, last >= first, last - first < 20 else { return nil }
+            name.append((last > first ? "vols. " : "vol. ") + (first...last).map(roman).joined(separator: ", "))
+        }
+        if let part = id.4.flatMap({ Int($0) }) { name.append("pt. \(part)") }
+        if id.5 != nil { name.append((["Microfiche Supplement"] + [id.6.flatMap { Int($0) }.map(String.init)].compactMap { $0 }).joined(separator: " ")) }
+        return name.joined(separator: ", ")
     }
 
     // MARK: The forms read

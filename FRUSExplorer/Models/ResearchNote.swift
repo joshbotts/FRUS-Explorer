@@ -314,12 +314,12 @@ import SwiftData
         // could be cleared is the length of this loop — usually empty — rather than the length of
         // the write loop below it.
         for row in plan.clears {
-            try? await pipeline.clearNoteText(volumeId: row.volumeId, documentId: row.documentId)
+            try? await pipeline.clearNoteText(volumeId: row.volumeId, documentId: row.documentId, isReplay: true)
         }
         for entry in plan.writes {
             // Text only — a note has no business writing the document's TAG column (#1275).
             try? await pipeline.updateNoteText(volumeId: entry.volumeId,
-                                               documentId: entry.documentId, bodyText: entry.text)
+                                               documentId: entry.documentId, bodyText: entry.text, isReplay: true)
         }
     }
 

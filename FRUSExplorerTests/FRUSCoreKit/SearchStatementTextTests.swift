@@ -165,7 +165,7 @@ struct SearchStatementTextTests {
                 _ = try? await pipeline.searchDocuments(corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
                                                         filters: filters, limit: limit, offset: offset)
             }
-            // The filter sheet's tag counts, by the app's route (`SearchViewModel.loadUserTagCounts`), and
+            // The filter sheet's tag counts, as `SearchService.userTagCounts` asks for them, and
             // the parity shapes the suites keep, which take the same match and filters.
             _ = try? await pipeline.userTagCounts(corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
                                                   filters: filters, tagIds: tags)

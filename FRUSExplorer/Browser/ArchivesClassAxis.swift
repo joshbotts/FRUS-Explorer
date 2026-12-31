@@ -40,6 +40,8 @@ import Foundation
 ///          percentages are
 ///   1.5 — 2026-12-29 (row L188, the owner's answer 947): `pages(forKey:usage:coverage:)`, the pages of one class, which
 ///          Archival Analytics' Flows opens for a central file
+///   1.6 — 2026-12-31 (row L209, from L187's find 17): a row's identity has its era, so that the Mac's list no longer takes a class of two
+///          eras for one row
 enum ArchivesClassAxis {
 
     // MARK: Types
@@ -79,7 +81,13 @@ enum ArchivesClassAxis {
     }
 
     /// One class within an era.
+    ///
+    /// Its identity is the era and the key together, since a class can stand in two sections with two readings and two counts:
+    /// `792.00` is Siam's until 1949 and Thailand's after. By the key alone the Mac's list drew whichever section came first in
+    /// both, 142 of the 2,289 rows of 1950–1959 among them.
     struct ClassRow: Identifiable, Sendable, Equatable {
+        /// The era the row is listed under, by its id.
+        let eraId: String
         /// The class key as source notes write it.
         let key: String
         /// Its reading under THIS era's schedule, or `nil` when that schedule cannot say.
@@ -91,7 +99,7 @@ enum ArchivesClassAxis {
         /// The citing volumes, heaviest first — the drill's members.
         let volumeIds: [String]
 
-        var id: String { key }
+        var id: String { "\(eraId)|\(key)" }
     }
 
     /// The page a class has in one era: what its row in that era's section opens.
@@ -253,7 +261,7 @@ enum ArchivesClassAxis {
         let documents = byVolume.values.reduce(0, +)
         guard documents > 0 else { return nil }
         let ordered = byVolume.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
-        return ClassRow(key: key, gloss: gloss(for: key, era: era), glossAlternates: alternates(for: key, era: era),
+        return ClassRow(eraId: era.id, key: key, gloss: gloss(for: key, era: era), glossAlternates: alternates(for: key, era: era),
                         documents: documents, volumeIds: ordered.map(\.key))
     }
 

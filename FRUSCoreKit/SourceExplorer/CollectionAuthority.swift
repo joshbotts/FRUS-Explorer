@@ -33,6 +33,8 @@ import SourceNoteKit
 ///          reads, since `SourceExplorerResolution` holds the record
 ///   1.3 — 2026-12-23 (row L175, the owner's answer 807): `repositoryName` and `lotNumber`, the names a reader knows, where the
 ///          screens showed the keys the authority is built on ("Nixon", "66D95")
+///   1.4 — 2026-12-30 (row L208, the owner's answer 1071): ``isFound(by:)``, how a list is searched by a collection's name or its
+///          holder's
 public struct AuthorityCollectionRecord: Decodable, Sendable, Equatable, Identifiable {
     /// Stable dedup key: `"lot:" + lotFileNorm` or `"txt:" + repoNorm + "|" + segmentNorm`.
     public let id: String
@@ -68,6 +70,17 @@ public struct AuthorityCollectionRecord: Decodable, Sendable, Equatable, Identif
         case "Naval Historical": return "Naval Historical Center"
         default: return keyword
         }
+    }
+
+    /// Whether a list searched by name or by holder keeps this collection: its name, or its repository's, holds what the reader
+    /// typed, in upper or lower case. A repository's name begins with its keyword, so "Nixon" and "Nixon Library" both find the
+    /// Nixon Library's.
+    ///
+    /// - Parameter typed: What the reader typed. Nothing, or only spaces, keeps every collection.
+    /// - Returns: Whether the list keeps it.
+    public func isFound(by typed: String) -> Bool {
+        let typed = typed.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return typed.isEmpty || name.lowercased().contains(typed) || repositoryName?.lowercased().contains(typed) == true
     }
 
     /// The lot number as FRUS prints one, `66 D 95`, or `nil` for a collection that is no lot's.

@@ -270,9 +270,9 @@ enum DocumentClassificationOverrideStore {
             try? await pipeline.applyClassificationOverrides(
                 [DocumentClassificationOverrideData(volumeId: undone.volumeId, documentId: undone.documentId,
                                                     isEditorialNote: type, parsedIsEditorialNote: type)],
-                volumeId: undone.volumeId)
+                volumeId: undone.volumeId, isReplay: true)
         }
         // Read again, since the reader can correct a document while the loop waits.
-        try? await pipeline.applyClassificationOverrides(snapshot(context: context))
+        try? await pipeline.applyClassificationOverrides(snapshot(context: context), isReplay: true)
     }
 }

@@ -154,14 +154,25 @@ import FTS5Store
 ///          wildcard, a word with a hyphen and one typed without its accent, for which both were empty. A phrase or a group
 ///          left out is marked nowhere, where all but its first word was. `positiveTerms(from:)`, `typedTerms(from:)`, the
 ///          scan of `NEAR(…)` and the scan of a body are gone. No search moves
+///   2.24 — 2026-12-31 (row L199, #2410): `reader`, a second pipeline that every question of this service is put to
+///          (`asking(_:)`) while the first one writes, so that a search doesn't wait for a grouping of the index's people. The app
+///          passes one. `datesByDocumentKey(_:)` and `candidateRecords(forKeys:)`, for a list's timeline and for the documents a
+///          question finds where words found none, go the same way. No search moves
 public actor SearchService {
 
     // MARK: - Dependencies
 
     private let fts5Store: FTS5Store
-    /// Internal rather than private so the app's collocation extension
-    /// (`SearchService+Collocation.swift`) can read the documents' body text through it.
+    /// Internal, so that what asks for the index's version or its resources can. What asks the index something goes through
+    /// ``asking(_:)``.
     let pipeline: IndexingPipeline
+
+    /// A second pipeline over the same index, which answers this service's questions while ``pipeline`` writes (row L199, #2410),
+    /// or `nil` where ``pipeline`` answers them itself.
+    private let reader: IndexingPipeline?
+
+    /// Whether this service's searches read beside the pipeline, and so don't wait for what it's doing.
+    nonisolated var readsBesideThePipeline: Bool { reader != nil }
 
     /// Retained for initialiser compatibility. Person-ref filtering is applied in
     /// SQL by `IndexingPipeline.searchDocuments` (an `EXISTS` against
@@ -192,16 +203,45 @@ public actor SearchService {
     ///     accepted for initialiser compatibility.
     ///   - userSource: Where the user half is read (`SearchUserSource`): the index's own, as the app
     ///     reads it, by default.
+    ///   - reader: What `pipeline` opened to be read beside it (`IndexingPipeline.openReader()`), as the app passes it, so that a
+    ///     search doesn't wait for a grouping of the index's people or for a pass. `nil`, the default, for a service whose
+    ///     questions `pipeline` answers.
     public init(
         fts5Store: FTS5Store,
         pipeline: IndexingPipeline,
         personMentionStore: PersonMentionStore? = nil,
-        userSource: SearchUserSource = .index
+        userSource: SearchUserSource = .index,
+        reader: IndexingPipeline? = nil
     ) {
         self.fts5Store = fts5Store
         self.pipeline = pipeline
         self.personMentionStore = personMentionStore
         self.userSource = userSource
+        self.reader = reader
+    }
+
+    /// Puts a question to the index: to the reader, where this service has one, and so without waiting for what the pipeline is
+    /// doing (row L199, #2410), or else to the pipeline.
+    ///
+    /// What the reader of the app has just written is waited for first (``AwaitedWrites``).
+    ///
+    /// **A question that the reader can't answer is put to the pipeline,** which answered every one until this version. So
+    /// whatever may go wrong with the second connection, a search does no worse than it did. Where the index itself is at fault
+    /// the pipeline fails too, and the error is its own.
+    ///
+    /// - Parameter question: What to ask. It can be asked twice.
+    /// - Returns: The answer.
+    /// - Throws: What the question throws. Where the calling task is cancelled it waits for no write, and the question then ends as
+    ///   it does when the pipeline answers it: a search stops (#1680), and the facets are counted.
+    func asking<Answer: Sendable>(_ question: (IndexingPipeline) async throws -> Answer) async throws -> Answer {
+        guard let reader else { return try await question(pipeline) }
+        await pipeline.awaitedWrites.wait()
+        do {
+            return try await question(reader)
+        } catch let error as IndexingError {
+            FailureCause.note(error, "Reading the index beside the pipeline")
+            return try await question(pipeline)
+        }
     }
 
     // MARK: - Public API
@@ -224,13 +264,11 @@ public actor SearchService {
         offset: Int = 0
     ) async throws -> [SearchResult] {
         let (corpusMatch, userMatch) = try makeMatchExpressions(from: parameters)
-        let rows = try await pipeline.searchDocuments(
-            corpusMatch: corpusMatch,
-            userContentMatch: userMatch,
-            filters: makeFilters(from: parameters),
-            limit: limit,
-            offset: offset
-        )
+        let filters = makeFilters(from: parameters)
+        let rows = try await asking {
+            try await $0.searchDocuments(corpusMatch: corpusMatch, userContentMatch: userMatch, filters: filters,
+                                         limit: limit, offset: offset)
+        }
         let ownTexts = try await ownTextsFoundAlone(among: rows.map { ($0.volumeId, $0.documentId) },
                                                     corpusMatch: corpusMatch, userMatch: userMatch, parameters: parameters)
         return try await results(from: rows, parameters: parameters, ownTexts: ownTexts)
@@ -255,14 +293,11 @@ public actor SearchService {
     /// - Throws: As `search` does, `CancellationError` included (#1680).
     func searchRows(parameters: SearchParameters, limit: Int, offset: Int = 0) async throws -> [SearchResult] {
         let (corpusMatch, userMatch) = try makeMatchExpressions(from: parameters)
-        let rows = try await pipeline.searchDocuments(
-            corpusMatch: corpusMatch,
-            userContentMatch: userMatch,
-            filters: makeFilters(from: parameters),
-            limit: limit,
-            offset: offset,
-            omittingText: true
-        )
+        let filters = makeFilters(from: parameters)
+        let rows = try await asking {
+            try await $0.searchDocuments(corpusMatch: corpusMatch, userContentMatch: userMatch, filters: filters,
+                                         limit: limit, offset: offset, omittingText: true)
+        }
         try Task.checkCancellation()
         let hasWords = corpusMatch != nil || userMatch != nil
         return rows.map { row in
@@ -286,9 +321,8 @@ public actor SearchService {
     func snippets(for results: [SearchResult], parameters: SearchParameters) async throws -> [String: String] {
         guard !results.isEmpty else { return [:] }
         let (corpusMatch, userMatch) = try makeMatchExpressions(from: parameters)
-        let bodies = try await pipeline.documentBodyTextsByKey(forKeys: results.map {
-            WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
-        })
+        let keys = results.map { WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId) }
+        let bodies = try await asking { try await $0.documentBodyTextsByKey(forKeys: keys) }
         let ownTexts = try await ownTextsFoundAlone(among: results.map { ($0.volumeId, $0.documentId) },
                                                     corpusMatch: corpusMatch, userMatch: userMatch, parameters: parameters)
         let anchorTiers = await keywordAnchorTiers(Self.keywordAnchors(from: parameters))
@@ -317,9 +351,11 @@ public actor SearchService {
         var documentAlone = parameters
         documentAlone.includeNotes = false
         documentAlone.includeSummaries = false
-        return (try? await pipeline.textsFoundAlone(
-            among: documents, userContentMatch: userMatch, corpusMatch: corpusMatch,
-            exactTerms: Self.exactTerms(from: parameters), corpusColumns: Self.exactColumns(for: documentAlone))) ?? [:]
+        let exactTerms = Self.exactTerms(from: parameters), corpusColumns = Self.exactColumns(for: documentAlone)
+        return (try? await asking {
+            try await $0.textsFoundAlone(among: documents, userContentMatch: userMatch, corpusMatch: corpusMatch,
+                                         exactTerms: exactTerms, corpusColumns: corpusColumns)
+        }) ?? [:]
     }
 
     /// Test hook: called by `results(from:parameters:)` before each row's snippet, after the row's
@@ -413,11 +449,10 @@ public actor SearchService {
     /// task is cancelled before this returns, as `search` does (#1680).
     public func searchCount(parameters: SearchParameters) async throws -> Int {
         let (corpusMatch, userMatch) = try makeMatchExpressions(from: parameters)
-        return try await pipeline.searchDocumentsCount(
-            corpusMatch: corpusMatch,
-            userContentMatch: userMatch,
-            filters: makeFilters(from: parameters)
-        )
+        let filters = makeFilters(from: parameters)
+        return try await asking {
+            try await $0.searchDocumentsCount(corpusMatch: corpusMatch, userContentMatch: userMatch, filters: filters)
+        }
     }
 
     /// Display rows for the Meaning mode's hits (V-5 hybrid page) — the pipeline's keyed batch,
@@ -429,7 +464,7 @@ public actor SearchService {
     public func semanticResultRows(
         forKeys keys: [(volumeId: String, documentId: String)]
     ) async throws -> [String: IndexedSearchRow] {
-        try await pipeline.semanticResultRows(forKeys: keys, userSource: userSource)
+        try await asking { try await $0.semanticResultRows(forKeys: keys, userSource: userSource) }
     }
 
     /// The full key set the current FILTERS admit, for the Meaning mode's intersection.
@@ -450,7 +485,18 @@ public actor SearchService {
     public func filterKeySet(parameters: SearchParameters) async throws -> Set<String>? {
         var filtersOnly = parameters
         filtersOnly.keywords = nil
-        return try await pipeline.documentKeysMatchingFilters(makeFilters(from: filtersOnly))
+        let filters = makeFilters(from: filtersOnly)
+        return try await asking { try await $0.documentKeysMatchingFilters(filters) }
+    }
+
+    /// Every document that the filters of `parameters` let a search look in, keyed `"volumeId/documentId"`: what a chart of
+    /// the search counts (`AnalyticsSearchScope`, row L194). Without a filter that is every indexed document.
+    ///
+    /// - Parameter parameters: The search. Its words aren't read (``filterKeySet(parameters:)``).
+    /// - Returns: The keys, each once, in no particular order.
+    public func documentKeysAllowed(by parameters: SearchParameters) async throws -> [String] {
+        if let keys = try await filterKeySet(parameters: parameters) { return Array(keys) }
+        return try await asking { try await $0.allDocumentKeys() }.map { "\($0.volumeId)/\($0.documentId)" }
     }
 
     /// Every document `parameters` match, keyed `"volumeId/documentId"`: the whole match, where
@@ -470,11 +516,10 @@ public actor SearchService {
     ///   calling task is cancelled before this returns, as `search` does (#1680).
     public func matchKeys(parameters: SearchParameters) async throws -> [String] {
         let (corpusMatch, userMatch) = try makeMatchExpressions(from: parameters)
-        return try await pipeline.documentKeysMatching(
-            corpusMatch: corpusMatch,
-            userContentMatch: userMatch,
-            filters: makeFilters(from: parameters)
-        )
+        let filters = makeFilters(from: parameters)
+        return try await asking {
+            try await $0.documentKeysMatching(corpusMatch: corpusMatch, userContentMatch: userMatch, filters: filters)
+        }
     }
 
     /// Splits a stored space-separated tag-id column for a semantic display row — the same rule
@@ -501,7 +546,7 @@ public actor SearchService {
         byNumber documentNumber: String,
         inVolume volumeId: String
     ) async throws -> DocumentBrowserEntry? {
-        try await pipeline.document(forDocumentNumber: documentNumber, inVolume: volumeId)
+        try await asking { try await $0.document(forDocumentNumber: documentNumber, inVolume: volumeId) }
     }
 
     /// Returns the indexed document with a given TEI id in a volume — the lookup a
@@ -516,7 +561,7 @@ public actor SearchService {
         withId documentId: String,
         inVolume volumeId: String
     ) async throws -> DocumentBrowserEntry? {
-        try await pipeline.document(forDocumentId: documentId, inVolume: volumeId)
+        try await asking { try await $0.document(forDocumentId: documentId, inVolume: volumeId) }
     }
 
     /// Whether the index can say what `volumeId` holds: it holds rows for the volume, and the
@@ -531,9 +576,24 @@ public actor SearchService {
     /// - Parameter volumeId: The volume to ask about.
     /// - Returns: `true` when a lookup that finds nothing in the volume may say so.
     public func hasFinishedIndexing(_ volumeId: String) async throws -> Bool {
-        guard try pipeline.isVolumeIndexed(volumeId) else { return false }
-        let unfinished = await pipeline.isIndexingUnfinished(volumeId)
-        return !unfinished
+        try await asking { index in
+            guard try index.isVolumeIndexed(volumeId) else { return false }
+            let unfinished = await index.isIndexingUnfinished(volumeId)
+            return !unfinished
+        }
+    }
+
+    /// The dates of a list's documents, for its timeline (`IndexingPipeline.datesByDocumentKey(_:)`).
+    ///
+    /// Through this service, so that a search's timeline waits for no grouping either (row L199).
+    func datesByDocumentKey(_ documents: [(volumeId: String, documentId: String)]) async throws -> [String: String] {
+        try await asking { try await $0.datesByDocumentKey(documents) }
+    }
+
+    /// The rows of the documents that a question found under a search that found none (`IndexingPipeline.candidateRecords(forKeys:)`),
+    /// through this service for the same reason.
+    func candidateRecords(forKeys keys: [DocumentKey]) async throws -> [DocumentKey: CandidateRecord] {
+        try await asking { try await $0.candidateRecords(forKeys: keys) }
     }
 
     // MARK: - Query Building
@@ -843,7 +903,7 @@ public actor SearchService {
         let keys = results.map {
             WordCloudDocumentKey(volumeId: $0.volumeId, documentId: $0.documentId)
         }
-        let bodies = try await pipeline.documentBodyTextsByKey(forKeys: keys)
+        let bodies = try await asking { try await $0.documentBodyTextsByKey(forKeys: keys) }
 
         var lines: [KWICLine] = []
         var omitted = 0
@@ -887,9 +947,10 @@ public actor SearchService {
             ? try makeMatchExpressions(from: parameters)
             : (corpus: nil, userContent: nil)
         let filters = documentKeys == nil ? makeFilters(from: parameters) : SearchSQLFilters()
-        return try await pipeline.resultSetFacets(
-            corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
-            filters: filters, request: request, documentKeys: documentKeys)
+        return try await asking {
+            try await $0.resultSetFacets(corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
+                                         filters: filters, request: request, documentKeys: documentKeys)
+        }
     }
 
     /// How many documents of a search's results carry each of `tagIds`, as the filter sheet's My Tags
@@ -915,13 +976,17 @@ public actor SearchService {
     ) async throws -> [String: Int] {
         guard let documentKeys else {
             let expressions = try makeMatchExpressions(from: parameters)
-            return try await pipeline.userTagCounts(
-                corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
-                filters: makeFilters(from: parameters), tagIds: tagIds)
+            let filters = makeFilters(from: parameters)
+            return try await asking {
+                try await $0.userTagCounts(corpusMatch: expressions.corpus, userContentMatch: expressions.userContent,
+                                           filters: filters, tagIds: tagIds)
+            }
         }
-        return try await pipeline.userTagCounts(
-            corpusMatch: nil, userContentMatch: nil, filters: SearchSQLFilters(userSource: userSource),
-            tagIds: tagIds, documentKeys: documentKeys)
+        let filters = SearchSQLFilters(userSource: userSource)
+        return try await asking {
+            try await $0.userTagCounts(corpusMatch: nil, userContentMatch: nil, filters: filters, tagIds: tagIds,
+                                       documentKeys: documentKeys)
+        }
     }
 
     // MARK: - What a search looks for
@@ -1050,8 +1115,8 @@ public actor SearchService {
         let telling = unique.filter { !$0.isFunctionWord }
         let anchoring = telling.isEmpty ? unique : telling
         guard anchoring.count > 1 else { return anchoring.isEmpty ? [] : [anchoring] }
-        guard let held = try? await pipeline.documentFrequencies(ofIndexTerms: anchoring.flatMap(\.stems))
-        else { return [anchoring] }
+        let terms = anchoring.flatMap(\.stems)
+        guard let held = try? await asking({ try await $0.documentFrequencies(ofIndexTerms: terms) }) else { return [anchoring] }
         let frequency = { (anchor: KeywordAnchor) in anchor.stems.map { held[$0] ?? 0 }.min() ?? 0 }
         var tiers: [[KeywordAnchor]] = []
         var tierFrequency: Int?

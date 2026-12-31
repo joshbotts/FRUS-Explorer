@@ -23,6 +23,7 @@ import Testing
 #if !SWIFT_PACKAGE // what the app-only suites draw and read a figure with
 import PDFKit
 import SwiftUI
+import UniformTypeIdentifiers
 #endif
 
 // MARK: - AnalyticsProvenanceTests
@@ -679,7 +680,7 @@ struct AnalyticsChartTablesTests {
             title: "T", periodColumn: "Year",
             series: [(rollupId: 7, name: "Kissinger", points: [(period: 1957, documents: 1, datedTotal: 4_000, plotted: 1.0 / 4_000)])],
             isNormalized: true, locale: us)
-        #expect(people.rows[0].cells.last == "0.025")
+        #expect(people.rows[0].cells[4] == "0.025")
     }
 
     /// The axis of *sputnik* and *guano* by decade stepped by 0.05 and read "0.2%, 0.1%, 0%, 0%".
@@ -793,6 +794,15 @@ struct ExportedCSVTests {
         let text = Self.table.provenancedCSV(CorpusAnalyticsHostTests.provenance(), for: CorpusAnalyticsHostTests.host)
         let kept = text.split(separator: "\n").filter { !$0.hasPrefix("#") }
         #expect(kept.joined(separator: "\n") == Self.table.csv)
+    }
+
+    /// Excel takes a CSV with no mark for one in an older encoding, and pandas steps over one mark and not over two (row L195, the
+    /// owner's answer 1038).
+    @Test("A CSV's file is the mark that Excel needs and then the text as it stands")
+    func aFileBeginsWithTheMark() {
+        let text = Self.table.provenancedCSV(CorpusAnalyticsHostTests.provenance(), for: CorpusAnalyticsHostTests.host)
+        #expect(ChartInspectorData.csvFile(text) == Data([0xEF, 0xBB, 0xBF]) + Data(text.utf8))
+        #expect(!text.unicodeScalars.contains("\u{FEFF}"), "the text has a mark of its own")
     }
 
     /// The values are of the size the owner's file carried.
@@ -1060,6 +1070,23 @@ struct AnalyticsExportDeliveryTests {
         #expect(stem.contains("2025"))
     }
 
+    #if os(iOS)
+    /// Row L195 (the owner's answer 1038). On the Mac this would open a save panel on the screen.
+    @Test("An exported CSV begins with the mark that Excel needs, and text of another kind doesn't")
+    @MainActor
+    func aCSVBeginsWithTheMark() throws {
+        let text = "#,\"The Chargé — Havana\"\nYear,Count\n1948,2\n"
+        for (type, mark) in [(UTType.commaSeparatedText, [0xEF, 0xBB, 0xBF]), (.plainText, [])] as [(UTType, [UInt8])] {
+            guard case .share(let item) = AnalyticsExportDelivery.deliver(text: text, filename: "t", contentType: type) else {
+                Issue.record("nothing to share")
+                return
+            }
+            defer { try? FileManager.default.removeItem(at: item.url.deletingLastPathComponent()) }
+            #expect(try Data(contentsOf: item.url) == Data(mark) + Data(text.utf8), "\(type)")
+        }
+    }
+    #endif
+
     @Test("A title with no usable characters still yields a filename")
     func degenerateTitle() {
         let stem = AnalyticsExportDelivery.filenameStem(title: "—  …", date: date)
@@ -1170,7 +1197,7 @@ struct PersonTrajectoryExportPeriodTests {
             series: [(rollupId: 7, name: "Kissinger", points: PersonAnalyticsMath.periods(
                 documents: Self.documents, datedTotals: Self.datedTotals, range: 1861...1992, byDecade: byDecade,
                 isShare: isNormalized))],
-            isNormalized: isNormalized, locale: Locale(identifier: "en_US")).rows.map { Array($0.cells.dropFirst(2)) }
+            isNormalized: isNormalized, locale: Locale(identifier: "en_US")).rows.map { Array($0.cells.dropFirst().dropLast()) }
     }
 
     @Test("By year, a row gives its own year's two counts")

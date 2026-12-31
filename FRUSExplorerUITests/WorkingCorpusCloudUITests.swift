@@ -26,6 +26,13 @@ import XCTest
 /// the cloud's header: its title, the corpus's name, and its coverage line, by the identifiers the header gives them,
 /// since the row under the sheet can carry the same sentence.
 ///
+/// ## A chart and a search kept to the corpus (row L194)
+/// Every document of the fixture has the word *synthetic*: the corpus's three, and three more in chapters of their own. So a
+/// chart or a search that isn't kept to the corpus finds six. Corpus Analytics takes the corpus as its scope from *Your
+/// Research*, says that it counts three of the corpus's four documents, and its link opens Search inside the corpus. So does
+/// *Search within this corpus*, from the menu of a word in the corpus's cloud. Search names the corpus over its results, lists
+/// its three documents, and lists the others once the ✕ has left it.
+///
 /// ## Waiting for the index
 /// *Word Cloud* is disabled while none of the corpus is indexed, and the fixture is indexed as the app boots. Every test
 /// first opens Settings ▸ Working Corpora and waits for the row to read *3 of 4*, which only an indexed fixture gives.
@@ -38,11 +45,14 @@ import XCTest
 /// Version history:
 ///   1.0 — 2026-11-29 (L65): initial implementation
 ///   1.1 — R14: waits for the cloud as long as the app may, 120 s, since a simulator just erased has no word analyzer yet
+///   1.2 — 2026-12-30 (row L194): a chart of the corpus, and a word of its cloud, each searched inside it
 @MainActor
 final class WorkingCorpusCloudUITests: XCTestCase {
 
     /// `UITestCorpusSeeder.corpusName`, repeated because a UI-test target cannot import the app.
     private static let corpusName = "UI Test Working Corpus"
+    /// A word that every document of the fixture has: the corpus's three, and the three others.
+    private static let sharedWord = "synthetic"
     /// The corpus's sentence once the fixture is indexed: three of its four documents.
     private static let coverage = "3 of 4 documents indexed on this device"
     /// Long, because a wait that is met returns at once and this Mac is not always quiet.
@@ -98,6 +108,63 @@ final class WorkingCorpusCloudUITests: XCTestCase {
         XCTAssertTrue(button.isEnabled, "Word Cloud is disabled though three of the corpus's documents are indexed")
         button.tap()
         try requireTheCorpusCloud()
+    }
+
+    /// Corpus Analytics ▸ the scope's button ▸ *Your Research* ▸ *Working Corpus*: the chart counts the corpus's documents, says
+    /// how many of them it can, and its link opens Search inside the corpus. *Visualize in Corpus Analytics* there charts what the
+    /// search looked in, the corpus again (row L194).
+    func testAChartCountsTheCorpusAndItsLinkSearchesInsideIt() throws {
+        launch()
+        try openWorkingCorporaInSettingsOnceIndexed()
+        try AnalysisToolsMenu.open("Corpus Analytics", in: app, through: navigator)
+        let field = app.textFields["analytics.termField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: Self.patience), "Corpus Analytics has no term field. Texts: \(texts())")
+        field.tap()
+        field.typeText("\(Self.sharedWord)\n")
+
+        let chip = app.buttons["Analysis scope"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: Self.patience), "Corpus Analytics has no scope button. Buttons: \(buttons())")
+        chip.tap()
+        let corpora = app.buttons["Working Corpus"].firstMatch
+        XCTAssertTrue(corpora.waitForExistence(timeout: 10), "The scope's menu lists no working corpora. Buttons: \(buttons())")
+        keepScreenshot(named: "The scope's menu")
+        // By its frame, as over the maps: XCTest can find no point on an open menu's item under iOS 27.
+        corpora.tapAtItsMiddle()
+        // The item says how much of the corpus is indexed after its name.
+        let corpus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.corpusName)).firstMatch
+        XCTAssertTrue(corpus.waitForExistence(timeout: 10), "Working Corpus doesn't list the corpus. Buttons: \(buttons())")
+        corpus.tapAtItsMiddle()
+
+        let line = app.staticTexts["analytics.countedSet"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: Self.patience), "Nothing says what the chart counts. Texts: \(texts())")
+        XCTAssertEqual(line.label, "Counts 3 of the working corpus’s 4 documents. The other one is in a volume you haven’t indexed.")
+        // Search has counted what the link opens: the corpus's three, and not the fixture's six.
+        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "View 3 documents")).firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: Self.patience), "The chart's link doesn't count the corpus's three. Buttons: \(buttons())")
+        keepScreenshot(named: "The corpus's chart")
+        link.tap()
+        try requireSearchInsideTheCorpus { try self.requireTheChartOfThatSearch() }
+    }
+
+    /// The menu of a word in the corpus's cloud: *Search within this corpus* opens Search inside it (row L194).
+    func testAWordOfTheCloudIsSearchedInsideTheCorpus() throws {
+        launch()
+        try openWorkingCorporaInSettingsOnceIndexed()
+        try openWordCloud(fromMenuOf: app.staticTexts[Self.corpusName].firstMatch)
+        try requireTheCorpusCloud()
+        // The cloud is one drawing. Its list gives each word a row.
+        let list = app.segmentedControls.buttons["List"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: Self.patience), "The cloud has no list. Buttons: \(buttons())")
+        list.tap()
+        let word = app.buttons[Self.sharedWord].firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: Self.patience), "The cloud's list has no \(Self.sharedWord). Buttons: \(buttons())")
+        word.press(forDuration: 1.2)
+        let search = app.buttons["Search within this corpus"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: Self.patience), "The word's menu doesn't search the corpus. Buttons: \(buttons())")
+        XCTAssertTrue(app.buttons["Analyze within this corpus"].firstMatch.exists, "The word's menu doesn't chart the corpus. Buttons: \(buttons())")
+        keepScreenshot(named: "The word's menu")
+        search.tapAtItsMiddle()
+        try requireSearchInsideTheCorpus()
     }
 
     /// The corpus screen's *Word Cloud*: in the bar, or in its overflow menu, whose control UIKit labels More. On the
@@ -207,9 +274,56 @@ final class WorkingCorpusCloudUITests: XCTestCase {
                        "The cloud is not titled by the corpus's name", file: file, line: line)
     }
 
+    /// Search is open inside the corpus: it says so over its results, which are the corpus's three documents. Its ✕ leaves the
+    /// corpus, and the same search then lists the fixture's others. `inside` runs before it's left.
+    private func requireSearchInsideTheCorpus(file: StaticString = #filePath, line: UInt = #line, inside: () throws -> Void = {}) throws {
+        let banner = app.staticTexts["Inside “\(Self.corpusName)”"].firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: Self.patience), "Search doesn't say that it's inside the corpus. Texts: \(texts())",
+                      file: file, line: line)
+        // `UITestVolumeSeeder.documentTitles` and `nestedDocumentTitles`. A result's row is a button, its heading first.
+        let ofTheCorpus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'UI Test Document'"))
+        let others = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'UI Test Nested Document'"))
+        XCTAssertTrue(ofTheCorpus.element(boundBy: 2).waitForExistence(timeout: Self.patience), "Search doesn't list the corpus's three. Buttons: \(buttons())",
+                      file: file, line: line)
+        XCTAssertEqual(others.count, 0, "Search lists a document that isn't in the corpus. Buttons: \(buttons())", file: file, line: line)
+        keepScreenshot(named: "Search, inside the corpus")
+        try inside()
+
+        let leave = app.buttons["Leave this working corpus"].firstMatch
+        XCTAssertTrue(leave.exists, "Nothing leaves the corpus. Buttons: \(buttons())", file: file, line: line)
+        leave.tap()
+        // The others are a word longer, so they rank under the three, below an iPhone's screen, where a list has no row yet.
+        for _ in 0..<4 where !others.firstMatch.waitForExistence(timeout: 5) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(others.firstMatch.exists, "The search outside the corpus doesn't list the others. Buttons: \(buttons())", file: file, line: line)
+        XCTAssertFalse(banner.exists, "Search still says that it's inside the corpus", file: file, line: line)
+        keepScreenshot(named: "Search, the corpus left")
+    }
+
+    /// Search's *Visualize in Corpus Analytics*: the chart counts the documents that the search looked in, which are the corpus's.
+    /// The word has a chip, and the term field is free for another. Closes the chart again.
+    private func requireTheChartOfThatSearch(file: StaticString = #filePath, line: UInt = #line) throws {
+        let visualize = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Visualize in Corpus Analytics'")).firstMatch
+        XCTAssertTrue(visualize.waitForExistence(timeout: Self.patience), "Search offers no chart. Buttons: \(buttons())", file: file, line: line)
+        visualize.tap()
+        let counted = app.staticTexts["analytics.countedSet"].firstMatch
+        XCTAssertTrue(counted.waitForExistence(timeout: Self.patience), "The search's chart doesn't say what it counts. Texts: \(texts())",
+                      file: file, line: line)
+        XCTAssertTrue(counted.label.hasPrefix("Counts 3 of the working corpus’s 4 documents."), "The search's chart counts something else: \(counted.label)",
+                      file: file, line: line)
+        XCTAssertNotEqual(app.textFields["analytics.termField"].firstMatch.value as? String, Self.sharedWord,
+                          "The term field keeps the word that has its chip", file: file, line: line)
+        keepScreenshot(named: "The search's chart")
+        UITestPresentation.dismissAnyPresentation(in: app)
+    }
+
     /// The labels of the static texts on screen, for a failure's message.
     private func texts() -> String {
         app.staticTexts.allElementsBoundByIndex.prefix(40).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
+    }
+
+    /// The labels of the buttons on screen, for a failure's message.
+    private func buttons() -> String {
+        app.buttons.allElementsBoundByIndex.prefix(60).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
     }
 
     /// Keeps a screenshot with the test's result.

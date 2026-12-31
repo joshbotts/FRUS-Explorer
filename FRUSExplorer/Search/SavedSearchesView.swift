@@ -37,6 +37,8 @@ import SwiftData
 ///         written to every copy, and a delete removes every copy
 ///   1.4 — 2026-12-21 (row L169, the owner's answer 738): the iOS body's empty state names Search's More menu, where the
 ///         command is; iPhone and iPad have no bookmark button
+///   1.5 — 2026-12-31 (row L195, the owner's answer 1025): a row's menu keeps what its search finds as a working corpus, and
+///         VoiceOver has the menu's items as the row's actions
 struct SavedSearchesView: View {
 
     // MARK: - Input
@@ -69,6 +71,8 @@ struct SavedSearchesView: View {
     @State private var freshCounts: [UUID: Int] = [:]
     /// The question a row's Delete asks, from its swipe or its menu, and of which search (L174, answer 788).
     @State private var deleting = RowDeleteQuestion()
+    /// The search that its row's menu asked to keep as a working corpus (row L195).
+    @State private var setToSave: WorkingCorpusSetRequest?
 
     // MARK: - Body
 
@@ -206,32 +210,15 @@ struct SavedSearchesView: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
-                    Button {
-                        appState.openWordCloud(.savedSearch(id: search.id), from: sceneID)
-                        #if os(macOS)
-                        // Direct open (the MainWindowView relay is retired — provenance
-                        // PR 2). This sheet is presented from the Search window, so the
-                        // cloud inherits Search's provenance (transitive bind).
-                        appState.bindTool(.wordCloud, to: appState.provenance(of: .search))
-                        openWindow.fronting(id: "frus.wordcloud")
-                        #endif
-                        dismiss()
-                    } label: {
-                        Label { Text(String(localized: "savedSearches.row.wordCloud",
-                                            defaultValue: "Word Cloud")) }
-                            icon: { Image(systemName: WordCloudGlyph.symbol) }
-                    }
-                    Button(String(localized: "savedSearches.row.rename",
-                                  defaultValue: "Rename")) {
-                        renaming = search
-                        renameText = search.name
-                    }
+                    rowActions(search)
                     Button(String(localized: "savedSearches.row.delete",
                                   defaultValue: "Delete"),
                            role: .destructive) {
                         askToDelete(search)
                     }
                 }
+                // VoiceOver offers no menu of a row's (#2006). Delete it has already, as the row's swipe.
+                .accessibilityActions { rowActions(search) }
                 // It was `.onDelete`, where one long swipe deleted a search with no question and no undo (L174).
                 .swipesToDelete { askToDelete(search) }
                 .asksToDelete(row: search.id, $deleting) {
@@ -245,6 +232,35 @@ struct SavedSearchesView: View {
         #else
         .listStyle(.inset)
         #endif
+        .savesAsWorkingCorpus($setToSave)
+    }
+
+    /// What a row's menu offers beside Delete, and VoiceOver as the row's actions: the search's word cloud, what it finds kept
+    /// as a working corpus (row L195, the owner's answer 1025), and a new name.
+    @ViewBuilder
+    private func rowActions(_ search: SavedSearch) -> some View {
+        Button {
+            appState.openWordCloud(.savedSearch(id: search.id), from: sceneID)
+            #if os(macOS)
+            // Direct open (the MainWindowView relay is retired — provenance
+            // PR 2). This sheet is presented from the Search window, so the
+            // cloud inherits Search's provenance (transitive bind).
+            appState.bindTool(.wordCloud, to: appState.provenance(of: .search))
+            openWindow.fronting(id: "frus.wordcloud")
+            #endif
+            dismiss()
+        } label: {
+            Label { Text(String(localized: "savedSearches.row.wordCloud",
+                                defaultValue: "Word Cloud")) }
+                icon: { Image(systemName: WordCloudGlyph.symbol) }
+        }
+        // The question stands in this sheet, so the sheet stays.
+        SaveAsWorkingCorpusButton { setToSave = WorkingCorpusSetRequest(set: .savedSearch(search)) }
+        Button(String(localized: "savedSearches.row.rename",
+                      defaultValue: "Rename")) {
+            renaming = search
+            renameText = search.name
+        }
     }
 
     /// Asks before `search` is deleted, naming the smart collections it supplies.

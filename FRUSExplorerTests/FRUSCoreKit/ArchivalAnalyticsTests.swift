@@ -786,6 +786,22 @@ struct ArchivalCollectionsDataTests {
         #expect(rows.allSatisfy { $0.label.contains("National Security Council") })
     }
 
+    /// The owner's answer 1071. The bar's color still comes from the keyword the authority is built on.
+    @Test("A repeated name gains its repository's name, where two of them had the authority's keyword")
+    func aRepeatedNameGainsTheRepositorysName() throws {
+        let spans = coverage([("v1", 1970)])
+        let holders = [("Nixon", "Nixon Library"), ("Naval Historical", "Naval Historical Center"), ("Ford Library", "Ford Library")]
+        let records = holders.map { keyword, _ in
+            AuthorityCollectionRecord(id: "txt:\(keyword.lowercased())|nsc institutional file", name: "NSC Institutional Files",
+                                      repository: keyword, volumeIds: ["v1"])
+        }
+        let index = try usage(volumes: ["v1"], collections: [(records[0].id, [0], [30]), (records[1].id, [0], [20]), (records[2].id, [0], [10])])
+        let rows = ArchivalCollectionsData.make(authority: records, usage: index, coverage: spans)
+            .ranking(band: ArchivalEraBand.all[3], lens: .namedCollections, weight: .documents, hidingUmbrella: true).rows
+        #expect(rows.map(\.label) == holders.map { "NSC Institutional Files · \($0.1)" })
+        #expect(rows.map(\.category) == [.presidentialLibrary, .otherInstitution, .presidentialLibrary])
+    }
+
     @Test("A unique name is left alone")
     func uniqueNamesAreNotDecorated() throws {
         let spans = coverage([("v1", 1950)])
@@ -863,7 +879,7 @@ struct ArchivalCollectionsDataTests {
         let sites: [(file: String, key: String, has: [String], lacks: [String])] = [
             ("Theme/FRUSTheme.swift", "archival.info.units.detail.v3",
              ["inside one of the State Department’s central filing systems",
-              "763.72 in the decimal file for the European War",
+              "763.72 in the decimal file for World War I",
               "POL 27 VIET S in the Subject-Numeric File for the war in South Vietnam"],
              ["inside one filing system"]),
             ("Analytics/ArchivalNetworkView.swift", "archival.network.class.caption.v2",

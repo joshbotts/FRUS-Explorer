@@ -542,7 +542,7 @@ struct R1FollowUpFixTests {
 
     @Test("Counts are cleared rather than left stale when a query has no searchable content")
     func failedCountClearsState() async throws {
-        let (dir, pipeline, vm) = try await makeFixture()
+        let (dir, _, vm) = try await makeFixture()
         defer { cleanUp(dir) }
 
         let tag = UserTag(name: "stockpiling")
@@ -553,8 +553,7 @@ struct R1FollowUpFixTests {
         params.includeSummaries = false
         params.includeNotes = false
 
-        await vm.loadUserTagCounts(scope: .match(params), tags: [tag],
-                                   service: vm.searchServiceForTesting, pipeline: pipeline)
+        await vm.loadUserTagCounts(scope: .match(params), tags: [tag], service: vm.searchServiceForTesting)
         #expect(!vm.hasUserTagCounts, "stale numbers beside a failed count would be a lie")
         #expect(vm.userTagCounts.isEmpty)
         #expect(!vm.isCountingUserTags, "a stuck flag would spin forever")
@@ -562,8 +561,8 @@ struct R1FollowUpFixTests {
 
     // MARK: - #1310: counting over the results a meaning search returned
 
-    @Test("A key-set count needs no SearchService, because it consults no expression")
-    func keySetCountNeedsNoService() async throws {
+    @Test("A count over a question's results asks for no expression, and so needs no words")
+    func keySetCountNeedsNoWords() async throws {
         let (dir, pipeline, vm) = try await makeFixture()
         defer { cleanUp(dir) }
         let tag = UserTag(name: "stockpiling")
@@ -571,12 +570,14 @@ struct R1FollowUpFixTests {
         try await pipeline.updateUserTagIds(volumeId: "vol1", documentId: "d1",
                                             userTagIds: tag.id.uuidString)
 
-        // `service: nil` is the structural assertion: asking for a match expression is how the
-        // Meaning counts came to describe a keyword AND of the typed question (#1310). If the
-        // guard ever moves back to the top of the loader, this counts nothing.
+        // Asking for a match expression is how the Meaning counts came to describe a keyword AND of the
+        // typed question (#1310). The loader gives the service no words on this route, and with none the
+        // service has no expression to give: it throws, and the counts are cleared. So a count means that
+        // none was asked for. (Until row L199, which has the service count, this passed no service.)
+        await #expect(throws: FTS5Error.self) { try await vm.searchServiceForTesting.matchExpressions(for: SearchParameters()) }
         await vm.loadUserTagCounts(
             scope: .resultKeys([.init(volumeId: "vol1", documentId: "d1")]),
-            tags: [tag], service: nil, pipeline: pipeline)
+            tags: [tag], service: vm.searchServiceForTesting)
         #expect(vm.hasUserTagCounts)
         #expect(vm.userTagCounts[tag.id.uuidString] == 1, "got \(vm.userTagCounts)")
     }

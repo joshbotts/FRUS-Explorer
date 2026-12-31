@@ -35,6 +35,8 @@ import Foundation
 ///         Library's two, `libraryIntro` and `libraryCollections`, which gave three of their counts twice
 ///   1.7 — 2026-12-29 (row L188, #2400): `libraryCollectionsListed`, the first sentence of Your Library's collections by
 ///         itself, which their saved table begins with, on a device or on a server
+///   1.8 — 2026-12-31 (row L209, the owner's answer 985): `tableLabel`, how a ranking's tables name a unit, a central file with what
+///         its number means
 public enum ArchivalCounts {
 
     /// "1 source note" / "59,973 source notes" — an era's denominator.
@@ -701,6 +703,16 @@ public enum ArchivalCounts {
         return String(format: String(localized: "archival.export.andOthers %@ %@",
                                      defaultValue: "%1$@ (%2$@)"),
                       gloss, andOthers(alternates))
+    }
+
+    /// A ranked unit as a table names it, in the chart's own table and in the full list's: a collection by its name, and a central
+    /// file by its number and what that means, "793.94 — China and Japan" (rows L188 and L209, the owner's answer 985).
+    ///
+    /// - Parameter row: The ranked row.
+    /// - Returns: The cell.
+    public static func tableLabel(of row: ArchivalRankingRow) -> String {
+        guard let gloss = row.gloss else { return row.label }
+        return "\(row.label) — \(exportReading(gloss: gloss, alternates: row.glossAlternates.count))"
     }
 }
 

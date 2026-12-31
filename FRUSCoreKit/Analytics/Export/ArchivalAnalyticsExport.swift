@@ -92,6 +92,11 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          counts the volumes it can draw from; and a timeline's rows are eras, each volume in one by the years in its title
 ///   2.8 — 2026-12-29 (row L188): `flows` states the layer between central files (the owner's answer 947), whose references a
 ///          table of collections no longer calls left out; and `library`'s table of collections says of how many (#2400)
+///   2.9 — 2026-12-30 (row L208, the owner's answer 1013): a table between collections and central files, which says which of
+///          the two a document counts under where its note gives both
+///   2.10 — 2026-12-31 (row L209, the owner's answers 985 and 1057): the chart's own table of central files has what each number
+///          means, so it states the filing manuals too; and the line on names says what 00 is, and that a World War's files are
+///          named for the war
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -181,8 +186,8 @@ public enum ArchivalAnalyticsExport {
     ///   - unitsReached: Units the ranking ranks: every unit with a value above zero under the
     ///     weight, before the row cap, less a withheld umbrella (`ArchivalRanking.unitsReached`).
     ///   - bandVolumeCount: Volumes covering the era, within the scope when there is one.
-    ///   - glossesWritten: Whether the table writes a class's gloss beside it — the every-unit sheet's
-    ///     CSV does, the ranking card's does not (see `rankingSources`).
+    ///   - glossesWritten: Whether the table writes what a class means beside its number: the full list's does, and the chart's
+    ///     since row L209 (see `rankingSources`).
     ///   - counted: The count and the day of the file the ranking read under its lens and weight
     ///     (`ArchivalRanking.seriesCount`), which the corpus line names (row L118, answer 260).
     ///   - locale: The locale the counts are grouped in, the reader's own by default (row Copy-1).
@@ -289,6 +294,11 @@ public enum ArchivalAnalyticsExport {
     /// What each row of the whole series' table between central files is (row L188).
     public static var centralFilePairAxis: String {
         String(localized: "archival.export.axis.centralFilePair", defaultValue: "Pair of central files")
+    }
+
+    /// What each row of the whole series' table between collections and central files is (row L208).
+    public static var collectionAndFilePairAxis: String {
+        String(localized: "archival.export.axis.collectionFilePair", defaultValue: "Pair of a collection and a central file")
     }
 
     /// What a saved ranking counts, in one line for the count it holds (row L176, the owner's answer 834). One line of 82
@@ -508,7 +518,7 @@ public enum ArchivalAnalyticsExport {
     /// (`BundledArtifactProvenance`'s §1a case), and so is the pointers index's named-collections axis. Two things
     /// join the schedule: the pointers index's CLASS axis, which admits a decimal key only when it composes under the
     /// schedule (`external-citation-index.json` is `.stateDeptSchedule`, as Source Explorer badges a class citation),
-    /// and a class's gloss, which the every-unit sheet writes beside it (`decimal-class-labels.json`,
+    /// and what a class means, which the chart and both tables write beside its number (`decimal-class-labels.json`,
     /// `subject-numeric-labels.json`).
     public static func rankingSources(lens: ArchivalUnitLens, weight: ArchivalWeight,
                                       glossesWritten: Bool) -> Set<ProvenanceSource> {
@@ -783,6 +793,8 @@ public enum ArchivalAnalyticsExport {
             ]
         } else if data.layer == .betweenCentralFiles {
             caveats = centralFileCaveats(data, locale: locale)
+        } else if data.layer == .betweenCollectionsAndFiles {
+            caveats = crossingCaveats(data, locale: locale)
         } else {
             caveats = [
                 String(format: String(
@@ -867,10 +879,37 @@ public enum ArchivalAnalyticsExport {
                              defaultValue: "Excluded: %@ references from one document to another in the same file. This table counts only references between files."),
                 locale: locale))
         }
-        caveats.append(String(
-            localized: "archival.export.caveat.flows.files.names",
-            defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, and internal affairs. Most files with no name are on other subjects, such as conferences, embassies, claims, and the protection of citizens abroad. For some, the manuals disagree or do not list the file."))
+        caveats.append(fileNamesCaveat)
         return caveats
+    }
+
+    /// What a table between collections and central files owes (row L208, the owner's answer 1013): what a row says, the volumes it
+    /// covers, which end a document counts under where its note gives both, and where the files' names come from.
+    private static func crossingCaveats(_ data: ArchivalFlowsData, locale: Locale) -> [String] {
+        var caveats = [String(format: String(
+            localized: "archival.export.caveat.flows.crossing.footnotes %@",
+            defaultValue: "Read this first: of all the references between printed documents, %@ are footnotes. A row describes how the editors annotated. While annotating a document from a collection, they pointed the reader to a document from a central file, or the other way around. It is not a relationship between the records themselves."),
+            data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(locale)))]
+        if let facts = data.crossingFacts {
+            caveats.append(CountCopy.phrase(
+                facts.volumes,
+                one: String(localized: "archival.export.caveat.flows.crossing.coverage.one",
+                            defaultValue: "Coverage: of the %2$@ counted, %1$@ has a reference between a collection and one of the State Department’s central files. A file is a number of the decimal file, such as 793.94, or a designation of the Subject-Numeric File that replaced it in 1963, such as POL 27 VIET S. The figures carry no document dates: the stored data is a collection, a file, and a count. You cannot narrow this view to a period."),
+                many: String(localized: "archival.export.caveat.flows.crossing.coverage.many",
+                             defaultValue: "Coverage: of the %2$@ counted, %1$@ have a reference between a collection and one of the State Department’s central files. A file is a number of the decimal file, such as 793.94, or a designation of the Subject-Numeric File that replaced it in 1963, such as POL 27 VIET S. The figures carry no document dates: the stored data is a collection, a file, and a count. You cannot narrow this view to a period."),
+                then: [CountCopy.volumes(data.volumesScanned, locale: locale)], locale: locale))
+        }
+        caveats.append(String(
+            localized: "archival.export.caveat.flows.crossing.counted",
+            defaultValue: "Counted: a document counts under a central file where its source note gives the file’s number, and under its collection where the note gives no number. Many notes name the State Department’s Central Files and give a number too. The table of references between collections counts those documents under the Central Files."))
+        caveats.append(fileNamesCaveat)
+        return caveats
+    }
+
+    /// Where the names of the central files come from, on each table that has files in it.
+    private static var fileNamesCaveat: String {
+        String(localized: "archival.export.caveat.flows.files.names",
+               defaultValue: "Names: FRUS Explorer reads what a file’s number means from the State Department’s filing manuals, for the years of the volumes that cite the file. The number 00 is The World, for a file that is not about one particular country. FRUS Explorer names the files of the two World Wars for the war. Where the manuals for those years differ, the name is what they agree on, which is often the country alone. FRUS Explorer names the files on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. Most files with no name are on other subjects, such as conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree or do not list the file.")
     }
 
     /// What a saved table of the unprinted layer covers: the two kinds of citation it draws, and the volumes with one that

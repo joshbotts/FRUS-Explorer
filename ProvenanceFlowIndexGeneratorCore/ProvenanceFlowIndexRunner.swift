@@ -37,6 +37,7 @@ import SourceNoteKit
 ///          the app does, by the app's widened pattern
 ///   1.3 — 2026-12-22 (row L171, the owner's answer 739): a reference to a printed page counts where the app places it
 ///          on a document, read from a full index (`INDEX_DB`, or one the run builds)
+///   1.4 — 2026-12-30 (row L208, the owner's answers 969 and 1003): the references between a collection and a central file
 public enum ProvenanceFlowIndexRunner {
 
     /// The artifact schema version.
@@ -101,6 +102,11 @@ public enum ProvenanceFlowIndexRunner {
         \(coverage.classes.betweenUnitReferences) between units, \
         \(coverage.classes.pairCount) pairs over \(coverage.classes.unitCount) units, \
         those between units from \(coverage.classes.volumesBetweenUnits) volumes
+          crossing:    \(index.crossing.toFiles.reduce(0) { $0 + $1.count }) from a collection to a file, \
+        \(index.crossing.fromFiles.reduce(0) { $0 + $1.count }) from a file to a collection, \
+        \(index.crossing.toFiles.count) and \(index.crossing.fromFiles.count) pairs over \
+        \(index.crossing.collectionIds.count) collections and \(index.crossing.classKeys.count) files, \
+        from \(index.crossing.volumes) volumes; \(index.crossing.alsoBetweenCollections) of them are between collections too
           output: \(outputPath)
         """)
     }
@@ -146,6 +152,8 @@ public enum ProvenanceFlowIndexRunner {
         var volumesWithEdges = 0
         var collectionJoined = 0, collectionSame = 0, collectionVolumes = 0
         var classJoined = 0, classSame = 0, classVolumes = 0
+        var toFiles: [Pair: Int] = [:], fromFiles: [Pair: Int] = [:]
+        var crossingVolumes = 0, crossingAlsoBetweenCollections = 0
 
         for volume in try references(in: files, documentIds: documentIds, pages: pages) {
             referencesScanned += volume.scanned
@@ -153,6 +161,7 @@ public enum ProvenanceFlowIndexRunner {
             documentEdges += volume.toDocuments.count
             if !volume.toDocuments.isEmpty { volumesWithEdges += 1 }
             let collectionsBefore = collectionJoined - collectionSame, classesBefore = classJoined - classSame
+            var crosses = false
 
             for reference in volume.toDocuments {
                 if reference.givesPage { pageEdges += 1 }
@@ -162,17 +171,32 @@ public enum ProvenanceFlowIndexRunner {
                 // it is what the matrix actually measures.
                 if reference.isInsideNote { footnoteEdges += 1 }
 
-                if let from = collectionOf[reference.source], let to = collectionOf[reference.target] {
+                let source = (collection: collectionOf[reference.source], file: classOf[reference.source])
+                let target = (collection: collectionOf[reference.target], file: classOf[reference.target])
+                if let from = source.collection, let to = target.collection {
                     collectionJoined += 1
                     if from == to { collectionSame += 1 }
                     collectionFlows[Pair(from: from, to: to), default: 0] += 1
                 }
-                if let from = classOf[reference.source], let to = classOf[reference.target] {
+                if let from = source.file, let to = target.file {
                     classJoined += 1
                     if from == to { classSame += 1 }
                     classFlows[Pair(from: from, to: to), default: 0] += 1
                 }
+                // From one to the other: a document whose note gives a number counts under its file, and one whose note gives none
+                // under its collection. Where the file's note names that very collection too, the reference stays inside it: five
+                // do in index version 81, such as `frus1964-68v32`'s from d220 to d217, both of Central Files 1967–69.
+                if let from = source.collection, source.file == nil, let to = target.file, target.collection != from {
+                    toFiles[Pair(from: from, to: to), default: 0] += 1
+                    crosses = true
+                    if target.collection != nil { crossingAlsoBetweenCollections += 1 }
+                } else if let from = source.file, let to = target.collection, target.file == nil, source.collection != to {
+                    fromFiles[Pair(from: from, to: to), default: 0] += 1
+                    crosses = true
+                    if source.collection != nil { crossingAlsoBetweenCollections += 1 }
+                }
             }
+            if crosses { crossingVolumes += 1 }
             if collectionJoined - collectionSame > collectionsBefore { collectionVolumes += 1 }
             if classJoined - classSame > classesBefore { classVolumes += 1 }
         }
@@ -207,7 +231,9 @@ public enum ProvenanceFlowIndexRunner {
                     volumesBetweenUnits: collectionVolumes),
                 classes: ProvenanceFlowIndex.AxisCoverage(
                     joinedReferences: classJoined, sameUnitReferences: classSame,
-                    pairCount: classRows.count, unitCount: classKeys.count, volumesBetweenUnits: classVolumes)))
+                    pairCount: classRows.count, unitCount: classKeys.count, volumesBetweenUnits: classVolumes)),
+            crossing: crossing(toFiles: toFiles, fromFiles: fromFiles, volumes: crossingVolumes,
+                               alsoBetweenCollections: crossingAlsoBetweenCollections))
     }
 
     // MARK: - The references
@@ -303,6 +329,27 @@ public enum ProvenanceFlowIndexRunner {
             }
             .sorted { ($0.source, $0.target) < ($1.source, $1.target) }
         return (vocabulary, rows)
+    }
+
+    /// Interns the references between collections and central files, both ways over one pair of vocabularies.
+    static func crossing(toFiles: [Pair: Int], fromFiles: [Pair: Int], volumes: Int,
+                         alsoBetweenCollections: Int) -> ProvenanceFlowIndex.Crossing {
+        let collectionIds = Set(toFiles.keys.map(\.from)).union(fromFiles.keys.map(\.to)).sorted()
+        let classKeys = Set(toFiles.keys.map(\.to)).union(fromFiles.keys.map(\.from)).sorted()
+        let collectionAt = Dictionary(uniqueKeysWithValues: collectionIds.enumerated().map { ($1, $0) })
+        let fileAt = Dictionary(uniqueKeysWithValues: classKeys.enumerated().map { ($1, $0) })
+        func rows(_ flows: [Pair: Int], collection: KeyPath<Pair, String>, file: KeyPath<Pair, String>)
+            -> [ProvenanceFlowIndex.Crossing.Link] {
+            flows.compactMap { pair, count in
+                guard let c = collectionAt[pair[keyPath: collection]], let f = fileAt[pair[keyPath: file]] else { return nil }
+                return ProvenanceFlowIndex.Crossing.Link(collection: c, file: f, count: count)
+            }
+            .sorted { ($0.collection, $0.file) < ($1.collection, $1.file) }
+        }
+        return ProvenanceFlowIndex.Crossing(
+            collectionIds: collectionIds, classKeys: classKeys,
+            toFiles: rows(toFiles, collection: \.from, file: \.to), fromFiles: rows(fromFiles, collection: \.to, file: \.from),
+            volumes: volumes, alsoBetweenCollections: alsoBetweenCollections)
     }
 
     /// The manifest's shippable volume-id set.

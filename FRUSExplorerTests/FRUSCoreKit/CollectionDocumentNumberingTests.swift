@@ -67,7 +67,7 @@ struct NumberedListSource: CollectionGeneratedBlockDataSource {
     }
 
     func shortVolumeName(volumeId: String) -> String {
-        catalogue[volumeId].map { FRUSShortCitation($0).volumeName(in: citationStyle) } ?? volumeId
+        catalogue[volumeId].map { FRUSShortCitation($0).volume(in: citationStyle, namesSeries: false) } ?? volumeId
     }
 
     func documentNumbers(for documents: [(volumeId: String, documentId: String)]) async -> [String: String] { stored }
@@ -168,8 +168,9 @@ struct CollectionDocumentNumberingTests {
             let short = FRUSShortCitation(entry)
             for style in CitationStyle.allCases {
                 let series = style == .historyAtState ? "_FRUS_, " : "*FRUS*, "
-                #expect(short.volume(in: style) == series + short.volumeName(in: style), "\(entry.volumeId)")
-                #expect(!short.volumeName(in: style).isEmpty)
+                let words = short.volume(in: style, namesSeries: false)
+                #expect(short.volume(in: style) == series + words, "\(entry.volumeId)")
+                #expect(!words.isEmpty)
             }
         }
     }

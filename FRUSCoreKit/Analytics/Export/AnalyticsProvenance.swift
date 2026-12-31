@@ -100,6 +100,7 @@ import Foundation
 ///          in a scope are the scope's; and ``wholeDecades``, for a chart by decade whose years cut one
 ///   2.6 — 2026-12-29 (row L206): ``valuesStatement``, a surface's own account of what a share is, which Person Analytics
 ///          gives, since its shares are of the documents that could name a person
+///   2.7 — 2026-12-30 (row L194): ``scopeStatement``, the method's own name for a scope that a bare name doesn't explain
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `“sovereignty” and “independence” — by Year`.
@@ -111,6 +112,9 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     public var axisLabel: String
     /// The active volume scope's display label, or `nil` for the whole indexed corpus.
     public var scopeLabel: String?
+    /// What the method calls the scope, where its label alone doesn't say what it is, or `nil` for the label (row L194): a
+    /// figure's facts line reads *Berlin airlift*, and the method, "the working corpus “Berlin airlift”".
+    public var scopeStatement: String? = nil
     /// How many volumes are indexed on this device — the corpus the numbers actually cover.
     public var indexedVolumeCount: Int
     /// What this device's volumes cover of the series, when they cover the series as the host last checked it
@@ -901,7 +905,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
             lines.append("\(String(localized: "analytics.export.field.terms", defaultValue: "Term(s)")): \(terms.joined(separator: ", "))")
         }
         lines.append("\(String(localized: "analytics.export.field.groupedBy", defaultValue: "Grouped by")): \(axisLabel)")
-        lines.append("\(String(localized: "analytics.export.field.scope", defaultValue: "Scope")): \(scopeDescription)")
+        lines.append("\(String(localized: "analytics.export.field.scope", defaultValue: "Scope")): \(scopeStatement ?? scopeDescription)")
         // The year-range line used to be gated on `appliesDocumentDating`, which conflated two
         // independent facts. A surface can filter by year without placing documents on a timeline
         // — three of the four About-the-Series dashboards do exactly that — and suppressing the
@@ -962,8 +966,9 @@ extension ChartInspectorData {
     /// The table's CSV preceded by `provenance`, each line of it in one cell after a `#` (D3).
     ///
     /// The data itself is unchanged — `csv` still produces the bare RFC-4180 table — so a script
-    /// that wants only the numbers can skip the lines that begin with `#` (`comment.char = "#"` in R,
-    /// `comment="#"` in pandas), while a file that travels alone still carries its own method statement.
+    /// that wants only the numbers can skip the lines that begin with `#` (`comment.char = "#"` in R, with
+    /// `fileEncoding = "UTF-8-BOM"` for the mark that a saved file begins with; `comment="#"` in pandas), while a file that
+    /// travels alone still carries its own method statement. ``csvFile(_:)`` makes the file.
     ///
     /// - Parameters:
     ///   - provenance: The methods statement to stamp above the header row.

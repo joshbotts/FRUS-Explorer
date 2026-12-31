@@ -1872,8 +1872,9 @@ iPad Pro 13-inch (M5) in 44 s under iOS 27.0, and on both of the Airs above unde
 iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTests`' cases (its entry above): under
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
 (`FRUS_UI_TEST_SEED_SAVED_SEARCH=linked`), does every tap first, then turns VoiceOver on, moves to each row and flicks up
-through its actions until VoiceOver's own *Activate Default*. It requires, Delete set aside, Export…, Rename, Duplicate
-and Word Cloud in that order, and Create Static Snapshot after them on the smart one; and Delete once (since L110, #2085;
+through its actions until VoiceOver's own *Activate Default*. It requires, Delete set aside, Export…, Rename, Duplicate,
+Word Cloud and, since L195, Save as Working Corpus… in that order, and Create Static Snapshot after them on the smart one;
+and Delete once (since L110, #2085;
 L35's version required it among them), which is the row's swipe and which VoiceOver offers of itself. The service cannot
 make VoiceOver do an action, so
 `CollectionListRowActionWiringTests` (unit) holds each action to the menu's own builder. **On the code before L35** it
@@ -2395,19 +2396,24 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
 ```
 
-**`ArchivalFlowsFilesTests` and `ChartStopsTests` (row L188, both in `AnalyticsCompareFromTableTests.swift`) need no
+**`ArchivalFlowsFilesTests` and `ChartStopsTests` (rows L188 and L208, both in `AnalyticsCompareFromTableTests.swift`) need no
 volume, and never skip.** They read data that ships with the app. Run both on the iPhone 17 and on the iPad Pro 13-inch
 (M5), the iPad under 27.2 (#2253).
 
-`ArchivalFlowsFilesTests` is *Flows* between the State Department's central files (the owner's answer 947), in three
-tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
+`ArchivalFlowsFilesTests` is *Flows* between the State Department's central files (the owner's answer 947), and between
+collections and those files (answers 1011 and 1012), in four tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
 and that file's page in Browse. It is the only test of the hand-off, since Browse opens the page from a value the
 analytics page leaves for it. On the iPad that page must begin with its name, since the tabs stand where the bar would
 draw its title, and *Back* is a button of its own over the page. The analytics window is in the iPad's tree too, with a
 navigation bar of its own, so a test that presses the first bar's first button presses that one. One finds a file by
 another name of its country. The third is at the largest text size, where the diagram is a list: it holds the card, its
 button and the row to the screen's two edges. With one button in the card kept at its own width, the whole page was
-wider than an iPhone, and its words ran off both sides.
+wider than an iPhone, and its words ran off both sides. The fourth chooses a file and then a collection from the one list
+that has both, the second in place of the first's search, and reads the card of each: a collection's opens the collection,
+and a file's its page in Browse.
+
+**The suite taps *Mode* until *Flows* is there** (L208). The button exists while its sheet is still coming up, and a tap then
+can be lost: it was once in L187's run on an iPhone, in the test at the largest text size.
 
 `ChartStopsTests` reads what VoiceOver is given on *About the Series*' three pages of charts over years (#2401), which it
 reaches by Archival Analytics' **?** button and the guide's **Back**. A page's stops are the elements with a name and a value
@@ -2852,6 +2858,15 @@ this device*, whatever real volumes the simulator holds besides.
 - **On the iPad the screen's Word Cloud is in More.** The corpus's screen shares its bar with Browse's own items, and on the
   iPad Pro 13-inch (M5) the bar folds *Word Cloud* into its overflow, More (the first run's failure, *The corpus's screen
   has no Word Cloud*, listed `More` among the bar's buttons). The test looks in the bar and then in More.
+- **A chart and a search kept to the corpus (row L194), two tests more.** `testAChartCountsTheCorpusAndItsLinkSearchesInsideIt`
+  charts *synthetic* in Corpus Analytics, chooses the corpus in the scope's menu under *Your Research*, and reads the line
+  under the chips by its identifier (`analytics.countedSet`): *Counts 3 of the working corpus’s 4 documents. The other one is
+  in a volume you haven’t indexed.* Then the link counts three and opens Search.
+  `testAWordOfTheCloudIsSearchedInsideTheCorpus` opens the corpus's cloud, turns to its list, since the cloud itself is one
+  drawing, and takes *Search within this corpus* from the menu of the same word. Both end in Search, which reads *Inside “UI
+  Test Working Corpus”* over the corpus's three documents, and lists the fixture's others once the ✕ has left the corpus.
+  Every document of the fixture has the word, three in the corpus and three out of it, so a scope that was dropped on the way
+  lists six. The code before the row has neither menu item, so each fails there at its menu.
 
 Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch (M5) `9AB3A0C9`, booted for the
 run and shut down after): **iPhone 17: 3 tests, 3 passed** (Settings 134 s, Browse 228 s, the screen 146 s, 03:12 to
@@ -2905,6 +2920,29 @@ name, which its line may follow.
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/WorkingCorpusCombineUITests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`WorkingCorpusSetsUITests` (L195) runs on an iPhone and an iPad, and nothing skips.** It drives what the row added around a
+working corpus, over the browse fixture's volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`), each test in a launch of its own:
+- **Out** (`testACorpusGoesOutAsAListOfCitationsAndHistoryKeepsIt`, with L65's corpus, `FRUS_UI_TEST_SEED_CORPUS=1`). *Export
+  Citations* in the toolbar over the corpus's documents gives *UI Test Working Corpus.ris*, and in the menu of the corpus's row
+  *UI Test Working Corpus.csv*. Each kind is read with what it's for under its name. Research ▸ History then has both under
+  *Exports*. The toolbar's item can be in More on an iPad, whose bar has Browse's own items beside it.
+- **In** (`testATagIsKeptAsACorpusAndASearchThatFindsNothingSaysSo`, with L77's tag and #1619's smart collection). *Save as
+  Working Corpus…* in the menu of a tag's row in Research asks, saying where the documents come from and that they're kept, and
+  Browse then lists the corpus. In the menu of a smart collection whose saved search finds nothing, a line at the top of the
+  screen says so and nothing is saved. **The line's own words must stand 31 points from each side of the screen,** which is the
+  plate's margin and its padding. The line is long enough to fill an iPhone's width at the default text size, which is what the
+  measure needs. An iPad's screen is too wide to wrap it, so there the measure is a control.
+- **Back** (`testASearchSavedInsideACorpusOpensInsideItAgain`, with the corpus and the Meaning seam, which Search's More menu
+  waits for). The fixture's phrase finds six documents, and three of them inside the corpus, which is applied in Filters. The
+  search is saved there, the ✕ leaves the corpus, and the search opened from *Saved searches* is inside it again.
+
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusSetsUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 

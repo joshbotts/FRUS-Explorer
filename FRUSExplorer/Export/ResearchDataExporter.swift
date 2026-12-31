@@ -51,7 +51,9 @@ import SQLite3
 ///          a headnote's writer; a collection's headnote drafts written whatever `includeGeneratedSummaries` says (J45)
 ///   1.9 — L47: the templates the reader saved (`collectionTemplates`, version 8), one copy of each, oldest first,
 ///          with their count in **Contents**
-///   1.10 — 2026-12-31 (row L207): the names of the highlight colors, with the synced preferences (version 9)
+///   2.0 — 2026-12-31 (row L195, the owner's answer 1038): `appendixFiles(of:)`, the query log's two files, whose CSV begins with
+///          the mark that Excel needs
+///   2.1 — 2026-12-31 (row L207): the names of the highlight colors, with the synced preferences (version 9)
 @MainActor
 enum ResearchDataExporter {
 
@@ -331,6 +333,17 @@ enum ResearchDataExporter {
         )
     }
 
+    /// The query log's two files, each under its name.
+    ///
+    /// The CSV begins with the mark that Excel needs to read it as UTF-8 (`ChartInspectorData.csvFile(_:)`, row L195, the owner's
+    /// answer 1038). Markdown is read as UTF-8 without one.
+    ///
+    /// - Parameter appendix: The log.
+    /// - Returns: The Markdown and the CSV.
+    static func appendixFiles(of appendix: QueryMethodAppendix) -> [(name: String, data: Data)] {
+        [("frus-query-log.md", Data(appendix.markdown.utf8)), ("frus-query-log.csv", ChartInspectorData.csvFile(appendix.csv))]
+    }
+
     /// How much of each **searched** corpus the project examined (W-13 session 2).
     ///
     /// ## Why the corpora are chosen this way
@@ -447,7 +460,7 @@ enum ResearchDataExporter {
     private static func citation(forVolumeId volumeId: String, documentId: String, appState: AppState) async -> String? {
         guard let pipeline = appState.indexingPipeline,
               let volumeEntry = appState.manifestStore.entry(forVolumeId: volumeId),
-              let documents = try? await pipeline.documents(forVolume: volumeId),
+              let documents = await FailureWords.passingOver("Reading a volume to cite a note’s document", { try await pipeline.documents(forVolume: volumeId) }),
               let documentEntry = documents.first(where: { $0.documentId == documentId })
         else { return nil }
 
@@ -1399,10 +1412,14 @@ enum IndexDatabaseExporter {
         var problems: [String] = []
         var stmt: OpaquePointer?
         if sqlite3_prepare_v2(db, "PRAGMA quick_check", -1, &stmt, nil) == SQLITE_OK {
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            var step = sqlite3_step(stmt)
+            while step == SQLITE_ROW {
                 let row = String(cString: sqlite3_column_text(stmt, 0))
                 if row != "ok" { problems.append("quick_check: \(row)") }
+                step = sqlite3_step(stmt)
             }
+            // A check that breaks off hasn't found the copy whole (L210). It had passed for one that had.
+            if step != SQLITE_DONE { problems.append("quick_check could not run") }
         } else {
             problems.append("quick_check could not run")
         }

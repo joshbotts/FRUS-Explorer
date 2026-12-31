@@ -199,6 +199,11 @@ import SwiftUI
 ///         the second named the document type, which that panel lost to the token row
 ///   1.47 — 2026-12-29 (row L198): no "No results" over a search that failed or the search model's offer, since neither
 ///         looked (`MacSearchViewModel.lookedForResults`); and a Concordance the index couldn't be read for says so
+///   1.48 — 2026-12-30 (row L194, the owner's answers 1019 and 1023): the bar over the results names a collection or a saved
+///         search that a chart or a word cloud opened Search inside, as it names a working corpus; and Visualize in Corpus
+///         Analytics charts the documents that the search looked in
+///   1.49 — 2026-12-30 (row L196, #2405; the owner's answer 1035): + Filter is drawn with its outline, and offers a question
+///         to the whole series no Front matter
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -392,7 +397,7 @@ struct MacSearchWindowView: View {
 
             // #377 Phase 5: the ambient "Working on: <question>" lens (self-padded; zero height when inactive).
             WorkingOnBanner()
-            workingCorpusBanner
+            appliedSetBanner
             // #1577 lane 5: the held list, named where the corpus is, inside it.
             heldListRow
 
@@ -503,7 +508,7 @@ struct MacSearchWindowView: View {
                             // #2223: the last line names what the search that ran was narrowed to.
                             scope: ZeroResultScope(parameters: searchVM.submittedSearchParameters,
                                                    indexedVolumeIds: appState.indexedVolumeIds,
-                                                   workingCorpusName: searchVM.workingCorpusNameAlone),
+                                                   set: searchVM.appliedSetAlone),
                             hasTextTerms: searchVM.submittedSearchParameters.hasTextTerms,
                             decomposition: inspectorController.zeroResultDecomposition(
                                 for: searchVM.submittedSearchParameters))
@@ -721,9 +726,7 @@ struct MacSearchWindowView: View {
             // `.onChange` only fires on subsequent value changes — it misses the
             // initial `pendingSearch` that was already set when the Window scene
             // created a fresh `MacSearchWindowView` instance.
-            if let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) {
-                searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)
-            }
+            if let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) { take(search) }
             // #1299: Find ▸ Search Tips… usually opens this window as well, so its request is read here too.
             if appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil {
                 searchVM.showTips = true
@@ -757,7 +760,7 @@ struct MacSearchWindowView: View {
         }
         .onChange(of: appState.pendingSearch) { _, _ in
             guard let search = appState.consumeHandoff(\.pendingSearch, for: .macSearch) else { return }
-            searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)
+            take(search)
         }
         .onChange(of: appState.pendingSearchTips) { _, _ in
             guard appState.consumeHandoff(\.pendingSearchTips, for: .macSearch) != nil else { return }
@@ -810,12 +813,14 @@ struct MacSearchWindowView: View {
                 searchVM.searchMode = .keywords
                 // The search task runs it: `applyParameters` changes the trigger. This closure ran a
                 // second search of its own until #1648, which raced the task's.
-                searchVM.applyParameters(saved.searchParameters, savedSearch: saved.id)
+                // Inside the set it was saved in (row L195, the owner's answer 1037).
+                let gates = saved.gates(in: modelContext, indexedVolumeIds: appState.indexedVolumeIds)
+                searchVM.applyParameters(saved.searchParameters, savedSearch: saved.id, inside: gates.set, leavingOut: gates.leftOut)
                 Task {
                     // W-5 (#266): stamp the run watermark from the saved search's own count, the
                     // baseline the freshness badge is computed against. Synced, so running it here
-                    // clears every device's badge. Not the total on screen: inside a working corpus
-                    // that is the corpus's (#1646).
+                    // clears every device's badge. Not the total on screen: a search saved outside any
+                    // set runs inside the corpus applied (#1646).
                     await SavedSearchFreshnessEvaluator.recordRun(
                         of: saved, service: appState.searchService, people: appState.personMentionStore,
                         indexedVolumeCount: appState.indexedVolumeIds.count,
@@ -952,9 +957,9 @@ struct MacSearchWindowView: View {
                     .foregroundStyle(Color.secondary)
             }
             .buttonStyle(.plain)
-            // #1577 lane 5: a layered search is not saved (the owner's decision 4). Its gate would be
-            // stored and dropped on recall, and a smart collection honours it, so one saved layered
-            // search would give two result sets. The help says where the durable form is.
+            // #1577 lane 5: a layered search is not saved (the owner's decision 4). The help says where the durable
+            // form is. The reason then was that its gate would be stored and dropped on recall, where a smart
+            // collection honours it. Since row L195 a recalled search takes its gate up again, and the decision stands.
             .disabled(searchVM.submittedQuery.trimmingCharacters(in: .whitespaces).isEmpty
                       || searchVM.pinnedBase != nil)
             .help(searchVM.pinnedBase != nil
@@ -991,12 +996,13 @@ struct MacSearchWindowView: View {
     // MARK: - Save this search
 
     /// The search Save this search saves: the window's parameters with the submitted words in them, which
-    /// `MacSearchViewModel` keeps apart, in `submittedQuery`.
+    /// `MacSearchViewModel` keeps apart, in `submittedQuery`; and inside a working corpus, with every document of the corpus
+    /// (row L195, `SearchParameters.savedInsideAll(of:in:)`).
     private var parametersToSave: SearchParameters {
         var parameters = searchVM.parameters
         let words = searchVM.submittedQuery.trimmingCharacters(in: .whitespaces)
         parameters.keywords = words.isEmpty ? nil : words
-        return parameters
+        return parameters.savedInsideAll(of: searchVM.appliedSet, in: modelContext)
     }
 
     // MARK: - Scope Row
@@ -1472,7 +1478,8 @@ struct MacSearchWindowView: View {
     @ViewBuilder
     private var addFilterMenu: some View {
         let addable = SearchFilterTokens.addableFields(parameters: searchVM.parameters,
-                                                       labels: filterTokenLabels)
+                                                       labels: filterTokenLabels,
+                                                       over: searchVM.coverageAtRest)
         Menu {
             ForEach(addable) { field in
                 switch field.editor {
@@ -1494,23 +1501,23 @@ struct MacSearchWindowView: View {
                 }
             }
         } label: {
-            HStack(spacing: 3) {
-                Image(systemName: "plus").font(.caption2)
-                Text(String(localized: "search.token.add", defaultValue: "Filter"))
-                    .font(.subheadline)
-            }
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 3)
-            .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
-            .fixedSize()
+            // One text, plus sign included, in a plain button: the Mac draws such a label whole, outline and all, and the whole
+            // capsule takes the click. A borderless menu left the outline out (#2405), since it draws a picture and a title and
+            // nothing else, and a label of two parts would be two buttons to VoiceOver.
+            Text("\(Image(systemName: "plus")) \(String(localized: "search.token.add", defaultValue: "Filter"))")
+                .font(.subheadline)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
+                .contentShape(Capsule())
+                .fixedSize()
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .disabled(addable.isEmpty)
-        .help(String(localized: "search.token.add.help",
-                     defaultValue: "Add a filter — date, years, volume, person, tags, type, front matter or subject"))
+        .help(SearchFilterTokens.addHelp(over: searchVM.coverageAtRest))
         .accessibilityLabel(String(localized: "search.token.add.a11y", defaultValue: "Add a filter"))
     }
 
@@ -1946,7 +1953,7 @@ struct MacSearchWindowView: View {
             // reads its term with the keyword parser, so above a Meaning list it would count the
             // documents holding every word of the question, which is not the list beside it.
             if searchVM.searchMode == .keywords,
-               loaded > 0, !searchVM.submittedQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+               loaded > 0, searchVM.offersAChart {
                 Spacer(minLength: 8)
                 Button {
                     openSearchInAnalytics()
@@ -1985,9 +1992,10 @@ struct MacSearchWindowView: View {
         .overlay { if isLoadingConcordance { ProgressView() } }
     }
 
-    /// The applied working corpus, named on the window it governs.
+    /// The set of documents that searches run inside, named on the window it governs: a working corpus applied in Filters, or
+    /// a set that a chart or a word cloud handed over (row L194).
     ///
-    /// The macOS half of iOS's `workingCorpusBanner`, which #606 added on one platform only. Until
+    /// The macOS half of iOS's `appliedSetBanner`, which #606 added on one platform only. Until
     /// now the Mac named the corpus nowhere: `activeFilterSummary` contributes the bare token
     /// "corpus" among other filter names, so the only positive signal that a document-grain scope
     /// was in force was the result count changing when it was removed.
@@ -1995,41 +2003,56 @@ struct MacSearchWindowView: View {
     /// Placed with `WorkingOnBanner` rather than in the filter row, because it is a statement
     /// about what the window is showing rather than a control — the same reasoning that put it
     /// above the results on iOS.
+    ///
+    /// Under it, as on iPhone and iPad, what a search saved with *Only new to this project* leaves out (row L195).
     @ViewBuilder
-    private var workingCorpusBanner: some View {
-        if let name = searchVM.filterVM?.appliedWorkingCorpusName {
-            HStack(spacing: 6) {
-                Image(systemName: "tray.full.fill")
+    private var appliedSetBanner: some View {
+        if let set = searchVM.appliedSet {
+            // The document gate alone: re-applying the filter view model undid a facet's
+            // narrowing, which it never sees (#1646).
+            documentGateBanner(DocumentSetCopy.banner(set), systemImage: "tray.full.fill", leave: DocumentSetCopy.leave(set),
+                               help: DocumentSetCopy.leaveHelp(set)) { searchVM.leaveAppliedSet() }
+        }
+        if let leftOut = searchVM.leftOut {
+            documentGateBanner(DocumentSetCopy.onlyNew(leftOut), systemImage: "folder.fill.badge.minus",
+                               leave: DocumentSetCopy.includeLeftOut, help: DocumentSetCopy.includeLeftOutHelp) { searchVM.includeLeftOut() }
+        }
+    }
+
+    /// One line of ``appliedSetBanner``, with its ✕.
+    ///
+    /// - Parameters:
+    ///   - text: What gates the search's documents.
+    ///   - systemImage: The line's symbol.
+    ///   - leave: What VoiceOver calls the ✕.
+    ///   - help: The ✕'s help.
+    ///   - action: Takes the gate off and runs the search again.
+    private func documentGateBanner(_ text: String, systemImage: String, leave: String, help: String,
+                                    action: @escaping () -> Void) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 8)
+            Button(action: action) {
+                Image(systemName: "xmark.circle.fill")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(String(format: String(localized: "search.corpusScope.label %@",
-                                           defaultValue: "Inside “%@”"), name))
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: 8)
-                Button {
-                    // The document gate alone: re-applying the filter view model undid a facet's
-                    // narrowing, which it never sees (#1646).
-                    searchVM.leaveWorkingCorpus()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help(String(localized: "search.corpusScope.clear.help",
-                             defaultValue: "Leave this working corpus and search the full scope again"))
-                .accessibilityLabel(String(localized: "search.corpusScope.clear.a11y",
-                                           defaultValue: "Leave this working corpus"))
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.thinMaterial)
-            .overlay(alignment: .bottom) { Divider() }
+            .buttonStyle(.plain)
+            .help(help)
+            .accessibilityLabel(leave)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thinMaterial)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     // MARK: - Search within these results (#1577 lane 5)
@@ -2383,6 +2406,15 @@ struct MacSearchWindowView: View {
             }
             )
         }
+    }
+
+    /// Takes a search that another screen opened here, which the window's search task then runs.
+    ///
+    /// A question from the log goes to Meaning, once there is an engine to ask: for a moment after launch there isn't, nor a
+    /// picker, and its words are looked for then, as every row's were (row L194).
+    private func take(_ search: SearchHandoff) {
+        searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set, leavingOut: search.leftOut,
+                              asQuestion: search.isQuestion && appState.semanticQuerySearcher != nil)
     }
 
     /// Builds the Meaning engine from the booted semantic stack, or `nil` when unavailable.
@@ -2769,35 +2801,21 @@ struct MacSearchWindowView: View {
 
     // MARK: - Actions
 
-    /// Builds an `AnalyticsParameters` snapshot from the current search and hands off
-    /// to Corpus Analytics via `AppState.pendingAnalytics`. Available for any keyword
-    /// search (not only over-cap ones).
+    /// Opens the chart of the search on screen: its words, in the documents that it looked in
+    /// (`MacSearchViewModel.chartOfTheSearch(tagName:volumesName:)`, row L194). Available for any keyword search (not only
+    /// over-cap ones).
     ///
-    /// Carries `submittedQuery` as the chart term and — when `parameters.dateRange`
-    /// is set — its `earliest`/`latest` ISO years as the chart's year-range bounds,
-    /// so the chart opens already focused on the same window the search was scoped
-    /// to. Opens `frus.analytics` DIRECTLY (the MainWindowView relay is retired —
-    /// provenance PR 2), binding it to this Search window's own provenance;
-    /// `AnalyticsView` applies the parameters and runs the chart query immediately.
+    /// Opens `frus.analytics` DIRECTLY (the MainWindowView relay is retired — provenance PR 2), binding it to this Search
+    /// window's own provenance; `AnalyticsView` applies the parameters and runs the chart query immediately.
     private func openSearchInAnalytics() {
-        let term = searchVM.submittedQuery.trimmingCharacters(in: .whitespaces)
-        guard !term.isEmpty else { return }
-        appState.openAnalytics(
-            AnalyticsParameters(
-                term: term,
-                yearRangeStart: searchVM.parameters.dateRange?.earliest.flatMap(Self.isoYear),
-                yearRangeEnd: searchVM.parameters.dateRange?.latest.flatMap(Self.isoYear)
-            ),
-            from: nil
-        )
+        guard let params = searchVM.chartOfTheSearch(
+            tagName: { id in allUserTags.first { $0.id == id }?.name },
+            volumesName: { CorpusAnalyticsCopy.scopeName(ofVolumes: $0, indexed: appState.indexedVolumeIds) {
+                appState.manifestStore.entry(forVolumeId: $0)?.displayTitle ?? $0
+            } }) else { return }
+        appState.openAnalytics(params, from: nil)
         appState.bindTool(.analytics, to: appState.provenance(of: .search))
         openWindow.fronting(id: "frus.analytics")
-    }
-
-    /// Extracts the four-digit year from an ISO `yyyy-MM-dd` date string, as
-    /// stored in `DateRange.earliest`/`latest`. Returns `nil` for malformed input.
-    private static func isoYear(_ isoDate: String) -> Int? {
-        Int(isoDate.prefix(4))
     }
 
     /// Opens the result in this Search window's provenance host (the window the user

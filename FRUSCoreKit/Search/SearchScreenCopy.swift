@@ -405,14 +405,18 @@ public enum ZeroResultCopy {
     ///
     /// - ``ZeroResultScope/everything``: decision 754's sentence, unchanged.
     /// - ``ZeroResultScope/volumes(searched:indexed:)``: the volumes searched, of those indexed.
-    /// - ``ZeroResultScope/workingCorpus(name:)``: the working corpus, by its name.
+    /// - ``ZeroResultScope/workingCorpus(name:)``, ``ZeroResultScope/collection(name:)`` and
+    ///   ``ZeroResultScope/savedSearch(name:)``: the set, by its name.
+    /// - ``ZeroResultScope/savedDocuments(count:)``: how many documents the search was saved with.
+    /// - ``ZeroResultScope/workingCorpusNotIndexed(name:)``: that none of its volumes is indexed, and what to do, in the words
+    ///   that Filters has for one.
     /// - ``ZeroResultScope/filters``: the documents that pass the reader's filters; and no line for a search of filters
     ///   alone, with no words, whose sentence above already says that no document passes all of them (decision 753).
     ///
     /// The three sentences for a narrowed search are L129's drafts, which the owner kept (answer 599).
     ///
     /// - Parameters:
-    ///   - scope: What the search ran over (``ZeroResultScope/init(parameters:indexedVolumeIds:workingCorpusName:)``).
+    ///   - scope: What the search ran over (``ZeroResultScope/init(parameters:indexedVolumeIds:set:)``).
     ///   - hasTextTerms: Whether the search held text to match: a keyword, a phrase, a prefix or an exclusion
     ///     (`SearchParameters.hasTextTerms`). Without any, the search ran on its filters alone.
     ///   - indexedVolumeCount: How many volumes the index holds, for a search of everything.
@@ -433,6 +437,24 @@ public enum ZeroResultCopy {
             return SemanticMapPlateScope.insideQuotes(String(format: String(
                 localized: "search.empty.denominator.workingCorpus %@",
                 defaultValue: "No results here means none in what you searched: the working corpus “%@”."), name))
+        case .collection(let name):
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "search.empty.denominator.collection %@",
+                defaultValue: "No results here means none in what you searched: the collection “%@”."), name))
+        case .savedSearch(let name):
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "search.empty.denominator.savedSearch %@",
+                defaultValue: "No results here means none in what you searched: the saved search “%@”."), name))
+        case .savedDocuments(let count):
+            return CountCopy.phrase(
+                count,
+                one: String(localized: "search.empty.denominator.savedWith.one %@",
+                            defaultValue: "No results here means none in what you searched: the %@ document saved with this search."),
+                many: String(localized: "search.empty.denominator.savedWith %@",
+                             defaultValue: "No results here means none in what you searched: the %@ documents saved with this search."),
+                locale: locale)
+        case .workingCorpusNotIndexed(let name):
+            return DocumentSetCopy.noneIndexed(name)
         case .filters:
             guard hasTextTerms else { return nil }
             return String(localized: "search.empty.denominator.filters",
@@ -506,12 +528,14 @@ public enum DeletedTagCopy {
 
 /// What a keyword search that found nothing ran over, which the last line under *No Results* names (L129, #2223).
 ///
-/// Read from the parameters that ran, never from the controls on screen, with the indexed volumes and the applied working
-/// corpus's name, which no parameter holds:
+/// Read from the parameters that ran, never from the controls on screen, with the indexed volumes and the set the search ran
+/// inside, whose name no parameter holds:
 /// - ``everything``: nothing narrowed which documents were searched;
 /// - ``volumes(searched:indexed:)``: a volume selection alone (volumes, a subseries, a volume scope, or a project's Focus
 ///   volumes) that holds some of the indexed volumes and not all of them;
-/// - ``workingCorpus(name:)``: an applied working corpus alone;
+/// - ``workingCorpus(name:)``, ``collection(name:)`` and ``savedSearch(name:)``: one of the reader's sets alone;
+/// - ``savedDocuments(count:)`` and ``workingCorpusNotIndexed(name:)``: the documents a search was saved with, alone, and a
+///   corpus it was saved inside, none of which is indexed here;
 /// - ``filters``: anything else, or two of these at once. That is a date range, a set of years, a person, a subject area
 ///   or a subject, tags, the kind of document, front matter left out, a project's History scope or the documents its
 ///   Focus leaves out, and a volume selection that holds no indexed volume.
@@ -523,18 +547,30 @@ public enum DeletedTagCopy {
 /// - the query's own exclusions, phrase and prefix, which are terms of the search.
 ///
 /// A held list's documents gate the search as a working corpus does, but a search inside one that finds nothing shows the
-/// held list's own empty state on both platforms (`SearchLayerEmptyState`), never *No Results*; a host passes no corpus
-/// name then, so the scope is ``filters``.
+/// held list's own empty state on both platforms (`SearchLayerEmptyState`), never *No Results*; a host passes no set then, so
+/// the scope is ``filters``. It's that too inside documents that another search looked in, which have no record to name.
 ///
 /// Version history:
 ///   1.0 — L129 (#2223): initial implementation
+///   1.1 — 2026-12-30 (row L194, the owner's answer 1023): a collection and a saved search, which a chart and a word cloud
+///          open Search inside
+///   1.2 — 2026-12-31 (row L195, the owner's answer 1042): the documents a search was saved with, and a corpus with none indexed,
+///          which a saved search now opens inside
 public enum ZeroResultScope: Equatable, Sendable {
     /// Every indexed volume, with nothing narrowing which documents were searched.
     case everything
     /// Some of the indexed volumes and not all: `searched` of the `indexed`.
     case volumes(searched: Int, indexed: Int)
-    /// The applied working corpus, by the name the reader gave it.
+    /// The working corpus the search ran inside, by the name the reader gave it.
     case workingCorpus(name: String)
+    /// The collection it ran inside.
+    case collection(name: String)
+    /// The saved search whose results it ran inside.
+    case savedSearch(name: String)
+    /// The documents that the search was saved with, where no corpus holds just those.
+    case savedDocuments(count: Int)
+    /// The working corpus the search was saved inside, where none of its documents is in a volume indexed here.
+    case workingCorpusNotIndexed(name: String)
     /// The documents that pass the reader's filters: any other narrowing, or several at once.
     case filters
 
@@ -543,10 +579,10 @@ public enum ZeroResultScope: Equatable, Sendable {
     /// - Parameters:
     ///   - parameters: The parameters that ran: the host's submitted parameters, never the live ones.
     ///   - indexedVolumeIds: The volumes the index holds.
-    ///   - workingCorpusName: The applied working corpus's name, only where the corpus is the one thing that gates the
-    ///     search's documents: `nil` when none is applied, and when a project's History or Focus scope or a held list
-    ///     gates them as well. A name with no document gate in `parameters` is not read.
-    public init(parameters: SearchParameters, indexedVolumeIds: Set<String>, workingCorpusName: String?) {
+    ///   - set: The set the search ran inside, only where it is the one thing that gates the search's documents: `nil`
+    ///     when there is none, and when a project's History or Focus scope or a held list gates them as well. A set with no
+    ///     document gate in `parameters` is not read.
+    public init(parameters: SearchParameters, indexedVolumeIds: Set<String>, set: NamedDocumentSet?) {
         // Every narrowing of which documents were searched, but for volumes and a document gate.
         let otherFilters = parameters.dateRange != nil
             || parameters.yearKeys != nil
@@ -563,18 +599,29 @@ public enum ZeroResultScope: Equatable, Sendable {
             let held = Set(ids).intersection(indexedVolumeIds).count
             return held == indexedVolumeIds.count ? nil : held
         }
-        let corpusName = workingCorpusName.flatMap { $0.isEmpty ? nil : $0 }
+        let named: ZeroResultScope? = set.flatMap { set in
+            if set.isWhatASearchWasSavedWith { return .savedDocuments(count: set.documentKeys.count) }
+            guard !set.name.isEmpty, let kind = set.record?.kind else { return nil }
+            return switch kind {
+            case .workingCorpus:
+                set.documentKeys.isEmpty ? .workingCorpusNotIndexed(name: set.name) : .workingCorpus(name: set.name)
+            case .collection: .collection(name: set.name)
+            case .savedSearch: .savedSearch(name: set.name)
+            // A tag is one of the search's filters, and never the set it runs inside.
+            case .tag: nil
+            }
+        }
         guard !otherFilters else {
             self = .filters
             return
         }
-        switch (searchedVolumes, parameters.documentIds, corpusName) {
+        switch (searchedVolumes, parameters.documentIds, named) {
         case (nil, nil, _):
             self = .everything
         case (let searched?, nil, _) where searched > 0:
             self = .volumes(searched: searched, indexed: indexedVolumeIds.count)
-        case (nil, _?, let name?):
-            self = .workingCorpus(name: name)
+        case (nil, _?, let named?):
+            self = named
         default:
             self = .filters
         }

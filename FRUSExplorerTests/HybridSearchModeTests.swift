@@ -1332,8 +1332,8 @@ struct SearchResultRouteTests {
     func aHandOffRunsInsideTheAppliedCorpus() async throws {
         let (dir, vm) = try await makeViewModel(documents: 6)
         defer { try? FileManager.default.removeItem(at: dir) }
-        vm.appliedWorkingCorpusKeys = ["vol1/d1", "vol1/d4"]
-        vm.appliedWorkingCorpusName = "Two of six"
+        vm.appliedSet = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "Two of six",
+                                         documentKeys: ["vol1/d1", "vol1/d4"])
         // A History scope in force before the hand-off, which the hand-off turns off (#377 Phase 2).
         vm.projectEngagedDocumentKeys = ["vol1/d1", "vol1/d2"]
         vm.projectScope = .history
@@ -1342,8 +1342,8 @@ struct SearchResultRouteTests {
                                        excludeDocumentIds: ["vol1/d4"])
         #expect(vm.applyHandoff(handOff))
         #expect(vm.projectScope == .off)
-        #expect(vm.appliedWorkingCorpusName == "Two of six", "the corpus stays applied, and its banner with it")
-        let rule = handOff.runningInside(workingCorpus: vm.appliedWorkingCorpusKeys)
+        #expect(vm.appliedSet?.name == "Two of six", "the corpus stays applied, and its banner with it")
+        let rule = handOff.runningInside(workingCorpus: vm.appliedSet?.documentKeys)
         #expect(vm.searchParameters.documentIds == rule.documentIds)
         #expect(vm.searchParameters.excludeDocumentIds == rule.excludeDocumentIds)
 
@@ -1352,6 +1352,119 @@ struct SearchResultRouteTests {
             The hand-off did not run inside the applied corpus: the rows are not the corpus's two of the six \
             documents that match.
             """)
+    }
+
+    // MARK: - Row L194: a search handed over with one of the reader's sets
+
+    private static func readersSet(_ kind: ReaderSetRecord.Kind, _ name: String, _ documentIds: String...) -> NamedDocumentSet {
+        NamedDocumentSet(record: ReaderSetRecord(kind: kind, id: UUID()), name: name, documentKeys: documentIds.map { "vol1/\($0)" })
+    }
+
+    /// A chart and a word cloud of a collection open Search inside it. An iPhone and an iPad drop a document gate that comes in
+    /// a search's parameters, so without the set beside them such a link searched everything.
+    @Test("A search handed over with a set runs inside it and is named by it, and the next one handed over with none isn't (row L194)")
+    func aHandOffRunsInsideTheSetItCameWith() async throws {
+        let (dir, vm) = try await makeViewModel(documents: 6)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let words = SearchParameters(keywords: "containment")
+        let collection = Self.readersSet(.collection, "The Long Telegram", "d2", "d3")
+        #expect(vm.applyHandoff(words, inside: collection))
+        #expect(vm.appliedSet == collection && vm.appliedSetAlone == collection && vm.hasActiveFilters)
+        await vm.search()
+        #expect(Set(vm.results.map(\.documentId)) == ["d2", "d3"])
+        #expect(vm.submittedSearchParameters.documentIds == collection.documentKeys)
+
+        // Another set takes its place, and a search handed over with none is a search of everything again.
+        let savedSearch = Self.readersSet(.savedSearch, "Blockade", "d5")
+        #expect(vm.applyHandoff(words, inside: savedSearch))
+        await vm.search()
+        #expect(vm.appliedSet == savedSearch && vm.results.map(\.documentId) == ["d5"])
+        #expect(vm.applyHandoff(words))
+        #expect(vm.appliedSet == nil && !vm.hasActiveFilters)
+        await vm.search()
+        #expect(vm.results.count == 6)
+
+        // So is a saved search that's opened, and the ✕ leaves a set as it leaves a corpus.
+        #expect(vm.applyHandoff(words, inside: collection))
+        vm.applyParameters(words, savedSearch: UUID())
+        #expect(vm.appliedSet == nil)
+        #expect(vm.applyHandoff(words, inside: collection))
+        vm.leaveAppliedSet()
+        #expect(vm.searchParameters.documentIds == nil)
+        // A set that holds nothing finds nothing, and never everything.
+        #expect(vm.applyHandoff(words, inside: Self.readersSet(.collection, "Empty")))
+        await vm.search()
+        #expect(vm.results.isEmpty && vm.searchError == nil)
+    }
+
+    /// #1646 has the corpus chosen in Filters outlast a search handed over. It still does, and a chart of that corpus, whose
+    /// link names it too, doesn't make it the link's to end.
+    @Test("The corpus a reader chose in Filters outlasts searches handed over, one from its own chart included (row L194)")
+    func theReadersOwnCorpusStays() async throws {
+        let (dir, vm) = try await makeViewModel(documents: 6)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let words = SearchParameters(keywords: "containment")
+        let chosen = WorkingCorpus(name: "Berlin", documentKeys: ["vol1/d1", "vol1/d4"])
+        #expect(vm.apply(chosen, indexedVolumeIds: ["vol1"]))
+        #expect(vm.applyHandoff(words))
+        #expect(vm.isApplied(chosen))
+        let fromItsChart = NamedDocumentSet(record: vm.appliedSet?.record, name: "Berlin", documentKeys: ["vol1/d1", "vol1/d4"])
+        #expect(vm.applyHandoff(words, inside: fromItsChart))
+        #expect(vm.applyHandoff(words))
+        #expect(vm.isApplied(chosen), "the chart's link ended the reader's own choice")
+
+        // From the chart of a corpus that the reader hasn't chosen, the corpus is the link's, and goes with it.
+        vm.leaveAppliedSet()
+        #expect(vm.applyHandoff(words, inside: fromItsChart))
+        #expect(vm.isApplied(chosen))
+        #expect(vm.applyHandoff(words))
+        #expect(vm.appliedSet == nil)
+        // Two sets of no record are never one: the documents of one search aren't another's.
+        vm.appliedSet = NamedDocumentSet(record: nil, name: "Your search", documentKeys: ["vol1/d1"])
+        #expect(vm.applyHandoff(words, inside: NamedDocumentSet(record: nil, name: "Your search", documentKeys: ["vol1/d2"])))
+        #expect(vm.applyHandoff(words))
+        #expect(vm.appliedSet == nil)
+    }
+
+    /// The Mac copies Filters into the search only when this value changes. Of two sets with one name and one size, applying
+    /// the second changed nothing, so the search went on inside the first.
+    @Test("What the Mac compares tells two sets of one name and one size apart (row L194)")
+    func theSignatureTellsSetsApart() async throws {
+        let (dir, vm) = try await makeViewModel(documents: 1)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var seen = [vm.advancedFilterSignature]
+        for set in [Self.readersSet(.workingCorpus, "Berlin", "d1"), Self.readersSet(.workingCorpus, "Berlin", "d2"),
+                    Self.readersSet(.collection, "Berlin", "d1")] {
+            vm.appliedSet = set
+            #expect(!seen.contains(vm.advancedFilterSignature))
+            seen.append(vm.advancedFilterSignature)
+        }
+        vm.leaveAppliedSet()
+        #expect(vm.advancedFilterSignature == seen[0])
+    }
+
+    /// The log's field is a working corpus's: the project's page counts its rows as corpora, and names them.
+    @Test("The search log names the working corpus a search ran inside, and no other set as one (row L194)")
+    func theLogNamesACorpusAlone() async throws {
+        let (dir, vm) = try await makeViewModel(documents: 6)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let container = try ModelContainer(for: SearchHistoryEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let context = ModelContext(container)
+        let defaults = try #require(UserDefaults(suiteName: "set-log-\(UUID().uuidString)"))
+        defaults.set(true, forKey: AppState.researchLoggingPreferenceKey)
+        let corpus = Self.readersSet(.workingCorpus, "Berlin", "d1", "d4")
+        for (word, set) in [("containment", corpus), ("doctrine", Self.readersSet(.collection, "The Long Telegram", "d2", "d3"))] {
+            #expect(vm.applyHandoff(SearchParameters(keywords: word), inside: set))
+            await vm.search()
+            vm.recordSearchHistory(projectId: nil, indexedVolumeCount: 1, in: context, defaults: defaults)
+        }
+        let rows = try context.fetch(FetchDescriptor<SearchHistoryEntry>())
+        let logged = Dictionary(uniqueKeysWithValues: rows.map { ($0.queryText, $0) })
+        #expect(logged.count == 2)
+        #expect(logged["containment"]?.appliedCorpusId == corpus.record?.id)
+        #expect(logged["doctrine"] != nil && logged["doctrine"]?.appliedCorpusId == nil)
+        #expect(logged.values.allSatisfy { $0.scopeSignature?.contains(";docs=2/") == true }, "and each row says that a set gated it")
+        _ = container
     }
 
     // MARK: - #1592: Checklist Mode says when Log Research Sessions is off
@@ -1579,12 +1692,14 @@ struct SearchResultRouteTests {
     func bothSurfacesWireTheHandoffAndTheChecklistLine() throws {
         let ios = try Self.source("FRUSExplorer/Search/SearchView.swift")
         let consume = try Self.declaration("private func consumePendingSearch() {", in: ios, path: "SearchView.swift")
-        #expect(consume.contains("if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch) {"))
+        #expect(consume.contains("if vm.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,"))
         #expect(!consume.contains("vm.applyParameters("))
 
         let mac = try Self.source("FRUSExplorer/App/SearchSheet.swift")
-        let handoff = "searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch)"
-        #expect(mac.components(separatedBy: handoff).count - 1 == 2,
+        let handoff = "searchVM.applyHandoff(search.parameters, savedSearch: search.savedSearch, inside: search.set,"
+        #expect(mac.components(separatedBy: handoff).count - 1 == 1)
+        #expect(mac.components(separatedBy: "appState.consumeHandoff(\\.pendingSearch, for: .macSearch)").count - 1 == 2
+                    && mac.components(separatedBy: " take(search)").count - 1 == 2,
                 "the Mac window reads a hand-off in two places: when it opens and while it is open")
         #expect(!mac.contains("searchVM.applyParameters(search.parameters"))
 
@@ -1605,37 +1720,59 @@ struct SearchResultRouteTests {
     func macHandOffKeepsTheCorpus() throws {
         let path = "FRUSExplorer/App/MacSearchViewModel.swift"
         let source = try Self.source(path)
-        let apply = Self.code(try Self.declaration("func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil) {",
-                                                   in: source, path: path))
-        #expect(apply.contains("parameters = params.runningInside(workingCorpus: filterVM?.appliedWorkingCorpusKeys)"),
+        let apply = Self.code(try Self.declaration(
+            "func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,",
+            in: source, path: path))
+        #expect(apply.contains("parameters = params.runningInside(workingCorpus: appliedSet?.documentKeys)"),
                 "the window takes a hand-off's parameters whole, with the snapshot's gates and without its corpus")
+        // Row L194: the set that came with the search is taken first, or the search would run inside the one before it.
+        // With it, since row L195, what a saved search leaves out.
+        let taken = try #require(apply.range(of: "filterVM.take(handedOver: set, leavingOut: leftOut)"))
+        #expect(apply.contains("setBeforeFilters = set") && apply.contains("leftOutBeforeFilters = leftOut"),
+                "a window that has never opened Filters loses the set")
         #expect(apply.contains("if let filterVM { mirrorParameters(into: filterVM) }"),
                 "the filter view model keeps the search before the hand-off")
         #expect(!apply.contains("parameters.documentIds = nil"), "the corpus is dropped with the project's gates")
         let assigned = try #require(apply.range(of: "parameters = params.runningInside("))
+        #expect(taken.upperBound < assigned.lowerBound, "the search is gated before the window takes the set it came with")
+        #expect(apply.contains("parameters.excludeDocumentIds = leftOut?.documentKeys"),
+                "a search saved with Only new to this project finds the project's documents")
         let mirrored = try #require(apply.range(of: "mirrorParameters(into: filterVM)"))
         #expect(assigned.upperBound < mirrored.lowerBound,
                 "the filter view model is given the parameters from before the hand-off: the mirror runs first")
         let sync = Self.code(try Self.declaration("func syncToFilterVM(", in: source, path: path))
         #expect(sync.contains("mirrorParameters(into: filterVM)"),
                 "opening the popover and taking a hand-off copy the parameters by different routines")
+        // Row L194: a window that has never opened Filters has no filter view model, and keeps the set until it has one.
+        #expect(sync.contains("filterVM.take(handedOver: setBeforeFilters, leavingOut: leftOutBeforeFilters)"),
+                "opening Filters loses the set that a chart opened the window with")
+        let applied = Self.code(try Self.declaration("var appliedSet: NamedDocumentSet? {", in: source, path: path))
+        #expect(applied.contains("if let filterVM { return filterVM.appliedSet }") && applied.contains("return setBeforeFilters"))
     }
 
     /// #1646, found in review: the working corpus banner's ✕ re-applied the filter view model
     /// (`applyAdvancedFilters()`), and a facet's narrowing writes the window's parameters alone, so the ✕ undid a
-    /// person or a year chosen in Facets. It derives the document gate alone now (`leaveWorkingCorpus()`).
+    /// person or a year chosen in Facets. It derives the document gate alone now (`leaveAppliedSet()`).
     @Test("The Mac's corpus banner leaves the corpus and nothing else (#1646)")
     func macLeavingTheCorpusKeepsTheSearch() throws {
         let window = try Self.source("FRUSExplorer/App/SearchSheet.swift")
-        let banner = Self.code(try Self.declaration("private var workingCorpusBanner: some View {", in: window,
+        let banner = Self.code(try Self.declaration("private var appliedSetBanner: some View {", in: window,
                                                     path: "SearchSheet.swift"))
-        #expect(banner.contains("searchVM.leaveWorkingCorpus()"), "the banner's ✕ does not leave the corpus")
+        #expect(banner.contains("searchVM.leaveAppliedSet()"), "the banner's ✕ does not leave the corpus")
         #expect(!banner.contains("applyAdvancedFilters()"),
                 "the banner's ✕ re-applies the filter view model, which undoes a facet's narrowing")
 
         let path = "FRUSExplorer/App/MacSearchViewModel.swift"
-        let leave = Self.code(try Self.declaration("func leaveWorkingCorpus() {", in: try Self.source(path), path: path))
-        #expect(leave.contains("filterVM?.clearWorkingCorpus()"))
+        let source = try Self.source(path)
+        let ways = [("func leaveAppliedSet() {", "filterVM?.leaveAppliedSet()", "setBeforeFilters = nil"),
+                    ("func includeLeftOut() {", "filterVM?.includeLeftOut()", "leftOutBeforeFilters = nil")]
+        for (header, inFilters, beforeFilters) in ways {
+            let way = Self.code(try Self.declaration(header, in: source, path: path))
+            #expect(way.contains(inFilters) && way.contains(beforeFilters) && way.contains("deriveDocumentGates()"), "\(header)")
+            #expect(!way.contains("parameters"), "\(header) writes the parameters by itself")
+        }
+        // Since row L195 the ✕ of each of the two lines derives the gates by one function.
+        let leave = Self.code(try Self.declaration("private func deriveDocumentGates() {", in: source, path: path))
         let assignments = leave.components(separatedBy: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix("parameters.") }
