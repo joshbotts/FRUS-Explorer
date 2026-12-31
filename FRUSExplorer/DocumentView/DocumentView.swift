@@ -1983,8 +1983,11 @@ struct DocumentView: View {
     /// Goes to a highlight's passage, once its row in the rail is chosen (L216; the owner's answer 1108). Where the rail is a
     /// sheet it covers the page, and closes. Where the page has no such passage, since an update made the document shorter, the
     /// review opens, which can find the passage's words elsewhere or take the highlight off.
+    ///
+    /// The rail opens before the document has loaded, and where its volume isn't on the device. The page goes to the passage
+    /// then once it's here.
     private func goToHighlight(_ highlight: DocumentHighlight, vm: DocumentViewModel) {
-        guard let model = vm.renderModel, HighlightReview.isOnThePage(highlight, of: model) else {
+        if let model = vm.renderModel, !HighlightReview.isOnThePage(highlight, of: model) {
             activeSheet = .reviewChanges
             return
         }

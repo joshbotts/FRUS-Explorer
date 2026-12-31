@@ -594,7 +594,7 @@ struct MacDocumentView: View {
     ///
     /// - Returns: Whether the page has the passage.
     private func goToHighlight(_ highlight: DocumentHighlight) -> Bool {
-        guard let model = vm.renderModel, HighlightReview.isOnThePage(highlight, of: model) else {
+        if let model = vm.renderModel, !HighlightReview.isOnThePage(highlight, of: model) {
             showReviewChanges = true
             return false
         }

@@ -209,7 +209,8 @@ public struct FRUSDocumentWebView: View {
     var indexEntry: IndexEntryReveal? = nil
 
     /// The highlight to go to, the one whose row was chosen in the Research rail, or `nil`. Applied without a reload, each
-    /// choice a new value, since the row and the page are of one document (L216).
+    /// choice a new value, since the row and the page are of one document (L216). One chosen before the page is there is
+    /// answered once it has loaded.
     var highlightReveal: HighlightReveal? = nil
 
     // MARK: Callbacks

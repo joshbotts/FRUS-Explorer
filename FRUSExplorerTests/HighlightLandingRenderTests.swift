@@ -44,19 +44,27 @@ struct HighlightLandingRenderTests {
     private static func page(highlighting passages: [String], landingOn landed: String? = nil,
                              boxesTables: Bool = false) async throws -> (harness: OffsetEngineTestHarness, made: [DocumentHighlight]) {
         let model = try await ListShapeFixtures.renderModel(fixture), flat = buildFlatText(from: model) as NSString
-        let harness = OffsetEngineTestHarness()
-        harness.webView.frame.size = CGSize(width: 320, height: 500)
+        let (harness, made) = try reader(of: model, highlighting: passages)
         let place = landed.map { "{ \"offset\": \(flat.range(of: $0).location), \"top\": 40 }" }
         try await harness.load(ReaderPlace.page(HTMLTemplate.build(model: model, colorScheme: .light, boxesTables: boxesTables), landingOn: place))
+        await harness.coordinator.renderHighlights(on: harness.webView)
+        return (harness, made)
+    }
+
+    /// The reader's web view before its page has come, 320 points wide and 500 high, with a highlight on each of `passages`.
+    private static func reader(of model: FRUSDocumentRenderModel,
+                               highlighting passages: [String]) throws -> (harness: OffsetEngineTestHarness, made: [DocumentHighlight]) {
+        let flat = buildFlatText(from: model) as NSString
         let made = try passages.map { words in
             let range = flat.range(of: words)
             try #require(range.location != NSNotFound, "\"\(words)\" isn't in the text")
             return DocumentHighlight(volumeId: "v1", documentId: "d9", startOffset: range.location, endOffset: NSMaxRange(range),
                                      selectedText: words, renderingVersion: "now")
         }
+        let harness = OffsetEngineTestHarness()
+        harness.webView.frame.size = CGSize(width: 320, height: 500)
         harness.coordinator.currentRenderingVersion = "now"
         harness.coordinator.pendingHighlights = made
-        await harness.coordinator.renderHighlights(on: harness.webView)
         return (harness, made)
     }
 
@@ -89,12 +97,17 @@ struct HighlightLandingRenderTests {
         return try JSONDecoder().decode(Place.self, from: Data(answer.utf8))
     }
 
-    /// Asks for a highlight, and waits until its passage stands 30% down the window and the page has come to rest, or three
-    /// seconds. The scroll is the web content process's, so the page is read until then.
+    /// Asks for a highlight, and waits until the page has come to rest at it.
     private static func goTo(_ highlight: DocumentHighlight,
                              in harness: OffsetEngineTestHarness) async throws -> (found: Bool, place: Place) {
         harness.coordinator.pendingHighlightReveal = HighlightReveal(id: highlight.id)
         let found = await harness.coordinator.revealHighlight(on: harness.webView)
+        return (found, try await rest(at: highlight, in: harness))
+    }
+
+    /// Waits until a highlight's passage stands 30% down the window and the page has come to rest, or three seconds. The scroll
+    /// is the web content process's, so the page is read until then.
+    private static func rest(at highlight: DocumentHighlight, in harness: OffsetEngineTestHarness) async throws -> Place {
         var now = try await Self.place(of: highlight, in: harness)
         for _ in 0..<30 {
             let before = now
@@ -102,7 +115,7 @@ struct HighlightLandingRenderTests {
             now = try await Self.place(of: highlight, in: harness)
             if (now.scrollX, now.scrollY) == (before.scrollX, before.scrollY), abs(now.top - now.height * 0.3) <= 2 { break }
         }
-        return (found, now)
+        return now
     }
 
     // MARK: The landing
@@ -150,6 +163,22 @@ struct HighlightLandingRenderTests {
         #expect(await harness.coordinator.revealHighlight(on: harness.webView) == false)
         #expect(try await Self.place(of: made[1], in: harness).scrollY == moved.place.scrollY, "the page moved for another document's highlight")
         #expect(harness.coordinator.lastHighlightReveal == elsewhere, "it would be looked for at every update")
+    }
+
+    /// The rail opens while its document is still being read, and where the volume isn't on the device, so a row can be chosen
+    /// before there's a page. A view asks for it at once, which finds nothing, and again when WebKit says that the page has come.
+    @Test("A row chosen before the page is there brings the reader to its passage once the page has loaded")
+    func rowChosenBeforeThePage() async throws {
+        let model = try await ListShapeFixtures.renderModel(Self.fixture)
+        let (harness, made) = try Self.reader(of: model, highlighting: ["Paragraph 30 of the telegram"])
+        harness.coordinator.pendingHighlightReveal = HighlightReveal(id: made[0].id)
+        harness.webView.loadHTMLString(HTMLTemplate.build(model: model, colorScheme: .light), baseURL: nil)
+        await harness.coordinator.revealHighlight(on: harness.webView)
+        for _ in 0..<100 where harness.webView.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        try #require(!harness.webView.isLoading, "the page hasn't loaded in five seconds")
+        harness.coordinator.webView(harness.webView, didFinish: nil)
+        let place = try await Self.rest(at: made[0], in: harness)
+        #expect(place.scrollY > 0 && abs(place.top - place.height * 0.3) <= 2, "the choice was lost: \(place)")
     }
 
     /// A highlight made against a longer text than the document has now.
