@@ -113,6 +113,9 @@ import Observation
 ///   1.20 — L180: the tags chosen in each subseries, what they let through and a volume's tags in their page's order are
 ///          `SubseriesTagFilters`' and `VolumeLevelTagStore`'s, which the Mac's Corpus Browser shares. A tag tapped
 ///          on a volume's page always lists that volume (`activateTagFilter(slug:on:)`)
+///   1.21 — 2026-12-31 (row L210): where the index can't say whether it has a volume or a list, `isIndexed(_:)` and
+///          `isIndexed(_:of:)` give what `AppState` knows. A list of persons or of sources that couldn't be read had been
+///          *Not Indexed Yet*
 @Observable
 @MainActor
 public final class BrowserViewModel {
@@ -1023,20 +1026,24 @@ public final class BrowserViewModel {
     /// names no volume until it ends, so the volumes the pass has reached would read as not indexed. And a removal
     /// empties the index a moment before `AppState` lets the volume go: a section opened in that moment would load no
     /// documents, and keep its empty list for the rest of the launch.
+    ///
+    /// **Where the index can't be read, `AppState`'s answer stands (row L210).** The page then asks for what it shows, and says
+    /// that it couldn't be read. *Not Indexed Yet* would be untrue of a volume that is.
     public func isIndexed(_ volumeId: String) -> Bool {
         guard let pipeline = indexingPipeline else { return false }
-        _ = appIsVolumeIndexed?(volumeId)
-        return (try? pipeline.isVolumeIndexed(volumeId)) ?? false
+        let known = appIsVolumeIndexed?(volumeId) ?? false
+        return (try? pipeline.isVolumeIndexed(volumeId)) ?? known
     }
 
     /// Whether the index can show `section` of the volume: a chapter from the volume's first documents on, and its list of persons or
     /// of sources once that list is there, which a pass stores last (row L175).
     ///
-    /// ``isIndexed(_:)`` is asked for a list too: a page that draws the answer hears that one change, as a pass ends.
+    /// ``isIndexed(_:)`` is asked for a list too: a page that draws the answer hears that one change, as a pass ends. And it
+    /// stands where the index can't say whether it has the list (row L210), whose own read then fails and says so.
     public func isIndexed(_ section: VolumeSection, of volumeId: String) -> Bool {
         let hasDocuments = isIndexed(volumeId)
-        guard let list = SectionNeedsIndex(section).list else { return hasDocuments }
-        return (try? indexingPipeline?.canShow(list, of: volumeId)) == true
+        guard let list = SectionNeedsIndex(section).list, let pipeline = indexingPipeline else { return hasDocuments }
+        return (try? pipeline.canShow(list, of: volumeId)) ?? hasDocuments
     }
 
     /// Whether nothing of the volume is on the device, neither its file nor its documents in the index, as after a
