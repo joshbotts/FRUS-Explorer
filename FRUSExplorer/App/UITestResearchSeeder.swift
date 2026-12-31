@@ -224,9 +224,15 @@ enum UITestScopeSeeder {
 /// `CollectionHighlightChoiceTests` and `MenuRowTouchTests`. The passages are the volumes' own words. On a
 /// simulator that has the two volumes indexed, their documents go by their headings, and otherwise by their ids.
 ///
+/// ## The last rows
+/// With the value ``lastRowsValue`` the seed also writes four collections (row L200), each of two documents and a last row of
+/// one kind: a third document, a heading, a note block that's empty and one with text. With the one document of
+/// ``collectionName`` they're what `EditingWhileIndexingTests` deletes the end of an outline in. Two of the documents have a
+/// research note, which stays when its document leaves a collection.
+///
 /// ## Contract — the other seeders' own
-/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue``, ``coverageValue``, ``partsValue`` or
-/// ``highlightsValue``. Runs at the top of the boot path, beside ``UITestScopeSeeder``, for the reason given at that call
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue``, ``coverageValue``, ``partsValue``,
+/// ``highlightsValue`` or ``lastRowsValue``. Runs at the top of the boot path, beside ``UITestScopeSeeder``, for the reason given at that call
 /// site.
 ///
 /// Version history:
@@ -239,6 +245,7 @@ enum UITestScopeSeeder {
 ///          unless a test asks for one that's gone (``missingPromptEnvironmentKey``)
 ///   1.6 — L191: ``partsValue`` and the parts collection
 ///   1.7 — L192: ``highlightsValue`` and the highlights collection
+///   1.8 — 2026-12-31 (row L200): ``lastRowsValue`` and the four collections that end in each kind of row
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -288,12 +295,15 @@ enum UITestProjectSeeder {
     /// The highlights collection's name.
     static let highlightsCollectionName = "UI Test Highlights Collection"
 
+    /// The value that also asks for the collections that end in each kind of row (row L200).
+    static let lastRowsValue = "rows"
+
     /// Seeds the project and the collection if requested, once per store, and the export collection when asked.
     @MainActor
     static func seedIfRequested(context: ModelContext) {
         let value = ProcessInfo.processInfo.environment[environmentKey]
         guard value == "1" || value == exportValue || value == coverageValue || value == partsValue
-                || value == highlightsValue,
+                || value == highlightsValue || value == lastRowsValue,
               let projectId = UUID(uuidString: projectIdString) else { return }
         let existing = (try? context.fetchCount(FetchDescriptor<Project>(
             predicate: #Predicate { $0.id == projectId }))) ?? 0
@@ -309,6 +319,7 @@ enum UITestProjectSeeder {
         context.insert(entry)
         if value == exportValue { seedExportCollection(context: context) }
         if value == coverageValue { seedCoverageCollection(context: context) }
+        if value == lastRowsValue { seedLastRows(context: context) }
         if value == partsValue { seedPartsCollection(context: context) }
         if value == highlightsValue { seedHighlightsCollection(context: context) }
         try? context.save()
@@ -371,6 +382,33 @@ enum UITestProjectSeeder {
         var outline: [CollectionEntry] = []
         CollectionDocumentDiscovery.appendEntries(documents, collection: collection, sortedEntries: &outline, modelContext: context)
         CollectionExcerpts.append(held, to: collection, sortedEntries: &outline, modelContext: context)
+    }
+
+    /// Writes the collections that end in each kind of row (the type's doc says what they hold and why).
+    @MainActor
+    private static func seedLastRows(context: ModelContext) {
+        let volumeId = "frus1961-63v06"
+        let lasts: [(name: String, kind: CollectionEntryKind, documentId: String, text: String?)] = [
+            ("UI Test Ends in a Document", .document, "d3", nil),
+            ("UI Test Ends in a Heading", .heading, "", "The last heading"),
+            ("UI Test Ends in an Empty Note", .prose, "", nil),
+            ("UI Test Ends in a Note", .prose, "", "Read this last."),
+        ]
+        for last in lasts {
+            let collection = Collection(name: last.name)
+            context.insert(collection)
+            for (position, row) in [(.document, "d1", nil), (.document, "d2", nil), (last.kind, last.documentId, last.text)].enumerated() {
+                let entry = CollectionEntry(collectionId: collection.id, documentId: row.1, volumeId: row.1.isEmpty ? "" : volumeId,
+                                            sortOrder: position)
+                entry.entryKind = row.0
+                entry.text = row.2
+                entry.collection = collection
+                context.insert(entry)
+            }
+        }
+        for documentId in ["d1", "d3"] {
+            context.insert(ResearchNote(documentId: documentId, volumeId: volumeId, bodyText: "A note on \(documentId)."))
+        }
     }
 
     /// Writes the coverage collection (the type's doc says what it holds and why).

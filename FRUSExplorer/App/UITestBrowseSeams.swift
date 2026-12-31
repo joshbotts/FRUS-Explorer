@@ -128,6 +128,8 @@ enum UITestBrowseSeams {
         case addNote = "bottsywattsy.FRUS-Explorer.uitest.add-note"
         /// Delete the seeded note as another device's import would (the same seam).
         case deleteNote = "bottsywattsy.FRUS-Explorer.uitest.delete-note"
+        /// Begin indexing, and go on (``keepIndexingOnSignal(in:)``).
+        case startIndexing = "bottsywattsy.FRUS-Explorer.uitest.start-indexing"
     }
 
     /// Runs `action` on the main actor the first time `signal` arrives, and not again.
@@ -661,22 +663,29 @@ enum UITestBrowseSeams {
 
     // MARK: - 10. An app that goes on indexing (row L200)
 
-    /// Launch key: with `1`, the app reports volumes being indexed, one after another, for as long as it runs, as it does for
-    /// hours while a whole library is indexed. No volume is read, and none of the ids is a volume's.
+    /// Launch key: with `1`, the app reports volumes being indexed once the test signals (``Signal/startIndexing``), one after
+    /// another for as long as it runs, as it does for hours while a whole library is indexed. No volume is read, and none of the
+    /// ids is a volume's.
     ///
-    /// What the app draws again as each volume finishes can take a touch the reader is making, and only a long index shows it.
-    /// In a visit's *Priority Tiers*, a row's **Delete** went that way (`EditingWhileIndexingTests`).
+    /// What the app draws again at each step can take a touch the reader is making, and only a long index shows it. In a visit's
+    /// *Priority Tiers*, a row's **Delete** went that way (`EditingWhileIndexingTests`). On a signal, because an app that draws
+    /// a list again at each step is never at rest, and a test waits a minute for that at every touch on its way there.
     static let busyIndexKey = "FRUS_UI_TEST_BUSY_INDEX"
 
     /// Whether the seam is armed.
     static var keepsIndexing: Bool { ProcessInfo.processInfo.environment[busyIndexKey] == "1" }
 
-    /// Reports a volume's progress four times a second, and a volume finished each second, in what the pipeline's own updates
-    /// change (`AppState.connectIndexingProgress(pipeline:)`).
+    /// From the signal on, reports a volume's progress four times a second and a volume finished each second, in what the
+    /// pipeline's own updates change (`AppState.connectIndexingProgress(pipeline:)`).
     ///
     /// - Parameter appState: The app's state.
     @MainActor
-    static func keepIndexing(in appState: AppState) {
+    static func keepIndexingOnSignal(in appState: AppState) {
+        onSignal(.startIndexing) { keepIndexing(in: appState) }
+    }
+
+    @MainActor
+    private static func keepIndexing(in appState: AppState) {
         Task { @MainActor in
             for number in 1... {
                 let volumeId = "uitest-indexing-\(number)"
