@@ -2459,7 +2459,11 @@ public actor IndexingPipeline {
     /// bracket, where 174 did; 31 only point elsewhere (*See Pahlevi*), where 43 did, for people with nothing else; and no
     /// rollup's description and role come from two members, where 24 did. A rebuild took 4.8 s in an optimized build on a
     /// Mac, against 4.6 s, and one after a correction 1.5 s, against 1.1 s. A rollup rebuild only; no index version.
-    public static let currentPersonRollupVersion: Int = 16
+    /// v17 (row L218, the owner's answer 1100): a person's page no longer offers to merge someone the bundled index holds apart
+    /// (`apart`) with a person it has reconciled. No member moves, and only `person_cluster_candidate` changes. Over the full
+    /// library that v16 was measured on, 13 of its 169 pairs go: Adlai Stevenson II and III, Hamilton Fish and each of two
+    /// namesakes, the two Charles Wilsons, and nine more. A rollup rebuild only; no index version.
+    public static let currentPersonRollupVersion: Int = 17
     /// UserDefaults key under which the installed person-rollup version is persisted.
     public static let personRollupVersionKey = "frusExplorer.personRollupVersion"
     /// UserDefaults key holding the fingerprint of the override set the rollup was last built with,

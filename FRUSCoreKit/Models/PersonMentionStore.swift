@@ -723,9 +723,9 @@ public actor PersonMentionStore {
         return ids
     }
 
-    /// A representative `(volumeId, ref)` member of a rollup, used to anchor a user correction
-    /// (`PersonClusterOverride`) to stable TEI keys. Returns the member with the smallest
-    /// `(volume_id, ref)` for determinism, or `nil` when the rollup has no members.
+    /// A representative `(volumeId, ref)` member of a rollup, by which FRUS Explorer Light anchors a user correction
+    /// to stable TEI keys, as the app did until row L218: it takes ``mainEntries(of:)`` now. Returns the member with
+    /// the smallest `(volume_id, ref)` for determinism, or `nil` when the rollup has no members.
     public func representativeMember(forRollupId rollupId: Int) throws -> (volumeId: String, ref: String)? {
         let sql = """
             SELECT volume_id, ref FROM person_rollup_member
@@ -1070,7 +1070,7 @@ public actor PersonMentionStore {
         """
 
     /// The person `r`'s entries `m`, their main one alone: the one with the most documents, then the first in order of
-    /// volume. ``representativeMember(forRollupId:)``, by which a merge in People names its two people, stays the first.
+    /// volume. A saved search keeps its person by it, and a merge in People names its two people by it (row L218).
     private static let mainEntryOfPerson = """
         FROM person_rollup_member m WHERE m.rollup_id = r.rollup_id
         ORDER BY (SELECT COUNT(*) FROM person_mentions pm WHERE pm.volume_id = m.volume_id AND pm.person_ref = m.ref) DESC,
