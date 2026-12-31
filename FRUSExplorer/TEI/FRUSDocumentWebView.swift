@@ -785,8 +785,11 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     @MainActor
     func drawAgain(_ html: String, for signature: WebViewSignature, in webView: WKWebView) {
         Task { @MainActor in
-            let place = if let landing, landing.documentId == signature.documentId { landing.place } else {
-                (try? await webView.evaluateJavaScript(ReaderPlace.read)) as? String
+            let place: String?
+            if let landing, landing.documentId == signature.documentId {
+                place = landing.place
+            } else {
+                place = (try? await webView.evaluateJavaScript(ReaderPlace.read)) as? String
             }
             guard lastSignature == signature else { return }
             landing = (signature.documentId, place)

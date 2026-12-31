@@ -2115,7 +2115,7 @@ struct DocumentView: View {
             // open, this strip on iPhone (where the rail is a transient sheet) and in Read mode.
             if let summary = vm.activeSummary, railIsSheet || !panelVisible {
                 SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count, isOverThePage: true,
-                                 onOpenInRail: railIsSheet ? openSummaryInRail : nil)
+                                 onOpenInRail: railIsSheet ? { openSummaryInRail() } : nil)
                     .padding(.horizontal, FRUSTheme.documentHorizontalPadding)
                     .padding(.top, 12)
                 Divider()
