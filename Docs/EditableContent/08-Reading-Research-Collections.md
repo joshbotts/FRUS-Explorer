@@ -1277,7 +1277,7 @@ Research Note
 
 #### The chip — Apple Intelligence's draft, unedited
 <!-- 1.0's words, unchanged. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2243–2243 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2249–2249 | key: collection.inspector.headnote.chip.ai | shared: iOS+macOS (single edit point) -->
 
 AI draft
 
@@ -1285,7 +1285,7 @@ AI draft
 
 #### The chip — a person's headnote, by name (L69)
 <!-- L69, new: the name the headnote carries, the one it was stamped with, else the collection's author line (decision 234). So your own headnote shows your author line where it read *Yours*, and a colleague's the colleague's name. The name alone, since an author line can be a byline such as "Prepared for HIST 310", which reads badly after "By". -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2245–2245 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2251–2251 | key: collection.inspector.headnote.chip.person | shared: iOS+macOS (single edit point) -->
 
 \(name)
 
@@ -1293,7 +1293,7 @@ AI draft
 
 #### The chip — Apple Intelligence's draft, edited by a person, by name (L69)
 <!-- L69, new: where the export prints *Headnote by Jane Doe, from a draft by Apple Intelligence*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2247–2248 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2253–2254 | key: collection.inspector.headnote.chip.aiEditedBy | shared: iOS+macOS (single edit point) -->
 
 AI · edited by \(name)
 
@@ -1301,7 +1301,7 @@ AI · edited by \(name)
 
 #### The chip — Apple Intelligence's draft, edited, where no one is named
 <!-- 1.0's words, now for an edit that names no one, where the export prints *Headnote drafted by Apple Intelligence and edited*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2250–2250 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2256–2256 | key: collection.inspector.headnote.chip.aiEdited | shared: iOS+macOS (single edit point) -->
 
 AI · edited
 
@@ -1309,7 +1309,7 @@ AI · edited
 
 #### The chip — your headnote, where it names no one (L69)
 <!-- L69: 1.0's word, now for one case only: a headnote you wrote while the collection had no author line, which carries no name and has no line under it in an export. Give the collection an author line and the chip and the export both name it by that line. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2252–2252 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2258–2258 | key: collection.inspector.headnote.chip.user | shared: iOS+macOS (single edit point) -->
 
 Yours
 
@@ -1317,7 +1317,7 @@ Yours
 
 #### The chip — a headnote whose collection file named no one (L69)
 <!-- L69, new: a person's headnote that came in a collection file which named no writer for it. No author line of yours claims it, and an export prints no line under it. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2254–2254 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | HeadnoteWriterChip.text | lines: 2260–2260 | key: collection.inspector.headnote.chip.unnamed | shared: iOS+macOS (single edit point) -->
 
 Writer not named
 
@@ -1329,7 +1329,7 @@ Writer not named
 
 #### The card's action that opens the editor blank (L83)
 <!-- L83, new: a button beside Edit and Regenerate, with the compose glyph, offered only over Apple Intelligence's draft or an edit of it: over your own headnote, or none, Edit's save is already yours. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 2131–2131 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteActions(summary:) | lines: 2137–2137 | key: collection.inspector.headnote.writeYourOwn | shared: iOS+macOS (single edit point) -->
 
 Write Your Own
 
@@ -1337,7 +1337,7 @@ Write Your Own
 
 #### Under Edit's editor, over Apple Intelligence's text (L83)
 <!-- L83, new: a small line between the editor and its Cancel and Save, shown only where Edit opened on Apple Intelligence's draft or an edit of it. It names the action above by its label, so keep the two alike. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1283–1284 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1289–1290 | key: collection.inspector.headnote.editsDraft | shared: iOS+macOS (single edit point) -->
 
 Saved as an edit of Apple Intelligence’s draft. To write your own instead, cancel and choose Write Your Own.
 
@@ -1345,7 +1345,7 @@ Saved as an edit of Apple Intelligence’s draft. To write your own instead, can
 
 #### Regenerate's question, over a headnote you wrote or edited (L94)
 <!-- L94 (D5 of the Mac sitting of 2026-12-03), new: an alert, with Replace and Cancel, before Apple Intelligence's new draft takes the place of a headnote you wrote or your edit of a draft; an untouched draft is redrafted at once, with no question. The words are yours, from your answer (148). -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1333–1334 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.replaceHeadnoteQuestion | lines: 1339–1340 | key: collection.inspector.headnote.replace.question | shared: iOS+macOS (single edit point) -->
 
 Replace your headnote with a new draft?
 
@@ -1353,7 +1353,7 @@ Replace your headnote with a new draft?
 
 #### Its button that replaces the headnote (L94)
 <!-- L94, new: the question's destructive button, beside Cancel. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1322–1322 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1328–1328 | key: collection.inspector.headnote.replace | shared: iOS+macOS (single edit point) -->
 
 Replace
 
@@ -1365,7 +1365,7 @@ Replace
 *L58 (2026-11-28; the Collections design's §3.6): the Note on the Text, a block of the collection's that says what its documents print beside the volumes' text. Each paragraph prints only where it has something to say, and the Note prints nothing at all where none has. **These are the row's proposal, and the words are yours to choose** (the plan of record's L58): edit any of them here. A document is named by its number in the contents list, `\(names.phrase(…))` giving "document 3", "documents 2 and 5" or "documents 1–4 and 7", or in the collection’s own word where it numbers its documents (L193), "Item 3" or "Items 1–4 and 7"; `\(names.opening(…))` is the same at the start of a sentence, with a capital. A sentence is said for the whole collection where it holds for every document. `_…_` prints in italics.*
 
 #### The Note's row in the outline — the line under its name
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionGeneratedEntryRow.caption | lines: 955–956 | key: collection.entry.generated.noteOnTheText.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionGeneratedEntryRow.caption | lines: 961–962 | key: collection.entry.generated.noteOnTheText.caption | shared: iOS+macOS (single edit point) -->
 
 Written from your overrides on what the collection’s documents print: your titles, dates, headnotes, and numbers, and what is left out. Prints nothing where there is nothing to say.
 
@@ -2982,7 +2982,7 @@ Opened the settings of %1$@: %2$@. %3$@ is in view.
 <!-- END SOURCE: collection.preview.pointed.opened %@ %@ %@ -->
 
 #### Opening, as it prints
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1978–1978 | key: collection.inspector.opening.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1984–1984 | key: collection.inspector.opening.caption -->
 
 *The small line over a document's opening, drawn in its settings under Title override and Date line: its first lines as every export prints them, changing as you type. At an accessibility text size it is the name the opening is closed under until opened. VoiceOver starts its reading of the opening with these words.*
 
@@ -2991,7 +2991,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.caption -->
 
 #### %1$@, the heading: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2078–2079 | key: collection.inspector.opening.heading %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2084–2085 | key: collection.inspector.opening.heading %@ %@ -->
 
 *How VoiceOver reads the opening's line that leads: the part's name, from the blocks above (*Title*, *Citation* or *Volume’s heading*), then the line's words: *Title, the heading: The Long Telegram.**
 
@@ -3000,7 +3000,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.heading %@ %@ -->
 
 #### %1$@: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2080–2081 | key: collection.inspector.opening.line %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 2086–2087 | key: collection.inspector.opening.line %@ %@ -->
 
 *How VoiceOver reads each other line of the opening, the part's name then its words: *Volume’s heading: As published: The Chargé in the Soviet Union (Kennan) to the Secretary of State.**
 
@@ -3277,7 +3277,7 @@ Left out
 <!-- END SOURCE: collection.passages.sentence.many -->
 
 #### At Selected passages, the checked passages are this document’s text…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 809–810 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 815–816 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
 
 *Under a document's highlights in its settings, where the document prints in selected passages, in place of the caption that says the checked passages are annotated when highlights apply.*
 
@@ -3286,7 +3286,7 @@ At Selected passages, the selected passages are this document’s text, and the 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption -->
 
 #### At Selected passages… the passages from the collection file instead (L134)
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 811–812 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 817–818 | key: collection.inspector.highlight.passagesCaption.fileKept | shared: iOS+macOS (single edit point) -->
 
 *L134 (#2217, 2026-12-17): the same caption, for a document whose entry keeps passages a collection file brought. Since L134, unselecting every highlight of yours prints those again, as the section under the list says, where it printed the heading only. The owner's answer 594 ("Change the behaviour", 02:46:27 UTC on 2026-12-17), over keeping the behaviour and changing the words.*
 
@@ -3295,7 +3295,7 @@ At Selected passages, the selected passages are this document’s text, and the 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption.fileKept -->
 
 #### From the collection file
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 856–857 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 862–863 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
 
 *The label over the passages a collection file brought for a document, listed in its settings by their words.*
 
@@ -3304,7 +3304,7 @@ From the collection file
 <!-- END SOURCE: collection.inspector.passages.fromFile -->
 
 #### These passages came with the collection file, and print…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 877–879 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 883–885 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
 
 *Under those passages while no passage of yours is checked.*
 
@@ -3313,7 +3313,7 @@ These passages came with the collection file, and print until you select passage
 <!-- END SOURCE: collection.inspector.passages.fromFile.prints -->
 
 #### These passages came with the collection file. They are kept…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 879–881 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 885–887 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
 
 *Under them once a passage of yours is checked. Since L134 (#2217) it holds: unchecking the last passage of yours returns the document to these, where until then it chose none and printed the heading.*
 
@@ -6303,7 +6303,7 @@ Artifact: drawn from the bundled source-provenance aggregate generated %@. Every
 *Text a reader meets while reading: the missing-volume state, the rail's subject and summary notes, the Related list's pool and off-device captions, the Chronology's footers and its overflow chip's VoiceOver label, the cross-reference graph's banners and help, citation lookup, the notice for a link that only works inside a document, and the line a volume's page in Browse shows when a page link opened it.*
 
 #### This is a “%@” link from inside a FRUS document. It works…
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3929–3930| key: deepLink.inAppOnly %@ -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FRUSExplorerApp.handleDeepLink | lines: 3933–3934| key: deepLink.inAppOnly %@ -->
 
 This is a “%@” link from inside a FRUS document. It works while reading that document in the app, not on its own.
 
@@ -7176,7 +7176,7 @@ Close Research rail
 
 #### The Document menu’s item for the rail
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4722–4723 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4726–4727 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
 
 Show Research Rail
 
@@ -7184,7 +7184,7 @@ Show Research Rail
 
 #### The same item while the rail is showing
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4721–4721 | key: menu.document.researchPanel.hide | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4725–4725 | key: menu.document.researchPanel.hide | shared: iOS+macOS (single edit point) -->
 
 Hide Research Rail
 
@@ -7821,7 +7821,7 @@ Empty note block
 <!-- END SOURCE: collection.smart.earlier.emptyNote -->
 
 #### Saved search not found
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.body | lines: 2884–2884 | key: collection.editor.smart.missing -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.body | lines: 2885–2885 | key: collection.editor.smart.missing -->
 
 *Where a smart collection's Smart Collection section names its saved search, when no saved search has the linked one's id any more (#1619 review): in Collection settings on iPhone and iPad, and in the Mac Collections window's ⚙ Collection popover. Unlink sits beside it either way.*
 
@@ -7830,7 +7830,7 @@ Saved search not found
 <!-- END SOURCE: collection.editor.smart.missing -->
 
 #### The linked saved search could not be found. It may have…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.body | lines: 2867–2868 | key: collection.editor.smart.missing.explanation -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.body | lines: 2868–2869 | key: collection.editor.smart.missing.explanation -->
 
 *The line under it, in place of the line that says what the link does. A smart collection takes nothing by hand, so the line says how to take it back (#1619 review).*
 
@@ -7842,7 +7842,7 @@ The linked saved search could not be found. It may have been deleted. Unlink it 
 
 *Added by row L174 (your answers 787 and 811).*
 
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.explanation | lines: 2871–2872 | key: collection.editor.smart.deletedTag | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkRows.explanation | lines: 2872–2873 | key: collection.editor.smart.deletedTag | shared: iOS+macOS (single edit point) -->
 
 This saved search filters by a tag that has been deleted, here or on another device, so this collection has no documents. Unlink it, then link another saved search or add documents by hand.
 
@@ -7859,7 +7859,7 @@ The linked saved search filters by a tag that has been deleted, here or on anoth
 <!-- END SOURCE: export.smart.deletedTag -->
 
 #### Link to Saved Search…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2925–2926 | key: collection.editor.smart.link -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2926–2927 | key: collection.editor.smart.link -->
 
 *A Smart Collection section's button for a collection that is not linked: in Collection settings on iPhone and iPad, and since #1687 in the Mac Collections window's ⚙ Collection popover, which until then could unlink a collection and not link one. The Mac's New Collection sheet held it too until L44, which made that sheet a name and the two steps. It opens the list of saved searches, newest first; in the Collections window it first closes the popover, and the list opens over the window. It is dimmed until a search is saved, over the next block's line (on the Mac, the one after it).*
 
@@ -7868,7 +7868,7 @@ Link to Saved Search…
 <!-- END SOURCE: collection.editor.smart.link -->
 
 #### Save a search from the Search tab to enable smart collections.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2941–2942 | key: collection.editor.smart.noSearches -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2942–2943 | key: collection.editor.smart.noSearches -->
 
 *Under the dimmed Link to Saved Search… on iPhone and iPad, while no search is saved.*
 
@@ -7877,7 +7877,7 @@ Save a search from the Search tab to enable smart collections.
 <!-- END SOURCE: collection.editor.smart.noSearches -->
 
 #### Save a search from the Search window to enable smart collections.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2936–2937 | key: collection.editor.smart.noSearches.mac -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | SmartCollectionLinkButton.body | lines: 2937–2938 | key: collection.editor.smart.noSearches.mac -->
 
 *The same line on the Mac (#1687): in the Collections window's ⚙ Collection popover, and in the New Collection sheet, where it had named the Search tab, which the Mac does not have.*
 
@@ -7990,49 +7990,49 @@ The app couldn’t read or save the tags, so no document was tagged. Try again i
 <!-- END SOURCE: tags.picker.addFailed.save.v2 -->
 
 #### VoiceOver label — Add documents, a section heading, a note block, highlighted…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | CollectionEditorView.iPhoneAddMenu | lines: 1584–1585 | key: collection.add.menu | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | CollectionEditorView.iPhoneAddMenu | lines: 1585–1586 | key: collection.add.menu | shared: iOS only -->
 
 Add documents, a section heading, a note block, highlighted passages, or an apparatus block
 
 <!-- END SOURCE: collection.add.menu -->
 
 #### Footer — Search the index, browse volumes, paste citations or…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | CollectionEditorView.addDocumentsSection | lines: 1997–1998 | key: collection.editor.addDocuments.footer -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEditorView.swift | CollectionEditorView.addDocumentsSection | lines: 1998–1999 | key: collection.editor.addDocuments.footer -->
 
 Search the index, browse volumes, paste citations or history.state.gov links, or gather a tag. New documents are added to the end of the list.
 
 <!-- END SOURCE: collection.editor.addDocuments.footer -->
 
 #### Field prompt — Overrides the document title in the table of contents and…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 472–473 | key: collection.inspector.titleOverride.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 475–476 | key: collection.inspector.titleOverride.caption -->
 
 Overrides the document title in the table of contents and the export heading. Leave blank to use the derived title.
 
 <!-- END SOURCE: collection.inspector.titleOverride.caption -->
 
 #### Field caption — Prints under your title, above the words As published…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 505–506 | key: collection.inspector.dateLine.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 511–512 | key: collection.inspector.dateLine.caption -->
 
 Prints under your title, above the words As published: and the volume’s own heading and dateline.
 
 <!-- END SOURCE: collection.inspector.dateLine.caption -->
 
 #### Field caption — Not printed: a date line prints only under a title of yours…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 507–508 | key: collection.inspector.dateLine.withoutTitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 513–514 | key: collection.inspector.dateLine.withoutTitle -->
 
 Not printed: a date line that you set prints only under a title of yours. Give the document a title to print it.
 
 <!-- END SOURCE: collection.inspector.dateLine.withoutTitle -->
 
 #### Checked notes are included when research notes apply to…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 707–708 | key: collection.inspector.note.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 713–714 | key: collection.inspector.note.selectionCaption -->
 
 Selected notes are included when research notes apply to this document. Unselecting every note turns notes off for it.
 
 <!-- END SOURCE: collection.inspector.note.selectionCaption -->
 
 #### Checked passages are included when highlights apply to this…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 824–825 | key: collection.inspector.highlight.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 830–831 | key: collection.inspector.highlight.selectionCaption -->
 
 Selected passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it.
 
@@ -8040,7 +8040,7 @@ Selected passages are included when highlights apply to this document. Unselecti
 
 #### Adds a “See also” line listing cross-referenced documents…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 975–976 | key: collection.inspector.override.related.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 981–982 | key: collection.inspector.override.related.caption.v2 -->
 
 Adds a “See also” line listing cross-referenced documents that are also in this collection.
 
@@ -8048,7 +8048,7 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### A setting that follows takes its section’s value where the…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 1018–1019 | key: collection.inspector.overrides.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 1024–1025 | key: collection.inspector.overrides.caption.v2 -->
 
 “Follow” uses the setting of the section this document is in, or the collection’s if no section sets one. Any other choice applies to this document only, and later changes to the section or collection won’t change it.
 
@@ -8056,21 +8056,21 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### Documents in this section follow these settings unless they…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 1042–1043 | key: collection.inspector.sectionDefaults.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 1048–1049 | key: collection.inspector.sectionDefaults.caption.v2 -->
 
 Documents in this section adopt these settings as their defaults. You can override them for each document.
 
 <!-- END SOURCE: collection.inspector.sectionDefaults.caption.v2 -->
 
 #### Reorder or delete excerpts in the collection list. Insert…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1182–1183 | key: collection.inspector.excerpts.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1188–1189 | key: collection.inspector.excerpts.caption -->
 
 Reorder or delete excerpts in the collection list. Insert new ones from the highlight rows above.
 
 <!-- END SOURCE: collection.inspector.excerpts.caption -->
 
 #### No headnote yet. Edit to write a key takeaway, or generate…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1308–1309 | key: collection.inspector.headnote.empty -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1314–1315 | key: collection.inspector.headnote.empty -->
 
 No headnote yet. Edit to write a key takeaway, or generate a document summary to seed one.
 
@@ -8226,7 +8226,7 @@ Their section headings, note blocks and headnotes go with them, on your other de
 <!-- END SOURCE: collection.delete.confirm.message.many -->
 
 #### Delete Note Block?
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.title(for:) | lines: 442–442 | key: collection.entry.delete.confirm.title.prose -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.title(for:) | lines: 446–446 | key: collection.entry.delete.confirm.title.prose -->
 
 *The title of the dialog that asks before a note block with text is deleted from a collection's outline (L19, #1919), in the form of the collection's own delete dialog above: by a swipe or Edit's delete on iPhone and iPad, and by its trash on the Mac. A row that holds nothing of the reader's — an empty note block, a heading with no section defaults, a document at its defaults, a passage, an apparatus block — goes at once. Its button is Delete Note Block, and the first message below follows the title.*
 
@@ -8235,7 +8235,7 @@ Delete Note Block?
 <!-- END SOURCE: collection.entry.delete.confirm.title.prose -->
 
 #### Delete Heading?
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.title(for:) | lines: 444–444 | key: collection.entry.delete.confirm.title.heading -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.title(for:) | lines: 448–448 | key: collection.entry.delete.confirm.title.heading -->
 
 *The title when the row is a heading that sets defaults for its section's documents, deleted alone: by a swipe or Edit's delete, Delete Heading Only, or the Mac's trash. Its button is Delete Heading.*
 
@@ -8244,7 +8244,7 @@ Delete Heading?
 <!-- END SOURCE: collection.entry.delete.confirm.title.heading -->
 
 #### Remove Document?
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.title(for:) | lines: 446–446 | key: collection.entry.delete.confirm.title.document -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.title(for:) | lines: 450–450 | key: collection.entry.delete.confirm.title.document -->
 
 *The title when the row is a document with a headnote, or with settings of its own in the collection: a title, a body depth, an override, a headnote setting, or a choice of its notes or highlights. Its button is Remove Document.*
 
@@ -8253,7 +8253,7 @@ Remove Document?
 <!-- END SOURCE: collection.entry.delete.confirm.title.document -->
 
 #### Its text goes with it, on your other devices too…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.message(for:) | lines: 466–467 | key: collection.entry.delete.confirm.message.prose -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.message(for:) | lines: 470–471 | key: collection.entry.delete.confirm.message.prose -->
 
 *The message under Delete Note Block?. Nothing undoes a collection row's deletion, and it reaches the reader's other devices, which is why the dialog asks.*
 
@@ -8262,7 +8262,7 @@ Its text goes with it, on your other devices too once they sync.
 <!-- END SOURCE: collection.entry.delete.confirm.message.prose -->
 
 #### Its section defaults go with it, on your other devices…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.message(for:) | lines: 469–470 | key: collection.entry.delete.confirm.message.heading -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.message(for:) | lines: 473–474 | key: collection.entry.delete.confirm.message.heading -->
 
 *The message under Delete Heading?.*
 
@@ -8271,7 +8271,7 @@ Its section defaults go with it, on your other devices too once they sync. The e
 <!-- END SOURCE: collection.entry.delete.confirm.message.heading -->
 
 #### Its headnote and its settings in this collection go with it…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.message(for:) | lines: 472–473 | key: collection.entry.delete.confirm.message.headnote -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.message(for:) | lines: 476–477 | key: collection.entry.delete.confirm.message.headnote -->
 
 *The message under Remove Document? when the document has a headnote, which goes with its row.*
 
@@ -8280,7 +8280,7 @@ Its headnote and its settings in this collection go with it, on your other devic
 <!-- END SOURCE: collection.entry.delete.confirm.message.headnote -->
 
 #### Its settings in this collection go with it, on your other…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.message(for:) | lines: 475–476 | key: collection.entry.delete.confirm.message.settings -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionEntryDeletion.message(for:) | lines: 479–480 | key: collection.entry.delete.confirm.message.settings -->
 
 *The message under Remove Document? when the document has settings of its own and no headnote.*
 
@@ -8289,7 +8289,7 @@ Its settings in this collection go with it, on your other devices too once they 
 <!-- END SOURCE: collection.entry.delete.confirm.message.settings -->
 
 #### Delete Section — the alert’s message
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionHeadingRow.deleteSectionMessage(entries:) | lines: 1566–1573 | keys: collection.section.delete.confirm.message.none, collection.section.delete.confirm.message.one, collection.section.delete.confirm.message.many -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionHeadingRow.deleteSectionMessage(entries:) | lines: 1572–1579 | keys: collection.section.delete.confirm.message.none, collection.section.delete.confirm.message.one, collection.section.delete.confirm.message.many -->
 
 **None:** Deletes this heading. It contains no entries.
 
@@ -8307,21 +8307,21 @@ No content yet. Use the Add menu in the toolbar to add documents, headings, note
 <!-- END SOURCE: collection.documents.empty -->
 
 #### Tooltip — Export this collection as a PDF, HTML page, or Word…
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.toolbarContent | lines: 2133–2134 | key: collection.toolbar.export.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.toolbarContent | lines: 2134–2135 | key: collection.toolbar.export.help | shared: macOS only -->
 
 Export this collection as a PDF, HTML page, or Word document — includes document text and any attached research notes
 
 <!-- END SOURCE: collection.toolbar.export.help -->
 
 #### Tooltip — Show this document’s notes, highlights, tags, and…
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2602–2603 | key: collection.entry.inspect.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2603–2604 | key: collection.entry.inspect.help | shared: macOS only -->
 
 Show this document’s notes, highlights, tags, and provenance in the inspector panel — click again to close it
 
 <!-- END SOURCE: collection.entry.inspect.help -->
 
 #### VoiceOver label — Open in Reader
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2618–2619 | key: collection.entry.openInApp.accessibility | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2619–2620 | key: collection.entry.openInApp.accessibility | shared: macOS only -->
 
 *The name of a document row's book, which opens the document in the reader (L92; the owner's "Distinct icons", answer 149).*
 
@@ -8330,7 +8330,7 @@ Open in Reader
 <!-- END SOURCE: collection.entry.openInApp.accessibility -->
 
 #### VoiceOver label — Open on history.state.gov
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2635–2636 | key: collection.entry.openExternal.accessibility | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2636–2637 | key: collection.entry.openExternal.accessibility | shared: macOS only -->
 
 *The name of a document row's globe, which opens the document on history.state.gov in the browser (L92; answer 149).*
 

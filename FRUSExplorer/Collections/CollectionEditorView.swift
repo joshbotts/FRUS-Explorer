@@ -1262,6 +1262,7 @@ struct CollectionEditorView: View {
             collection.introductionText = plain
             collection.introductionRichText = rtf
         }
+        OtherWriters.shared.typed(\Collection.introductionText, \Collection.introductionRichText, in: collection)
         try? modelContext.save()
     }
 
@@ -3295,6 +3296,8 @@ struct SmartCollectionEntriesFromBeforeLink: View {
 ///   1.2 — #1619 review: the Mac pane's ⚙ popover unlinks a smart collection through `savedSearch`
 ///   1.3 — #1823: `rename`, the Rename alert's commit on the iPhone and iPad Collections list and the Mac window's
 ///          Collection menu, and the Mac's Manage Collections rows commit through `name`
+///   1.4 — L212: a text that the reader types stays theirs until it's saved, whatever another device makes of it meanwhile
+///          (``OtherWriters/typed(_:in:)``)
 enum CollectionEditorCommit {
 
     /// Whether a text field and the optional value saved for it say the same thing: equal once both are trimmed, with
@@ -3305,14 +3308,17 @@ enum CollectionEditorCommit {
 
     /// Writes the name field's text onto `collection`, trimmed, when it says something the saved name does not.
     /// Returns whether it wrote.
+    @MainActor
     static func name(_ fieldText: String, to collection: Collection) -> Bool {
         guard !CollectionEditorNaming.fieldAgrees(fieldText, withSavedName: collection.name) else { return false }
         collection.name = fieldText.trimmingCharacters(in: .whitespacesAndNewlines)
+        OtherWriters.shared.typed(\Collection.name, in: collection)
         return true
     }
 
     /// Writes the Rename alert's text onto `collection` as `name(_:to:)` does, except that a name left empty keeps the
     /// one it had: the alert renames, and a list's New Collection asks for a name too (#1823). Returns whether it wrote.
+    @MainActor
     static func rename(_ fieldText: String, to collection: Collection) -> Bool {
         guard !fieldText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         return name(fieldText, to: collection)
@@ -3321,11 +3327,13 @@ enum CollectionEditorCommit {
     /// Writes an optional text field — the description (`note`), subtitle or author line — onto `collection`: trimmed,
     /// or `nil` when nothing is left, and only when it says something the saved value does not. Returns whether it
     /// wrote.
+    @MainActor
     static func text(_ fieldText: String, to keyPath: ReferenceWritableKeyPath<Collection, String?>,
                      of collection: Collection) -> Bool {
         guard !fieldAgrees(fieldText, withSaved: collection[keyPath: keyPath]) else { return false }
         let trimmed = fieldText.trimmingCharacters(in: .whitespacesAndNewlines)
         collection[keyPath: keyPath] = trimmed.isEmpty ? nil : trimmed
+        OtherWriters.shared.typed(keyPath, in: collection)
         return true
     }
 

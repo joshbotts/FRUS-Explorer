@@ -2805,6 +2805,10 @@ struct FRUSExplorerApp: App {
         let modelContainer = containerSetup.container
         guard appState.downloadManager == nil else { return }
 
+        // What iCloud or an import saves reaches the models that the screens hold, and no save of theirs undoes it (L212). First,
+        // so that every save of the screens' context carries its name in the store's history.
+        OtherWriters.shared.start(observing: modelContainer.mainContext)
+
         let volumesDir = Self.makeVolumesDirectory()
         // DEBUG-only, and inert unless a UI test names a volume in FRUS_UI_TEST_SEED_VOLUME.
         // Placed before the pipeline is built so the fixture is on disk for the first read.

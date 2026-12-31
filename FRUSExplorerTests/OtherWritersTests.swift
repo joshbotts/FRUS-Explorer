@@ -1,0 +1,541 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Foundation
+import Observation
+import SwiftData
+import SwiftUI
+import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
+@testable import FRUSExplorer
+
+// L212 (L192's finding 11): what another device, or an import, changes in a collection that stands open here. The store is a
+// real file in each of these, since the other writer needs a way of its own to it.
+
+// MARK: - TwoWriters
+
+/// A store with one collection, the screens' context over it, and another writer.
+@MainActor
+struct TwoWriters {
+
+    /// Who else saves.
+    enum Writer: String, CaseIterable, Sendable {
+        /// A container of its own over the same file, as iCloud's import has a way of its own to it.
+        case anotherContainer
+        /// A second context of the same container, as an import of a research file has.
+        case anotherContext
+    }
+
+    /// The store's file.
+    let url: URL
+    /// The screens' container.
+    let container: ModelContainer
+    /// The collection, as the screens hold it.
+    let collection: Collection
+    /// Its entries, as the screens hold them, in order.
+    let entries: [CollectionEntry]
+
+    /// The screens' context.
+    var screens: ModelContext { container.mainContext }
+
+    /// Makes a store whose collection has an entry of each of `kinds`, each with a text, and reads them all.
+    init(_ kinds: [CollectionEntryKind] = [.document, .document, .document]) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("two-writers-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        url = folder.appendingPathComponent("library.store")
+        container = try Self.open(url)
+        let context = container.mainContext
+        context.autosaveEnabled = false
+        let made = Collection(name: "Vienna")
+        context.insert(made)
+        entries = kinds.enumerated().map { place, kind in
+            let entry = CollectionEntry(collectionId: made.id, documentId: kind == .document ? "d\(place + 1)" : "",
+                                        volumeId: kind == .document ? "frus1961-63v06" : "", sortOrder: place)
+            entry.entryKind = kind
+            entry.text = "older \(place)"
+            if kind == .prose { entry.richText = Self.rtf("older \(place)") }
+            context.insert(entry)
+            entry.collection = made
+            return entry
+        }
+        collection = made
+        try context.save()
+        for entry in entries { _ = (entry.text, entry.richText, entry.titleOverride, entry.includeFootnotesOverride) }
+    }
+
+    /// A container over the file at `url`.
+    static func open(_ url: URL) throws -> ModelContainer {
+        let schema = Schema(ModelContainer.frusModelTypes)
+        return try ModelContainer(for: schema, configurations: [
+            ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none),
+        ])
+    }
+
+    /// `text` as a note block stores it.
+    static func rtf(_ text: String) -> Data? {
+        let words = NSAttributedString(string: text)
+        return try? words.data(from: NSRange(location: 0, length: words.length),
+                               documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+    }
+
+    /// Saves `change` as `writer`, who is given the collection and its entries in order, as it reads them.
+    func elsewhere(_ writer: Writer, _ change: (ModelContext, Collection, [CollectionEntry]) throws -> Void) throws {
+        let context = writer == .anotherContext ? ModelContext(container) : ModelContext(try Self.open(url))
+        context.autosaveEnabled = false
+        let theirs = try #require(try context.fetch(FetchDescriptor<Collection>()).first)
+        try change(context, theirs, (theirs.documentEntries ?? []).sorted { $0.sortOrder < $1.sortOrder })
+        try context.save()
+    }
+
+    /// The entries as the file has them now, in the order they were made in.
+    func stored() throws -> [CollectionEntry] {
+        let context = ModelContext(try Self.open(url))
+        let all = try context.fetch(FetchDescriptor<CollectionEntry>())
+        return entries.compactMap { mine in all.first { $0.id == mine.id } }
+    }
+
+    /// The documents of the collection as the screens hold it, in order.
+    var documents: [String] { CollectionEntryOrdering.modelOrder(of: collection).map(\.documentId) }
+
+    /// Waits until `condition` holds, or 20 s, and reports whether it does.
+    static func settle(until condition: () -> Bool) async -> Bool {
+        let clock = ContinuousClock(), deadline = clock.now.advanced(by: .seconds(20))
+        while !condition(), clock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return condition()
+    }
+}
+
+// MARK: - OtherWritersTests
+
+/// What another writer saves comes into the models the screens hold, and no save of theirs undoes it (``OtherWriters``).
+///
+/// The first test is of SwiftData and not of the app: it says what goes wrong without this, and fails if a later release mends
+/// it, which is the word that ``OtherWriters`` can go.
+///
+/// Version history:
+///   1.0 — L212: initial implementation
+@Suite("L212: what another device changes comes in, and no save here undoes it", .serialized)
+@MainActor
+struct OtherWritersTests {
+
+    @Test("Without it, a setting saved here puts back a note that another writer has changed", arguments: TwoWriters.Writer.allCases)
+    func whatGoesWrong(writer: TwoWriters.Writer) async throws {
+        let two = try TwoWriters()
+        try two.elsewhere(writer) { _, _, theirs in theirs[1].text = "newer" }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(two.entries[1].text == "older 1", "a context is told of another's save now")
+        two.entries[1].includeFootnotesOverride = true
+        try two.screens.save()
+        #expect(try two.stored()[1].text == "older 1", "a save writes only what changed now, so OtherWriters may not be needed")
+    }
+
+    @Test("What another writer changed is here a moment later, whoever watches it is told, and there is nothing to save",
+          arguments: TwoWriters.Writer.allCases)
+    func comesIn(writer: TwoWriters.Writer) async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        let told = Told()
+        withObservationTracking { _ = two.entries[1].text } onChange: { told.times += 1 }
+        try two.elsewhere(writer) { _, collection, theirs in
+            theirs[1].text = "newer"
+            theirs[2].titleOverride = "The meeting"
+            collection.numbersDocuments = true
+        }
+        #expect(await TwoWriters.settle { two.entries[1].text == "newer" }, "the note reads \(two.entries[1].text ?? "nothing")")
+        #expect(two.entries[2].titleOverride == "The meeting" && two.collection.numbersDocuments)
+        #expect(told.times == 1, "a screen that shows the note was told \(told.times) times")
+        #expect(!two.screens.hasChanges, "bringing it in left something to save")
+    }
+
+    @Test("A setting saved here leaves the note that another writer changed, a moment later or in the same one",
+          arguments: TwoWriters.Writer.allCases, [true, false])
+    func aSettingLeavesTheNote(writer: TwoWriters.Writer, inTheSameMoment: Bool) async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        if inTheSameMoment { two.entries[1].includeFootnotesOverride = true }
+        try two.elsewhere(writer) { _, _, theirs in theirs[1].text = "newer" }
+        if !inTheSameMoment {
+            #expect(await TwoWriters.settle { two.entries[1].text == "newer" })
+            two.entries[1].includeFootnotesOverride = true
+        }
+        try two.screens.save()
+        let stored = try two.stored()[1]
+        #expect(stored.text == "newer" && stored.includeFootnotesOverride == true,
+                "stored: \(stored.text ?? "nothing"), footnotes \(String(describing: stored.includeFootnotesOverride))")
+    }
+
+    @Test("Rows moved here keep what another writer has just changed in them, and a row that stays has it too")
+    func movedRowsKeepTheirNotes() throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        try two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[0].text = "newer 0"
+            theirs[1].text = "newer 1"
+            theirs[2].titleOverride = "The meeting"
+        }
+        CollectionEntryOrdering.renumber([two.entries[2], two.entries[1], two.entries[0]], in: two.collection)
+        try two.screens.save()
+        #expect(two.entries.map(\.text) == ["newer 0", "newer 1", "older 2"], "the screens hold \(two.entries.map(\.text))")
+        let stored = try two.stored()
+        #expect(stored.map(\.sortOrder) == [2, 1, 0])
+        #expect(stored.map(\.text) == ["newer 0", "newer 1", "older 2"] && stored[2].titleOverride == "The meeting")
+    }
+
+    @Test("A row that another writer adds is in the collection a moment later, one it deletes is out, and the list's watcher is told")
+    func rowsComeAndGo() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        let told = Told()
+        withObservationTracking { _ = two.collection.documentEntries } onChange: { told.times += 1 }
+        try two.elsewhere(.anotherContainer) { context, collection, theirs in
+            let added = CollectionEntry(collectionId: collection.id, documentId: "d9", volumeId: "frus1961-63v06", sortOrder: 3)
+            context.insert(added)
+            added.collection = collection
+            context.delete(theirs[1])
+        }
+        let expected = ["d1", "d3", "d9"]
+        #expect(await TwoWriters.settle { two.documents == expected }, "the collection holds \(two.documents)")
+        #expect(told.times == 1 && !two.screens.hasChanges, "told \(told.times) times")
+    }
+
+    @Test("With something unsaved in the collection, a row added elsewhere stays in it, and the list's watcher is told at the save")
+    func aRowAddedInTheSameMoment() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.collection.numbersDocuments = true
+        let told = Told()
+        withObservationTracking { _ = two.collection.documentEntries } onChange: { told.times += 1 }
+        try two.elsewhere(.anotherContainer) { context, collection, _ in
+            let added = CollectionEntry(collectionId: collection.id, documentId: "d9", volumeId: "frus1961-63v06", sortOrder: 3)
+            context.insert(added)
+            added.collection = collection
+            collection.subtitle = "June 1961"
+        }
+        #expect(await TwoWriters.settle { two.collection.subtitle == "June 1961" })
+        try two.screens.save()
+        #expect(two.documents == ["d1", "d2", "d3", "d9"] && told.times == 1, "told \(told.times) times, of \(two.documents)")
+        let context = ModelContext(try TwoWriters.open(two.url))
+        let stored = try #require(try context.fetch(FetchDescriptor<Collection>()).first)
+        #expect(stored.numbersDocuments && stored.subtitle == "June 1961" && stored.documentEntries?.count == 4)
+    }
+
+    @Test("Nothing is saved in answer to another's save, so two devices left open can't answer each other")
+    func nothingIsWrittenInAnswer() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        two.screens.autosaveEnabled = true
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        try two.elsewhere(.anotherContainer) { _, collection, theirs in
+            for entry in theirs { entry.text = "newer" }
+            collection.subtitle = "June 1961"
+        }
+        #expect(await TwoWriters.settle { two.entries.allSatisfy { $0.text == "newer" } && two.collection.subtitle == "June 1961" })
+        try two.screens.save()
+        let reader = ModelContext(two.container), ours = OtherWriters.author
+        let saves = try reader.fetchHistory(HistoryDescriptor<DefaultHistoryTransaction>(predicate: #Predicate { $0.author == ours }))
+        #expect(saves.isEmpty, "\(saves.count) saves of the screens' own")
+    }
+
+    @Test("Words typed here and not yet saved stay, the rest of the entry comes in, and a later change to them does too")
+    func typedWordsStay() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].text = "typed here"
+        others.typed(\CollectionEntry.text, in: two.entries[1])
+        try two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[1].text = "newer"
+            theirs[1].titleOverride = "The meeting"
+        }
+        #expect(await TwoWriters.settle { two.entries[1].titleOverride == "The meeting" })
+        #expect(two.entries[1].text == "typed here")
+        try two.screens.save()
+        #expect(try two.stored()[1].text == "typed here", "the later save is the reader's")
+
+        // Once saved they're no longer held back from a later change, with something else unsaved or without.
+        for (words, footnotes) in [("newer still", nil), ("newest", true)] as [(String, Bool?)] {
+            two.entries[1].includeFootnotesOverride = footnotes
+            try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[1].text = words }
+            #expect(await TwoWriters.settle { two.entries[1].text == words }, "the entry holds \(two.entries[1].text ?? "nothing")")
+        }
+    }
+
+    @Test("A setting changed again right after a save stays as the reader left it")
+    func itsOwnSaves() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].includeFootnotesOverride = true
+        try two.screens.save()
+        two.entries[1].includeFootnotesOverride = false
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(two.entries[1].includeFootnotesOverride == false, "the screens' own save was taken in as another's")
+    }
+
+    @Test("An entry changed in both places is dated by the later of the two")
+    func theDateIsTheLater() throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        two.entries[1].includeFootnotesOverride = true
+        let theirDate = Date.now.addingTimeInterval(-60)
+        try two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[1].text = "newer"
+            theirs[1].lastModified = theirDate
+        }
+        try two.screens.save()
+        let date = try #require(try two.stored()[1].lastModified)
+        #expect(date > theirDate.addingTimeInterval(30), "an import would take an older copy over it")
+    }
+
+    @Test("An entry that another writer deleted takes a change here with it, and nothing fails")
+    func deletedElsewhere() async throws {
+        let two = try TwoWriters(), others = OtherWriters()
+        others.start(observing: two.screens)
+        defer { others.stop() }
+        try two.elsewhere(.anotherContainer) { context, _, theirs in context.delete(theirs[1]) }
+        try await Task.sleep(for: .milliseconds(300))
+        two.entries[1].includeFootnotesOverride = true
+        two.entries[0].includeFootnotesOverride = true
+        try two.screens.save()
+        let stored = try two.stored()
+        #expect(stored.map(\.text) == ["older 0", "older 2"] && stored[0].includeFootnotesOverride == true)
+    }
+
+    @Test("Numbering the rows changes only those that move")
+    func numberingChangesWhatMoves() throws {
+        let two = try TwoWriters([.document, .document, .document, .document])
+        let rows = two.entries
+        CollectionEntryOrdering.renumber(rows, in: two.collection)
+        #expect(!two.screens.hasChanges, "an outline in its own order was written again")
+        CollectionEntryOrdering.renumber([rows[0], rows[2], rows[1], rows[3]], in: two.collection)
+        #expect(Set(two.screens.changedModelsArray.compactMap { ($0 as? CollectionEntry)?.documentId }) == ["d2", "d3"])
+    }
+
+    /// Counts what an observer was told.
+    private final class Told: @unchecked Sendable {
+        /// How often.
+        var times = 0
+    }
+}
+
+// MARK: - RichTextShownWordsTests
+
+/// When an editor loads its words again (``RichTextShownWords``).
+///
+/// Version history:
+///   1.0 — L212: initial implementation
+@Suite("L212: an editor loads words that changed elsewhere, and never the reader's own")
+@MainActor
+struct RichTextShownWordsTests {
+
+    private typealias Words = RichTextShownWords.Words
+
+    /// Words with `bold` or no formatting.
+    private static func words(_ text: String, bold: Bool = false) -> Words { Words(rich: Data([bold ? 1 : 0]), plain: text) }
+
+    @Test("The words an editor opens with aren't loaded twice, and others are, once")
+    func others() {
+        let shown = RichTextShownWords()
+        #expect(!shown.mustLoad(Self.words("older")))
+        #expect(!shown.mustLoad(Self.words("older")))
+        #expect(shown.mustLoad(Self.words("newer")))
+        #expect(!shown.mustLoad(Self.words("newer")), "it would load the same words at each drawing")
+        #expect(shown.mustLoad(Self.words("newer", bold: true)), "bold given elsewhere isn't shown")
+    }
+
+    @Test("What the reader types comes back as it was stored, and isn't loaded")
+    func own() {
+        let shown = RichTextShownWords()
+        #expect(!shown.mustLoad(Self.words("")))
+        // A space alone, which a caller stores as no words at all.
+        shown.reported(Self.words(" "))
+        #expect(!shown.mustLoad(Words(rich: nil, plain: "")))
+        // A plain-text field, which stores no formatting and trims what it stores.
+        shown.reported(Self.words("Vienna "))
+        #expect(!shown.mustLoad(Words(rich: nil, plain: "Vienna")))
+        shown.reported(Self.words("Vienna, June"))
+        #expect(!shown.mustLoad(Self.words("Vienna, June")))
+        #expect(shown.mustLoad(Self.words("Geneva")))
+    }
+
+    @Test("A text view that takes the place of one with the keyboard takes the keyboard, and no other does")
+    func theKeyboard() {
+        let shown = RichTextShownWords()
+        _ = shown.mustLoad(Self.words("older"))
+        _ = shown.mustLoad(Self.words("newer"))
+        #expect(!shown.keepsKeyboard)
+        shown.opened(true)
+        #expect(shown.mustLoad(Self.words("newer still")) && shown.keepsKeyboard)
+        // The one replaced gives the keyboard up, and the new one takes it.
+        shown.opened(false)
+        #expect(!shown.keepsKeyboard)
+        shown.opened(true)
+        shown.opened(false)
+        #expect(shown.mustLoad(Self.words("newest")) && !shown.keepsKeyboard)
+    }
+}
+
+#if os(iOS)
+// MARK: - AnOpenCollectionTests
+
+/// The app's own editor stands open while another device changes the collection.
+///
+/// The Mac's window has the same row for a note (``CollectionProseRow``) and the same field for a heading, and no test target
+/// runs there, so the hidden copy's walk is its check.
+///
+/// Version history:
+///   1.0 — L212: initial implementation
+@Suite("L212: a collection that stands open shows what another device changes, and keeps it", .serialized)
+@MainActor
+struct AnOpenCollectionTests {
+
+    /// The editor in a window of the test host's scene, over a store that another writer can reach.
+    @MainActor
+    private final class Host {
+        /// The store, and the other writer.
+        let two: TwoWriters
+        /// The window.
+        private let window: UIWindow
+
+        init() throws {
+            two = try TwoWriters([.heading, .prose, .document])
+            OtherWriters.shared.start(observing: two.screens)
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                     "The test host has no window scene to host the editor in")
+            window = UIWindow(windowScene: scene)
+            window.rootViewController = UIHostingController(
+                rootView: CollectionEditorView(collection: two.collection).environment(AppState()).modelContainer(two.container))
+            window.isHidden = false
+            window.layoutIfNeeded()
+        }
+
+        /// The note block's text view.
+        var note: UITextView? {
+            Self.all(UITextView.self, in: window).first { $0.isEditable && ($0.text ?? "").contains(where: \.isLetter) }
+        }
+
+        /// The texts of the fields on the screen.
+        var fields: [String] { Self.all(UITextField.self, in: window).compactMap(\.text) }
+
+        /// Waits until the note's text view shows `text`.
+        func shows(_ text: String) async -> Bool { await TwoWriters.settle { self.note?.text == text } }
+
+        /// Types `text` at the end of the note, as the keyboard does. Returns whether the note took the keyboard.
+        func type(_ text: String) -> Bool {
+            guard let note, note.isFirstResponder || note.becomeFirstResponder() else { return false }
+            note.selectedRange = NSRange(location: (note.text as NSString).length, length: 0)
+            note.insertText(text)
+            return true
+        }
+
+        /// Puts the keyboard away.
+        func leave() { window.endEditing(true) }
+
+        /// Takes the window down.
+        func close() {
+            window.endEditing(true)
+            window.isHidden = true
+            window.rootViewController = nil
+            OtherWriters.shared.stop()
+        }
+
+        /// Every view of `type` under `view`.
+        private static func all<Found: UIView>(_ type: Found.Type, in view: UIView) -> [Found] {
+            ((view as? Found).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
+        }
+    }
+
+    @Test("A heading and a note that another device changed are on the screen, and a letter typed there is added to the new note")
+    func showsAndKeeps() async throws {
+        let host = try Host()
+        defer { host.close() }
+        try #require(await host.shows("older 1"), "the editor opened without its note")
+        try host.two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[0].text = "After Vienna"
+            theirs[1].text = "newer"
+            theirs[1].richText = TwoWriters.rtf("newer")
+        }
+        #expect(await host.shows("newer"), "the note shows \(host.note?.text ?? "nothing")")
+        #expect(await TwoWriters.settle { host.fields.contains("After Vienna") }, "the fields hold \(host.fields)")
+
+        try #require(host.type("!"), "the note took no focus")
+        #expect(await TwoWriters.settle { host.two.entries[1].text == "newer!" }, "the entry holds \(host.two.entries[1].text ?? "nothing")")
+        try host.two.screens.save()
+        #expect(try host.two.stored()[1].text == "newer!")
+        #expect(try host.two.stored()[0].text == "After Vienna")
+    }
+
+    @Test("Words typed in the note and not yet saved stay, with the keyboard, and are saved last")
+    func typedWordsAreSavedLast() async throws {
+        let host = try Host()
+        defer { host.close() }
+        try #require(await host.shows("older 1"), "the editor opened without its note")
+        try #require(host.type(", typed"), "the note took no focus")
+        try host.two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[0].text = "After Vienna"
+            theirs[1].text = "newer"
+            theirs[1].richText = TwoWriters.rtf("newer")
+        }
+        #expect(await TwoWriters.settle { host.two.entries[0].text == "After Vienna" }, "nothing came in")
+        #expect(host.two.entries[1].text == "older 1, typed", "the entry holds \(host.two.entries[1].text ?? "nothing")")
+        #expect(host.note?.text == "older 1, typed" && host.note?.isFirstResponder == true, "the block lost its words or the keyboard")
+        try #require(host.type("."))
+        try host.two.screens.save()
+        #expect(try host.two.stored()[1].text == "older 1, typed.")
+
+        // Once the reader has left the block, what comes in is shown.
+        host.leave()
+        try host.two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[1].text = "newer still"
+            theirs[1].richText = TwoWriters.rtf("newer still")
+        }
+        #expect(await host.shows("newer still"), "the note shows \(host.note?.text ?? "nothing")")
+        #expect(host.note?.isFirstResponder == false, "a note that another device changed took the keyboard")
+    }
+
+    @Test("A note left open, with nothing in it to save, shows what came in and keeps the keyboard", arguments: [true, false])
+    func anOpenedNoteKeepsTheKeyboard(typedAndSaved: Bool) async throws {
+        let host = try Host()
+        defer { host.close() }
+        try #require(await host.shows("older 1"), "the editor opened without its note")
+        try #require(typedAndSaved ? host.type("!") : host.note?.becomeFirstResponder() == true, "the note took no focus")
+        try host.two.screens.save()
+        try host.two.elsewhere(.anotherContainer) { _, _, theirs in
+            theirs[1].text = "newer"
+            theirs[1].richText = TwoWriters.rtf("newer")
+        }
+        #expect(await host.shows("newer"), "the note shows \(host.note?.text ?? "nothing")")
+        #expect(await TwoWriters.settle { host.note?.isFirstResponder == true }, "the reader has to tap the note again")
+    }
+
+    @Test("A row that another device adds comes on the screen, and one it deletes goes")
+    func rowsComeAndGo() async throws {
+        let host = try Host()
+        defer { host.close() }
+        try #require(await host.shows("older 1"), "the editor opened without its note")
+        try host.two.elsewhere(.anotherContainer) { context, collection, theirs in
+            let added = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "", sortOrder: 0)
+            added.entryKind = .heading
+            added.text = "Geneva"
+            context.insert(added)
+            added.collection = collection
+            context.delete(theirs[0])
+        }
+        #expect(await TwoWriters.settle { host.fields.contains("Geneva") && !host.fields.contains("older 0") },
+                "the fields hold \(host.fields)")
+    }
+}
+#endif

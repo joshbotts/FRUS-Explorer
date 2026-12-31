@@ -462,7 +462,10 @@ struct CollectionEntryInspector: View {
                            defaultValue: "Title override"),
                     text: Binding(
                         get: { entry.titleOverride ?? "" },
-                        set: { entry.titleOverride = $0.isEmpty ? nil : $0 }),
+                        set: {
+                            entry.titleOverride = $0.isEmpty ? nil : $0
+                            OtherWriters.shared.typed(\CollectionEntry.titleOverride, in: entry)
+                        }),
                     prompt: Text(derivedTitlePlaceholder)
                 )
                 // Named for VoiceOver, as the Date line is: a form's text field shows no title, and iOS 27 gives it none,
@@ -494,7 +497,10 @@ struct CollectionEntryInspector: View {
                     String(localized: "collection.inspector.dateLine", defaultValue: "Date line"),
                     text: Binding(
                         get: { entry.dateLine ?? "" },
-                        set: { entry.dateLine = $0.isEmpty ? nil : $0 }),
+                        set: {
+                            entry.dateLine = $0.isEmpty ? nil : $0
+                            OtherWriters.shared.typed(\CollectionEntry.dateLine, in: entry)
+                        }),
                     prompt: Text(String(localized: "collection.inspector.dateLine.placeholder",
                                         defaultValue: "Date line, such as Moscow, 22 February 1946"))
                 )
