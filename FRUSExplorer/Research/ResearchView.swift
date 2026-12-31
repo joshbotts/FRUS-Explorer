@@ -1008,10 +1008,18 @@ struct ResearchView: View {
             } else {
                 List {
                     ForEach(docs) { entry in
-                        documentRow(entry)
-                            .contentShape(Rectangle())
-                            .onTapGesture { openDocument(entry) }
-                            .contextMenu { contextMenuItems(for: entry) }
+                        // A button, as a note's row in All Notes is, so that VoiceOver stops at it once and says what it is, and
+                        // a keyboard reaches it (L201, #2428). It was a stack of up to a dozen texts with a tap on it.
+                        Button { openDocument(entry) } label: {
+                            documentRow(entry)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu { contextMenuItems(for: entry) }
+                        // VoiceOver offers no menu of a row's, so it has the items as the row's actions (#2006), but for the
+                        // one that the button is.
+                        .accessibilityActions { otherRowActions(for: entry) }
                     }
                 }.measuresLastRows()
                 .listStyle(.plain)
@@ -1281,7 +1289,12 @@ struct ResearchView: View {
                 systemImage: "arrow.up.right.square"
             )
         }
+        otherRowActions(for: entry)
+    }
 
+    /// What a row offers besides opening its document: its menu's other items, and VoiceOver's actions on it.
+    @ViewBuilder
+    private func otherRowActions(for entry: ResearchDocumentEntry) -> some View {
         // R-5 P3: the per-document review of what an update changed. Offered on any row with an
         // unreviewed change, whichever sidebar filter is showing — and it is the ONLY route for a
         // vanished document, which no document view can open.
