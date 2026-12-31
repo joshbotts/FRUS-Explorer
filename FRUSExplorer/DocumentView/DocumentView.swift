@@ -309,6 +309,9 @@ enum DocumentSheet: Identifiable {
 ///          them. The menu over a selection begins with the two used last and *Highlight*, which lists all seven; and a tap on
 ///          a highlight says its color, moves it to another and takes it off (`HighlightCard`), where it asked only whether to
 ///          remove it
+///   3.39 — 2026-12-31 (row L201; the owner's answers 1090 to 1093): at iOS's five text sizes for accessibility, a narrow page,
+///          as on an iPhone held upright, has narrow margins, and the bar under the text turns it in place of its edges; and
+///          the summary over it is one line, which opens it in the rail
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -510,12 +513,30 @@ struct DocumentView: View {
     /// column's at regular width, as it was.
     private var railIsSheet: Bool { isPhone || horizontalSizeClass != .regular }
 
+    /// The text size set in iOS's Settings, which a document's text follows (L201).
+    @Environment(\.dynamicTypeSize) private var systemTextSize
+    /// How wide the page is, once it's been laid out.
+    @State private var pageWidth: CGFloat?
+    /// Whether the rail's sheet was opened by the summary's line over the page, and so begins at the summary (L201).
+    @State private var railOpensAtSummary = false
+    /// Whether the rail's Summary section is unfolded: the key that ``ResearchRailView`` keeps it under.
+    @AppStorage("frus.document.researchPanel.summary") private var summarySectionIsOpen = true
+
+    /// Whether the page is a narrow one with its text at one of iOS's sizes for accessibility: an iPhone's held upright, or an
+    /// iPad window's as narrow (L201; the owner's answer 1092). Its margins are then 16 points and not 48
+    /// (`ReaderPage.largeTextCSS(for:at:)`), so that a line holds about 16 letters and not 13.
+    private var isNarrowAtLargeText: Bool {
+        guard let pageWidth else { return false }
+        return systemTextSize.isAccessibilitySize && pageWidth <= CGFloat(ReaderPage.narrowPage)
+    }
+
     /// Whether a page is turned by the bar under the reader's column (``VolumePageBar``) and not by its edges: on an iPad
-    /// while the rail stands beside the document (L197, #2417).
+    /// while the rail stands beside the document (L197, #2417), and on a narrow page at the sizes for accessibility, where
+    /// words and links reach under the edges and a tap on a link would turn the page (L201).
     ///
     /// The bar doesn't follow *Edge-Tap Page Turn*, for the reason that the keyboard doesn't (``documentCommands``): the
     /// setting is there because a touch near an edge can turn the page by accident, and a button can't be pressed so.
-    private var turnsPagesByBar: Bool { !railIsSheet && panelVisible }
+    private var turnsPagesByBar: Bool { isNarrowAtLargeText || (!railIsSheet && panelVisible) }
 
     /// The width of the rail's column at regular width: the width Browse's two-pane gate budgets for it, which is
     /// the width SwiftUI's `.inspector` gave the rail before the column became the reader's own (R6a, F8).
@@ -1375,6 +1396,7 @@ struct DocumentView: View {
         // An iPad's rail sheet, at compact width, leaves the stored setting alone: it is the
         // column's, at regular width (L19, IPA-6).
         if oldId == "researchRail", isPhone { panelVisible = false }
+        if oldId == "researchRail" { railOpensAtSummary = false }
     }
 
     // MARK: - Tool Windows (iPad Stage Manager) / sheet fallback
@@ -1904,6 +1926,16 @@ struct DocumentView: View {
         }
     }
 
+    /// Opens the rail's sheet at the document's summary, unfolded, which the summary's one line over the page is for at the
+    /// text sizes for accessibility (L201; the owner's answer 1093).
+    private func openSummaryInRail() {
+        ResearchRailTip().invalidate(reason: .actionPerformed)
+        summarySectionIsOpen = true
+        railOpensAtSummary = true
+        if isPhone { panelVisible = true }
+        activeSheet = .researchRail
+    }
+
     /// Builds the shared Research rail for this document, wiring the iOS-specific note-composer and
     /// tool presentations. Note editing presents `DocumentView`'s sheets; the tiles route through
     /// ``openRailTool(_:)``. Mounted twice — the iPad's column and the iPhone's `.researchRail`
@@ -1920,6 +1952,7 @@ struct DocumentView: View {
                 activeSheet = .noteEditorForHighlight(highlightId)
             },
             onOpenTool: { tool in openRailTool(tool, vm: vm) },
+            opensAtSummary: railOpensAtSummary,
             onClassificationChanged: {
                 // #279 / W-4: the body's shape, the badge and the title follow the document's type, never one of them
                 // alone. L173: drawn again where it is, since `load` does nothing for a document already on screen.
@@ -2081,7 +2114,8 @@ struct DocumentView: View {
             // document below the fold. One surface owns the summary at a time: the rail while it is
             // open, this strip on iPhone (where the rail is a transient sheet) and in Read mode.
             if let summary = vm.activeSummary, railIsSheet || !panelVisible {
-                SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count, isOverThePage: true)
+                SummaryStripView(vm: vm, summary: summary, totalCount: vm.summaries.count, isOverThePage: true,
+                                 onOpenInRail: railIsSheet ? openSummaryInRail : nil)
                     .padding(.horizontal, FRUSTheme.documentHorizontalPadding)
                     .padding(.top, 12)
                 Divider()
@@ -2192,6 +2226,7 @@ struct DocumentView: View {
             documentEdgeNavigationOverlay(vm: vm)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
 
             if turnsPagesByBar, vm.previousEntry != nil || vm.nextEntry != nil {
                 VolumePageBar(previous: vm.previousEntry, shown: vm.entryAsRead, next: vm.nextEntry,
@@ -2288,6 +2323,8 @@ struct DocumentView: View {
     ///    the edges while annotating, selecting text, or using the research panel are
     ///    never misread as page-turns; the bar under the text turns the page there
     ///    (``turnsPagesByBar``, L197).
+    ///  - **The page's margins hold them**, as they don't on a narrow page at iOS's text sizes for
+    ///    accessibility, where the bar turns the page too (``isNarrowAtLargeText``, L201).
     ///  - **An adjacent document exists** in that direction (`vm.previousEntry`/
     ///    `vm.nextEntry`, populated by `DocumentViewModel.loadAdjacentEntries`).
     ///    No zone is shown at the first/last document of a volume.
@@ -2309,7 +2346,7 @@ struct DocumentView: View {
     ///          setting, as on an iPhone, since the rail there is a sheet and not a column.
     @ViewBuilder
     private func documentEdgeNavigationOverlay(vm: DocumentViewModel) -> some View {
-        if (railIsSheet || !panelVisible) && edgeTapNavigationEnabled && activeSheet == nil {
+        if !turnsPagesByBar && edgeTapNavigationEnabled && activeSheet == nil {
             // #597 Phase 1: the tip needs no `Tip.Rule` — this `if` IS the rule. The overlay only
             // exists when the capability is live, so the anchor cannot appear while it is not.
             HStack(spacing: 0) {
@@ -2893,6 +2930,9 @@ struct SummaryStripView: View {
     let totalCount: Int
     /// Whether the strip is pinned over the page, where it has the screen's height and no more, or in the rail, which scrolls.
     var isOverThePage = false
+    /// Opens the summary in the rail, where the strip over the page can be one line (``isOneLine``). `nil` in the rail, and over
+    /// an iPad's page, which has room for the summary at every text size.
+    var onOpenInRail: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Both mounts sit inside `DocumentView`'s environment, which supplies these — the rail's copy
@@ -2903,6 +2943,13 @@ struct SummaryStripView: View {
 
     /// Number of lines shown before the summary is collapsed behind "Show more".
     private static let collapsedLineLimit = 4
+
+    /// Whether the strip is one line that opens the summary in the rail (L201; the owner's answer 1093): over the page of an
+    /// iPhone, or of an iPad's narrow window, at iOS's text sizes for accessibility. Its four lines and its buttons left two
+    /// lines of the document on an iPhone SE at the largest size, before the document's own text grew with them.
+    private var isOneLine: Bool {
+        isOverThePage && onOpenInRail != nil && dynamicTypeSize.isAccessibilitySize
+    }
 
     /// Whether this summary steps aside while another is being made, for the line and its *Stop* (L197, #2422). Over the
     /// page at the accessibility text sizes the two don't both fit: at the largest, on an iPhone SE, the strip ran under the
@@ -2960,6 +3007,43 @@ struct SummaryStripView: View {
     @State private var isTruncated = false
 
     var body: some View {
+        if isOneLine {
+            oneLine
+        } else {
+            wholeStrip
+        }
+    }
+
+    /// The strip as one line (``isOneLine``), over the line of a summary that's being made.
+    private var oneLine: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button { onOpenInRail?() } label: {
+                HStack(spacing: 8) {
+                    Label(String(localized: "document.summary.label", defaultValue: "Summary"), systemImage: "sparkles")
+                        .font(.caption.bold())
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .lineLimit(1)
+                .foregroundStyle(.secondary)
+                .minimumHitTarget()
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(String(localized: "document.summary.openInRail.hint",
+                                      defaultValue: "Opens the summary in the Research rail"))
+            .accessibilityIdentifier("document.summary.line")
+            if let run = vm.summaryRun {
+                SummaryRunRow(run: run)
+            }
+        }
+        .padding(.bottom, 4)
+    }
+
+    /// The strip with the summary in it, in the rail and wherever a page has the room.
+    private var wholeStrip: some View {
         // Resolved once per pass: it runs a SwiftData fetch, and this view re-renders as the rail
         // scrolls and as the document body reflows.
         let resolution = promptResolution

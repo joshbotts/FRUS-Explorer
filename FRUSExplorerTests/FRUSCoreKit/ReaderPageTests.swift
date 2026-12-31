@@ -60,6 +60,8 @@ import Crypto
 ///          is the one every export paints with (`HighlightColor.tint`); the lines for a reader who can't
 ///          go by color are one of a kind each; and an export draws all text in a highlight in the highlight's
 ///          text colour
+///   1.11 — 2026-12-31 (row L201): the page's sizes at each of iOS's text sizes, and the style a host adds for them, which
+///          is a screen's alone. `LargeTextRenderTests`, Xcode's alone, measures the page in WebKit. No head is re-pinned
 @Suite("FRUSCoreKit — the reader's page")
 struct ReaderPageTests {
 
@@ -534,6 +536,79 @@ struct ReaderPageTests {
         #expect(Self.highlightRules(in: ReaderPage.documentCSS).allSatisfy { $0.declarations["text-decoration"] == nil })
         let page = ReaderPage.build(model: try await model())
         #expect(!page.contains("::highlight(frus-yellow) { text-decoration"))
+    }
+
+    // MARK: Large text (L201)
+
+    /// iOS's point sizes for the four styles that the page's sizes grow as, at the usual size and at each one above it (Apple's
+    /// Human Interface Guidelines): Body, Title 2, Subheadline and Footnote. The app reads them from the system, and
+    /// `ReadingWidthTests` holds it to the sizes here.
+    private static let iOSUsual = (body: 17.0, title2: 22.0, subheadline: 15.0, footnote: 13.0)
+    private static let iOSLarger: [(name: String, body: Double, title2: Double, subheadline: Double, footnote: Double)] = [
+        ("xLarge", 19, 24, 17, 15), ("xxLarge", 21, 26, 19, 17), ("xxxLarge", 23, 28, 21, 19),
+        ("accessibility1", 28, 34, 25, 23), ("accessibility2", 33, 39, 30, 27), ("accessibility3", 40, 44, 36, 33),
+        ("accessibility4", 47, 50, 42, 38), ("accessibility5", 53, 56, 49, 44)]
+
+    /// What the app gives the page at one of iOS's sizes above the usual.
+    static func scale(_ name: String) throws -> ReaderTextScale {
+        let size = try #require(iOSLarger.first { $0.name == name })
+        return ReaderTextScale(body: size.body / iOSUsual.body, heading: size.title2 / iOSUsual.title2,
+                               dateline: size.subheadline / iOSUsual.subheadline, footnote: size.footnote / iOSUsual.footnote,
+                               hostBody: size.body, isForAccessibility: name.hasPrefix("accessibility"))
+    }
+
+    private static func four(_ sizes: ReaderTextSizes) -> [Int] { [sizes.body, sizes.heading, sizes.dateline, sizes.footnote] }
+
+    @Test("At each of iOS's text sizes a document at Medium has the sizes the owner chose from, up to 44 points")
+    func theSizesAtMedium() throws {
+        #expect(TextSizePreference.allCases.map { Self.four(ReaderTextSizes($0)) }
+                == [[12, 15, 10, 9], [14, 18, 12, 11], [16, 20, 14, 13], [19, 24, 16, 15]], "the reader's own choice alone")
+        let grown = try Self.iOSLarger.map { Self.four(try Self.scale($0.name).sizes(for: .medium)) }
+        #expect(grown == [[16, 20, 14, 13], [17, 21, 15, 14], [19, 23, 17, 16], [23, 28, 20, 19], [27, 32, 24, 23],
+                          [33, 36, 29, 28], [39, 41, 34, 32], [44, 46, 39, 37]])
+    }
+
+    /// The owner's answer 1091: a reader at Extra Large gets 53 points at iOS's largest, where three times 19 would be 59.
+    @Test("No document's text passes the app's own, a larger choice is never a smaller document, and none is under its usual size")
+    func theSizesOfTheOtherChoices() throws {
+        #expect(Self.four(try Self.scale("accessibility5").sizes(for: .extraLarge)) == [53, 55, 47, 45])
+        for size in Self.iOSLarger {
+            let scale = try Self.scale(size.name), all = TextSizePreference.allCases.map(scale.sizes(for:))
+            for (choice, sizes) in zip(TextSizePreference.allCases, all) {
+                let usual = ReaderTextSizes(choice)
+                #expect(Double(sizes.body) <= max(size.body, choice.bodyFontSize), "\(size.name), \(choice): \(sizes)")
+                #expect(zip(Self.four(sizes), Self.four(usual)).allSatisfy { $0 >= $1 }, "\(size.name), \(choice): \(sizes)")
+                #expect(sizes.heading > sizes.body, "\(size.name), \(choice): a heading no larger than its text")
+            }
+            #expect(zip(all, all.dropFirst()).allSatisfy { $0.body < $1.body && $0.footnote <= $1.footnote }, "\(size.name)")
+        }
+    }
+
+    @Test("The style for larger text is a screen's alone, sets the page's four sizes, and says nothing of color",
+          arguments: ["xLarge", "xxxLarge", "accessibility1", "accessibility5"])
+    func theStyleForLargerText(_ name: String) throws {
+        let scale = try Self.scale(name), css = ReaderPage.largeTextCSS(for: .medium, at: scale), rules = Self.rules(in: css)
+        #expect(!rules.isEmpty && rules.allSatisfy { $0.atRule?.hasPrefix("@media screen") == true },
+                "a printed page has the reader's own choice")
+        let sizes = scale.sizes(for: .medium)
+        #expect(Self.declarations(of: ":root", in: css)
+                == ["--font-size-body": "\(sizes.body)px", "--font-size-heading": "\(sizes.heading)px",
+                    "--font-size-dateline": "\(sizes.dateline)px", "--font-size-footnote": "\(sizes.footnote)px"])
+        #expect(!rules.contains { $0.declarations.keys.contains { $0.contains("color") || $0 == "background" || $0 == "content" } })
+        // The margins narrow on a narrow page, and at the sizes for accessibility alone (the owner's answer 1092).
+        let narrow = rules.filter { $0.selectors == [".frus-document"] }
+        #expect(narrow.map(\.atRule) == (scale.isForAccessibility ? ["@media screen and (max-width: \(ReaderPage.narrowPage)px)"] : []))
+        #expect(narrow.allSatisfy { $0.declarations["padding"] == "20px \(ReaderPage.narrowMargin)px 40px" })
+    }
+
+    @Test("What a host may add is no part of the page's stylesheet, and the reader's boxed tables are the export's")
+    func whatAHostMayAddIsNoPartOfThePage() {
+        for added in ["position-try-fallbacks", "table-scroll", "overflow-wrap: break-word", "span-all"] {
+            #expect(!ReaderPage.documentCSS.contains(added), "\(added): every host's page has it")
+        }
+        #expect(Self.declarations(of: "aside.footnote", in: ReaderPage.cardsInViewCSS) == ["position-try-fallbacks": "flip-block"])
+        #expect(Self.declarations(of: ".table-scroll", in: ReaderPage.tableBoxCSS)["overflow-x"] == "auto")
+        #expect(Self.declarations(of: ".table-scroll", in: ReaderPage.tableBoxCSS, onPaper: true)["overflow"] == "visible")
     }
 
     @Test("Every text colour is at least 4.5:1 on the wash behind a footnote a cross-reference arrived at")
@@ -1160,6 +1235,145 @@ struct LinksAloneTargetRenderTests {
                 let overlapping = link.rects.contains { mine in other.rects.contains { Self.overlap(mine, $0) } }
                 #expect(!overlapping, "\(textSize.rawValue): “\(link.text)” and “\(other.text)” overlap")
             }
+        }
+    }
+}
+
+// MARK: - LargeTextRenderTests
+
+/// The reader's page at iOS's larger text sizes, measured in WebKit at the widths of an iPhone SE, an iPhone 17 and an iPad's
+/// column (L201; the owner's answers 1090 to 1092).
+///
+/// The page is drawn as the app draws it: `HTMLTemplate.build` with the scale that iOS's size makes, and each table in its box.
+/// The stylesheet's own margins and the footnote cards' place below their numbers were right for text of 12 to 19 points. At
+/// 44, *Memorandum* in a heading didn't fit between them on an iPhone SE, a card opened below the foot of the screen, and a
+/// table took the page sideways with it.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L201): initial implementation
+@Suite("The reader's page at iOS's larger text sizes keeps its words, its cards and its tables on the screen (L201)")
+@MainActor
+struct LargeTextRenderTests {
+
+    /// A document with what large text strains: a long heading, words of 17 letters, footnotes at both ends of a line, a table
+    /// of seven columns, and a labelled list.
+    static let document = """
+    <div type="document" subtype="historical-document" n="95" xml:id="d95">
+      <head>95. Memorandum From the President’s Special Assistant for National Security Affairs to President Carter<note n="1" xml:id="d95fn1">Source: Carter Library, National Security Council, Institutional Files, Box 14. Top Secret. Outside the System.</note></head>
+      <opener><dateline><placeName>Washington</placeName>, <date when="1978-10-20">October 20, 1978</date></dateline></opener>
+      <p>The institutionalized<note n="2" xml:id="d95fn2">Not printed.</note> assessment is now complete, and I believe it would be most useful if you read the Overview, which was prepared largely in this office, with some assistance.<note n="3" xml:id="d95fn3">The Comprehensive Net Assessment for 1977 is printed as Document 4. It was sent to the President with a covering memorandum on the same day.</note></p>
+      \((1...12).map { "<p>Paragraph \($0) gives a good sense of what is in the much larger supporting papers, which are concise.<note n=\"\($0 + 3)\" xml:id=\"d95fn\($0 + 3)\">Note \($0 + 3), of a length to take more than one line of its card.</note></p>" }.joined())
+      <list><label>(1)</label><item>Responsibilities of the intercontinental forces</item><label>(2)</label><item>Another</item></list>
+      <table rows="3" cols="7">\((1...3).map { r in "<row>" + (1...7).map { "<cell>Population \(r)\($0)</cell>" }.joined() + "</row>" }.joined())</table>
+    </div>
+    """
+
+    /// The web view's size for each device's page, in points.
+    enum Screen: String, CaseIterable, Sendable {
+        case iPhoneSE, iPhone17, iPad
+        var size: CGSize {
+            switch self {
+            case .iPhoneSE: CGSize(width: 375, height: 593)
+            case .iPhone17: CGSize(width: 402, height: 762)
+            case .iPad: CGSize(width: 816, height: 838)
+            }
+        }
+    }
+
+    /// The document's page at one of iOS's sizes, or at the usual one, loaded in a web view of the screen's size.
+    private func open(at name: String?, on screen: Screen, boxingTables: Bool = true) async throws -> OffsetEngineTestHarness {
+        let model = try await ListShapeFixtures.renderModel(Self.document)
+        let harness = OffsetEngineTestHarness()
+        harness.webView.frame = CGRect(origin: .zero, size: screen.size)
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light, textScale: try name.map(ReaderPageTests.scale),
+                                                  boxesTables: boxingTables))
+        return harness
+    }
+
+    private func number(_ script: String, in harness: OffsetEngineTestHarness) async throws -> Double {
+        try #require(Double(try #require(try await harness.evaluateString("String(\(script))"))))
+    }
+
+    @Test("The page never moves sideways, whatever is on it, though the table is wider than the page",
+          arguments: Screen.allCases, ["xxxLarge", "accessibility1", "accessibility3", "accessibility5"])
+    func thePageStaysPut(_ screen: Screen, _ name: String) async throws {
+        let harness = try await open(at: name, on: screen)
+        let wide = try await number("document.documentElement.scrollWidth", in: harness)
+        #expect(wide <= screen.size.width + 0.5, "\(screen.rawValue), \(name): the page is \(wide) points wide")
+        guard screen != .iPad else { return }
+        let table = try await number("document.querySelector('.frus-table').getBoundingClientRect().width", in: harness)
+        #expect(table > screen.size.width, "precondition: the table fits, and says nothing")
+    }
+
+    @Test("Without its box the table takes the page sideways with it, at the usual text size too")
+    func aTableWithoutItsBox() async throws {
+        let harness = try await open(at: nil, on: .iPhone17, boxingTables: false)
+        #expect(try await number("document.documentElement.scrollWidth", in: harness) > 402)
+    }
+
+    @Test("At iOS's largest text size Memorandum fits on a line of an iPhone SE, and a line of text holds 15 letters")
+    func theLongWordsFit() async throws {
+        let harness = try await open(at: "accessibility5", on: .iPhoneSE)
+        let lines = try await number("""
+            (() => { const t = document.querySelector('.doc-heading').firstChild, r = new Range(), i = t.data.indexOf('Memorandum');
+              r.setStart(t, i); r.setEnd(t, i + 10); return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size; })()
+            """, in: harness)
+        #expect(lines == 1, "Memorandum is broken across \(lines) lines")
+        let room = try await number("""
+            (() => { const p = document.querySelector('.frus-document p.body'), s = getComputedStyle(p); const probe = document.createElement('span');
+              probe.textContent = 'most useful if y'; probe.style.cssText = 'position: absolute; white-space: nowrap'; p.append(probe);
+              const w = probe.getBoundingClientRect().width; probe.remove(); return p.getBoundingClientRect().width - w; })()
+            """, in: harness)
+        #expect(room >= 0, "sixteen letters are \(-room) points wider than the line")
+    }
+
+    /// One card, opened with its number at a place on the screen.
+    private struct Card: Decodable {
+        let number: Int, top: Double, bottom: Double, left: Double, right: Double, numberTop: Double, numberBottom: Double
+    }
+
+    /// Opens each footnote's card with its number brought to `place` in the view.
+    private func cards(with place: String, in harness: OffsetEngineTestHarness) async throws -> [Card] {
+        let raw = try #require(try await harness.evaluateString("""
+            JSON.stringify([...document.querySelectorAll('.frus-document button.fn-marker')].map((b, i) => {
+              b.scrollIntoView({ block: '\(place)', behavior: 'instant' }); b.click();
+              const card = document.getElementById(b.getAttribute('popovertarget')), c = card.getBoundingClientRect(), n = b.getBoundingClientRect();
+              card.hidePopover();
+              return { number: i + 1, top: c.top, bottom: c.bottom, left: c.left, right: c.right, numberTop: n.top, numberBottom: n.bottom };
+            }))
+            """))
+        let cards = try JSONDecoder().decode([Card].self, from: Data(raw.utf8))
+        try #require(cards.count == 15 && cards.allSatisfy { $0.bottom > $0.top }, "precondition: every card opens")
+        return cards
+    }
+
+    @Test("A footnote's card stays on the screen and off its own number, wherever the number stands",
+          arguments: Screen.allCases, ["xLarge", "xxxLarge", "accessibility1", "accessibility5"])
+    func theCardsStayInView(_ screen: Screen, _ name: String) async throws {
+        let harness = try await open(at: name, on: screen)
+        for place in ["start", "center", "end"] {
+            for card in try await cards(with: place, in: harness) {
+                #expect(card.top > -1 && card.bottom < screen.size.height + 1 && card.left > -1 && card.right < screen.size.width + 1,
+                        "\(screen.rawValue), \(name), its number at the \(place) of the view: \(card)")
+                #expect(card.top >= card.numberBottom - 1 || card.bottom <= card.numberTop + 1, "the card is over its number: \(card)")
+            }
+        }
+    }
+
+    /// Why a page needs ``ReaderPage/cardsInViewCSS``: a reader who touches a number on the last line sees nothing happen.
+    @Test("Without it a card whose number stands on the view's last line opens below the view")
+    func aCardWithNowhereToGo() async throws {
+        let harness = try await open(at: nil, on: .iPhone17)
+        let below = try await cards(with: "end", in: harness).filter { $0.bottom > 762 + 1 }
+        #expect(below.count > 7, "\(below.count) of 15 cards open below the view")
+    }
+
+    @Test("Neither the sizes nor a table's box changes a letter of the page, so no highlight moves")
+    func theLettersAreTheSame() async throws {
+        let usual = try await open(at: nil, on: .iPhone17, boxingTables: false).evalFlatText()
+        try #require(usual.contains("institutionalized") && usual.contains("Population 37"), "precondition: the text is whole")
+        for name in ["xxxLarge", "accessibility5"] {
+            #expect(try await open(at: name, on: .iPhone17).evalFlatText() == usual, "\(name)")
         }
     }
 }

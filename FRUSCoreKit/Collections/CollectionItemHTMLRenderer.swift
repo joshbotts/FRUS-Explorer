@@ -1655,15 +1655,11 @@ public struct CollectionItemHTMLRenderer {
     }
     """
 
-    /// The box a document's table stands in (L193; L191's finding 9), appended by `pageHTML` **only where the page has one**: it
-    /// scrolls sideways by itself where the table is wider than the page, so that on a phone the text stays where it is. The
-    /// box takes the table's own margins, which are 1em of its 0.92em type. On paper it does nothing: a wide table prints as it
-    /// did.
+    /// The box a document's table stands in (L193; L191's finding 9), appended by `pageHTML` **only where the page has one**:
+    /// ``ReaderPage/tableBoxCSS``, which the reader's page can have too.
     private static let tableCSS = """
     /* ── A table wider than the page (L193) ────────────────────────────────── */
-    .table-scroll { overflow-x: auto; overflow-y: hidden; margin: 0.92em 0; }
-    .table-scroll > .frus-table { margin: 0; }
-    @media print { .table-scroll { overflow: visible; } }
+    \(ReaderPage.tableBoxCSS)
     """
 
     /// Preview-only card styles (v1.2) — the citation-only card (volume not downloaded)

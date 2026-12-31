@@ -135,6 +135,10 @@ struct ResearchRailView: View {
     /// Defaults to a no-op so the macOS mount, whose tiles self-open windows, need not pass it.
     let onOpenTool: (ResearchRailTool) -> Void
 
+    /// Whether the rail opens at its Summary section and not at its top: where the summary's one line over an iPhone's page
+    /// opened it (L201).
+    let opensAtSummary: Bool
+
     // MARK: Environment
 
     @Environment(AppState.self) private var appState
@@ -215,6 +219,7 @@ struct ResearchRailView: View {
          onEditNote: @escaping (ResearchNote) -> Void,
          onAddNoteToHighlight: @escaping (UUID) -> Void,
          onOpenTool: @escaping (ResearchRailTool) -> Void = { _ in },
+         opensAtSummary: Bool = false,
          onClassificationChanged: (() -> Void)? = nil) {
         self.entry = entry
         self.vm = vm
@@ -223,6 +228,7 @@ struct ResearchRailView: View {
         self.onEditNote = onEditNote
         self.onAddNoteToHighlight = onAddNoteToHighlight
         self.onOpenTool = onOpenTool
+        self.opensAtSummary = opensAtSummary
         self.onClassificationChanged = onClassificationChanged
         let vId = entry.volumeId
         let dId = entry.documentId
@@ -274,6 +280,11 @@ struct ResearchRailView: View {
             .onChange(of: focusedStop) { _, stop in
                 guard let stop else { return }
                 withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(stop) }
+            }
+            // Once the rail is laid out, and again where the subjects over the summary came after it.
+            .task(id: documentTopics.count) {
+                guard opensAtSummary else { return }
+                proxy.scrollTo(RailFocusStop.header(Self.summaryTitle), anchor: .top)
             }
         }
         .task(id: indexKey) { await loadClassification() }
@@ -621,6 +632,11 @@ struct ResearchRailView: View {
         #endif
     }
 
+    /// The Summary section's title, by which the rail also scrolls to it.
+    private static var summaryTitle: String {
+        String(localized: "panel.summary.title", defaultValue: "Summary")
+    }
+
     @ViewBuilder private var summaryAccordion: some View {
         if appState.summarizationService != nil || vm.activeSummary != nil {
             Divider()
@@ -629,7 +645,7 @@ struct ResearchRailView: View {
                 String($0.plainReaderText(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
             }
             accordionHeader(
-                title: String(localized: "panel.summary.title", defaultValue: "Summary"),
+                title: Self.summaryTitle,
                 badge: nil,
                 isExpanded: $summaryExpanded,
                 preview: preview)
