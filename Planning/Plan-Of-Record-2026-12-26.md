@@ -11,9 +11,10 @@ The plan before it is `Completed/Plan-Of-Record-2026-12-12.md`. It is the record
 **In brief:**
 - **One version, in 24 rows and seven waves.** It holds 80 of the 82 issues filed on 2026-12-26 from what 1.1.1 left, the eight filed since, the six features the owner approved on 2026-12-22 that aren't built yet (decision 1156), and one re-index at the end, if the owner takes it.
 - **Seven rows joined after the approval,** on the owner's answers of December 28 and 29: L205 to L211. §1 has each, and its last part, *What has changed since the approval*, says what the other rows gained.
+- **Seven more joined on December 31,** L212 to L218. The owner asked for a list of what the rows had found and left, "to pack what we can into this one", and took 39 of its 44 items (answer 1100, "1-39"). Three of those need the re-index, so that answer takes it too.
 - **The worst faults come first.** Wave 1 has the five that the owner's page put at its head: a visit that joins two unrelated boxes (#2347), the search log's false zeros (#2348), Kennedy's description (#2349), Chou En-lai (#2350), and the concordance and Collocates over an exact word (#2352).
 - **Then by screen, faults before features.** The features are in Waves 2 to 4, after the faults in the same files.
-- **What needs a re-index comes last, as one row** (L204). The owner is asked before it starts.
+- **What needs a re-index comes last, as one row** (L204). The owner took it on December 31 (answer 1100).
 - **It doesn't wait for the Office.** If the Office publishes first, whatever has merged goes out with its documents (§3). So `v2` is kept fit to release at every merge.
 - **The nine ideas that weren't filed** are the owner's to decide, each with the row that opens its files (§1).
 - **The calendar is arithmetic, not a promise.**
@@ -752,7 +753,39 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1823. **A headnote is drafted from the volume's file where the index can't be read,** since the file has the same text. Only where neither can be read does the card say so.
 
-1824. **On paper a number asks for the room that a section's heading asks for,** 16rem, in Safari's engine, so that it goes to the next page with the document's heading where that doesn't fit. *Rejected:* 24rem, at which none of 182 heads was left alone at a page's foot, where 16 leaves 2: it's two fifths of a page, and a short document would leave all of that blank.
+1824. **On paper a number asks for the room that a section's heading asks for,** 16rem, in Safari's engine, so that it goes to the next page with the document's heading where that doesn't fit. *Rejected:* 20rem, at which none of 182 heads was left alone at a page's foot, where 16 leaves 1: it's over a quarter of a page, and a short document would leave all of that blank.
+
+### L196's, 2026-12-31
+
+*1825 to 1831 and 1837 rest on the owner's answers. The rest are this row's own, and the owner can change any of them.*
+
+1825. **Back and Forward are the Document menu's first two items on the Mac,** over a divider (answer 1029, "Yes as drawn"). Chosen over the View menu, and over a menu of their own.
+
+1826. **People and Subjects are rows of the Corpus Browser's sidebar, and the order and the filter are on the *Subseries* heading** (answer 1031, "And add Subjects").
+
+1827. **An iPad's View menu has the five tabs, ⌥⌘F leaves the cursor in Search, and Help has the Mac's items in the Mac's words** (answer 1030, "Yes, all of it").
+
+1828. **The five small things in the Mac's menus** (answer 1035, "Yes, all five").
+
+1829. **Settings, Chronology, Related Documents and Archival Neighbors come back as they were left** (answer 1036, "Yes, all four"). A window's own state is kept with the window, so one that the reader closed starts afresh.
+
+1830. **A copy from the App Store opens its own version's manual, under the release's tag. Every other copy opens the branch's** (answer 1040). Which it is, the app tells from its own copy, with nothing asked of the network, and where it can't tell it says that it isn't.
+
+1831. **The words** (answer 1041, "Yes").
+
+1832. **Forward is read from what a window's path does, not from the menu.** So the toolbar's ‹ leaves something to go forward to, and a page opened by any other way lets go of it. Another choice in a sidebar, and an editor closed with *Done*, are no steps back.
+
+1833. **A menu's key leaves the page alone while another screen is over it.** Chosen over changing the tab beneath a sheet, which ⌥⌘F did and still does. It no longer goes back to the results or takes the cursor there.
+
+1834. **What a reader changes in a window is kept beside the window's value, and never put into it.** The value finds the window again (#357), and on the Mac it finds the window that a list was opened from.
+
+1835. **An iPad's guide is presented over whatever its window shows,** a sheet included. SwiftUI's own sheet would wait, and open by itself once the reader had closed the other.
+
+1836. **A menu that is one picker lists its choices on the Mac alone** (`listedInMacMenu()`): an iPhone and an iPad list them already, and in that style they'd put a name over them.
+
+1837. **Every search in the Mac's History menu ends with its count** (answer 1081, "Yes, every line"). The words go in whole: macOS lets a menu take 60% of its display's width and cuts a longer line in the middle, so a long question keeps its count, and VoiceOver reads all of it. Chosen over shortening the words in the app.
+
+1838. **An iPad's menus ask the app which of its windows is in front,** where the Mac's read a focused value. With a keyboard attached as the app opens, iPadOS has the app write its menus once, and a focused value that changes later doesn't have them written again. In front is the app's only window on the screen or, of several, the one that UIKit says has the keyboard. As a window opens or closes, iPadOS changes the windows' states, their looks and the keyboard one after another, in another order in each of its two modes, and says nothing of the keyboard. So after each change the menus look at once, and again in a quarter of a second, in half a second and in one. The question is `UIApplication.keyWindow`, which UIKit deprecates because it answers for all of an app's windows at once, as is wanted here. *Rejected:* items that never dim, which would look as if they could be chosen in a document's window; and leaving the five keys out.
 
 ---
 
@@ -796,10 +829,19 @@ Each issue's body holds its cause, its lines and its fix, read at `1f224be9`, or
 | L211 | answer 994 | A new chapter on the Office's own day | Its words; one sentence of the Privacy Policy covers both this and L205 | L205 |
 | **Wave 6** | | **Sweeps, last because they open many files** | | |
 | L201 | #2428 | Accessibility, tried and mended | A walk with VoiceOver; the reader's page, from pictures | Waves 1 to 5 |
-| L202 | #2379, #2381 | Gray lines, and the largest text sizes | — | Waves 1 to 5 |
-| L203 | #2413, #2414 | Unused code, and texts with no key | Whether the editing files are made from the code (D4) | Waves 1 to 5 |
+| **Added on December 31** | | **What the rows had found, and had no row** (answer 1100) | | |
+| L212 | — | A collection that another device changed, and what prints | How a collection's number looks in a PDF's bookmarks and in Word's list of headings | L193, L207 |
+| L213 | — | What still waits while the app groups its people | — | L199 |
+| L214 | — | Eleven small finds in Source Explorer, Archives Visits and Archival Analytics | A sentence for letters whose rolls have no title; three countries' names; two layouts, from pictures | L209 |
+| L215 | — | What the files of 1955 to 1959 are called | Whether it's worth it, from a count; the names | L214 |
+| L216 | — | A list of a document's highlights in the Research rail | A design, from pictures; its words | L207 |
+| L217 | — | Accessibility, the rest of what was found | The semantic map's key without color, and a dark blue word in the dark, from pictures | L201 |
+| L218 | — | People, downloads and Search, seven small faults | The words of three chips and two sentences | L200 |
+| **Wave 6, the rest** | | | | |
+| L202 | #2379, #2381 | Gray lines, and the largest text sizes | — | L212 to L218 |
+| L203 | #2412's last part, #2413, #2414 | Unused code, texts with no key, and what's ours alone | Whether the editing files are made from the code (D4) | L202 |
 | **Wave 7** | | **What needs a re-index, in one batch** | | |
-| L204 | #2360, #2361, #2363, #2364, #2377, #2386, #2402 | What the app reads from the volumes' notes | **Whether this version re-indexes** | Every other row, and the owner's word |
+| L204 | #2360, #2361, #2363, #2364, #2377, #2386, #2402 | What the app reads from the volumes' notes | Whether this version re-indexes: yes (1100) | Every other row |
 
 **Where rows meet.** Most rows change files that no other row does, so a wave's rows can be developed side by side, five at a time. The last column has the orders that matter. 30 files are opened by two rows, and these by three or more, where landing one at a time settles the rest:
 - `SearchSheet.swift`: L184, L194, L196, L200, L201, L203
@@ -1864,6 +1906,7 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 
 - **Owed:** the web edition's note, after the merge.
 - **At the head (2026-12-31):** `v2` at `7a9387807` (#2465, documents alone, over L210's squash, `12c2c11fc`, #2464) merged in as `7d07fd5f8`, from what both sides hold: L192's pushed head, `254fb5cf4`, and L210's tested head, `3ea20a42b`, merged from L192's own merge of `v2`, `e9fd7b24e`. There was no conflict. What came in is records, the website's pages and one line of the analysis guide, so the app, the kit and the tests are the landing set's.
+- **Merged** as #2466, `70d8742f2`, a squash onto `7a9387807` (#2465) at 16:00:34 UTC on 2026-12-31, by the orchestrator, from its head `9741b0564`, whose tree, `4338c631c`, it keeps; auto-merge was off, and it closed no issue. A passed, and B passed in 63 minutes, both on its one push. Its landing set ran at `44ed6c5fb`, and only documents changed after it. Recorded by L196, at its head. Three of its numbers are put right there too, in decision 1824, in its log entry and in a comment.
 
 ### Wave 4: working corpora, and what they open
 
@@ -1945,6 +1988,48 @@ Until step 2, a build with the field must not ship: a collection saved with it w
 - **#2415 is nine jumps to press** in long lists. Where one stops short, `scrollList(to:)` is the mend.
 - **#2425 starts with a press of Escape,** since it may work already.
 - **Asks the owner:** the menu items' names; and idea 9, whether Chronology's days and Related Documents' settings outlast a relaunch (`FRUSExplorer/App/FRUSExplorerApp.swift:1620` and `:1931`).
+
+**L196's record, 2026-12-31.** Built on `claude/l196-the-macs-menus-and-windows` from L190's head, `a12ac0770`, in its own session. L193's heads are merged in, `20708a38d`, `f7fbaae1e` and `44ed6c5fb`, which hold L208, L194 and L210 too. Issues #2376, #2405, #2415, #2418, #2423, #2424 and #2425, and the owner's answers 1029, 1030, 1031, 1035, 1036, 1040, 1041 and 1081. No index version, stored property, iCloud change or bundled file. In the shared code, two comments.
+
+**What it does now:**
+
+- **On the Mac, *Back* (⌘[) and *Forward* (⌘]) are in the Document menu,** for the main window, a document's own window and the Corpus Browser (#2423). *Forward* returns to what *Back* left, and to what the toolbar's ‹ left. In a graph, a network and a compared word cloud, *Back* does what the button on the screen does (1029).
+- ***Show Sidebar* (⌃⌘S)** is in View. *Show Research Rail*, *Show Preview* and *Show Parts* are named *Hide …* while the thing is showing.
+- **People and Subjects are rows in the Corpus Browser's sidebar,** and the order and the filter stand on the *Subseries* heading. The three buttons had been behind a » until the reader made the sidebar wider (1031).
+- **On an iPad with a keyboard, ⌥⌘F puts the cursor in Search,** and ⌘1 to ⌘5 open the five tabs (#2418). They act on the window in front, and are dimmed in a document's or a tool's window, which has no tabs. *Help* has the Mac's five items (1030).
+- **The user manual is in Help, and a released copy opens its own version's** (1040).
+- **Each search in *Research ▸ History ▸ Searches Executed* ends with its count,** as the History window words it: *berlin airlift (282 results)*, *how did Kennedy answer Khrushchev on Berlin (93 closest matches)* (1081).
+- **Chronology comes back on the days you last showed** (#2424), in their order and with or without the chart. Related Documents keeps its scope and weights, Archival Neighbors its scope, and the Mac's Settings their page (1036).
+- **Five small things** (#2405, 1035): *Chart colors* and *Add Documents*' preview length open to their choices, **+ Filter** has its outline and offers a question no *Front matter*, *Set tier* has one arrow, and two lines of help that no menu drew are gone.
+- **What another device hands over opens on a Mac with no main window open,** and an iPad pauses its downloads as the network goes, whichever of its windows is open (#2376).
+
+**Found while building, and mended:**
+
+- **With a keyboard attached as the app opens, an iPad's menu keys were dead, and 1.1.1's are.** iPadOS has the app write its menus then, once, before a window has a tab or a document to give them. SwiftUI doesn't write them again when a focused value changes, and a dim item takes its key and does nothing. So this row's ⌘1 to ⌘5 did nothing, and on 1.1.1's menus ⌘⇧N, ⌘F, ⌥⌘↓ and ⌘⇧R do nothing over an open document (measured on this row's app with 1.1.1's menus put back). No issue had it. An iPad's menus follow the window in front now (decision 1838).
+- **A tool's window that was closed kept the menus.** Their first form did so in Windowed Apps, and once that was mended, in Full Screen Apps, where iPadOS changes the windows' states and the keyboard in another order. Both were found in the simulator, before anyone met them.
+- **⌥⌘F goes back to Search's results, and a menu's key works under a sheet.** A note half written over a document would have gone with the document. While another screen is over the page, neither ⌥⌘F nor a tab's key changes it.
+- **What a window keeps stands beside its value, never in it.** A row in Related Documents finds the window that it was opened from by that value.
+
+**Two issues needed no code,** and the pull request closes them with the rest. Escape already closes the sheets of a person and of an abbreviation, and a person's record in People (#2425). Of the nine jumps (#2415), five were pressed on the Mac, in long lists, and each stopped with its line in view, in a hidden copy where a list built as Chronology's was in 1.1 does stop short. The research rail isn't a list and knows its rows' heights, and three are an iPhone's or an iPad's alone. Both were tried on the code before this row's, and again on this row's own: the jumps, and Escape in a person's sheet.
+
+**Checked before the landing set:**
+
+- **The suites:** the text scans (212 tests), the 81 suites that search the sources (821), and the 434 others that name what this row changed (3,593). Three failed, each a test that reads the sources, and none for what the app does. They're mended, and passed when run again.
+- **On the Mac, in a copy that is never on the display:** Back and Forward by their keys in every window that has them, 51 checks of 51, twice; the History menu's lines against Search and the History window, 14 of 14; the Corpus Browser; **+ Filter** in light and dark; Settings' page; a document handed over with no main window; and #2415's jumps.
+- **On an iPad Pro 13-inch under iPadOS 27.2:** `IPadMenuBarUITests`, 6 of 6 in Windowed Apps, on a calm fresh boot with a keyboard there from the start, and its two tests of the keys in Full Screen Apps; and Chronology after a quit, with a window that floats and in Full Screen Apps. Two suites were run before the menus' last form: `ChronologyFirstRangeTests`, and `AuxWindowCloseTests` whole, at `0c7f51c17`, where 14 of 16 passed and one was skipped, as it should be. The sixteenth, this row's own, had ended the app before iPadOS had saved anything of its window. It opens another app first now, and passes.
+- **The landing set,** on `65f76402a` over `44ed6c5fb`, all passing: `swift test`, 7,141 tests in 836 suites; the unit target on an iPhone 17 under iOS 27.0, 11,443 tests in 1,459 suites, 17 of them skipped; both apps built, with the two known warnings; and the hygiene checks, 8 of 8. The suites that read the sources had been run again just before it: 893 tests, all passing.
+- **Not run:** a physical device, VoiceOver by ear, a relaunch of the Mac app, which a hidden copy can't show, the way back to a window by the app switcher, whose rule a unit test has, and two of the app's windows side by side on an iPad. *Help* wasn't opened in Full Screen Apps, where the test found no way to the menu bar.
+- **What a floating window keeps** on an iPad is saved once the reader opens another app, as was tried, or locks the iPad, which wasn't. Home alone only uncovers the Home Screen there, and the app stays in front.
+
+**For what comes next:**
+
+- **For testers, on the Mac** (approved, 1041): "Menus and windows: *Back* (⌘[) and *Forward* (⌘]) are in the Document menu, and the manual is in Help. In the Corpus Browser, People and Subjects are rows in the sidebar. Settings open on the page you used last. Chronology and Related Documents come back as you left them, if your Mac keeps windows when you quit."
+- **For testers, on the iPad** (approved, 1041): "With a keyboard on an iPad, ⌥⌘F puts the cursor in Search, and ⌘1 to ⌘5 open the five tabs. The menu bar's Help has the quick start, the manual, and the Research Guide. Chronology and Related Documents windows come back as you left them."
+- **For the owner's device pass:** attach the iPad's keyboard first, then open the app, press ⌘2, open a result, and press ⌘⇧N. Close the note, press ⌥⌘F, and type. Then leave Chronology open on other days than it opened with, restart the iPad, and look at it again.
+- **Pictures it makes stale, all on the Mac:** `browser`, `browse-all-volumes`, `browse-annotations`, `search`, `search-meaning`, `search-tips`, `search-zero-result-meaning` and `saved-searches`. Each is on an earlier list too. The store's frames 01 and 12, the quick start and the repository's README use some of them.
+- **Owed at the release:** the version's tag before it goes on sale, or the link to the manual opens a page that isn't there; and *People* and *Subjects* in the Mac's quick start.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-31):** L193's pushed head, `9741b0564`, merged in, and then `v2` at `70d8742f2` (#2466), whose tree is that head's. Outside the documents, the tree is this row's tested head, `65f76402a`.
 
 **L197. The reader and its rail** (#2370, #2375, #2417, #2422). Medium; shared code.
 - **#2370** changes the reader's selection script, so its pin is taken again (`ReaderAnnotationScriptTests`), and the web edition hears of it in the merge's note.
@@ -2349,6 +2434,30 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 - **Then the reader's text follows the system's size.** It doesn't today, and stops at 19 points (`FRUSCoreKit/TEI/TextSizePreference.swift:38`). It changes the kit, its pinned pages and both manuals.
 - **Asks the owner:** the walk; and the reader's page at the largest sizes, from pictures, before it's built.
 
+**L212. A collection that another device changed, and what prints** (answer 1100, items 1 and 29 to 34). Medium; shared code. By L193's session.
+- **First, a note that another device changed.** L192 found, in a small program with two contexts over one store, that such a change doesn't reach a collection that's open. A save there could then send the older text back over the newer. It's shown in the app before anything is mended, and then asked of a research note, a project's page and an Archives Visit.
+- **What prints:** a page that ends on a citation or a heading, from Safari, in a PDF and from the Mac; one note listed twice in *Archival Files Cited*; a collection's own numbers in a PDF's bookmarks and Word's headings; and a shared collection that keeps its choice of a standard summary prompt.
+
+**L213. What still waits while the app groups its people** (answer 1100, item 2). Medium; shared code. By L199's session.
+- About ten seconds over a whole library on a Mac, after volumes are indexed. A search no longer waits for it, since L199. Browse, Corpus Analytics, word clouds, Chronology and a document's page still do.
+
+**L214. Eleven small finds in Source Explorer, Archives Visits and Archival Analytics** (answer 1100, items 10 to 20). Medium; shared code. By L209's session.
+- **Two give a wrong answer or none:** 1,146 of the Secretary's own notes to a legation are offered as instructions too, and 88 letters from Central America have no roll, though the untitled rolls stand in order.
+- The rest: a key asked for that isn't needed; one series listed twice in a visit; names for 1,503 files that only unprinted documents cite; *and 1 other* after a subject; three countries with two names at once; two lists of pairs; a list that opens on the last search; the ranking's controls on an iPad held upright; and a sentence in both manuals.
+
+**L215. What the files of 1955 to 1959 are called** (answer 1100, item 39). Small to medium; shared code. By L209's session, after L214.
+- The Department revised its manual for the 1950s in 1955, and the app reads the 1950 edition for all ten years. **It's read whole and counted first,** and the owner sees what it would gain before any code.
+
+**L216. A list of a document's highlights in the Research rail** (answer 1100, items 21 and 27). Medium; shared code. By L207's session.
+- A highlight is only a color on the page, so a reader who uses VoiceOver or a keyboard can't find one, recolor it or take it off. L201 found it, and would have filed it for later.
+- With it, a mark that tells the amber of a passage that needs review from the green, without red.
+
+**L217. Accessibility, the rest of what was found** (answer 1100, items 22 to 26 and 28). Medium; shared code. By L201's session.
+- *Provenance* on the semantic map without color; the cross-reference graph's dates, its card and its list button; comparisons by month and by day in VoiceOver; and a dark blue word in the dark appearance.
+
+**L218. People, downloads and Search, seven small faults** (answer 1100, items 3 to 9). Small to medium; shared code. By L200's session.
+- Eight pairs that a person's page offers to merge back; the name after a reader's merge; the Mac's *Volume Not Downloaded*; a download forgotten between two tries; filters with no chip; a sentence in Related Documents that isn't always true; and a word on the two fingers that narrow a chart's years.
+
 **L202. Gray lines, and the largest text sizes** (#2379, #2381). Medium, by count.
 - **Late, because the two issues open at least 15 files** that other rows change.
 - **#2379:** `CaptionStyle`, and a scan that fails on the next line drawn in `Color.secondary`.
@@ -2357,21 +2466,23 @@ Gone through on 2026-12-31, at the merge: every line they added, for a raw step,
 **L203. Unused code, and texts with no key** (#2413, #2414). Small to medium; shared code.
 - After the rows that open the same four Mac files.
 - #2413's last piece is checked at today's index before it goes.
+- **What's ours alone goes with it** (answer 1100, item 35): the five types whose tests write the app's real settings, which is #2412's last part; two tests that can fail by timing; the guide's steps that a dozen UI suites no longer need; and four small things that L210 left.
 - **Asks the owner:** D4, whether `Docs/EditableContent/` is made from the code (`App-Copy-Strategy-2026-12-04.md`, Copy-7). If so, it's a row of its own after this one.
 
 ### Wave 7: what needs a re-index, in one batch
 
-**L204. What the app reads from the volumes' notes** (#2360, #2361, #2363, #2364, #2377, #2386, #2402). Large; shared code.
+**L204. What the app reads from the volumes' notes** (#2360, #2361, #2363, #2364, #2377, #2386, #2402). Large; shared code. **The owner took it on December 31** (answer 1100, whose items 36 to 38 need it).
+- **Three more pieces go in:** 40 documents of 1948 to 1951 whose page is wrong, since two papers stand in the wrong order in the Office's files (the note to the Office lists them); 78 file numbers whose slash fell out in print, 121 documents; and eight volumes that describe their sources in the front matter.
 - **Index version 82, once.** Four of the seven need it (#2360, #2361, #2363 and #2386). The other three need the archival files made again, which #2361 owes anyway.
 - **Measure #2386 before writing it.** The rule for the space also joins every document's stored text, and a note's text is part of some keys in an Archives Visit.
 - **What it costs a reader:** each device indexes its volumes again at the first launch. For the whole series 1.1.1 takes about 13 minutes on a recent iPhone or iPad, and several minutes on a Mac.
 - **What it costs the web edition:** its server refuses exports at a new index version until its sessions move its pin.
 - **Shows:** a full index at 82 against the kept one at 81 (`~/Library/Caches/FRUS-Explorer/l171/idx81/frus.db`), where every change is one of these; and each file it makes, beside a control.
-- **A new issue that needs a re-index joins this row.** If the owner leaves it out, it goes to the version after whole.
+- **A new issue that needs a re-index joins this row.**
 
 ### What has changed since the approval
 
-As of December 30. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L189, L191, L197, L198, L205, L206 and L211 so far.
+As of December 31. The orchestrator placed each of these with the row that has its files, and none is an issue on GitHub unless it says so. A row that has landed, or whose landing set has passed, tells in its own record what it gained: L181 to L189, L191, L197, L198, L205, L206 and L211 so far.
 
 - **L188** draws a file that was cited both before and after 1950 by what its manuals agree on, in *Flows* and in the ranking (answer 970).
 - **L190** starts once L188 has landed, as before.
@@ -2387,8 +2498,8 @@ As of December 30. The orchestrator placed each of these with the row that has i
 - **L203** gains `accession-series-index.json`, 619 KB that the app ships and never reads (L182).
 - **L204** gains 19 documents at the Nixon materials whose notes print the box before the file's name, if it's small beside the rest (L182). And the bundled lists of collections gain the holders of the papers that L208 places, so that the analytics and Browse say the same (L208).
 - **L210** also shows a spinner in *Match Files* until the app has loaded its files, where it says for some seconds after an install that this version can't match documents by subject (L198).
-- **A find with no row** (L187): 1,146 of the Secretary's own notes to a legation, in 22 volumes, are offered as an instruction as well as a note. Both are marked *Possible*, and both manuals say a note. If the version has room once L187 has landed, its session can take it. If not, it's an issue for after the submission.
-- **Five more finds with no row,** for the owner after the submission. From L183: a person's page offers to merge back eight pairs that the app's data holds apart, and a merge that a reader makes names each person by their first record and not their main one. From L182: one series under two names, 37 times in 24 volumes. From L185: a long phrase takes its room from the far ends of a concordance's lines. From L191: a • stands alone over a document's heading where a volume's notes print.
+- **What had no row has one since December 31** (answer 1100, "1-39"). The rows' records call these finds left, or offered and not taken: L212 to L218 have them now, L203 what's ours alone, and L204 what needs the re-index. L183's, L187's, L188's, L190's, L192's, L193's, L199's, L200's, L201's, L207's, L208's, L209's and L210's are among them.
+- **Five stayed out,** as the orchestrator advised: §6 has them.
 - **For this version's release day:** the Quick Start's sentence on Browse's filter (L186), and its "four color dots" (L207), with the owner's word on each.
 - **And the line at the top of both user manuals comes off that day** (the owner's answer of December 29, 1040). It says that the manual on `v2` is the next version's, and links to 1.1.1's own at the tag `1.1.1-release`: the released apps' About opens `blob/HEAD/Docs/…`, which is `v2`. The website's 39 links to the manuals name the tag as well, since the same evening, so they take the new one then: `RELEASED_TAG` in `Scripts/build_website_pages.py`, the two links in `Docs/Support.md`, and the same lines on the site. When the work on the version after begins, the line goes back, with the new tag. Row L196 has About and Help open a version's own manual from this version on.
 
@@ -2556,7 +2667,7 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 | #2409 | On the Mac, typing in a long collection’s settings still costs 0.2 seconds a letter | Speed | L192 |
 | #2410 | The first search after indexing waits while the app groups its people | Speed | L199 |
 | #2411 | Nobody has timed the first word cloud on a new iPhone or iPad | Speed | §6: it waits for a device |
-| #2412 | Tests and records: eleven small fixes found while building 1.1.1 | Ours | L181 |
+| #2412 | Tests and records: eleven small fixes found while building 1.1.1 | Ours | L181, and L203 for its last part |
 | #2413 | Eight pieces of code that nothing uses, or that only tests use | Ours | L203 |
 | #2414 | About 50 texts in the Mac’s windows have no key for a translation | Ours | L203 |
 | #2415 | Nine animated jumps in the Mac’s lists, to be walked | Ours | L196 |
@@ -2607,7 +2718,11 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 **Packs of newer data between the app's updates** (answer 937, "Decide later"). It's asked again once the Office has published a new volume while readers have L205's listing.
 
-**The re-index row,** if the owner leaves it out. It goes to the version after whole, since a re-index should be spent once.
+**What the owner left out on December 31** (answer 1100; items 40 to 44 of the list they chose from):
+- **An import that brings a moved highlight's new color.** A highlight has no date of change, so the library's own copy stays. It would take a new field in iCloud.
+- **A tap on a group in a document's timeline that narrows the dates to it.** It's a new design (L190).
+- **More room for a long phrase in a concordance.** It takes its room from the ends of the lines, on purpose (L185).
+- **Small misses that touch a few documents each:** fourteen memoranda and two letters from the Hanseatic cities with no roll; seven letters offered two towns' consulates; 25 references to two first editions that no volume graph draws; a lot cited through two agencies that is two entries in a visit (#1692's design); and a search by subject in the first seconds after an update that brings a new list of subjects.
 
 ---
 
@@ -2615,6 +2730,8 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 - **For 1.1.1:** done. iPhone and iPad's went out on 2026-12-29 and the Mac's on 2026-12-30, and the website has 1.1.1's words (R17's record of the release, §9), Home's since 2026-12-31.
 - **The promotional text, on both version pages:** enter the one in `app-store-connect/paste/promotional-text.txt`, with *130 years* for *165*. Answer 999c, of 2026-12-31, replaced the 166 that was to come on January 1 (answers 512 and 903), since the volumes cover 1861 to 1991. Home has it since 13:50 UTC that day, `2bc0ccfb`.
+  - **Merged** as #2465, `7a938780`, a squash onto `12c2c11f` (#2464) at 14:41:01 UTC on 2026-12-31, by 1.1.1's orchestrator, from its head `1f65d605`, whose tree, `caceb2c6`, it keeps; auto-merge was off, and it closed no issue. A and B passed on that head. Recorded by L196, at its head.
+  - **Done:** the owner had put it in by 13:57 UTC on 2026-12-31, and the App Store's public pages have *130 years* since 14:02:46 (iPhone), 14:02:57 (the Mac) and 14:13:05 UTC (iPad).
 - **Once the Office of the Historian answers:** posting the findings of the note to it (`OH-Note-2026-12-22.md`) as issues, if it wants them. The owner sent it a link on December 30, 2026, and offered that (answer 999a). `OH-Note-2026-12-22-Owner-Notes.md` says in B.1 what to do then. The Office has the link, so the note, its folder, and `v2` keep their names and places, and the note never goes to `Completed/`.
   - **Merged** as #2459, `5f1579d2`, a squash onto `d29ec4f6` (#2458) at 21:32:56 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `9ef32445`, whose tree, `f045080e6`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L190, at its head.
   - **Merged** as #2462, `34940a28`, a squash onto `9d7e0d3b` (#2461) at 04:14:03 UTC on 2026-12-31, by 1.1.1's orchestrator, from its head `58332106`, whose tree, `f368d2605`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L194, at its head.

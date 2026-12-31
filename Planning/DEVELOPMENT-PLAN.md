@@ -11183,7 +11183,7 @@ Row L193 of the plan of record from 2026-12-26, on `claude/l193-a-collections-ow
 **Found.**
 
 - **A test holds what its writer wrote.** The rule that takes a number from over a heading to its end was tested, and put it after the heading's own: *2 1*. The page of 1947, vol. I, document 36 showed it. Four other tests of this row asked the wrong thing of code that was right.
-- **A page's foot has to be tried at many heights.** One export broke its pages well at two of three margins. A gap of random height before each document gave 182 places to look at in two minutes, with no build, and the first room chosen for the number failed at nine of them.
+- **A page's foot has to be tried at many heights.** One export broke its pages well at two of three margins. A gap of random height before each document gave 182 places to look at in two minutes, with no build, and the first room chosen for the number failed at eight of them.
 - **WebKit names an element by its letters as drawn.** Under a style that prints capitals, a test that looks for *Item 1* finds nothing.
 - **A model's property observers never run,** so a change to a collection is an edit only once it's saved and stamped.
 - **What two branches share may be no commit,** as L210 found. This branch holds `v2` up to L192's records, and L210's holds L192's work without them. The merge at the head started from L192's own merge of `v2`, which both sides hold.
@@ -11191,3 +11191,33 @@ Row L193 of the plan of record from 2026-12-26, on `claude/l193-a-collections-ow
 **Records.** The plan: L193's record, and its decisions. L210's Merged line. Both manuals, the agentic guide, and the kit's and the UI tests' runbooks. EditableContent: six new blocks, 23 with new words, and 346 ranges moved.
 
 **Not done:** a device, Microsoft Word, and VoiceOver by ear. The iCloud field waits for the owner's deploy.
+
+## Session 2026-12-31 — L196: the Mac's menus and windows (the owner's answers 1029 to 1031, 1035, 1036, 1040, 1041 and 1081)
+
+Row L196 of the plan of record from 2026-12-26, on `claude/l196-the-macs-menus-and-windows`, from L190's head at `a12ac0770`, in its own session. No index version, stored property or iCloud change. In the shared code, two comments.
+
+**Why.** On the Mac, the ‹ at a window's top left was the only way back to the document before, no key pressed it, and there was no way forward. The Corpus Browser kept *People*, the order and the filter behind a ». An iPad's ⌥⌘F opened Search and left the reader to touch the screen before typing. And Chronology forgot its days each time the app quit.
+
+**What it did:**
+- **Back and Forward,** ⌘[ and ⌘], in the Mac's Document menu, and *Show Sidebar* in View.
+- **An iPad's five tabs** in View, ⌘1 to ⌘5, the cursor in Search with ⌥⌘F, and the Mac's items in Help.
+- **Windows come back as they were left:** Chronology, Related Documents, Archival Neighbors and the Mac's Settings.
+- **The Corpus Browser's *People* and *Subjects*** are rows, and each search in the History menu ends with its count.
+- **A released copy opens its own version's manual.**
+
+**How it was built.** `WindowPages` compares a window's path with what it was, so the system's own ‹ needs no hook. `KeptByWindow` keeps what a reader changes in the scene's storage, beside the value that the window was opened with. An iPad's menus read `MenuBar`, which knows the window in front.
+
+**Found.**
+
+- **An iPad's menus can be written once and never again.** With a keyboard attached as the app opens, iPadOS asks for them before a window has anything to give, and a focused value that changes later doesn't have them written again. An `@Observable` that they read does. It's in 1.1.1 too, for a document's keys.
+- **An event says when to ask, and not what the answer is.** The menus' first form took the window whose look had changed for the one in front, and it was the one that had been left. And no event comes last everywhere: in Windowed Apps the keyboard moves a tenth of a second after a window becomes active, and in Full Screen Apps half a second after, when nothing more is said. So the menus look again for a second after any change.
+- **An iPad has two modes of windows, and a rule that holds in one can fail in the other.** Full Screen Apps was tried last here, and failed what Windowed Apps had passed.
+- **With a window that floats, Home doesn't leave the app.** It uncovers the Home Screen, and the window stays in the foreground with nothing saved. A test that quits then loses what the window kept.
+- **Ask the app what it saw.** Three readings of XCTest's key presses gave three causes, each half right. A throwaway copy whose menus log what they see gave the cause in one run.
+- **XCTest has a keyboard from the start in one launch alone,** the first after the simulator's boot. In later ones it plugs a keyboard in for each press and unplugs it a quarter of a second after.
+- **A test whose setup does nothing looks like a fault in the app.** A look given to a window and asked of its view changes nothing. Three new tests failed for that, and they check their own setup first now.
+- **A hidden copy of the Mac app is never active,** so the app's own `NSApp.activate()` raises its first main window, which no reader sees.
+
+**Records.** The plan: L196's record, and its decisions, 1825 to 1838; the orchestrator's rows L212 to L218; the Merged lines of #2465 and #2466; and three numbers of L193's. Both manuals. The UI tests' index and runbook: `IPadMenuBarUITests`, new, and a sixteenth test in `AuxWindowCloseTests`. EditableContent: seven new blocks, and one retired.
+
+**Not done:** a device, VoiceOver by ear, a relaunch of the Mac app, and two of the app's windows side by side on an iPad. *Help* wasn't opened in Full Screen Apps, where the test found no way to the menu bar.

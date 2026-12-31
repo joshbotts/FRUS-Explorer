@@ -83,6 +83,40 @@ struct AppStateTests {
         #expect(state.isOnline == true)
     }
 
+    /// Row L196 (#2376): the main window's scene heard the network come and go, so an iPad that had come back with a tool's
+    /// window alone went on downloading as the network went, and took nothing up when it returned.
+    @Test("What the app does as the network comes and goes is told each change once, whatever windows are open")
+    func networkChangesAreToldOnce() {
+        let state = AppState()
+        var told: [Bool] = []
+        state.networkChanged = { told.append($0) }
+        state.networkPathChanged(isOnline: true)
+        #expect(told.isEmpty, "the app was online, and still is")
+        state.networkPathChanged(isOnline: false)
+        #expect(!state.isOnline)
+        state.networkPathChanged(isOnline: false)
+        state.networkPathChanged(isOnline: true)
+        #expect(told == [false, true], "a path that changes while the app stays offline is no change")
+        #expect(state.isOnline)
+    }
+
+    /// The launch sets what is done, and the monitor tells it; no scene listens for either (#2376).
+    @Test("The launch says what a change of the network does, and no window's scene does")
+    func theLaunchHearsTheNetwork() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let app = try String(contentsOf: root.appending(path: "FRUSExplorer/App/FRUSExplorerApp.swift"), encoding: .utf8)
+        #expect(!app.contains(".onChange(of: appState.isOnline)"))
+        let start = try #require(app.range(of: "private static func bootDownloadManager("))
+        let boot = try #require(WindowTargetingTests.balancedBlock(in: app, from: start.lowerBound))
+        let set = try #require(boot.range(of: "appState.networkChanged = {"))
+        let told = try #require(WindowTargetingTests.balancedBlock(in: app, from: set.lowerBound))
+        for step in ["appState.lookForNewVolumes()", "await dm.resumeQueuedDownloads()", "fetchMissingFigureImages(with: dm", "await dm.suspend()"] {
+            #expect(told.contains(step), "\(step) isn't among what a change of the network does")
+        }
+        let state = try String(contentsOf: root.appending(path: "FRUSExplorer/App/AppState.swift"), encoding: .utf8)
+        #expect(state.contains("Task { @MainActor [weak self] in self?.networkPathChanged(isOnline: online) }"), "the monitor tells nobody")
+    }
+
     @Test("AppState initialises with an empty downloadQueue")
     func downloadQueueInitiallyEmpty() {
         clearPersistedProjectId()

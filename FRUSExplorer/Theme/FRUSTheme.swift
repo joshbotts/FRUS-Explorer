@@ -1655,6 +1655,25 @@ extension ScrollViewProxy {
     }
 }
 
+// MARK: - A menu's one picker on the Mac
+
+extension View {
+    /// Lists a picker's choices in the menu that holds it, under the picker's name, on the Mac. Left as it is, the Mac puts a
+    /// picker in a menu one level down, so a menu that holds nothing else opens to a single item (row L196; row L188 met it in
+    /// Archival Analytics). An iPhone and an iPad list the choices at once, with no name over them, and stay as they are.
+    ///
+    /// Version history:
+    ///   1.0 — 2026-12-30 (row L196, the owner's answer 1035): initial implementation
+    @ViewBuilder
+    func listedInMacMenu() -> some View {
+        #if os(macOS)
+        pickerStyle(.inline)
+        #else
+        self
+        #endif
+    }
+}
+
 // MARK: - ChartSeriesPalette: line patterns
 
 extension ChartSeriesPalette {

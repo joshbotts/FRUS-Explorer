@@ -234,6 +234,30 @@ enum ReadingHistoryTitle {
     }
 }
 
+// MARK: - SearchHistoryTitle
+
+/// What a recorded search is called where it has one line to itself, as in the Mac's Research ▸ History ▸ Searches Executed.
+///
+/// The count is ``RecordedSearch/countLine(_:scopeSignature:locale:)``, which the History list draws too, so the menu and the
+/// list can't come to count one search differently. The list gives the count a line of its own.
+///
+/// The words go in whole, however long the question is. macOS lets a menu take 60% of its display's width and cuts a longer line
+/// in the middle, so the count at its end always shows (seen on macOS 27.3 with a question of 152 letters).
+enum SearchHistoryTitle {
+
+    /// A search's words, then its count in brackets: "berlin airlift (282 results)", or "how did Kennedy answer Khrushchev on
+    /// Berlin (93 closest matches)" for a question (the owner's answer 1081).
+    ///
+    /// - Parameters:
+    ///   - search: The recorded search.
+    ///   - locale: The locale that groups the number; the reader's own unless a test passes one.
+    static func label(for search: SearchHistoryEntry, locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "menu.history.searchesExecuted.item %@ %@", defaultValue: "%1$@ (%2$@)"),
+               search.queryText,
+               RecordedSearch.countLine(search.resultCount, scopeSignature: search.scopeSignature, locale: locale))
+    }
+}
+
 // MARK: - HistoryPaneSnapshot
 
 /// The research trail, flattened into display-ready rows for one scope and one page.

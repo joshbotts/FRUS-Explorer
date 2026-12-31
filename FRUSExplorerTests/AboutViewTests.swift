@@ -57,10 +57,12 @@ struct AboutViewTests {
         #expect(AboutLinks.allURLStrings.contains(AboutLinks.support))
     }
 
-    /// About ▸ Legal, which both platforms show, and the Mac's Help menu each link both pages (#1917,
-    /// ASR-2). Read from the source, since the rows are SwiftUI and the menu is the Mac's alone: the
-    /// Legal section's body and the Help menu's group are each asked for the call that links each page.
-    @Test("AboutScreenLinksTest: Legal and the Mac's Help menu link the privacy policy and the support page")
+    /// About ▸ Legal, which both platforms show, and the Help menu each link both pages (#1917, ASR-2).
+    /// Read from the source, since the rows are SwiftUI and no test can open a menu: the Legal section's
+    /// body and the Help menu's own are each asked for the call that links each page. The menu was the
+    /// Mac's alone until row L196, whose `HelpMenuContent` the Mac and the iPad share, so both platforms'
+    /// Help groups are asked for it, and it for the quick start and the user manual too.
+    @Test("AboutScreenLinksTest: Legal and the Help menu, the Mac's and the iPad's, link the privacy policy and the support page")
     func legalAndHelpMenuLinkBothPages() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()   // FRUSExplorerTests
@@ -73,10 +75,17 @@ struct AboutViewTests {
         #expect(legal.contains("urlString: AboutLinks.support,"), "About ▸ Legal does not link the support page")
         let app = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/App/FRUSExplorerApp.swift"),
                              encoding: .utf8)
-        let help = try #require(Self.slice(of: app, from: "CommandGroup(replacing: .help) {",
-                                           to: "TextFormattingCommands()"))
-        #expect(help.contains("urlString: AboutLinks.privacyPolicy)"), "the Help menu does not link the privacy policy")
-        #expect(help.contains("urlString: AboutLinks.support)"), "the Help menu does not link the support page")
+        let help = try #require(Self.slice(of: app, from: "struct HelpMenuContent: View {",
+                                           to: "struct HelpLinkMenuItem: View {"))
+        for page in ["quickStart", "userManual", "privacyPolicy", "support"] {
+            #expect(help.contains("urlString: AboutLinks.\(page))"), "the Help menu does not link AboutLinks.\(page)")
+        }
+        let groups = app.components(separatedBy: "CommandGroup(replacing: .help) {").dropFirst()
+        #expect(groups.count == 2, "the Mac and the iPad each have a Help group; found \(groups.count)")
+        for group in groups {
+            #expect(group.prefix(60).trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("HelpMenuContent("),
+                    "a platform's Help menu is not the shared one: \(group.prefix(120))")
+        }
     }
 
     /// The text between the first `start` and the next `end` after it, or `nil` when either is missing.
@@ -104,7 +113,35 @@ struct AboutViewTests {
         }
     }
 
-    /// The quick starts that About, the Research tab and the Mac's Help menu open are the website's
+    /// A copy from the App Store opens its own version's manual, and any other copy the newest (row L196,
+    /// #2423, the owner's answer 1040). Until then every copy opened the newest, which for a reader of
+    /// 1.1.1 was the manual of a version that was not out. The tag is the owner's, given at each release.
+    @Test("AboutScreenLinksTest: a released copy opens its own version's manual, and any other the branch's",
+          arguments: [UserManual.iOSFile, UserManual.macFile])
+    func releasedCopiesOpenTheirOwnManual(file: String) {
+        let blob = "https://github.com/joshbotts/FRUS-Explorer/blob/"
+        #expect(UserManual.address(of: file, version: "1.1.1", isReleased: true) == "\(blob)1.1.1-release/Docs/\(file)")
+        #expect(UserManual.address(of: file, version: "2", isReleased: true) == "\(blob)2-release/Docs/\(file)")
+        #expect(UserManual.address(of: file, version: "1.1.1", isReleased: false) == "\(blob)HEAD/Docs/\(file)",
+                "a TestFlight build, a disk image and one from Xcode have no tag of their own")
+        // A version that cannot be read, or is no version, never makes an address that may not be there.
+        for unreadable in [nil, "", "1.1.1 (1867)", "1.1.", "$(MARKETING_VERSION)", "../../x"] {
+            #expect(UserManual.address(of: file, version: unreadable, isReleased: true) == "\(blob)HEAD/Docs/\(file)",
+                    "\(unreadable ?? "no version")")
+        }
+        #expect(!UserManual.isFromTheAppStore, "a test runs in no copy from the App Store")
+    }
+
+    /// The Help menu's quick start and manual are this platform's own (row L196).
+    @Test("AboutScreenLinksTest: the Help menu's two are the iPhone and iPad's here")
+    func helpMenuOpensThisPlatformsPages() {
+        #expect(AboutLinks.quickStart == AboutLinks.iosQuickStart)
+        #expect(AboutLinks.userManual == AboutLinks.iosManual)
+        #expect(AboutLinks.iosManual.hasSuffix("/Docs/iOS-User-Manual.md"))
+        #expect(AboutLinks.macManual.hasSuffix("/Docs/macOS-User-Manual.md"))
+    }
+
+    /// The quick starts that About, the Research tab and the Help menu open are the website's
     /// pages (the owner's word of 2026-11-20, for 1.0 (1861)), which `Scripts/build_website_pages.py`
     /// writes from `Docs/iOS-Quick-Start.md` and `Docs/macOS-Quick-Start.md`. Each link is held to
     /// the address the script's `PAGES` gives its page, so a page moved to another address fails here
