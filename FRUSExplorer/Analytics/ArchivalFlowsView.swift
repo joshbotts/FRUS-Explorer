@@ -68,7 +68,7 @@ import SwiftUI
 ///      whose label has its holder, as one does that shares its name with another, doesn't say it again on the next line
 ///   1.10 — 2026-12-31 (row L214, the owner's answers 1102 and 1104): the pairs on the two layers between collections are as they are on
 ///      the newer ones, each name whole over who holds it; the list for the focus opens whole; and what else a file's number names has a
-///      line of its own
+///      line of its own. VoiceOver says who holds a collection, in a pair and on a block
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -563,8 +563,7 @@ struct ArchivalFlowsView: View {
                                                                  defaultValue: "%2$@ to %3$@, %1$@ reference"),
                                                      many: String(localized: "archival.flows.top.a11y.many",
                                                                   defaultValue: "%2$@ to %3$@, %1$@ references"),
-                                                     then: [pair.source.file?.title ?? pair.source.label,
-                                                            pair.target.file?.title ?? pair.target.label]))
+                                                     then: [pair.source.spokenName, pair.target.spokenName]))
                 Divider()
             }
         }
@@ -782,7 +781,7 @@ struct ArchivalFlowsView: View {
             .contentShape(RoundedRectangle(cornerRadius: 7))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(endpoint.file?.title ?? endpoint.label)
+        .accessibilityLabel(endpoint.spokenName)
         .accessibilityValue(CountCopy.phrase(endpoint.count,
                                              one: String(localized: "archival.flows.block.a11y.one",
                                                          defaultValue: "%@ reference"),

@@ -373,6 +373,10 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
     /// Who holds the collection, for the line under its label; `nil` where the label ends in it already: "NSC Institutional Files · Nixon
     /// Library", where another of the diagram's collections has the first name too (row L209, from L208).
     public var holderUnderLabel: String? { repository.flatMap { label.hasSuffix($0) ? nil : $0 } }
+
+    /// What VoiceOver calls this end: a file by its number and what that means, "893.51, China — Financial conditions", and a collection
+    /// by its name and who holds it, "National Security Files, Kennedy Library", which the page has under the name (row L214).
+    public var spokenName: String { file?.title ?? [label, holderUnderLabel].compactMap(\.self).joined(separator: ", ") }
 }
 
 // MARK: - ArchivalFlowsData
@@ -437,6 +441,7 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///          the authority is built on ("Nixon", "Naval Historical")
 ///   1.10 — 2026-12-31 (row L209, from L208): a block whose label has the holder doesn't say it again
 ///          (``ArchivalFlowEndpoint/holderUnderLabel``)
+///   1.11 — 2026-12-31 (row L214): VoiceOver says who holds a collection, as its block shows it (``ArchivalFlowEndpoint/spokenName``)
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.

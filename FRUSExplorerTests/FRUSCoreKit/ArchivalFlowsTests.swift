@@ -964,6 +964,9 @@ struct FlowHolderTests {
                                         "Whitman File", "White House Tapes"])
         #expect(blocks.map(\.holderUnderLabel) == [nil, nil, "Eisenhower Library", nil])
         #expect(blocks.map(\.repository) == ["Nixon Library", "National Archives", "Eisenhower Library", nil], "the saved table still has each")
+        // VoiceOver read the name alone, over a block that shows the holder under it (row L214).
+        #expect(blocks.map(\.spokenName) == ["NSC Institutional Files · Nixon Library", "NSC Institutional Files · National Archives",
+                                             "Whitman File, Eisenhower Library", "White House Tapes"])
     }
 
     @Test("In the series' diagrams between collections, a block's label and its line never say the holder twice")

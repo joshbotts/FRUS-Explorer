@@ -352,7 +352,7 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         app.segmentedControls.buttons["Incoming"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Collections have 94 references to this file."].waitForExistence(timeout: 20),
                       "Incoming didn't turn the diagram: \(app.staticTexts.allElementsBoundByIndex.prefix(20).map(\.label))")
-        let library = app.buttons["National Security Files"].firstMatch
+        let library = app.buttons["National Security Files, Kennedy Library"].firstMatch   // who holds it is heard since row L214
         scroll(to: library)
         library.tap()
         XCTAssertTrue(app.staticTexts["National Security Files → 751J.00"].waitForExistence(timeout: 10), "a collection opened no card: \(buttonsOnScreen)")

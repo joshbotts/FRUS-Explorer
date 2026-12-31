@@ -459,6 +459,8 @@ struct ArchivalCopyRulesTests {
         #expect(body.components(separatedBy: "pairsCard(data, title:").count - 1 == ArchivalFlowLayer.allCases.count, "\(body)")
         #expect(view.components(separatedBy: "data.topPairs.enumerated()").count - 1 == 1, "one list draws them")
         #expect(view.contains("(areFiles ? nil : endpoint.holderUnderLabel)") && view.contains("if !areFiles { FlowHolderDot("))
+        #expect(view.contains("then: [pair.source.spokenName, pair.target.spokenName]))"), "VoiceOver says who holds each, as the page does")
+        #expect(view.contains(".accessibilityLabel(endpoint.spokenName)"), "and so it does on a block of the diagram")
     }
 
     /// Six controls took a row each on an iPad held upright, and the chart began a third of the way down (row L214, the owner's answer 1104).
