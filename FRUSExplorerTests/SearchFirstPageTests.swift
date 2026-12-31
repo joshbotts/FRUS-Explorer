@@ -126,6 +126,7 @@ private final class ReversingMeaningSearch: MeaningSearchRunning {
 ///
 /// Version history:
 ///   1.0 — 2026-12-23 (row L178, the owner's answer 862): initial implementation
+///   1.1 — 2026-12-31 (row L199): Return on the words whose search is under way
 @Suite("A long list's first page, and what the screen says until the list is whole (row L178)", .serialized)
 @MainActor
 struct SearchFirstPageTests {
@@ -181,6 +182,39 @@ struct SearchFirstPageTests {
         #expect(vm.pagedResults.map(\.id) == page.map(\.id), "a row moved when the rest arrived")
         #expect(vm.pagedResults.map(\.snippet) == page.map(\.snippet))
         #expect(vm.layerDirection(meaningAvailable: true) == .rankByMeaning)
+    }
+
+    /// Return sends what the field and the filters ask for. While that very search was under way it was sent back to its
+    /// beginning, and its first page went (row L199). The Mac has the same rule (`MacSearchViewModel.submitSearch()`).
+    @Test("Return leaves a search for the same words and filters to go on, and searches for anything else, or again once it has ended")
+    func returnLeavesASearchUnderWayAlone() async throws {
+        let (dir, vm, hold, search) = try await firstPageUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        #expect(vm.isSearchingForTheSame)
+        vm.keywords = " containment\n"
+        #expect(vm.isSearchingForTheSame, "a space beside the word is no other search")
+        vm.keywords = "quillon"
+        #expect(!vm.isSearchingForTheSame, "other words wait for the old ones' search")
+        vm.keywords = "containment"
+        vm.includeNotes.toggle()
+        #expect(!vm.isSearchingForTheSame, "a filter that has changed isn't sent")
+        vm.includeNotes.toggle()
+        vm.searchMode = .meaning
+        #expect(!vm.isSearchingForTheSame, "a question waits for the search for its words")
+        vm.searchMode = .keywords
+        #expect(vm.isSearchingForTheSame && vm.isShowingFirstPage, "asking stopped it")
+
+        hold.letGo()
+        #expect(await search.value)
+        #expect(vm.results.count == LongListFixture.count && !vm.isSearchingForTheSame, "Return does nothing after it either")
+
+        // Return itself is the view's, so what it asks is read from the source.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let view = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/Search/SearchView.swift"), encoding: .utf8)
+        let submit = try #require(view.range(of: ".onSubmit(of: .search) {"), "the field's Return moved")
+        #expect(view[submit.upperBound...].prefix(120).split(separator: "\n").first?.trimmingCharacters(in: .whitespaces)
+                == "if !vm.isSearchingForTheSame { Task { await runSearch() } }")
     }
 
     /// A list that was cut says more than *Searching…* when it comes: a longer count, and advice on a line of its own, or in a

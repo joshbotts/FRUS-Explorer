@@ -676,9 +676,9 @@ struct SearchView: View {
                                               defaultValue: "Keywords…"))
                 )
                 .searchFocused($searchFieldFocused)
-                // Fire search on keyboard Return / iOS "Search" button.
+                // Fire search on keyboard Return / iOS "Search" button, unless that search is under way (row L199).
                 .onSubmit(of: .search) {
-                    Task { await runSearch() }
+                    if !vm.isSearchingForTheSame { Task { await runSearch() } }
                 }
                 // Clearing the search bar resets results so the view returns to
                 // the initial "enter keywords" prompt state.
