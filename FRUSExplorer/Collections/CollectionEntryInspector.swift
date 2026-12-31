@@ -130,7 +130,8 @@ import SwiftData
 ///          under another where they don't fit on one line, where they stayed on it and broke their words
 ///   1.27 — 2026-12-30 (row L210): a source note that can't be read says so, and not that the document has none
 ///   1.28 — L193: the drawn opening has the collection's own number over it, where the collection numbers its documents. A
-///          headnote's draft says which part of the document it's on, and can be stopped (the owner's answer 981)
+///          headnote's draft says which part of the document it's on, and can be stopped (the owner's answer 981); and where
+///          the document's text couldn't be read it says so, and not that there is none (L210's rule)
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -1584,12 +1585,19 @@ struct CollectionEntryInspector: View {
         regenError = nil
         defer { isRegenerating = false }
 
-        guard let bodyText = await headnoteDocumentText() else {
-            // The button is only enabled when the volume is present locally, so a nil here means
-            // this particular document has no extractable body text (e.g. an editorial stub) —
-            // not that the volume needs downloading.
-            regenError = String(localized: "collection.inspector.headnote.regen.noText",
-                                defaultValue: "This document has no text available to summarize.")
+        let bodyText: String
+        do {
+            guard let text = try await headnoteDocumentText() else {
+                // The button is only enabled when the volume is present locally, so a nil here means
+                // this particular document has no extractable body text (e.g. an editorial stub) —
+                // not that the volume needs downloading.
+                regenError = String(localized: "collection.inspector.headnote.regen.noText",
+                                    defaultValue: "This document has no text available to summarize.")
+                return
+            }
+            bodyText = text
+        } catch {
+            regenError = Self.headnoteTextNotRead(error)
             return
         }
         // Build the Sendable snapshot on the main actor before crossing the summarizer's actor boundary.
@@ -1634,23 +1642,55 @@ struct CollectionEntryInspector: View {
     /// Obtains this document's plain body text for on-device summarization — the cheap indexed path
     /// first (a single `document_cache` lookup), then an on-disk TEI parse. Returns `nil` when the
     /// text isn't available locally (the volume is neither indexed nor downloaded); Regenerate then
-    /// reports that rather than downloading.
-    private func headnoteDocumentText() async -> String? {
-        // 1. Indexed body text (one line, joined as printed) — the cheapest correct source.
-        if let pipeline = appState.indexingPipeline,
-           let fetched = await FailureWords.passingOver("Reading a document to summarize", {
-               try await pipeline.fetchDocumentBodyText(volumeId: entry.volumeId, documentId: entry.documentId) }),
-           !fetched.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return fetched
+    /// reports that rather than downloading. Throws where it couldn't be read (``headnoteText(indexed:printed:)``).
+    private func headnoteDocumentText() async throws -> String? {
+        try await Self.headnoteText {
+            // 1. Indexed body text (one line, joined as printed) — the cheapest correct source.
+            try await appState.indexingPipeline?.fetchDocumentBodyText(volumeId: entry.volumeId, documentId: entry.documentId)
+        } printed: {
+            // 2. Fallback: parse the on-disk TEI (paragraph-joined, matching the document view).
+            guard let dm = appState.downloadManager else { return nil }
+            let volumeURL = dm.volumeURL(for: entry.volumeId)
+            guard FileManager.default.fileExists(atPath: volumeURL.path) else { return nil }
+            return try await FRUSDocumentParser().parseDocument(documentId: entry.documentId, volumeURL: volumeURL)
+                .map { $0.nodes.map(\.plainText).joined(separator: "\n\n") }
         }
-        // 2. Fallback: parse the on-disk TEI (paragraph-joined, matching the document view).
-        guard let dm = appState.downloadManager else { return nil }
-        let volumeURL = dm.volumeURL(for: entry.volumeId)
-        guard FileManager.default.fileExists(atPath: volumeURL.path) else { return nil }
-        guard let ast = try? await FRUSDocumentParser().parseDocument(
-            documentId: entry.documentId, volumeURL: volumeURL) else { return nil }
-        let text = ast.nodes.map(\.plainText).joined(separator: "\n\n")
-        return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
+    }
+
+    /// A document's text for a headnote's draft: the index's, or its volume's file's where the index has none or can't be read.
+    ///
+    /// **A text that couldn't be read isn't a document with none** (row L210's rule). Until L193 the card said *This document
+    /// has no text available to summarize* over an index that couldn't be read, where the volume's file wasn't here to answer
+    /// for it, and over a file that couldn't be.
+    ///
+    /// - Parameters:
+    ///   - indexed: The text the index holds, or `nil` where it holds none.
+    ///   - printed: The text in the volume's file, or `nil` where the file isn't here or has no such document. It's asked only
+    ///     where the index gave none.
+    /// - Returns: The text, or `nil` for a document that has none.
+    /// - Throws: What stopped the file's read; or the index's, where the file had no answer.
+    static func headnoteText(indexed: () async throws -> String?, printed: () async throws -> String?) async throws -> String? {
+        func words(_ text: String?) -> String? {
+            text.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        }
+        var unread: (any Error)?
+        do {
+            if let text = words(try await indexed()) { return text }
+        } catch {
+            unread = error
+        }
+        guard let text = try await printed() else {
+            if let unread { throw unread }
+            return nil
+        }
+        if let unread { FailureWords.note(unread, "Reading a document to summarize") }
+        return words(text)
+    }
+
+    /// What the card says of a text that couldn't be read: the parser's own sentence for a volume's file, and for the index
+    /// the one that stands wherever a volume's documents can't be read from it.
+    static func headnoteTextNotRead(_ error: any Error) -> String {
+        FailureWords.sentence(for: error, "Reading a document to summarize") { _ in FailureWords.volumeDocumentsNotRead }
     }
 
     @ViewBuilder private var provenanceSection: some View {

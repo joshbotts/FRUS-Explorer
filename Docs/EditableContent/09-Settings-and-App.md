@@ -4043,7 +4043,7 @@ The app couldn’t read the source notes in this device’s index. Try again in 
 <!-- END SOURCE: failure.index.sourceNotes -->
 
 #### The search index — a volume's documents, in a list to choose from
-*In a collection’s Add Documents, under Browse; and on the Mac in the Cross-Reference Graph’s Browse Documents, under the title in the block after this one.*
+*In a collection’s Add Documents, under Browse; and on the Mac in the Cross-Reference Graph’s Browse Documents, under the title in the block after this one. Since row L193, also under a document’s headnote in a collection, where the app can’t read the text to summarize.*
 
 <!-- SOURCE: FRUSExplorer/Diagnostics/FailureWords.swift | FailureWords.volumeDocumentsNotRead | lines: 103–104 | key: failure.index.volumeDocuments | shared: iOS+macOS (single edit point) -->
 
@@ -4139,7 +4139,7 @@ The app couldn’t index this volume. Try again. If it keeps failing, choose Reb
 <!-- END SOURCE: failure.index.volume.other -->
 
 #### A volume’s file — it couldn’t be opened
-*The same places, and in the reader for a document that won’t open.*
+*The same places, and in the reader for a document that won’t open. Since row L193, also under a document’s headnote in a collection, as is the one after it.*
 
 <!-- SOURCE: FRUSCoreKit/TEI/FRUSDocumentParser.swift | FRUSParserError.errorDescription | lines: 1019–1020 | key: volume.file.unreadable | shared: iOS+macOS (single edit point) -->
 
