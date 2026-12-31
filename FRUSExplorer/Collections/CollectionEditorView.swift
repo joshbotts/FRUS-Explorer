@@ -1302,7 +1302,10 @@ struct CollectionEditorView: View {
     private var documentsSection: some View {
         // #1619, decision 22: the rows Contents lists. A smart collection's are only the entries it keeps, its
         // apparatus; its entries from before its link are listed apart, in the section after this one.
-        let outline = CollectionOutline.linearize(sortedEntries)
+        // The rows, their places and their entries are of one copy of the outline (row L200). A row can be built, and built
+        // again, after an entry has left `sortedEntries` and before this is drawn anew, and a place in it is stale by then.
+        let entries = sortedEntries
+        let outline = CollectionOutline.linearize(entries)
         let rows = CollectionOutline.contentsRows(
             in: outline, collapsedHeadingIds: collapsedHeadingIds, savedSearchId: collection.savedSearchId)
         Section {
@@ -1342,10 +1345,11 @@ struct CollectionEditorView: View {
                     // One view a row, whatever its kind. Where a row is itself a choice between views, the list builds every
                     // row to learn how many views each is, each time the editor draws, and it draws at each key typed in
                     // Collection settings: a letter held the app for 0.6 s in a collection of 400 documents (R14).
+                    let entry = entries[row.index]
                     VStack(alignment: .leading, spacing: 0) {
-                        outlineRow(row, outline: outline, duplicateKeys: duplicateKeys, rows: rows)
+                        outlineRow(row, entry: entry, outline: outline, duplicateKeys: duplicateKeys, rows: rows)
                     }
-                        .padding(.leading, outlineIndent(for: row))
+                        .padding(.leading, outlineIndent(for: row, of: entry))
                         // L19 (MAC-2): the swipe's Delete, which asks first for a row that holds the
                         // reader's work. Red by tint, NOT `role: .destructive`: a destructive swipe
                         // button — the one `.onDelete` makes included — animates its row out of the
@@ -1363,7 +1367,7 @@ struct CollectionEditorView: View {
                         }
                         // L19 (MAC-2): a row that holds the reader's work asks before a swipe, Edit's
                         // delete or its trash deletes it.
-                        .collectionEntryDeleteConfirmation(for: sortedEntries[row.index].id,
+                        .collectionEntryDeleteConfirmation(for: row.id,
                                                            pending: $pendingEntryDeletion,
                                                            delete: deleteConfirmed)
                 }
@@ -1685,11 +1689,10 @@ struct CollectionEditorView: View {
     /// align with the linearized outline. `rows` (the full visible-row list) locates
     /// this row's visible position for the A4 Move Up / Move Down actions.
     @ViewBuilder
-    private func outlineRow(_ row: CollectionOutline.VisibleRow,
+    private func outlineRow(_ row: CollectionOutline.VisibleRow, entry: CollectionEntry,
                             outline: [CollectionOutline.OutlineItem],
                             duplicateKeys: Set<String>,
                             rows: [CollectionOutline.VisibleRow]) -> some View {
-        let entry = sortedEntries[row.index]
         // A4 reorder closures: nil at the outline's edges so the actions disappear
         // rather than silently no-op.
         let pos = rows.firstIndex { $0.id == row.id } ?? 0
@@ -1833,8 +1836,8 @@ struct CollectionEditorView: View {
     /// Leading indentation for a row: headings indent by their depth above level 1;
     /// body rows indent one step inside their owning section (depth 0 — before any
     /// heading — keeps the flush pre-Phase-4 position).
-    private func outlineIndent(for row: CollectionOutline.VisibleRow) -> CGFloat {
-        let steps = sortedEntries[row.index].entryKind == .heading
+    private func outlineIndent(for row: CollectionOutline.VisibleRow, of entry: CollectionEntry) -> CGFloat {
+        let steps = entry.entryKind == .heading
             ? max(0, row.depth - 1)
             : row.depth
         return CGFloat(steps) * 16

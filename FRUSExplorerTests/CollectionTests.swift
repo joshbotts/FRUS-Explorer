@@ -17629,12 +17629,12 @@ struct CollectionEntryDeletionTests {
     func everyRowDeleteAsks() throws {
         let mac = try Self.source("FRUSExplorer/Collections/MacCollectionManagerView.swift")
         #expect(!mac.contains("onDelete: { deleteEntry("), "a Mac row's trash deletes without the rule")
-        #expect(mac.contains(".collectionEntryDeleteConfirmation(for: sortedEntries[row.index].id"),
+        #expect(mac.contains(".collectionEntryDeleteConfirmation(for: row.id"),
                 "the Mac's rows hang no dialog")
         let editor = try Self.source("FRUSExplorer/Collections/CollectionEditorView.swift")
         #expect(!editor.contains("deleteHeadingOnly(") && !editor.contains("deleteVisibleRow("),
                 "the editor keeps a delete that skips the rule")
-        #expect(editor.contains(".collectionEntryDeleteConfirmation(for: sortedEntries[row.index].id"),
+        #expect(editor.contains(".collectionEntryDeleteConfirmation(for: row.id"),
                 "the editor's rows hang no dialog")
         for text in [mac, editor] {
             let asks = text.components(separatedBy: "CollectionEntryDeletion.holding(").count - 1

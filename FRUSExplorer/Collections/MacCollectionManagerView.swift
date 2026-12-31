@@ -1655,7 +1655,10 @@ private struct CollectionDetailPane<Banner: View>: View {
                         CollectionDateSortLine(sort: dateSort) { undoDateSort() }
                     }
                     let duplicateKeys = duplicateDocumentKeys
-                    let outline = CollectionOutline.linearize(sortedEntries)
+                    // The rows, their places and their entries are of one copy of the outline, as in the iPhone and iPad's
+                    // editor (row L200).
+                    let entries = sortedEntries
+                    let outline = CollectionOutline.linearize(entries)
                     // #1619, decision 22: a smart collection's rows are only the entries it keeps, its apparatus; its
                     // entries from before its link are listed apart, below.
                     let rows = CollectionOutline.contentsRows(
@@ -1665,11 +1668,11 @@ private struct CollectionDetailPane<Banner: View>: View {
                     CollectionContentsRows(rows: rows) { from, to in
                         moveVisibleRows(from, to: to, visible: rows.map(\.index))
                     } row: { row in
-                        outlineRow(row, outline: outline, duplicateKeys: duplicateKeys, rows: rows)
-                            .padding(.leading, outlineIndent(for: row))
+                        outlineRow(row, entry: entries[row.index], outline: outline, duplicateKeys: duplicateKeys, rows: rows)
+                            .padding(.leading, outlineIndent(for: row, of: entries[row.index]))
                             // L19 (MAC-2): a row that holds the reader's work asks before its trash
                             // deletes it.
-                            .collectionEntryDeleteConfirmation(for: sortedEntries[row.index].id,
+                            .collectionEntryDeleteConfirmation(for: row.id,
                                                                pending: $pendingEntryDeletion,
                                                                delete: deleteConfirmed)
                     }
@@ -1719,11 +1722,10 @@ private struct CollectionDetailPane<Banner: View>: View {
     /// (the full visible-row list) locates this row's visible position for the A4
     /// Move Up / Move Down actions.
     @ViewBuilder
-    private func outlineRow(_ row: CollectionOutline.VisibleRow,
+    private func outlineRow(_ row: CollectionOutline.VisibleRow, entry: CollectionEntry,
                             outline: [CollectionOutline.OutlineItem],
                             duplicateKeys: Set<String>,
                             rows: [CollectionOutline.VisibleRow]) -> some View {
-        let entry = sortedEntries[row.index]
         // A4 reorder closures: nil at the outline's edges so the actions disappear
         // rather than silently no-op.
         let pos = rows.firstIndex { $0.id == row.id } ?? 0
@@ -1812,8 +1814,8 @@ private struct CollectionDetailPane<Banner: View>: View {
 
     /// Leading indentation for a row: headings indent by their depth above level 1;
     /// body rows indent one step inside their owning section.
-    private func outlineIndent(for row: CollectionOutline.VisibleRow) -> CGFloat {
-        let steps = sortedEntries[row.index].entryKind == .heading
+    private func outlineIndent(for row: CollectionOutline.VisibleRow, of entry: CollectionEntry) -> CGFloat {
+        let steps = entry.entryKind == .heading
             ? max(0, row.depth - 1)
             : row.depth
         return CGFloat(steps) * 16
