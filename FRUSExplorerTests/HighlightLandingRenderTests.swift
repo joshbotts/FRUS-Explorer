@@ -37,11 +37,15 @@ struct HighlightLandingRenderTests {
     }()
 
     /// The page of the fixture, 320 points wide and 500 high, with a highlight on each of `passages`, the oldest first.
-    private static func page(highlighting passages: [String]) async throws -> (harness: OffsetEngineTestHarness, made: [DocumentHighlight]) {
+    ///
+    /// - Parameter landed: Words that the page begins at, 40 points down the window, as one that's drawn again does (`ReaderPlace`).
+    private static func page(highlighting passages: [String],
+                             landingOn landed: String? = nil) async throws -> (harness: OffsetEngineTestHarness, made: [DocumentHighlight]) {
         let model = try await ListShapeFixtures.renderModel(fixture), flat = buildFlatText(from: model) as NSString
         let harness = OffsetEngineTestHarness()
         harness.webView.frame.size = CGSize(width: 320, height: 500)
-        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+        let place = landed.map { "{ \"offset\": \(flat.range(of: $0).location), \"top\": 40 }" }
+        try await harness.load(ReaderPlace.page(HTMLTemplate.build(model: model, colorScheme: .light), landingOn: place))
         let made = try passages.map { words in
             let range = flat.range(of: words)
             try #require(range.location != NSNotFound, "\"\(words)\" isn't in the text")
@@ -85,9 +89,9 @@ struct HighlightLandingRenderTests {
 
     /// Asks for a highlight, and waits until its passage stands 30% down the window and the page has come to rest, or three
     /// seconds. The scroll is the web content process's, so the page is read until then.
-    private static func goTo(_ highlight: DocumentHighlight, choice: Int = 1,
+    private static func goTo(_ highlight: DocumentHighlight,
                              in harness: OffsetEngineTestHarness) async throws -> (found: Bool, place: Place) {
-        harness.coordinator.pendingHighlightReveal = HighlightReveal(id: highlight.id, tap: choice)
+        harness.coordinator.pendingHighlightReveal = HighlightReveal(id: highlight.id)
         let found = await harness.coordinator.revealHighlight(on: harness.webView)
         var now = try await Self.place(of: highlight, in: harness)
         for _ in 0..<30 {
@@ -131,15 +135,15 @@ struct HighlightLandingRenderTests {
         _ = try await harness.webView.evaluateJavaScript("window.scrollTo(0, 0)")
         #expect(await harness.coordinator.revealHighlight(on: harness.webView) == false)
         #expect(try await Self.place(of: made[1], in: harness).scrollY == 0)
-        let again = try await Self.goTo(made[1], choice: 2, in: harness)
+        let again = try await Self.goTo(made[1], in: harness)
         #expect(again.found && again.place.scrollY > 0)
         // Its places as they are now.
         made[1].startOffset = made[0].startOffset
         made[1].endOffset = made[0].endOffset
-        let moved = try await Self.goTo(made[1], choice: 3, in: harness)
+        let moved = try await Self.goTo(made[1], in: harness)
         #expect(moved.found && moved.place.scrollY < again.place.scrollY && abs(moved.place.top - moved.place.height * 0.3) <= 2)
         // One that isn't the page's.
-        let elsewhere = HighlightReveal(id: UUID(), tap: 4)
+        let elsewhere = HighlightReveal(id: UUID())
         harness.coordinator.pendingHighlightReveal = elsewhere
         #expect(await harness.coordinator.revealHighlight(on: harness.webView) == false)
         #expect(try await Self.place(of: made[1], in: harness).scrollY == moved.place.scrollY, "the page moved for another document's highlight")
@@ -172,7 +176,7 @@ struct HighlightLandingRenderTests {
         #expect(last.left >= 0 && last.right <= last.width, "the last column is out of sight: \(last)")
         #expect((last.scrollX > 0) == !isBoxed, "the wrong thing slid: \(last)")
         // And back to the first.
-        let first = try await Self.goTo(made[1], choice: 2, in: harness).place
+        let first = try await Self.goTo(made[1], in: harness).place
         #expect(first.left >= 0 && first.right <= first.width, "the first column is out of sight: \(first)")
     }
 
@@ -190,12 +194,31 @@ struct HighlightLandingRenderTests {
         #expect(try await harness.evaluateString(held) == "null")
     }
 
+    /// A page that's drawn again, as for a larger text size, lands where the reader was as its text comes, and once more when its
+    /// images are in, which can be seconds later.
+    @Test("A reader who chose a highlight while a page drawn again was still coming isn't taken back to where they were")
+    func placeIsLetGo() async throws {
+        let (harness, made) = try await Self.page(highlighting: ["Paragraph 50 of the telegram"], landingOn: "Paragraph 20 of")
+        let landed = try await Self.place(of: made[0], in: harness).scrollY
+        #expect(landed > 0, "the page doesn't begin at the reader's place")
+        /// The page's images come in.
+        func imagesAreIn() async throws -> Double {
+            _ = try await harness.webView.evaluateJavaScript("window.dispatchEvent(new Event('load')); true")
+            return try await Self.place(of: made[0], in: harness).scrollY
+        }
+        _ = try await harness.webView.evaluateJavaScript("window.scrollTo(0, 0); true")
+        #expect(abs(try await imagesAreIn() - landed) <= 1, "the page no longer lands again once its images are in")
+        let gone = try await Self.goTo(made[0], in: harness)
+        #expect(gone.found && gone.place.scrollY > landed)
+        #expect(abs(try await imagesAreIn() - gone.place.scrollY) <= 1, "the reader is taken back from the highlight they chose")
+    }
+
     @Test("With Reduce Motion on the wash stands still, and a second row's takes the place of the first's")
     func washStandsStill() async throws {
         let (harness, made) = try await Self.page(highlighting: ["Paragraph 20 of the telegram", "Paragraph 50 of the telegram"])
         _ = try await harness.webView.evaluateJavaScript("window.matchMedia = () => ({ matches: true }); true")
         #expect(try await Self.goTo(made[0], in: harness).place.fade == "none")
-        let second = try await Self.goTo(made[1], choice: 2, in: harness).place
+        let second = try await Self.goTo(made[1], in: harness).place
         #expect(second.washes == 1 && abs(second.washTop - (second.top - 5)) <= 1, "\(second)")
     }
 

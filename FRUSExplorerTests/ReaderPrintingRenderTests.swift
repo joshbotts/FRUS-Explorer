@@ -25,6 +25,7 @@ import WebKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation
+///   1.1 — 2026-12-31 (row L216; the owner's answer 1109): the line over a passage that needs review
 @Suite("The reader's page prints each highlight in its color, and stays as it was (L207)")
 @MainActor
 struct ReaderPrintingRenderTests {
@@ -283,6 +284,22 @@ struct ReaderPrintingRenderTests {
 
         #expect(try await harness.evaluateString(Self.undo) == "0")
         #expect(try Self.paper(harness) == bare, "the paper isn't what it was once the copy is gone")
+    }
+
+    /// The owner's answer 1109. The words are in the amber, whatever color the reader gave them.
+    @Test("A passage that needs review is on the paper in its amber, with the line over its words")
+    func aPassageThatNeedsReviewPrintsWithItsLine() async throws {
+        let words = "The allies were told of it.", line = "A84F00"
+        for (stale, name) in [([], "one that doesn't"), ([words], "one that needs review")] as [(Set<String>, String)] {
+            let (harness, _) = try await Self.page(marking: [(words: words, color: .blue)], stale: stale)
+            try await Self.addCopy(to: harness)
+            let paper = try Self.paper(harness)
+            let amber = try paper.count(of: HighlightTint.needsReview.onWhiteHex), blue = try paper.count(of: HighlightColor.blue.tint.onWhiteHex)
+            #expect(stale.isEmpty ? amber < 20 && blue > 1_000 : amber > 1_000 && blue < 20, "\(name): \(amber) pixels of amber, \(blue) of blue")
+            // The words are about 170 points long, and the line 2 points thick, four pixels here.
+            let drawn = try paper.count(of: line)
+            #expect(stale.isEmpty ? drawn == 0 : drawn > 300, "\(name): \(drawn) pixels of the line")
+        }
     }
 
     /// WebKit leaves the dark background off the paper, and printed the dark page's text at 2.05 to 1 on white.

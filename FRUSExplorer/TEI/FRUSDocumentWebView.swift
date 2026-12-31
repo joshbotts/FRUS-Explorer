@@ -422,8 +422,8 @@ struct IndexEntryReveal: Equatable {
     let tap: Int
 }
 
-/// A highlight to go to on the page (L216). Each choice of its row is a new value, `tap` counting up, so that a second one,
-/// after the reader has scrolled away, goes there again.
+/// A highlight to go to on the page (L216). Each choice of its row is a new value, so that a second one, after the reader has
+/// scrolled away, goes there again.
 ///
 /// The highlight is named by its id and not by its two places in the text. A reader's view can be handed another document
 /// before it hears that the row is of the last one, and any two places are somewhere in any document. An id that isn't among
@@ -431,8 +431,12 @@ struct IndexEntryReveal: Equatable {
 struct HighlightReveal: Equatable {
     /// The highlight's `id`.
     let id: UUID
-    /// Which choice asked for it.
-    let tap: Int
+    /// Tells this choice from every other. The page's web view keeps the last one it answered for as long as it lives, so a
+    /// count that began again for another document could come to one that's been answered.
+    private let choice = UUID()
+
+    /// A choice of the row of the highlight with this `id`.
+    init(id: UUID) { self.id = id }
 }
 
 /// Equality key used by the coordinator to decide whether to reload the web view.
@@ -498,13 +502,18 @@ extension FRUSDocumentRenderModel {
 /// little further up the document. Five changes of text size and back took an iPhone's page up a line (L201).
 ///
 /// The page carries its own landing, as the collection preview's does. It runs as the page's body ends, before the page
-/// is first drawn, so that the document's top doesn't show on the way, and again once its images are in.
+/// is first drawn, so that the document's top doesn't show on the way, and again once its images are in: unless the reader has
+/// gone to a highlight by its row meanwhile (``left``), where the second landing would take them back.
 ///
 /// Version history:
 ///   1.0 — L173: initial implementation
 ///   1.1 — 2026-12-31 (row L201): for any change that draws the same document again, and through several such changes, by the
 ///         letter that the page landed by
+///   1.2 — 2026-12-31 (row L216): a reader who has gone to a highlight isn't taken back from it once the images are in
 enum ReaderPlace {
+
+    /// What the page keeps, once the reader has gone from the place it landed on to a highlight's passage (L216).
+    static let left = "window.FRUSPlaceIsLeft"
 
     /// Where the first character drawn at or after an offset stands in the view, or `null` past the last. A space at
     /// the end of a line, or the second of two, draws nothing and stands nowhere.
@@ -568,7 +577,7 @@ enum ReaderPlace {
             if (rect) { window.FRUSLanding = { place, top: box(place.offset).top }; }
           };
           land();
-          window.addEventListener('load', land);
+          window.addEventListener('load', () => { if (!\(left)) { land(); } });
         })();
         </script>
         """
@@ -630,7 +639,7 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
     /// The highlight to go to, or `nil`.
     var pendingHighlightReveal: HighlightReveal?
 
-    /// The highlight that the reader was last brought to. A choice of its row is a new value (`HighlightReveal.tap`).
+    /// The highlight that the reader was last brought to. A choice of its row is a new value (``HighlightReveal``).
     ///
     /// It's kept when a page loads, where the two records above are let go: a footnote or an index entry is what the reader came
     /// to the page for, and a highlight is what they chose while reading it. Let go, a change of the text's size would bring
@@ -820,7 +829,8 @@ final class _FRUSWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         let isLoading = webView.isLoading
         var found = false
         if let highlight = pendingHighlights.first(where: { $0.id == reveal.id }) {
-            let script = HighlightLanding.script(start: highlight.startOffset, end: highlight.endOffset)
+            let landing = HighlightLanding.script(start: highlight.startOffset, end: highlight.endOffset)
+            let script = "(() => { const went = \(landing); if (went) { \(ReaderPlace.left) = true; } return went; })()"
             found = (try? await webView.evaluateJavaScript(script)) as? Bool ?? false
         }
         // As for a footnote (L173): the page may not have the passage's text yet. `didFinish` asks again.
