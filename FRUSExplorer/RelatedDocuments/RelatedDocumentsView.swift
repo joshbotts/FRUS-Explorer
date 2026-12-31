@@ -241,7 +241,8 @@ struct RelatedDocumentsContent: View {
             attachSubjectEvidence()
             await attachSemanticEvidence(claimedKey: claimedKey)
         }
-        // Row L196: a scope chosen, and a weight once its slider settles or all of them are set back.
+        // Row L196: a scope chosen, and a weight once its slider settles or all of them are set back. *Retry* moves the token
+        // too, and keeps the scope and the weights that the list has.
         .onChange(of: scope) { onTuned?(RelatedDocumentsAsLeft(weights: weights, scope: scope)) }
         .onChange(of: weightReloadToken) { onTuned?(RelatedDocumentsAsLeft(weights: weights, scope: scope)) }
     }
