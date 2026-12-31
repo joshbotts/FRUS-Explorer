@@ -84,7 +84,8 @@ struct CitationListTests {
 
     @Test("The CSV has its heading on lines that can be left out, and a row for each document by volume and then by number")
     func csv() async throws {
-        let list = try Self.list()
+        // A corpus that holds a document twice, as one from another device may, lists it once.
+        let list = try Self.list(keys: Self.keys + ["frus1948v02/d9"])
         let file = try await list.file(.csv) { keys in Self.index.filter { keys.contains($0.key) } }
         #expect(Array(file.prefix(3)) == [0xEF, 0xBB, 0xBF], "Excel reads the accents by this mark")
         #expect(list.count == 7)
@@ -180,9 +181,9 @@ struct CitationListTests {
         let documents = Array(printed.keys) + ["ch12", "ch4", "d710a-1"]
         let list = try Self.list(keys: documents.map { "frus1948v02/\($0)" })
         let file = try await list.file(.csv) { keys in
-            Dictionary(uniqueKeysWithValues: keys.map { key in
+            Dictionary(keys.map { key in
                 (key, CitationList.Document(header: "H", dateline: nil, printedNumber: printed[key.documentId], isEditorialNote: false, firstDay: nil, lastDay: nil))
-            })
+            }, uniquingKeysWith: { first, _ in first })
         }
         let order = String(decoding: file, as: UTF8.self).split(separator: "\n").filter { $0.contains("history.state.gov") }
             .compactMap { $0.split(separator: "/").last.map(String.init) }
