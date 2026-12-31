@@ -2249,7 +2249,7 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 - **For 1.1.1:** done. iPhone and iPad's went out on 2026-12-29 and the Mac's on 2026-12-30, and the website has 1.1.1's words, but for Home (R17's record of the release, §9).
 - **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, `8e109010` (answers 512 and 903).
-- **Now that 1.1.1 is out:** filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`). It was finished on December 30, 2026. The errors found since December 22 are in it, and its open rows were read on the scanned pages (answers 997 and 998).
+- **Once the Office of the Historian answers:** posting the findings of the note to it (`OH-Note-2026-12-22.md`) as issues, if it wants them. The owner sent it a link on December 30, 2026, and offered that (answer 999a). `OH-Note-2026-12-22-Owner-Notes.md` says in B.1 what to do then. The Office has the link, so the note, its folder, and `v2` keep their names and places, and the note never goes to `Completed/`.
   - **Merged** as #2459, `5f1579d2`, a squash onto `d29ec4f6` (#2458) at 21:32:56 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `9ef32445`, whose tree, `f045080e6`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L190, at its head.
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
