@@ -490,14 +490,20 @@ struct OtherWritersTests {
         #expect(try two.rowsLeft() == 0, "a save here brought back what was erased")
     }
 
-    @Test("Where the history was cut short since the last look, what another device changed comes in all the same, and the log says so once")
-    func aHistoryCutShort() async throws {
+    @Test("Where the history was cut short since the last look, what another device changed comes in all the same, and the log says so once",
+          arguments: [true, false])
+    func aHistoryCutShort(looksFirst: Bool) async throws {
         let two = try TwoWriters(), log = Log(), others = OtherWriters(saying: log.say)
         others.start(observing: two.screens)
         defer { others.stop() }
         try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[0].text = "newer 0" }
         #expect(await TwoWriters.settle { two.entries[0].text == "newer 0" })
         try ModelContext(TwoWriters.open(two.url)).deleteHistory(OtherWriters.Saves())
+        if looksFirst {
+            // Two looks that find nothing new: the first gives up its place in the history, and the second has nothing to say.
+            others.takeIn()
+            others.takeIn()
+        }
         for place in 1...2 {
             try two.elsewhere(.anotherContainer) { _, _, theirs in theirs[place].text = "newer \(place)" }
             #expect(await TwoWriters.settle { two.entries[place].text == "newer \(place)" }, "the entry holds \(two.entries[place].text ?? "nothing")")
