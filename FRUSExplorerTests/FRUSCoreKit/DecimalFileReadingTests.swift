@@ -31,13 +31,14 @@ extension DecimalClassLabelTable {
 // MARK: - DecimalFileReadingTests
 
 /// What the central files of 1950 to 1963 are called, and what a file is called where the years that cite it reach several of the
-/// Department's filing manuals (row L215).
+/// Department's filing manuals, or was two files (row L215).
 ///
 /// The files in the lists are real ones, over the years of the volumes that cite them, or over one manual's part of them. The names are
 /// the ones the owner read (answer 1113 and the page after it).
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L215): initial implementation
+///   1.1 — 2026-12-31 (row L215, the owner's answer 1122): a number that the Department gave two meanings
 @Suite("Archival analytics — the central files of 1950 to 1963 (L215)")
 struct DecimalFileReadingTests {
 
@@ -201,6 +202,73 @@ struct DecimalFileReadingTests {
         #expect(visits(32, 20) == nil && visits(20, 32) == "Visits of officials of Great Britain to the United States")
         // Classes that it does have say what they say.
         #expect(table.gloss(for: "611.61", coveringYears: 1941...1963) == "United States and Union of Soviet Socialist Republics")
+    }
+
+    // MARK: A number that was two files
+
+    @Test("A number that the manuals give two meanings is two files, each with the years of the manuals that give it")
+    func twoMeaningsAreTwoFiles() throws {
+        let table = try #require(DecimalClassLabelStore.shared)
+        func periods(_ key: String, _ cited: [ClosedRange<Int>: Int]) -> [ClosedRange<Int>]? { table.periods(of: key, citedIn: cited)?.all }
+        // One document from the other side of 1950 is enough, and the years are the manuals', whatever FRUS cites.
+        #expect(periods("868.00", [1945...1948: 540, 1951...1951: 1]) == [1910...1949, 1950...1963])
+        #expect(periods("893.00", [1949...1949: 1, 1962...1962: 1]) == [1910...1949, 1950...1963])
+        #expect(periods("868.00", [1945...1948: 540]) == nil && periods("868.00", [1951...1951: 1]) == nil, "in one manual's years it is one file")
+        // The handbook of 1960 changed some too. The manual of 1955 has no conferences at BE, so its years go with Berlin's, and the
+        // handbook has no 56D, so Indonesia's file ends before it.
+        #expect(periods("310", [1952...1954: 30, 1961...1963: 2]) == [1950...1959, 1960...1963])
+        #expect(periods("396.1-BE", [1953...1954: 300, 1961...1961: 8]) == [1950...1959, 1960...1963])
+        #expect(periods("856D.00", [1949...1949: 9, 1950...1950: 9]) == [1910...1949, 1950...1959])
+        // Where no manual reads the figures, the countries they place it in are compared.
+        #expect(periods("868.9999", [1947...1947: 1, 1951...1951: 1]) == [1910...1949, 1950...1963])
+        // Manuals that agree, one that reads what the others only place, and a class this table has no numbers for until 1949: one file.
+        #expect(periods("611.61", [1941...1941: 1, 1962...1962: 1]) == nil)
+        #expect(periods("656.9813", [1949...1949: 1, 1962...1962: 9]) == nil)
+        #expect(periods("501", [1946...1949: 90, 1950...1950: 9]) == nil)
+        // A volume whose years reach both meanings is evidence of neither.
+        #expect(periods("868.00", [1945...1948: 540, 1948...1951: 20]) == nil && periods("868.00", [1948...1951: 20]) == nil)
+        #expect(periods("868.00", [1945...1948: 540, 1948...1951: 20, 1952...1954: 1]) == [1910...1949, 1950...1963])
+    }
+
+    @Test("A document is in the file of its own years, and one whose volume reaches both is in the file that most of the others are in")
+    func whichOfTheTwo() throws {
+        let table = try #require(DecimalClassLabelStore.shared), greece = 1910...1949, yugoslavia = 1950...1963
+        func files(_ cited: [ClosedRange<Int>: Int]) throws -> CentralFilePeriods { try #require(table.periods(of: "868.00", citedIn: cited)) }
+        let mostlyGreece = try files([1945...1948: 9, 1951...1951: 1]), mostlyYugoslavia = try files([1945...1948: 1, 1951...1951: 9])
+        for either in [mostlyGreece, mostlyYugoslavia] {
+            #expect(either.period(of: 1949...1949) == greece && either.period(of: 1945...1948) == greece && either.period(of: 1950...1950) == yugoslavia)
+            #expect(either.period(of: 1900...1905) == greece && either.period(of: 1964...1968) == yugoslavia, "before the files began, and after the last manual")
+        }
+        #expect(mostlyGreece.period(of: 1948...1951) == greece && mostlyYugoslavia.period(of: 1948...1951) == yugoslavia)
+        #expect(try files([1945...1948: 5, 1951...1951: 5]).period(of: 1948...1951) == greece, "the earlier, where they have as many")
+        #expect(try files([1945...1948: 2, 1948...1951: 50, 1951...1951: 3]).period(of: 1948...1951) == yugoslavia, "its own fifty say nothing of which")
+        // Indonesia's file ends with the last manual that has the number, and a later document is still in it.
+        #expect(table.periods(of: "856D.00", citedIn: [1949...1949: 9, 1950...1950: 9])?.period(of: 1961...1961) == 1950...1959)
+    }
+
+    @Test("Each of a number's files has the name that the manuals of its own years give, and what else its country's number is there")
+    func theNameOfEach() throws {
+        let table = try #require(DecimalClassLabelStore.shared)
+        #expect(table.file("868.00", in: 1910...1949).name == "Greece — Political affairs" && table.file("868.00", in: 1950...1963).name == "Yugoslavia — Economic matters")
+        #expect(table.file("396.1-BE", in: 1950...1959).name == "International conferences at Berlin" && table.file("396.1-BE", in: 1960...1963).name == "International conferences at Belgrade")
+        let before = table.file("861.00", in: 1910...1949), after = table.file("861.00", in: 1950...1963)
+        #expect(before.otherNames == ["Russia"] && before.countryNumber == "61" && after.otherNames.isEmpty && after.countryNumber == nil)
+        #expect(table.file("868.00", in: 1964...1968) == DecimalClassLabelTable.FileName(), "no manual of those years")
+        #expect(DecimalClassLabelTable.dated("Greece — Political affairs", 1910...1949) == "Greece — Political affairs (1910–1949)")
+    }
+
+    @Test("A file's identity is its number, with its years where the number has another")
+    func identity() {
+        let greece = CentralFileID(number: "868.00", years: 1910...1949)
+        #expect(greece.text == "868.00|1910-1949" && CentralFileID(greece.text) == greece && greece != CentralFileID("868.00|1950-1963"))
+        #expect(CentralFileID("396.1-BE|1950-1959") == CentralFileID(number: "396.1-BE", years: 1950...1959), "a number's own dash isn't its years'")
+        for number in ["868.00", "740.00119-EW", "123 Heath, Donald R", "POL 27-14 VIET", ""] {
+            #expect(CentralFileID(number) == CentralFileID(number: number) && CentralFileID(number).text == number)
+        }
+        // A text that gives no two years is all number, so nothing is dropped from it.
+        for text in ["868.00|", "868.00|1950", "868.00|1950-", "868.00|1963-1950", "868.00|1910-1949|x"] {
+            #expect(CentralFileID(text) == CentralFileID(number: text) && CentralFileID(text).text == text)
+        }
     }
 
     // MARK: Years

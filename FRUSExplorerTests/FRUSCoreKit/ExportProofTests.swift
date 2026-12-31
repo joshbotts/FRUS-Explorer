@@ -1471,7 +1471,8 @@ struct ExportProofTests {
         let authorityCount = authority.seriesCount(countedWith: usage.seriesCount)
         let data = ArchivalCollectionsData.make(
             authority: authority.collections, usage: usage, coverage: ArchivalVolumeCoverage.map(from: entries),
-            external: external, labels: labels, subjectNumericLabels: subjectNumeric, authorityCount: authorityCount)
+            external: external, labels: labels, subjectNumericLabels: subjectNumeric, authorityCount: authorityCount,
+            renumbered: flows.renumbered)
         let device = Self.indexedVolumes
         let app = ExportProofAppStrings.value
         var document = ExportProofDocument(

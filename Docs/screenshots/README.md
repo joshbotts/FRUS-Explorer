@@ -728,7 +728,7 @@ Row L214 says what else a central file's number names on a line of its own, wher
 
 ### Nothing goes stale with L215 (2026-12-31)
 
-Row L215 names the central files of 1950 to 1963, and a file cited on both sides of 1950 by the years most of its documents are from.
+Row L215 names the central files of 1950 to 1963, and counts a number that had two meanings as two files, each with its years after its name.
 
 - **`browse-archives`, in `ipad/` (no. 16), stands but for L209 and L214, above:** the frame holds the first files of 1910 to 1949, whose names
   don't change. A capture scrolled to *Decimal file · 1950–1959* would show the new names, *Korea — Political affairs* first among them.

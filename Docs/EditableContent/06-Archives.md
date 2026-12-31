@@ -89,7 +89,7 @@ Loading collections…
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 202–202 | key: archival.ranking.caption.v2.many %@ %@ %@ -->
 
-The %1$@ for %2$@ draw on %3$@. *(“The 122 volumes for 1948–1960 draw on 698 collections.” %1$@ is the volumes with their noun, %2$@ the era, “1947 or earlier” for the first, and %3$@ what they reach: “698 collections”, “3,643 classes”. The next two sentences follow it. Row L176 (your answer 834).)*
+The %1$@ for %2$@ draw on %3$@. *(“The 122 volumes for 1948–1960 draw on 698 collections.” %1$@ is the volumes with their noun, %2$@ the era, “1947 or earlier” for the first, and %3$@ what they reach: “698 collections”, “3,696 classes”. The next two sentences follow it. Row L176 (your answer 834).)*
 
 <!-- END SOURCE: archival.ranking.caption.v2.many %@ %@ %@ -->
 

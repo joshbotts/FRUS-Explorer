@@ -198,7 +198,7 @@ struct ArchivalAllUnitsSheet: View {
         .accessibilityAddTraits(opens ? .isButton : [])
     }
 
-    /// "3,643 classes · 1948–1960": how many it lists, in the lens's own noun, and the era.
+    /// "3,696 classes · 1948–1960": how many it lists, in the lens's own noun, and the era.
     private var header: String {
         String(format: String(localized: "archival.allUnits.header %@ %@",
                               defaultValue: "%1$@ · %2$@"),
