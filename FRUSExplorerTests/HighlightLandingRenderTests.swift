@@ -214,12 +214,16 @@ struct HighlightLandingRenderTests {
         #expect(Self.pagesOnPaper(harness) == pages)
     }
 
-    /// How many pages of US Letter the page prints on.
+    /// US Letter, with half an inch around it.
+    private final class Letter: UIPrintPageRenderer {
+        override var paperRect: CGRect { CGRect(x: 0, y: 0, width: 612, height: 792) }
+        override var printableRect: CGRect { paperRect.insetBy(dx: 36, dy: 36) }
+    }
+
+    /// How many pages the page prints on, as WebKit lays it out for paper.
     private static func pagesOnPaper(_ harness: OffsetEngineTestHarness) -> Int {
-        let renderer = UIPrintPageRenderer(), paper = CGRect(x: 0, y: 0, width: 612, height: 792)
-        renderer.addPrintFormatter(harness.webView.viewPrintFormatter(), startingAtPageAt: 0)
-        renderer.setValue(paper, forKey: "paperRect")
-        renderer.setValue(paper.insetBy(dx: 36, dy: 36), forKey: "printableRect")
-        return renderer.numberOfPages
+        let letter = Letter()
+        letter.addPrintFormatter(harness.webView.viewPrintFormatter(), startingAtPageAt: 0)
+        return letter.numberOfPages
     }
 }
