@@ -276,8 +276,8 @@ private struct MenuWindowReader: UIViewRepresentable {
 ///
 /// The look says that a window is no longer in front (UIKit's page on `activeAppearance`), so it says when to look, and not which window
 /// to name: it's the one that was left whose look changes. In the background it turns active again half a second later, and menus that
-/// took it at its word went with the wrong window. In Full Screen Apps it doesn't change at all from one of the app's windows to
-/// another (both read in the app's own log, iPadOS 27.2).
+/// took it at its word went with the wrong window (read in the app's own log, iPadOS 27.2). It isn't enough by itself: in Full Screen
+/// Apps, menus that looked once at each change stayed with a tool's window after the keyboard had gone back to the main one.
 final class MenuWindowView: UIView {
 
     /// Called where another window can have come to the front.
