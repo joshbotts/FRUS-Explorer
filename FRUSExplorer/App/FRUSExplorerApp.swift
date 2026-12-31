@@ -3576,7 +3576,7 @@ struct FRUSExplorerApp: App {
             Task {
                 if isOnline {
                     await dm.resumeQueuedDownloads()
-                    fetchMissingFigureImages(with: dm, appState: appState)
+                    Self.fetchMissingFigureImages(with: dm, appState: appState)
                 } else {
                     await dm.suspend()
                 }
