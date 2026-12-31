@@ -19,7 +19,7 @@ import Foundation
 /// The years a chart of Corpus Analytics shows (row L194, the owner's answer 1028): those of the documents it counts, until
 /// the reader sets others.
 ///
-/// Every chart opened on 1861–1992 until then, whatever it counted. A volume covers four years or fewer in 354 of the
+/// Every chart opened on 1861–1992 until then, whatever it counted. A volume covers four years or fewer in 357 of the
 /// series' 553, so on an iPhone its few bars stood in one corner, each as wide as three years, over one another.
 ///
 /// **Years that the reader set stay,** through a change of scope too, until *Reset*. Setting the scope's own years is the
