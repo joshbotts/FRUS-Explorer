@@ -1039,11 +1039,15 @@ struct ResultSelectionWiringTests {
         #expect(code.contains(Self.squeezed("""
             searchModePicker
             if vm.resultSelection.isSelecting {
-                selectionBar
+                if !rowsScroll { selectionBar }
             } else {
                 searchActionsBar
             }
             """)))
+        // Where that slot scrolls with the results, the bar stays over them (row L200): a reader picks all the way down a list.
+        #expect(code.contains(Self.squeezed("""
+            if !rowsScroll { askingRows } else if vm.resultSelection.isSelecting { pinnedSelectionRows }
+            """)), "the selection's bar scrolls away with the rows")
         let bar = Self.squeezedCode(try Self.declaration("private var searchActionsBar: some View {",
                                                          in: try Self.source(Self.view)))
         #expect(!bar.contains("Selection"), "the actions bar itself must not carry a selection control")
@@ -1213,12 +1217,15 @@ struct ResultSelectionWiringTests {
         #expect(rows.contains(Self.squeezed("""
             VStack {
                 #if os(iOS)
-                selectionStatus
+                if !rowsScroll { selectionStatus }
                 #endif
                 resultCountHeader
                 checklistHiddenBanner
             }
             """)), "the selection's lines are the first of the rows that scroll where they do not fit")
+        let pinned = Self.squeezedCode(try Self.declaration("private var pinnedSelectionRows: some View {", in: view))
+        #expect(pinned.contains(Self.squeezed("VStack(spacing: 0) { selectionBar selectionStatus }")),
+                "where the rows scroll with the results, what a command did isn't under the bar that stays (row L200)")
         let bar = Self.squeezedCode(try Self.declaration("private var selectionBar: some View {", in: view))
         #expect(!bar.contains("undo:"), "the bar draws no outcome: it is one row, as tall as the actions bar's")
         #expect(bar.contains(Self.squeezed("""

@@ -1063,7 +1063,9 @@ struct TripPacketEntryPointParityTests {
     @Test("A sheet's list holds its own Edit, and Research doesn't read the batch in its body (row L200)")
     func aSheetHoldsItsOwnEdit() throws {
         var buttons: [String] = []
-        for file in AppSourceTree.swiftFiles(in: Self.repoRoot) {
+        let appRoot = Self.repoRoot.appending(path: "FRUSExplorer")
+        let files = try #require(FileManager.default.enumerator(at: appRoot, includingPropertiesForKeys: nil), "could not walk FRUSExplorer/")
+        for case let file as URL in files where file.pathExtension == "swift" {
             let code = Self.strippingComments(try String(contentsOf: file, encoding: .utf8))
             guard code.contains("EditButton()") else { continue }
             buttons.append(file.lastPathComponent)
