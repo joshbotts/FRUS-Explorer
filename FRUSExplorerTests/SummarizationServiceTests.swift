@@ -1485,6 +1485,65 @@ struct SummaryRunTests {
     }
     #endif
 
+    #if canImport(UIKit)
+    /// The owner's answer 1093. On an iPhone SE at the largest size the strip left two lines of the document.
+    @Test("Over an iPhone's page the summary is one line at the text sizes for accessibility, and what it was at the others")
+    @MainActor
+    func theStripIsOneLine() throws {
+        let page = try Page(), appState = AppState()
+        let summary = GeneratedSummary(documentId: "d1", volumeId: page.volumeId, promptId: page.prompt.id,
+                                       responseText: String(repeating: "The President and the Chairman spoke of Laos. ", count: 12))
+        page.context.insert(summary)
+        try page.context.save()
+        let reader = page.opened()
+        func strip(_ size: DynamicTypeSize, overThePage: Bool = true, opensTheRail: Bool = true) -> CGFloat {
+            height(of: SummaryStripView(vm: reader, summary: summary, totalCount: 1, isOverThePage: overThePage,
+                                        onOpenInRail: opensTheRail ? {} : nil)
+                    .environment(appState).modelContainer(page.container),
+                   at: size, in: CGSize(width: 343, height: 10_000))
+        }
+        for size in [DynamicTypeSize.accessibility1, .accessibility3, .accessibility5] {
+            #expect(strip(size) < 80, "at \(size) the strip is \(strip(size)) points tall")
+            #expect(strip(size, opensTheRail: false) > 250, "an iPad's strip, which has the room, has the summary in it")
+            #expect(strip(size, overThePage: false, opensTheRail: false) > 250, "the rail has the whole of it")
+        }
+        for size in [DynamicTypeSize.large, .xxxLarge] {
+            #expect(strip(size) == strip(size, opensTheRail: false), "at \(size) the strip isn't what it was")
+        }
+        // Opened by its line, the summary is whole in the rail.
+        let folded = height(of: SummaryStripView(vm: reader, summary: summary, totalCount: 1).environment(appState)
+            .modelContainer(page.container), at: .accessibility3, in: CGSize(width: 347, height: 10_000))
+        let whole = height(of: SummaryStripView(vm: reader, summary: summary, totalCount: 1, startsWhole: true)
+            .environment(appState).modelContainer(page.container), at: .accessibility3, in: CGSize(width: 347, height: 10_000))
+        #expect(whole > folded + 200, "a summary that its line opened is \(whole) points tall, and its first four lines are \(folded)")
+    }
+
+    /// Seen in L197's pictures of an iPhone SE at the largest size, where the heading read *Su… · Regener…*. The strip in the
+    /// rail, and an iPad's over the page, had the same.
+    @Test("The strip's heading is on one line at the ordinary text sizes, and in parts, none cut, where it doesn't fit")
+    @MainActor
+    func theStripsHeadingFits() throws {
+        let page = try Page(), appState = AppState()
+        let summary = GeneratedSummary(documentId: "d1", volumeId: page.volumeId, promptId: page.prompt.id, responseText: "Short.")
+        page.context.insert(summary)
+        try page.context.save()
+        let reader = page.opened()
+        // The rail's width on an iPhone SE, and in an iPad's column.
+        for width in [347, 252] as [CGFloat] {
+            func strip(_ size: DynamicTypeSize, of count: Int = 2) -> CGSize {
+                UIHostingController(rootView: SummaryStripView(vm: reader, summary: summary, totalCount: count)
+                    .environment(appState).modelContainer(page.container).dynamicTypeSize(size))
+                    .sizeThatFits(in: CGSize(width: width, height: 10_000))
+            }
+            // *Next* is the only button here: *Regenerate* needs a model that a test's host doesn't have.
+            #expect(abs(strip(.large).height - strip(.large, of: 1).height) < 1, "\(width): the heading takes a second line at the usual size")
+            for size in [DynamicTypeSize.large, .accessibility1, .accessibility5] {
+                #expect(strip(size).width <= width + 0.5, "\(width), \(size): the strip is \(strip(size).width) points wide")
+            }
+        }
+    }
+    #endif
+
     // MARK: A headnote's draft (L193)
 
     /// What a draft's `save` was given, in order.

@@ -929,6 +929,16 @@ struct ResearchRowsRedrawSourceTests {
                 "the body does not read the heads, so a merge may not redraw the Mac's rows: \(container.prefix(200))")
     }
 
+    /// #2428 (L201). The UI suite `ResearchReadingStaysInTabTests` finds the button on the screen; what its actions are, only the
+    /// source says.
+    @Test("A row is a button, and VoiceOver has its menu's other items as the row's actions")
+    func aRowIsAButton() throws {
+        let list = try Self.code().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(list.contains("Button { openDocument(entry) } label: { documentRow(entry)"), "a row is a text with a tap on it again")
+        #expect(list.contains(".contextMenu { contextMenuItems(for: entry) } .accessibilityActions { otherRowActions(for: entry) }"))
+        #expect(!list.contains(".onTapGesture { openDocument(entry) }"))
+    }
+
     @Test("A row still reads its head from the state")
     func rowsReadTheState() throws {
         let row = try Self.body(after: "private func documentRow(_ entry: ResearchDocumentEntry) -> some View",

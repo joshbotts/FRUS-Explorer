@@ -25,6 +25,8 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207): initial implementation
+///   1.1 — 2026-12-31 (row L201, #2428): what VoiceOver says when a highlight is made, moved to another color, or taken off,
+///         and that each place that does so says it
 @Suite("The reader's names for the highlight colors (L207)")
 struct HighlightColorNamesTests {
 
@@ -52,6 +54,36 @@ struct HighlightColorNamesTests {
         // And it reads back from what is stored as it was given.
         let names = HighlightColorNames().naming(.blue, typed)
         #expect(names.given(.blue) == name && HighlightColorNames(json: names.json) == names)
+    }
+
+    /// The owner's answer 1095 (L201, #2428). A highlight is a color on the page, and VoiceOver said nothing of it.
+    @Test("VoiceOver says that a passage is highlighted, in what color, and that a highlight is gone")
+    func whatIsSaidOfAHighlight() {
+        let names = HighlightColorNames().naming(.blue, "Policy")
+        #expect(HighlightAnnouncement.colored(.yellow).words(names) == "Highlighted in yellow")
+        #expect(HighlightAnnouncement.colored(.blue).words(names) == "Highlighted as Policy, blue")
+        #expect(HighlightAnnouncement.colored(.blue).words(HighlightColorNames()) == "Highlighted in blue")
+        #expect(HighlightAnnouncement.removed.words(names) == "Highlight removed")
+    }
+
+    /// Read from the source, since no unit test can hear an announcement. The reader's page on iPhone and iPad and the Mac's
+    /// each make a highlight, one card recolors it, and the card and the review after an update take it off.
+    @Test("Each place that makes a highlight, recolors it, or takes it off says so")
+    func everyPlaceSaysIt() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("FRUSExplorer")
+        func count(_ words: String, in file: String) throws -> Int {
+            NaturalLanguageReadinessScanTests.code(try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8))
+                .components(separatedBy: words).count - 1
+        }
+        for file in ["DocumentView/DocumentView.swift", "App/MacDocumentView.swift"] {
+            #expect(try count("modelContext.insert(highlight)", in: file) == 1, "precondition: \(file) makes a highlight in one place")
+            #expect(try count("HighlightAnnouncement.colored(color).post(highlightNames)", in: file) == 1, "\(file) says nothing of it")
+        }
+        let card = "DocumentView/HighlightColorControls.swift", review = "DocumentView/DocumentChangeReviewSheet.swift"
+        #expect(try count("HighlightReview.recolor(", in: card) == count("HighlightAnnouncement.colored(color).post(names)", in: card))
+        for file in [card, review] {
+            #expect(try count("HighlightReview.delete(", in: file) == count("HighlightAnnouncement.removed.post(", in: file), "\(file)")
+        }
     }
 
     @Test("A menu shows the beginning of a long name, and a list the whole of it")

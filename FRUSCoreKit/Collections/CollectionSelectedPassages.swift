@@ -758,7 +758,7 @@ public enum CollectionSelectedPassages {
             guard case .footnoteBody(let id, _, _, let seq, _, _) = note else { return false }
             return keys.contains(FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq))
         }
-        var cut = FRUSDocumentRenderModel(documentId: model.documentId, bodyNodes: body, footnotes: notes)
+        var cut = FRUSDocumentRenderModel(documentId: model.documentId, bodyNodes: body, footnotes: notes, volumeId: model.volumeId)
         cut.listedReferences = model.listedReferences
         return Cut(model: cut, segments: segments)
     }

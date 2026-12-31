@@ -49,6 +49,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — #1351: initial implementation
+///   1.1 — 2026-12-31 (row L201, #2428): the two small buttons at the rail's head have 44 points each to touch
 @Suite("Research rail info popover")
 struct ResearchRailInfoItemsTests {
 
@@ -304,6 +305,27 @@ struct ResearchRailInfoItemsTests {
         #expect(scrolling.contains(
             "#if os(iOS) fitting #else CappedHeightLayout(maxHeight: Self.macMaximumHeight) { fitting } #endif"))
         #expect(scrolling.components(separatedBy: "ScrollView").count == 2, "exactly one scroll view, the fallback")
+    }
+
+    /// At the head of the rail both glyphs are 13 points, and each was all there was to touch (L201, #2428). `minimumHitTarget()`
+    /// gives a label 44 points each way and moves nothing. The two stood 8 points apart, so on an iPad, which has both, the first
+    /// moves aside.
+    @Test("The rail's two small buttons have 44 points each to touch on iPhone and iPad, and don't share them")
+    func theHeadsButtonsHaveRoom() throws {
+        func code(_ lines: [String]) -> String {
+            lines.map { $0.components(separatedBy: "//").first ?? $0 }.joined(separator: " ")
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }
+        let theme = try String(contentsOf: Self.root.appending(path: "FRUSExplorer/Theme/FRUSTheme.swift"), encoding: .utf8)
+        let button = try #require(Self.body(openedBy: "struct FeatureInfoButton<Footer: View>: View {", in: theme))
+        #expect(code(button.components(separatedBy: "\n"))
+            .contains(#"Image(systemName: "info.circle") .accessibilityLabel(heading) .minimumHitTarget() }"#))
+        let header = try #require(Self.body(openedBy: "private var header: some View {", in: try Self.railSource()))
+        let phoneAndPad = code(Self.codeLines(of: header, for: .iOS)), mac = code(Self.codeLines(of: header, for: .macOS))
+        #expect(phoneAndPad.contains(
+            #"Image(systemName: "rectangle.badge.plus") .font(.system(size: 13)) .foregroundStyle(.secondary) .minimumHitTarget() }"#))
+        #expect(phoneAndPad.contains(".padding(.trailing, opensAuxWindows ? 20 : 0)"))
+        #expect(!mac.contains("opensAuxWindows"), "the Mac's one button moved")
     }
 
     #if canImport(UIKit)

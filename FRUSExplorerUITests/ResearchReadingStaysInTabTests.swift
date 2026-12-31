@@ -86,6 +86,10 @@ final class ResearchReadingStaysInTabTests: XCTestCase {
         let seeded = app.staticTexts["UI Test Research Note"].firstMatch
         XCTAssertTrue(seeded.waitForExistence(timeout: 10),
                       "the seeded note is not in the list — the seeder did not run or the list did not load")
+        // The row is one button, which VoiceOver stops at once and a keyboard reaches. Until L201 it was a stack of texts with a
+        // tap on it (#2428).
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "UI Test Research Note")).firstMatch.exists,
+                      "a document's row in Research is no button: \(app.buttons.allElementsBoundByIndex.map(\.label))")
         seeded.tap()
 
         // The document is on top: the list's bar is gone and something is pushed.
@@ -2681,6 +2685,143 @@ final class RailAtCompactWidthTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.75)
         }
         return element.exists && element.isHittable
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
+// MARK: - ReaderAtLargeTextTests
+
+/// On an iPhone at iOS's text sizes for accessibility a bar under the document turns its page, the page's edges do nothing, and
+/// the document's summary is one line that opens the Research rail at it (L201, #2428; the owner's answers 1092 and 1093). At
+/// the ordinary sizes the edges turn the page, the summary stands over it, and there is no bar.
+///
+/// A document's text follows iOS's size since L201. At the sizes for accessibility its margins are 16 points on a narrow page,
+/// so words and links reach under the edges that turn it, 56 points wide, and a tap on a link would turn the page. The rule is
+/// the reader's own (`DocumentView.isNarrowAtLargeText`), by the page's width and the system's size, and no unit test lays the
+/// reader out. The page's own part is measured in WebKit (`LargeTextRenderTests`).
+///
+/// ## Running it
+/// iPhone only (an iPad skips): name `FRUSExplorerUITests/ReaderAtLargeTextTests`, and run it on iPhone 17 and on iPhone SE (3rd
+/// generation), where the room is least, `OS=27.0`, allowing 600 s.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L201): initial implementation
+@MainActor
+final class ReaderAtLargeTextTests: XCTestCase {
+
+    private var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
+    private static let largestOrdinary = "UICTContentSizeCategoryXXXL"
+    /// The fixture's first two documents.
+    private static let documentTitle = "UI Test Document One", secondDocumentTitle = "UI Test Document Two"
+    /// The summary that the export collection's seed stores for the first of them.
+    private static let summary = "A stored summary of d1."
+    private static let patience: TimeInterval = 30
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    private var next: XCUIElement { app.buttons["document.pageBar.next"].firstMatch }
+    private var previous: XCUIElement { app.buttons["document.pageBar.previous"].firstMatch }
+    /// The page's right edge, a button to VoiceOver and to this suite.
+    private var edge: XCUIElement { app.buttons["Next document"].firstMatch }
+    /// The summary's one line over the page.
+    private var summaryLine: XCUIElement { app.buttons["document.summary.line"].firstMatch }
+
+    func testAtTheLargestSizeTheBarTurnsThePageAndItsEdgesDont() throws {
+        try openTheFirstDocument(at: Self.largest)
+        XCTAssertTrue(next.waitForExistence(timeout: Self.patience), """
+            Nothing on the screen turns the page at the largest text size. Buttons: \(app.buttons.allElementsBoundByIndex.map(\.label))
+            """)
+        XCTAssertFalse(edge.exists, "The page's edges are live over words and links that reach under them")
+        XCTAssertEqual(next.label, "Doc 2", "The bar's button doesn't name the page it turns to")
+        let page = app.webViews.firstMatch.frame, tabs = app.tabBars.firstMatch.frame
+        XCTAssertTrue(next.isHittable && next.frame.maxY <= tabs.minY + 1, "The bar, at \(next.frame), is under the tabs, at \(tabs)")
+        XCTAssertLessThanOrEqual(page.maxY, next.frame.minY + 1, "The page's text runs on under the bar")
+        attachScreenshot("The bar at the largest text size")
+
+        next.tap()
+        XCTAssertTrue(app.navigationBars[Self.secondDocumentTitle].waitForExistence(timeout: Self.patience),
+                      "The bar's button didn't turn to the volume's next document")
+        XCTAssertTrue(previous.waitForExistence(timeout: Self.patience), "The second document's bar has no way back")
+        previous.tap()
+        XCTAssertTrue(app.navigationBars[Self.documentTitle].waitForExistence(timeout: Self.patience),
+                      "The bar didn't turn back to the first document")
+    }
+
+    func testAtTheLargestOrdinarySizeTheEdgesTurnThePageAndTheSummaryStandsOverIt() throws {
+        try openTheFirstDocument(at: Self.largestOrdinary)
+        XCTAssertTrue(edge.waitForExistence(timeout: Self.patience), "The page has no edge that turns it")
+        XCTAssertFalse(next.exists, "The bar is there although the edges turn the page")
+        XCTAssertFalse(summaryLine.exists, "The summary is one line at a size that has room for it")
+        XCTAssertTrue(app.staticTexts[Self.summary].waitForExistence(timeout: Self.patience), "The summary isn't over the page")
+        attachScreenshot("The largest ordinary text size")
+    }
+
+    func testAtTheLargestSizeTheSummaryIsOneLineThatOpensTheRailAtIt() throws {
+        try openTheFirstDocument(at: Self.largest)
+        XCTAssertTrue(summaryLine.waitForExistence(timeout: Self.patience), "The document's summary has no line over the page")
+        XCTAssertFalse(app.staticTexts[Self.summary].exists, "The summary itself is over the page as well")
+        XCTAssertLessThan(summaryLine.frame.height, 90, "The line is \(summaryLine.frame.height) points tall")
+        attachScreenshot("The summary's line")
+        summaryLine.tap()
+        let summary = app.staticTexts[Self.summary].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: Self.patience), "The line opened no summary")
+        attachScreenshot("The rail, opened at the summary")
+        XCTAssertTrue(summary.isHittable, "The rail opened with the summary out of sight, at \(summary.frame)")
+    }
+
+    // MARK: Steps
+
+    /// Launches at a text size and opens the fixture's first document from Research, which lists it for its notes.
+    private func openTheFirstDocument(at size: String) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only: an iPad's page is wide enough for its edges")
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_NOTE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_NOTE_DOCUMENT"] = "d1"
+        // The export collection's seed: a summary, a note and a highlight for the document, among more.
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "export"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .research, contentSizeCategory: size)
+        app.launch()
+        XCTAssertTrue(navigator.select(.research, resolveTimeout: 15).tapped, "no Research tab")
+        let category = app.cells.containing(NSPredicate(format: "label BEGINSWITH 'All Research Documents'")).firstMatch
+        let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", Self.documentTitle)).firstMatch
+        let title = app.navigationBars[Self.documentTitle].firstMatch
+        XCTAssertTrue(tap(category, toOpen: row), "Research doesn't list the fixture's first document")
+        XCTAssertTrue(tap(row, toOpen: title), "Its row did not open it")
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: Self.patience), "The document has no page")
+    }
+
+    /// Taps `row` until `opened` is on the screen, three times at most: on a fresh install the launch's indexing raises the FRUS
+    /// Research Guide, which takes a tap that lands as it comes up.
+    private func tap(_ row: XCUIElement, toOpen opened: XCUIElement) -> Bool {
+        for attempt in 1...3 {
+            WindowedAppsGrip.closeTheGuideIfPresent(in: app)
+            if attempt > 1, opened.exists { return true }
+            guard row.waitForExistence(timeout: Self.patience) else { return false }
+            row.tap()
+            if opened.waitForExistence(timeout: Self.patience / 2) { return true }
+        }
+        return opened.exists
     }
 
     private func attachScreenshot(_ name: String) {

@@ -191,6 +191,8 @@ import SourceNoteKit
 ///   1.24 — 2026-12-31 (row L207; the owner's answer 1062): `highlightCSS` paints the seven colors as the reader's page
 ///          does (`HighlightColor.tint`), where it had four of its own, each paler than the reader's, and draws all text
 ///          inside a highlight in the highlight's text colour, where it did so for links alone. The markup is unchanged
+///   1.25 — 2026-12-31 (row L201; the owner's answer 1094): the app's reader has its tables in boxes too
+///          (`readerBoxingTables`). `reader` is what it was
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).
@@ -323,7 +325,7 @@ public struct FRUSRenderNodeHTMLSerializer {
 
     /// Whether a table stands in a box of its own, `div.table-scroll`, which scrolls sideways where the table is wider than the
     /// page (L193; L191's finding 9). A collection's page passes `true`: on a phone a wide table made the whole page scroll,
-    /// the text beside it too. The reader keeps the default, `false`, and its markup. The box takes keyboard focus, so that
+    /// the text beside it too. So can the reader (``readerBoxingTables``, L201). The box takes keyboard focus, so that
     /// the arrow keys scroll it, as they scrolled the page. A table inside a cell stands in no box of its own.
     private let boxesTables: Bool
 
@@ -354,7 +356,7 @@ public struct FRUSRenderNodeHTMLSerializer {
     ///   - headings: The levels a document's headings are written at, and its heading's label.
     ///     Default ``Headings/reader``.
     ///   - links: Where a person's and a term's links lead. Default ``ReferenceLinks/reader``.
-    ///   - boxesTables: Whether a table stands in a box that scrolls sideways. Default `false` (the reader).
+    ///   - boxesTables: Whether a table stands in a box that scrolls sideways. Default `false`.
     public init(annotateSourceClassification: Bool = false, idScope: String = "",
                 figureImages: FigureImages = .placeholder, listsNamedReferences: Bool = false,
                 headings: Headings = .reader, links: ReferenceLinks = .reader, boxesTables: Bool = false) {

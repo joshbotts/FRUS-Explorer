@@ -155,6 +155,7 @@ struct FeatureInfoItem: Identifiable {
 ///   1.16 — 2026-12-29 (row L188, the owner's answer 947): Flows draws the central files, so its rows say where the years
 ///         before 1945 are, what the unprinted layer alone leaves out, and how a file gets its name
 ///   1.17 — 2026-12-30 (row L194, the owner's answer 1023): Corpus Analytics' has a row on charting the reader's own research
+///   1.18 — 2026-12-31 (row L201, #2428): a touch within 22 points of its middle opens it, on iPhone and iPad
 struct FeatureInfoButton<Footer: View>: View {
     /// Popover heading and the button's accessibility label.
     let heading: String
@@ -201,6 +202,8 @@ struct FeatureInfoButton<Footer: View>: View {
         } label: {
             Image(systemName: "info.circle")
                 .accessibilityLabel(heading)
+                // At the head of the Research rail the glyph is 13 points, and was all there was to touch (L201, #2428).
+                .minimumHitTarget()
         }
         .help(helpText ?? heading)
         .popover(isPresented: $isPresented, arrowEdge: .top) {
