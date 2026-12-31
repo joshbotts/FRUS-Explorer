@@ -8,6 +8,7 @@
 
 import Foundation
 import Testing
+import UIKit
 import WebKit
 @testable import FRUSExplorer
 
@@ -198,15 +199,27 @@ struct HighlightLandingRenderTests {
         #expect(second.washes == 1 && abs(second.washTop - (second.top - 5)) <= 1, "\(second)")
     }
 
-    /// The wash hangs where the passage is on the screen. On paper that place can be past the document's end, which would add a
-    /// page.
-    @Test("A document that's printed just then has no wash on paper")
+    /// The wash hangs where the passage is on the screen, which is no place on paper.
+    @Test("A document that's printed just then has no wash on paper, and as many pages as at any other time")
     func paperHasNoWash() async throws {
         let (harness, made) = try await Self.page(highlighting: ["Paragraph 50 of the telegram"])
+        let addCopy = "return await \(ReaderPrinting.script())"
+        _ = try await harness.webView.callAsyncJavaScript(addCopy, arguments: [:], in: nil, contentWorld: .page)
+        let pages = Self.pagesOnPaper(harness)
+        #expect(pages > 1, "the fixture fits on \(pages) page")
         #expect(try await Self.goTo(made[0], in: harness).place.washes == 1)
-        let marks = try await harness.webView.callAsyncJavaScript("return await \(ReaderPrinting.script())",
-                                                                  arguments: [:], in: nil, contentWorld: .page) as? Int
+        let marks = try await harness.webView.callAsyncJavaScript(addCopy, arguments: [:], in: nil, contentWorld: .page) as? Int
         #expect(marks == 1)
         #expect(try await harness.evaluateString("'' + document.querySelectorAll('.frus-paper .\(HighlightLanding.washClass)').length") == "0")
+        #expect(Self.pagesOnPaper(harness) == pages)
+    }
+
+    /// How many pages of US Letter the page prints on.
+    private static func pagesOnPaper(_ harness: OffsetEngineTestHarness) -> Int {
+        let renderer = UIPrintPageRenderer(), paper = CGRect(x: 0, y: 0, width: 612, height: 792)
+        renderer.addPrintFormatter(harness.webView.viewPrintFormatter(), startingAtPageAt: 0)
+        renderer.setValue(paper, forKey: "paperRect")
+        renderer.setValue(paper.insetBy(dx: 36, dy: 36), forKey: "printableRect")
+        return renderer.numberOfPages
     }
 }
