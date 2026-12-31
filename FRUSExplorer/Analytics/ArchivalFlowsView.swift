@@ -1364,7 +1364,7 @@ private struct FlowSides: Layout {
 /// The color of who holds a collection or a file, beside its name in a list. It grows with the reader's text and is level with the
 /// middle of the name's first line. A dot of one size on the line itself read as a period at the largest text sizes, where
 /// "740.00119" was ".740.00119" (row L208).
-private struct FlowHolderDot: View {
+struct FlowHolderDot: View {
 
     /// The holder's color.
     let color: Color

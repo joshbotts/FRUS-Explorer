@@ -1441,6 +1441,7 @@ struct ArchivalAnalyticsView: View {
             }
         ) {
             Self.libraryCompositionChart(profile)
+                .provenanceKeyUnderneath()
         }
     }
 
@@ -1551,6 +1552,7 @@ struct ArchivalAnalyticsView: View {
             .chartYAxisLabel(String(localized: "archival.table.documents",
                                     defaultValue: "Documents"))
             .frame(height: 260)
+            .provenanceKeyUnderneath()
         }
     }
 

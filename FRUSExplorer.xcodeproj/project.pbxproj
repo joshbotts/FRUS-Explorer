@@ -1960,6 +1960,7 @@
 		DB490AD33BAC5A8592415055 /* CorpusChartScopeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89DB6C6E876C7BB4C7340D05 /* CorpusChartScopeTests.swift */; };
 		DBDB381D3930953279C45B61 /* WordCloudExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A803BE62D1B38E2C378588BA /* WordCloudExport.swift */; };
 		DBE0059F66CF7260097EADEF /* SummarizationBackgroundProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4098809B135A742E73742AF2 /* SummarizationBackgroundProbe.swift */; };
+		DC156B12B87BEEAB454A48BD /* ProvenanceKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE86D879D3AE64CF0B38FC3 /* ProvenanceKeyTests.swift */; };
 		DC8984C2D5A92CD8A41A5FC2 /* TopAnchoredOverflow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F2A8BD5D3B7A11195CFA595 /* TopAnchoredOverflow.swift */; };
 		DC929497C0A8C6D7A61B7D04 /* CrossReferenceGraphWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D1347278F03F8E67FE3984 /* CrossReferenceGraphWindowView.swift */; };
 		DCB0B4ABF2143CF1843E2050 /* FacetNarrowing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A057D98D9982AA079F0A700 /* FacetNarrowing.swift */; };
@@ -2568,6 +2569,7 @@
 		2E2BB29BE82C3B686DA11FB5 /* CollectionMissingPrompts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionMissingPrompts.swift; sourceTree = "<group>"; };
 		2E84CC1816949B7BA8D1BF8D /* RankingChartLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankingChartLabels.swift; sourceTree = "<group>"; };
 		2EE1A6738C2D435CAC21A0B2 /* ResearchDocumentAggregationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResearchDocumentAggregationTests.swift; sourceTree = "<group>"; };
+		2EE86D879D3AE64CF0B38FC3 /* ProvenanceKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProvenanceKeyTests.swift; sourceTree = "<group>"; };
 		2F746E17528C38D31AD60377 /* CollectionPageGapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionPageGapTests.swift; sourceTree = "<group>"; };
 		2F764FABD4B58C911AA8467F /* TripPacketEntryPointParityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPacketEntryPointParityTests.swift; sourceTree = "<group>"; };
 		2FFD316E3482152A3C480444 /* SeriesMapsRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeriesMapsRoom.swift; sourceTree = "<group>"; };
@@ -4819,6 +4821,7 @@
 				CB1A5A1728E756D28973BD54 /* ProjectLeadsTests.swift */,
 				382F172DF742B2442BC3D57E /* PromptDuplicateCollapseTests.swift */,
 				7AB4AAAD3D4E8457E417F53D /* ProvenanceChipTests.swift */,
+				2EE86D879D3AE64CF0B38FC3 /* ProvenanceKeyTests.swift */,
 				713E06E56BABEFADBABB5DED /* ProvenanceMountTests.swift */,
 				DC6D7E3181FDAAEF8E3287F9 /* ProvenanceStatementTests.swift */,
 				5C3D7DE5D9DCCF9289439174 /* PublishedSourceLinkTests.swift */,
@@ -8243,6 +8246,7 @@
 				9A27ED930244F33146B809EA /* ProseSnippetTests.swift in Sources */,
 				F91D95E938C8F02E5E5E3010 /* ProvenanceChipTests.swift in Sources */,
 				2F622C565AB12E91601542DC /* ProvenanceFlowIndexTests.swift in Sources */,
+				DC156B12B87BEEAB454A48BD /* ProvenanceKeyTests.swift in Sources */,
 				77284B4AB37220EDC83D418D /* ProvenanceMountTests.swift in Sources */,
 				9F241DF64721A4A0E8575A2F /* ProvenanceStatementTests.swift in Sources */,
 				DAADF005CCF18E5FC7DFEB7F /* PublicationLagTargetTests.swift in Sources */,
