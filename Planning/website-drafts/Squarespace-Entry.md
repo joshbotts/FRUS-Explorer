@@ -16,9 +16,9 @@
 
 # Entering the website into Squarespace
 
-Six pages go on frusexplorer.app. The site holds their **1.1.1** versions since 2026-12-29, but for
-Home, which waits for 1 January 2027 (the next section). They were read against 1.1.1 (1867) on
-2026-12-25, and you approved their words that day. The 1.1 versions went up on 2026-12-13: they were
+Six pages go on frusexplorer.app. The site holds their **1.1.1** versions since 2026-12-29, and
+Home's since 2026-12-31 (the next section). They were read against 1.1.1 (1867) on 2026-12-25, and
+you approved their words that day. The 1.1 versions went up on 2026-12-13: they were
 read against 1.1 (1864) on 2026-12-03, and you reviewed them on 2026-12-11. The 1.0 (1861) versions
 were read against 1.0 (1812), TestFlight build 53, on 2026-11-10, and against 1.0 (1861) itself, the
 build submitted to App Review, on 2026-11-20. Every figure on them was recounted from each build's
@@ -36,7 +36,7 @@ bundle.
 Work in that order. App Store Connect needs the first two addresses, Support links to the two
 quick starts, and Home links to all of the others.
 
-## 1.1.1, approved on 25 December: on the site since 29 December, but for Home, which waits for 1 January 2027
+## 1.1.1, approved on 25 December: on the site since 29 December, and Home since 31 December
 
 You approved the words of Home, Support, Privacy and the two quick starts on 25 December ("Yes, as
 shown", answer 906), each beside what the site said then. You approved the tour's fifteen sentences
@@ -51,8 +51,14 @@ session changed 54 lines in six blocks in the Claude app's Browser pane, from 14
 your word ("Yes, update them", answer 929) and with you signed in to Squarespace. It checked each
 block's whole text before the edit and again before saving. Each was read back whole from the live
 page by 14:49 UTC. There was no image to upload. The Mac's quick start went up with the rest, ahead
-of the Mac's 1.1.1, which went out on 30 December. What each block held before, and what it holds
-now:
+of the Mac's 1.1.1, which went out on 30 December.
+
+**Home went up on 31 December, with *130 years*.** It had waited for 1 January, to say *166 years*.
+You asked first whether that was accurate, and it wasn't: the volumes cover 1861 to 1991. You chose
+*130 years* (answer 999c). The orchestrating session changed three lines in the Browser pane, its
+fingerprint among them, with the same checks before and after, and read the block back whole from the
+live page at 13:50 UTC. *Built on the editors' work* still says *165 years*. That's the series' own
+age, and it's right until 3 December 2027. What each block held before, and what it holds now:
 
 | Page | Block | Before | On the site now | Since, and what changed |
 |---|---|---|---|---|
@@ -62,7 +68,7 @@ now:
 | Quick start, Mac | its one Code Block | `5fb73ee8` | `9541f676` | 29 December. Its notice, *On the Map*, *Meanwhile* and the facets, as above, and the descriptions of two pictures. Changed again by 22:52 UTC that day: its 20 links to the user manual open 1.1.1's own (answer 1040) |
 | Tour | its first large block | `df39873c` | `ee4c9e07` | 29 December. *263,644* source notes in *478* volumes, and *75* volumes with none, counted again in December; *FRUS + NARA Catalog*; *Meanwhile* among the rail's tiles; what four pictures now show; and build 1867 in eleven captions |
 | Tour | its second large block | `b3025a02` | `46a30e95` | 29 December. The lag's *the years it covers*, a log's *at least 15,000*, what the citation picture now shows, and build 1867 in seven captions |
-| Home | its one Code Block | `25a52140` | still `25a52140`; the kit has `8e109010` | **Paste it on or after 1 January 2027.** *165 years* becomes *166 years* in the headline, the paragraph under it and *Built on the editors' work* |
+| Home | its one Code Block | `25a52140` | `2bc0ccfb` | 31 December. *165 years* is *130 years* in the headline and the paragraph under it, for the history the volumes cover (answer 999c) |
 
 The footer (`6a78a398`) stayed, and so did the tour's film and its closing block.
 
@@ -467,7 +473,7 @@ The badge links to <https://apps.apple.com/us/app/frus-explorer/id6767950407>. I
 What to expect:
 
 - **The coming-soon version** opens with the *In review* line in a tinted box, then *Free ·
-  iPhone, iPad and Mac* over the headline, *Research 166 years of U.S. diplomatic history.*
+  iPhone, iPad and Mac* over the headline, *Research 130 years of U.S. diplomatic history.*
 - Four columns under *What it does*, which become two and then one as the page narrows.
 - Ten questions under *Questions*, nine in the launch version, each with its answer showing.
 - Its links go to `/tour`, the two quick starts, `/privacy` and `/support`, so they work as those
@@ -570,8 +576,8 @@ this table:
 | [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 27,016 bytes | `0a237e3f` |
 | [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,560 bytes | `9541f676` |
 | [paste/footer.txt](paste/footer.txt) | the footer of every page | 1,253 bytes | `6a78a398` |
-| [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,709 bytes | `b8eb5187` |
-| [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,550 bytes | `8e109010` |
+| [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,709 bytes | `e06645dd` |
+| [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,550 bytes | `2bc0ccfb` |
 | [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) | `/tour`, section 1, until release day | 1,042 bytes | `1f4f80f1` |
 | [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 69,093 bytes | `ee4c9e07` |
 | [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,985 bytes | `46a30e95` |
@@ -606,8 +612,8 @@ only section 0 is new.
 | Block | Style | Content |
 |---|---|---|
 | Text | **Heading 4** (a small label) | Free · iPhone, iPad and Mac |
-| Text | **Heading 1** | Research 166 years of U.S. diplomatic history. |
-| Text | **Paragraph 1** | FRUS Explorer is a free research app for iPhone, iPad and Mac, now in App Store review. It puts all 553 volumes of the *Foreign Relations of the United States* series and powerful new research tools on your device, so you can reach and share insights from 166 years of U.S. diplomatic history. |
+| Text | **Heading 1** | Research 130 years of U.S. diplomatic history. |
+| Text | **Paragraph 1** | FRUS Explorer is a free research app for iPhone, iPad and Mac, now in App Store review. It puts all 553 volumes of the *Foreign Relations of the United States* series and powerful new research tools on your device, so you can reach and share insights from 130 years of U.S. diplomatic history. |
 | Button | Primary | **Take the tour** → `/tour` |
 | Text | **Paragraph 2** | Quick start: iPad and iPhone · Mac |
 | Text | **Paragraph 3** (small) | FRUS Explorer is an independent research tool, not an official product of the Office of the Historian or the U.S. Department of State. |
@@ -642,7 +648,7 @@ The first line is **Heading 2**, the rest **Paragraph 2**.
 >
 > FRUS is an edited documentary history series produced by the State Department's Office of the Historian. The historians who compile the volumes select documents for publication after extensive research in classified records from across the foreign affairs interagency and then add editorial annotation to help readers place each document in its contemporary and archival context. They give each document a heading, a source note describing its original provenance and current archival location, and add other footnotes as needed to help readers understand the text and locate other directly related records. The digital editions published by the State Department include all of that work as open TEI data.
 >
-> FRUS Explorer builds on that foundation to transform editorial annotation into active tools that help researchers reach and share insights about the history of U.S. foreign policy. It turns informative text into direct links to archives, graphs of incoming and outgoing cross-references, cross-volume people networks, and visualized analytics. Because FRUS editors' practices changed over 166 years, not every volume carries every kind of annotation. Every volume's page shows what kinds of annotation it carries, even before you download it, and Browse lays out each kind of annotation across the series' eras.
+> FRUS Explorer builds on that foundation to transform editorial annotation into active tools that help researchers reach and share insights about the history of U.S. foreign policy. It turns informative text into direct links to archives, graphs of incoming and outgoing cross-references, cross-volume people networks, and visualized analytics. Because FRUS editors' practices changed over 165 years, not every volume carries every kind of annotation. Every volume's page shows what kinds of annotation it carries, even before you download it, and Browse lays out each kind of annotation across the series' eras.
 >
 > The app clearly labels where the information on screen came from, so users can distinguish at a glance what came directly from the published volumes, what came from other Office of the Historian data sources or the National Archives catalog, and what was built specifically for the app.
 >
@@ -712,7 +718,7 @@ The first line is **Heading 2**, the rest **Paragraph 2**.
 
 1. **Section 0:** delete it.
 2. **Hero label:** Free on the App Store
-3. **Hero paragraph:** FRUS Explorer is a free research app for iPhone, iPad and Mac. It puts all 553 volumes of the *Foreign Relations of the United States* series and powerful new research tools on your device, so you can reach and share insights from 166 years of U.S. diplomatic history.
+3. **Hero paragraph:** FRUS Explorer is a free research app for iPhone, iPad and Mac. It puts all 553 volumes of the *Foreign Relations of the United States* series and powerful new research tools on your device, so you can reach and share insights from 130 years of U.S. diplomatic history.
 4. **Hero, above the button:** add an **Image** block with Apple's “Download on the App Store” badge, from Apple's marketing resources, linked to the app's App Store page. Use Apple's artwork as supplied.
 5. **Questions:** delete “When can I get it?”. Under “What does it cost?”, the answer becomes: It's free.
 6. **Section 7:** the heading becomes **Tell me what it can't answer yet**, and the text: Bug reports, ideas and questions are all welcome. Email help@frusexplorer.app, or see the Support page for what to include.
