@@ -261,13 +261,13 @@ struct SearchResultsColumnWiringTests {
         #expect(code.contains(Self.squeezed("""
             NavigationStack(path: $vm.navigationPath) {
                 TopAnchoredOverflow {
-                    if rowsScroll { scrollingPage } else { resultsSection }
+                    if rowsScroll, !showsTheList { scrollingPage } else { resultsSection }
                 }
                 .background {
             """)), "the results must be the layout's content, with the modifiers on the layout")
         // Every inset is attached after the layout closes, so the bars are outside it.
         let body = try Self.declaration("var body: some View {", in: source)
-        let layout = try #require(body.range(of: "if rowsScroll { scrollingPage } else { resultsSection }"))
+        let layout = try #require(body.range(of: "if rowsScroll, !showsTheList { scrollingPage } else { resultsSection }"))
         #expect(!body[..<layout.lowerBound].contains(".safeAreaInset(edge:"),
                 "an inset is attached before the layout")
         let insets = body[layout.upperBound...].components(separatedBy: ".safeAreaInset(edge:").count - 1
@@ -302,15 +302,17 @@ struct SearchResultsColumnWiringTests {
         #expect(column.contains(Self.squeezed("""
             let rows = resultsFixedRows
             return VStack {
-                ViewThatFits(in: .vertical) {
-                    rows
-                    ScrollView { rows }
-                        .scrollBounceBehavior(.basedOnSize)
-                        .id(vm.bulkOutcomeSerial)
+                if !rowsScroll {
+                    ViewThatFits(in: .vertical) {
+                        rows
+                        ScrollView { rows }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .id(vm.bulkOutcomeSerial)
+                    }
                 }
                 resultsReading
             }
-            """)), "the rows built once; the plain rows first, then the same rows in a scroll view, above the reading")
+            """)), "the rows built once; the plain rows first, then the same rows in a scroll view, above the reading; and none where they scroll with the list")
         let rows = Self.squeezedCode(try Self.declaration("private var resultsFixedRows: some View {", in: source))
         #expect(rows.contains(Self.squeezed("""
                 resultCountHeader
@@ -411,5 +413,59 @@ struct SearchRowsRoomTests {
         room.settle(least: Self.result)
         #expect(room.scrolls)
         #expect(room.left == 40)
+    }
+}
+
+// MARK: - ResultsPlaceTests
+
+/// Which result a list laid out anew comes back to (row L200). The turn itself is `SearchOnItsSideTests`'.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@Suite("The result a turned list comes back to")
+@MainActor
+struct ResultsPlaceTests {
+
+    private static let page = (1...25).map { "d\($0)" }
+
+    /// The results `from` to `to`, 100 points each, the first of them at `y`, under a list that begins at 200.
+    private static func place(from: Int, to: Int, at y: CGFloat) -> ResultsPlace {
+        let place = ResultsPlace()
+        place.listTop = 200
+        for (step, number) in (from...to).enumerated() {
+            place.record("d\(number)", at: CGRect(x: 0, y: y + CGFloat(step) * 100, width: 375, height: 100))
+        }
+        place.settle(among: page)
+        return place
+    }
+
+    @Test("The first result with two lines or half of itself under the list's top is the one")
+    func theFirstThatCanBeRead() {
+        #expect(Self.place(from: 9, to: 13, at: 100).first == "d10", "the ninth is over the top, and the tenth at it")
+        #expect(Self.place(from: 9, to: 13, at: 145).first == "d9", "45 points of the ninth are left")
+        #expect(Self.place(from: 9, to: 13, at: 140).first == "d10", "40 aren't enough")
+        #expect(Self.place(from: 9, to: 13, at: 140).anchor(among: Self.page, rowsScroll: true) == "d10")
+    }
+
+    @Test("At its own top the list comes back to its top, with the rows over the results where they are its first")
+    func theTopStaysTheTop() {
+        for y in [200, 365] as [CGFloat] {
+            let place = Self.place(from: 1, to: 4, at: y)
+            #expect(place.first == nil)
+            #expect(place.anchor(among: Self.page, rowsScroll: true) == ResultsPlace.top)
+            #expect(place.anchor(among: Self.page, rowsScroll: false) == "d1")
+        }
+        #expect(Self.place(from: 1, to: 4, at: 190).first == "d1", "ten points on, it's the first result that is held")
+    }
+
+    @Test("A result that isn't on the page any more holds nothing, and one off the screen isn't the first")
+    func anotherPage() {
+        let place = Self.place(from: 9, to: 13, at: 200)
+        #expect(place.first == "d9")
+        #expect(place.anchor(among: ["e1", "e2"], rowsScroll: false) == "e1")
+        #expect(place.anchor(among: [], rowsScroll: false) == nil)
+        place.record("d9", at: nil)
+        place.settle(among: Self.page)
+        #expect(place.first == "d10")
     }
 }

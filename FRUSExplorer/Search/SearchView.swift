@@ -354,6 +354,10 @@ struct SearchView: View {
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
+    /// Which result stands at the top of the list, for a list laid out anew.
+    @State private var place = ResultsPlace()
+    /// Whether the field stands where a phone on its side has it. It follows ``isOnItsSide`` while the field isn't being typed in.
+    @State private var fieldIsOnItsSide = false
 
     /// The actions bar's glyph size, tracking `.title3` and capped at
     /// `FRUSTheme.barGlyphMaxScale` (#1307).
@@ -645,8 +649,9 @@ struct SearchView: View {
             // #1576 lane 3: content taller than its room runs out at the bottom, and does not
             // move the bars that the insets further down this chain attach to it.
             TopAnchoredOverflow {
-                // Row L200 (#2365): on a page with no room for a result under them, the rows below scroll with the results.
-                if rowsScroll { scrollingPage } else { resultsSection }
+                // Row L200 (#2365): on a page with no room for a result under them, the rows below scroll with the results. The list
+                // takes them in itself, and stays the one list it is: another in its place would open at its top.
+                if rowsScroll, !showsTheList { scrollingPage } else { resultsSection }
             }
                 // Checklist mode (#189-D): a hidden, always-mounted observer keeps the reviewed
                 // set live as documents are opened, independent of which results branch (list or
@@ -1336,7 +1341,7 @@ struct SearchView: View {
     private var searchFieldPlacement: SearchFieldPlacement {
         #if os(iOS)
         // On a phone on its side the title makes way as the page scrolls, and the field takes its place and stays (row L200, #2365).
-        isOnItsSide ? .toolbarPrincipal : .navigationBarDrawer(displayMode: .always)
+        fieldIsOnItsSide ? .toolbarPrincipal : .navigationBarDrawer(displayMode: .always)
         #else
         .automatic
         #endif
@@ -2037,6 +2042,11 @@ struct SearchView: View {
     /// room, as they do at the largest text sizes.
     private var rowsScroll: Bool { isOnItsSide || rowsRoom.scrolls }
 
+    /// Whether what shows under the rows is the list of results.
+    private var showsTheList: Bool {
+        showsRows && activeReading == .list && !(vm.checklistMode && vm.displayedResults.isEmpty)
+    }
+
     /// What the search is about, nearest the results: the project's question, the set it runs inside, and its volumes.
     private var scopeRows: some View {
         // #377 Phase 5: the ambient "Working on: <question>" lens above the (transient)
@@ -2110,6 +2120,10 @@ struct SearchView: View {
             .onChange(of: leastResult) { rowsRoom.settle(least: leastResult) }
             .onChange(of: showsRows) { _, shows in if !shows { measured(\.header, 0) } }
             .onChange(of: vm.resultSelection.isSelecting) { _, selecting in if !selecting { measured(\.pinned, 0) } }
+            // Not under a reader who is typing: a field that is in use stands in the title's place either way.
+            .task(id: isOnItsSide && !searchFieldFocused ? 1 : searchFieldFocused ? 2 : 0) {
+                if !searchFieldFocused { fieldIsOnItsSide = isOnItsSide }
+            }
             // Until the keyboard has gone and the tab shell's banner is back in its place.
             .task(id: searchFieldFocused) {
                 if searchFieldFocused { rowsRoom.isHeld = true; return }
@@ -2128,6 +2142,7 @@ struct SearchView: View {
                 askingRows
                 scopeRows
             }
+            .id(ResultsPlace.top)
             if showsRows { resultsFixedRows }
         }
         // In a list's row a button with no style of its own would answer for the whole row.
@@ -2137,31 +2152,26 @@ struct SearchView: View {
         .listRowBackground(Color.clear)
     }
 
-    /// The page where the rows scroll: one list, whose first rows they are, or whatever else the search shows under them.
-    @ViewBuilder
+    /// The page where the rows scroll and what they stand over isn't the list, which has them among its own (`resultsList`).
     private var scrollingPage: some View {
-        if showsRows, activeReading == .list, !(vm.checklistMode && vm.displayedResults.isEmpty) {
-            resultsList
-        } else {
-            ScrollView {
-                VStack(spacing: 0) {
-                    movingRows
-                    if showsRows {
-                        // A reading scrolls by itself, and has the whole page once the rows are out of the way, or more where the
-                        // page is too short to hold one.
-                        resultsReading.frame(height: max(rowsRoom.page, leastReading), alignment: .top)
-                    } else if vm.isSearching {
-                        resultsSection.frame(height: max(rowsRoom.left, leastResult))
-                    } else if vm.hasSearched || vm.searchError != nil {
-                        // A message has the height its words take, and the middle of what's left where that is more.
-                        resultsSection.frame(maxWidth: .infinity, minHeight: max(rowsRoom.left, 0))
-                    } else {
-                        promptContent.frame(maxWidth: .infinity, minHeight: max(rowsRoom.left, 0))
-                    }
+        ScrollView {
+            VStack(spacing: 0) {
+                movingRows
+                if showsRows {
+                    // A reading scrolls by itself, and has the whole page once the rows are out of the way, or more where the
+                    // page is too short to hold one.
+                    resultsReading.frame(height: max(rowsRoom.page, leastReading), alignment: .top)
+                } else if vm.isSearching {
+                    resultsSection.frame(height: max(rowsRoom.left, leastResult))
+                } else if vm.hasSearched || vm.searchError != nil {
+                    // A message has the height its words take, and the middle of what's left where that is more.
+                    resultsSection.frame(maxWidth: .infinity, minHeight: max(rowsRoom.left, 0))
+                } else {
+                    promptContent.frame(maxWidth: .infinity, minHeight: max(rowsRoom.left, 0))
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
+        .scrollBounceBehavior(.basedOnSize)
     }
     #else
     /// The Mac's window is `SearchSheet`, and nothing measures a page here.
@@ -2443,13 +2453,16 @@ struct SearchView: View {
         let rows = resultsFixedRows
         // The default spacing in both stacks, which is what the root's own stack gave the three.
         return VStack {
-            ViewThatFits(in: .vertical) {
-                rows
-                ScrollView { rows }
-                    .scrollBounceBehavior(.basedOnSize)
-                    // A selection's outcome is the first of the rows: each new one brings the
-                    // scrolling rows back to their top, where it is.
-                    .id(vm.bulkOutcomeSerial)
+            // Not where they scroll with the list, among its own rows (row L200).
+            if !rowsScroll {
+                ViewThatFits(in: .vertical) {
+                    rows
+                    ScrollView { rows }
+                        .scrollBounceBehavior(.basedOnSize)
+                        // A selection's outcome is the first of the rows: each new one brings the
+                        // scrolling rows back to their top, where it is.
+                        .id(vm.bulkOutcomeSerial)
+                }
             }
             resultsReading
         }
@@ -2536,7 +2549,7 @@ struct SearchView: View {
                 }
             )
         } else {
-            resultsList
+            resultsListInPlace
         }
     }
 
@@ -2862,6 +2875,14 @@ struct SearchView: View {
         vm.navigationPath.append(entry)
     }
 
+    /// The list of results, brought back to the result the reader had at its top when it's laid out anew (row L200).
+    private var resultsListInPlace: some View {
+        ScrollViewReader { proxy in
+            resultsList
+                .modifier(KeepsPlaceInResults(place: place, results: vm.pagedResults.map(\.id), rowsScroll: rowsScroll, proxy: proxy))
+        }
+    }
+
     private var resultsList: some View {
         List {
             #if os(iOS)
@@ -2935,6 +2956,7 @@ struct SearchView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .modifier(StandsInResults(id: result.id, place: place))
                 // #1684: the label replaces everything the row draws, so it says the row as drawn,
                 // heading first. It had been the heading alone.
                 .accessibilityLabel(SearchResultAccessibility.label(for: result, tags: chips))
