@@ -30,20 +30,25 @@ import CSQLite
 
 /// Keeps whatever comes to it waiting, for as long as a test needs something of the pipeline's held half way.
 ///
-/// It lets go by itself after ten seconds, so that a search which does wait for what is held comes back, and the test that says
-/// it shouldn't can say so.
+/// It lets go by itself after ten seconds, unless it's given another time, so that a search which does wait for what is held comes
+/// back, and the test that says it shouldn't can say so.
 private final class Hold: @unchecked Sendable {
 
     private let lock = NSLock()
     private var hasLetGo = false
     private let reached = DispatchSemaphore(value: 0)
     private let go = DispatchSemaphore(value: 0)
+    private let limit: TimeInterval
+
+    init(limit: TimeInterval = 10) {
+        self.limit = limit
+    }
 
     /// What is held calls this, and waits in it. The second to come isn't held.
     func hold() {
         guard isHolding else { return }
         reached.signal()
-        _ = go.wait(timeout: .now() + 10)
+        _ = go.wait(timeout: .now() + limit)
         lock.lock()
         hasLetGo = true
         lock.unlock()
@@ -615,7 +620,7 @@ struct SearchBesideWritesTests {
     @Test("The log is emptied though a search is reading, and the next search waits until it is", arguments: Emptying.allCases)
     func theLogIsEmptiedThoughASearchReads(_ emptying: Emptying) async throws {
         let library = try await Library()
-        let pipeline = library.pipeline, beside = library.beside, reading = Hold()
+        let pipeline = library.pipeline, beside = library.beside, reading = Hold(limit: 40)
         func log() throws -> Int {
             try #require(try FileManager.default.attributesOfItem(atPath: library.index.path + "-wal")[.size] as? Int)
         }
@@ -635,6 +640,8 @@ struct SearchBesideWritesTests {
         try await until("it comes to empty the log") { pipeline.awaitedWrites.underWayForTesting == 1 }
         let next = Task { try await beside.searchCount(parameters: Self.words) }
         try await until("the next search waits") { pipeline.awaitedWrites.waitingForTesting == 1 }
+        // A search can take longer than the five seconds that SQLite is given to wait where nothing reads beside the pipeline.
+        if emptying == .reset { try await Task.sleep(for: .milliseconds(5_500)) }
         let during = try log()
         #expect(reading.isHolding && during > 0, "the log was emptied under the search that reads it")
         reading.letGo()

@@ -3241,10 +3241,12 @@ public actor IndexingPipeline {
     ///   this pipeline, as they did before there was one.
     public nonisolated func openReader() -> IndexingPipeline? {
         do {
-            return try IndexingPipeline(fts5Store: fts5Store, databaseURL: databaseURL, volumesDirectory: volumesDirectory,
-                                        resources: resources, stateTracker: stateTracker, concurrencyLimit: 1,
-                                        defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
-                                        readOnly: true, immutable: false, userStore: nil)
+            let reader = try IndexingPipeline(fts5Store: fts5Store, databaseURL: databaseURL, volumesDirectory: volumesDirectory,
+                                              resources: resources, stateTracker: stateTracker, concurrencyLimit: 1,
+                                              defaults: InMemoryIndexingStampStore(), donor: nil, userContent: nil,
+                                              readOnly: true, immutable: false, userStore: nil)
+            awaitedWrites.noteReader()
+            return reader
         } catch {
             FailureCause.note(error, "Opening the index a second time, for searches")
             return nil
@@ -3925,9 +3927,12 @@ public actor IndexingPipeline {
     /// (``AwaitedWrites``), and there's only the one that is being answered to wait for. Tried with four connections reading all
     /// the time, that took a tenth of a second at the most, and held a question for less.
     ///
+    /// What can be written back without holding anyone is written first. After a `VACUUM` that is the whole index.
+    ///
     /// - Parameter patience: How long to wait for what is being read, in milliseconds.
     /// - Returns: Whether the log is empty. It isn't where something went on reading for longer.
-    private func emptyTheLog(patience: Int = 5_000) throws -> Bool {
+    private func emptyTheLog(patience: Int) throws -> Bool {
+        try? auxExec("PRAGMA wal_checkpoint(PASSIVE)")
         let hold = awaitedWrites.begin()
         defer { awaitedWrites.end(hold) }
         try auxExec("PRAGMA busy_timeout = \(patience)")
@@ -4029,9 +4034,12 @@ public actor IndexingPipeline {
     /// VACUUM writes the smaller index to the write-ahead log, and SQLite copies it into the file by itself only from a log
     /// of a thousand pages. So a small index kept its size, with all that was deleted still in the file, and a large one
     /// was left with a log as big as itself (L173). The log is written back and emptied here. If another connection is
-    /// still reading after five seconds, that is left for the next time it is written back. No search begins meanwhile, one that
-    /// reads beside this pipeline included (``emptyTheLog(patience:)``, row L199), or a reset would leave what it deleted in
-    /// the file for as long as someone went on searching.
+    /// still reading after five seconds, that is left for the next time it is written back.
+    ///
+    /// Where searches read beside this pipeline (``openReader()``) it waits two minutes, and no other search begins meanwhile
+    /// (``emptyTheLog(patience:)``, row L199). A search for an exact word as common as *government* reads the text of every
+    /// document that has it, for a minute or more over the whole series. While it stood before this in the actor's line, this
+    /// came after it. A reset that didn't wait would leave what it deleted in the file, and say so.
     ///
     /// Cost, measured on an FTS5 database of the same page size: **0.38 GiB of live data per
     /// second** on an M-series Mac, so about 7 s for a full-corpus store. Slower on device.
@@ -4040,7 +4048,7 @@ public actor IndexingPipeline {
     @discardableResult
     public func vacuumIndex() async throws -> Bool {
         try auxExec("VACUUM")
-        let isWrittenBack = try emptyTheLog()
+        let isWrittenBack = try emptyTheLog(patience: awaitedWrites.hasReader ? 120_000 : 5_000)
         logger.info("vacuumIndex: complete, and the log \(isWrittenBack ? "written back" : "left for later", privacy: .public)")
         return isWrittenBack
     }
@@ -17311,6 +17319,22 @@ final class AwaitedWrites: @unchecked Sendable {
     private var underWay: Set<Int> = []
     /// The searches that wait, by number.
     private var waiting: [Int: Waiter] = [:]
+    /// What ``hasReader`` says.
+    private var isReadBeside = false
+
+    /// Whether the pipeline has opened a reader for a host's searches, which then wait for these writes.
+    var hasReader: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return isReadBeside
+    }
+
+    /// Notes that it has.
+    func noteReader() {
+        lock.lock()
+        isReadBeside = true
+        lock.unlock()
+    }
 
     /// Counts a write as under way until ``end(_:)``.
     ///
