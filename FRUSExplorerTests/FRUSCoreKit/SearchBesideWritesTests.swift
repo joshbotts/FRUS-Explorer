@@ -531,6 +531,37 @@ struct SearchBesideWritesTests {
         await pipeline.setStatementTraceForTesting(nil)
     }
 
+    /// SQLite can't empty the log while something reads what is in it, and behind one search after another nothing would ever let
+    /// it. So the pass has the next search wait, for as long as the one being answered takes.
+    @Test("A pass empties a log that has grown long though a search is reading, and the next search waits until it has")
+    func aPassKeepsTheLogShort() async throws {
+        let library = try await Library()
+        let pipeline = library.pipeline, beside = library.beside, reading = Hold()
+        func log() throws -> Int {
+            try #require(try FileManager.default.attributesOfItem(atPath: library.index.path + "-wal")[.size] as? Int)
+        }
+        try await pipeline.indexVolume(Self.volume)
+        #expect(try log() > 0, "precondition: a short log is left as it is")
+
+        await pipeline.setLogLimitForTesting(bytes: 0, patience: 10_000)
+        // Held between a search's first statement, by which it has begun to read, and its second.
+        await library.reader.setSearchStatementTestHook { if $0 == .prepared { reading.hold() } }
+        let search = Task { try await beside.search(parameters: Self.words, limit: 50).count }
+        await reading.untilHeld()
+        let pass = Task { try await pipeline.indexVolume(Self.volume) }
+        try await until("the pass comes to empty the log") { pipeline.awaitedWrites.underWayForTesting == 1 }
+        let next = Task { try await beside.searchCount(parameters: Self.words) }
+        try await until("the next search waits") { pipeline.awaitedWrites.waitingForTesting == 1 }
+        let during = try log()
+        #expect(reading.isHolding && during > 0, "the log was emptied under the search that reads it")
+        reading.letGo()
+        #expect(try await search.value == Self.documents)
+        try await pass.value
+        #expect(try log() == 0, "the log is as long as it was")
+        #expect(try await next.value == Self.documents)
+        #expect(pipeline.awaitedWrites.underWayForTesting == 0 && pipeline.awaitedWrites.waitingForTesting == 0)
+    }
+
     // MARK: A search that is left
 
     @Test("A search that is cancelled while it waits for a write stops waiting")
