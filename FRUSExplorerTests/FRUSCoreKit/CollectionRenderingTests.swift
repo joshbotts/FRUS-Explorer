@@ -481,6 +481,11 @@ enum CollectionRenderingFixtures {
 ///          it was counted, where it was "corpus reference data". The ranking's sentence grows by 39 bytes and the unpriced
 ///          words' by 11, and two straight apostrophes in "Where this came from" are curled, 2 bytes each. Both grow by those
 ///          54 bytes exactly (page 54,425 to 54,479, package 49,684 to 49,738). The other five pins hold
+///   1.23 — L193 (L191's finding 9): the everything and plain pages re-pinned, because a table stands in a box that scrolls
+///          sideways, where a wide one made a phone's whole page scroll. The box's style is 322 bytes, on a page that has a
+///          table alone, and each box is 45. The everything page has four, the word cloud's two among them, and grows by 502
+///          (54,479 to 54,981); the plain page has one, and grows by 367 (35,479 to 35,846). The preview's page has no table.
+///          Neither collection numbers its documents, and with the packages, BibTeX and RIS the other five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -488,11 +493,11 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("e38f06de7fcc2422abf3d5d997f447d8fd1651dddc8c47fb8096f7ff694e7a6c", 54_479),
+        "everything.html": ("57bf82782085b8a98e8e708496cef9c581b441f9afb4a0cd35dbd8ea830cb73d", 54_981),
         "everything.docx": ("3e0aa2840dc5e7a6dec02081dc5de23ea5084bf1fc4d995643b0360be79fbd62", 49_738),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("3d63b064c74fdcee65a3c7f79667623823a91050ad6d9917aa3cbade65ff8e8d", 35_479),
+        "plain.html": ("f82cfe4097af83d952dd636f0f0a2bfdf918599df0dc41ac3b532e6050d3ec8a", 35_846),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
         "preview.html": ("0d78fff008fe4ad9b938415802499b96ec3af655593f8c8efe4b29d07c2841b0", 35_144),
     ]
@@ -962,7 +967,7 @@ struct CollectionWordCloudTableTests {
         #expect(section.contains("<img alt=\"\(Self.description)\" src=\"data:image/png;base64,\(F.cloudPNG.base64EncodedString())\""))
         #expect(section.contains("""
             </figure>
-            <table class="frus-table word-cloud-table">
+            <div class="table-scroll" tabindex="0"><table class="frus-table word-cloud-table">
               <caption class="table-caption">Terms in the word cloud</caption>
               <thead><tr><th scope="col">Term</th><th scope="col" class="num">Occurrences</th></tr></thead>
               <tbody>
@@ -971,17 +976,17 @@ struct CollectionWordCloudTableTests {
                 <tr><td>line</td><td class="num">7</td></tr>
                 <tr><td>minister</td><td class="num">3</td></tr>
               </tbody>
-            </table>
+            </table></div>
             <p class="word-cloud-note">Counted in the full text of this collection’s 5 documents, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the device that made the export.</p>
             <p class="word-cloud-note">The cloud shows 4 of the 212 terms counted, the most frequent that fit it.</p>
-            <table class="frus-table word-cloud-table">
+            <div class="table-scroll" tabindex="0"><table class="frus-table word-cloud-table">
               <caption class="table-caption">Distinctive terms</caption>
               <thead><tr><th scope="col">Term</th><th scope="col" class="num">Keyness (G²)</th><th scope="col" class="num">More often here</th><th scope="col" class="num">In this collection</th><th scope="col" class="num">In the series</th></tr></thead>
               <tbody>
                 <tr><td>quarantine</td><td class="num">1,240.5</td><td class="num">38×</td><td class="num">1,204</td><td class="num">2,411</td></tr>
                 <tr><td>babelsberg</td><td class="num">80.1</td><td class="num">6.4×</td><td class="num">4</td><td class="num">fewer than 20 (unpriced)</td></tr>
               </tbody>
-            </table>
+            </table></div>
             <p class="word-cloud-note">Ranked by keyness (log-likelihood): how clearly each word that occurs at least 3 times in this collection stands out against the whole FRUS series, as FRUS Explorer counted it on October 12, 2026. A word is listed only where this collection uses it more often than the series does.</p>
             <p class="word-cloud-note">A word that occurs fewer than 20 times in the whole series is unpriced: it has no series-wide count, so it scores as if the series never used it.</p>
 
@@ -989,6 +994,9 @@ struct CollectionWordCloudTableTests {
         // The tables' styles come with them, once.
         #expect(page.components(separatedBy: "The word cloud's terms (L55)").count - 1 == 1)
         #expect(page.contains("table.word-cloud-table .num { text-align: right;"))
+        // L193: each in the box that a wide table scrolls in, with the box's style. The second is 473 points wide in the owner's
+        // own export, and a phone's page went sideways with it.
+        #expect(page.contains(".table-scroll { overflow-x: auto;"), "the tables' box has no style")
     }
 
     @Test("The Word package prints them as tables whose first row is a header row, under the drawing it describes")

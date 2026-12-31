@@ -290,7 +290,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
         try inside()
 
         let leave = app.buttons["Leave this working corpus"].firstMatch
-        XCTAssertTrue(leave.exists, "Nothing leaves the corpus. Buttons: \(buttons())", file: file, line: line)
+        XCTAssertTrue(leave.waitForExistence(timeout: Self.patience), "Nothing leaves the corpus. Buttons: \(buttons())", file: file, line: line)
         leave.tap()
         // The others are a word longer, so they rank under the three, below an iPhone's screen, where a list has no row yet.
         for _ in 0..<4 where !others.firstMatch.waitForExistence(timeout: 5) { app.swipeUp(velocity: .slow) }
@@ -314,6 +314,11 @@ final class WorkingCorpusCloudUITests: XCTestCase {
                           "The term field keeps the word that has its chip", file: file, line: line)
         keepScreenshot(named: "The search's chart")
         UITestPresentation.dismissAnyPresentation(in: app)
+        // On an iPhone the chart is a sheet of Browse's, so closing it leaves the reader there (#369). Search is as it was.
+        if !app.staticTexts["Inside “\(Self.corpusName)”"].firstMatch.waitForExistence(timeout: 5) {
+            XCTAssertTrue(navigator.select(.search, resolveTimeout: 15, file: file, line: line).tapped, "Could not open the Search tab",
+                          file: file, line: line)
+        }
     }
 
     /// The labels of the static texts on screen, for a failure's message.

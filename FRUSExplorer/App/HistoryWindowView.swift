@@ -62,6 +62,8 @@ struct HistoryWindowView: View {
 ///   1.0 — Session 2026-06-07: initial implementation
 ///   1.1 — #1361: a document item is labelled through `ReadingHistoryTitle`, so a visit stored
 ///          under its volume's title reads `volumeId · documentId`, and is reopened with that label
+///   1.2 — 2026-12-31 (row L196, the owner's answer 1081): a search's item ends with its count, as the History window
+///          gives it (`SearchHistoryTitle`)
 struct HistoryMenuContent: View {
 
     let appState: AppState
@@ -105,7 +107,7 @@ struct HistoryMenuContent: View {
                             defaultValue: "No Searches Executed Yet"))
             } else {
                 ForEach(recentSearches) { entry in
-                    Button(entry.queryText) {
+                    Button(SearchHistoryTitle.label(for: entry)) {
                         runSearch(entry)
                     }
                 }

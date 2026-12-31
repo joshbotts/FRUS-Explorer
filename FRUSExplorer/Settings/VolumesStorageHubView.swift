@@ -63,6 +63,8 @@ import UniformTypeIdentifiers
 ///          where that leaves nothing to rebuild
 ///   1.8 — L174: its words (the owner's answer 801), and a touch on the storage card's words no longer runs **Compact
 ///      Database** (answer 855)
+///   1.9 — 2026-12-31 (row L210): a volume that the index can't be asked about is what the app knows it to be, and not one that
+///          isn't indexed
 struct VolumesStorageHubView: View {
 
     // MARK: - Batch tracking
@@ -1011,7 +1013,7 @@ struct VolumesStorageHubView: View {
 
         if let pipeline = appState.indexingPipeline, let report = storageReport {
             indexedVolumeIds = Set(report.perVolume.map(\.volumeId).filter {
-                (try? pipeline.isVolumeIndexed($0)) == true
+                (try? pipeline.isVolumeIndexed($0)) ?? appState.isVolumeIndexed($0)
             })
         } else {
             indexedVolumeIds = []

@@ -1501,10 +1501,10 @@ struct MacSearchWindowView: View {
                 }
             }
         } label: {
-            // One text, plus sign included, in a plain button: the Mac draws such a label whole, outline and all, and the whole
-            // capsule takes the click. A borderless menu left the outline out (#2405), since it draws a picture and a title and
-            // nothing else, and a label of two parts would be two buttons to VoiceOver.
-            Text("\(Image(systemName: "plus")) \(String(localized: "search.token.add", defaultValue: "Filter"))")
+            // One text, plus sign included, in a plain button: the Mac draws such a label whole, and the whole capsule takes the click.
+            // A borderless menu draws a picture and a title alone, with no outline (#2405). Two parts would be two buttons to VoiceOver.
+            let plus = Image(systemName: "plus")
+            Text("\(plus) \(String(localized: "search.token.add", defaultValue: "Filter"))")
                 .font(.subheadline)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 3)
