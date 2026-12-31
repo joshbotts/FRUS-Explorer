@@ -382,7 +382,7 @@ struct CollectionSettingsSteps: View {
             } label: {
                 label
             }
-            .accessibilityElement(children: .ignore)
+            // The link itself, by a name of its own: an element put in its place has no press for VoiceOver to do (L201, #2428).
             .accessibilityLabel(String(format: String(localized: "collection.settings.step.accessibility %lld %@",
                                                       defaultValue: "Step %lld, %@"), Int64(number), title))
             .accessibilityValue(value)
@@ -1139,7 +1139,7 @@ private struct CollectionTemplateCard: View {
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
+        // The button itself, by a name of its own: an element put in its place has no press for VoiceOver to do (L201, #2428).
         .accessibilityLabel(title)
         .accessibilityValue(isInForce
             ? String(localized: "composition.presets.active", defaultValue: "Active")
