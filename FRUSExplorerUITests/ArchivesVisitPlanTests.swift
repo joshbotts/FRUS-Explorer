@@ -509,7 +509,10 @@ final class EditingWhileIndexingTests: XCTestCase {
     /// The same with the app at rest.
     func testACollectionsOnlyDocumentCanBeDeletedAtRest() throws { try deleteACollectionsOnlyDocument(whileIndexing: false) }
 
-    private func deleteACollectionsOnlyDocument(whileIndexing isBusy: Bool) throws {
+    /// And by a swipe, which is the shortest way there.
+    func testASwipeDeletesACollectionsOnlyDocument() throws { try deleteACollectionsOnlyDocument(whileIndexing: false, bySwipe: true) }
+
+    private func deleteACollectionsOnlyDocument(whileIndexing isBusy: Bool, bySwipe: Bool = false) throws {
         launch(["FRUS_UI_TEST_SEED_PROJECT": "1", "FRUS_UI_TEST_SEED_VOLUME": "frus1961-63v06"], startingOn: .collections, isBusy: isBusy)
         XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "no Collections tab")
         // `UITestProjectSeeder.collectionName`.
@@ -519,7 +522,14 @@ final class EditingWhileIndexingTests: XCTestCase {
         let document = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'UI Test Document One'")).firstMatch
         XCTAssertTrue(document.waitForExistence(timeout: Self.patience), "the collection lists no document. Texts: \(texts())")
 
-        try openTheFirstDelete(in: app, named: "A document").tap()
+        if bySwipe {
+            document.swipeLeft()
+            let delete = app.buttons["Delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: Self.patience), "a swipe opened no Delete. Tree:\n\(app.debugDescription)")
+            delete.tap()
+        } else {
+            try openTheFirstDelete(in: app, named: "A document").tap()
+        }
         XCTAssertTrue(document.waitForNonExistence(timeout: Self.patience), "the document's Delete did nothing")
         XCTAssertEqual(app.state, .runningForeground, "the app ended as the row closed")
     }
