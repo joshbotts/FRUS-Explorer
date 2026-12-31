@@ -961,7 +961,8 @@ struct _FRUSDocumentWebViewMac: NSViewRepresentable {
             context.coordinator.schemeHandler?.onCrossRefTap = onCrossRefTap
             context.coordinator.schemeHandler?.onBrokenRefTap = onBrokenRefTap
             let html = HTMLTemplate.build(model: model, colorScheme: colorScheme, textSize: textSize,
-                                          measure: measure, linesUnderHighlights: linesUnderHighlights)
+                                          measure: measure, linesUnderHighlights: linesUnderHighlights,
+                                          boxesTables: true)
             context.coordinator.forgetSelection()
             // The document they're reading, under its corrected type (L173) or drawn another way (L201): they stay where they are.
             if isSameDocument {
@@ -1294,7 +1295,7 @@ struct _FRUSDocumentWebViewiOS: UIViewRepresentable {
             context.coordinator.schemeHandler?.onBrokenRefTap = onBrokenRefTap
             let html = HTMLTemplate.build(model: model, colorScheme: colorScheme, textSize: textSize,
                                           measure: measure, linesUnderHighlights: linesUnderHighlights,
-                                          textScale: textScale)
+                                          textScale: textScale, boxesTables: true)
             context.coordinator.forgetSelection()
             // The document they're reading, under its corrected type (L173) or drawn another way (L201): they stay where they are.
             if isSameDocument {

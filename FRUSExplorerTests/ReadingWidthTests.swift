@@ -66,6 +66,16 @@ struct ReadingWidthTests {
         #expect(try #require(ReaderTextScale(.accessibility5)).sizes(for: .extraLarge).body == 53)
     }
 
+    /// The owner's answer 1094. What a box does is measured in `LargeTextRenderTests`; here, that both readers ask for it.
+    @Test("The reader's page has each table in a box of its own on iPhone, iPad and Mac")
+    func bothReadersBoxTheirTables() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/TEI/FRUSDocumentWebView.swift"), encoding: .utf8)
+        let builds = source.components(separatedBy: "HTMLTemplate.build(model: model, colorScheme: colorScheme,").dropFirst()
+        #expect(builds.count == 2, "\(builds.count) readers build a page")
+        #expect(builds.allSatisfy { $0.prefix { $0 != ")" }.contains("boxesTables: true") }, "a wide table takes the page with it")
+    }
+
     @Test("A change of iOS's text size draws the page again, and at the usual size the page is the one it was")
     func thePageCarriesTheScale() async throws {
         let usual = WebViewSignature(documentId: "d475", colorScheme: .light, textSize: .medium, measure: .classic,
