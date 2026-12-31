@@ -774,6 +774,8 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         of its old ones in one transaction (`replacingRows(of:inVolume:with:)`), a volume is removed in one, and the subjects
 ///         of a new vocabulary come as the old ones go. No statement of a search changes, nor anything stored, so no index
 ///         version
+///  5.22 — 2026-12-31 (row L199, from L186's record): a volume whose file is a link is known by the length of the file it leads
+///         to, and is no longer indexed again at every launch. No index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -4982,9 +4984,10 @@ public actor IndexingPipeline {
         return size != indexed.sizeBytes
     }
 
-    /// A file's length in bytes, or `nil` where there is none.
+    /// A file's length in bytes, or `nil` where there is none. Of a link, the length of the file it leads to, which is the one a
+    /// pass reads (row L199). It was the link's own, so a volume whose file is linked was indexed again at every launch.
     private nonisolated static func fileSize(at url: URL) -> Int? {
-        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int
+        (try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path))?[.size] as? Int
     }
 
     /// The downloaded volumes a launch indexes without being asked, in id order (#1566): each one
