@@ -186,7 +186,7 @@ The app couldn’t open this device’s index to read the cross-references. Try 
 
 #### The network of people, when the app can’t read the people
 
-**Under the title “The Graph Didn’t Load”, as the two above are. Until row L176 (the owner’s answer 838) the graph printed the system’s own message, a code included. Since row L210 it stands wherever the app can’t read the people, each of which said that there were none: under *This List Didn’t Load* in Browse’s People and in Merge With…; in a volume’s own list of persons, on a person’s page and under the button there that merges two; under *This Chart Didn’t Load* in Person Analytics, and in its search; on the sheet for a person selected in a document; and in a volume scope, under Add Volumes By….**
+**Under the title “The Graph Didn’t Load”, as the two above are. Until row L176 (the owner’s answer 838) the graph printed the system’s own message, a code included. Since row L210 it stands wherever the app can’t read the people, each of which said that there were none: under *This List Didn’t Load* in Browse’s People and in Merge With…; in a volume’s own list of persons, on a person’s page and under the button there that merges two; under *This Chart Didn’t Load* in Person Analytics, in its search, and under *Export Failed* there, where a table of people would have been saved with its last column empty; on the sheet for a person selected in a document; and in a volume scope, under Add Volumes By….**
 
 <!-- SOURCE: FRUSCoreKit/Models/PersonMentionStore.swift | PersonMentionError.errorDescription | lines: 1718–1719 | key: personMention.error.read | shared: iOS+macOS (single edit point) -->
 
@@ -2200,7 +2200,7 @@ The documents a search looked in
 
 #### Dated-documents population
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.provenance | lines: 110–111 | key: personAnalytics.export.caveat.dated | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.provenance | lines: 112–113 | key: personAnalytics.export.caveat.dated | shared: iOS+macOS (single edit point) -->
 
 Population: each count is of the dated documents that name the person. Corpus Analytics counts a document with no date in the first year its volume covers, and these charts leave it out. So counts from the two cannot be compared directly.
 
@@ -2219,7 +2219,7 @@ Identity: FRUS Explorer groups mentions by its list of people, so the spellings 
 
 *(L194, your answer 1022. It lost its last sentence, on the person id column.)*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.identity(of:) | lines: 135–136 | key: personAnalytics.export.caveat.identity.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.identity(of:) | lines: 137–138 | key: personAnalytics.export.caveat.identity.v2 | shared: iOS+macOS (single edit point) -->
 
 Identity: FRUS Explorer groups mentions by its list of people, so the spellings and forms of one person’s name count as one person.
 
@@ -2227,7 +2227,7 @@ Identity: FRUS Explorer groups mentions by its list of people, so the spellings 
 
 *(Follows it, in the same line, in the two tables whose last column it speaks of.)*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.identity(of:) | lines: 138–139 | key: personAnalytics.export.caveat.identity.entry | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.identity(of:) | lines: 140–141 | key: personAnalytics.export.caveat.identity.entry | shared: iOS+macOS (single edit point) -->
 
 The last column gives the address of the person’s entry in one volume’s list of persons on history.state.gov, the entry that most documents name the person by.
 
@@ -2239,7 +2239,7 @@ The last column gives the address of the person’s entry in one volume’s list
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.provenance | lines: 124–125 | key: personAnalytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.provenance | lines: 126–127 | key: personAnalytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
 
 Values: %@. A share is the period’s dated documents that name the person, divided by all of its dated documents in volumes whose editors tagged people. So a person does not seem to rise only because there are more documents.
 
@@ -2249,7 +2249,7 @@ Values: %@. A share is the period’s dated documents that name the person, divi
 
 *(Whenever the years start before 1952: the last sentence of a figure’s plate, and a line of its own in a CSV. New with L176; your answer 838. A chart of shares has the sentences of the next block in its place: L206.)*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.earlyYears(in:of:) | lines: 168–169 | key: personAnalytics.export.sparseTagging | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.earlyYears(in:of:) | lines: 173–174 | key: personAnalytics.export.sparseTagging | shared: iOS+macOS (single edit point) -->
 
 FRUS editors tagged people in few volumes for the years before 1952, so people from those years are missing from these counts, or undercounted.
 
@@ -2259,7 +2259,7 @@ FRUS editors tagged people in few volumes for the years before 1952, so people f
 
 *(New with L206; your answers 954, 960 and 961. It stands where the block above does. The second sentence follows the first, in the same line, only when someone in the chart is named in a year, or a decade, with too few documents. For years from 1952 on there is no first sentence, and the second follows the one on what a share is of. `Proofs/person-analytics.md` shows them joined.)*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.earlyYears(in:of:) | lines: 172–175 | keys: personAnalytics.export.fewVolumes.decade, personAnalytics.export.fewVolumes.year | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.earlyYears(in:of:) | lines: 177–180 | keys: personAnalytics.export.fewVolumes.decade, personAnalytics.export.fewVolumes.year | shared: iOS+macOS (single edit point) -->
 
 **By year:** FRUS editors tagged people in few volumes for the years before 1952, so a year’s share can rest on one or two of them.
 
@@ -2267,7 +2267,7 @@ FRUS editors tagged people in few volumes for the years before 1952, so people f
 
 <!-- END SOURCE: personAnalytics.export.fewVolumes.year/.decade -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.leftOut(of:) | lines: 184–187 | keys: personAnalytics.export.noShare.decade, personAnalytics.export.noShare.year | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.leftOut(of:) | lines: 189–192 | keys: personAnalytics.export.noShare.decade, personAnalytics.export.noShare.year | shared: iOS+macOS (single edit point) -->
 
 **By year:** A year with fewer than 15 dated documents in such volumes has no share.
 
@@ -2307,67 +2307,67 @@ Dated documents in volumes that tag people
 
 The ranking's and the trajectories' figures print these in place of the method block, which stays in the CSV (D1). The first paragraph joins the figure's first sentence, which ends in one of the three volume phrases shared with Corpus Analytics (“in the 3 volumes this device has indexed” and the rest), with the sentences on its bars or its lines. The second joins “FRUS Explorer counts the forms of a person’s name…” with “A document with no date…”. The relationship's export is a CSV alone and prints none of them. `Proofs/person-analytics.md` shows them joined.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 211–212 | key: personAnalytics.plate.ranking %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 216–217 | key: personAnalytics.plate.ranking %@ -->
 
 The figure ranks the people named most often in the dated documents %@. *(The first sentence of the ranking figure's plate; its %@ is one of the three volume phrases, “in the 3 volumes this device has indexed” and the rest.)*
 
 <!-- END SOURCE: personAnalytics.plate.ranking %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 214–215 | key: personAnalytics.plate.ranking.bars -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 219–220 | key: personAnalytics.plate.ranking.bars -->
 
 Each bar’s length is the number of those documents that name the person, as the editors marked the name.
 
 <!-- END SOURCE: personAnalytics.plate.ranking.bars -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 219–220 | key: personAnalytics.plate.trajectories %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 224–225 | key: personAnalytics.plate.trajectories %@ -->
 
 For each person in the legend, the figure counts the dated documents that name them %@. *(The first sentence of the trajectories figure's plate, with a volume phrase in its %@. The names are left to the legend, since a person's name is stored surname first.)*
 
 <!-- END SOURCE: personAnalytics.plate.trajectories %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 222–223 | key: personAnalytics.plate.trajectories.lines -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 227–228 | key: personAnalytics.plate.trajectories.lines -->
 
 Each person has a line, colored and marked as the legend shows.
 
 <!-- END SOURCE: personAnalytics.plate.trajectories.lines -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 227–228 | key: personAnalytics.plate.trajectories.year -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 232–233 | key: personAnalytics.plate.trajectories.year -->
 
 A line’s height at each year is the number of those documents dated in it. *(One of four sentences on a line's height, by the period and the values the screen shows.)*
 
 <!-- END SOURCE: personAnalytics.plate.trajectories.year -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 230–231 | key: personAnalytics.plate.trajectories.decade -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 235–236 | key: personAnalytics.plate.trajectories.decade -->
 
 A line’s height at each decade is the number of those documents dated in it.
 
 <!-- END SOURCE: personAnalytics.plate.trajectories.decade -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 233–234 | key: personAnalytics.plate.trajectories.year.share -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 238–239 | key: personAnalytics.plate.trajectories.year.share -->
 
 A line’s height at each year is the share of that year’s dated documents that name the person, counting only the volumes whose editors tagged people. *(The end of it is new with L206; your answers 954 and 961.)*
 
 <!-- END SOURCE: personAnalytics.plate.trajectories.year.share -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 236–237 | key: personAnalytics.plate.trajectories.decade.share -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 241–242 | key: personAnalytics.plate.trajectories.decade.share -->
 
 A line’s height at each decade is the share of that decade’s dated documents that name the person, counting only the volumes whose editors tagged people.
 
 <!-- END SOURCE: personAnalytics.plate.trajectories.decade.share -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 243–244 | key: personAnalytics.plate.identity -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 248–249 | key: personAnalytics.plate.identity -->
 
 FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people. *(Opens the plate's second paragraph, on both figures.)*
 
 <!-- END SOURCE: personAnalytics.plate.identity -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 245–246 | key: personAnalytics.plate.undated -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 250–251 | key: personAnalytics.plate.undated -->
 
 A document with no date is left out, so these counts differ from Corpus Analytics’.
 
 <!-- END SOURCE: personAnalytics.plate.undated -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 251–252 | key: personAnalytics.plate.scope %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.plate | lines: 256–257 | key: personAnalytics.plate.scope %@ -->
 
 This figure only counts the documents in “%@”. *(A paragraph of its own under a scope: the scope's name as the screen shows it. The app moves the period inside the closing quotation mark, and adds none after a name that ends in one (row L169, your answer 738).)*
 
@@ -5856,7 +5856,7 @@ The search index is not available. Index at least one volume to build the citati
 
 *(Reworded with L206; your answers 954 and 961.)*
 
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 797–798 | key: personAnalytics.normalize.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 804–805 | key: personAnalytics.normalize.help -->
 
 Show how many dated documents name each person, or what share of the dated documents do, counting only the volumes whose editors tagged people. With shares, you can compare years that have many documents with years that have few.
 
@@ -5870,14 +5870,14 @@ The people tagged in the most dated documents, \(String(years.lowerBound))–\(S
 <!-- END SOURCE: personAnalytics.ranking.subtitle -->
 
 #### Empty state — No document from these years has a person tagged in…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.rankingSection | lines: 863–864 | key: personAnalytics.ranking.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.rankingSection | lines: 870–871 | key: personAnalytics.ranking.empty.detail -->
 
 No document from these years has a person tagged in the volumes you’ve indexed. The editors tagged people in few volumes for the years before 1952. Choose other years above the chart.
 
 <!-- END SOURCE: personAnalytics.ranking.empty.detail -->
 
 #### Add up to \(…) people — from the ranking above or the…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonSection | lines: 1073–1076 | keys: personAnalytics.comparison.empty.one, personAnalytics.comparison.empty.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonSection | lines: 1080–1083 | keys: personAnalytics.comparison.empty.one, personAnalytics.comparison.empty.many -->
 
 **One:** Add up to %@ person — from the ranking above or the search field — to compare how often each is tagged over time.
 
@@ -5886,28 +5886,28 @@ No document from these years has a person tagged in the volumes you’ve indexed
 <!-- END SOURCE: personAnalytics.comparison.empty.one/.many -->
 
 #### How often \(…) and \(…) are mentioned together over time.
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1126–1127 | key: personAnalytics.relationship.subtitle -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1133–1134 | key: personAnalytics.relationship.subtitle -->
 
 How often \(selectedPeople[0].canonicalName) and \(selectedPeople[1].canonicalName) are tagged together over time.
 
 <!-- END SOURCE: personAnalytics.relationship.subtitle -->
 
 #### Co-occurrences in dated documents only; documents…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1151–1152 | key: personAnalytics.relationship.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.relationshipSection | lines: 1158–1159 | key: personAnalytics.relationship.caption -->
 
 Co-occurrences in dated documents only; documents tagging mentions of both people. Undated documents cannot be placed on the year axis.
 
 <!-- END SOURCE: personAnalytics.relationship.caption -->
 
 #### Empty state — Search for a person above to center the co-mention network…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.networkContent | lines: 1241–1242 | key: personAnalytics.network.noFocus.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.networkContent | lines: 1248–1249 | key: personAnalytics.network.noFocus.detail -->
 
 Search for a person above to center the network on them.
 
 <!-- END SOURCE: personAnalytics.network.noFocus.detail -->
 
 #### Comparison — at its limit on people
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | lines: 1354–1357 | keys: personAnalytics.search.cap.one, personAnalytics.search.cap.many -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | lines: 1361–1364 | keys: personAnalytics.search.cap.one, personAnalytics.search.cap.many -->
 
 **One:** Comparison is limited to %@ person. Remove one to add another.
 
@@ -5916,7 +5916,7 @@ Search for a person above to center the network on them.
 <!-- END SOURCE: personAnalytics.search.cap.one/.many -->
 
 #### Counts the dated documents in which each person is tagged…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.trajectoryCaption | lines: 1533–1534 | key: personAnalytics.comparison.caption -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.trajectoryCaption | lines: 1540–1541 | key: personAnalytics.comparison.caption -->
 
 Counts the dated documents in which each person is tagged. A document counts once, however often it names them. Undated documents cannot be placed on the year axis.
 
@@ -5987,7 +5987,7 @@ By decade, this chart counts whole decades, so it includes years outside %@. *(e
 <!-- END SOURCE: personAnalytics.wholeDecades -->
 
 #### Tooltip — Show charts of people over time, or a network of…
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.toolbarContent | lines: 1557–1558 | key: personAnalytics.mode.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.toolbarContent | lines: 1564–1565 | key: personAnalytics.mode.help -->
 
 Show charts of people over time, or a network of people named in the same documents.
 
@@ -5995,7 +5995,7 @@ Show charts of people over time, or a network of people named in the same docume
 
 #### Help — Export relationship CSV
 
-<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 818–819 | key: personAnalytics.export.relationship.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/PersonAnalyticsView.swift | PersonAnalyticsView.comparisonControls | lines: 825–826 | key: personAnalytics.export.relationship.help | shared: iOS+macOS (single edit point) -->
 
 Save the number of documents that name both people, with how they were counted.
 

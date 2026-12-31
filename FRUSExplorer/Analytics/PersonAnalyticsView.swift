@@ -168,7 +168,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///          person's entry in a volume's list of persons, and two people of one name are told apart on the ranking by the
 ///          volume that most documents name them by. Both were the index's number for the person
 ///   1.19 — 2026-12-30 (row L210, the owner's answer 1069): people that can't be read are said, under *This Chart Didn't Load*
-///          and with *Retry*, where the ranking had no one in it and two people were never named together
+///          and with *Retry*, where the ranking had no one in it and two people were never named together. Nor is a table saved
+///          without the addresses of their entries
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -433,7 +434,8 @@ struct PersonAnalyticsView: View {
         }, personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil, figure: .ranking))
     }
 
-    /// Writes a table of people, once the address of each person's entry has been read for its last column (row L194).
+    /// Writes a table of people, once the address of each person's entry has been read for its last column (row L194). Where they
+    /// can't be read, no file is made, and the reader is told why (row L210).
     ///
     /// - Parameters:
     ///   - people: The people in the table, by their numbers.
@@ -444,8 +446,13 @@ struct PersonAnalyticsView: View {
         Task {
             var entries: [Int: String] = [:]
             if let store = appState.personMentionStore {
-                entries = await PersonAnalyticsExport.entryAddresses(of: people, people: store,
-                                                                     structures: appState.indexingPipeline)
+                do {
+                    entries = try await PersonAnalyticsExport.entryAddresses(of: people, people: store,
+                                                                             structures: appState.indexingPipeline)
+                } catch {
+                    exportError = FailureWords.peopleNotRead(error, "Reading people’s entries for a saved table")
+                    return
+                }
             }
             deliver(table(entries), provenance)
         }
@@ -1670,7 +1677,7 @@ struct PersonAnalyticsView: View {
     private func volumesOfNamesakes(among people: [PersonMentionRanking], in store: PersonMentionStore) async -> [Int: String] {
         let shared = Dictionary(grouping: people, by: \.canonicalName).values.filter { $0.count > 1 }.joined().map(\.rollupId)
         guard !shared.isEmpty else { return [:] }
-        let entries = (try? await store.mainEntries(of: shared)) ?? [:]
+        let entries = await FailureWords.passingOver("Telling people of one name apart") { try await store.mainEntries(of: shared) } ?? [:]
         return entries.mapValues { entry in
             appState.manifestStore.entry(forVolumeId: entry.volumeId)
                 .map { FRUSShortCitation($0).volume(in: .historyAtState, namesSeries: false) } ?? entry.volumeId

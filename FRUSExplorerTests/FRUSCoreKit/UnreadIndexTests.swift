@@ -329,6 +329,7 @@ struct UnreadIndexTests {
             Question("members", "person_rollup_member") { try await !$0.members(forRollupId: 1).isEmpty },
             Question("rollupIdsWithCandidates", "person_cluster_candidate") { try await !$0.rollupIdsWithCandidates().isEmpty },
             Question("representativeMember", "person_rollup_member") { try await $0.representativeMember(forRollupId: 1) != nil },
+            Question("mainEntries", "person_rollup_member") { try await !$0.mainEntries(of: [1]).isEmpty },
             Question("topPeopleByMentions", "person_mentions") {
                 try await !$0.topPeopleByMentions(inYearRange: 1969...1971, limit: 5).isEmpty },
             Question("peopleMatchingName", "person_rollup") { try await !$0.peopleMatchingName("Kissinger").people.isEmpty },
@@ -352,6 +353,26 @@ struct UnreadIndexTests {
             Question("termsLinked(inDocument:)", "term_mentions") { try await !$0.termsLinked(inDocument: "d1", volumeId: "v1").isEmpty },
             Question("termsLinked(inDocuments:)", "term_mentions") { try await !$0.termsLinked(inDocuments: Self.documents).isEmpty },
         ] as [Question<PersonMentionStore>], opening: { try PersonMentionStore(readingDatabaseAt: $0) })
+    }
+
+    /// What a saved table of people asks for its last column: who they are, and where each volume prints its list of persons.
+    private struct EntryAddresses: Sendable {
+        let people: PersonMentionStore, volumes: IndexingPipeline
+
+        /// Whether the person the fixture's documents name most has an address.
+        func isFound() async throws -> Bool {
+            try await !PersonAnalyticsExport.entryAddresses(of: [1], people: people, structures: volumes).isEmpty
+        }
+    }
+
+    @Test("The reads of the addresses that a saved table of people ends with")
+    func entryAddresses() async throws {
+        try await check([
+            Question("entryAddresses, the people", "person_rollup_member") { try await $0.isFound() },
+            Question("entryAddresses, their volumes' lists", "volume_structures") { try await $0.isFound() },
+        ] as [Question<EntryAddresses>], opening: {
+            EntryAddresses(people: try PersonMentionStore(readingDatabaseAt: $0), volumes: try Self.pipeline(readingIndexAt: $0))
+        })
     }
 
     @Test("The reads of a volume's pages")
