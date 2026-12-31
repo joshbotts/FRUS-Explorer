@@ -10936,3 +10936,174 @@ the plan of record from 2026-12-26, for the owner's answer 994 ("Yes, in this ve
 **Records.** The plan: L211's record and its eight decisions. The kit's runbook: an entry. The generators' runbook and its index: the manifest generator reads the whole file of a volume that comes out in parts. EditableContent: twelve blocks. Both manuals. The release plan: §10b, and a list of what the release that covers a volume or a chapter owes the readers who have it already.
 
 **Not done:** a device, iOS 26, VoiceOver by ear, and a real new chapter, since the Office has published none since the corpus of December 4.
+
+## Session 2026-12-30 — L192, a collection's editor (the owner's answers 771, 962 and 963)
+
+Row L192 of the plan of record from 2026-12-26, for issues 2366, 2398 and 2409, on `claude/l192-a-collections-editor`, from L186's tested head with L182's, L191's and L205's merged in, in its own session and worktree. No shared code, no index version, no stored property, no iCloud change.
+
+**Why.** Four things in one editor got in a reader's way.
+- **On the Mac, typing in a long collection fell behind** (#2409). R14 had timed a letter of the name at 0.24 to 0.32 s in a collection of 307 documents, and at 0.12 to 0.15 s on an iPad.
+- **Text Color sometimes did nothing** at its first tap on an iPhone or an iPad (#2366).
+- **Sort by Date answered on its words alone,** and a tap beside them did nothing (#2398).
+- **To put many highlighted passages in a collection, a reader ticked each one** (the owner's answer 771).
+
+**What it did:**
+- **A letter typed on the Mac draws its field, the window's title and the page's own text.** What's read from the entries is kept until one of them changes (`KeptReading`), what's typed is saved a second after the reader pauses (`SaveAfterTyping`), and the pane reads none of the texts, holds no query and is compared before it's drawn.
+- **Text Color goes on asking for its picker** where iOS has dropped it, while the reader waits (`RemoteSheetAsk`).
+- **Three rows that are menus open wherever they're tapped,** on iPhone and iPad (`MenuRow`): *Sort by Date*, *Suggested for…* and *Add Volumes By…*.
+- ***Add Highlighted Passages…* chooses by color, or everything with *Choose All*,** and says which passages the collection has already. The sheet and its words are the owner's (answer 962).
+- **A note's words can be read in the dark appearance** where they have no color of their own, in a collection and in Research (`RichTextOwnColor`), and on the Mac a chosen note's words stand on a text field's ground.
+- ***Link to Saved Search…* opens its list** on the Mac where the reader has typed in the settings first.
+- **On the way:** each entry's position is read once before a sort, and the iPad's pointing test drags the page to the words from either side.
+
+**What went wrong on the way:**
+- **I nearly mended half of it.** The issue names three walks over the entries, and I began with them. A small program showed that one save tells everything watching a stored model that all of it has changed. So a kept reading would have been let go at each letter, and the save had to wait too.
+- **Two halves of the work looked done and weren't.** The unit tests of Text Color passed with stand-in pickers, and the real one, held back, still never came. And with *Apparatus* open a letter still read every entry. The runs in the app showed both.
+- **Three of my tests could pass with the very fault they were written for.** I found them when I listed the faults to put back, and made each one stronger.
+- **I had R14's figures down as a debug build's.** They were an optimized build's. So an iPad was slower than I'd taken it to be, and I timed it before I left it alone.
+- **One mend made its row worse, and only the pictures showed it.** On the ground I'd put behind a chosen note, its formatting buttons were white on white, and in dark its words were black on near-black. The second led to the older fault.
+- **I took a one-line answer from AppKit before I'd measured it.** It mended the words I was looking at and harmed the ones that a reader had colored.
+- **A source test of mine held a line that never ran.** It could say that the settings' content had a hook for its going. It couldn't say that SwiftUI calls it. A walk of the app that would wait 20 seconds before it saved showed that closing the settings kept nothing.
+- **I counted two tests as caught that had never passed.** I put the faults back before I'd run those tests on the right code, and they failed there as well. The run of every suite on the final code showed it. The tests were right, for the most part: letters typed on an iPhone among uncolored words were stored in another color than they. I'd looked at pictures there, and only read the store on the Mac.
+- **One of my source tests read the wrong line:** it looked for the call that makes the compared value, and found the line that keeps it. The scans showed that before any build.
+
+**How it was checked.** Each fault was shown first, and twelve were put back in copies: each was caught by the test meant for it. On simulators under iOS 27.0: every unit suite that the change reaches, 2,617 tests in 339 types, and once more those that the last mend reaches, 1,371 in 138; this row's two UI suites, the note's editor's, and the collection editor's, on an iPhone 17 and an iPad Pro 13-inch. Four of them ran under iOS 26.5 too, on an iPad Air and an iPhone Air. The Mac app was walked in hidden copies: typing timed in optimized builds, the sheet and the notes pictured in light and in dark, and the app stopped after each way of leaving the settings, with its store read afterwards.
+
+**Found.** On an iPhone each color takes a row above the passages, so L207's seven would stand ahead of the first one. In the dark appearance a word that a reader colored dark blue can't be read on any of the three, before this row or after it: the app shows a color as it was chosen. A change that another device makes to an entry that's here already never reaches an open window. And an export can miss a new paragraph in a note where the formatting changes between two Returns.
+
+**Records.** The plan: L192's record and its eight decisions. EditableContent: four blocks added, with the Amendment-Log's line. Both manuals. Two rows in `.claude/rules/ui-tests.md` and their entries in the runbook. The web edition's note, after the merge.
+
+**Not done:** CI, a device, VoiceOver by ear, and a Mac's settings on a real screen: they were closed in hidden copies.
+
+## Session 2026-12-30 — R17, the release of 1.1.1 (1867): out on iPhone and iPad on December 29, and on the Mac on December 30, with the website's pages (the owner's answers 928, 929, 995 and 996)
+
+Row R17's second half, on `claude/r17-release-records`, in R14's own session and worktree. Documents alone. The first half, the submission, is this log's entry of December 26.
+
+**Why.** The owner let iPhone and iPad's go out while Apple still had the Mac's (928). So the two platforms have a day each, and the release a record of its own.
+
+**What happened:**
+- **The owner released iPhone and iPad's on December 29,** by hand (995). Apple's public page gives 14:32:51 UTC, and within nine minutes its lookup gave 1.1.1 in all 21 countries asked.
+- **And the Mac's on December 30** (996), at 18:39:37 UTC. The lookup had it in all 21 within seven minutes.
+- **The website's five pages went up on December 29,** and each was read back whole by 14:49 UTC. The orchestrating session changed 54 lines in six blocks in the Claude app's Browser pane, from 14:42 to 14:49 UTC, on the owner's word ("Yes, update them", answer 929) and with the owner signed in to Squarespace. It checked each block's whole text before the edit and again before saving. Support and the two quick starts changed again that day, on the owner's word (992 and 1040). Home says *166 years*, so it waits for January 1, 2027.
+- **The Privacy Policy is dated December 29** too, on the site and here.
+
+**What went wrong on the way:**
+- **This record was drafted before the Mac's day was known, and three of its dates were wrong once it was.** *That day* and *the same day* came after the Mac's line, and meant the day before it. No check could see that. Reading the whole text with the real days in it did.
+
+**How it was checked.** Apple's public page was read with a script for the iPhone, the iPad and the Mac, two minutes after iPhone and iPad's release, when it still gave 1.1, and again after eight, when it gave 1.1.1 for those two. The Mac's was read from Apple's lookup six minutes after its release, and from its page once that had it. Each text was compared with the kit's, character for character. The pictures were looked at on the pages. The website's nine blocks were read whole against the paste files on both days. The repository's eight checks, both paste kits' and the pages' own, and the app's text scans, run by themselves. No app was built or run.
+
+**Found.** **A record of what was entered is a guess until the store's page is read.** 1.0's sheet and this one each said what was meant, and both times the page said something else. So a submission's record says what the card gave, and the release's says what the page has. And **Apple's lookup answers for the Mac too,** when it's asked for `entity=desktopSoftware`: the version, its time and both long texts. It had the Mac's 1.1.1 at 18:45:30 UTC, when the US page still gave 1.1, and it can be asked every few minutes. The page is kept for 15 minutes, and answers 429 when it's read often. The lookup keeps a day-old answer for an address it has been asked before, so each one should end in the time.
+
+**Records.** The plan of 2026-12-26: its head, what's left for the owner (§8), and R17's record of the release (§9). The plan before it: what became of decisions 1530, 1545 and 1546, and its §8. `Planning/Store-Listing-Draft.md` and the entry sheet: what the page has. The Privacy Policy's date, with the page and the paste made from it. The website's guide and notes: what the site holds.
+
+## Session 2026-12-30 — the note to the Office of the Historian, finished for the owner to file (the owner's answers 997 and 998)
+
+Documents only: `Planning/OH-Note-2026-12-22.md` and its folder. No app code, no test, no bundled file. Nothing was posted: the owner files the note.
+
+**What it did:**
+- **The errors found since December 22 are in the note** (997, "Yes, add them"): nine misread words, five notes that have lost a reference, six entries that say "from until", and a year in the Office's register of chiefs of mission. Each kind was looked for in every volume.
+- **The 191 rows that only the page could settle were read on the page** (998, "Look up the open rows."), on the Office's own image server, with nothing downloaded. 136 are confirmed, 22 are slips in the print, and 14 are still questions. In the other 19 the page has the date that is stored, and the file's words are wrong. That's a mark of its own now.
+- **Two new items, found while the pages were open.** 7,964 page breaks in 13 volumes open another page's scan. In 20 places two papers that follow one another stand the other way round from the book. Both have a rule in `office_errors.py`, which stops when it meets a place that nobody has read.
+
+**What went wrong on the way:**
+- **Three questions pointed the wrong way.** The note suggested August 12, 1949, for a telegram that the page dates August 19, as the file stores it. A row that sets a stored date against the file's words can't say which of the two is the misreading. Only the page can.
+- **A sheet of scans said that one volume had none.** They were there, and smaller than the size asked for: the server refuses to enlarge a scan, and the browser shows that refusal as a missing picture.
+- **One page near the end of each volume wasn't enough.** A scan number that falls behind its page is what gives a fault away, and six volumes shift after the page I had looked at. (All six were right: a blank page had never been scanned.)
+
+**How it was checked.** The script ran whole at the Office's `e971439bc`, and at a made-up later commit with 13 rows corrected, one made worse, and one stretch mended in part: it named each, and said that the rest stand. The 43 quotations in the changed rows were looked up in the files, and six more were read on the scans.
+
+**Found, for the app.** It takes a paper's pages from the files' page breaks, so it cites wrong pages for the 40 papers of those 20 pairs: `frus1948v04` `d192` begins on page 269, and the app has 268. Nothing is filed.
+
+**Not done:** nobody has read the 191 rows, or the two new items, a second time.
+
+## Session 2026-12-30 — L190: the two cross-reference graphs can be read (#2384, #2427, #2436 to #2439; the owner's answers 1005, 1006, 1007, 1014 and 1020)
+
+Row L190 of the plan of record from 2026-12-26, on `claude/l190-the-two-graphs`, from `v2` at `e7ec4aeee`, in L189's session and worktree. Shared code. No index version, no stored property, no iCloud change.
+
+**Why.** Both graphs drew more circles than their canvas had room for, one on another. In a volume's graph the ones underneath couldn't be seen or tapped. In a document's, at three hops, few had a name, and the document at the center had lost most of its own references, which were drawn a second time with no line to it. Neither graph said what every color meant.
+
+**What it did:** the plan's record has it in full. In short, a volume's graph shows every volume in colors that say which way the references run, and a document's graph is drawn in groups that open where it can't be drawn whole.
+
+**What went wrong on the way:**
+- **The first rule for moving circles apart left them touching where they had little room.** A push straight along the canvas's edge leaves a row pressing on itself for good, so each push leans a little to one side. The first lean was too strong, and 453 pairs stayed touching in the graphs with the least room.
+- **The weights in the drawings the owner saw cost direct references their names** when the real code placed all 173 graphs: 92 in 100, where 97 had one before. 24 sets were compared, and the one taken gives 95, with no circle touching another.
+- **A test I had just written passed for the wrong reason.** It said that the line over the graph has no part in whether the graph's in groups, and it went on passing when the rule was broken, since its graph had one circle too many and was in groups either way. Breaking each rule on purpose found it, with ten other gaps.
+- **I ran that half-hour of compiling outside the Mac's queue,** against the rules for a quick build, until I read them again and moved the rest of it in.
+- **The source scans failed on five things in the row's own code** when they were first compiled, and a type check sees none of them. The volume graph's canvas had moved out of the declaration that three scans read, and a frame stood between the document graph's scale and its offset, so the scan of zooming canvases passed it over. A function named `sheet(for:on:)` read as a presenter of a sheet. A page's name had moved to another file than the list of ungrouped numbers has it in, and a disc in two halves takes two fills. The first three were mended in the code, and the last two in the scans' own lists.
+- **The looks found what the measurements hadn't.** I had measured the network and the volume graphs to the last circle, and never the timeline, which opens first. The first pictures of it had a circle behind the center's name on every size. Measuring it then found that a tap on a large group opened nothing, and that my own first mend bent dates.
+- **An opened timeline was blank on a simulated iPad,** though every circle had a place and every measurement passed. Only a picture could say so.
+- **Each mend was looked at again, and the second round found one more:** on a low canvas, or at the largest text, the lowest group's name stood on the timeline's years.
+- **My walk through the app was wrong twice before the app was.** It never left the timeline when asked for the network, and it tapped 30 points too low on the timeline. The pictures showed both.
+- **The last of the 98 breaks failed nothing.** The test of a one-hop graph's names drew a graph with archives in it, and that was never placed in columns. It has none now, and says so first.
+
+**How it was checked.** The plan's record has it in full: the code that ships over every volume's graph of a full index, 98 documents' graphs and 96 of their timelines; 98 rules broken one at a time; the suites; and pictures of both graphs on an iPhone 17, an iPhone SE, a 13-inch iPad and the Mac.
+
+**Found.** **A rule about what's drawn has to be asked before anything's drawn.** The line that says a graph is in groups takes height from the graph, and by the canvas alone it would have kept itself there. **And a fault can hide behind another:** the center's lost references were in no issue, because nobody could see one line among 1,285 circles.
+
+**Records.** The plan: L190's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 20 blocks added, 53 ranges. The screenshots' README. And the Merged lines of the three pull requests before this one: L192's, the release's and the note's.
+
+**Not done:** a device, and VoiceOver by ear.
+
+## Session 2026-12-30 — L208: *Flows* connects collections and central files (the owner's answers 969, 1003, 1004, 1011 to 1013, 1066, 1070 and 1071)
+
+Row L208 of the plan of record from 2026-12-26, on `claude/l208-flows-collections-and-files`, from L198's pushed head at `503fb15c6`, in L188's session and worktree. Shared code. One bundled file, `provenance-flow-index.json`. No index version, no stored property, no iCloud change, and no National Archives quota.
+
+**What was wrong.** *Flows* had references between collections and references between central files, and none that ran from one to the other. In a wide window its ribbons were a knot at the edge of an empty block. An Archives Visit sent a reader to College Park for the Roosevelt Papers, which are at Hyde Park. And Archival Analytics called the Nixon Library "Nixon", and couldn't find it by its name.
+
+**What it did.**
+
+- **`ProvenanceFlowIndexRunner`** counts them (`crossing`), and `ProvenanceFlowIndex.Crossing` reads them.
+- **`ArchivalFlowLayer.betweenCollectionsAndFiles`**, with `corpusWideCrossing`, two `focusedCrossing`s and `crossingChoices`. `CentralFileChoice` is `ArchivalFlowChoice`.
+- **`ArchivalFlowGeometry`** (the kit's) and **`FlowSides`** (the app's): the diagram from its words. The ribbons are drawn from where the blocks are, by an anchor each.
+- **`ResearchFacilityResolver.facility`**, its sixth step, and `NamedFileSeriesRouting`'s Truman, Clifford, Elsey and Forrestal Papers.
+- **`AuthorityCollectionRecord.repositoryName`** in every label, list and saved table of Archival Analytics, and **`isFound(by:)`**, which its two older lists are searched by. `ArchivalCopyRulesTests` fails where a screen there reads the keyword again.
+
+**Found.** **The approved drawing had a fault that only a larger look shows.** A ribbon 22 points thick that turns sharply folds over its own inner edge, and a small red point stood on the block at each end. Each ribbon is drawn only between its two blocks now. Two more came from the app's own pictures. "Focus Collection or File" was a large title, cut on an iPhone SE and in a narrow iPad window, and it stands on **Cancel**'s line now, as it was drawn. And at the largest text size the dot beside a name read as a period, ".740.00119", since it was 7 points at every size and stood on the line. **And `#expect` reads each side of a comparison by itself,** so `370 / 3` is 123 there, whatever it's compared with.
+
+**A test can meet what it never tried.** The suite's new UI test searches the one list twice, and no other had. The list keeps the last search, and on a 13-inch iPad under iOS 27.2 the button that clears it puts the keyboard away too, so the second search was typed into nothing. An iPhone keeps the keyboard. The test taps the field again now.
+
+**Records.** The plan: L208's record, and its decisions. Both manuals, the analysis guide's row, the kit's runbook and the generators'. EditableContent: 31 blocks, two of them in the place of two whose strings are gone, and the ranges the row moved. The export proof: the new table, and one collection's. `.claude/rules/ui-tests.md` and the UI runbook. No picture is stale.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear.
+
+## Session 2026-12-30 — the note to the Office of the Historian, sent as a link, has a page of its own (the owner's answers 999a and 999b)
+
+Documents only: `Planning/OH-Note-2026-12-22.md`, the new `Planning/OH-Note-2026-12-22-Owner-Notes.md`, one word in the opening lines of `office_errors.py`, and the plan's §8. No app code, no test, no bundled file. No issue was filed.
+
+**What it did:**
+- **The page the Office opens holds only the note.** The owner sent the Office a link on December 30, 2026, and offered to post the findings as issues (999a). The page still opened with "DRAFT, not filed," and its second half was advice to the owner. That half has a file of its own now, and its sections keep their numbers.
+- **The note's words fit the page they are on.** They were written for an issue in the Office's repository, so "the TEI you publish here" and "a clone of this repository" named the wrong one, and the numbers of two of the Office's issues were bare. Seven places changed, and the words now fit the page and an issue alike. The rest is the text the owner approved, word for word.
+- **What to do if the Office asks for issues** is in that file's B.1, and in the plan's §8.
+- **The note, its folder, and `v2` keep their names and places,** since the Office has the link.
+
+**What went wrong on the way:** the note was laid out to be pasted into an issue, and nobody had read its page as the Office would. A document with a part for somebody else has to be two files before anyone is given its address.
+
+## Session 2026-12-31 — L194: Corpus Analytics takes a scope, and a cloud's word is searched inside its documents (the owner's answers 748, 749, 751, 951, 1015 to 1019, 1021 to 1024, 1028, 1037 and 1072)
+
+Row L194 of the plan of record from 2026-12-26, on `claude/l194-corpus-analytics-takes-a-scope`, from L197's pushed head at `640609a79`, in L185's session and worktree. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was wrong.** Corpus Analytics counted volumes, and nothing else. A chart opened from a search kept inside a working corpus counted every volume on the device. A word tapped in a cloud was searched for in one form, where the cloud had counted several. A chart of one volume had its bars in a thirtieth of the page. And a question in the search log was looked up as words.
+
+**What it did.**
+
+- **`CorpusAnalyticsScope`** (the kit's): everything, some volumes, or a set of documents. Every method of `CorpusAnalyticsService` takes one where it took `volumeIds:`. An empty set counts nothing, where an empty list of volumes had meant all of them.
+- **`ReaderSetRecord`, `CorpusAnalyticsSetReading` and `CorpusAnalyticsSetReader`:** which set, how many of its documents can be counted here, and the app's reading of the four kinds. A chart follows its set by a query on the records.
+- **`AnalyticsYears` and `YearAxis`:** the years a chart opens on, the reader's own, and the axis.
+- **`NamedDocumentSet`:** the set that a search runs inside, by its record, its name and its documents. It travels beside a search and never in its parameters. `AppState.openSearch(_:savedSearch:inside:isQuestion:from:)` hands one over, and both view models hold it as `appliedSet`.
+- **`AnalyticsSearchHandoff`:** `chart(of:inside:tagName:volumesName:)`, the chart that a search opens, and `destination(…)`, the search that a chart's link opens, with the one to count.
+- **`CloudWordSearch` and `CloudWordPlace`:** the forms of a cloud's word, and where its two new items look.
+- **`PersonMentionStore.mainEntries(of:)`, `VolumeStructure.personsSectionId` and `FRUSCanonicalURL.personEntry(_:inSection:)`:** a person's entry.
+
+**How the table of forms was made,** since the kit's runbook sends its reader here. A cloud's count goes by Apple's base forms, and the index by SQLite's Porter stems. `forms.swift` counts a set of documents by `WordCloudTokenizer`'s rule and keeps the printed forms. `tablesix.py` and `table.py` find each form with another stem than its base form, and count two things for it: the documents it finds that the cloud counted and the base form misses, and the documents it finds that the cloud didn't count. The first did so over six clouds, 2,167 documents, and the second over sixty documents from each of forty volumes across the series. `tableswift.py` adds the two and prints the table: 301 words measured, and 343 forms of 269 of them kept. *Said* finds 870 documents and adds 3. *Later* finds 202 and adds 395, so it's out. The scripts are in `~/Library/Caches/FRUS-Explorer/l194/tools/`. A change to either tokenizer owes a new table.
+
+**Found.**
+
+- **A value that means "the usual one" needs to know whose usual it is.** A chart's years are kept only where they differ from its scope's own. For a moment after a chart is opened over another, the scope's years are still the last chart's. A search dated 1961 to 1963, opened over a chart of a volume from those years, lost its dates. Every test began with a fresh value, so none could show it, and the orchestrator found it by reading. The new tests begin with another scope already read.
+- **A failure can look like an empty answer.** A cloud whose set had been deleted opened Search inside a set of nothing, and Search said that it had found nothing.
+- **An element put in a button's place isn't a button.** `.accessibilityElement(children: .ignore)` on each row of a cloud's list took away the button's role, and on the Mac its count and its press as well. A label and a value set on the button itself keep all three. A small program that reads its own elements showed it in a minute. A unit test can't see it, and the UI test that looks for the word as a button now does.
+- **A test that has only been compiled hasn't been tried.** Four of this row's own failed at their first run, and none for the app's sake: a wrong expectation, a count that took in one line too many, a pixel's rounding, and a screen that an iPhone doesn't return to. Each was right by the compiler.
+- **A tool of a job needs a limit as much as a test does.** One that gave names to exported pictures looked for ever for a free one, for files that only a failed test exports, and held the Mac's queue for three hours. Every step of this row's jobs has a limit now.
+
+**Records.** The plan: L194's record, and its decisions. Both manuals and the kit's runbook. EditableContent: 36 new blocks, two retired, and 221 ranges moved. Three proofs: Corpus Analytics', Person Analytics' and Search's. `.claude/rules/ui-tests.md` and the UI runbook. One picture is stale.
+
+**Not done:** a device, iOS 26, and VoiceOver by ear.
