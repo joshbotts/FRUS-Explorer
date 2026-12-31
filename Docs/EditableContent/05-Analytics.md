@@ -1514,7 +1514,7 @@ Save this chart or its numbers, with how they were counted.
 
 #### Tooltip — export, on each chart in Person and Cross-Reference Analytics
 
-<!-- SOURCE: FRUSExplorer/Analytics/Export/AnalyticsExportDelivery.swift | AnalyticsSectionExportControl | lines: 244–245 | key: analytics.export.section.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/Export/AnalyticsExportDelivery.swift | AnalyticsSectionExportControl | lines: 251–252 | key: analytics.export.section.help -->
 
 Save this chart or its numbers, with how they were counted.
 

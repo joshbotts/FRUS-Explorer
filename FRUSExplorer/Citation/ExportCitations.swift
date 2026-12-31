@@ -171,7 +171,8 @@ private struct ExportCitationsModifier: ViewModifier {
         guard !Task.isCancelled else { return }
         switch written {
         case .success(let file):
-            switch await AnalyticsExportDelivery.deliverWritten(file.data, filename: file.name, contentType: asked.format.contentType) {
+            switch await AnalyticsExportDelivery.deliverWritten(file.data, filename: file.name, contentType: asked.format.contentType,
+                                                                systemImage: asked.format.systemImage) {
             case .share(let item): shared = item; record(file, as: asked)
             case .saved: record(file, as: asked)
             case .cancelled: break

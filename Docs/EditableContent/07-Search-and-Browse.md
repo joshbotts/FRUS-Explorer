@@ -4553,14 +4553,14 @@ The app couldn’t read its data on semantic clusters. Quit the app and open it 
 
 <!-- END SOURCE: browser.clusters.paging.one/.many -->
 
-#### Empty state — A working corpus is a fixed set of documents captured from…
+#### Empty state — A working corpus is a set of documents that stays as you…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 308–309 | key: browser.corpora.empty.detail -->
 
 A working corpus is a set of documents that stays as you save it, so you can search inside it later. Run a search, then choose “Save as Working Corpus,” or choose it in the menu of a collection, a tag, or a saved search.
 
 <!-- END SOURCE: browser.corpora.empty.detail -->
 
-#### Footer — A corpus is captured from a result set — in Search results…
+#### Footer — A working corpus stays as you saved it, and syncs to your…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 318–319 | key: browser.corpora.footer -->
 
 A working corpus stays as you saved it, and syncs to your other devices. “Save as Working Corpus” makes one from a search, a collection, a tag, and more. With Select, you can make a new one from these, which stay as they are.

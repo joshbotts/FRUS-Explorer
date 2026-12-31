@@ -83,6 +83,8 @@ import CryptoKit
 //          region fewer: a president's term and a scope of volumes 11, and a range of dates 5
 //   1.14 — 2026-12-30 (row L194): one digest and two facts re-taken. Corpus Analytics keeps its years as one value, which
 //          opens on the same ones, and its statement is given the set it counts
+//   1.15 — 2026-12-31 (row L195): one digest re-taken. `CorporaAxis.displayName(_:)` has the words for a corpus with no name
+//          from `untitled`, since a file of its citations is named with them too. A proof's corpus has a name
 
 #if canImport(Darwin)
 
@@ -400,7 +402,7 @@ enum ExportProofAppStrings {
                            lines: 4, digest: "90d846608ad350938fc7a95e0aa96551ba228987705042eda346a6119fa3cc66"),
         ExportProofBuilder(file: "FRUSExplorer/Browser/CorpusBrowseView.swift",
                            opening: "    static func displayName(_ corpus: WorkingCorpus) -> String {",
-                           lines: 5, digest: "030b239b211c972873629209a28c044a7af401470205a8aecc0193f7cb96e24f")
+                           lines: 3, digest: "f1c7d9c0eef625cd93f82930e5e462c1dc20627819d2b57323cd266fd9adb46f")
     ]
 
     /// The calls whose keys a proof passes.

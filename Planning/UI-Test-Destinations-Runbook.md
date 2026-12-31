@@ -2930,10 +2930,11 @@ working corpus, over the browse fixture's volume (`FRUS_UI_TEST_SEED_VOLUME=frus
   *Exports*. The toolbar's item can be in More on an iPad, whose bar has Browse's own items beside it.
 - **In** (`testATagIsKeptAsACorpusAndASearchThatFindsNothingSaysSo`, with L77's tag and #1619's smart collection). *Save as
   Working Corpus…* in the menu of a tag's row in Research asks, saying where the documents come from and that they're kept, and
-  Browse then lists the corpus. In the menu of a smart collection whose saved search finds nothing, a line at the top of the
-  screen says so and nothing is saved. **The line's own words must stand 31 points from each side of the screen,** which is the
-  plate's margin and its padding. The line is long enough to fill an iPhone's width at the default text size, which is what the
-  measure needs. An iPad's screen is too wide to wrap it, so there the measure is a control.
+  Browse then lists the corpus. In the menu of a smart collection's row in Collections, whose saved search finds nothing, a line
+  at the top of the screen says so and nothing is saved. Research lists no smart collection. **The line's own words must stand 31
+  points from each side of the screen,** which is the plate's margin and its padding. The line is long enough to fill an iPhone's
+  width at the default text size, which is what the measure needs. An iPad's screen is too wide to wrap it, so there the measure is
+  a control.
 - **Back** (`testASearchSavedInsideACorpusOpensInsideItAgain`, with the corpus and the Meaning seam, which Search's More menu
   waits for). The fixture's phrase finds six documents, and three of them inside the corpus, which is applied in Filters. The
   search is saved there, the ✕ leaves the corpus, and the search opened from *Saved searches* is inside it again.
