@@ -902,7 +902,7 @@ struct VolumesStorageHubView: View {
                     }
                     .buttonsAnswerAlone()
                     Text(String(localized: "settings.storage.compact.caveat",
-                                defaultValue: "Rewrites the search index to return its unused space to your device. You can’t search while it runs, which usually takes a few seconds, longer on a large library. Nothing you’ve written changes."))
+                                defaultValue: "Rewrites the search index to return its unused space to your device. It usually takes a few seconds, longer on a large library, and you can go on searching while it runs. Nothing you’ve written changes."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .takesItsOwnTouches()

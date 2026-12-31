@@ -2402,7 +2402,7 @@ Compact Database
 
 <!-- SOURCE: FRUSExplorer/Settings/MacVolumesStorageHub.swift | lines: 861–862 | key: settings.storage.compact.caveat | shared: iOS+macOS (single edit point) -->
 
-Rewrites the search index to return its unused space to your device. You can’t search while it runs, which usually takes a few seconds, longer on a large library. Nothing you’ve written changes.
+Rewrites the search index to return its unused space to your device. It usually takes a few seconds, longer on a large library, and you can go on searching while it runs. Nothing you’ve written changes.
 
 <!-- END SOURCE: settings.storage.compact.caveat -->
 
