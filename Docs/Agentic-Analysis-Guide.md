@@ -3355,7 +3355,7 @@ neighbor set or a cluster's members, then join `(volume_id, document_id)` into `
 `document_sources`, or `person_mentions`. "Documents semantically near this memo but from a
 different decade / a different archive / never citing this person" are one query each — questions
 neither the vectors nor the database can answer alone. Vectors also recover what FTS structurally
-misses: vocabulary drift across 165 years, and the French and Spanish enclosures that porter
+misses: vocabulary drift across 130 years, and the French and Spanish enclosures that porter
 stemming mangles.
 
 **Volume and subseries similarity, and outliers.** The centroid block gives every volume a vector.

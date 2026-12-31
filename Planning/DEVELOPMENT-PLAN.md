@@ -11135,3 +11135,33 @@ Row L210 of the plan of record from 2026-12-26, on `claude/l210-a-read-that-fail
 **Records.** The plan: L210's record, and its decisions. L194's Merged line. Both manuals and the kit's runbook. EditableContent: eleven new blocks, and 381 ranges moved.
 
 **Not done:** a device, iOS 26, and VoiceOver by ear.
+
+## Session 2026-12-31 — the years the series covers: Home, the App Store and the analysis guide say 130 (the owner's answer 999c)
+
+By 1.1.1's orchestrator, on `claude/years-the-series-covers`, from `v2` at `12c2c11fc`, in its own worktree. Documents and the website alone. No code, no build, no index version, no stored property and no iCloud change.
+
+**What was asked.** On January 1, 2027, *165 years* was to become *166 years* on Home, in the App Store's promotional text and in the analysis guide (answers 512, 903 and 906). The day before, the owner asked: "before replacing 165 with 166 years, let's confirm its actually accurate since the series doesn't actually cover the most recent years. can you show me all current mentions of 165 years in context?"
+
+**What was measured,** over the 553 volumes of `manifest.json` and a full index at version 81:
+
+- **The volumes' titles cover 1861 to 1991.** Only `frus1989-92v31` (START I, published in 2025) goes past January 1989.
+- **319,676 documents have a date.** 318,893 of them are from 1861 to 1988, and 240 from 1989 to 1991. Every year from 1861 to 1991 has some, 1991 the fewest, with 61.
+- **502 are older than 1861,** back to 1620, and nearly all are papers that a later volume reprints. **41 are later than 1991,** and each of those is a volume's page about itself, such as its preface.
+- **The series is 165 years old.** Lincoln sent Congress the first volume on December 3, 1861, by the Office's own history of the series (chapter 2), so it turns 166 on December 3, 2027, and not on January 1.
+
+**What was read for the words:** the app, the kit, the widgets and the documents, at `v2` and at `1.1.1-release`; the website's seven live addresses; the App Store's pages for iPhone, iPad and Mac; and 228 pictures, by Apple's text reader. The words are in two of the pictures, both of the Research Guide on the Mac.
+
+**What was chosen** ("130 years", 13:47:05 UTC). A line that counts the history a reader can search says *130 years*. A line that counts how long the series has been published stays at *165 years*.
+
+- **Home's headline and first paragraph,** live since 13:50 UTC, as `2bc0ccfb`. The orchestrating session changed them in the Claude app's Browser pane, with the owner signed in to Squarespace, and read all nine of the site's blocks back whole.
+- **The promotional text,** in the paste kit. The owner enters it on both version pages.
+- **The analysis guide:** *vocabulary drift across 130 years*.
+- **Left as they were:** the title of the Research Guide's second page in the app, both manuals, which name that page, and Home's line on the editors' practices.
+
+**Found.**
+
+- **A right number can stand in the wrong sentence.** 165 is the series' age, and it stood where a reader takes it for the history inside. The app's own guide gives the span as "1861 through the early 1990s", on the page before the one that counts 165 years of documenting it.
+- **The first date and the last don't say how much is between them.** On December 11 the record of a question on the promotional text said that the phrase didn't overstate the series, since its documents run from 1802 to 1991. The older end was a few hundred reprinted papers. A count by year shows what a reader will find.
+- **A question has to carry what would change its answer.** The owner was asked about 166 on December 11 and again on December 25, each time as the years since 1861, and wasn't told that the volumes stop at 1991. The table of what the website claims says now what each number counts, and what would change it.
+
+**Not done.** The promotional text is the owner's to enter. The lines that count the series' age are right until December 3, 2027: the app's title, the two manuals that name it, and Home's line on the editors' practices.

@@ -121,12 +121,13 @@ Alternates, all counted:
 Editable without a review, so it is the field for anything time-sensitive. The owner rewrote it when
 entering 1.0 (1861) on 2026-11-20 (R3); the 153-character text before it led with the volume count,
 which dates the moment a volume is published. Kept for 1.1 (answer 500, 2026-12-11: "Keep mine"); an
-alternate announcing 1.1, drafted on 3 December, was not taken. Its "165 years" counts from 1861, so
-it becomes "166 years" on 1 January 2027, as the owner decided on 2026-12-25 (answer 903); the field
-changes without a review.
+alternate announcing 1.1, drafted on 3 December, was not taken. **"130 years" since 2026-12-31** (answer
+999c), for the history the volumes cover, 1861 to 1991 (§5). It said "165 years" until then, the series'
+own age, which was to be 166 from 1 January 2027 (answer 903). It changes when a volume for a later year
+comes out, and not with the calendar; the field changes without a review.
 
 ```
-FRUS Explorer puts powerful research tools on your device, so you can reach and share insights from 165 years of U.S. diplomatic history.
+FRUS Explorer puts powerful research tools on your device, so you can reach and share insights from 130 years of U.S. diplomatic history.
 ```
 
 ### Keywords — 100 / 100 ✅
@@ -496,6 +497,7 @@ Not one is quoted from prose.
 | Documents in a region | 226,557 | `documentCount` − `layout.unclusteredCount`, re-read 2026-10-15 (222,348 under the 300m) |
 | Documents between regions | 88,059 | `semantic-map-index.json`, `layout.unclusteredCount`, re-read 2026-10-15 (92,268 under the 300m) |
 | Series published since | 1861 | `manifest.json`, earliest `publicationDate` |
+| Years of history covered | 130 | The years in the volumes' own titles, 1861 (`frus1861`) to 1991 (`frus1989-92v31`), counted on 2026-12-31 over `manifest.json`. A full index at version 81 has documents dated in each of them: 318,893 of its 319,676 dated documents are from 1861 to 1988, and 240 from 1989 to 1991, all but five of those in that one volume |
 | Subseries | 107 | `manifest.json`, distinct `subseries` |
 
 Two figures a description must **not** use, recorded so nobody reaches for them:
@@ -503,6 +505,8 @@ Two figures a description must **not** use, recorded so nobody reaches for them:
 - **Coverage "1861–1991"** is wrong at the low end. Three volumes carry documents earlier than 1800
   — `frus1872p2v5` reaches **1620** — because FRUS prints historical enclosures in arbitration
   papers. *Published since 1861* is the true and checkable claim; *covering 1861 onward* is not.
+  *130 years* stands beside them (answer 999c): it says how many years the volumes are about, and not
+  where their oldest paper begins. The older documents are 502, or 0.16% of the dated ones.
 - **Any per-artifact count from `CLAUDE.md`.** When this was written its external-citation volume
   count read 284 against 440 in the shipped file (both have since been brought to 441). The app
   recomputes; a store listing cannot.
