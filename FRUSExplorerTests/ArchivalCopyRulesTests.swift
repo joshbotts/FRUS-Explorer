@@ -425,6 +425,17 @@ struct ArchivalCopyRulesTests {
         }
     }
 
+    /// Archival Analytics has three lists to choose from: a collection for the Network, a collection for Flows, and a collection or a
+    /// central file for Flows. The last said so when a search found nothing, and the other two were blank (row L209, from L208).
+    @Test("Each list to choose from says so when a search finds nothing in it")
+    func anEmptiedListSaysSo() throws {
+        for (file, lists) in ["Analytics/ArchivalNetworkView.swift": 1, "Analytics/ArchivalFlowsView.swift": 2] {
+            let source = try Self.source(file)
+            #expect(source.components(separatedBy: ".searchable(text: $searchText,").count - 1 == lists, "\(file)")
+            #expect(source.components(separatedBy: "ContentUnavailableView.search(text: searchText)").count - 1 == lists, "\(file)")
+        }
+    }
+
     /// The `defaultValue:` of a `String(localized:)` whose key is `key`, or `nil`.
     private static func defaultValue(forKey key: String, in source: String) -> String? {
         guard let keyRange = source.range(of: "\"\(key)\"") else { return nil }

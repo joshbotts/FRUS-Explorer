@@ -1152,6 +1152,7 @@ struct ArchivalFlowsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }.measuresLastRows()
+            .overlay { if candidates.isEmpty { ContentUnavailableView.search(text: searchText) } }
             .searchable(text: $searchText,
                         prompt: Text(String(localized: "archival.flows.picker.prompt",
                                             defaultValue: "Set focus collection…")))

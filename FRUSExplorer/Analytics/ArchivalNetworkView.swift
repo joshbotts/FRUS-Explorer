@@ -947,6 +947,7 @@ struct ArchivalNetworkView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }.measuresLastRows()
+            .overlay { if candidates.isEmpty { ContentUnavailableView.search(text: searchText) } }
             .searchable(text: $searchText,
                         prompt: Text(String(localized: "archival.network.picker.prompt",
                                             defaultValue: "Set focus collection…")))
