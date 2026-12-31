@@ -523,8 +523,8 @@ final class EditingWhileIndexingTests: XCTestCase {
         launch(["FRUS_UI_TEST_SEED_PROJECT": "coverage"], startingOn: .collections, isBusy: false)
         // `UITestProjectSeeder.coverageCollectionName`.
         openCollection("UI Test Coverage Collection")
-        for name in ["Sources & Archives", "Persons Index", "d486"] {
-            let row = app.cells.containing(NSPredicate(format: "label == %@", name)).firstMatch
+        for name in ["Generated block: Sources & Archives", "Generated block: Persons Index", "Document d486"] {
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(row.exists && row.isHittable, "the outline doesn't end in \(name). Texts: \(texts())")
             row.swipeLeft()
@@ -534,7 +534,8 @@ final class EditingWhileIndexingTests: XCTestCase {
             XCTAssertTrue(row.waitForNonExistence(timeout: Self.patience), "\(name)'s Delete did nothing")
             XCTAssertEqual(app.state, .runningForeground, "the app ended as \(name)'s row closed")
         }
-        XCTAssertTrue(app.staticTexts["d480"].waitForExistence(timeout: Self.patience), "the document before it went too. Texts: \(texts())")
+        XCTAssertTrue(element(beginning: "Document d480").waitForExistence(timeout: Self.patience),
+                      "the document before it went too. Texts: \(texts())")
     }
 
     /// The note editor's list of projects, where **Edit** gives each row a handle to drag it by. A list that starts its *Edit* anew at

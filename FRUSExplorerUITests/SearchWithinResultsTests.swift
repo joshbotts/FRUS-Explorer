@@ -897,9 +897,9 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
 ///
 /// Two more hold the phone upright at the largest text sizes, where the rows leave a result no room either: they scroll there too.
 ///
-/// `testTheResultsKeepTheirPlace` brings the third result to the top and turns the phone, turns it back, and turns it over a
-/// document. The third is at the top each time. A list keeps its place in points, and on its side those are the second result's.
-/// The last looks at the title, which the field's place on its side puts at the left: upright it's in the middle again.
+/// `testTheResultsKeepTheirPlace` brings a result from further down to the top and turns the phone, turns it back, and turns it
+/// over a document. The same result is at the top each time. A list keeps its place in points, and on its side those are another
+/// result's. The last looks at the title, which the field's place on its side puts at the left: upright it's in the middle again.
 ///
 /// ## Devices
 /// An iPhone SE (3rd generation) and an iPhone 17, `OS=27.0`. It skips on an iPad, whose window has the height.
@@ -941,32 +941,42 @@ final class SearchOnItsSideTests: XCTestCase {
         try assertAResultCanBeRead(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5", onItsSide: false)
     }
 
-    /// The third result is at the top of the list on its side as it was upright, and through a document.
+    /// The result at the top of the list upright is there on its side too, and through a document.
     func testTheResultsKeepTheirPlace() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone-only: an iPad's window has the height")
         app = LayerScreen.launch(contentSizeCategory: "UICTContentSizeCategoryXXXL", iCloudOff: true)
         let screen = LayerScreen(app: app)
         findTheFixture(screen, "XXXL")
-        let third = screen.fixtureRows.element(boundBy: 2)
-        XCTAssertTrue(third.waitForExistence(timeout: LayerScreen.patience), "the search listed fewer than three results")
-        let name = heading(of: third)
-        for _ in 0..<8 {
-            let left = (screen.fixtureRows.allElementsBoundByIndex.first { heading(of: $0) == name }?.frame.minY ?? 0) - listTop()
-            guard abs(left) > 12 else { break }
-            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: left > 0 ? listTop() + 190 : listTop() + 20))
-            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(left, -160), 160))), withVelocity: 200, thenHoldForDuration: 0.4)
+        XCTAssertTrue(screen.fixtureRows.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the search listed nothing")
+        let atFirst = heading(of: screen.fixtureRows.firstMatch)
+        /// Moves the list by a finger beside the rows' controls, up for more than zero, and lets it go at rest.
+        func move(_ points: CGFloat) {
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: listTop() + (points > 0 ? 190 : 20)))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(points, -160), 160))),
+                       withVelocity: 200, thenHoldForDuration: 0.4)
         }
-        func requireTheThird(_ when: String) {
+        for _ in 0..<3 { move(160) }
+        // The next to begin under the list's top is the one, brought to the top.
+        let next = screen.fixtureRows.allElementsBoundByIndex.first { $0.frame.minY > listTop() - 12 }
+        let name = heading(of: try XCTUnwrap(next, "no result begins on the screen after a scroll"))
+        XCTAssertNotEqual(name, atFirst, "the list didn't scroll")
+        for _ in 0..<6 {
+            let row = screen.fixtureRows.allElementsBoundByIndex.first { heading(of: $0) == name }
+            let left = try XCTUnwrap(row, "\(name) left the screen").frame.minY - listTop()
+            guard abs(left) > 12 else { break }
+            move(left)
+        }
+        func requireTheSame(_ when: String) {
             Thread.sleep(forTimeInterval: 1.5)
             let first = resultAtTheTop(screen)
             print("[#2365] XXXL, \(when): “\(first?.name ?? "none")” is \(Int(first?.under ?? -1)) points under the list's top, \(Int(listTop()))")
             XCTAssertEqual(first?.name, name, "\(when), another result is at the top")
         }
-        requireTheThird("upright")
+        requireTheSame("upright")
         turn(onItsSide: true)
-        requireTheThird("turned")
+        requireTheSame("turned")
         turn(onItsSide: false)
-        requireTheThird("turned back")
+        requireTheSame("turned back")
 
         let row = try XCTUnwrap(screen.fixtureRows.allElementsBoundByIndex.first { heading(of: $0) == name })
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.frame.midX, dy: max(row.frame.minY, listTop()) + 30)).tap()
@@ -976,9 +986,9 @@ final class SearchOnItsSideTests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: LayerScreen.patience), "the document has no way back on its side")
         back.tap()
         XCTAssertTrue(screen.fixtureRows.firstMatch.waitForExistence(timeout: LayerScreen.patience), "the results didn't come back")
-        requireTheThird("back from a document that was read on its side")
+        requireTheSame("back from a document that was read on its side")
         turn(onItsSide: false)
-        requireTheThird("and turned back")
+        requireTheSame("and turned back")
     }
 
     /// The title is in the middle of the bar when the phone has been turned and turned back.
