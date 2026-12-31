@@ -1053,6 +1053,37 @@ struct TripPacketEntryPointParityTests {
         #expect(editor.contains(".background { DerivationWatch(plan: plan, revision: revision, derive: derive) }"))
     }
 
+    /// **A sheet whose list can be edited holds whether it is, and the Research tab leaves the indexing's progress alone** (row
+    /// L200). The tab presents the visits and the notes, and read the batch in its own body, so each step of an index drew it, and
+    /// every sheet over it, again; and a sheet drawn again starts the system's own *Edit* anew. In *Priority Tiers* the rows slid
+    /// aside and back four times a second. A page that is pushed keeps its *Edit*, as a collection's does.
+    ///
+    /// A source scan, comments stripped: the same answer on every test destination. `EditingWhileIndexingTests` is the test on a
+    /// device.
+    @Test("A sheet's list holds its own Edit, and Research doesn't read the batch in its body (row L200)")
+    func aSheetHoldsItsOwnEdit() throws {
+        var buttons: [String] = []
+        for file in AppSourceTree.swiftFiles(in: Self.repoRoot) {
+            let code = Self.strippingComments(try String(contentsOf: file, encoding: .utf8))
+            guard code.contains("EditButton()") else { continue }
+            buttons.append(file.lastPathComponent)
+            if file.lastPathComponent == "CollectionEditorView.swift" { continue }
+            #expect(code.contains(".environment(\\.editMode, $editMode)"),
+                    "\(file.lastPathComponent) has Edit in a sheet and leaves it to the system")
+        }
+        #expect(buttons.sorted() == ["ArchiveVisitEditorView.swift", "CollectionEditorView.swift", "NoteAssignmentPicker.swift"],
+                "Another list has Edit. In a sheet it has to hold its own: \(buttons)")
+
+        var research = Self.strippingComments(try Self.source("FRUSExplorer/Research/ResearchView.swift"))
+        let watch = try #require(Self.body(after: "private struct RunsWhenIndexingEnds: ViewModifier", in: research),
+                                 "Research no longer waits for the end of a batch in a modifier of its own")
+        #expect(research[watch].contains("appState.indexingBatch"))
+        research.removeSubrange(watch)
+        for read in ["indexingBatch", "currentIndexingProgress", "indexedVolumeIds", "finishedIndexingPasses"] {
+            #expect(!research.contains(read), "Research's own body reads \(read), so each step of an index draws every sheet over it again")
+        }
+    }
+
     /// **A derivation that a newer one has replaced writes nothing** (row L162, the owner's answer 732). A key that
     /// moves cancels the run before it, and that run still ends its queries, so an old run that ended last would leave
     /// the plan's old targets on screen. Each of `derive()`'s three writes asks first, and so does the flag that

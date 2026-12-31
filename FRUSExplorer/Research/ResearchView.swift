@@ -193,6 +193,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///   1.12 — L136 (#2244): the iPad's two panes take an inline title, as Browse's do, so a chosen
 ///          category no longer leaves a large title standing over the column's rows as they scroll
 ///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.14 — 2026-12-31 (row L200): what waits for the end of an indexing batch is a modifier of its own
+///          (`RunsWhenIndexingEnds`), so the tab, and every sheet it has presented, isn't drawn again at each step of it
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState

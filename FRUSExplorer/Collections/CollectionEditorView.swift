@@ -212,6 +212,9 @@ import UIKit
 ///          makes, the project's lines, the query log or the colophon opens the ⚙ sheet on Apparatus, at the switch that
 ///          prints it (`point(atApparatus:)`)
 ///   2026-12-28 — L192 (#2398): the whole *Sort by Date* row of *Actions* opens its menu (`MenuRow`)
+///   2026-12-31 — L200: deleting the last row of a collection, by a swipe or in Edit, no longer closes the app: the row is
+///          deleted once it has closed (`requestDelete(of:)`), and reads its entry from the copy of the outline it was listed
+///          from
 struct CollectionEditorView: View {
 
     #if DEBUG

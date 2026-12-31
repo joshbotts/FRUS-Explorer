@@ -204,6 +204,8 @@ import UniformTypeIdentifiers
 ///          (`point(atApparatus:)`)
 ///   1.44 — L192 (#2409): a letter typed in Collection settings no longer draws the detail pane (`CollectionDetailPane`'s own
 ///          comment says how), and what is typed there is saved once the reader pauses (`SaveAfterTyping`)
+///   1.45 — L200: each row reads its entry from the copy of the outline it was listed from, so a row that has gone can't read
+///          past the outline's end
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState

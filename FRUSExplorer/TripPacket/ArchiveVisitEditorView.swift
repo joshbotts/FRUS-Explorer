@@ -1853,8 +1853,9 @@ struct ArchiveVisitEditorView: View {
 ///         targets says so in a sentence of its own (the owner's answer 669)
 ///   1.4 — 2026-12-21 (row L169, the owner's answer 728): a mark that follows a quotation goes inside its closing
 ///         quotation mark
-///   1.5 — 2026-12-31 (row L200): the list is a view of its own (`ArchiveVisitTierList`), which the sheet drawn again leaves
-///         alone, so a tier's **Delete** in Edit stays open while the app is indexing
+///   1.5 — 2026-12-31 (row L200): a tier's **Delete** in Edit stays open while the app is indexing. The sheet holds whether its
+///         list is being edited, and the list is a view of its own (`ArchiveVisitTierList`), which the sheet drawn again leaves
+///         alone
 struct ArchiveVisitTierSheet: View {
 
     let plan: ArchiveVisitPlan

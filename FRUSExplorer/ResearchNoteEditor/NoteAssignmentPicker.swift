@@ -39,6 +39,8 @@ import SwiftData
 ///   1.1 — The sheet watches the stored order, so a reorder made in Settings, another window or on
 ///          another device while it is open re-orders what it shows instead of being undone by its
 ///          next drag, and a drag keeps the place of every stored id the sheet does not show.
+///   1.2 — 2026-12-31 (row L200): the sheet holds whether its list is being reordered, so the handles stay in place while the
+///          app is indexing
 struct NoteAssignmentPicker: View {
 
     /// One choosable thing — a tag or a project — reduced to what this control needs.
