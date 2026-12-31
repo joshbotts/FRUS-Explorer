@@ -57,6 +57,16 @@ enum PageTextFixtures {
     </div>
     """
 
+    /// The head of `frus1947v01`'s d36: the archive's file and the volume's own note 1 over the heading, which its note 2 ends.
+    static let numberOver = """
+    <div type="document" subtype="historical-document" n="36" xml:id="d36">
+      <note rend="inline" type="source">L/T Files</note>
+      <note n="1" xml:id="d36fn1">In folder entitled “United Nations Headquarters.”</note>
+      <head><hi rend="italic">Draft of Note to the Secretary-General of the United Nations</hi><note n="2" xml:id="d36fn2"><p>A chit over this draft.</p></note></head>
+      <p>I have the honor to refer to Section 28 of the Agreement.</p>
+    </div>
+    """
+
     /// `xml`'s render model.
     static func model(_ xml: String) async throws -> FRUSDocumentRenderModel {
         try await ListShapeFixtures.renderModel(xml)
@@ -149,6 +159,10 @@ struct CollectionPageTextTests {
         let two = CollectionPageText.callsAtTheHeading([call, second, .heading([.plainText("Mr. Bancroft to Mr. Fish.")])], notes: .all)
         guard case .heading(let both)? = two.first else { Issue.record("\(two)"); return }
         #expect(Self.words(both) == "Mr. Bancroft to Mr. Fish.• •" && two.count == 1)
+        // A number over the heading goes before the heading's own, as the volume counts them, and the dot after both.
+        let over = CollectionPageText.callsAtTheHeading(try await F.model(F.numberOver).bodyNodes, notes: .all)
+        guard case .heading(let draft)? = over.first else { Issue.record("\(over.prefix(2))"); return }
+        #expect(Self.words(draft) == "Draft of Note to the Secretary-General of the United Nations1 2 •", "\(Self.words(draft))")
         // A numbered note's call elsewhere is the volume's, and stays; and with no heading nothing moves.
         let numbered = FRUSRenderNode.footnoteMarker(id: "d1fn3", type: .unclassified, sequentialNumber: 3, displayLabel: "3")
         #expect(CollectionPageText.callsAtTheHeading([.heading([.plainText("H")]), numbered], notes: .all).count == 2)

@@ -683,10 +683,9 @@ public actor CrossReferenceStore {
     /// Returns every `(volumeId, documentId, userTagIds)` tuple where `document_cache`
     /// has at least one user tag stored in the `user_tag_ids` column.
     ///
-    /// Used by `FRUSExplorerApp`'s research plumbing to build the directly-tagged-documents source,
-    /// (documented as `ResearchView` until 2026-08-15, which no longer references it),
-    /// independently of whether those documents also have `ResearchNote` records in
-    /// SwiftData. This keeps user tags and research notes as separate annotation types.
+    /// Used by `DocumentTagAssignment` to carry over, once, the tags that a version before that model kept in the index
+    /// alone (`carryOverLegacyTags(from:container:defaults:)`). A tagged document needs no `ResearchNote`: tags and
+    /// research notes are separate annotation types.
     public func documentsWithUserTags() throws -> [(volumeId: String, documentId: String, userTagIds: [UUID])] {
         let sql = """
             SELECT volume_id, document_id, user_tag_ids
