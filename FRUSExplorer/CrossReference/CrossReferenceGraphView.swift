@@ -183,6 +183,8 @@ enum CompactGraphContent {
 ///          circle the reader sees, since no node's reach covers another's disc. Volumes go by their names, where a
 ///          document's card, the strip of documents visited and a document with no heading gave their files'
 ///   2.22 — 2026-12-30 (row L196, #2423): the Mac's Document ▸ Back does what the strip's ‹ does (`centerHistory`)
+///   2.23 — 2026-12-31 (row L217): the button that opens the list says by its color, and to VoiceOver, whether the list is open;
+///          and on an iPhone VoiceOver reaches the card of a document chosen, which the list for the canvas had hidden
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -233,6 +235,8 @@ struct CrossReferenceGraphView: View {
     @State private var requestedDownloadVolumeIds: Set<String> = []
     /// Whether the regular-width layout shows the reference list side panel.
     @State private var showReferenceList = false
+    /// Whether VoiceOver is on the card of the document chosen, where the card floats over the graph (L217).
+    @AccessibilityFocusState private var cardIsFocused: Bool
     /// The working corpus the reader asked to save from the graph, while the question before the save is
     /// up (#1990).
     @State private var corpusSaveRequest: WorkingCorpusSaveRequest? = nil
@@ -701,6 +705,9 @@ struct CrossReferenceGraphView: View {
             }
             // R6a (F5): the zoomed canvas stays inside its frame, drawing and taps alike.
             .graphViewportClip()
+            // Q3: VoiceOver alternative — structured inbound/outbound reference list. On the canvas alone, since it takes the place
+            // of all it wraps: around the stack it hid the card below too, and VoiceOver couldn't reach *View Document* (L217).
+            .accessibilityRepresentation { graphAccessibilityList }
 
             // Compact widths only: details float over the canvas at the
             // bottom-trailing corner (the least node-dense region). On regular
@@ -708,6 +715,8 @@ struct CrossReferenceGraphView: View {
             // auto-opens on click (Session 162) — nothing floats over the graph.
             if !usesSidePanelForDetails {
                 infoPanel
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAction(.escape, closeCard)
                     .padding()
                     .frame(maxWidth: .infinity, maxHeight: .infinity,
                            alignment: .bottomTrailing)
@@ -721,8 +730,6 @@ struct CrossReferenceGraphView: View {
                     )
             }
         }
-        // Q3: VoiceOver alternative — structured inbound/outbound reference list
-        .accessibilityRepresentation { graphAccessibilityList }
         #if os(macOS)
         // Escape clears any pinned node/edge selection (and dismisses the panel).
         .onExitCommand {
@@ -1272,6 +1279,9 @@ struct CrossReferenceGraphView: View {
                 Text(node.title)
                     .font(.headline)
                     .lineLimit(2)
+                    // A document chosen in VoiceOver's list opens this at the far end of it, so VoiceOver goes to it (L217).
+                    .accessibilityFocused($cardIsFocused)
+                    .task(id: key) { cardIsFocused = true }
 
                 if let dateline = node.metadata?.dateline {
                     Text(dateline)
@@ -1349,12 +1359,7 @@ struct CrossReferenceGraphView: View {
     /// Small dismiss control in the node info panel's corner — clears the pinned
     /// selection (and any hover) so the panel can always be put away explicitly.
     private var panelCloseButton: some View {
-        Button {
-            vm.selectedNodeKey = nil
-            vm.selectedEdgeKey = nil
-            vm.hoveredNodeKey = nil
-            vm.hoveredEdgeKey = nil
-        } label: {
+        Button(action: closeCard) {
             Image(systemName: "xmark.circle.fill")
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
@@ -1369,6 +1374,14 @@ struct CrossReferenceGraphView: View {
                            defaultValue: "Hide this document’s details panel"),
             systemImage: "xmark.circle.fill"
         )
+    }
+
+    /// Puts the card away, with the choice it's of.
+    private func closeCard() {
+        vm.selectedNodeKey = nil
+        vm.selectedEdgeKey = nil
+        vm.hoveredNodeKey = nil
+        vm.hoveredEdgeKey = nil
     }
 
     // MARK: - Undownloaded Volume Section
@@ -1530,6 +1543,13 @@ struct CrossReferenceGraphView: View {
                            defaultValue: "Show or hide the reference list panel"),
             systemImage: "sidebar.trailing"
         )
+        // On an iPad the tint is the button's own, since a toolbar's drawing of a glyph takes none from its label (#1761).
+        #if os(iOS)
+        .tint(showReferenceList ? Color.accentColor : Color.primary)
+        #else
+        .foregroundStyle(showReferenceList ? Color.accentColor : Color.primary)
+        #endif
+        .speaksWhetherOn(showReferenceList)
     }
 
     /// The title over a graph whose cross-references the app couldn't read: this graph's and a volume's

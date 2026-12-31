@@ -37,6 +37,7 @@ import Foundation
 ///   1.0 — Wave R / R-8: initial implementation
 ///   1.1 — 2026-12-28 (row L186, #2421): no exception is left
 ///   1.2 — 2026-12-31 (row L201, #2428): the Mac's three buttons that said by their color alone that they were on
+///   1.3 — 2026-12-31 (row L217): and the one that opens the list beside a document's cross-references
 struct ToolbarAccessibilityAuditTests {
 
     // MARK: - Roots
@@ -61,19 +62,19 @@ struct ToolbarAccessibilityAuditTests {
     // MARK: - Test
 
     /// The Research rail's button in the Mac's two windows, and Search's *Facets*, turned blue when they were on and told
-    /// VoiceOver nothing, beside *Checklist* and *Select*, which say "On" or "Off" (L201, #2428). Read from the source, since
-    /// nothing on the Mac runs a unit test.
-    @Test("The Mac's buttons whose color says they're on say so to VoiceOver as well", arguments: [
+    /// VoiceOver nothing, beside *Checklist* and *Select*, which say "On" or "Off" (L201, #2428). The button that opens the list
+    /// beside a document's cross-references, on an iPad and a Mac, didn't say it by its color either (L217). Read from the
+    /// source, since nothing on the Mac runs a unit test.
+    @Test("The buttons whose color says they're on say so to VoiceOver as well", arguments: [
         ("App/MainWindowView.swift", "researchPanelVisible"), ("App/MacDocumentView.swift", "researchPanelVisible"),
-        ("App/SearchSheet.swift", "showFacetPanel")])
+        ("App/SearchSheet.swift", "showFacetPanel"), ("CrossReference/CrossReferenceGraphView.swift", "showReferenceList")])
     func colorIsNotTheOnlySign(_ file: String, _ state: String) throws {
         let code = NaturalLanguageReadinessScanTests.code(
             try String(contentsOf: Self.sourceRoot.appendingPathComponent(file), encoding: .utf8))
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let press = try #require(code.range(of: "\(state).toggle()"), "\(file) has no button that turns \(state) on and off")
         let button = code[press.upperBound...].prefix(1_200)
-        try #require(button.contains(".foregroundStyle(\(state) ? Color.accentColor : Color.secondary)"),
-                     "precondition: the button's color says whether it's on")
+        try #require(button.contains("(\(state) ? Color.accentColor : "), "precondition: the button's color says whether it's on")
         #expect(button.contains(".speaksWhetherOn(\(state))"), "\(file): VoiceOver isn't told whether \(state) is on")
     }
 
