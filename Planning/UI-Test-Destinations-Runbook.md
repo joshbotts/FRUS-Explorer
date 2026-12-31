@@ -2974,6 +2974,8 @@ working corpus, over the browse fixture's volume (`FRUS_UI_TEST_SEED_VOLUME=frus
   waits for). The fixture's phrase finds six documents, and three of them inside the corpus, which is applied in Filters. The
   search is saved there, the ✕ leaves the corpus, and the search opened from *Saved searches* is inside it again.
 
+**Measured on 2026-12-31:** iPad Pro 13-inch (M5) under 27.2, 3 tests, 3 passed (165 s), at `6b4e59521`. iPhone 17 (`80CF0F18…`) under 27.0: *Out* and *Back* passed there (44 and 54 s), and *In* at `35e7b2193` (31 s). The first run, at `15b552e05`, failed three of the six, each by the suite's own mistake: it looked for a smart collection in Research, and on the iPad it took the first button of the first bar for *Back*, which is the project's menu.
+
 ```bash
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \

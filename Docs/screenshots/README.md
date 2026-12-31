@@ -701,6 +701,18 @@ Row L196 moves the Corpus Browser's three buttons out of its toolbar and draws *
   Store's Mac frames 01 and 12 are `search` and `search-meaning`.
 - **No capture shows a menu,** an iPad's menu bar or a window that has come back, so the rest of the row changes none.
 
+### Stale since L195, by its words (2026-12-31)
+
+Row L195 changes four texts that say how a working corpus is made, the name of History's third section, and what *Export as JSON* holds. It read the words of every capture here and in the website's tour, and looked at each that has one.
+
+- `browse-working-corpora` and `browse-working-corpora-select`, in `ipad/`: the words under the list read “A working corpus stays as you saved it, and syncs to your other devices…”
+- `working-corpus-combine-question`, in `ipad/`: the same words, half covered by the question.
+- `browse-corpus-drill`, in `ipad/`: the bar over a corpus's documents has *Export Citations*, between *Word Cloud* and *Select*.
+- `research-history`, in `ipad/`: the heading at its foot is *Exports*.
+- `data-recovery-export`, in `ipad/`: the text under *Export as JSON* names lists of citations too.
+- **One thing is made from these:** the tour's `browse.jpg`, cut from `browse-working-corpora`.
+- **No capture shows what's new:** *Save as Working Corpus…* in the menu of a collection, a tag or a saved search, *Export Citations* and its three kinds, or a search opened inside the set it was saved in.
+
 ### The three placeholders
 
 P1 (iOS §7.2, line 522) is S3's; P2 (iOS §7.12, line 656) is two frames in S1, the offer before

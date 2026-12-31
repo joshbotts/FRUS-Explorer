@@ -11221,3 +11221,69 @@ Row L196 of the plan of record from 2026-12-26, on `claude/l196-the-macs-menus-a
 **Records.** The plan: L196's record, and its decisions, 1825 to 1838; the orchestrator's rows L212 to L218; the Merged lines of #2465 and #2466; and three numbers of L193's. Both manuals. The UI tests' index and runbook: `IPadMenuBarUITests`, new, and a sixteenth test in `AuxWindowCloseTests`. EditableContent: seven new blocks, and one retired.
 
 **Not done:** a device, VoiceOver by ear, a relaunch of the Mac app, and two of the app's windows side by side on an iPad. *Help* wasn't opened in Full Screen Apps, where the test found no way to the menu bar.
+
+## Session 2026-12-31 — L199: a search right after indexing doesn't wait (#2410; the owner's answers 921 and 1076)
+
+Row L199 of the plan of record from 2026-12-26, on `claude/l199-a-search-right-after-indexing`, from L210's head at `4f8afd6ab`, in L184's session and worktree. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was wrong.** The app groups the people in its index after a download, after a volume comes or goes, and after two people are joined or split. That takes seconds over a large library, and a search sent meanwhile stood still until it was over.
+
+**What it did.**
+
+- **`IndexingPipeline.openReader()`** opens a second pipeline over the same file, read-only, and `SearchService(…reader:)` puts every question to it through `asking(_:)`. The app does so in `OpenedSearchIndex.searchService(people:)`.
+- **`AwaitedWrites`:** what a search waits for. The writers of a reader's own words, and `removeVolume(_:)`, are `nonisolated`, so that each is counted when it's asked for and not when its turn comes. A pass over what the store has held for longer says `isReplay: true`.
+- **`beginReading()` and `endReading()`** make a question of several statements one read.
+- **`replacingRows(of:inVolume:with:)`** puts a table's new rows in the place of its old ones in one commit.
+- **`emptyALongLog()` and `emptyTheLog(patience:)`** keep the log short, with new questions held.
+- **The timeline, the tags' counts and *Semantic matches*** go through the service, which asked the pipeline itself.
+- **`fileSize(at:)`** follows a link.
+- **`MacSearchViewModel.submitSearch()`** bumps `parametersVersion` for the words already submitted, unless their search is under way. **`SearchViewModel.isSearchingForTheSame`** is the same rule for iPhone and iPad.
+
+**Found.**
+
+- **An actor hides more than it says.** While every search stood in the pipeline's line, nobody had to ask what the index looked like in the middle of a write. The first version had seen to a pass's tables, a removal, the text index and the log. A list of every writer of every table that a search reads then found two more: the wipe, and a volume removed while a grouping runs.
+- **A wait that throws changes what it's put in front of.** `AwaitedWrites.wait()` threw where the task was cancelled. A search expects that. A facet count didn't, and its panel would have said that the count had failed.
+- **One commit isn't always the safer one.** The subjects' old rows and new ones were put into one commit, so that nothing would be missing meanwhile. But the numbers in the old rows mean other subjects under the new list, so for that while they were wrong and not merely missing.
+- **`wal_checkpoint(TRUNCATE)` waits for a moment with no reader, by looking now and then.** Behind one search after another it never found one in five seconds, 17 times of 17. Hold the next reader, and it takes a tenth of a second.
+- **Apple's SQLite counts its cache in pages:** 2,000 of them, 8 MB, where SQLite's own default is 2 MB.
+- **A list of exceptions is checked both ways.** `AppSourceTreeTests` fails for a file that walks the app's folder alone and isn't listed, and for one that's listed and doesn't. A new test in a listed file, reading the sources by the shared helper, took the file off the second half without anyone touching the list. A script of the rule found it, before any build.
+- **A key that's held sends Return again and again.** The plain mend for the Mac's Return, a bump each time, would have restarted a minute-long search at every one. A count of what the field reports showed it before any code was written.
+- **A row that lifts a limit makes a sentence somewhere untrue.** The app said that you can't search during a compaction, and this row had made it possible without looking for who says that it isn't. `oldwords.py` finds a changed text's old words, and nothing finds an unchanged text that a changed behavior has left behind but a search for the limit's own words.
+- **A trial over a grouping has to say which grouping.** On the simulator the first one in a process took 9.9 seconds, from a file nobody had read, and each one after it 5.3. A search put to the pipeline waited for the whole of either.
+
+**Records.** The plan: L199's record, and its decisions. The kit's runbook. EditableContent: three ranges moved, and one block's words changed. Both manuals: half a sentence each. `CLAUDE.md`: one sentence (1076), in a commit of the orchestrator's.
+
+**Not done:** a device, iOS 26, and the Mac app with a whole library.
+
+## Session 2026-12-31 — L195: working corpora from more places, and out to a list of citations (the owner's answers 755, 1025 to 1027, 1032 to 1034, 1037 to 1039, 1042, 1077, 1078 and 1120)
+
+Row L195 of the plan of record from 2026-12-26, on `claude/l195-working-corpora`, from L194's head at `fa66cd3a3`, in L184's session and worktree. It landed with L199, in one pull request. Shared code. No index version, no stored property, no iCloud change, no bundled file and no National Archives quota.
+
+**What was missing.** A working corpus came from a search, a cross-reference graph, a range of dates, a map or other corpora, and not from what a reader had already gathered in a collection, under a tag or in a saved search. Its documents couldn't leave the app. And a search saved inside one opened outside it.
+
+**What it did.**
+
+- **`WorkingCorpusSetSave`** (FRUSCoreKit) is what a corpus keeps of a collection, a tag, a smart collection or a saved search: the question's lines, the corpus's name and its documents. `WorkingCorpusSetReader` reads the reader's records for it, and `savesAsWorkingCorpus(_:)` asks and saves, from the menus of Collections, Research and Saved Searches.
+- **`SavedSearchGates`** (FRUSCoreKit) finds the set that a search was saved in, by its documents. `SearchParameters.savedInsideAll(of:projectGate:in:)` keeps the whole corpus's list with the search.
+- **`CitationList`** (FRUSCoreKit) writes a corpus as a CSV, a BibTeX file or an RIS file, and `CitationListWriter` gives it the app's catalogue and its search service. `ExportCitationsMenu` offers the three kinds, and `exportsCitations(_:)` writes, saves or shares, and records.
+- **`AnalyticsExportDelivery.deliverWritten`** opens a save panel from the run loop, for a file that took a moment to write.
+- **`ChartInspectorData.csvFile(_:)`** puts the byte order mark that Excel needs at the start of every CSV but two.
+- **`ToastPlate` and `workingLine(_:)`:** the line at the top of the screen has a margin, holds its letters at every text size, and stays up for as long as it takes to read. One more says what the app is doing.
+- **`WorkingCorpusSetsUITests`,** three walks on an iPhone and an iPad.
+
+**Found.**
+
+- **The saved search had held its corpus all along.** Its list of documents was stored with it, and the word cloud, the maps, the *NEW* mark and a smart collection read it. Search alone dropped it, so one search gave two answers. Nothing new had to be stored to mend that.
+- **A corpus can be known by its documents,** since they never change, whatever it's called now. Two corpora can hold the same ones, so the rule has to say which is named, and it's the one saved last. No test had asked, until a fault put back went unseen.
+- **A panel that a task opens holds the main queue,** and with it every other piece of the app's work, for as long as the reader looks at it. Opened from the run loop, as a button opens one, it doesn't.
+- **RIS has no comment, and Zotero refuses a file with more than four lines before its first record.** So what the other two kinds say at their top, an RIS file can't.
+- **A test found what its author had written down and not built.** With the project's *History* on, a saved search was to keep the documents that the *History* and the corpus both hold. The test said so, and the code kept the whole corpus where each of its indexed documents was in the *History*.
+- **An export's proof holds 25 of the app's functions by their digests,** and only Xcode's run checks them. A function that was tidied, and gives what it gave, stops the unit target after every run of the kit has passed. `l195/tools/builders.py` reads all 25 in a second.
+- **The first pictures showed what no test asks:** a sheet made for a chart's table drew a table over a file for Zotero.
+- **XCUITest gives the frame of a text's plate,** where the accessibility trait stands after the padding. A walk that measured a margin had asked for that of the words.
+- **What a change makes stale is found by its words, and not by the files' names.** Three captures had been named that way. The words of all 150 pictures, read by machine in 23 seconds, gave six, and a look at one gave the seventh, whose bar lacks an item.
+- **A help text had fallen behind before this row, and further with it.** *Working Corpora* in Browse said that they come from Search or the map, and since the end of November a cross-reference graph and a range of dates make them too. It was found by looking for the old way of saying where a corpus comes from.
+
+**Records.** The plan: L195's record, and its decisions. L196's Merged line, and four changes to L204, L215 and L217. The kit's runbook. The UI suites' index and runbook. EditableContent: 23 blocks new, 13 with other words, and 213 ranges moved. Both manuals. The captures' ledger.
+
+**Not done:** a device, iOS 26, and EndNote, LaTeX, Excel, R and pandas, none of which is on this Mac.
