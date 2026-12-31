@@ -200,7 +200,8 @@ struct GuideWindowTests {
 
     /// `WindowTargetingTests.onlyAMainWindowTakesWhatComesFromOutside` holds that every iPad window but the main one goes through
     /// `AuxWindowOriginModifier`, in one of its two forms, and the main one through `ContinuationHost`.
-    @Test("Every iPad window gives the Help menu itself: the main one, and both forms of the others")
+    /// Each has its menus made again as well, or a key that was dim as they were first made does nothing.
+    @Test("Every iPad window gives the Help menu itself, and has its menus made again: the main one, and both forms of the others")
     func everyWindowOffersIt() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         for (file, type, times) in [("App/AppState.swift", "struct AuxWindowOriginModifier: ViewModifier {", 2),
@@ -208,7 +209,9 @@ struct GuideWindowTests {
             let source = try String(contentsOf: root.appending(path: "FRUSExplorer/\(file)"), encoding: .utf8)
             let start = try #require(source.range(of: type), "no \(type)")
             let body = try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound))
-            #expect(body.components(separatedBy: "OffersResearchGuide()").count - 1 == times, "\(type)")
+            for modifier in ["OffersResearchGuide()", "RemakesMenus()"] {
+                #expect(body.components(separatedBy: modifier).count - 1 == times, "\(modifier) in \(type)")
+            }
         }
     }
 }
