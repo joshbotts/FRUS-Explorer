@@ -101,12 +101,13 @@ enum SettingsPlatform: Hashable, Sendable {
 ///          logging, had already left for `.researchSessions`). The list now lives in the Research
 ///          tab beside the reader's other research objects, as `AllNotesScreen`. The tree is
 ///          symmetric except for iCloud Sync.
+///   1.7 — 2026-12-31 (row L207; the owner's answer 1061): `.highlightColors`, where the reader names the highlight colors
 enum SettingsPane: String, Identifiable, Hashable, CaseIterable, Sendable {
 
     // Library
     case volumesStorage
     // Research
-    case projects, tags, scopes, workingCorpora, summarization, wordCloud, researchSessions
+    case projects, tags, highlightColors, scopes, workingCorpora, summarization, wordCloud, researchSessions
     // Reading & Search
     case display, search
     // System
@@ -122,6 +123,7 @@ enum SettingsPane: String, Identifiable, Hashable, CaseIterable, Sendable {
         case .volumesStorage:  return String(localized: "settings.pane.volumesStorage", defaultValue: "Volumes & Storage")
         case .projects:        return String(localized: "settings.pane.projects", defaultValue: "Projects")
         case .tags:            return String(localized: "settings.pane.tags", defaultValue: "Tags")
+        case .highlightColors: return String(localized: "settings.pane.highlightColors", defaultValue: "Highlight Colors")
         case .scopes:          return String(localized: "settings.pane.scopes", defaultValue: "Volume Scopes")
         case .workingCorpora:  return String(localized: "settings.pane.workingCorpora", defaultValue: "Working Corpora")
         case .summarization:   return String(localized: "settings.pane.summarization", defaultValue: "Summarization")
@@ -143,6 +145,7 @@ enum SettingsPane: String, Identifiable, Hashable, CaseIterable, Sendable {
         case .volumesStorage:  return "internaldrive"
         case .projects:        return "folder"
         case .tags:            return "tag"
+        case .highlightColors: return "highlighter"
         case .scopes:          return "square.stack.3d.up"
         case .workingCorpora:  return "tray.full"
         case .summarization:   return "sparkles"
@@ -164,7 +167,7 @@ enum SettingsPane: String, Identifiable, Hashable, CaseIterable, Sendable {
         switch self {
         case .volumesStorage:
             return .library
-        case .projects, .tags, .scopes, .workingCorpora, .summarization, .wordCloud, .researchSessions:
+        case .projects, .tags, .highlightColors, .scopes, .workingCorpora, .summarization, .wordCloud, .researchSessions:
             return .research
         case .display, .search:
             return .readingAndSearch
@@ -204,6 +207,9 @@ enum SettingsPane: String, Identifiable, Hashable, CaseIterable, Sendable {
                                        "download match files for every volume"]
         case .projects:        return ["project", "research question", "active project", "reorder", "order"]
         case .tags:            return ["user tags", "labels", "merge", "rename", "reorder", "order"]
+        // Each color by its own name too, for a reader who wants to name that one.
+        case .highlightColors: return ["highlighter", "highlights", "highlighting", "names", "rename"]
+                                       + HighlightColor.allCases.map(\.displayName)
         case .scopes:          return ["volume scope", "custom scope", "my volume scopes", "subset"]
         // Searchable by what it does, so "working corpus" and "document set" both find it — the
         // pane search is how a researcher who half-remembers the feature gets back to it.

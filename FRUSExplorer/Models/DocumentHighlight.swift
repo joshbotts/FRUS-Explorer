@@ -53,8 +53,9 @@ import SwiftUI
 /// default). See `Planning/Completed/102-DocumentHighlight-Architecture.md §3` for details.
 ///
 /// ## Color Tags
-/// Valid values for `colorTag`: `"yellow"`, `"green"`, `"blue"`, `"pink"`.
-/// The rendering layer (Session 103) maps these strings to SwiftUI colors.
+/// `colorTag` holds the color's word, one of FRUSCoreKit's `HighlightColor`: `"yellow"`, `"green"`,
+/// `"blue"`, `"pink"`, `"purple"`, `"teal"` and `"gray"`. A word that this version doesn't know, which a later
+/// one stored, reads as gray, and stays as it is stored.
 ///
 /// Version history:
 ///   1.0 — Session 102: initial implementation
@@ -65,6 +66,9 @@ import SwiftUI
 ///          stays here
 ///   1.3 — 2026-10-25 (FRUS Explorer Light, S18a): `Color.ooxmlHighlightName`, the Word export's name
 ///          for a colour, is FRUSCoreKit's, on `HighlightColor`, with the Word exporter
+///   1.4 — 2026-12-31 (row L207; the owner's answers 963, 1058 and 1062): purple, teal and gray; a color that this
+///          version doesn't know reads as gray, where it read as yellow; and the PDF paints a highlight as the reader's page
+///          does (`HighlightColor.tint`). What is stored doesn't change
 @Model final class DocumentHighlight {
 
     // MARK: - Identity
@@ -86,7 +90,7 @@ import SwiftUI
 
     // MARK: - Annotation
 
-    /// Highlight color. Valid values: `"yellow"`, `"green"`, `"blue"`, `"pink"`.
+    /// The highlight's color, by `HighlightColor`'s word for it. See *Color Tags* above.
     var colorTag: String = "yellow"
 
     /// Optional reference to the UUID of an associated `ResearchNote`.
@@ -144,12 +148,12 @@ import SwiftUI
 
 extension DocumentHighlight {
 
-    /// The four supported highlight colors: FRUSCoreKit's `HighlightColor`, whose render pipeline
+    /// The seven highlight colors: FRUSCoreKit's `HighlightColor`, whose render pipeline
     /// paints them, under the name the app calls them by.
     typealias Color = HighlightColor
 
-    /// Convenience accessor for the typed color.
-    var color: Color { Color(rawValue: colorTag) ?? .yellow }
+    /// The highlight's color; gray for one that this version doesn't know (`HighlightColor.init(stored:)`).
+    var color: Color { Color(stored: colorTag) }
 }
 
 // MARK: - Highlight DTO
@@ -182,42 +186,50 @@ extension ReaderHighlight {
 
 extension DocumentHighlight.Color {
 
-    /// Localised display name for use in the Research sidebar and color pickers.
+    /// The color's own name. What the reader calls it, which every screen shows in its place, is
+    /// ``HighlightColorNames``' to say.
     var displayName: String {
         switch self {
         case .yellow: return String(localized: "highlight.color.yellow", defaultValue: "Yellow")
         case .green:  return String(localized: "highlight.color.green",  defaultValue: "Green")
         case .blue:   return String(localized: "highlight.color.blue",   defaultValue: "Blue")
         case .pink:   return String(localized: "highlight.color.pink",   defaultValue: "Pink")
+        case .purple: return String(localized: "highlight.color.purple", defaultValue: "Purple")
+        case .teal:   return String(localized: "highlight.color.teal",   defaultValue: "Teal")
+        case .gray:   return String(localized: "highlight.color.gray",   defaultValue: "Gray")
         }
     }
 
-    /// SwiftUI `Color` matching this highlight color at full opacity.
+    /// The color at its full strength, as a dot beside its name is drawn.
+    ///
+    /// The first four are the system's. The system's own purple is close to its blue for a reader who can't see green, and its
+    /// teal to its green for one who can't see red, so those two and the gray are the reader's page's own colors, the purple
+    /// and the gray a little lighter in the dark (row L207; the owner's answer 1058).
     var swiftUIColor: SwiftUI.Color {
         switch self {
         case .yellow: return .yellow
         case .green:  return .green
         case .blue:   return .blue
         case .pink:   return .pink
+        case .purple: return FRUSTheme.adaptiveColor(lightHex: 0x7D23B4, darkHex: 0x963CD7)
+        case .teal:   return FRUSTheme.adaptiveColor(lightHex: 0x00BED7, darkHex: 0x00BED7)
+        case .gray:   return FRUSTheme.adaptiveColor(lightHex: 0x87878F, darkHex: 0x8E8E93)
         }
     }
 
     /// SF Symbol name for use in the Research sidebar icon column.
     var symbolName: String { "highlighter" }
 
-    /// Translucent `CGColor` used to paint background highlight shading in PDF
-    /// export (`PDFCollectionExporter`). Matches the `rgba()` values in
-    /// `FRUSRenderNodeHTMLSerializer.highlightCSS` so highlight appearance is
-    /// visually consistent between the HTML and PDF export formats.
-    var cgColor: CGColor {
-        switch self {
-        case .yellow: return CGColor(red: 1.00, green: 0.90, blue: 0.20, alpha: 0.45)
-        case .green:  return CGColor(red: 0.31, green: 0.78, blue: 0.31, alpha: 0.35)
-        case .blue:   return CGColor(red: 0.31, green: 0.59, blue: 0.94, alpha: 0.35)
-        case .pink:   return CGColor(red: 0.94, green: 0.31, blue: 0.63, alpha: 0.30)
-        }
-    }
+    /// What's laid behind a highlight's words in a PDF (`PDFCollectionExporter`): the tint that the reader's page, the
+    /// exported web page and Word have (``HighlightColor/tint``; the owner's answer 1062).
+    var cgColor: CGColor { Self.cgColor(tint, alpha: CGFloat(tint.percent) / 100) }
 
-    // `ooxmlHighlightName`, the Word export's name for the colour, is FRUSCoreKit's
-    // (`HighlightColor`, FRUS Explorer Light's S18a), since the Word exporter is.
+    /// The bar beside a quotation in a PDF: the color at its full strength, as the exported web page and Word have it.
+    var barCGColor: CGColor { Self.cgColor(tint, alpha: 1) }
+
+    /// A tint's red, green and blue with `alpha`.
+    private static func cgColor(_ tint: HighlightTint, alpha: CGFloat) -> CGColor {
+        CGColor(srgbRed: CGFloat(tint.red) / 255, green: CGFloat(tint.green) / 255, blue: CGFloat(tint.blue) / 255,
+                alpha: alpha)
+    }
 }

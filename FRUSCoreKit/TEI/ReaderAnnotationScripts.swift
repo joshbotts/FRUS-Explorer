@@ -44,6 +44,9 @@ import Foundation
 //          letter is on that letter, where it was read as one on the text's first
 //   1.6 — L197 (#2370): `drawnPartHolding` takes the † after a dead cross-reference as a drawn part too, so
 //          a selection that starts or ends on one keeps Highlight and Excerpt. The flat text is unchanged
+//   1.7 — 2026-12-31 (row L207; the owner's answer 1063): a tap where two highlights overlap is on the one whose
+//          color is drawn over the other's, where it was on the first in the list, the older. What a tap opens says
+//          the color by name, and can change it
 
 /// Flat-text offset engine, embedded as a Swift string constant so the script
 /// is available in both the app bundle and the unit-test host without any
@@ -97,7 +100,8 @@ window.FRUSOffsets = (() => {
 ///
 /// A click on a drawn highlight that isn't stale posts `{ startOffset, endOffset, color, rect }` to
 /// `highlightTapped`. `rect`, `{ x, y, w, h }`, is the box of the letter that was clicked, in the web
-/// view's own points, on a page that a pinch has magnified too (L173).
+/// view's own points, on a page that a pinch has magnified too (L173). Where highlights overlap, it's the
+/// one that is drawn on top (L207).
 ///
 /// Both readers run this constant. `FRUSExplorer/Resources/frus-highlights.js`, named here as its
 /// canonical source until 2026-10-24, was an older copy that nothing loaded, and was removed on
@@ -123,10 +127,15 @@ window.FRUSHighlights = {
   // identify which highlight (if any) a tap falls within.
   currentHighlights: [],
 
+  // The names the page's highlights are drawn under, in the order they're drawn: each lies over the
+  // ones before it.
+  drawnNames: [],
+
   render(highlights) {
     if (typeof CSS === 'undefined' || !CSS.highlights) return;
     CSS.highlights.clear();
     window.FRUSHighlights.currentHighlights = highlights || [];
+    window.FRUSHighlights.drawnNames = [];
     if (!highlights || !highlights.length) return;
     const groups = {};
     for (const h of highlights) {
@@ -142,6 +151,7 @@ window.FRUSHighlights = {
     for (const [name, ranges] of Object.entries(groups)) {
       CSS.highlights.set(name, new Highlight(...ranges));
     }
+    window.FRUSHighlights.drawnNames = Object.keys(groups);
   }
 };
 
@@ -175,10 +185,12 @@ document.addEventListener('click', (e) => {
   }
   if (tapOffset < 0) return;
 
-  // Find the first non-stale highlight whose range contains the tap offset
-  const hl = window.FRUSHighlights.currentHighlights.find(
+  // The non-stale highlight whose range contains the tap offset. Where there are more, the one drawn on
+  // top (L207): of the colors here the one drawn last, and of two in one color the later.
+  const drawnAt = h => window.FRUSHighlights.drawnNames.indexOf('frus-' + h.color);
+  const hl = window.FRUSHighlights.currentHighlights.filter(
     h => !h.isStale && tapOffset >= h.startOffset && tapOffset < h.endOffset
-  );
+  ).reduce((top, h) => top && drawnAt(top) > drawnAt(h) ? top : h, null);
   if (!hl) return;
 
   try {

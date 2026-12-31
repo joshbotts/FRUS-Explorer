@@ -119,6 +119,9 @@ public struct ReaderMeasure: Hashable, Sendable {
 ///          are 1em round, so a chip of one line is the capsule it was. `.visually-hidden` is new:
 ///          words a screen reader says and the page draws nowhere, left out of a selection, as the
 ///          chip's words before it. No colour is new
+///   1.10 — 2026-12-31 (row L207; the owner's answers 963 and 1058): the page paints highlights in purple, teal and
+///          gray too, and `highlightLinesCSS` gives each color but gray a line of its own under the words, for a reader
+///          who turns on Differentiate Without Color. It is no part of `documentCSS`: a host adds it to the page's head
 public enum ReaderPage {
 
     // MARK: - Page
@@ -249,11 +252,12 @@ public enum ReaderPage {
         // dark. Now 5.32 / 4.66 light and 6.45 / 5.49 dark.
         let persName           = dark ? "rgb(0,179,161)" : "rgb(0,121,107)"
         // #1602: text inside one of the reader's highlights, whatever colour it has outside one.
-        // The tints (`::highlight(frus-…)` below) are the highlight colours the native views share,
-        // and over them a link fell to 3.24 (light, blue) and 2.00 (dark, yellow), secondary text to
-        // 2.76 (dark, yellow), and body text itself to 4.35 on a yellow highlight inside an
-        // editorial note in the dark palette. Full black and full white are at least 11.79 / 10.77
-        // light and 5.67 / 5.08 dark over every tint, on the page and in an editorial note.
+        // The tints (`::highlight(frus-…)` below) are the highlight colours every export shares
+        // (`HighlightColor.tint`), and over them a link falls to 2.58 (light, purple) and 2.00 (dark,
+        // yellow), secondary text to 2.76 (dark, yellow), and body text itself to 4.35 on a yellow
+        // highlight inside an editorial note in the dark palette. Full black and full white are at
+        // least 9.75 / 8.85 light (purple) and 5.67 / 5.08 dark (yellow) over every tint, on the page
+        // and in an editorial note.
         let highlightText      = dark ? "rgb(255,255,255)" : "rgb(0,0,0)"
         // #1602: the wash behind a footnote a cross-reference arrived at (`fn-arrived-flash`). The
         // stylesheet named this variable and no palette defined it, so both palettes drew its
@@ -902,6 +906,28 @@ public enum ReaderPage {
     ::highlight(frus-green)  { background-color: rgba(  0, 200,  83, 0.40); color: var(--color-highlight-text); }
     ::highlight(frus-blue)   { background-color: rgba(  0, 122, 255, 0.40); color: var(--color-highlight-text); }
     ::highlight(frus-pink)   { background-color: rgba(255,  45,  85, 0.40); color: var(--color-highlight-text); }
+    ::highlight(frus-purple) { background-color: rgba(125,  35, 180, 0.42); color: var(--color-highlight-text); }
+    ::highlight(frus-teal)   { background-color: rgba(  0, 190, 215, 0.44); color: var(--color-highlight-text); }
+    ::highlight(frus-gray)   { background-color: rgba(135, 135, 143, 0.38); color: var(--color-highlight-text); }
     ::highlight(frus-stale)  { background-color: rgba(255, 149,   0, 0.30); color: var(--color-highlight-text); }
+    """
+
+    /// A line under the words of each highlight but a gray one, for a reader who asks the system not to tell things apart by
+    /// color alone (*Differentiate Without Color*; the owner's answer 1058): thin for yellow, dashed for green, dotted for
+    /// blue, wavy for pink, double for purple and thick for teal. Both manuals name them so.
+    ///
+    /// No part of ``documentCSS``, so a page without it is the page every other reader has. A host puts it in the page's
+    /// head, in a `<style>` element, through the `head` of
+    /// ``build(model:appearance:textSize:measure:serializer:head:)``.
+    ///
+    /// The amber of a passage that needs review has none, as gray has none: the banner over the page says that something
+    /// needs review.
+    public static let highlightLinesCSS = """
+    ::highlight(frus-yellow) { text-decoration: underline solid 1.5px; text-underline-offset: 0.12em; }
+    ::highlight(frus-green)  { text-decoration: underline dashed 2px; text-underline-offset: 0.12em; }
+    ::highlight(frus-blue)   { text-decoration: underline dotted 2.5px; text-underline-offset: 0.12em; }
+    ::highlight(frus-pink)   { text-decoration: underline wavy 1.5px; text-underline-offset: 0.12em; }
+    ::highlight(frus-purple) { text-decoration: underline double 1.5px; text-underline-offset: 0.12em; }
+    ::highlight(frus-teal)   { text-decoration: underline solid 3.5px; text-underline-offset: 0.12em; }
     """
 }

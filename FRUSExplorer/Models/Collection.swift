@@ -723,7 +723,7 @@ import SwiftData
         didSet { lastModified = .now }
     }
 
-    /// The source highlight's `colorTag` (`"yellow"`/`"green"`/`"blue"`/`"pink"`), when
+    /// The source highlight's `colorTag`, one of `HighlightColor`'s words, when
     /// the excerpt was created from a `DocumentHighlight` — renderers use it as the
     /// quote block's accent. `nil` for excerpts created from a plain text selection.
     var excerptColorTag: String? {

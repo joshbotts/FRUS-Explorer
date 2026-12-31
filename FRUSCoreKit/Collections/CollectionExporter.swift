@@ -2171,9 +2171,9 @@ public struct CollectionExportExcerpt: Sendable {
         self.colorTag = colorTag
     }
 
-    /// The typed colour accent, when `colorTag` carries a known value.
+    /// The typed colour accent, or `nil` for a quotation that was made from no highlight.
     public var color: HighlightColor? {
-        colorTag.flatMap { HighlightColor(rawValue: $0) }
+        colorTag.map(HighlightColor.init(stored:))
     }
 }
 

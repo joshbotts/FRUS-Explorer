@@ -51,6 +51,7 @@ import SQLite3
 ///          a headnote's writer; a collection's headnote drafts written whatever `includeGeneratedSummaries` says (J45)
 ///   1.9 — L47: the templates the reader saved (`collectionTemplates`, version 8), one copy of each, oldest first,
 ///          with their count in **Contents**
+///   1.10 — 2026-12-31 (row L207): the names of the highlight colors, with the synced preferences (version 9)
 @MainActor
 enum ResearchDataExporter {
 
@@ -856,7 +857,8 @@ extension SyncedPreferencesExport {
             citationStyleRaw: preferences.citationStyleRaw,
             defaultDocumentModeRaw: preferences.defaultDocumentModeRaw,
             researchLoggingEnabled: preferences.researchLoggingEnabled,
-            listOrderJSON: preferences.listOrderJSON
+            listOrderJSON: preferences.listOrderJSON,
+            highlightNamesJSON: preferences.highlightNamesJSON
         )
     }
 }

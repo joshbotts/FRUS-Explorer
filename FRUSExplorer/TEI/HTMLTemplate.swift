@@ -51,6 +51,8 @@ import SwiftUI
 ///          moved to FRUSCoreKit's `ReaderPage`, which `build`, `documentCSS` and `figureCSS`
 ///          forward to with the same bytes, so FRUS Explorer Light serves the app's page
 ///   1.3 — #1665: `build` takes the column's measure, from the reader's Reading Width
+///   1.4 — 2026-12-31 (row L207; the owner's answer 1058): `build` adds a line under each highlight color, for a reader who
+///          turns on *Differentiate Without Color*
 enum HTMLTemplate {
 
     // MARK: - Public API
@@ -63,19 +65,23 @@ enum HTMLTemplate {
     ///   - textSize: The user's text size preference (defaults to `.medium`).
     ///   - measure: The column's greatest width (defaults to `.classic`, 70ch). The reader passes
     ///     its Reading Width's measure on this device (#1665).
+    ///   - linesUnderHighlights: Whether each highlight color has a line of its own under the words
+    ///     (`ReaderPage.highlightLinesCSS`). The page without them is the one it always was.
     /// - Returns: A `String` suitable for `WKWebView.loadHTMLString(_:baseURL:)`.
     static func build(
         model: FRUSDocumentRenderModel,
         colorScheme: ColorScheme,
         textSize: TextSizePreference = .medium,
-        measure: ReaderMeasure = .classic
+        measure: ReaderMeasure = .classic,
+        linesUnderHighlights: Bool = false
     ) -> String {
         // FRUSCoreKit's `ReaderPage.build`, with the reader's serializer: classification chips on
         // source footnotes (Source Explorer Phase 5), which exports leave off, and figure images
         // named by `frusexplorer://figure/` URLs (#1516), which `FRUSURLSchemeHandler` answers from
         // the device's figure store.
         ReaderPage.build(model: model, appearance: ReaderAppearance(colorScheme), textSize: textSize,
-                         measure: measure)
+                         measure: measure,
+                         head: linesUnderHighlights ? "<style>\n\(ReaderPage.highlightLinesCSS)\n</style>\n" : "")
     }
 
     // MARK: - Static CSS

@@ -538,10 +538,13 @@ enum ResearchImportCopy {
         case .collectionWordPageNumbers:
             return String(localized: "settings.import.field.collectionWordPageNumbers",
                           defaultValue: "whether a collection’s Word file numbers its pages")
-        // L193: version 9's one field.
+        // Version 9's two fields, L193's and L207's.
         case .collectionDocumentNumbers:
             return String(localized: "settings.import.field.collectionDocumentNumbers",
                           defaultValue: "whether a collection numbers its documents")
+        case .highlightColorNames:
+            return String(localized: "settings.import.field.highlightColorNames",
+                          defaultValue: "the names of your highlight colors")
         }
     }
 

@@ -1599,7 +1599,7 @@ public struct CollectionContentAssembly {
 
         // Highlights (when highlights apply here and body is full). The entry's
         // selectedHighlightIds filter the set (A8): empty means all. A highlight's colour reads
-        // its stored tag as `DocumentHighlight.color` does: yellow for a tag this build does not know.
+        // its stored tag as `DocumentHighlight.color` does: gray for a tag this build does not know.
         // At the selected passages depth (L46) the passages are the highlights chosen, else the file's, else all of them;
         // the document prints the cut of its model to them, and *Highlights in body* says only whether they are drawn in
         // their colours (the owner's answer 6). Where none prints, the document prints its heading only (answer 3).
@@ -1633,7 +1633,7 @@ public struct CollectionContentAssembly {
                     || ref.selectedHighlightIds.contains($0.id) }
                 .map { ExportHighlight(startOffset: $0.startOffset,
                                       endOffset:   $0.endOffset,
-                                      color:       HighlightColor(rawValue: $0.colorTag) ?? .yellow) }
+                                      color:       HighlightColor(stored: $0.colorTag)) }
         } else {
             resolvedHighlights = []
         }

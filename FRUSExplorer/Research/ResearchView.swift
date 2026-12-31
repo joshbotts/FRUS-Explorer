@@ -58,6 +58,11 @@ enum ResearchSidebarItem: Hashable {
     /// filter of the annotation-integrity design (R-5 P2). Keys come from `document_revisions`.
     case updated
 
+    /// The color whose list this is, or `nil` for any other.
+    var highlightColor: DocumentHighlight.Color? {
+        if case .highlightColor(let color) = self { color } else { nil }
+    }
+
     /// The prefix every sidebar category row's accessibility identifier starts with, so a UI test
     /// can sweep ALL the category rows at once — which is how #1362's test proves that the open
     /// category is the only row marked, rather than only that the open one is.
@@ -133,6 +138,16 @@ struct ResearchDocumentEntry: Identifiable {
     let collectionIds: Set<UUID>
     /// Highlights for this document, newest first. May be empty.
     let highlights: [DocumentHighlight]
+    /// The color whose list the row is in, or `nil` in any other list.
+    var listedColor: DocumentHighlight.Color? = nil
+
+    /// The highlights in the order the row shows them: the newest first, and in a color's list that color's before the others
+    /// (the owner's answer 1061). Until row L207 the row showed the three newest of any color, so the list for blue could show
+    /// none of the blue.
+    var highlightsAsShown: [DocumentHighlight] {
+        guard let listedColor else { return highlights }
+        return highlights.filter { $0.color == listedColor } + highlights.filter { $0.color != listedColor }
+    }
 }
 
 // MARK: - ResearchView
@@ -193,6 +208,8 @@ struct ResearchDocumentEntry: Identifiable {
 ///   1.12 — L136 (#2244): the iPad's two panes take an inline title, as Browse's do, so a chosen
 ///          category no longer leaves a large title standing over the column's rows as they scroll
 ///   1.13 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
+///   1.14 — 2026-12-31 (row L207; the owner's answers 963 and 1061): the highlight colors by the reader's names for them, with
+///          *Rename* on each; and in a color's list a document's passages in that color come first
 struct ResearchView: View {
 
     @Environment(AppState.self) private var appState
@@ -212,6 +229,12 @@ struct ResearchView: View {
     @Query private var allCollectionEntries: [CollectionEntry]
     /// Saved highlights — the fourth annotation source; newest-first for display ordering.
     @Query(sort: \DocumentHighlight.createdAt, order: .reverse) private var allHighlights: [DocumentHighlight]
+    /// The preferences record that holds what the reader calls the highlight colors (L207).
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
+    /// What the reader calls the highlight colors.
+    private var highlightNames: HighlightColorNames { HighlightColorNames(in: preferences) }
+    /// The color that its row's menu asked to rename (L207).
+    @State private var colorToName: DocumentHighlight.Color?
     /// R-5 P2: the two annotation types the aggregation did not reach — a summary is derived from
     /// the text and a visit plan from the source note, so both are exactly what a correction
     /// supersedes, and a document carrying only one of them must appear here to be reviewable.
@@ -643,7 +666,8 @@ struct ResearchView: View {
     // MARK: - Sidebar
 
     private var sidebar: some View {
-        List(selection: $selectedItem) {
+        let names = highlightNames
+        return List(selection: $selectedItem) {
             #if os(iOS)
             // #377 Phase 1 iOS follow-up: the active project's Project Home, pinned at the top of the
             // Research tab so it's the prominent landing on iPad. Presented as a sheet (see `body`) to
@@ -900,24 +924,28 @@ struct ResearchView: View {
                         sidebarRow(.highlightColor(item.color)) {
                             Label {
                                 HStack {
-                                    Text(item.color.displayName)
+                                    // A name of the reader's own can be as long as they like.
+                                    Text(names.shown(item.color))
+                                        .lineLimit(3)
                                     Spacer()
                                     Text("\(item.count)")
                                         .font(FRUSTheme.captionFont)
                                         .foregroundStyle(.secondary)
                                 }
                             } icon: {
-                                Circle()
-                                    .fill(item.color.swiftUIColor.opacity(0.75))
-                                    .frame(width: 10, height: 10)
+                                ResearchHighlightDot(color: item.color)
                             }
                         }
+                        .contextMenu { renameButton(item.color) }
+                        // VoiceOver offers no menu of a row's, so it has the item as the row's action (#2006).
+                        .accessibilityActions { renameButton(item.color) }
                     }
                 }
             }
         }.measuresLastRows()
         .listStyle(.sidebar)
         .navigationTitle(String(localized: "research.title", defaultValue: "Research"))
+        .asksForHighlightColorName($colorToName)
     }
 
     // MARK: - Document List
@@ -1059,7 +1087,7 @@ struct ResearchView: View {
 
             if !entry.highlights.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
-                    ForEach(entry.highlights.prefix(3)) { hl in
+                    ForEach(entry.highlightsAsShown.prefix(3)) { hl in
                         highlightStrip(hl)
                     }
                     if entry.highlights.count > 3 {
@@ -1131,6 +1159,15 @@ struct ResearchView: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    // MARK: - Highlight Colors
+
+    /// *Rename*, in a color's menu: asks for the name (L207, the owner's answer 1061).
+    private func renameButton(_ color: DocumentHighlight.Color) -> some View {
+        Button { colorToName = color } label: {
+            Label(String(localized: "common.rename", defaultValue: "Rename"), systemImage: "pencil")
+        }
     }
 
     // MARK: - Highlight Strip
@@ -1423,7 +1460,7 @@ struct ResearchView: View {
     }
 
     /// Highlight colors that have at least one document, paired with distinct-document
-    /// count, in the canonical order: yellow, green, blue, pink.
+    /// count, in the canonical order (`HighlightColor.allCases`).
     private var sortedHighlightColorsWithCounts: [(color: DocumentHighlight.Color, count: Int)] {
         DocumentHighlight.Color.allCases.compactMap { color in
             let docs = Set(
@@ -1545,7 +1582,8 @@ struct ResearchView: View {
                 isVanished: vanishedKeys.contains(key),
                 allTagIds: noteTagIds.union(directTagIds),
                 collectionIds: colIds,
-                highlights: docHighlights
+                highlights: docHighlights,
+                listedColor: item.highlightColor
             )
         }
         .sorted { lhs, rhs in
@@ -1586,8 +1624,7 @@ struct ResearchView: View {
             let name = allCollections.first(where: { $0.id == id })?.name ?? ""
             return CollectionEditorNaming.listName(savedName: name)   // As every list row reads (#1464).
         case .highlightColor(let color):
-            return color.displayName + " " + String(localized: "research.list.highlights",
-                                                    defaultValue: "Highlights")
+            return highlightNames.listTitle(color)
         case .updated:
             return String(localized: "research.list.updated", defaultValue: "Changed by an update")
         case .history:
@@ -1648,6 +1685,32 @@ extension ResearchDocumentAggregation.Summary {
     init(of summary: GeneratedSummary) {
         self.init(volumeId: summary.volumeId, documentId: summary.documentId,
                   isHeadnoteDraft: summary.isHeadnoteDraft)
+    }
+}
+
+// MARK: - ResearchHighlightDot
+
+/// A color's dot beside its name in Research's list.
+///
+/// In a chosen row on the Mac it has a white edge (the owner's answer 1061): the row is blue there, and a blue dot on it was
+/// not to be seen, which mattered little while the row said *Blue* and matters where it says *Policy*.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L207): initial implementation, from the row
+private struct ResearchHighlightDot: View {
+    /// The color.
+    let color: DocumentHighlight.Color
+
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    var body: some View {
+        let isInAChosenRow = backgroundProminence == .increased
+        Circle()
+            .fill(color.swiftUIColor.opacity(isInAChosenRow ? 1 : 0.75))
+            .frame(width: 10, height: 10)
+            .overlay {
+                if isInAChosenRow { Circle().stroke(Color.white, lineWidth: 1.5) }
+            }
     }
 }
 

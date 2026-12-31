@@ -107,6 +107,9 @@ import WebKit
 ///   2.16 — L173: a cross-reference into such a volume says so too, in an alert with OK alone
 ///   2.17 — L173: a document whose type the reader corrects is drawn again where they are, with its badge and title,
 ///          where the page kept its old shape until it was opened again
+///   2.18 — 2026-12-31 (row L207; the owner's answers 963, 1060 and 1063): seven highlight colors, by the reader's names for
+///          them, in the bar and in the Document menu; and a click on a highlight says its color, moves it to another and takes
+///          it off (`HighlightCard`), where an alert asked only whether to remove it
 @MainActor
 struct MacDocumentView: View {
 
@@ -157,8 +160,10 @@ struct MacDocumentView: View {
     /// The index entry a "See" reference on the page named, to scroll to (Lane 2 of the editors'
     /// annotations follow-ups plan), or `nil`.
     @State private var revealedIndexEntry: IndexEntryReveal? = nil
-    /// Offsets of the highlight the user tapped; drives the delete-confirmation alert.
-    @State private var highlightToDelete: (Int, Int)? = nil
+    /// The highlight clicked last. It's kept once the reader has chosen, so that the card doesn't move as it closes.
+    @State private var tappedHighlight: HighlightTap?
+    /// Whether the card over ``tappedHighlight`` is up.
+    @State private var isShowingTappedHighlight = false
     /// Visibility + anchor for the floating selection bar (Research-rail Phase B2). Driven straight
     /// from the selection payload's rect. macOS `NavigationStack` gives each *pushed* document a
     /// fresh view instance (see the type doc), so no cross-document offset leak is possible. But a
@@ -177,6 +182,12 @@ struct MacDocumentView: View {
     @State private var showAddExcerpt = false
 
     @Query private var highlights:              [DocumentHighlight]
+    /// The newest highlight in any document, whose color ⇧⌘H highlights in (L207).
+    @Query(HighlightColorsUsed.newest) private var newestHighlight: [DocumentHighlight]
+    /// The preferences record that holds what the reader calls the highlight colors (L207).
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
+    /// What the reader calls the highlight colors.
+    private var highlightNames: HighlightColorNames { HighlightColorNames(in: preferences) }
     /// This document's `document_revisions` row (R-5 P2), loaded per open; nil until read or when
     /// the volume has never been re-indexed. Feeds `DocumentChangeBanner` beside the highlight check.
     @State private var revision: IndexingPipeline.DocumentRevision?
@@ -438,31 +449,6 @@ struct MacDocumentView: View {
                             name))
             }
         }
-        .alert(
-            String(localized: "highlight.delete.title",
-                   defaultValue: "Remove Highlight"),
-            isPresented: Binding(
-                get:  { highlightToDelete != nil },
-                set:  { if !$0 { highlightToDelete = nil } }
-            )
-        ) {
-            Button(
-                String(localized: "highlight.delete.confirm", defaultValue: "Remove"),
-                role: .destructive
-            ) {
-                if let (start, end) = highlightToDelete {
-                    deleteHighlight(startOffset: start, endOffset: end)
-                }
-                highlightToDelete = nil
-            }
-            Button(String(localized: "highlight.delete.cancel", defaultValue: "Cancel"),
-                   role: .cancel) {
-                highlightToDelete = nil
-            }
-        } message: {
-            Text(String(localized: "highlight.delete.message",
-                        defaultValue: "This highlight will be permanently removed."))
-        }
     }
 
     // MARK: - WebKit document view (Session 142+)
@@ -665,9 +651,14 @@ struct MacDocumentView: View {
                 selectionBar.hideNow()
             }
             .onHighlightTapped { tap in
-                highlightToDelete = (tap.start, tap.end)
+                tappedHighlight = tap
+                isShowingTappedHighlight = true
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                HighlightCardAnchor(tap: tappedHighlight, isShown: $isShowingTappedHighlight, highlights: highlights,
+                                    names: highlightNames)
+            }
             // Read-mode hover-revealed prev/next chevrons (C2.4) — the rail-off replacement for the
             // volume-nav bar. On the web view so they sit at the reading edges, vertically centred.
             // Declared BEFORE the selection bar so the bar wins the z-order when both want the same
@@ -713,6 +704,7 @@ struct MacDocumentView: View {
             if let anchor = selectionBar.anchor {
                 FloatingSelectionBar(
                     atFootnote: selectionBar.atFootnote,
+                    names: highlightNames,
                     onHighlight: { color in
                         createWebKitHighlight(color: color)
                         selectionBar.hideNow()
@@ -808,6 +800,8 @@ struct MacDocumentView: View {
             canGoPrevious: prevEntry != nil,
             canGoNext: nextEntry != nil,
             canHighlight: highlightCoordinator.webKitSelectionRange != nil,
+            highlightNames: highlightNames,
+            highlightColorUsedLast: HighlightColorsUsed.last(newestHighlight),
             isResearchPanelVisible: panelVisible,
             goPrevious: { if let prev = prevEntry { navigationPath.append(prev) } },
             goNext: { if let next = nextEntry { navigationPath.append(next) } },
@@ -866,28 +860,7 @@ struct MacDocumentView: View {
         ))
     }
 
-    // MARK: - Highlight Deletion
-
-    /// Finds the `DocumentHighlight` matching the given flat-text offsets and
-    /// deletes it from SwiftData. Called after the user confirms deletion via
-    /// the tap-on-highlight context alert.
-    @MainActor
-    private func deleteHighlight(startOffset: Int, endOffset: Int) {
-        // Match by volume + document + offsets — the combination is unique per highlight.
-        let vid = entry.volumeId
-        let did = entry.documentId
-        let predicate = #Predicate<DocumentHighlight> { h in
-            h.volumeId == vid && h.documentId == did
-                && h.startOffset == startOffset && h.endOffset == endOffset
-        }
-        guard let hl = try? modelContext.fetch(FetchDescriptor(predicate: predicate)).first else {
-            return
-        }
-        modelContext.delete(hl)
-        #if DEBUG
-        print("[MacDocumentView] Deleted highlight [\(startOffset)–\(endOffset)] from \(did)")
-        #endif
-    }
+    // MARK: - NARA look-up context (#235)
 
     /// The passage around the reader's selection, for the lookup's citation detection (#235).
     ///

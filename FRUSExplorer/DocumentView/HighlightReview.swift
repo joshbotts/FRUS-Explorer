@@ -35,6 +35,8 @@ import SwiftData
 ///          FRUSCoreKit (`DocumentView/HighlightReviewStatus.swift`), which declares the type, so
 ///          this file extends it; `status(of:currentVersion:)` reads the highlight's two values into
 ///          the kit's `status(renderingVersion:selectedText:currentVersion:)`
+///   1.3 — 2026-12-31 (row L207; the owner's answer 1063): ``tapped(_:in:)`` and ``recolor(_:to:)``, for what a tap on a
+///          highlight opens in the reader; and a passage that moves to another color is painted again
 extension HighlightReview {
 
     /// The status of `highlight` against `currentVersion` — the open document's
@@ -60,6 +62,29 @@ extension HighlightReview {
     static func delete(_ highlight: DocumentHighlight, in context: ModelContext) {
         context.delete(highlight)
     }
+
+    // MARK: In the reader
+
+    /// The highlight that a tap on the page is on, or `nil` once it's gone.
+    ///
+    /// The page says its place and its color. Of two over the same words it's the one in that color, and the later where
+    /// both are.
+    ///
+    /// - Parameters:
+    ///   - tap: What the page reports.
+    ///   - highlights: The document's highlights, the oldest first.
+    static func tapped(_ tap: HighlightTap, in highlights: [DocumentHighlight]) -> DocumentHighlight? {
+        let here = highlights.filter { $0.startOffset == tap.start && $0.endOffset == tap.end }
+        return here.last { $0.color.rawValue == tap.color } ?? here.last
+    }
+
+    /// Moves the passage to another color. Its words, its note and the time it was made stay as they are, and so does a
+    /// quotation made from it, which keeps the color it was made with.
+    static func recolor(_ highlight: DocumentHighlight, to color: DocumentHighlight.Color) {
+        // Its own color is no change, which also leaves a color that only a later version knows as it is stored.
+        guard highlight.color != color else { return }
+        highlight.colorTag = color.rawValue
+    }
 }
 
 // MARK: - HighlightSignature
@@ -68,18 +93,21 @@ extension HighlightReview {
 ///
 /// Until R-5 P3 it compared ID lists, so an in-place confirm — same id, new `renderingVersion` —
 /// left the highlight amber until the document reloaded, and a future re-anchor would not have
-/// moved on screen. The signature carries the three facts the painter reads.
+/// moved on screen. The signature carries the four facts the painter reads, the color among them
+/// since a passage can move to another (row L207).
 struct HighlightSignature: Hashable, Sendable {
     let id: UUID
     let startOffset: Int
     let endOffset: Int
     let renderingVersion: String
+    let colorTag: String
 
     init(_ highlight: DocumentHighlight) {
         id = highlight.id
         startOffset = highlight.startOffset
         endOffset = highlight.endOffset
         renderingVersion = highlight.renderingVersion
+        colorTag = highlight.colorTag
     }
 
     /// The signature of a whole list, in order.

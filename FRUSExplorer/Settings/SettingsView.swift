@@ -188,6 +188,8 @@ struct SettingsView: View {
             NavigationLink { ProjectsSettingsView() } label: { paneLabel(pane) }
         case .tags:
             NavigationLink { UserTagsView() } label: { paneLabel(pane) }
+        case .highlightColors:
+            NavigationLink { HighlightColorsView() } label: { paneLabel(pane) }
         case .scopes:
             NavigationLink { CustomScopesView() } label: { paneLabel(pane) }
         case .workingCorpora:

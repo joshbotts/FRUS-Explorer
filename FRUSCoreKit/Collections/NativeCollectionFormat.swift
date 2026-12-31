@@ -403,8 +403,8 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
         /// Excerpt anchor: the source document's `renderingVersion` at excerpt creation
         /// (excerpt entries only; v2 optional key).
         public var excerptRenderingVersion: String?
-        /// The source highlight's colour raw value (`"yellow"`/`"green"`/`"blue"`/
-        /// `"pink"`; excerpt entries only; v2 optional key) — the quote's accent colour.
+        /// The source highlight's colour raw value, one of `HighlightColor`'s (excerpt entries only;
+        /// v2 optional key) — the quote's accent colour. A version that doesn't know the word keeps it.
         public var excerptColorTag: String?
         /// Per-entry highlight override (Phase 5 overrides; v2 optional key; document
         /// and heading entries — a heading's is its section default). `nil` = inherit.

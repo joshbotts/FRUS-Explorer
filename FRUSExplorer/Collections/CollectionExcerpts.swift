@@ -242,8 +242,8 @@ struct CollectionPassage: Identifiable, Equatable {
     /// Whether the collection has the passage already (``CollectionExcerptCapture/isSamePassage(as:)``).
     let isInCollection: Bool
 
-    /// The highlight's color, or `nil` for one that this version of the app doesn't know.
-    var color: HighlightColor? { capture.colorTag.flatMap(HighlightColor.init(rawValue:)) }
+    /// The highlight's color, as `DocumentHighlight.color` reads it: gray for one that this version of the app doesn't know.
+    var color: HighlightColor? { capture.colorTag.map(HighlightColor.init(stored:)) }
 }
 
 // MARK: - CollectionPassageList
@@ -344,6 +344,7 @@ struct CollectionPassageList {
 ///
 /// Version history:
 ///   1.0 — L192 (the owner's answer 962): initial implementation, with the sheet's button, which put its own words together
+///   1.1 — 2026-12-31 (row L207; the owner's answer 1064): a color by the reader's name for it
 enum CollectionPassageCopy {
 
     /// The button that puts the chosen passages in.
@@ -357,13 +358,13 @@ enum CollectionPassageCopy {
             many: String(localized: "collection.addHighlights.insert.many", defaultValue: "Insert %@ Excerpts"))
     }
 
-    /// What VoiceOver says for a color: its name, and how many passages it chooses.
-    static func color(_ color: HighlightColor, _ count: Int) -> String {
+    /// What VoiceOver says for a color: what the reader calls it, with the color, and how many passages it chooses.
+    static func color(_ color: HighlightColor, _ count: Int, names: HighlightColorNames) -> String {
         CountCopy.phrase(
             count,
             one: String(localized: "collection.addHighlights.color.one %1$@ %2$@", defaultValue: "%2$@, %1$@ passage"),
             many: String(localized: "collection.addHighlights.color.many %1$@ %2$@", defaultValue: "%2$@, %1$@ passages"),
-            then: [color.displayName])
+            then: [names.spoken(color)])
     }
 
     /// What VoiceOver says once a color, *Choose All* or *Choose None* has changed what's chosen.
@@ -402,6 +403,9 @@ enum CollectionPassageCopy {
 ///          already says so, and neither takes it again; on iPhone and iPad a circle in place of each switch, a row that
 ///          answers wherever it's tapped, and the Insert button at the bottom, as *Add Documents* has them; and the
 ///          highlights are read once, where each tick read them all again
+///   1.2 — 2026-12-31 (row L207; the owner's answers 963 and 1061): the colors by the reader's names for them. On an iPhone or an
+///          iPad at an accessibility text size they fold under one row, *By Highlight*: at the largest, three of them and
+///          *Choose All* filled an iPhone SE's first screen (L192's looks)
 struct CollectionAddHighlightsSheet: View {
 
     /// The collection's documents in its order, each as `volumeId/documentId`: the ones whose highlights are offered.
@@ -417,6 +421,10 @@ struct CollectionAddHighlightsSheet: View {
 
     /// Every highlight the reader has made, the oldest first.
     @Query(sort: \DocumentHighlight.createdAt) private var allHighlights: [DocumentHighlight]
+    /// The preferences record that holds what the reader calls the highlight colors.
+    @Query(sort: \SyncedPreferences.createdAt) private var preferences: [SyncedPreferences]
+    /// What the reader calls the highlight colors.
+    private var names: HighlightColorNames { HighlightColorNames(in: preferences) }
 
     /// The ids of the passages chosen.
     @State private var chosen: Set<UUID> = []
@@ -468,7 +476,7 @@ struct CollectionAddHighlightsSheet: View {
             get: { chosen.contains(passage.id) },
             set: { on in if on { chosen.insert(passage.id) } else { chosen.remove(passage.id) } }
         )) {
-            CollectionPassageLabel(passage: passage)
+            CollectionPassageLabel(passage: passage, names: names)
         }
         .accessibilityIdentifier("collection.addHighlights.passage")
     }
@@ -483,7 +491,7 @@ struct CollectionAddHighlightsSheet: View {
         return Toggle(sources: [source(choice.hasSome(of: chosen)), source(choice.hasAll(of: chosen))], isOn: \.self) {
             colorLabel(choice)
         }
-        .accessibilityLabel(CollectionPassageCopy.color(choice.color, choice.takes.count))
+        .accessibilityLabel(CollectionPassageCopy.color(choice.color, choice.takes.count, names: names))
         .accessibilityIdentifier("collection.addHighlights.color.\(choice.color.rawValue)")
     }
 
@@ -493,7 +501,7 @@ struct CollectionAddHighlightsSheet: View {
         #if os(macOS)
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             CollectionPassageDot(color: choice.color)
-            Text(choice.color.displayName)
+            Text(names.shown(choice.color))
                 .lineLimit(1)
             Text(choice.takes.count.formatted())
                 .layoutPriority(1)
@@ -501,8 +509,10 @@ struct CollectionAddHighlightsSheet: View {
         #else
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             CollectionPassageDot(color: choice.color)
-            Text(choice.color.displayName)
+            Text(names.shown(choice.color))
                 .foregroundStyle(Color.primary)
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
             Spacer(minLength: 8)
             Text(choice.takes.count.formatted())
                 .foregroundStyle(Color.secondary)
@@ -611,6 +621,8 @@ struct CollectionAddHighlightsSheet: View {
     // MARK: - iOS body
 
     #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// iPhone and iPad: the colors and *Choose All* as the list's first rows, the passages under them, and the Insert
     /// button at the bottom, which leaves the title its room.
     private func iOSBody(_ list: CollectionPassageList) -> some View {
@@ -622,7 +634,9 @@ struct CollectionAddHighlightsSheet: View {
                     List {
                         if list.offersChoices {
                             Section {
-                                ForEach(list.colors) { colorToggle($0, in: list) }
+                                CollectionPassageColors(isFolded: dynamicTypeSize.isAccessibilitySize && !list.colors.isEmpty) {
+                                    ForEach(list.colors) { colorToggle($0, in: list) }
+                                }
                                 chooseAllButton(list)
                             }
                         }
@@ -661,6 +675,8 @@ struct CollectionAddHighlightsSheet: View {
 private struct CollectionPassageLabel: View {
     /// The passage.
     let passage: CollectionPassage
+    /// What the reader calls the highlight colors.
+    let names: HighlightColorNames
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -672,7 +688,7 @@ private struct CollectionPassageLabel: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let color = passage.color {
                 CollectionPassageDot(color: color)
-                    .accessibilityLabel(color.displayName)
+                    .accessibilityLabel(names.spoken(color))
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(passage.capture.text)
@@ -726,6 +742,28 @@ private struct CollectionPassageDot: View {
 }
 
 #if os(iOS)
+/// The colors' rows, or, where they're folded, one row that opens them: *By Highlight*, as Research calls its own list of them.
+///
+/// At the largest text size three colors, *Choose All* and the button at the foot filled an iPhone SE's first screen (L192's
+/// looks), so seven would put every passage below it.
+private struct CollectionPassageColors<Rows: View>: View {
+    /// Whether the rows are folded under one.
+    let isFolded: Bool
+    /// A row for each color.
+    @ViewBuilder let rows: Rows
+
+    var body: some View {
+        if isFolded {
+            DisclosureGroup { rows } label: {
+                Text(String(localized: "research.sidebar.highlights", defaultValue: "By Highlight"))
+                    .accessibilityIdentifier("collection.addHighlights.colors")
+            }
+        } else {
+            rows
+        }
+    }
+}
+
 /// A toggle as a row of the sheet's list on iPhone and iPad: a circle that fills, with a minus where only some is chosen.
 /// A tap anywhere in the row changes it.
 private struct CollectionPassageToggleStyle: ToggleStyle {

@@ -312,8 +312,9 @@ public enum CollectionSelectedPassages {
                       renderingVersion: highlight.renderingVersion, colorTag: highlight.colorTag)
         }
 
-        /// Its colour, yellow for a tag this build does not know, as `DocumentHighlight.color` reads one.
-        public var color: HighlightColor { colorTag.flatMap(HighlightColor.init(rawValue:)) ?? .yellow }
+        /// Its colour, as `DocumentHighlight.color` reads one: gray for a tag this version doesn't know. A passage that
+        /// names none is yellow.
+        public var color: HighlightColor { colorTag.map(HighlightColor.init(stored:)) ?? .yellow }
     }
 
     // MARK: The passages kept on an entry (answer 8)

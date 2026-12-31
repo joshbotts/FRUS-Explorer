@@ -260,6 +260,12 @@ import Foundation
 ///          (*Document Number*), which the file defines only then. The call of a note the volume prints over a heading is at
 ///          the heading's end, where it stood alone on a line (the owner's answer 1050), and a letter's opening and closing
 ///          print as the volume's lines (L191's finding 7), each by `CollectionPageText`'s rule, which the PDF reads too
+///   1.41 — 2026-12-31 (row L207; the owner's answer 1062): a highlight is the run's shading, in the color that the
+///          reader's page makes on white (`HighlightTint.onWhiteHex`), where it was the nearest of the highlighter's
+///          sixteen fixed colors: blue was cyan, which is the app's teal more than its blue, and none is a purple or a
+///          teal to read black text on. And the bar beside a quotation takes its highlight's color, as the web page's and
+///          the PDF's do, where it was always gray. A quotation made from no highlight, and a package with neither, are as
+///          they were to the byte
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -1376,7 +1382,14 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// `ExcerptSource` paragraph carrying "— citation" (the citation runs through
     /// `markdownItalicRuns` so `_…_` spans render as italics). An empty citation omits
     /// the source paragraph.
+    ///
+    /// The bar at the left is the style's own gray, or, for a quotation made from a highlight, the highlight's color at
+    /// its full strength, which each paragraph names in the style's place (row L207; the owner's answer 1062).
     private func excerptDocxXML(_ excerpt: CollectionExportExcerpt) -> String {
+        let bar = excerpt.color.map {
+            "<w:pBdr><w:left w:val=\"single\" w:sz=\"12\" w:space=\"8\" w:color=\"\($0.tint.solidHex)\"/></w:pBdr>"
+        } ?? ""
+        let pPr = "<w:pPr><w:pStyle w:val=\"ExcerptQuote\"/>\(bar)</w:pPr>"
         var xml = ""
         let paragraphs = excerpt.text
             .components(separatedBy: "\n\n")
@@ -1392,7 +1405,7 @@ public final class DocxCollectionExporter: CollectionExporter {
                 }
             }
             guard !runs.isEmpty else { continue }
-            xml += wPara(runs: runs, styleId: "ExcerptQuote")
+            xml += wParaXML(pPr: pPr, runs: runs)
         }
         if !excerpt.citation.isEmpty {
             xml += markdownItalicRuns("\u{2014} \(excerpt.citation)", styleId: "ExcerptSource")
@@ -1587,7 +1600,7 @@ public final class DocxCollectionExporter: CollectionExporter {
     ///
     /// - Parameters:
     ///   - tracker: When non-`nil`, highlight ranges are painted onto
-    ///     body text via `<w:highlight>` runs as flat-text leaf content is emitted.
+    ///     body text as shaded runs (`<w:shd>`) as flat-text leaf content is emitted.
     ///     Always passed as `nil` into footnote rendering — footnote bodies fall
     ///     outside the flat-text coordinate space (`appendFlatText` only walks
     ///     `model.bodyNodes`), so highlight offsets never point into them.
@@ -2192,7 +2205,7 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// - Parameter tracker: When non-`nil`, leaf content that contributes to the
     ///   flat-text coordinate space (`.plainText`, `.formulaText`, `.lineBreak`)
     ///   is split into separate runs at highlight boundaries via `runsXML(for:props:tracker:)`,
-    ///   each carrying a `<w:highlight w:val="...">` when it falls within a highlight.
+    ///   each carrying a `<w:shd>` when it falls within a highlight.
     ///   All other leaf/container cases simply thread `tracker` through unchanged.
     private func inlineNodeRunXML(_ node: FRUSRenderNode, props: RunProps,
                                    footnoteIDMap: [String: Int], tracker: HighlightPaintTracker? = nil) -> String {
@@ -2276,8 +2289,8 @@ public final class DocxCollectionExporter: CollectionExporter {
         }
     }
 
-    /// Splits `text` into one or more `<w:r>` runs at highlight boundaries, applying
-    /// `<w:highlight w:val="...">` to spans that fall within an `ExportHighlight`.
+    /// Splits `text` into one or more `<w:r>` runs at highlight boundaries, shading
+    /// (`<w:shd>`) the spans that fall within an `ExportHighlight`.
     /// When `tracker` is `nil` or inactive, emits a single run with no highlight markup
     /// (preserving the exact prior output for non-highlighted exports).
     private func runsXML(for text: String, props: RunProps, tracker: HighlightPaintTracker?) -> String {
@@ -2295,8 +2308,11 @@ public final class DocxCollectionExporter: CollectionExporter {
         return xml
     }
 
-    /// Builds `<w:rPr>` XML combining `props`' formatting flags with an optional
-    /// `<w:highlight w:val="...">` element for the given highlight color.
+    /// Builds `<w:rPr>` XML combining `props`' formatting flags with the shading of a highlight in
+    /// the given color, if any.
+    ///
+    /// Shading and not Word's highlighter (`<w:highlight>`), whose sixteen colors are fixed (row L207). Word's
+    /// highlighter button doesn't take it off; its Shading button does.
     private func highlightedRPrXML(props: RunProps, color: HighlightColor?) -> String {
         var inner = ""
         if props.bold      { inner += "<w:b/>" }
@@ -2304,7 +2320,7 @@ public final class DocxCollectionExporter: CollectionExporter {
         if props.smallCaps { inner += "<w:smallCaps/>" }
         if props.underline { inner += "<w:u w:val=\"single\"/>" }
         if props.strike    { inner += "<w:strike/>" }
-        if let color { inner += "<w:highlight w:val=\"\(color.ooxmlHighlightName)\"/>" }
+        if let color { inner += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"\(color.tint.onWhiteHex)\"/>" }
         return inner.isEmpty ? "" : "<w:rPr>\(inner)</w:rPr>"
     }
 
