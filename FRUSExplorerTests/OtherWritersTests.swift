@@ -832,6 +832,29 @@ struct AnOpenFormTests {
         #expect(await TwoWriters.settle { host.fields.contains("Berlin and Vienna") }, "the scope's fields hold \(host.fields)")
     }
 
+    @Test("An open visit and an open tag show the names that another device gave them")
+    func aVisitAndATag() async throws {
+        let two = try TwoWriters([]), plan = ArchiveVisitPlan(name: "Berlin blockade"), tag = UserTag(name: "Airlift")
+        two.screens.insert(plan)
+        two.screens.insert(tag)
+        try two.screens.save()
+        var host = try HostedScreen(over: two, NavigationStack { ArchiveVisitEditorView(plan: plan) })
+        #expect(await TwoWriters.settle { host.fields.contains("Berlin blockade") }, "the visit opened without its name: \(host.fields)")
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            try #require(try context.fetch(FetchDescriptor<ArchiveVisitPlan>()).first).name = "Berlin, 1948"
+        }
+        #expect(await TwoWriters.settle { host.fields.contains("Berlin, 1948") }, "the visit's fields hold \(host.fields)")
+        host.close()
+
+        host = try HostedScreen(over: two, TagEditorView(tag: tag))
+        defer { host.close() }
+        #expect(await TwoWriters.settle { host.fields.contains("Airlift") }, "the form opened without its name: \(host.fields)")
+        try two.elsewhere(.anotherContainer) { context, _, _ in
+            try #require(try context.fetch(FetchDescriptor<UserTag>()).first).name = "Berlin airlift"
+        }
+        #expect(await TwoWriters.settle { host.fields.contains("Berlin airlift") }, "the tag's fields hold \(host.fields)")
+    }
+
     @Test("Project Home shows the question that another device gave the project, and a letter typed then joins it")
     func aProjectsPage() async throws {
         let two = try TwoWriters([]), project = Project(name: "Berlin", researchQuestion: "Why in August?")

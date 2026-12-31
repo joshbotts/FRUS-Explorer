@@ -94,7 +94,8 @@ struct ProjectCorpusCoverage: Identifiable, Equatable, Sendable {
 ///      verb or pronoun a count governs agrees with it (the owner's answer 668)
 ///   1.6 — 2026-12-28 (row L184, the owner's answer 940): in Recent Searches a question counts its closest matches, by the
 ///      log's one count line (`RecordedSearch.countLine(_:scopeSignature:locale:)`)
-///   1.7 — L212: the research question follows what another device makes of it while the page stands open
+///   1.7 — L212: the research question follows what another device makes of it while the page stands open, and so do the sliders of
+///      the project's leads. Letting one go saves its weight alone, where it saved all of them as the page had drawn them
 struct ProjectHomeView: View {
 
     /// The project this dashboard shows.
@@ -256,6 +257,10 @@ struct ProjectHomeView: View {
             question = FormText(project?.researchQuestion ?? "")
             if let project { draftWeights = ProjectLeadsService.effectiveWeights(for: project) }
             scheduleRecompute(immediate: true)   // no chatter to debounce on open / project switch
+        }
+        // The sliders of the leads follow weights that another device has given the project (L212).
+        .onChange(of: project?.leadAxisWeights) { _, _ in
+            if let project { draftWeights = ProjectLeadsService.effectiveWeights(for: project) }
         }
         // The Plan-a-Visit gate's content test, re-read on open, on a project switch, and whenever
         // the seed signature moves — an attach or detach in Manage, a note, a focus tag (#1457). It
@@ -1085,7 +1090,7 @@ struct ProjectHomeView: View {
                 AxisWeightRow(
                     axis: axis,
                     value: Binding(get: { draftWeights[axis] }, set: { draftWeights[axis] = $0 }),
-                    onCommit: { commitWeights(project) })
+                    onCommit: { commitWeight(axis, of: project) })
             }
             HStack {
                 Spacer()
@@ -1101,15 +1106,13 @@ struct ProjectHomeView: View {
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    /// Persists the drafted weights to the project (its per-project override) and re-ranks the leads.
+    /// Persists the released slider's weight to the project (its per-project override) and re-ranks the leads.
     /// No-ops when the released value matches what's stored (a tap, or a drag back to the start), and
     /// uses the *debounced* recompute so tuning several axes in a row coalesces into one re-rank
     /// (matching the `seedSignature` path — an immediate recompute per release would cancel-and-restart
     /// the up-to-`seedCap` ranking pass on every axis).
-    private func commitWeights(_ project: Project) {
-        let raw = draftWeights.rawValue
-        guard raw != project.leadAxisWeights else { return }
-        project.leadAxisWeights = raw
+    private func commitWeight(_ axis: SimilarityAxis, of project: Project) {
+        guard ProjectLeadsService.setWeight(draftWeights[axis], for: axis, of: project) else { return }
         scheduleRecompute()
     }
 

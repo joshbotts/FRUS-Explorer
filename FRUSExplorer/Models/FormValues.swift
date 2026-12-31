@@ -80,4 +80,16 @@ extension PersistentModel {
     /// SwiftData ends the app that reads a deleted record's values (L19), and a form is drawn once more while its sheet closes, or
     /// stands open in one window while another deletes what it was opened on. So a form that follows its record reads it by this.
     var whileReadable: Self? { isDeleted || modelContext == nil ? nil : self }
+
+    /// The record that a form opened on this one saves onto: this one while it's stored, the copy that's left of it where duplicates
+    /// have been made one since, or `nil` once it's deleted, on another device or in another window here.
+    ///
+    /// It asks the store. SwiftData goes on holding a record that another device deleted, takes what Save writes onto it, and stores
+    /// nothing (measured, L212).
+    ///
+    /// - Parameter copies: Finds what's stored under this record's id.
+    func stillStored(among copies: FetchDescriptor<Self>, in context: ModelContext) throws -> Self? {
+        let found = try context.fetch(copies)
+        return found.first { $0 === self } ?? found.first
+    }
 }

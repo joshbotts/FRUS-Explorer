@@ -59,7 +59,8 @@ struct NewPromptRequest: Identifiable {
 ///
 /// Version history:
 ///   1.0 — Session 20: initial implementation
-///   1.1 — L212: what is saved is what was changed, and the rest follows the prompt
+///   1.1 — L212: what is saved is what was changed, and the rest follows the prompt. A prompt that was deleted while its form stood
+///          open is kept where something was changed
 struct PromptEditorView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -92,6 +93,8 @@ struct PromptEditorView: View {
 
     /// The prompt's instructions when the form took them, beside which what was changed here is told.
     @State private var opening: Instructions?
+    /// The stored prompt that the form was opened on, by what is told of it once it's gone, or `nil` for a new one.
+    @State private var opened: (id: UUID, createdAt: Date?)?
 
     @State private var showTemplatePicker: Bool = false
 
@@ -168,6 +171,7 @@ struct PromptEditorView: View {
         }
         .onAppear {
             if let p = promptToEdit {
+                opened = (p.id, p.createdAt)
                 name = FormText(p.name)
                 take(Instructions(text: p.promptText, format: p.responseFormat))
             } else if let template = initialTemplate {
@@ -212,6 +216,7 @@ struct PromptEditorView: View {
         }
         .onAppear {
             if let p = promptToEdit {
+                opened = (p.id, p.createdAt)
                 name = FormText(p.name)
                 take(Instructions(text: p.promptText, format: p.responseFormat))
             } else if let template = initialTemplate {
@@ -277,6 +282,36 @@ struct PromptEditorView: View {
         prompt.promptText = instructions.text
         prompt.responseFormat = instructions.format
         prompt.schema = instructions.schema
+    }
+
+    /// Saves the form onto the prompt that it was opened on.
+    ///
+    /// One that was deleted while the form stood open, on another device or in another window here, is kept where something was
+    /// changed: a prompt of the same id and day, with what the form holds, so that a summary or a collection that names it finds it.
+    /// Where nothing was changed it stays deleted. **Save** stored nothing in either case, and said nothing (L212).
+    static func save(name: FormText, instructions: Instructions, since opening: Instructions?, onto prompt: SummarizationPrompt,
+                     openedAs opened: (id: UUID, createdAt: Date?), in context: ModelContext) {
+        let id = opened.id, stored: SummarizationPrompt?
+        do {
+            stored = try prompt.stillStored(among: FetchDescriptor(predicate: #Predicate { $0.id == id }), in: context)
+        } catch {
+            // Where the store can't be read, the prompt is taken to be there.
+            stored = prompt.whileReadable
+        }
+        if let stored {
+            write(name: name, instructions: instructions, since: opening, to: stored)
+        } else if name.isChanged || instructions != opening {
+            let kept = newPrompt(name: name, instructions: instructions)
+            kept.id = opened.id
+            kept.createdAt = opened.createdAt
+            context.insert(kept)
+        }
+    }
+
+    /// A prompt of the reader's own with what the form holds, in no context yet.
+    private static func newPrompt(name: FormText, instructions: Instructions) -> SummarizationPrompt {
+        SummarizationPrompt(name: name.trimmed, promptText: instructions.text, responseFormat: instructions.format,
+                            isStandard: false, schema: instructions.schema)
     }
 
     // MARK: - Sections
@@ -392,17 +427,10 @@ struct PromptEditorView: View {
     }
 
     private func save() {
-        if let p = promptToEdit {
-            Self.write(name: name, instructions: instructions, since: opening, to: p)
+        if let promptToEdit, let opened {
+            Self.save(name: name, instructions: instructions, since: opening, onto: promptToEdit, openedAs: opened, in: modelContext)
         } else {
-            let prompt = SummarizationPrompt(
-                name: name.trimmed,
-                promptText: instructions.text,
-                responseFormat: instructions.format,
-                isStandard: false,
-                schema: instructions.schema
-            )
-            modelContext.insert(prompt)
+            modelContext.insert(Self.newPrompt(name: name, instructions: instructions))
         }
         #if DEBUG
         print("[SummarizationUI] Saved prompt '\(name.trimmed)'")

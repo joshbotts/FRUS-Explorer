@@ -100,7 +100,8 @@ import AppKit
 ///          opened again
 ///   2.3 — 2026-12-30 (row L210, the owner's answer 1069): where the index can't be read no packet is made, and the sheet
 ///          says so, with *Retry*. It made one without what wasn't read
-///   2.4 — L212: the topic field follows what another device makes of the plan's topic, where nobody has changed it here
+///   2.4 — L212: the topic field follows what another device makes of the plan's topic, where nobody has changed it here, and each
+///          switch of What to Include is the plan's own. The sheet held a copy of the four and wrote them all when one was turned
 
 /// The app's half of ``TripPacketSeed``, declared in FRUSCoreKit with the static collection's rule
 /// (`TripPacketSheetRules.swift`): a collection as the app stores it, smart or static.
@@ -172,10 +173,6 @@ struct TripPacketSheet: View {
     /// The repository scope — `nil` renders the whole plan (the default and the master
     /// reference); a facility name renders that repository's self-contained slice.
     @State private var facilityScope: String?
-    /// The deliverable toggles in force. It mirrors the plan's stored toggles, and every change
-    /// writes back through ``persistDeliverables()`` so the choice travels with the plan (1f:
-    /// part of the plan, not an app preference).
-    @State private var deliverables = ArchiveVisitDeliverables()
     /// The plan's stored per-target state, derived alongside the model.
     @State private var overlay: ArchiveVisitOverlay?
     /// The plan's seed-coverage numbers, for the 1h documents line.
@@ -294,13 +291,10 @@ struct TripPacketSheet: View {
             await rebuild()
         }
         // Scope and deliverables are render filters over the model already in hand — the
-        // export-scoping amendment's whole point. Neither rebuilds. A deliverable change also
-        // persists to the plan (1f).
+        // export-scoping amendment's whole point. Neither rebuilds. A deliverable is the plan's (1f),
+        // and is drawn again whoever changes it.
         .onChange(of: facilityScope) { _, _ in if let model { render(model) } }
-        .onChange(of: deliverables) { _, _ in
-            persistDeliverables()
-            if let model { render(model) }
-        }
+        .onChange(of: plan.deliverables) { _, _ in if let model { render(model) } }
     }
 
     /// Shares the packet as plain text — the format the inquiry drafts must survive in, since
@@ -369,16 +363,16 @@ struct TripPacketSheet: View {
                            defaultValue: "What to Include")) {
                 Toggle(String(localized: "packet.deliverables.links",
                               defaultValue: "Repository visit-planning links"),
-                       isOn: $deliverables.includeLinks)
+                       isOn: including(\.includeLinks))
                 Toggle(String(localized: "packet.deliverables.targets",
                               defaultValue: "Target list"),
-                       isOn: $deliverables.includeTargets)
+                       isOn: including(\.includeTargets))
                 Toggle(String(localized: "packet.deliverables.inquiry",
                               defaultValue: "Inquiry email drafts"),
-                       isOn: $deliverables.includeInquiry)
+                       isOn: including(\.includeInquiry))
                 Toggle(String(localized: "packet.appendix.crib",
                               defaultValue: "NARA citation guidance"),
-                       isOn: $deliverables.includeCitationCrib)
+                       isOn: including(\.includeCitationCrib))
             }
         } label: {
             Label(String(localized: "packet.options", defaultValue: "Options"),
@@ -477,7 +471,7 @@ struct TripPacketSheet: View {
     private func render(_ model: TripPacketModel) {
         var exporter = TripPacketExporter(model: model, projectName: title)
         exporter.facilityScope = facilityScope
-        exporter.deliverables = deliverables
+        exporter.deliverables = plan.deliverables
         exporter.overlay = overlay
         if let seedCoverage {
             exporter.seededDocumentCount = seedCoverage.seeded
@@ -489,11 +483,19 @@ struct TripPacketSheet: View {
         packetPDF = TripPacketPDFRenderer.render(packet: rendered, title: title)
     }
 
-    /// Writes the sheet's deliverable toggles back to the plan (1f: they are part of the
-    /// plan, not an app preference).
-    private func persistDeliverables() {
-        plan.deliverables = deliverables
-        try? modelContext.save()
+    /// One of the plan's switches (1f: they are part of the plan, not an app preference), saved as it's turned.
+    private func including(_ part: WritableKeyPath<ArchiveVisitDeliverables, Bool>) -> Binding<Bool> {
+        Self.including(part, of: plan) { try? modelContext.save() }
+    }
+
+    /// One switch of `plan`, read from it and written into what it has now, so that turning one leaves the others as another device
+    /// has set them (L212).
+    static func including(_ part: WritableKeyPath<ArchiveVisitDeliverables, Bool>, of plan: ArchiveVisitPlan,
+                          save: @escaping () -> Void) -> Binding<Bool> {
+        Binding(get: { plan.deliverables[keyPath: part] }, set: { isOn in
+            plan.deliverables[keyPath: part] = isOn
+            save()
+        })
     }
 
     /// Builds the packet from the plan.
@@ -527,8 +529,7 @@ struct TripPacketSheet: View {
                                     uniquingKeysWith: { first, _ in first }))
 
         // The plan derives through the ONE derivation path the editor renders from, and its
-        // stored toggles and inquiry text load into the sheet's state.
-        deliverables = plan.deliverables
+        // inquiry text loads into the sheet's state.
         guard !(plan.documents ?? []).isEmpty else {
             packet = nil
             packetPDF = nil

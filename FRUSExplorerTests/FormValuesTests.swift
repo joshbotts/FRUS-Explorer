@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -91,6 +92,129 @@ struct FormValuesTests {
         PromptEditorView.write(name: name, instructions: opening, since: opening, to: prompt)
         #expect(prompt.name == "Trade in 1949" && prompt.promptText == "In a sentence." && prompt.schema == nil)
         #expect(PromptEditorView.instructions(text: "x", fields: nil).format == .general)
+    }
+
+    @Test("A tag's form saves its name where it was changed there, and leaves one that another device gave it")
+    func aTag() {
+        let tag = UserTag(name: "Airlift")
+        var name = FormText(tag.name)
+        tag.name = "Berlin airlift"
+        TagEditorView.write(name, to: tag)
+        #expect(tag.name == "Berlin airlift", "a name given on another device went back")
+        name.text = " Vittles "
+        TagEditorView.write(name, to: tag)
+        #expect(tag.name == "Vittles")
+        name = FormText(tag.name)
+        name.text = " "
+        TagEditorView.write(name, to: tag)
+        #expect(tag.name == "Vittles", "a tag with no name can't be told from another")
+    }
+
+    @Test("Letting go of one of a project's sliders saves its weight, and leaves the others as another device has them")
+    func aLeadsSlider() {
+        let project = Project(name: "Berlin")
+        // The page drew the first of these. Another device has given the project the second since.
+        project.leadAxisWeights = "crossReference:0.9"
+        project.leadAxisWeights = "crossReference:0.9,dateProximity:0.1"
+        #expect(ProjectLeadsService.setWeight(0.4, for: .subseries, of: project))
+        let weights = ProjectLeadsService.effectiveWeights(for: project)
+        #expect(weights[.crossReference] == 0.9 && weights[.dateProximity] == 0.1 && weights[.subseries] == 0.4)
+        // Let go where it stood.
+        let stored = project.leadAxisWeights
+        #expect(!ProjectLeadsService.setWeight(0.4, for: .subseries, of: project) && project.leadAxisWeights == stored)
+    }
+
+    @Test("Turning one of a visit packet's switches leaves the others as another device has set them")
+    func aPacketsSwitches() {
+        /// How often a switch has saved.
+        final class Saves { var count = 0 }
+        let plan = ArchiveVisitPlan(name: "Berlin blockade"), saves = Saves()
+        let targets = TripPacketSheet.including(\.includeTargets, of: plan) { saves.count += 1 }
+        let guidance = TripPacketSheet.including(\.includeCitationCrib, of: plan) { saves.count += 1 }
+        #expect(targets.wrappedValue && !guidance.wrappedValue)
+        plan.deliverables = ArchiveVisitDeliverables(includeLinks: false, includeCitationCrib: true)
+        #expect(guidance.wrappedValue, "the switch doesn't show what another device set")
+        targets.wrappedValue = false
+        #expect(plan.deliverables == ArchiveVisitDeliverables(includeLinks: false, includeTargets: false, includeCitationCrib: true))
+        #expect(saves.count == 1)
+    }
+
+    /// Who deletes a record while a form stands open on it.
+    enum Deleter: String, CaseIterable, Sendable {
+        /// Another device, by way of iCloud.
+        case anotherDevice
+        /// Another window here.
+        case anotherWindow
+
+        /// Deletes `record`, which `two`'s screens hold, and saves.
+        @MainActor
+        func delete<Model: PersistentModel>(_ record: Model, of two: TwoWriters) throws {
+            switch self {
+            case .anotherDevice:
+                let id = record.persistentModelID
+                try two.elsewhere(.anotherContainer) { context, _, _ in
+                    for row in try context.fetch(FetchDescriptor<Model>()) where row.persistentModelID == id { context.delete(row) }
+                }
+            case .anotherWindow:
+                two.screens.delete(record)
+                try two.screens.save()
+            }
+        }
+    }
+
+    @Test("A scope deleted while its form stands open is kept where something was changed in it, with its id and day, and only there",
+          arguments: Deleter.allCases, [true, false])
+    func aScopeDeletedUnderItsForm(by deleter: Deleter, changed: Bool) throws {
+        let two = try TwoWriters([]), context = two.screens
+        let scope = CustomVolumeScope(name: "Berlin", volumeIds: ["frus1961-63v14"])
+        context.insert(scope)
+        try context.save()
+        let name = FormText(scope.name), opening = Set(scope.volumeIds), opened = (id: scope.id, createdAt: scope.createdAt)
+        try deleter.delete(scope, of: two)
+
+        let chosen = changed ? opening.union(["frus1961-63v15"]) : opening
+        #expect(try CustomScopeEditorView.write(name: name, volumeIds: chosen, since: opening, to: scope, openedAs: opened,
+                                                in: context) == changed)
+        try context.save()
+        let store = ModelContext(try TwoWriters.open(two.url)), stored = try store.fetch(FetchDescriptor<CustomVolumeScope>())
+        #expect(stored.map(\.volumeIds) == (changed ? [["frus1961-63v14", "frus1961-63v15"]] : []))
+        #expect(stored.allSatisfy { $0.id == opened.id && $0.createdAt == opened.createdAt && $0.name == "Berlin" })
+    }
+
+    @Test("A scope's form adds and takes away what was chosen in it, and leaves the rest as another device has it")
+    func aScopesForm() throws {
+        let two = try TwoWriters([]), context = two.screens
+        let scope = CustomVolumeScope(name: "Berlin", volumeIds: ["frus1961-63v14", "frus1961-63v15"])
+        context.insert(scope)
+        try context.save()
+        let name = FormText(scope.name), opening = Set(scope.volumeIds), opened = (id: scope.id, createdAt: scope.createdAt)
+        scope.name = "Berlin and Vienna"
+        scope.volumeIds.append("frus1961-63v05")
+        #expect(try CustomScopeEditorView.write(name: name, volumeIds: ["frus1961-63v14", "frus1961-63v06"], since: opening, to: scope,
+                                                openedAs: opened, in: context))
+        #expect(scope.volumeIds == ["frus1961-63v05", "frus1961-63v06", "frus1961-63v14"] && scope.name == "Berlin and Vienna")
+        #expect(try context.fetchCount(FetchDescriptor<CustomVolumeScope>()) == 1)
+    }
+
+    @Test("A summary prompt deleted while its form stands open is kept where something was changed in it, with its id and day, and only there",
+          arguments: Deleter.allCases, [true, false])
+    func aPromptDeletedUnderItsForm(by deleter: Deleter, changed: Bool) throws {
+        let two = try TwoWriters([]), context = two.screens, (prompt, opening) = Self.prompt()
+        context.insert(prompt)
+        try context.save()
+        let name = FormText(prompt.name), opened = (id: prompt.id, createdAt: prompt.createdAt)
+        try deleter.delete(prompt, of: two)
+
+        var instructions = opening
+        if changed { instructions.text = "Name the topic and the country." }
+        PromptEditorView.save(name: name, instructions: instructions, since: opening, onto: prompt, openedAs: opened, in: context)
+        try context.save()
+        let store = ModelContext(try TwoWriters.open(two.url)), stored = try store.fetch(FetchDescriptor<SummarizationPrompt>())
+        #expect(stored.map(\.promptText) == (changed ? ["Name the topic and the country."] : []))
+        #expect(stored.allSatisfy {
+            $0.id == opened.id && $0.createdAt == opened.createdAt && $0.name == "Trade" && !$0.isStandard
+                && $0.schema?.fields.map(\.name) == ["Topic"]
+        })
     }
 
     @Test("A record may be read until it's deleted here, and a form doesn't read it after")
