@@ -518,9 +518,9 @@ final class EditingWhileIndexingTests: XCTestCase {
 
     /// A collection's document at its defaults, which **Delete** takes at once.
     func testACollectionRowsDeleteStaysOpen() throws {
-        launch(["FRUS_UI_TEST_SEED_PROJECT": "1", "FRUS_UI_TEST_SEED_VOLUME": "frus1961-63v06"], startingOn: .collections)
+        launch(["FRUS_UI_TEST_SEED_PROJECT": "1"], startingOn: .collections)
         openCollection(Self.onlyDocument)
-        let document = element(beginning: "Document UI Test Document One")
+        let document = element(beginning: Self.documents[0])
         XCTAssertTrue(document.waitForExistence(timeout: Self.patience), "the collection lists no document. Texts: \(texts())")
         let delete = try openTheFirstDelete(in: app, named: "A document")
         try requireItStays(delete, named: "A document")
@@ -549,7 +549,10 @@ final class EditingWhileIndexingTests: XCTestCase {
         XCTAssertTrue(projects.exists && projects.isHittable, "the note's editor has no Projects. Texts: \(texts())")
         projects.tap()
         let edit = app.toolbars.buttons["Edit"].firstMatch, done = app.toolbars.buttons["Done"].firstMatch
-        XCTAssertTrue(edit.waitForExistence(timeout: Self.patience), "the list of projects has no Edit. Tree:\n\(app.debugDescription)")
+        XCTAssertTrue(edit.waitForExistence(timeout: 8), "the list of projects has no Edit. Tree:\n\(app.debugDescription)")
+        // It has to stay, too.
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(edit.exists, "the list of projects closed by itself")
         edit.tap()
         XCTAssertTrue(done.waitForExistence(timeout: Self.patience))
 
@@ -567,7 +570,7 @@ final class EditingWhileIndexingTests: XCTestCase {
     func testACollectionsOnlyDocumentIsDeletedInEdit() throws {
         launch(["FRUS_UI_TEST_SEED_PROJECT": "1"], startingOn: .collections, indexes: false)
         openCollection(Self.onlyDocument)
-        let document = element(beginning: "Document d1")
+        let document = element(beginning: Self.documents[0])
         XCTAssertTrue(document.waitForExistence(timeout: Self.patience), "the collection lists no document. Texts: \(texts())")
         try openTheFirstDelete(in: app, named: "A document").tap()
         requireItHasGone(document, "the document")
@@ -577,7 +580,7 @@ final class EditingWhileIndexingTests: XCTestCase {
     func testACollectionsOnlyDocumentIsDeletedByASwipe() throws {
         launch(["FRUS_UI_TEST_SEED_PROJECT": "1"], startingOn: .collections, indexes: false)
         openCollection(Self.onlyDocument)
-        try deleteBySwipe(element(beginning: "Document d1"), "the document")
+        try deleteBySwipe(element(beginning: Self.documents[0]), "the document")
     }
 
     /// The last row of each kind: a third document, a heading, a note block that's empty, and one with text, which asks first. The
@@ -588,7 +591,7 @@ final class EditingWhileIndexingTests: XCTestCase {
         for (collection, asks) in [("UI Test Ends in a Document", false), ("UI Test Ends in a Heading", false),
                                    ("UI Test Ends in an Empty Note", false), ("UI Test Ends in a Note", true)] {
             openCollection(collection)
-            let first = element(beginning: "Document d1"), second = element(beginning: "Document d2")
+            let first = element(beginning: Self.documents[0]), second = element(beginning: Self.documents[1])
             XCTAssertTrue(second.waitForExistence(timeout: Self.patience), "\(collection) lists no second document. Texts: \(texts())")
             let last = try XCTUnwrap(rowUnder(second), "\(collection) has no row under its second document. Texts: \(texts())")
             swipe(over: last)
@@ -617,6 +620,8 @@ final class EditingWhileIndexingTests: XCTestCase {
 
     /// `UITestProjectSeeder.collectionName`.
     private static let onlyDocument = "UI Test Unattached Collection"
+    /// What a collection's rows read for the fixture volume's first two documents, d1 and d2. Without the volume they read the ids.
+    private static let documents = ["Document UI Test Document One", "Document UI Test Document Two"]
 
     private func openCollection(_ name: String) {
         XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "no Collections tab")
@@ -628,6 +633,8 @@ final class EditingWhileIndexingTests: XCTestCase {
     private func launch(_ environment: [String: String], startingOn tab: TabDestination, indexes: Bool = true) {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        // In every launch, since the volume stays on the simulator from one test to the next.
+        if tab == .collections { app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06" }
         if indexes { app.launchEnvironment["FRUS_UI_TEST_BUSY_INDEX"] = "1" }
         for (key, value) in environment { app.launchEnvironment[key] = value }
         app.launchArguments = UITestLaunch.arguments(startingOn: tab)
