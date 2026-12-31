@@ -17,7 +17,7 @@
 
 # FRUS Explorer Privacy Policy
 
-*Last updated December 3, 2026. This policy covers FRUS Explorer for iPhone, iPad and Mac, from version 1.0.*
+*Last updated December 29, 2026. This policy covers FRUS Explorer for iPhone, iPad and Mac, from version 1.0.*
 
 FRUS Explorer is made by Joshua Botts ("the developer").
 

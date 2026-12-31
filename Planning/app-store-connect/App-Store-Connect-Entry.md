@@ -29,8 +29,8 @@ Under that is 1.0 (1861)'s sheet, page by page. Paste each text field from its f
 |---|---|---|
 | Version (step 4.2) | `1.1.1` | `1.1` |
 | Build (steps 4.3 and 5) | 1.1.1 (1867), on both platforms | 1.1 (1865) |
-| What's New in This Version (step 4.2) | **Required.** The approved text is [paste/whats-new.txt](paste/whats-new.txt): 2,887 of 4,000 characters (decision 1546). **iPhone and iPad's is the owner's shorter edit of it,** 2,630 | 2,860 |
-| Description | The approved text is [paste/description.txt](paste/description.txt): 3,990 of 4,000 characters, 1.1's with two small changes (decision 1530). **iPhone and iPad's is still 1.1's** | 3,981 |
+| What's New in This Version (step 4.2) | **Required.** The approved text is [paste/whats-new.txt](paste/whats-new.txt): 2,887 of 4,000 characters (decision 1546). **Each platform has the owner's shorter edit of it:** 2,630 on iPhone and iPad, 2,483 on the Mac | 2,860 |
+| Description | The approved text is [paste/description.txt](paste/description.txt): 3,990 of 4,000 characters, 1.1's with two small changes (decision 1530). **All three still have 1.1's,** 3,981 | 3,981 |
 | Screenshots | 25 pictures, 18 of them new (decision 1542), the iPhone's five at both of its sizes | 25 pictures, all new |
 | Version release (step 4.5) | Manual, to everyone at once, the rating kept, on both platforms (decision 1545) | The same |
 
@@ -43,8 +43,8 @@ the copyright, and both notes to App Review, which were read against 1867 and ho
   alone keeps the last version's pictures. For 1.1 this sheet had that set as *only if asked for*,
   until the page was read.
 - **Each slot emptied before the new pictures go in.** 1.1.1's files have 1.1's names, and their
-  headlines are 1.1's too, so only the screen inside tells an old picture from a new one. 1.0's had a
-  red line above the headline.
+  headlines are 1.1's too, so only the screen inside tells an old picture from a new one. 1.0's
+  could be told by the red words above the headline, such as FOR RESEARCHERS.
 
 **1.1.1's screenshots** (T4's captures of 1867) come from `~/Desktop/store/upload/` alone, from the
 same four folders as 1.1's, with the same names, order and sizes. The table in 1.1's section holds.
@@ -58,23 +58,35 @@ submission did not ask (answer 917). When they were answered is not known. What 
 **Before the next version, read Apple's developer news since the last one.** Those two questions were
 announced on 2026-11-02, before 1.1 went in, and this sheet did not have them until 1.1.1.
 
-**On or after 2027-01-01,** the promotional text says *166 years* for *165* on both platforms (answer
-903). It needs no new version and no review.
+**The promotional text changed on 2026-12-31:** it says *130 years* for *165*, on both platforms (answer
+999c). You enter it on each version page. It needs no new version and no review.
 
-**What the public page shows on iPhone and iPad that the card did not have** (read at 14:41 UTC on
-2026-12-29):
+**Apple's review.** iPhone and iPad's was approved on the evening of 2026-12-26, the owner's time,
+with nothing asked that they have mentioned (answer 923). The Mac's was approved by 2026-12-30, when
+the owner released it (answer 996).
 
-- **What's New** is the owner's own edit of the approved text. It differs in five places, so that it
-  speaks of the iPhone and iPad alone. The listing draft has them in its §3.
-- **The description** is 1.1's, word for word. Its two changes can go in with the next version: a
-  description cannot change without one.
+**Released on iPhone and iPad on 2026-12-29,** at 14:32:51 UTC by the app's public page, ahead of
+the Mac's (answers 928 and 995, decision 1545). Apple's lookup still gave 1.1 at 14:34:40, and gave
+1.1.1 in all 21 countries asked by 14:41:15. **Released on the Mac on 2026-12-30,** at 18:39:37 UTC,
+and the lookup gave it in all 21 by 18:45:54.
 
-**Apple's review.** iPhone and iPad's was approved on the evening of 2026-12-26, the owner's time, with
-nothing asked that they have mentioned (answer 923). The owner released it on 2026-12-29, while the
-Mac's still waited for Apple's review (answers 928 and 995, decision 1545).
+**What the public page showed, and the card did not have.** It was read at 14:41 UTC on 2026-12-29
+for iPhone and iPad, and at 18:48 UTC on 2026-12-30 for the Mac. The name, the subtitle and the
+promotional text are the kit's, character for character. Two fields are not:
 
-**The release** has a record of its own, which follows: when each platform went out, and what the
-public page says of the Mac's.
+- **What's New** is the owner's own edit of the approved text, one for each platform: 2,630
+  characters on iPhone and iPad, and 2,483 on the Mac. Each speaks of its own devices alone. The
+  listing draft has the differences in its §3.
+- **The description** is 1.1's on all three, word for word. Its two changes can go in with the next
+  version: a description cannot change without one.
+- **The pictures** are 1.1.1's. The orchestrating session had looked at iPhone and iPad's by 15:03
+  UTC on 2026-12-29, for what only 1.1.1's show. On the iPad, the reader's rail has eight tiles,
+  *Meanwhile* among them, Chronology's list stands at October 22, 1962, and the citation found has
+  its document's title. On the iPhone, Chronology counts 1,155 documents. The same session looked at
+  the Mac's ten between 18:46 and 18:48 UTC on 2026-12-30, on the page in Great Britain, whose
+  pictures have the US page's addresses. It compared each, as it showed on the screen, with the two
+  kept sets, where 1.1's and 1.1.1's differ: nine are 1.1.1's, and the sixth, *Keep track*, is the
+  same picture in both. None was compared pixel for pixel, as 1.1's were.
 
 # Entering 1.1 into App Store Connect
 

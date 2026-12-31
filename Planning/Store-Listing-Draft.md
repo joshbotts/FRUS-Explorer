@@ -65,10 +65,11 @@ says what was meant to be entered, and the page says what was.
 text took the place of answer 902's), and the description takes two small changes (§2, answer 903).
 The name, the subtitle, the keywords and the App Review notes were read against 1.1.1 and stand.
 
-**Entered on 2026-12-26** (R17), when the owner submitted 1.1.1 (1867) on both platforms. **On iPhone
-and iPad two fields are not this file's,** by the app's public page on 2026-12-29: What's New is the
-owner's own shorter edit (§3), and the description is still 1.1's (§2). The Mac's can be read once it
-is released. The rest was left as 1.1 had it.
+**Entered on 2026-12-26** (R17), when the owner submitted 1.1.1 (1867) on both platforms. **Two
+fields on the App Store are not this file's,** by Apple's public page and its lookup once each
+platform was out, on 2026-12-29 and 2026-12-30: What's New is the owner's own shorter edit, one for
+iPhone and iPad and another for the Mac (§3), and the description is still 1.1's on all three (§2).
+The rest was left as 1.1 had it.
 
 **Every field below is counted, not estimated.** The plan's headline correction for this step is a
 length failure — a candidate subtitle 83 characters over a 30-character field — so the counts are
@@ -120,12 +121,13 @@ Alternates, all counted:
 Editable without a review, so it is the field for anything time-sensitive. The owner rewrote it when
 entering 1.0 (1861) on 2026-11-20 (R3); the 153-character text before it led with the volume count,
 which dates the moment a volume is published. Kept for 1.1 (answer 500, 2026-12-11: "Keep mine"); an
-alternate announcing 1.1, drafted on 3 December, was not taken. Its "165 years" counts from 1861, so
-it becomes "166 years" on 1 January 2027, as the owner decided on 2026-12-25 (answer 903); the field
-changes without a review.
+alternate announcing 1.1, drafted on 3 December, was not taken. **"130 years" since 2026-12-31** (answer
+999c), for the history the volumes cover, 1861 to 1991 (§5). It said "165 years" until then, the series'
+own age, which was to be 166 from 1 January 2027 (answer 903). It changes when a volume for a later year
+comes out, and not with the calendar; the field changes without a review.
 
 ```
-FRUS Explorer puts powerful research tools on your device, so you can reach and share insights from 165 years of U.S. diplomatic history.
+FRUS Explorer puts powerful research tools on your device, so you can reach and share insights from 130 years of U.S. diplomatic history.
 ```
 
 ### Keywords — 100 / 100 ✅
@@ -173,10 +175,11 @@ over the block on 2026-10-27; 3,038 on 2026-10-17, after the BUILT ON THE EDITOR
 the READ line's credit to the editors; 2,525 on 2026-10-15 after the owner's three sentences, 2,324
 before them). It has 10 characters left, so a sentence added to it now takes one out.
 
-**iPhone and iPad's 1.1.1 went out with 1.1's text,** 3,981 characters, by the app's public page on
-2026-12-29. So the heading there is ANALYSE, and the sentence on the maps ends "each able to show where
-a tag, collection or corpus of your own falls", with nothing on a range of dates. A description changes
-only with a new version, so the next one can take the block below.
+**1.1.1 went out with 1.1's text on the iPhone, the iPad and the Mac,** 3,981 characters, by Apple's
+public page and its lookup on 2026-12-29 and 2026-12-30. So the heading there is ANALYSE, and the
+sentence on the maps ends "each able to show where a tag, collection or corpus of your own falls",
+with nothing on a range of dates. A description changes only with a new version, so the next one can
+take the block below.
 
 The disclaimer is in **this** field, immediately after the "official documentary record" sentence,
 which is the placement §4.1 requires — the two must not be separated.
@@ -366,6 +369,16 @@ page on 2026-12-29. It is the text below but for five places, so that it speaks 
 - "Documents only" in quotation marks, without "which the Mac called Primary documents";
 - "On iPad a window comes back on what you opened it for", without the Mac's windows.
 
+**On the Mac they entered another, 2,483 characters,** by the app's public page on 2026-12-30. It is
+the text below but for four places, so that it speaks of the Mac alone:
+
+- a list used to stop "at 7,500 on the Mac", with no 1,000;
+- no sentence on Facets over a Meaning search's results;
+- "Indexing the whole series takes about 4 minutes on a Mac", in place of iPhone and iPad's time. It
+  took 4 min 29 s on the owner's Mac (the plan of record's R14);
+- "On the Mac, windows come back where you left them", without the iPad's window, and neither of the
+  two lines after it, which are iPhone and iPad's alone.
+
 Written against 1.1 (1865), the version a customer updates from, by the orchestrator of 1.1.1. The
 owner had approved another text on 2026-12-25, in seven parts by subject (answer 902). Before it was
 entered they asked for the longer lists as the upgrade, and for the rest as improvements,
@@ -484,6 +497,7 @@ Not one is quoted from prose.
 | Documents in a region | 226,557 | `documentCount` − `layout.unclusteredCount`, re-read 2026-10-15 (222,348 under the 300m) |
 | Documents between regions | 88,059 | `semantic-map-index.json`, `layout.unclusteredCount`, re-read 2026-10-15 (92,268 under the 300m) |
 | Series published since | 1861 | `manifest.json`, earliest `publicationDate` |
+| Years of history covered | 130 | The years in the volumes' own titles, 1861 (`frus1861`) to 1991 (`frus1989-92v31`), counted on 2026-12-31 over `manifest.json`. A full index at version 81 has documents dated in each of them: 318,893 of its 319,676 dated documents are from 1861 to 1988, and 240 from 1989 to 1991, all but five of those in that one volume |
 | Subseries | 107 | `manifest.json`, distinct `subseries` |
 
 Two figures a description must **not** use, recorded so nobody reaches for them:
@@ -491,6 +505,8 @@ Two figures a description must **not** use, recorded so nobody reaches for them:
 - **Coverage "1861–1991"** is wrong at the low end. Three volumes carry documents earlier than 1800
   — `frus1872p2v5` reaches **1620** — because FRUS prints historical enclosures in arbitration
   papers. *Published since 1861* is the true and checkable claim; *covering 1861 onward* is not.
+  *130 years* stands beside them (answer 999c): it says how many years the volumes are about, and not
+  where their oldest paper begins. The older documents are 502, or 0.16% of the dated ones.
 - **Any per-artifact count from `CLAUDE.md`.** When this was written its external-citation volume
   count read 284 against 440 in the shipped file (both have since been brought to 441). The app
   recomputes; a store listing cannot.
