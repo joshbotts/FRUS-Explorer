@@ -702,6 +702,7 @@ what they mean.
 - **`archival-analytics`, in both folders, stands:** it ranks named collections. The names on the chart are the ranking of central files', which no
   capture shows.
 - **No capture shows Flows or the Network,** where the other changes are.
+
 ### Stale since L207 (2026-12-31)
 
 Row L207 gives highlights seven colors and a name for each, with a page of its own in Settings, *Highlight Colors*, under *Tags* (the owner's
@@ -712,6 +713,18 @@ answers 963 and 1061). It looked at every capture that shows Settings' list, a h
 - **Nothing with a highlight in it.** Yellow is the yellow it was, on the page and in Research's lists, and no capture has a color of the new
   three. An exported page and a Word file have the reader's colors now, and no capture shows a highlight in either.
 - **No capture shows the menu or the bar over a selection,** nor what a click on a highlight opens.
+
+### Stale since L214 (2026-12-31)
+
+Row L214 says what else a central file's number names on a line of its own, where the name used to end *and 1 other*.
+
+- **`browse-archives`, in `ipad/` (no. 16), again:** *861.00* has *61 also names Russia* under its name, in blue, so its row is a line taller. The
+  frame may hold one file fewer. *763.72*'s *and 1 other* went with L209, above. Every count stands.
+- **`archival-analytics`, in both folders, stands:** the six controls fit one row there. Two rows of three are for an iPad held upright, which no
+  capture is.
+- **`source-explorer`, in all three folders, stands:** its source is a lot file. The new sentences are for letters of before 1906, and it's a
+  library's document that no longer asks for a key before the app's own list has answered.
+- **No capture shows Flows,** whose lists of pairs say who holds each collection, or *All Classes*.
 
 ### The three placeholders
 
