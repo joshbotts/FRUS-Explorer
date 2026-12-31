@@ -290,6 +290,54 @@ struct LayerScreen {
     }
 }
 
+// MARK: - SearchResultRoom (row L200)
+
+/// Whether a result can be read under what stands over Search's list: the one rule of the suites that measure that at five text
+/// sizes on an iPhone, `SearchLayerBaseRowFitTests`, `ResultSelectionBarFitTests` and `MeaningStripFitTests`.
+///
+/// Until row L200 what stands over the list stayed there whatever it left, and those suites asked only that a result begin above
+/// the tab shell's banner, if by a point. Now it scrolls with the results where it leaves them less than a result needs. So a
+/// result has to have ``least`` points: at rest where the rows stay, and after a finger has moved the page where they scroll.
+@MainActor
+enum SearchResultRoom {
+
+    /// What has to show of a result, in points: a line of its heading at every text size.
+    static let least: CGFloat = 44
+
+    /// Requires a result to have ``least`` points between what stays at the top and the banner, moving the page by a finger beside
+    /// the rows' controls where it takes that, and then puts the page back at its top.
+    ///
+    /// - Parameters:
+    ///   - rows: The results listed.
+    ///   - foot: Where what stays at the top ends: the search field, or the bar over a selection.
+    ///   - bannerTop: Where the tab shell's banner begins.
+    ///   - place: The text size and what is on the screen, for the failure and the record.
+    static func require(_ rows: XCUIElementQuery, in app: XCUIApplication, under foot: CGFloat, above bannerTop: CGFloat,
+                        at place: String, file: StaticString = #filePath, line: UInt = #line) {
+        func room() -> CGFloat {
+            rows.allElementsBoundByIndex.map(\.frame).map { min($0.maxY, bannerTop) - max($0.minY, foot) }.max() ?? 0
+        }
+        /// A finger at the window's left edge, up for more than zero, that lets go at rest.
+        func move(_ points: CGFloat) {
+            let from = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: 8, dy: points > 0 ? bannerTop - 12 : foot + 16))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -points)), withVelocity: 400,
+                       thenHoldForDuration: 0.2)
+        }
+        let atRest = room(), reach = min(140, max(60, bannerTop - foot - 20))
+        var moves = 0
+        while room() < least, moves < 10 {
+            move(reach)
+            moves += 1
+        }
+        print("[#2365] \(place): a result has \(Int(atRest)) points at rest, and \(Int(room())) after \(moves) moves of \(Int(reach)), "
+              + "between \(Int(foot)) and \(Int(bannerTop))")
+        XCTAssertGreaterThanOrEqual(room(), least, "no result can be read at \(place), after \(moves) moves of the page",
+                                    file: file, line: line)
+        for _ in 0..<(moves == 0 ? 0 : moves + 2) { move(-reach) }
+    }
+}
+
 // MARK: - SearchWithinResultsTests (#1577 lane 4)
 
 /// Search Within These Results on iPhone and iPad, end to end, through lane 3's Meaning seam.
@@ -663,7 +711,9 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 /// the search field, above the actions bar, its close button 44 points or more, and a result still starting between
 /// the bars and the tab shell's banner, which it requires, as `ResultSelectionBarFitTests` does. Holding the list hands
 /// the field the keyboard, and the banner gives way to a keyboard (#1070), so the layout is measured as a reader reads
-/// the list, with the keyboard put away. Each accessibility size proves it took effect by the search field's height.
+/// the list, with the keyboard put away. Each accessibility size proves it took effect by the search field's height. Since row
+/// L200 the row scrolls with the results where it leaves them no room, and a result has to be there after a scroll
+/// (``SearchResultRoom``).
 ///
 /// Since L152 it launches as a reader with iCloud off (`UITestLaunch.iCloudOffEnvironment`) and requires their banner,
 /// **iCloud Account Issue**. A UI test's own banner is **Local Only**, which is shorter at the accessibility sizes, so
@@ -691,6 +741,7 @@ final class SearchWithinTheWholeMatchTests: XCTestCase {
 ///   1.2 — 2026-10-18: AX3 and AX5 measured with Swap too, since the Meaning strip's fix
 ///   1.3 — 2026-12-10, row 1.1's copy pass: the strip is one row from XXXL up on an iPhone (answer 474)
 ///   1.4 — L152: launches as a reader with iCloud off, and requires their banner
+///   1.5 — 2026-12-31 (row L200, #2365): a result can be read, at rest or after a scroll (`SearchResultRoom`)
 @MainActor
 final class SearchLayerBaseRowFitTests: XCTestCase {
 
@@ -788,11 +839,12 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
                                     "The base row is behind the search field at \(size)")
         XCTAssertGreaterThanOrEqual(barTop, max(baseFrame.maxY, leaveFrame.maxY) - 0.5,
                                     "The actions bar is drawn over the base row at \(size)")
-        // A result still starts between the bars and the banner, which the rows above the list give way to.
-        let rowTop = try XCTUnwrap(firstRow, "no result row is in the tree at \(size)")
-        XCTAssertGreaterThanOrEqual(rowTop, barFoot - 0.5, "the first result is drawn over the actions bar at \(size)")
-        XCTAssertLessThan(rowTop, bannerTop, "no result starts above the banner at \(size)")
+        // A result can be read, at rest or after a scroll. Where the rows scroll, it can be too far down to be in the tree yet.
+        if let firstRow {
+            XCTAssertGreaterThanOrEqual(firstRow, barFoot - 0.5, "the first result is drawn over the actions bar at \(size)")
+        }
         XCTAssertLessThanOrEqual(barFoot, bannerTop + 0.5, "the actions bar is under the banner at \(size)")
+        SearchResultRoom.require(screen.fixtureRows, in: app, under: field.maxY, above: bannerTop, at: size)
 
         // The category really applied.
         if let category, category.contains("Accessibility") {
@@ -863,9 +915,10 @@ final class SearchLayerBaseRowFitTests: XCTestCase {
                                     "The base row is behind the search field at \(size)")
         XCTAssertGreaterThanOrEqual(barTop, max(baseFrame.maxY, swapFrame.maxY, leaveFrame.maxY) - 0.5,
                                     "The actions bar is drawn over the base row at \(size)")
-        let rowTop = try XCTUnwrap(firstRow, "no result row is in the tree at \(size), with Swap on the row")
-        XCTAssertGreaterThanOrEqual(rowTop, barFoot - 0.5, "the first result is drawn over the actions bar at \(size)")
-        XCTAssertLessThan(rowTop, bannerTop, "no result starts above the banner at \(size), with Swap on the row")
+        if let firstRow {
+            XCTAssertGreaterThanOrEqual(firstRow, barFoot - 0.5, "the first result is drawn over the actions bar at \(size)")
+        }
+        SearchResultRoom.require(screen.fixtureRows, in: app, under: field.maxY, above: bannerTop, at: "\(size), with Swap on the row")
     }
 
     private func launch(at category: String?) {
