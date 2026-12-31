@@ -40,6 +40,12 @@ struct FileYears: Equatable, Sendable {
 
 // MARK: - Reading a number
 
+/// Which manual a number is read by, and what it says by each.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L215, the owner's answers 1113 and 1118): from `DecimalClassLabelTable.swift`, where a schedule was read by the
+///          first year and the last. The manuals of 1950 and 1955 are told apart, a number can have a name or a form of its own, and most of
+///          a file's documents decide where the manuals differ
 extension DecimalClassLabelTable {
 
     /// What a file is called, and what else its number is.

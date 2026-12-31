@@ -4008,7 +4008,7 @@ Files with no subject number
 #### A file on a country’s export trade
 *Added for L187 (your answers 934 and 957). From 1950 to 1963 the State Department filed a country’s export trade under 400, with the country after the point. The country’s name comes first, as in “United States — Export controls” for `400.119`. Three of the five are the exporter’s own measures, by the filing manuals’ headings, and the last two can stand alone, for a file on every country’s trade.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileReading.swift | DecimalClassLabelTable.reading(of:by:) | lines: 233–233 | key: archival.classLabel.exportTrade -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileReading.swift | DecimalClassLabelTable.reading(of:by:) | lines: 239–239 | key: archival.classLabel.exportTrade -->
 
 Export trade
 
@@ -4041,13 +4041,13 @@ Trade relations
 #### A file on two countries
 *Added for L209 (your answers 971, 1051 and 1053 to 1055). A number such as `724.3415` gives two countries, Bolivia and Paraguay, and a subject. The app read the second country only where nothing followed it, and read no claim, extradition or protection of citizens at all. Where the two countries stand alike, the name has both. Where one is the place and the other is whose case it is, the name says which is which. The word for the second is an adjective for 39 countries, and a country without one is named. Code 00 is The World, wherever it stands.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.both | lines: 82–82 | key: archival.classLabel.relations %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.both | lines: 83–83 | key: archival.classLabel.relations %@ %@ -->
 
 %1$@ and %2$@ *(“China and Japan,” for `793.94`. Until L209 this had no block.)*
 
 <!-- END SOURCE: archival.classLabel.relations %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.named | lines: 88–88 | key: archival.classLabel.subject %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.named | lines: 89–89 | key: archival.classLabel.subject %@ %@ -->
 
 %1$@ — %2$@ *(“Bolivia and Paraguay — Boundary questions. Composition of differences,” for `724.3415`. The words after the dash are the State Department’s, from its filing manuals, but for the headings you shortened. Until L209 this had no block.)*
 
@@ -4065,7 +4065,7 @@ Protection of interests of %1$@ in %2$@ *(The same for a country with no adjecti
 
 <!-- END SOURCE: archival.classLabel.protection.named %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 230–230 | key: archival.classLabel.claims -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 231–231 | key: archival.classLabel.claims -->
 
 Claims *(After the dash, where a file is on the claims of both: “United States and Mexico — Claims,” for `411.12`.)*
 
@@ -4083,13 +4083,13 @@ Claims against %1$@ by %2$@ *(The same for a country with no adjective: “Claim
 
 <!-- END SOURCE: archival.classLabel.claims.named %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 238–238 | key: archival.classLabel.reparations -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 239–239 | key: archival.classLabel.reparations -->
 
 Reparations *(After the dash, for the files the Department marked with an R: “Claims against Germany by The World — Reparations,” for `462.00R296`.)*
 
 <!-- END SOURCE: archival.classLabel.reparations -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 242–242 | key: archival.classLabel.extradition -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.name(of:) | lines: 243–243 | key: archival.classLabel.extradition -->
 
 Extradition *(After the dash, where a file is on both countries’ extraditions, or a treaty: “United States and Greece — Extradition,” for `211.68`.)*
 
@@ -4104,49 +4104,49 @@ Extradition from %1$@ to %2$@ *(“Extradition from Egypt to the United States,�
 #### A file on a World War
 *Added for L209 (your answers 976 and 1054). The Department filed World War I under `763.72`, which is Austria and Serbia, and World War II under `740.0011`, which is Europe and The World. The app calls those files by the war. `EW` and `PW` are the Department’s marks for the war in Europe and in the Pacific, and the other initials are bodies, which stand after a dash: “World War II — European Advisory Commission.” The plain `740.0011` is not the war’s, since it holds Locarno and the Four Power Pact, and it keeps the manual’s heading.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 284–284 | key: archival.classLabel.war.first -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 285–285 | key: archival.classLabel.war.first -->
 
 World War I *(`763.72`, and with a subject “World War I — Neutrality,” for `763.72111`.)*
 
 <!-- END SOURCE: archival.classLabel.war.first -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 298–298 | key: archival.classLabel.war.second -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 299–299 | key: archival.classLabel.war.second -->
 
 World War II *(“World War II — Termination of war,” for `740.00119`.)*
 
 <!-- END SOURCE: archival.classLabel.war.second -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 300–300 | key: archival.classLabel.war.europe -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 301–301 | key: archival.classLabel.war.europe -->
 
 World War II in Europe *(`740.0011-EW`.)*
 
 <!-- END SOURCE: archival.classLabel.war.europe -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 301–301 | key: archival.classLabel.war.pacific -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 302–302 | key: archival.classLabel.war.pacific -->
 
 World War II in the Pacific *(`740.0011-PW`.)*
 
 <!-- END SOURCE: archival.classLabel.war.pacific -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 302–302 | key: archival.classLabel.war.eac -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 303–303 | key: archival.classLabel.war.eac -->
 
 European Advisory Commission *(`EAC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.eac -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 303–303 | key: archival.classLabel.war.feac -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 304–304 | key: archival.classLabel.war.feac -->
 
 Far Eastern Advisory Commission *(`FEAC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.feac -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 304–304 | key: archival.classLabel.war.aci -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 305–305 | key: archival.classLabel.war.aci -->
 
 Advisory Council for Italy *(`ACI`.)*
 
 <!-- END SOURCE: archival.classLabel.war.aci -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 305–305 | key: archival.classLabel.war.mpc -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 306–306 | key: archival.classLabel.war.mpc -->
 
 Military-Political Commission *(`MPC`.)*
 
@@ -4158,13 +4158,13 @@ London Political Warfare Coordinating Committee *(`LCC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.lcc -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 308–308 | key: archival.classLabel.war.arnc -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 309–309 | key: archival.classLabel.war.arnc -->
 
 Inter-American Neutrality Committee *(`ARNC`.)*
 
 <!-- END SOURCE: archival.classLabel.war.arnc -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 309–309 | key: archival.classLabel.war.ar -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.war(of:) | lines: 310–310 | key: archival.classLabel.war.ar -->
 
 Neutrality: American republics *(`AR`.)*
 
@@ -4173,31 +4173,31 @@ Neutrality: American republics *(`AR`.)*
 #### Other names that find a World War’s file
 *Added for L209. The list you choose a file from in Flows finds one by these too, and says which it matched. They are what the volumes print for the file, or a body’s other name.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 334–334 | key: archival.classLabel.war.first.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 335–335 | key: archival.classLabel.war.first.printed -->
 
 European War *(for `763.72` and what begins with it.)*
 
 <!-- END SOURCE: archival.classLabel.war.first.printed -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 330–330 | key: archival.classLabel.war.europe.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 331–331 | key: archival.classLabel.war.europe.printed -->
 
 European War 1939 *(for a number marked `EW`.)*
 
 <!-- END SOURCE: archival.classLabel.war.europe.printed -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 331–331 | key: archival.classLabel.war.pacific.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 332–332 | key: archival.classLabel.war.pacific.printed -->
 
 Pacific War *(for a number marked `PW`.)*
 
 <!-- END SOURCE: archival.classLabel.war.pacific.printed -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 332–332 | key: archival.classLabel.war.feac.later -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 333–333 | key: archival.classLabel.war.feac.later -->
 
 Far Eastern Commission *(for `FEAC`, by the commission’s later name.)*
 
 <!-- END SOURCE: archival.classLabel.war.feac.later -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 333–333 | key: archival.classLabel.war.mpc.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileNames.swift | DecimalClassLabelTable.Schedule.searchNames(of:) | lines: 334–334 | key: archival.classLabel.war.mpc.printed -->
 
 Political-Military Commission *(for `MPC`, as some volumes have it.)*
 

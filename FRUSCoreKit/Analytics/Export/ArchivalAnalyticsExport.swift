@@ -96,7 +96,7 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          the two a document counts under where its note gives both
 ///   2.10 — 2026-12-31 (row L209, the owner's answers 985 and 1057): the chart's own table of central files has what each number
 ///          means, so it states the filing manuals too; and the line on names says what 00 is, and that a World War's files are
-///          named for the war
+///          named for the war. 2.11 — the same day (row L215, answer 1113): and by which years a file is named, and what has no name
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and

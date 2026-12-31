@@ -36,6 +36,7 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-12-31 (row L209, the owner's answers 971, 976, 1051 and 1053 to 1055)
 ///   1.1 — 2026-12-31 (row L214, the owner's answer 1103): the other spellings that a search takes, ``inOtherSpellings(_:)``
+///   1.2 — 2026-12-31 (row L215, the owner's answer 1119): the Soviet Union by its short name inside a longer one, and Libya
 extension DecimalClassLabelTable {
 
     /// What a number's two countries are to each other, in a class that a schedule arranges by two that don't stand alike
