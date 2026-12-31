@@ -864,7 +864,7 @@ The app couldn’t make these files. Make sure this device has free space, then 
 
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections JSON section footer | key: settings.export.json.footer.templates | shared: iOS+macOS (single edit point — hosted by Data & Recovery on both) -->
 
-One JSON file with your notes, tags, highlights, collections, collection templates, custom prompts, projects, Archives Visits, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds the research trail the app recorded: the documents you opened, the searches you ran and how many documents each one found, and the collections you exported.
+One JSON file with your notes, tags, highlights, collections, collection templates, custom prompts, projects, Archives Visits, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds the research trail the app recorded: the documents you opened, the searches you ran and how many documents each one found, and the collections and lists of citations you exported.
 
 <!-- END SOURCE: settings.export.json.footer.templates -->
 
@@ -1276,10 +1276,10 @@ Searches Executed
 
 <!-- END SOURCE: settings.import.type.searchHistoryEntry -->
 
-#### Import from JSON — Collections Exported
+#### Import from JSON — Exports
 <!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 672–672 | key: settings.import.type.exportHistoryEntry | shared: iOS+macOS (single edit point) -->
 
-Collections Exported
+Exports
 
 <!-- END SOURCE: settings.import.type.exportHistoryEntry -->
 
@@ -1751,7 +1751,7 @@ Copies what the language check has found since the app opened, with the app’s 
 ### Background Summarization
 
 #### Continue-in-background footer
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 115–116 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 117–118 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
 
 When this is on, the app keeps summarizing after you leave it, a few documents at a time, when the system gives it time. It uses the on-device model and some battery.
 
@@ -1767,7 +1767,7 @@ Tag
 
 #### New Batch Run — the Tag scope, with no tags
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.userTagPicker | lines: 209–210 | key: bg.summarizer.scope.userTag.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.userTagPicker | lines: 211–212 | key: bg.summarizer.scope.userTag.empty | shared: iOS+macOS (single edit point) -->
 
 No tags yet. Tag some documents first.
 
@@ -1775,7 +1775,7 @@ No tags yet. Tag some documents first.
 
 #### New Batch Run — the Saved Search scope, with none saved
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.savedSearchPicker | lines: 237–238 | key: bg.summarizer.scope.savedSearch.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.savedSearchPicker | lines: 239–240 | key: bg.summarizer.scope.savedSearch.empty | shared: iOS+macOS (single edit point) -->
 
 No saved searches yet. Run a search, then choose “Save this search.”
 
@@ -1783,7 +1783,7 @@ No saved searches yet. Run a search, then choose “Save this search.”
 
 #### New Batch Run — with no prompts
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.promptSection | lines: 467–468 | key: bg.summarizer.prompt.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.promptSection | lines: 469–470 | key: bg.summarizer.prompt.empty | shared: iOS+macOS (single edit point) -->
 
 No prompts yet. Create one with New Prompt… on the Summarization screen.
 
@@ -2209,7 +2209,7 @@ Research window (⌘⌥R), Collections (⇧⌘K), Archives Visits, and Complete 
 <!-- END SOURCE: mainwindow.tools.myResearch.help.v3 -->
 
 #### Open Document
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1210–1211 | key: research.action.openDocument.v2 -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1233–1234 | key: research.action.openDocument.v2 -->
 
 Open Document
 
@@ -2242,7 +2242,7 @@ Digitized Scans
 *Footers, empty states and confirmations across Settings that §6 does not carry — Tags, Projects, Volume Scopes, Search, Display, Summarization, Connections (NARA and Zotero), Data & Recovery, the storage hubs, vector and model storage, index health and the research data export. Settings is assembled from more than one view file, so several strings are declared twice; the SOURCE line names every file that carries one.*
 
 #### Footer — Adds all \(…) generated summaries to the JSON export. Off…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.summariesFooter(_:) | lines: 967–974 | keys: settings.export.includeSummaries.footer.none, settings.export.includeSummaries.footer.one, settings.export.includeSummaries.footer.many -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.summariesFooter(_:) | lines: 966–973 | keys: settings.export.includeSummaries.footer.none, settings.export.includeSummaries.footer.one, settings.export.includeSummaries.footer.many -->
 
 **None:** You have no generated summaries to add yet.
 
@@ -2267,7 +2267,7 @@ A complete copy of the search index, for analysis with your own tools. With the 
 <!-- END SOURCE: settings.export.database.footer -->
 
 #### Under Export Research Database…, when the copy fails its check
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.integrityProblem | lines: 706–707 | key: settings.export.database.integrity.v2 %@ %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.integrityProblem | lines: 705–706 | key: settings.export.database.integrity.v2 %@ %@ | shared: macOS only -->
 
 *%1$@ is the copy’s size, and %2$@ what SQLite found wrong.*
 
@@ -2280,42 +2280,42 @@ Diagnostic: %2$@
 *The line under Export Research Database… on the Mac (#1910): the index version the copy will carry, which a tool that reads the copy may require, or why the button waits. The Mac shows one of the five at a time, and the done line after a copy that verified.*
 
 #### The copy will carry index version \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 683–684 | key: settings.export.database.indexVersion | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 682–683 | key: settings.export.database.indexVersion | shared: macOS only -->
 
 The copy will carry index version \(installed).
 
 <!-- END SOURCE: settings.export.database.indexVersion -->
 
 #### The copy will carry index version \(…), not this build’s \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 680–681 | key: settings.export.database.indexVersion.older | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 679–680 | key: settings.export.database.indexVersion.older | shared: macOS only -->
 
 The copy will carry index version \(installed), not this build’s \(current).
 
 <!-- END SOURCE: settings.export.database.indexVersion.older -->
 
 #### The index is being updated to version \(…). You can export it…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 669–670 | key: settings.export.database.indexVersion.updatingTo | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 668–669 | key: settings.export.database.indexVersion.updatingTo | shared: macOS only -->
 
 The index is being updated to version \(current). You can export it when the update is done.
 
 <!-- END SOURCE: settings.export.database.indexVersion.updatingTo -->
 
 #### The index is being updated. You can export it when the update is done.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 672–673 | key: settings.export.database.indexVersion.updating | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 671–672 | key: settings.export.database.indexVersion.updating | shared: macOS only -->
 
 The index is being updated. You can export it when the update is done.
 
 <!-- END SOURCE: settings.export.database.indexVersion.updating -->
 
 #### The index has no version recorded yet.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 676–677 | key: settings.export.database.indexVersion.none | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 675–676 | key: settings.export.database.indexVersion.none | shared: macOS only -->
 
 The index has no version recorded yet.
 
 <!-- END SOURCE: settings.export.database.indexVersion.none -->
 
 #### Exported \(…), index version \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.doneLine | lines: 693–694 | key: settings.export.database.done.withVersion | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.doneLine | lines: 692–693 | key: settings.export.database.done.withVersion | shared: macOS only -->
 
 Exported \(size), index version \(version).
 
@@ -2387,21 +2387,21 @@ Export Here
 <!-- END SOURCE: settings.export.folder.prompt -->
 
 #### Saved “\(…)” in \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFileLine | lines: 861–862 | key: settings.export.saved.file | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFileLine | lines: 860–861 | key: settings.export.saved.file | shared: macOS only -->
 
 Saved “\(name)” in \(folder).
 
 <!-- END SOURCE: settings.export.saved.file -->
 
 #### Saved %1$@ file in a new folder, “%2$@,” in %3$@.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 873–874 | key: settings.export.saved.folder.one %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 872–873 | key: settings.export.saved.folder.one %@ | shared: macOS only -->
 
 Saved %1$@ file in a new folder, “%2$@,” in %3$@.
 
 <!-- END SOURCE: settings.export.saved.folder.one %@ -->
 
 #### Saved %1$@ files in a new folder, “%2$@,” in %3$@.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 875–876 | key: settings.export.saved.folder.many %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 874–875 | key: settings.export.saved.folder.many %@ | shared: macOS only -->
 
 Saved %1$@ files in a new folder, “%2$@,” in %3$@.
 
@@ -2410,7 +2410,7 @@ Saved %1$@ files in a new folder, “%2$@,” in %3$@.
 #### A file that couldn’t be saved — the disk is full
 *In Data & Recovery, under the export; in a collection’s Export Complete window, under the file’s name; and in the alert over a chart, a map, a word cloud, a citation or a catalog record. The app puts the period inside the quotation mark: “There isn’t enough space on “Stick.” Free up some space there, or choose another folder.” `%@` is the disk’s name.*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 899–900 | key: failure.save.noSpace %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 898–899 | key: failure.save.noSpace %@ | shared: macOS only -->
 
 There isn’t enough space on “%@”. Free up some space there, or choose another folder.
 
@@ -2419,7 +2419,7 @@ There isn’t enough space on “%@”. Free up some space there, or choose anot
 #### A file that couldn’t be saved — the app may not write in the folder
 *The same places. `%@` is the folder’s name, as Finder shows it.*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 905–906 | key: failure.save.notAllowed %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 904–905 | key: failure.save.notAllowed %@ | shared: macOS only -->
 
 The app can’t save in “%@”. Choose another folder.
 
@@ -2428,7 +2428,7 @@ The app can’t save in “%@”. Choose another folder.
 #### A file that couldn’t be saved — the file it would replace is locked
 *The same places, where the file the reader chose to replace is locked. `%@` is its name.*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.lockedLine | lines: 924–925 | key: failure.save.locked %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.lockedLine | lines: 923–924 | key: failure.save.locked %@ | shared: macOS only -->
 
 “%@” is locked, so the app can’t replace it. Unlock the file in Finder, or save under another name.
 
@@ -2437,7 +2437,7 @@ The app can’t save in “%@”. Choose another folder.
 #### A file that couldn’t be saved — anything else
 *The same places, for any other cause: a folder that has gone, for one.*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 909–910 | key: failure.save.other %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 908–909 | key: failure.save.other %@ | shared: macOS only -->
 
 The app couldn’t save in “%@”. Make sure the folder is still there, or choose another one.
 
@@ -2446,7 +2446,7 @@ The app couldn’t save in “%@”. Make sure the folder is still there, or cho
 #### The alert when a file can’t be saved
 *Over a document’s BibTeX or Zotero file, and over a catalog record from Source Explorer (your answer 776). Under it the alert gives the Mac’s own reason, as above. The Zotero file’s alert was titled “Could Not Save File.”*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.saveOrSayWhy | lines: 947–947 | key: export.save.failed.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.saveOrSayWhy | lines: 946–946 | key: export.save.failed.title | shared: macOS only -->
 
 Couldn’t Save the File
 
@@ -3441,14 +3441,14 @@ Summarizes the first %1$@ of this search’s %2$@ results.
 <!-- END SOURCE: bg.summarizer.scope.savedSearch.cut %@ %@ -->
 
 #### The run's form, a working corpus — none saved yet (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 366–367 | key: bg.summarizer.scope.workingCorpus.empty -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 368–369 | key: bg.summarizer.scope.workingCorpus.empty -->
 
-No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first.
+No working corpora yet. Run a search, then choose “Save as Working Corpus,” or choose it in the menu of a collection, a tag, or a saved search.
 
 <!-- END SOURCE: bg.summarizer.scope.workingCorpus.empty -->
 
 #### The run's form, a working corpus with no document in a downloaded volume (L65)
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 393–394 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 395–396 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 
 None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed.
 
@@ -3458,7 +3458,7 @@ None of this corpus’s documents are in a downloaded volume. Summarization requ
 
 *Added by row L174 (your answer 811). A run over years takes whole volumes, not documents by their dates. Until then it also left out every volume that begins in the last year entered.*
 
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 308–309 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | dateRangePickers | lines: 310–311 | key: bg.summarizer.scope.dateRange.caption | shared: iOS+macOS (single edit point) -->
 
 Summarizes every document in your downloaded volumes that cover any of these years, including documents dated outside them.
 
@@ -3479,7 +3479,7 @@ Closing this doesn’t stop a run. Progress and the result appear on the Summari
 
 *Shown whenever CloudKit reports no iCloud account: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. CloudKit reports it both for a device not signed in to iCloud and for one signed in with iCloud turned off for FRUS Explorer, which the run of 2026-11-29 measured, so the app can’t tell which, and the line names both. Until L116 it read “Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.” (`cloudkit.account.noAccount`), which told a reader who was signed in the wrong cause. The banner shows two lines of it: at 81 characters it fits on an iPhone SE, and a longer text is cut off with “…” there.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1113–1114 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1114–1115 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
 
 This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.
 
@@ -3487,7 +3487,7 @@ This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explor
 
 #### Account Issue — iCloud is restricted on this device
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1116–1117 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1117–1118 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
 
 Screen Time or a device manager is restricting iCloud on this device.
 
@@ -3497,7 +3497,7 @@ Screen Time or a device manager is restricting iCloud on this device.
 
 *Shown when CloudKit can’t determine the iCloud account’s status: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. The app checks the account again by itself at launch and each time it comes back to the foreground, so the line asks the reader only to be online. Until L136 it read “Could not determine iCloud account status. Check your network connection and try again.” (`cloudkit.account.couldNotDetermine`), which needed three lines on an iPhone SE and was cut off there. These are your words (answer 597). The banner shows two lines of it, and `SyncStatusBannerLineFitTests` fails a text that needs a third on an iPhone SE.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1119–1120 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1120–1121 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t check your iCloud account. Make sure you’re online.
 
@@ -3751,13 +3751,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5648–5648 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5653–5653 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5690–5691 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5695–5696 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 
@@ -3927,13 +3927,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5357–5357| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5372–5372| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4749–4749| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4757–4757| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 
@@ -4149,14 +4149,14 @@ The app couldn’t give Spotlight your documents. Try again in a moment. Searche
 #### Data & Recovery — the export couldn’t be prepared, on a full device
 *In Data & Recovery, in place of Export as JSON.*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.notPrepared(_:) | lines: 720–721 | key: settings.export.json.error.noSpace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.notPrepared(_:) | lines: 719–720 | key: settings.export.json.error.noSpace | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t prepare the export, because there isn’t enough space on this device. Free up some space, then open this page again.
 
 <!-- END SOURCE: settings.export.json.error.noSpace -->
 
 #### Data & Recovery — the export couldn’t be prepared
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.notPrepared(_:) | lines: 722–723 | key: settings.export.json.error.other | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.notPrepared(_:) | lines: 721–722 | key: settings.export.json.error.other | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t prepare the export. Open this page again to try once more.
 
@@ -4165,7 +4165,7 @@ The app couldn’t prepare the export. Open this page again to try once more.
 #### Export Research Database… — the index couldn’t be read
 *Under Export Research Database….*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 979–980 | key: export.database.error.source.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 992–993 | key: export.database.error.source.v2 | shared: macOS only -->
 
 The app couldn’t read its search index to copy it. Try again in a moment.
 
@@ -4174,14 +4174,14 @@ The app couldn’t read its search index to copy it. Try again in a moment.
 #### Export Research Database… — the disk is full
 *The disk’s name stands in the quotation marks.*
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 982–983 | key: export.database.error.noSpace %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 995–996 | key: export.database.error.noSpace %@ | shared: macOS only -->
 
 There isn’t enough space on “\(disk)” for the copy. Free up some space there, or choose another folder.
 
 <!-- END SOURCE: export.database.error.noSpace %@ -->
 
 #### Export Research Database… — anything else
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 991–992 | key: export.database.error.unfinished | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExporter.swift | IndexDatabaseExporter.ExportError.errorDescription | lines: 1004–1005 | key: export.database.error.unfinished | shared: macOS only -->
 
 The app couldn’t finish the copy, so nothing was saved. Try again, or choose another folder.
 
@@ -4190,14 +4190,14 @@ The app couldn’t finish the copy, so nothing was saved. Try again, or choose a
 #### An export — the file couldn’t be made, on a full device
 *A collection’s export, a chart’s, a map’s and a word cloud’s.*
 
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2840–2841 | key: export.error.write.noSpace | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2851–2852 | key: export.error.write.noSpace | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t make the file, because there isn’t enough space on this device. Free up some space, then export again.
 
 <!-- END SOURCE: export.error.write.noSpace -->
 
 #### An export — the file couldn’t be made
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2842–2843 | key: export.error.write.other | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | ExportError.fileNotMade(_:) | lines: 2853–2854 | key: export.error.write.other | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t make the file. Try exporting it again.
 

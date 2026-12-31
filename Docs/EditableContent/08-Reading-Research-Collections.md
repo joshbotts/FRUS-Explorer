@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 927 blocks · no ⚑ wording issues
+**In this file:** 928 blocks · no ⚑ wording issues
 
 ---
 
@@ -22,17 +22,17 @@ This whole block was refreshed in Wave R-5. Every key below changed in R-2a, and
 
 *Row L174 (your answer 812), from the words you picked on December 6. The switch now covers Corpus Analytics’ recent queries too, so “everything the app can track” is true. Until then it also said that History and a project’s cards would empty over time, which they don’t: nothing recorded is dropped.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordingSection footer | lines: 161–162 | key: settings.sessions.logging.footer.trail.v3 | shared: iOS only (see the note above) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordingSection footer | lines: 162–163 | key: settings.sessions.logging.footer.trail.v3 | shared: iOS only (see the note above) -->
 
-Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History screen, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it.
+Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections and lists of citations you export. The app keeps one record of each. The History screen, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it.
 
 <!-- END SOURCE: settings.sessions.logging.footer.trail.v3 -->
 
 #### Research-session recording footer (macOS)
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordingSection footer | lines: 158–159 | key: settings.sessions.logging.footer.trail.mac.v2 | shared: macOS only (see the note above) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordingSection footer | lines: 159–160 | key: settings.sessions.logging.footer.trail.mac.v2 | shared: macOS only (see the note above) -->
 
-Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections you export. The app keeps one record of each. The History window, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it.
+Despite its name, this switch covers everything the app can track about your work: the documents you open, the text of the searches you run, and the collections and lists of citations you export. The app keeps one record of each. The History window, a project’s Recently Read and Recent Searches cards, its Documents Visited and Searches Run counts, and the Session Log all read those same records. The Session Log groups them into sessions, and a session ends after 30 minutes without activity. The records stay on this device, and in your private iCloud database if iCloud sync is on. When you turn the switch off, the recording stops. Anything recorded before you turned it off stays until you delete it.
 
 <!-- END SOURCE: settings.sessions.logging.footer.trail.mac.v2 -->
 
@@ -40,7 +40,7 @@ Despite its name, this switch covers everything the app can track about your wor
 
 <!-- One key on both platforms since Wave R-2a. A macOS variant used to exist because the session log read `SessionEvent`, which macOS never wrote for a search — so "run a search" would have been a promise the Mac did not keep. The log is derived from `SearchHistoryEntry` now, of which macOS has always been a producer, so the fence is gone. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordedActivitySection footer | lines: 267–268 | key: settings.sessions.activity.footer.empty | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordedActivitySection footer | lines: 268–269 | key: settings.sessions.activity.footer.empty | shared: iOS+macOS (single edit point) -->
 
 Nothing has been recorded yet. While the switch is on, the documents you open and the searches you run appear here.
 
@@ -50,7 +50,7 @@ Nothing has been recorded yet. While the switch is on, the documents you open an
 
 *Added by row L174 (your answer 812). Corpus Analytics keeps the last ten queries you ran, on this device alone, and they are in no session. While there are any, the **Session Log** row reads “No sessions recorded yet” in place of “Nothing recorded yet”.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.nothingRecordedFooter(_:) | lines: 265–266 | key: settings.sessions.activity.footer.empty.noSessions | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.nothingRecordedFooter(_:) | lines: 266–267 | key: settings.sessions.activity.footer.empty.noSessions | shared: iOS+macOS (single edit point) -->
 
 No sessions have been recorded yet. While the switch is on, the documents you open and the searches you run appear here.
 
@@ -60,9 +60,9 @@ No sessions have been recorded yet. While the switch is on, the documents you op
 
 <!-- Wave R-2a, NEW key. The R-1 text under `settings.sessions.activity.footer` said "No other part of the app reads this log — it is groundwork for a research-trail view." That was true of the `SessionEvent` store and became false the moment the log was derived from the same reading, search and export history the History surface and Project Home are built from. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordedActivitySection footer | lines: 206–207 | key: settings.sessions.activity.footer.derived | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.recordedActivitySection footer | lines: 207–208 | key: settings.sessions.activity.footer.derived | shared: iOS+macOS (single edit point) -->
 
-The app infers sessions from the times you opened documents, ran searches, and exported collections. A gap of 30 minutes starts a new session. The same records fill the History screen and a project’s Recents.
+The app infers sessions from the times you opened documents, ran searches, and exported collections and lists of citations. A gap of 30 minutes starts a new session. The same records fill the History screen and a project’s Recents.
 
 <!-- END SOURCE: settings.sessions.activity.footer.derived -->
 
@@ -70,9 +70,9 @@ The app infers sessions from the times you opened documents, ran searches, and e
 
 <!-- Wave R-2a, NEW key. The R-1 text under `settings.sessions.manage.footer.trail` ended "…and so does the reading and search history the switch above also governs — this button does not reach that." That gap is closed: sessions are derived from that history, so deleting sessions IS deleting it, and the button now calls `HistoryTrailAdmin.deleteAll`. Leaving the old sentence in place would have under-warned about an irreversible, CloudKit-propagating delete. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.manageSection footer | lines: 254–255 | key: settings.sessions.manage.footer.whole | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.manageSection footer | lines: 255–256 | key: settings.sessions.manage.footer.whole | shared: iOS+macOS (single edit point) -->
 
-This deletes the whole record of your work: every document you opened, every search you ran, and every collection you exported. It goes from this device, and from iCloud and your other devices if iCloud sync is on. Your notes, highlights, tags, and collections are not touched. To delete single entries instead, use the History screen.
+This deletes the whole record of your work: every document you opened, every search you ran, and every collection and list of citations you exported. It goes from this device, and from iCloud and your other devices if iCloud sync is on. Your notes, highlights, tags, and collections are not touched. To delete single entries instead, use the History screen.
 
 <!-- END SOURCE: settings.sessions.manage.footer.whole -->
 
@@ -112,9 +112,9 @@ ago
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | lines: 290–291 | key: settings.sessions.delete.message.trail.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | lines: 291–292 | key: settings.sessions.delete.message.trail.v2 %@ | shared: iOS+macOS (single edit point) -->
 
-The app permanently deletes %@: every document you opened, every search you ran, and every collection you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept.
+The app permanently deletes %@: every document you opened, every search you ran, and every collection and list of citations you exported. If iCloud sync is on, they go from iCloud and your other devices too. Your notes, highlights, tags, and collections are kept.
 
 <!-- END SOURCE: settings.sessions.delete.message.trail.v2 %@ -->
 
@@ -122,7 +122,7 @@ The app permanently deletes %@: every document you opened, every search you ran,
 
 *What the same button asks when no session is recorded but Corpus Analytics has recent queries (row L174, your answer 812).*
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.deleteTitle(_:) | lines: 274–275 | key: settings.sessions.delete.title.recentQueries | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.deleteTitle(_:) | lines: 275–276 | key: settings.sessions.delete.title.recentQueries | shared: iOS+macOS (single edit point) -->
 
 Delete Recent Queries?
 
@@ -130,7 +130,7 @@ Delete Recent Queries?
 
 #### Delete Recent Queries? — the question
 
-<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.deleteMessage(_:) | lines: 287–288 | key: settings.sessions.delete.message.recentQueries | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/ResearchSessionsView.swift | ResearchSessionsView.deleteMessage(_:) | lines: 288–289 | key: settings.sessions.delete.message.recentQueries | shared: iOS+macOS (single edit point) -->
 
 There are no recorded sessions. This deletes the recent queries in Corpus Analytics, which are only on this device. The queries you saved there are kept.
 
@@ -189,7 +189,7 @@ This document is no longer in the volume.
 ### Research — Changed by an update (R-5 P2)
 
 #### Sidebar row
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 806–807 | key: research.sidebar.updated -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 815–816 | key: research.sidebar.updated -->
 
 Changed by an update
 
@@ -230,7 +230,7 @@ Review…
 <!-- END SOURCE: document.changed.review -->
 
 #### Research row action
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1223–1223 | key: research.action.reviewChanges -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | lines: 1246–1246 | key: research.action.reviewChanges -->
 
 Review Changes…
 
@@ -2080,7 +2080,7 @@ A document dated on the day the presidency changed, or to a span of a month or l
 *L55 (2026-11-28; the Collections design's A12, the third review's J22): the word cloud a PDF, web page or Word export prepends prints its terms under the image, as two tables: the terms the image places, at most 140, with how often each occurs; and the same count's distinctive terms, ranked by the keyness the Word Cloud's *Distinctive* uses, with the caveats it carries on screen. The web page and Word print them as tables with a header for each column, numbers to the right; a PDF prints the same rows as lines, a row's cells between bars, as it prints a volume's tables. Lines under each table say what was counted (every document's full text with its notes, whatever the export prints, under the Word Cloud settings of the device that made it) and what the ranking could see; where there is no ranking, the distinctive table is its caption and one sentence that says why. The image's description in the web page and Word, which was one sentence for every collection, names the terms it is led by. No switch (decision 171): every collection whose word cloud is on prints the tables. The wording is the row's proposal, yours to edit here. All the strings are in FRUSCoreKit, one edit point for iOS, macOS and FRUS Explorer Light. A `%@` is a number written for the export's locale unless its note says otherwise; keep each `%@`, `%1$@` and `%2$@`.*
 
 #### The image — its description, the web page's and Word's alternative text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.imageDescription(locale:) | lines: 3022–3023 | key: collection.wordCloud.image.description %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.imageDescription(locale:) | lines: 3033–3034 | key: collection.wordCloud.image.description %@ | shared: iOS+macOS (single edit point) -->
 
 *`%@` is the cloud's first three terms, the largest, listed as the export's locale lists them: "quarantine, blockade, and missile" in American English. A cloud with no terms, which a host that passes none hands the export, keeps the sentence every collection had: "Word cloud of the most frequent terms in this collection".*
 
@@ -2089,28 +2089,28 @@ Word cloud of this collection’s most frequent terms, led by %@. The table afte
 <!-- END SOURCE: collection.wordCloud.image.description %@ -->
 
 #### The terms — the table's caption
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3074–3074 | key: collection.wordCloud.table.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3085–3085 | key: collection.wordCloud.table.caption | shared: iOS+macOS (single edit point) -->
 
 Terms in the word cloud
 
 <!-- END SOURCE: collection.wordCloud.table.caption -->
 
 #### The terms — the first column's header (both tables)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termColumn | lines: 3084–3084 | key: collection.wordCloud.table.term | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termColumn | lines: 3095–3095 | key: collection.wordCloud.table.term | shared: iOS+macOS (single edit point) -->
 
 Term
 
 <!-- END SOURCE: collection.wordCloud.table.term -->
 
 #### The terms — the second column's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3076–3076 | key: collection.wordCloud.table.occurrences | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3087–3087 | key: collection.wordCloud.table.occurrences | shared: iOS+macOS (single edit point) -->
 
 Occurrences
 
 <!-- END SOURCE: collection.wordCloud.table.occurrences -->
 
 #### What was counted — in dictionary forms
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3056–3057 | key: collection.wordCloud.table.counted %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3067–3068 | key: collection.wordCloud.table.counted %@ | shared: iOS+macOS (single edit point) -->
 
 *Under the table. `%@` is one of the two forms below.*
 
@@ -2119,7 +2119,7 @@ Counted in the full text of %@, notes included, whatever this export prints: eac
 <!-- END SOURCE: collection.wordCloud.table.counted %@ -->
 
 #### What was counted — in dictionary forms, on a server (#2197)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3059–3060 | key: collection.wordCloud.table.counted.server %@ -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3070–3071 | key: collection.wordCloud.table.counted.server %@ -->
 
 *In place of the line above where the export was made on a server, as the web edition's are. `%@` is one of the two forms below, as above. The web edition counts in dictionary forms, so the as-printed line below has no form for a server. The app never prints it.*
 
@@ -2128,7 +2128,7 @@ Counted in the full text of %@, notes included, whatever this export prints: eac
 <!-- END SOURCE: collection.wordCloud.table.counted.server %@ -->
 
 #### What was counted — as printed
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3062–3063 | key: collection.wordCloud.table.countedAsPrinted %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3073–3074 | key: collection.wordCloud.table.countedAsPrinted %@ | shared: iOS+macOS (single edit point) -->
 
 *In its place, where the device that made the export was not reducing words to their dictionary forms (#1608).*
 
@@ -2137,21 +2137,21 @@ Counted in the full text of %@, notes included, whatever this export prints: eac
 <!-- END SOURCE: collection.wordCloud.table.countedAsPrinted %@ -->
 
 #### What was counted — one document
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3049–3050 | key: collection.wordCloud.table.documents.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3060–3061 | key: collection.wordCloud.table.documents.one | shared: iOS+macOS (single edit point) -->
 
 this collection’s one document
 
 <!-- END SOURCE: collection.wordCloud.table.documents.one -->
 
 #### What was counted — several documents
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3051–3052 | key: collection.wordCloud.table.documents.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3062–3063 | key: collection.wordCloud.table.documents.many %@ | shared: iOS+macOS (single edit point) -->
 
 this collection’s %@ documents
 
 <!-- END SOURCE: collection.wordCloud.table.documents.many %@ -->
 
 #### What the cloud shows — of more terms
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3069–3070 | key: collection.wordCloud.table.shown %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3080–3081 | key: collection.wordCloud.table.shown %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *`%1$@` is how many terms the image places: of the 140 most frequent, those that fit it, so a term can be left out where a rarer one after it fits (86 for the eight telegrams of Wave 6 prep); `%2$@` how many the count kept.*
 
@@ -2160,28 +2160,28 @@ The cloud shows %1$@ of the %2$@ terms counted, the most frequent that fit it.
 <!-- END SOURCE: collection.wordCloud.table.shown %@ %@ -->
 
 #### What the cloud shows — every term
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3067–3068 | key: collection.wordCloud.table.shownAll | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 3078–3079 | key: collection.wordCloud.table.shownAll | shared: iOS+macOS (single edit point) -->
 
 The cloud shows every term counted.
 
 <!-- END SOURCE: collection.wordCloud.table.shownAll -->
 
 #### Distinctive terms — the table's caption
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3092–3092 | key: collection.wordCloud.distinctive.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3103–3103 | key: collection.wordCloud.distinctive.caption | shared: iOS+macOS (single edit point) -->
 
 Distinctive terms
 
 <!-- END SOURCE: collection.wordCloud.distinctive.caption -->
 
 #### Distinctive terms — the keyness column's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3114–3114 | key: collection.wordCloud.distinctive.keyness | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3125–3125 | key: collection.wordCloud.distinctive.keyness | shared: iOS+macOS (single edit point) -->
 
 Keyness (G²)
 
 <!-- END SOURCE: collection.wordCloud.distinctive.keyness -->
 
 #### Distinctive terms — the fold difference's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3115–3115 | key: collection.wordCloud.distinctive.moreOften | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3126–3126 | key: collection.wordCloud.distinctive.moreOften | shared: iOS+macOS (single edit point) -->
 
 *Over cells such as "38×", as the Word Cloud's list reads "38× more often here".*
 
@@ -2190,28 +2190,28 @@ More often here
 <!-- END SOURCE: collection.wordCloud.distinctive.moreOften -->
 
 #### Distinctive terms — a fold difference
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.fold(_:locale:) | lines: 3223–3223 | key: collection.wordCloud.distinctive.fold %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.fold(_:locale:) | lines: 3234–3234 | key: collection.wordCloud.distinctive.fold %@ | shared: iOS+macOS (single edit point) -->
 
 %@×
 
 <!-- END SOURCE: collection.wordCloud.distinctive.fold %@ -->
 
 #### Distinctive terms — the collection's count's header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3116–3116 | key: collection.wordCloud.distinctive.here | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3127–3127 | key: collection.wordCloud.distinctive.here | shared: iOS+macOS (single edit point) -->
 
 In this collection
 
 <!-- END SOURCE: collection.wordCloud.distinctive.here -->
 
 #### Distinctive terms — the series’ count’s header
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3117–3117 | key: collection.wordCloud.distinctive.series | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3128–3128 | key: collection.wordCloud.distinctive.series | shared: iOS+macOS (single edit point) -->
 
 In the series
 
 <!-- END SOURCE: collection.wordCloud.distinctive.series -->
 
 #### Distinctive terms — a word the reference does not price
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3107–3108 | key: collection.wordCloud.distinctive.unpriced %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:place:locale:) | lines: 3118–3119 | key: collection.wordCloud.distinctive.unpriced %@ | shared: iOS+macOS (single edit point) -->
 
 *In the corpus column, in place of a count. `%@` is the reference's cutoff.*
 
@@ -2220,7 +2220,7 @@ fewer than %@ (unpriced)
 <!-- END SOURCE: collection.wordCloud.distinctive.unpriced %@ -->
 
 #### Distinctive terms — what was ranked
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3145–3146 | key: collection.wordCloud.distinctive.ranked.v2 %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3156–3157 | key: collection.wordCloud.distinctive.ranked.v2 %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *Under the table. `%1$@` is one of the three forms below, and `%2$@` the day FRUS Explorer counted the series for the comparison: “October 12, 2026” in this build.*
 
@@ -2229,7 +2229,7 @@ Ranked by keyness (log-likelihood): how clearly %1$@ stands out against the whol
 <!-- END SOURCE: collection.wordCloud.distinctive.ranked.v2 %@ %@ -->
 
 #### Distinctive terms — what was ranked, where the count doesn’t say its day
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3150–3151 | key: collection.wordCloud.distinctive.ranked.undated %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3161–3162 | key: collection.wordCloud.distinctive.ranked.undated %@ | shared: iOS+macOS (single edit point) -->
 
 *In its place, for a host whose count doesn’t say which day it was made. The app’s own always does. `%@` is one of the three forms below.*
 
@@ -2240,42 +2240,42 @@ Ranked by keyness (log-likelihood): how clearly %@ stands out against the whole 
 #### Distinctive terms — every word that occurs often enough
 *In the sentence above, for the app’s own export. `%@` is "once" or "3 times", the two forms below: the fewest times a word had to occur, 3, or the reader’s minimum count in the Word Cloud’s settings where that is higher.*
 
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3137–3138 | key: collection.wordCloud.distinctive.everyWord %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3148–3149 | key: collection.wordCloud.distinctive.everyWord %@ | shared: iOS+macOS (single edit point) -->
 
 each word that occurs at least %@ in this collection
 
 <!-- END SOURCE: collection.wordCloud.distinctive.everyWord %@ -->
 
 #### Distinctive terms — the most frequent word
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3131–3132 | key: collection.wordCloud.distinctive.frequentWords.one.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3142–3143 | key: collection.wordCloud.distinctive.frequentWords.one.v2 | shared: iOS+macOS (single edit point) -->
 
 this collection’s most frequent word
 
 <!-- END SOURCE: collection.wordCloud.distinctive.frequentWords.one.v2 -->
 
 #### Distinctive terms — the most frequent words
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3133–3134 | key: collection.wordCloud.distinctive.frequentWords.many.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3144–3145 | key: collection.wordCloud.distinctive.frequentWords.many.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 each of this collection’s %@ most frequent words
 
 <!-- END SOURCE: collection.wordCloud.distinctive.frequentWords.many.v2 %@ -->
 
 #### Distinctive terms — once
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3211–3211 | key: collection.wordCloud.distinctive.times.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3222–3222 | key: collection.wordCloud.distinctive.times.one | shared: iOS+macOS (single edit point) -->
 
 once
 
 <!-- END SOURCE: collection.wordCloud.distinctive.times.one -->
 
 #### Distinctive terms — times
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3212–3212 | key: collection.wordCloud.distinctive.times.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3223–3223 | key: collection.wordCloud.distinctive.times.many %@ | shared: iOS+macOS (single edit point) -->
 
 %@ times
 
 <!-- END SOURCE: collection.wordCloud.distinctive.times.many %@ -->
 
 #### Distinctive terms — the unpriced words
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3156–3157 | key: collection.wordCloud.distinctive.unpricedNote.v2 %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3167–3168 | key: collection.wordCloud.distinctive.unpricedNote.v2 %@ | shared: iOS+macOS (single edit point) -->
 
 *Where the app counts only words that occur at least `%@` times in the whole series, as it does.*
 
@@ -2284,7 +2284,7 @@ A word that occurs fewer than %@ times in the whole series is unpriced: it has n
 <!-- END SOURCE: collection.wordCloud.distinctive.unpricedNote.v2 %@ -->
 
 #### Distinctive terms — compared as printed
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3161–3162 | key: collection.wordCloud.distinctive.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3172–3173 | key: collection.wordCloud.distinctive.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 *Where the count and the reference were both counted as printed (#1608), in the words of the device caveat you chose for an exported cloud (decision 38 of the plan of 2026-10-14).*
 
@@ -2293,7 +2293,7 @@ Counted and compared as printed on this device; another device may count and com
 <!-- END SOURCE: collection.wordCloud.distinctive.comparedAsPrinted -->
 
 #### Distinctive terms — the rows left out
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3166–3167 | key: collection.wordCloud.distinctive.listed.v2 %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3177–3178 | key: collection.wordCloud.distinctive.listed.v2 %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *Where more words are distinctive than the table's 140 rows: `%1$@` is the rows, `%2$@` all of them.*
 
@@ -2302,7 +2302,7 @@ The table lists the %1$@ most distinctive of the %2$@ words this collection uses
 <!-- END SOURCE: collection.wordCloud.distinctive.listed.v2 %@ %@ -->
 
 #### Distinctive terms — none: too few occurrences
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3180–3181 | key: collection.wordCloud.distinctive.unavailable.floor %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3191–3192 | key: collection.wordCloud.distinctive.unavailable.floor %@ | shared: iOS+macOS (single edit point) -->
 
 *In place of the table, under its caption. `%@` is "once" or "3 times".*
 
@@ -2311,21 +2311,21 @@ None is listed: no word occurs at least %@ in this collection, too few to rank.
 <!-- END SOURCE: collection.wordCloud.distinctive.unavailable.floor %@ -->
 
 #### Distinctive terms — none: nothing used more often
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3184–3185 | key: collection.wordCloud.distinctive.unavailable.nothing.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3195–3196 | key: collection.wordCloud.distinctive.unavailable.nothing.v2 | shared: iOS+macOS (single edit point) -->
 
 None is listed: this collection uses no word more often than the FRUS series does.
 
 <!-- END SOURCE: collection.wordCloud.distinctive.unavailable.nothing.v2 -->
 
 #### Distinctive terms — none: the settings differ
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3190–3191 | key: collection.wordCloud.distinctive.unavailable.settings.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3201–3202 | key: collection.wordCloud.distinctive.unavailable.settings.v2 | shared: iOS+macOS (single edit point) -->
 
 None is listed: the Word Cloud’s settings on the device that made this export count words differently from FRUS Explorer’s count of the whole FRUS series, so the two cannot be compared.
 
 <!-- END SOURCE: collection.wordCloud.distinctive.unavailable.settings.v2 -->
 
 #### Distinctive terms — none: the settings differ, on a server (#2197)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3187–3188 | key: collection.wordCloud.distinctive.unavailable.settings.server.v2 -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3198–3199 | key: collection.wordCloud.distinctive.unavailable.settings.server.v2 -->
 
 *In place of the line above where the export was made on a server, as the web edition's are. The app never prints it.*
 
@@ -2334,7 +2334,7 @@ None is listed: the Word Cloud’s settings on the server that made this export 
 <!-- END SOURCE: collection.wordCloud.distinctive.unavailable.settings.server.v2 -->
 
 #### Distinctive terms — none: no reference
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3196–3197 | key: collection.wordCloud.distinctive.unavailable.reference.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3207–3208 | key: collection.wordCloud.distinctive.unavailable.reference.v2 | shared: iOS+macOS (single edit point) -->
 
 *Where the bundled reference could not be read, or does not count these words.*
 
@@ -2343,7 +2343,7 @@ None is listed: the device that made this export could not compare its count wit
 <!-- END SOURCE: collection.wordCloud.distinctive.unavailable.reference.v2 -->
 
 #### Distinctive terms — none: no reference, on a server (#2197)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3193–3194 | key: collection.wordCloud.distinctive.unavailable.reference.server.v2 -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:place:locale:) | lines: 3204–3205 | key: collection.wordCloud.distinctive.unavailable.reference.server.v2 -->
 
 *In place of the line above where the export was made on a server, as the web edition's are. The app never prints it.*
 
@@ -5582,7 +5582,7 @@ a central-file class further down the ranking
 <!-- END SOURCE: archival.export.caveat.notes.rest.class.further -->
 
 #### ranked by meaning (on-device model), not by keywords — the…
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 457–458 | key: appendix.scope.semantic -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 459–460 | key: appendix.scope.semantic -->
 
 ranked by meaning, not by keywords; the search’s words did not have to appear
 
@@ -5592,13 +5592,13 @@ ranked by meaning, not by keywords; the search’s words did not have to appear
 <!-- #1577 lane 1 (2026-10-10): the method appendix's second phrase for a Meaning search that ran inside
      a document set, after the phrase above. %@ is the set's size with its noun ("212 documents").
      The second text is for a set that held no documents. -->
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 752–753 | key: appendix.scope.semantic.within %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.rankedInsidePhrase | lines: 757–758 | key: appendix.scope.semantic.within %@ -->
 
 ranked inside a set of %@, not across the whole series
 
 <!-- END SOURCE: appendix.scope.semantic.within %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 462–463 | key: appendix.scope.semantic.within.empty -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.meaningPhrases | lines: 464–465 | key: appendix.scope.semantic.within.empty -->
 
 ranked inside a set that held no documents
 
@@ -7061,7 +7061,7 @@ Close Research rail
 
 #### The Document menu’s item for the rail
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4693–4694 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | DocumentMenuContent.body | lines: 4701–4702 | key: menu.document.researchPanel | shared: iOS+macOS (single edit point) -->
 
 Show Research Rail
 
@@ -7199,11 +7199,25 @@ At least %1$@ documents in %2$@ this server does not serve read as close to this
 *The Research tab's empty states, Project Home's captions and footers, the project editor, and the history and session-log states.*
 
 #### Research logging is off, so new activity is not being…
-<!-- SOURCE: FRUSExplorer/History/HistoryView.swift | HistoryView.loggingFooter | lines: 313–314 | key: history.logging.off -->
+<!-- SOURCE: FRUSExplorer/History/HistoryView.swift | HistoryView.loggingFooter | lines: 314–315 | key: history.logging.off -->
 
 Research logging is off, so new activity is not being recorded. Turn it back on in Settings under Research Sessions.
 
 <!-- END SOURCE: history.logging.off -->
+
+#### History — what left the app
+
+*(L195, your answer 1042. It was “Collections Exported,” and a working corpus's list of citations is recorded here too. *Export as JSON* counts them under the header's word, which `ResearchDataExportView.swift` declares again as `settings.export.exportHistory`, and the import's report has it as `settings.import.type.exportHistoryEntry`: change all three.)*
+
+<!-- SOURCE: FRUSExplorer/History/HistoryView.swift | HistoryView.exportsSection | lines: 270–287 | keys: history.section.exports, history.exports.empty.title, history.exports.empty.detail -->
+
+**Its header:** Exports
+
+**With none yet, the title:** No Exports
+
+**And the text:** Collections and lists of citations that you export will appear here.
+
+<!-- END SOURCE: history.section.exports, history.exports.empty.title/.detail -->
 
 #### The app moves every note, collection, Archives Visit,…
 <!-- SOURCE: FRUSExplorer/ProjectContext/ProjectContextView.swift | MergeProjectSheet.macBody | lines: 67–68 | key: project.merge.explanation -->
@@ -7329,21 +7343,21 @@ Showing the most recent %1$@ of %2$@ events.
 <!-- END SOURCE: sessionLog.showing %@ %@ -->
 
 #### Research notes, tags, highlights, and collections you add…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 930–931 | key: research.empty.noDocs.allNotes -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 941–942 | key: research.empty.noDocs.allNotes -->
 
 Research notes, tags, highlights, and collections you add from the document view will appear here.
 
 <!-- END SOURCE: research.empty.noDocs.allNotes -->
 
 #### Notes you write on a document will appear here. A document…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 933–934 | key: research.empty.noDocs.hasNotes -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 944–945 | key: research.empty.noDocs.hasNotes -->
 
 Notes you write on a document will appear here. A document you have only tagged, highlighted, or collected appears under All Research Documents instead.
 
 <!-- END SOURCE: research.empty.noDocs.hasNotes -->
 
 #### No document you have annotated has changed since it was…
-<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 945–946 | key: research.empty.noDocs.updated -->
+<!-- SOURCE: FRUSExplorer/Research/ResearchView.swift | ResearchView.documentList | lines: 956–957 | key: research.empty.noDocs.updated -->
 
 No document you have annotated has changed since it was indexed on this device.
 
@@ -7923,7 +7937,7 @@ Connect a Zotero account to send with your tags & research notes. Without one th
 #### Send to Zotero Library — the Zotero collection made for a collection with no name
 <!-- #1497, your decision D16 (2026-09-28): new in lane EXPORT. Only the Zotero send uses it; a file
      export of the same collection keeps "Untitled Collection". -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionExportNaming.zoteroCollectionName | lines: 2664–2665 | key: export.zotero.collection.untitled %@ -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionExportNaming.zoteroCollectionName | lines: 2675–2676 | key: export.zotero.collection.untitled %@ -->
 
 FRUS Explorer Collection - %@
 
@@ -7993,7 +8007,7 @@ Showing collections for “%2$@”. %1$@ other collections are hidden.
 <!-- END SOURCE: collections.filterBanner.filtered.withHidden.many %1$@ %2$@ -->
 
 #### Rename Collection
-<!-- SOURCE: FRUSExplorer/Collections/CollectionListView.swift | CollectionRenameAlert.body | lines: 729–729 | key: collection.rename.title -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionListView.swift | CollectionRenameAlert.body | lines: 737–737 | key: collection.rename.title -->
 
 *The title of the alert that asks for a collection's new name (#1823): from a row's menu in the Collections list on iPhone and iPad, and from Collection ▸ Rename Collection… on the Mac. Leaving the name empty keeps the old one.*
 
@@ -8130,28 +8144,28 @@ Its settings in this collection go with it, on your other devices too once they 
 <!-- END SOURCE: collection.section.delete.confirm.message -->
 
 #### No content yet. Use the Add menu in the toolbar to add…
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.documentsSection | lines: 1645–1646 | key: collection.documents.empty | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.documentsSection | lines: 1665–1666 | key: collection.documents.empty | shared: macOS only -->
 
 No content yet. Use the Add menu in the toolbar to add documents, headings, notes, and apparatus.
 
 <!-- END SOURCE: collection.documents.empty -->
 
 #### Tooltip — Export this collection as a PDF, HTML page, or Word…
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.toolbarContent | lines: 2102–2103 | key: collection.toolbar.export.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.toolbarContent | lines: 2122–2123 | key: collection.toolbar.export.help | shared: macOS only -->
 
 Export this collection as a PDF, HTML page, or Word document — includes document text and any attached research notes
 
 <!-- END SOURCE: collection.toolbar.export.help -->
 
 #### Tooltip — Show this document’s notes, highlights, tags, and…
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2571–2572 | key: collection.entry.inspect.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2591–2592 | key: collection.entry.inspect.help | shared: macOS only -->
 
 Show this document’s notes, highlights, tags, and provenance in the inspector panel — click again to close it
 
 <!-- END SOURCE: collection.entry.inspect.help -->
 
 #### VoiceOver label — Open in Reader
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2587–2588 | key: collection.entry.openInApp.accessibility | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2607–2608 | key: collection.entry.openInApp.accessibility | shared: macOS only -->
 
 *The name of a document row's book, which opens the document in the reader (L92; the owner's "Distinct icons", answer 149).*
 
@@ -8160,7 +8174,7 @@ Open in Reader
 <!-- END SOURCE: collection.entry.openInApp.accessibility -->
 
 #### VoiceOver label — Open on history.state.gov
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2604–2605 | key: collection.entry.openExternal.accessibility | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2624–2625 | key: collection.entry.openExternal.accessibility | shared: macOS only -->
 
 *The name of a document row's globe, which opens the document on history.state.gov in the browser (L92; answer 149).*
 

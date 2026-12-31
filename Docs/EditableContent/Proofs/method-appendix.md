@@ -33,7 +33,7 @@ Every search the fixture records, in one export.
 > | 10/21/2026, 4:40 PM | wheat \| embargo | at least 7,500 | 553 | in the working corpus “Grain diplomacy”; searched document text; any term matches; 1,200 documents |
 > | 10/22/2026, 11:05 AM | "offset agreement" | 0 | 553 | searched document text, summaries, research notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote; filtered by one volume’s code for a person, which can miss that person in other volumes and include other people; phrase search; your tags limited to one project |
 > | 10/23/2026, 8:00 AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; ranked inside a set of 212 documents, not across the whole series; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote; inside the results of a keyword search for “wheat shipments” (212 documents) |
-> | 10/23/2026, 8:30 AM | a question nobody asked | 0 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; years 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches |
+> | 10/23/2026, 8:30 AM | a question nobody asked | 0 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; year 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches |
 > | 10/23/2026, 9:10 AM | why did the price of wheat rise | 100 | 553 | ranked by meaning, not by keywords; the search’s words did not have to appear; its filters, if any, were not recorded |
 > | 10/24/2026, 1:20 PM | Bevin | 37 | 12 | searched document text and front matter; subject Collective Security; words matched by their beginnings; with excluded terms |
 > | — | Kennan | 41 (as reported) | — | not recorded |
@@ -180,7 +180,7 @@ Every search the fixture records, in one export.
 
 ¶18 · `appendix.scope.semantic` · `appendix.scope.semantic.within %@` · `appendix.scope.type.documents.noEditorsFrontMatter` · `appendix.scope.base.keywords %@ %@`
 
-> 10/23/2026, 8:30 AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; years 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches
+> 10/23/2026, 8:30 AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning, not by keywords; the search’s words did not have to appear; year 1973; documents only, leaving out editorial notes; filters applied only to the 100 closest matches
 
 ¶19 · `appendix.scope.semantic` · `appendix.scope.type.documents.noEditorialNotes` · `appendix.scope.semantic.filters.askedOf.many`
 

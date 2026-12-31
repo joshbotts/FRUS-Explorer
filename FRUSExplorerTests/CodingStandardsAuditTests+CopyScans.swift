@@ -3218,8 +3218,9 @@ extension CodingStandardsAuditTests {
 ///         `collection.addHighlights.empty.detail`, and its ceiling goes 425 → 424
 ///   1.12 — 2026-12-30: row L194 — the help on the button that leaves a working corpus has a block, with a collection's and
 ///         a saved search's, so `coverageBaseline` loses it, and its ceiling goes 424 → 423
-///   1.13 — 2026-12-31: row L195 — the sentence for a CSV that couldn't be written as text is gone, because one always can, so
-///         `coverageBaseline` loses it, and its ceiling goes 423 → 422
+///   1.13 — 2026-12-31: row L195 — History with no exports, and a set with no indexed volume, have blocks, and the sentence for a
+///         CSV that couldn't be written as text is gone, because one always can, so `coverageBaseline` loses the three, and its
+///         ceiling goes 423 → 420
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3730,7 +3731,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 422
+    static let coverageBaselineCeiling = 420
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -3955,7 +3956,6 @@ extension CodingStandardsAuditTests {
         #"graphWindow.preparing.detail"#,
         #"highlight.delete.message"#,
         #"history.documents.empty.detail"#,
-        #"history.exports.empty.detail"#,
         #"history.filtered.empty.detail"#,
         #"history.scope.help"#,
         #"history.searches.empty.detail"#,
@@ -4027,7 +4027,6 @@ extension CodingStandardsAuditTests {
         #"search.saveSearch.help"#,
         #"search.savedSearches.help"#,
         #"search.scope.custom.hint"#,
-        #"search.scope.custom.noneIndexed %@"#,
         #"search.scope.documentText.help"#,
         #"search.scope.documents.help"#,
         #"search.scope.notes.help"#,
