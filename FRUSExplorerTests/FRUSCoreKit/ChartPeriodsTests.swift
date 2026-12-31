@@ -307,8 +307,8 @@ struct DatedStopTests {
     /// The stops from one day to another, named as an American reader has them.
     private static func stops(_ first: String, _ last: String, marks: DatedStop.Length = .day, series: String? = nil,
                               value: (ClosedRange<Int>) -> String?) throws -> [DatedStop] {
-        let days = try #require(PeriodNumber.day(of: first))...#require(PeriodNumber.day(of: last))
-        return DatedStop.stops(over: days, marks: marks, series: series, locale: Locale(identifier: "en_US"), value: value)
+        let start = try #require(PeriodNumber.day(of: first)), end = try #require(PeriodNumber.day(of: last))
+        return DatedStop.stops(over: start...end, marks: marks, series: series, locale: Locale(identifier: "en_US"), value: value)
     }
 
     @Test("Two weeks or fewer have a stop to each day, and three months one to each week")
@@ -338,8 +338,8 @@ struct DatedStopTests {
     func cutPeriods() throws {
         let names = try Self.names("1961-03-10", "1962-02-20")
         #expect(names.count == 12 && names[0] == "March 10 to 31, 1961" && names[1] == "April 1961" && names[11] == "February 1 to 20, 1962")
-        #expect(DatedStop.name(of: try #require(PeriodNumber.day(of: "1961-11-01"))...#require(PeriodNumber.day(of: "1962-01-31")),
-                               locale: Locale(identifier: "en_US")) == "November 1961 to January 1962")
+        let start = try #require(PeriodNumber.day(of: "1961-11-01")), end = try #require(PeriodNumber.day(of: "1962-01-31"))
+        #expect(DatedStop.name(of: start...end, locale: Locale(identifier: "en_US")) == "November 1961 to January 1962")
     }
 
     @Test("No stop is shorter than what one mark stands for")

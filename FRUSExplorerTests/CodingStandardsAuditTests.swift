@@ -602,18 +602,12 @@ struct CodingStandardsAuditTests {
 
     // MARK: - Cross-Reference Graph
 
-    /// VoiceOver has the graph's documents as a list (Q3), which stands in place of the canvas. On an iPhone the card of the
-    /// document chosen floats over the canvas, in one stack with it. With the list in place of the stack, VoiceOver couldn't
-    /// reach the card's *Recenter* and *View Document* (L217).
-    @Test("CodingStandardsAudit: VoiceOver's list of a graph's documents stands in place of the canvas alone, not of the card over it")
+    @Test("CodingStandardsAudit: CrossReferenceGraphView uses accessibilityRepresentation")
     func graphViewUsesAccessibilityRepresentation() throws {
         let url = Self.projectRoot.appendingPathComponent("FRUSExplorer/CrossReference/CrossReferenceGraphView.swift")
-        let code = MaskedSwift(try String(contentsOf: url, encoding: .utf8)).compiled(for: .iOS).code
-        let replaced = ["GeometryReader", "ZStack"].map { name in
-            code.wordOffsets(name).compactMap { code.call(named: name, at: $0) }
-                .filter { code.modifierChain(after: $0.end).contains { $0.name == "accessibilityRepresentation" } }.count
-        }
-        #expect(replaced == [1, 0], "the list stands in place of \(replaced[0]) canvases and \(replaced[1]) stacks")
+        let content = try String(contentsOf: url, encoding: .utf8)
+        #expect(content.contains("accessibilityRepresentation"),
+                "CrossReferenceGraphView must use .accessibilityRepresentation for VoiceOver (Q3)")
     }
 
     @Test("CodingStandardsAudit: CrossReferenceGraphView handles reduceMotion for animations")

@@ -2515,21 +2515,21 @@ struct TimelineBrushView: View {
     /// It's the size of a bar's button and grows no further than one, so that at the largest text sizes the strip keeps its room; a touch held
     /// on it shows it large. What it takes of a touch reaches past what it draws, as far as the strip's own edges and a little over and under it.
     private func datesButton(over days: ClosedRange<Int32>) -> some View {
-        let label = Label(String(localized: "semanticMap.scope.dates", defaultValue: "Dates"), systemImage: "calendar")
+        let name = String(localized: "semanticMap.scope.dates", defaultValue: "Dates"), reach = Self.datesReach
         return Button { showsDates = true } label: {
-            label.labelStyle(.iconOnly)
+            Label(name, systemImage: "calendar").labelStyle(.iconOnly)
                 .frame(height: 22)
-                .padding(EdgeInsets(top: Self.datesReach.up, leading: 4, bottom: Self.datesReach.up, trailing: Self.datesReach.across))
+                .padding(reach)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(.tint)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         // The strip is as tall as it was, whatever the button takes of a touch.
-        .padding(EdgeInsets(top: -Self.datesReach.up, leading: -4, bottom: -Self.datesReach.up, trailing: -Self.datesReach.across))
-        .accessibilityShowsLargeContentViewer { label }
+        .padding(EdgeInsets(top: -reach.top, leading: -reach.leading, bottom: -reach.bottom, trailing: -reach.trailing))
+        .accessibilityShowsLargeContentViewer { Label(name, systemImage: "calendar") }
         #if os(macOS)
-        .help(String(localized: "semanticMap.scope.dates", defaultValue: "Dates"))
+        .help(name)
         #endif
         .accessibilityIdentifier(Self.datesIdentifier)
         .popover(isPresented: $showsDates, arrowEdge: Self.datesArrowEdge) {
@@ -2558,13 +2558,13 @@ struct TimelineBrushView: View {
         #endif
     }
 
-    /// How far past the calendar it still takes a touch, or on the Mac a click: over and under it, and toward the strip's end. A finger has 44
-    /// points down. The clear button stands on its other side, and keeps its own.
-    private static let datesReach: (up: CGFloat, across: CGFloat) = {
+    /// How far past the calendar it still takes a touch, or on the Mac a click: over and under it, to the strip's end, and up to the clear
+    /// button. A finger has 44 points from top to bottom.
+    private static let datesReach: EdgeInsets = {
         #if os(macOS)
-        (4, 12)
+        EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 12)
         #else
-        (11, 12)
+        EdgeInsets(top: 11, leading: 8, bottom: 11, trailing: 12)
         #endif
     }()
 

@@ -38,7 +38,8 @@ import Foundation
 ///   1.1 — 2026-12-28 (row L186, #2421): no exception is left
 ///   1.2 — 2026-12-31 (row L201, #2428): the Mac's three buttons that said by their color alone that they were on
 ///   1.3 — 2026-12-31 (row L217): and the one that opens the list beside a document's cross-references; and the menu that shows one kind
-///          of source alone on *Series Maps* (`aKindOfSourceHasAMenu`)
+///          of source alone on *Series Maps* (`aKindOfSourceHasAMenu`); and a graph's list that hides no card
+///          (`theGraphsListHidesNoCard`)
 struct ToolbarAccessibilityAuditTests {
 
     // MARK: - Roots
@@ -88,7 +89,8 @@ struct ToolbarAccessibilityAuditTests {
             try String(contentsOf: Self.sourceRoot.appendingPathComponent("Semantic/Map/SemanticMapSpikeView.swift"), encoding: .utf8))
         func braces(_ header: String) throws -> Substring {
             let start = try #require(code.range(of: header), "the maps' page has no \(header)")
-            return code[try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: start.upperBound))]
+            let body = try #require(NaturalLanguageReadinessScanTests.braceBody(in: code, after: start.upperBound), "\(header) has no body")
+            return code[body]
         }
         for header in ["private var showsScopeLine: Bool", "private func scopeLine(_ scopable: Set<String>) -> some View",
                        "private var readerSetCaption: some View", "private var readerSetScopeSentence: String?",
@@ -107,6 +109,20 @@ struct ToolbarAccessibilityAuditTests {
         #expect(code.contains("kindRawValue: model.shownKind?.rawValue"), "another device, or the window opened again, shows every kind")
         let menu = try braces("struct SemanticMapKindMenu: View")
         #expect(menu.contains(".accessibilityValue(shown?.name() ?? lens.allKindsName)"), "VoiceOver isn't told which kind is shown")
+    }
+
+    /// VoiceOver has a graph's documents as a list (Q3), which stands in place of the canvas. On an iPhone the card of the document chosen
+    /// floats over the canvas, in one stack with it. With the list in place of the stack, VoiceOver couldn't reach the card's *Recenter*
+    /// and *View Document* (L217).
+    @Test("VoiceOver's list of a graph's documents stands in place of the canvas alone, and not of the card over it")
+    func theGraphsListHidesNoCard() throws {
+        let code = MaskedSwift(try String(contentsOf: Self.sourceRoot.appendingPathComponent("CrossReference/CrossReferenceGraphView.swift"), encoding: .utf8))
+            .compiled(for: .iOS).code
+        let replaced = ["GeometryReader", "ZStack"].map { name in
+            code.wordOffsets(name).compactMap { code.call(named: name, at: $0) }
+                .filter { code.modifierChain(after: $0.end).contains { $0.name == "accessibilityRepresentation" } }.count
+        }
+        #expect(replaced == [1, 0], "the list stands in place of \(replaced[0]) canvases and \(replaced[1]) stacks")
     }
 
     @Test("ToolbarAccessibilityAudit: no toolbar item uses a bare Image(systemName:) as its label")

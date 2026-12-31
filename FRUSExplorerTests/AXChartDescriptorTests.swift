@@ -1260,7 +1260,7 @@ struct ChartStopWordsTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         let start = try #require(calendar.date(from: DateComponents(year: 1961, month: 4, day: 1)))
-        let days = try #require(PeriodNumber.day(of: "1961-04-01"))...#require(PeriodNumber.day(of: "1961-04-10"))
+        let first = try #require(PeriodNumber.day(of: "1961-04-01")), days = first...(first + 9)
         // Ten days over 400 points, whether or not the chart says where a moment past the end of its axis would be.
         for past in [true, false] {
             let places = DatedStop.stops(over: days) { _ in "1 document" }.map { stop in
@@ -1271,7 +1271,7 @@ struct ChartStopWordsTests {
             }
             #expect(places.count == 10 && places.first == 0...40 && places[4] == 160...200 && places.last == 360...400)
         }
-        let stop = DatedStop(days: days.lowerBound...days.lowerBound, name: "April 1, 1961", value: "1 document")
+        let stop = DatedStop(days: first...first, name: "April 1, 1961", value: "1 document")
         #expect(stop.place(width: 400, in: calendar) { _ in 0 } == 0...400, "an axis of one moment has one place, the whole of it")
     }
 
