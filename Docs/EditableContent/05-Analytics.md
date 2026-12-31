@@ -316,6 +316,16 @@ The timeline will show only the documents dated from the first day to the last.
 
 <!-- END SOURCE: graph.dates.many/.one/.none -->
 
+#### What VoiceOver adds after it reads the strip’s name
+
+*The name is “Timeline range filter”. It used to add “Drag to zoom the timeline to a date range; use the clear button to reset”.*
+
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | TimelineBrushView.brushTrack(fullRange:) | lines: 2621–2622 | key: graph.brush.a11y.hint | shared: iOS+macOS (single edit point) -->
+
+Shows part of the timeline. Choose its days in Dates.
+
+<!-- END SOURCE: graph.brush.a11y.hint -->
+
 ---
 
 ### Cross-Reference Graph — Save As (#1990)
@@ -344,7 +354,7 @@ Save the graph’s documents as a working corpus, or add them to an Archives Vis
 
 #### `graph.save.corpus`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2726–2726 | key: graph.save.corpus -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2727–2727 | key: graph.save.corpus -->
 
 Working Corpus…
 
@@ -354,7 +364,7 @@ Working Corpus…
 
 #### `graph.save.visit`
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2730–2730 | key: graph.save.visit -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | GraphSaveMenuItems | lines: 2731–2731 | key: graph.save.visit -->
 
 Archives Visit…
 

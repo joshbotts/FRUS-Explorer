@@ -2617,8 +2617,9 @@ struct TimelineBrushView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "graph.brush.a11y",
                                    defaultValue: "Timeline range filter"))
+        // It said to drag, which VoiceOver can't do here. *Dates*, at the strip's end, can be opened by anyone (L217).
         .accessibilityHint(String(localized: "graph.brush.a11y.hint",
-                                  defaultValue: "Drag to zoom the timeline to a date range; use the clear button to reset"))
+                                  defaultValue: "Shows part of the timeline. Choose its days in Dates."))
     }
 
     /// Create / move / resize gesture over the track.
