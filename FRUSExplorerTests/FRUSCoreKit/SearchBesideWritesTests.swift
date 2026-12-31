@@ -343,6 +343,8 @@ struct SearchBesideWritesTests {
         var count: Int
         /// Its whole match, in no order of its own.
         var keys: Set<String>
+        /// What its filters let it look in, which a chart of it counts (row L194): every document, where it has none.
+        var allowed: Set<String>
         var facets: ResultSetFacets
         var tags: [String: Int]
     }
@@ -357,6 +359,7 @@ struct SearchBesideWritesTests {
             answers.append(Answer(
                 rows: rows, count: try await service.searchCount(parameters: parameters),
                 keys: Set(try await service.matchKeys(parameters: parameters)),
+                allowed: Set(try await service.documentKeysAllowed(by: parameters)),
                 facets: try await service.resultSetFacets(parameters: parameters,
                                                           request: FacetRequest(sections: Set(FacetSection.allCases))),
                 tags: try await service.userTagCounts(parameters: parameters, tagIds: [Self.tag])))

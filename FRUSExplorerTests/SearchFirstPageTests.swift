@@ -200,6 +200,9 @@ struct SearchFirstPageTests {
         vm.includeNotes.toggle()
         #expect(!vm.isSearchingForTheSame, "a filter that has changed isn't sent")
         vm.includeNotes.toggle()
+        vm.appliedSet = NamedDocumentSet(record: nil, name: "Berlin airlift", documentKeys: ["frus1948v02/d52"])
+        #expect(!vm.isSearchingForTheSame, "a set of documents chosen since isn't searched inside")
+        vm.leaveAppliedSet()
         vm.searchMode = .meaning
         #expect(!vm.isSearchingForTheSame, "a question waits for the search for its words")
         vm.searchMode = .keywords
