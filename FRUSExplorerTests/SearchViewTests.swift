@@ -2077,6 +2077,68 @@ struct MacSearchViewModelTests {
                 "applyParameters must set submittedQuery so the programmatic search fires immediately")
     }
 
+    // MARK: - A saved search's own set (row L195, the owner's answer 1037)
+
+    /// The window has no filter view model until Filters is first opened, and holds what a search came with until then.
+    @Test("A saved search opens inside the set it was saved in and leaves out what it left out, before Filters is first opened and after")
+    func aSavedSearchOpensInsideItsSet() throws {
+        let corpus = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "Berlin airlift", documentKeys: ["v1/d1", "v1/d2"])
+        let leftOut = ProjectDocumentsLeftOut(documentKeys: ["v1/d2"], asOf: .now)
+        // The saved search's own lists are longer: a document that isn't indexed here is among them.
+        let saved = SearchParameters(keywords: "withdraw", documentIds: ["v1/d1", "v1/d2", "v9/d1"], excludeDocumentIds: ["v1/d2"])
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("FRUSMacSet-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("t.sqlite")
+        let store = try FTS5Store(databaseURL: url)
+        let service = SearchService(fts5Store: store, pipeline: try IndexingPipeline(
+            fts5Store: store, databaseURL: url, volumesDirectory: dir, concurrencyLimit: 1))
+
+        for hasOpenedFilters in [false, true] {
+            let vm = MacSearchViewModel()
+            if hasOpenedFilters { vm.syncToFilterVM(searchService: service) }
+            let before = vm.searchTrigger
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            #expect(vm.appliedSet == corpus && vm.leftOut == leftOut && vm.searchTrigger != before)
+            #expect(vm.parameters.documentIds == corpus.documentKeys && vm.parameters.excludeDocumentIds == ["v1/d2"])
+            // Opening Filters loses neither.
+            vm.syncToFilterVM(searchService: service)
+            #expect(vm.appliedSet == corpus && vm.leftOut == leftOut && vm.filterVM?.leftOut == leftOut)
+
+            // Each line's ✕ takes off its own.
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            vm.includeLeftOut()
+            #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil && vm.parameters.documentIds == corpus.documentKeys)
+            vm.applyParameters(saved, savedSearch: UUID(), inside: corpus, leavingOut: leftOut)
+            vm.leaveAppliedSet()
+            #expect(vm.appliedSet == nil && vm.parameters.documentIds == nil && vm.parameters.excludeDocumentIds == ["v1/d2"])
+            // The next search handed over ends what's left.
+            vm.applyHandoff(SearchParameters(keywords: "coal"))
+            #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil)
+        }
+
+        // A project's scope chosen in Filters takes the place of what's left out.
+        let vm = MacSearchViewModel()
+        vm.syncToFilterVM(searchService: service)
+        vm.applyParameters(saved, savedSearch: UUID(), inside: nil, leavingOut: leftOut)
+        vm.filterVM?.projectEngagedDocumentKeys = ["v1/d1"]
+        vm.filterVM?.projectScope = .history
+        vm.applyProjectScope()
+        #expect(vm.leftOut == nil && vm.parameters.excludeDocumentIds == nil && vm.parameters.documentIds == ["v1/d1"])
+    }
+
+    /// The same before Filters is first opened, with no index at all: the ✕ of one line leaves the other's gate standing.
+    @Test("Before Filters is first opened, putting a project's documents back leaves the search inside its set")
+    func theGatesBeforeFilters() {
+        let vm = MacSearchViewModel()
+        let set = NamedDocumentSet.savedWithASearch(["v1/d1", "v1/d2"])
+        vm.applyParameters(SearchParameters(keywords: "withdraw"), savedSearch: UUID(), inside: set,
+                           leavingOut: ProjectDocumentsLeftOut(documentKeys: ["v1/d2"], asOf: nil))
+        #expect(vm.appliedSetAlone == set)
+        vm.includeLeftOut()
+        #expect(vm.filterVM == nil && vm.appliedSet == set && vm.parameters.documentIds == set.documentKeys && vm.parameters.excludeDocumentIds == nil)
+    }
+
     // MARK: - Checklist Mode parity (#189-D)
 
     /// Builds `n` throwaway results (d1…dn, volume "v1") for exercising the checklist

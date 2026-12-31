@@ -1721,18 +1721,22 @@ struct SearchResultRouteTests {
         let path = "FRUSExplorer/App/MacSearchViewModel.swift"
         let source = try Self.source(path)
         let apply = Self.code(try Self.declaration(
-            "func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) {",
+            "func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,",
             in: source, path: path))
         #expect(apply.contains("parameters = params.runningInside(workingCorpus: appliedSet?.documentKeys)"),
                 "the window takes a hand-off's parameters whole, with the snapshot's gates and without its corpus")
         // Row L194: the set that came with the search is taken first, or the search would run inside the one before it.
-        let taken = try #require(apply.range(
-            of: "if let filterVM { filterVM.take(handedOver: set) } else { setBeforeFilters = set }"))
+        // With it, since row L195, what a saved search leaves out.
+        let taken = try #require(apply.range(of: "filterVM.take(handedOver: set, leavingOut: leftOut)"))
+        #expect(apply.contains("setBeforeFilters = set") && apply.contains("leftOutBeforeFilters = leftOut"),
+                "a window that has never opened Filters loses the set")
         #expect(apply.contains("if let filterVM { mirrorParameters(into: filterVM) }"),
                 "the filter view model keeps the search before the hand-off")
         #expect(!apply.contains("parameters.documentIds = nil"), "the corpus is dropped with the project's gates")
         let assigned = try #require(apply.range(of: "parameters = params.runningInside("))
         #expect(taken.upperBound < assigned.lowerBound, "the search is gated before the window takes the set it came with")
+        #expect(apply.contains("parameters.excludeDocumentIds = leftOut?.documentKeys"),
+                "a search saved with Only new to this project finds the project's documents")
         let mirrored = try #require(apply.range(of: "mirrorParameters(into: filterVM)"))
         #expect(assigned.upperBound < mirrored.lowerBound,
                 "the filter view model is given the parameters from before the hand-off: the mirror runs first")
@@ -1740,7 +1744,7 @@ struct SearchResultRouteTests {
         #expect(sync.contains("mirrorParameters(into: filterVM)"),
                 "opening the popover and taking a hand-off copy the parameters by different routines")
         // Row L194: a window that has never opened Filters has no filter view model, and keeps the set until it has one.
-        #expect(sync.contains("filterVM.take(handedOver: setBeforeFilters)"),
+        #expect(sync.contains("filterVM.take(handedOver: setBeforeFilters, leavingOut: leftOutBeforeFilters)"),
                 "opening Filters loses the set that a chart opened the window with")
         let applied = Self.code(try Self.declaration("var appliedSet: NamedDocumentSet? {", in: source, path: path))
         #expect(applied.contains("if let filterVM { return filterVM.appliedSet }") && applied.contains("return setBeforeFilters"))
@@ -1759,8 +1763,16 @@ struct SearchResultRouteTests {
                 "the banner's ✕ re-applies the filter view model, which undoes a facet's narrowing")
 
         let path = "FRUSExplorer/App/MacSearchViewModel.swift"
-        let leave = Self.code(try Self.declaration("func leaveAppliedSet() {", in: try Self.source(path), path: path))
-        #expect(leave.contains("filterVM?.leaveAppliedSet()") && leave.contains("setBeforeFilters = nil"))
+        let source = try Self.source(path)
+        let ways = [("func leaveAppliedSet() {", "filterVM?.leaveAppliedSet()", "setBeforeFilters = nil"),
+                    ("func includeLeftOut() {", "filterVM?.includeLeftOut()", "leftOutBeforeFilters = nil")]
+        for (header, inFilters, beforeFilters) in ways {
+            let way = Self.code(try Self.declaration(header, in: source, path: path))
+            #expect(way.contains(inFilters) && way.contains(beforeFilters) && way.contains("deriveDocumentGates()"), "\(header)")
+            #expect(!way.contains("parameters"), "\(header) writes the parameters by itself")
+        }
+        // Since row L195 the ✕ of each of the two lines derives the gates by one function.
+        let leave = Self.code(try Self.declaration("private func deriveDocumentGates() {", in: source, path: path))
         let assignments = leave.components(separatedBy: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix("parameters.") }

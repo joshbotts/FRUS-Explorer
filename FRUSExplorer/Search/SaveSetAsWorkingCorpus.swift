@@ -71,8 +71,8 @@ struct WorkingCorpusSetReader {
     let modelContext: ModelContext
     /// The search service that runs a saved search, or `nil` before this device has one.
     let searchService: SearchService?
-    /// The index's people, among whom a saved search by person finds its person (#2210).
-    var people: PersonMentionStore?
+    /// The index's people, among whom a saved search by person finds its person (#2210); `nil` where there are none to read.
+    var personMentionStore: PersonMentionStore? = nil
 
     /// What a request comes to.
     enum Answer {
@@ -125,10 +125,10 @@ struct WorkingCorpusSetReader {
             }
             let copies = try modelContext.fetch(FetchDescriptor<SavedSearch>(predicate: #Predicate { $0.id == searchId }))
             guard let followed = SavedSearch.oneCopyEach(copies).first else { throw WorkingCorpusSetSave.Refusal.followedSearchGone }
-            return .smartCollection(name: name, found: try await run(followed.searchParameters))
+            return .smartCollection(name: name, found: try await run(followed))
         case .savedSearch(let search):
             let name = SemanticMapScopeReader.name(of: search)
-            return .savedSearch(name: name, found: try await run(search.searchParameters))
+            return .savedSearch(name: name, found: try await run(search))
         }
     }
 
@@ -155,10 +155,10 @@ struct WorkingCorpusSetReader {
         return keys.sorted()
     }
 
-    /// Runs a saved search as it was saved.
-    private func run(_ parameters: SearchParameters) async throws -> WorkingCorpusSetSave.Found {
+    /// Runs a saved search as it was saved, its person found again among the index's people.
+    private func run(_ search: SavedSearch) async throws -> WorkingCorpusSetSave.Found {
         guard let searchService else { throw WorkingCorpusSetSave.Refusal.searchFailed }
-        let parameters = await parameters.findingPerson(using: people)
+        let parameters = await search.searchParameters.findingPerson(using: personMentionStore)
         let found: WorkingCorpusSetSave.Found
         do {
             found = try await searchService.found(by: parameters, resources: .bundled, locale: .autoupdatingCurrent)
@@ -237,7 +237,7 @@ private struct SaveSetAsWorkingCorpusModifier: ViewModifier {
         guard let asked = request, question == nil else { return }
         isRunning = asked.runsASearch
         let reader = WorkingCorpusSetReader(modelContext: modelContext, searchService: appState.searchService,
-                                            people: appState.personMentionStore)
+                                            personMentionStore: appState.personMentionStore)
         let answer = await reader.answer(for: asked.set)
         // Another set was asked for meanwhile, and its own run says what this one would.
         guard request?.id == asked.id else { return }

@@ -29,10 +29,12 @@ public typealias ReaderSetRecord = SemanticMapScopeRecord
 ///
 /// **It holds the documents and not only the record**, so that the set stays as it was while the search is on screen, as an
 /// applied working corpus does, whatever becomes of the record. A set with no ``record`` is the documents alone: those that
-/// another search looked in, or a set whose record has been deleted.
+/// another search looked in, or those that a search was saved with, where no corpus of the reader's holds just them
+/// (``savedWithASearch(_:)``).
 ///
 /// Version history:
 ///   1.0 — 2026-12-30: row L194
+///   1.1 — 2026-12-31 (row L195, the owner's answer 1037): the documents that a search was saved with, which have no name
 public struct NamedDocumentSet: Equatable, Sendable {
     /// The reader's set it is, or `nil` for documents that no record of theirs names.
     public let record: ReaderSetRecord?
@@ -61,6 +63,93 @@ public struct NamedDocumentSet: Equatable, Sendable {
 
     /// The working corpus's id, where the set is one, which the search log records.
     public var workingCorpusId: UUID? { record?.kind == .workingCorpus ? record?.id : nil }
+
+    /// The documents that a search was saved with, where no corpus of the reader's holds just them: a corpus deleted since, a
+    /// collection as it was that day, or a project's *History* (row L195). No name says what they are, so Search says how many.
+    ///
+    /// They are all of them, and not only the ones indexed here, as every other set's are. So the count is the same on each
+    /// device, and a search saved again from inside them keeps them all. One that isn't indexed finds nothing.
+    ///
+    /// - Parameter documentKeys: The documents.
+    /// - Returns: The set.
+    public static func savedWithASearch(_ documentKeys: [String]) -> NamedDocumentSet {
+        NamedDocumentSet(record: nil, name: "", documentKeys: documentKeys)
+    }
+
+    /// Whether it's the documents that a search was saved with (``savedWithASearch(_:)``), which have no name.
+    public var isWhatASearchWasSavedWith: Bool { record == nil && name.isEmpty }
+}
+
+// MARK: - ProjectDocumentsLeftOut
+
+/// The documents that a search saved with *Only new to this project* leaves out: the ones its project had that day (row L195, the
+/// owner's answer 1037).
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L195): initial implementation
+public struct ProjectDocumentsLeftOut: Equatable, Sendable {
+    /// The documents, as `"volumeId/documentId"`.
+    public let documentKeys: [String]
+    /// When the search was saved, or `nil` where its record doesn't say.
+    public let asOf: Date?
+
+    /// Creates the list.
+    ///
+    /// - Parameters:
+    ///   - documentKeys: The documents.
+    ///   - asOf: When the search was saved.
+    public init(documentKeys: [String], asOf: Date?) {
+        self.documentKeys = documentKeys
+        self.asOf = asOf
+    }
+}
+
+// MARK: - SavedSearchGates
+
+/// What kept a saved search to certain documents when it was saved, beside its filters: the set it was inside, and the documents
+/// it left out. Search takes both up again when it's opened (row L195, the owner's answer 1037).
+///
+/// Until then Search dropped them, while the search's word cloud, its maps, its *NEW* and a smart collection that followed it all
+/// kept them. A search for *withdraw* saved inside a working corpus of 282 documents gave a cloud of 68, and opened on 26,600.
+///
+/// **The search's own list of documents says which corpus it was,** so nothing more is stored. A corpus's documents never change
+/// once it's saved, so a corpus that holds exactly these is the one, whatever it's called now. Where none does, the search runs
+/// inside the documents alone.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L195): initial implementation
+public struct SavedSearchGates: Equatable, Sendable {
+    /// The set it runs inside, or `nil` for a search saved outside any.
+    public let set: NamedDocumentSet?
+    /// The documents it leaves out, or `nil` for none.
+    public let leftOut: ProjectDocumentsLeftOut?
+
+    /// The gates of a saved search.
+    ///
+    /// - Parameters:
+    ///   - parameters: The search, as it was saved.
+    ///   - date: When it was saved.
+    ///   - corpora: The reader's working corpora, as they are now. Two with the same documents are one set by two names, and the
+    ///     first given is the one named.
+    ///   - indexedVolumeIds: The volumes this device has indexed, in which a corpus is searched.
+    public init(of parameters: SearchParameters, savedOn date: Date?, corpora: [WorkingCorpusSource], indexedVolumeIds: Set<String>) {
+        if let saved = parameters.documentIds {
+            let documents = Set(saved)
+            let corpus = documents.isEmpty ? nil : corpora.first {
+                $0.documentKeys.count == documents.count && Set($0.documentKeys) == documents
+            }
+            set = corpus.map {
+                NamedDocumentSet(
+                    record: ReaderSetRecord(kind: .workingCorpus, id: $0.id), name: $0.name,
+                    documentKeys: WorkingCorpusResolver(indexedVolumeIds: indexedVolumeIds).resolve(documentKeys: $0.documentKeys).indexedKeys,
+                    capture: $0.truncation)
+            } ?? .savedWithASearch(saved)
+        } else {
+            set = nil
+        }
+        // An empty list leaves nothing out.
+        leftOut = parameters.excludeDocumentIds.flatMap { $0.isEmpty ? nil : ProjectDocumentsLeftOut(documentKeys: $0, asOf: date) }
+    }
 }
 
 // MARK: - DocumentSetCopy
@@ -69,11 +158,80 @@ public struct NamedDocumentSet: Equatable, Sendable {
 ///
 /// Version history:
 ///   1.0 — 2026-12-30: row L194, the owner's answer 1023; the words for a working corpus are the ones it had
+///   1.1 — 2026-12-31 (row L195, the owner's answer 1042): the documents that a search was saved with, and the ones it leaves out
 public enum DocumentSetCopy {
 
     /// Over the results, and in Filters: Inside “Berlin airlift”.
     public static func banner(_ name: String) -> String {
         String(format: String(localized: "search.corpusScope.label %@", defaultValue: "Inside “%@”"), name)
+    }
+
+    /// The same of a set: by its name, or by its count where it's what a search was saved with: Inside 282 documents saved with
+    /// this search.
+    ///
+    /// - Parameters:
+    ///   - set: The set.
+    ///   - locale: The locale that groups the count.
+    /// - Returns: The line.
+    public static func banner(_ set: NamedDocumentSet, locale: Locale = .autoupdatingCurrent) -> String {
+        guard set.isWhatASearchWasSavedWith else { return banner(set.name) }
+        return CountCopy.phrase(
+            set.documentKeys.count,
+            one: String(localized: "search.setScope.savedWith.one %@", defaultValue: "Inside %@ document saved with this search"),
+            many: String(localized: "search.setScope.savedWith %@", defaultValue: "Inside %@ documents saved with this search"),
+            locale: locale)
+    }
+
+    /// The button that leaves a set, in Filters, and what VoiceOver says of the ✕.
+    public static func leave(_ set: NamedDocumentSet) -> String {
+        set.isWhatASearchWasSavedWith
+            ? String(localized: "search.setScope.leave.savedWith", defaultValue: "Leave these documents")
+            : leave(set.record?.kind)
+    }
+
+    /// The Mac's help on the ✕ of a set.
+    public static func leaveHelp(_ set: NamedDocumentSet) -> String {
+        set.isWhatASearchWasSavedWith
+            ? String(localized: "search.setScope.leave.savedWith.help",
+                     defaultValue: "Leave these documents and search the full scope again")
+            : leaveHelp(set.record?.kind)
+    }
+
+    /// Over the results of a search saved with *Only new to this project*, and in Filters: Only new to your project as of Dec 29,
+    /// 2026.
+    ///
+    /// - Parameters:
+    ///   - leftOut: The documents it leaves out.
+    ///   - locale: The locale that writes the day.
+    ///   - timeZone: The time zone the day is read in.
+    /// - Returns: The line.
+    public static func onlyNew(_ leftOut: ProjectDocumentsLeftOut, locale: Locale = .autoupdatingCurrent,
+                               timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        guard let day = leftOut.asOf else {
+            return String(localized: "search.leftOut.label.undated", defaultValue: "Only new to your project")
+        }
+        return String(format: String(localized: "search.leftOut.label %@", defaultValue: "Only new to your project as of %@"),
+                      day.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, timeZone: timeZone)))
+    }
+
+    /// The button that puts those documents back, in Filters, and what VoiceOver says of the ✕.
+    public static var includeLeftOut: String {
+        String(localized: "search.leftOut.include", defaultValue: "Include your project’s documents")
+    }
+
+    /// The Mac's help on that ✕.
+    public static var includeLeftOutHelp: String {
+        String(localized: "search.leftOut.include.help", defaultValue: "Include your project’s documents and search again")
+    }
+
+    /// What Filters says of a volume scope or a working corpus with no volume indexed here, and *No Results* of a search saved
+    /// inside such a corpus.
+    ///
+    /// - Parameter name: The scope's name, or the corpus's.
+    /// - Returns: The sentence.
+    public static func noneIndexed(_ name: String) -> String {
+        String(format: String(localized: "search.scope.custom.noneIndexed %@",
+                              defaultValue: "No volumes of “%@” are indexed yet — download and index its volumes first."), name)
     }
 
     /// The button that leaves the set, in Filters, and what VoiceOver says of the ✕.

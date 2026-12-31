@@ -198,10 +198,11 @@ struct MacSearchWithinResultsWiringTests {
 
     @Test("A hand-off or a recalled search leaves the held list before it takes its parameters")
     func handOffsLeaveTheList() throws {
+        // Its first two lines are its signature, which row L195 made longer.
         let apply = Self.codeLines(try Self.declaration(
-            "func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) {",
+            "func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,",
             in: Self.model))
-        #expect(apply.dropFirst().first == "leaveBaseForHandoff()", "applyParameters does not leave the held list first")
+        #expect(apply.dropFirst(2).first == "leaveBaseForHandoff()", "applyParameters does not leave the held list first")
         let leave = Self.squeezedCode(try Self.declaration("private func leaveBaseForHandoff() {", in: Self.model))
         #expect(leave.contains(Self.squeezed("foldShownTagsIntoBase() guard let base = pinnedBase else { return } dropBase() restoreRows(of: base)")))
         #expect(leave.contains(Self.squeezed("if let sort = sortOrderBeforeBase { sortOrder = sort }")),
@@ -214,7 +215,7 @@ struct MacSearchWithinResultsWiringTests {
         #expect(handoff.contains(Self.squeezed("""
             let heldListEngine = pinnedBase?.direction.baseEngine
             if namesASearch { searchMode = asQuestion ? .meaning : .keywords }
-            applyParameters(params, savedSearch: savedSearch, inside: set)
+            applyParameters(params, savedSearch: savedSearch, inside: set, leavingOut: leftOut)
             if !namesASearch, let heldListEngine { searchMode = heldListEngine }
             """)), "a hand-off that runs nothing leaves the field's engine over the list's rows")
         let rebuilt = Self.code(try Self.declaration(".onChange(of: appState.indexGeneration) {", in: Self.window))

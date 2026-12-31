@@ -386,6 +386,11 @@ struct FilterSearchScopeTests {
                 #expect(inside.sections - before.sections == 1 && inside.rows - before.rows == 2,
                         "\(kind), \(mode): its name, and the button that leaves it: \(inside) against \(before)")
             }
+            // Row L195: what a saved search was saved with, and what it leaves out, each with the button that ends it.
+            vm.take(handedOver: .savedWithASearch(["v1/d1"]), leavingOut: ProjectDocumentsLeftOut(documentKeys: ["v1/d2"], asOf: .now))
+            let both = try await Self.form(vm, in: mode)
+            #expect(both.sections - before.sections == 2 && both.rows - before.rows == 4, "\(mode): \(both) against \(before)")
+            vm.includeLeftOut()
             vm.leaveAppliedSet()
             #expect(try await Self.form(vm, in: mode) == before)
         }

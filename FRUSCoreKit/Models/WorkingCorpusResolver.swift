@@ -215,10 +215,13 @@ extension SearchParameters {
     /// These parameters as a hand-off or a recalled search runs them on a screen whose applied
     /// working corpus is `corpus`: inside that corpus, and under no other document gate (#1646).
     ///
-    /// A snapshot's own gates are never inherited. Its `documentIds` and `excludeDocumentIds` carry
+    /// A snapshot's own gates are never inherited here. Its `documentIds` and `excludeDocumentIds` carry
     /// the project's History and Focus scopes, which are live, manual choices (#377 Phase 2), or a
     /// corpus as it stood when the search was saved. The applied working corpus is the screen's own
     /// state and stays applied: its banner goes on naming it, so the search runs inside it.
+    ///
+    /// A saved search does run inside the set it was saved in, since row L195. Its host reads that set from the
+    /// search's own list (``SavedSearchGates``), applies it so that a line names it, and passes it here as the corpus.
     ///
     /// iPhone and iPad have always run a hand-off this way, because `SearchViewModel` composes the
     /// gate from the corpus it holds each time it builds parameters. The Mac's window holds whole

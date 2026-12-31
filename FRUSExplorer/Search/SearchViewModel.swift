@@ -156,6 +156,8 @@ import Observation
 ///          working corpus's four fields. A chart or a word cloud hands over a collection or a saved search to search inside
 ///          (`take(handedOver:)`), which the next hand-over ends; and a corpus is told from another by its record.
 ///          `chartOfTheSearch(tagName:volumesName:)` took the place of `dateRangeYears`
+///   2.29 — 2026-12-31 (row L195, the owner's answer 1037): a saved search opens inside the working corpus it was saved in, or
+///          inside the documents it was saved with, and leaves out what it left out (`leftOut`)
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -380,7 +382,10 @@ final class SearchViewModel {
     /// The filter panel exposes the picker only when `projectEngagedDocumentKeys` is
     /// non-empty (i.e. a project is active and has engaged documents), so this stays
     /// `.off` and inert in Global Context.
-    var projectScope: ProjectSearchScope = .off
+    var projectScope: ProjectSearchScope = .off {
+        // A project's scope chosen in Filters takes the place of the documents that a saved search leaves out (row L195).
+        didSet { if projectScope != .off { leftOut = nil } }
+    }
 
     /// The active project's engaged `"volumeId/documentId"` keys, loaded by the view
     /// from live project activity (`ProjectEngagedDocuments`). Empty when no project is
@@ -454,6 +459,7 @@ final class SearchViewModel {
         parts.append(appliedSet?.name ?? "")
         parts.append(appliedSet?.record?.id.uuidString ?? "")
         parts.append(String(appliedSet?.documentKeys.count ?? -1))
+        parts.append(String(leftOut?.documentKeys.count ?? -1))
         parts.append(selectedVolumeIds.joined(separator: ","))
         // User-tag filter (188-D): sorted for order-independence so toggling a tag perturbs the
         // signature deterministically, which drives the macOS live-apply observer (#212). iOS
@@ -2171,17 +2177,18 @@ final class SearchViewModel {
     ///   - params: The hand-off's parameters.
     ///   - savedSearch: The saved search they are, where the hand-off opens one.
     ///   - set: The set the search runs inside, where the hand-off names one (row L194).
+    ///   - leftOut: The documents that a saved search leaves out (row L195).
     ///   - asQuestion: Whether its words are a question to ask on Meaning: one from the search log, where this device can ask
     ///     one (`SearchHandoff.isQuestion`).
     /// - Returns: `true` when the caller must run the search now, through `SearchView.runSearch()`.
     func applyHandoff(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
-                      asQuestion: Bool = false) -> Bool {
+                      leavingOut leftOut: ProjectDocumentsLeftOut? = nil, asQuestion: Bool = false) -> Bool {
         let namesASearch = params.namesASearchToRun
         // A held list's own engine, which comes back with its rows when the hand-off runs nothing (#1577
         // lane 4): the picker then names the engine of the rows it sits over.
         let heldListEngine = pinnedBase?.direction.baseEngine
         if namesASearch { searchMode = asQuestion ? .meaning : .keywords }
-        applyParameters(params, savedSearch: savedSearch, inside: set)
+        applyParameters(params, savedSearch: savedSearch, inside: set, leavingOut: leftOut)
         if !namesASearch, let heldListEngine { searchMode = heldListEngine }
         return namesASearch
     }
@@ -2319,6 +2326,7 @@ final class SearchViewModel {
         // Cleared with the rest. Leaving it made Clear Filters a promise it did not keep for the
         // one filter the control could not display either.
         leaveAppliedSet()
+        includeLeftOut()
     }
 
     /// Replaces every search still under way without starting one, for a list emptied with no search
@@ -2466,6 +2474,10 @@ final class SearchViewModel {
     /// Filters stays through them (#1646).
     private(set) var appliedSetWasHandedOver = false
 
+    /// The documents that the saved search opened leaves out, one saved with *Only new to this project*, or `nil` (row L195, the
+    /// owner's answer 1037). A line over the results says so, and its ✕ puts them back (``includeLeftOut()``).
+    private(set) var leftOut: ProjectDocumentsLeftOut?
+
     /// ``appliedSet`` where it is the one thing that gates a search's documents, for the last line under *No Results*
     /// (`ZeroResultScope`, L129, #2223): `nil` with none, and while a project's History or Focus scope or a held list gates
     /// the documents as well, when the search ran over less than the set. The Mac's Search window reads its filter view
@@ -2521,8 +2533,13 @@ final class SearchViewModel {
     /// A search handed over with none ends a set that came the same way: *Search for this term*, after *Search within this
     /// corpus*, is a search of everything. A corpus that the reader chose in Filters stays, and its banner with it (#1646).
     ///
-    /// - Parameter set: The set, or `nil`.
-    func take(handedOver set: NamedDocumentSet?) {
+    /// What a saved search leaves out is its own, and goes with it.
+    ///
+    /// - Parameters:
+    ///   - set: The set, or `nil`.
+    ///   - leftOut: The documents that the search leaves out, or `nil`.
+    func take(handedOver set: NamedDocumentSet?, leavingOut leftOut: ProjectDocumentsLeftOut? = nil) {
+        self.leftOut = leftOut
         guard let set else {
             if appliedSetWasHandedOver { leaveAppliedSet() }
             return
@@ -2538,6 +2555,20 @@ final class SearchViewModel {
     func leaveAppliedSet() {
         appliedSet = nil
         appliedSetWasHandedOver = false
+    }
+
+    /// Puts back the documents that a saved search left out.
+    func includeLeftOut() { leftOut = nil }
+
+    /// The search as *Save this search* keeps it: inside a working corpus, with every document of the corpus, and not only the
+    /// ones in volumes indexed here (row L195). So it opens inside the corpus on a device that has indexed more of it, and on
+    /// this one once it has. The Mac's window saves its own parameters, by the same rule
+    /// (`SearchParameters.savedInsideAll(of:in:)`).
+    ///
+    /// - Parameter context: The store that holds the corpus.
+    /// - Returns: The parameters to save.
+    func parametersToSave(in context: ModelContext) -> SearchParameters {
+        searchParameters.savedInsideAll(of: appliedSet, in: context)
     }
 
     /// The volume scope + History/Focus document gate the active project scope produces
@@ -2667,9 +2698,10 @@ final class SearchViewModel {
             documentIds: DocumentScopeGate.combine(corpus: appliedSet?.documentKeys,
                                                    projectGate: scoped.documentIds),
             // Project Focus "only new" (#377 Phase 2b): excludes the engaged set so discovery
-            // emphasizes fresh material. Only in `.focus` with the toggle on.
+            // emphasizes fresh material. Only in `.focus` with the toggle on. Or the documents that a saved search
+            // leaves out, which a project's scope takes the place of (row L195).
             excludeDocumentIds: (projectScope == .focus && projectOnlyNew)
-                ? projectEngagedDocumentKeys : nil,
+                ? projectEngagedDocumentKeys : leftOut?.documentKeys,
             includeDocumentText: includeDocumentText,
             includeSummaries: includeSummaries,
             includeNotes: includeNotes,
@@ -3186,6 +3218,7 @@ final class SearchViewModel {
         // volume-checkbox field a custom volume scope writes — so it inherited none of the filter
         // vocabulary that field carries for free.
         if appliedSet != nil { return true }
+        if leftOut != nil { return true }
         switch booleanMode {
         case .or: return true
         case .and: return false
@@ -3213,12 +3246,14 @@ final class SearchViewModel {
     /// - Parameters:
     ///   - params: The snapshot.
     ///   - savedSearch: The saved search it is, which keeps the reader's choice where it can't tell whom it is for (#2210).
-    ///   - set: The set it was handed over with, or `nil` (``take(handedOver:)``).
-    func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil) {
+    ///   - set: The set it was handed over with, or `nil` (``take(handedOver:leavingOut:)``).
+    ///   - leftOut: The documents that a saved search leaves out, or `nil`.
+    func applyParameters(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
+                         leavingOut leftOut: ProjectDocumentsLeftOut? = nil) {
         // Every hand-off and saved-search recall leaves a held base (#1577 lane 4, rule 3): the base it
         // would otherwise run inside is no part of what it hands over.
         leaveBaseForHandoff()
-        take(handedOver: set)
+        take(handedOver: set, leavingOut: leftOut)
         // The snapshot's filters are its own, whichever screen made them (#1758).
         facetNarrowings = [:]
         // The people listed in Filters are the last search's (#2210).
@@ -3270,7 +3305,8 @@ final class SearchViewModel {
         // session would silently keep gating unrelated hand-off searches (#377 Phase 2a).
         // `params.documentIds` is deliberately dropped: `searchParameters` re-derives
         // `documentIds` from `projectScope`, so clearing the scope fully clears the gate. A
-        // hand-off that means a set of documents names it, in `set`.
+        // hand-off that means a set of documents names it, in `set`, and a saved search does, with the
+        // documents it leaves out (`SavedSearch.gates(in:indexedVolumeIds:)`, row L195).
         projectScope          = .off
         projectOnlyNew        = false
     }

@@ -259,7 +259,8 @@ extension SearchService {
             // A volume taken out of the index between the two reads can leave a list that is whole after all.
             if keys.count < limit { total = keys.count }
         }
-        let words = parameters.keywords?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        // Everything the search looks for, the phrase and the prefix of one saved by an early version among them.
+        let words = AnalyticsSearchHandoff.words(of: parameters)
         return WorkingCorpusSetSave.Found(
             documentKeys: keys, total: total, words: words.isEmpty ? nil : words,
             narrowing: ResultSetScope.narrowing(ofRowsSignedBy: SearchScopeSignature.signature(for: parameters), route: .keywords,

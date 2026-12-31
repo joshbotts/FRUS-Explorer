@@ -49,6 +49,7 @@ import SwiftData
 /// Version history:
 ///   1.0 — CW-11 (UI review F-3): saved searches + projects in the sidebar footer
 ///   1.1 — #1791: one shortcut per saved search, however many copies of it are stored
+///   1.2 — 2026-12-31 (row L195, the owner's answer 1037): a saved search opens inside the set it was saved in
 struct SidebarShortcuts: View {
 
     /// Routes a chosen saved search into the Search tab, and reads the active project.
@@ -207,7 +208,9 @@ struct SidebarShortcuts: View {
         saved.recordRun(matchCount: nil,
                         indexedVolumeCount: appState.indexedVolumeIds.count)
         try? modelContext.save()
-        appState.openSearch(saved.searchParameters, savedSearch: saved.id, from: sceneID)
+        // Inside the set it was saved in, as Saved Searches opens it (row L195, the owner's answer 1037).
+        let gates = saved.gates(in: modelContext, indexedVolumeIds: appState.indexedVolumeIds)
+        appState.openSearch(saved.searchParameters, savedSearch: saved.id, inside: gates.set, leavingOut: gates.leftOut, from: sceneID)
         appState.openTab(.search, from: sceneID)
     }
 }

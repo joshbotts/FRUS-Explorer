@@ -238,6 +238,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.48 — 2026-12-30 (row L194, the owner's answers 749 and 951): `openSearch(_:savedSearch:inside:isQuestion:from:)` takes a
 ///          set of documents for the search to run inside, and says whether its words are a question; and
 ///          `openLoggedSearch(_:scopeSignature:from:)` runs a search of the log again
+///   4.49 — 2026-12-31 (row L195, the owner's answer 1037): `openSearch` takes the documents that a saved search leaves out
 
 // MARK: - CloudKitSyncState
 
@@ -4369,12 +4370,13 @@ struct Handoff<Payload: Equatable & Sendable>: Equatable, Sendable, Identifiable
     }
 }
 
-/// A search another screen opens in Search (``AppState/openSearch(_:savedSearch:inside:isQuestion:from:)``).
+/// A search another screen opens in Search (``AppState/openSearch(_:savedSearch:inside:leavingOut:isQuestion:from:)``).
 ///
 /// Version history:
 ///   1.0 — 2026-12-12: #2210 (L124) — until then a hand-off carried its parameters alone, so a saved search opened from
 ///          the iPad's sidebar could not keep the person the reader then chose for it
 ///   1.1 — 2026-12-30 (row L194): the set of documents the search runs inside, and whether it's a question
+///   1.2 — 2026-12-31 (row L195): the documents a saved search leaves out
 struct SearchHandoff: Equatable, Sendable {
     /// The search.
     let parameters: SearchParameters
@@ -4384,6 +4386,8 @@ struct SearchHandoff: Equatable, Sendable {
     /// another search looked in. It travels beside the parameters and not in them, because an iPhone and an iPad drop a
     /// document gate that comes with a search: a project's history can be one, and that is never handed on (#377 Phase 2a).
     var set: NamedDocumentSet? = nil
+    /// The documents that a saved search leaves out, one saved with *Only new to this project* (row L195).
+    var leftOut: ProjectDocumentsLeftOut? = nil
     /// Whether the keywords are a question, which Search asks on Meaning: a search of the log that was one (the owner's
     /// answer 951). Every other hand-off is a search for words.
     var isQuestion = false
@@ -4701,10 +4705,11 @@ extension AppState {
     /// more decoupled winners; nil scene-less producers route to `.anyWindow` first-wins). On macOS it
     /// targets the singleton `frus.search` window (`.macSearch`). On iOS, pair with `openTab(.search, from:)`.
     /// `savedSearch` is the id of the saved search that `params` are, where it opens one, `set` the set of documents the
-    /// search runs inside, where it has one, and `isQuestion` whether its words are asked on Meaning.
+    /// search runs inside, where it has one, `leftOut` the ones that a saved search leaves out, and `isQuestion` whether its
+    /// words are asked on Meaning.
     func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
-                    isQuestion: Bool = false, from sceneID: SceneID?) {
-        let search = SearchHandoff(parameters: params, savedSearch: savedSearch, set: set, isQuestion: isQuestion)
+                    leavingOut leftOut: ProjectDocumentsLeftOut? = nil, isQuestion: Bool = false, from sceneID: SceneID?) {
+        let search = SearchHandoff(parameters: params, savedSearch: savedSearch, set: set, leftOut: leftOut, isQuestion: isQuestion)
         #if os(macOS)
         pendingSearch = Handoff(target: .macSearch, payload: search)
         #else
@@ -4722,7 +4727,7 @@ extension AppState {
     /// - Parameters:
     ///   - words: The row's words.
     ///   - scopeSignature: Its scope signature, which says whether they were a question.
-    ///   - sceneID: The window to open it in, as ``openSearch(_:savedSearch:inside:isQuestion:from:)`` has it.
+    ///   - sceneID: The window to open it in, as ``openSearch(_:savedSearch:inside:leavingOut:isQuestion:from:)`` has it.
     func openLoggedSearch(_ words: String, scopeSignature: String?, from sceneID: SceneID?) {
         openSearch(SearchParameters(keywords: words), isQuestion: SearchScopeSignature.isMeaningRoute(scopeSignature),
                    from: sceneID)
@@ -4731,7 +4736,7 @@ extension AppState {
     /// Asks Search to show its tips (#1299): the Search Tips sheet in the addressed window's Search tab on iPad and
     /// iPhone, the Tips panel in the singleton `frus.search` window on macOS.
     ///
-    /// Addressed exactly as ``openSearch(_:savedSearch:inside:isQuestion:from:)`` addresses a query, so a request and a search cannot disagree about
+    /// Addressed exactly as ``openSearch(_:savedSearch:inside:leavingOut:isQuestion:from:)`` addresses a query, so a request and a search cannot disagree about
     /// which window they reach. On iOS, pair with `openTab(.search, from:)`; on macOS, front the Search window. A
     /// `.commands` producer has no `\.sceneID` and passes `nil`, which on an iPad with two windows is the first-wins
     /// behaviour `openTab(_:from:)` documents for a nil scene.
