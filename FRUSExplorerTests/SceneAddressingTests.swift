@@ -672,7 +672,7 @@ struct MacContinuationTests {
         let inbox = ContinuedActivityInbox<String>()
         inbox.receive("map")
         inbox.receive("document")
-        #expect(inbox.waitingCount == 2, "an activity that arrives before the main window is up must wait for it")
+        #expect(inbox.waitingCount == 2, "an activity that arrives before a window is up must wait for one")
         var taken: [String] = []
         inbox.setHandler { taken.append($0) }
         #expect(taken == ["map", "document"], "the waiting activities must be handed over oldest first")
@@ -689,7 +689,7 @@ struct MacContinuationTests {
         var second: [String] = []
         inbox.setHandler { first.append($0) }
         inbox.receive("a")
-        // A second main window installs the handler again.
+        // Each window that opens installs the handler again.
         inbox.setHandler { second.append($0) }
         inbox.receive("b")
         #expect(first == ["a"])
@@ -715,17 +715,21 @@ struct MacContinuationTests {
         #expect(delegate.contains("let continuations = ContinuedActivityInbox<NSUserActivity>()"))
     }
 
-    @Test("The main window installs the handler, which continues each kind as the window handlers do")
-    func mainWindowInstallsTheHandler() throws {
+    /// The main window installed it until row L196 (#2376), so with a tool's window open alone, a document sent to the Mac
+    /// waited until a main window was opened. `bootSearchInfrastructureOnce()` runs in every window that waits for the boot
+    /// (`waitsForBoot()`), so the first to open installs it, whichever it is.
+    @Test("Whichever window opens first installs the handler, which continues each kind as the window handlers do")
+    func theFirstWindowInstallsTheHandler() throws {
         let app = try Self.repoFile("FRUSExplorer/App/FRUSExplorerApp.swift")
-        let scene = try Self.block("private var mainWindowScene: some Scene", in: app)
-        let install = ".task { macAppDelegate.continuations.setHandler { continueActivity($0) } }"
-        // In the Mac branch, after iOS's `ContinuationHost`, and before the branch closes.
-        let host = try #require(scene.range(of: ".modifier(ContinuationHost("), "iOS's ContinuationHost moved")
-        let macBranch = try #require(scene[host.upperBound...].range(of: "#else"), "the Mac branch moved")
-        let branchEnd = try #require(scene[macBranch.upperBound...].range(of: "#endif"))
-        #expect(scene[macBranch.upperBound..<branchEnd.lowerBound].contains(install),
-                "the main window must install the delegate's handler in its Mac branch")
+        let install = "macAppDelegate.continuations.setHandler { continueActivity($0) }"
+        #expect(app.components(separatedBy: install).count - 1 == 1, "the handler is installed in one place")
+        #expect(try Self.isMacOnly(install, in: app))
+        let boot = try Self.block("private func bootSearchInfrastructureOnce() async {", in: app)
+        let installed = try #require(boot.range(of: install), "the boot that every window waits for must install it")
+        // Before it waits for anything: a window that opens while the launch's work runs must not leave the activity waiting.
+        if let wait = boot.range(of: "await ") {
+            #expect(installed.upperBound < wait.lowerBound, "the handler must not wait for the launch's work")
+        }
 
         let route = try Self.block("private func continueActivity(_ activity: NSUserActivity)", in: app)
         #expect(try Self.isMacOnly("private func continueActivity(_ activity: NSUserActivity)", in: app))

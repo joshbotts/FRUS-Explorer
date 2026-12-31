@@ -2200,7 +2200,7 @@ Chronology, Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archi
 
 #### Corpus, Person, Cross-Reference, and Archival analytics, …
 <!-- L93 (the owner's answer 146): `.v4`, *Series Maps* where it listed *Semantic* analytics. -->
-<!-- SOURCE: FRUSExplorer/App/MainWindowView.swift | lines: 448–449 | key: mainwindow.tools.analytics.menu.help.v4 -->
+<!-- SOURCE: FRUSExplorer/App/MainWindowView.swift | lines: 463–464 | key: mainwindow.tools.analytics.menu.help.v4 -->
 
 Corpus, Person, Cross-Reference, and Archival analytics, Series Maps, Chronology, and Word Cloud
 
@@ -2709,14 +2709,14 @@ Build \(CloudKitSchemaInventory.deployedThroughBuild)
 <!-- END SOURCE: settings.dataRecovery.schema.lastPublished.detail -->
 
 #### Footer — The app files your new notes, collections, Archives…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 257–258 | key: settings.projects.active.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 261–262 | key: settings.projects.active.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 
 The app files your new notes, collections, Archives Visits, summaries, and history under the active project. Your lists still show everything, whichever project is active. In Global Context, new work belongs to no project.
 
 <!-- END SOURCE: settings.projects.active.footer -->
 
 #### No projects yet. A project gathers the notes, collections,…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 265–266 | key: settings.projects.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 269–270 | key: settings.projects.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 
 No projects yet. A project gathers the notes, collections, Archives Visits, summaries, and history of one line of research.
 
@@ -2731,14 +2731,14 @@ No notes or collections yet
 <!-- END SOURCE: settings.list.project.empty -->
 
 #### Footer — This order is also the order of the Active Project picker…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 327–328 | key: settings.projects.list.footer.order.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 331–332 | key: settings.projects.list.footer.order.mac | shared: macOS only -->
 
 This order is also the order of the Active Project picker, the Switch Project menu, and the note editor’s project list. Right-click a project to move it.
 
 <!-- END SOURCE: settings.projects.list.footer.order.mac -->
 
 #### Footer — Open Tags to rename, merge, or delete a tag. Open Volume…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 352–353 | key: settings.projects.related.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsProjectsPane.body | lines: 356–357 | key: settings.projects.related.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 
 Open Tags to rename, merge, or delete a tag. Open Volume Scopes to edit or delete a scope — scopes cannot be merged.
 
@@ -2769,14 +2769,14 @@ Open Tags to rename, merge, or delete a tag. Open Volume Scopes to edit or delet
 <!-- END SOURCE: settings.corpora.detail.notFullyIndexed %@ -->
 
 #### Footer — Named sets of volumes usable as search scopes. Scopes sync…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsScopesPane.body | lines: 495–496 | key: settings.scopes.pane.subtitle | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsScopesPane.body | lines: 499–500 | key: settings.scopes.pane.subtitle | shared: macOS only -->
 
 Named sets of volumes usable as search scopes. Scopes sync to your other devices via iCloud; volumes you haven’t downloaded stay in a scope and take effect once indexed.
 
 <!-- END SOURCE: settings.scopes.pane.subtitle -->
 
 #### No tags yet. Tags are the labels you apply to research…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsTagsPane.body | lines: 635–636 | key: settings.tags.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsTagsPane.body | lines: 639–640 | key: settings.tags.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 No tags yet. Tags are the labels you apply to research notes and documents as you read — create one here, or from any note.
@@ -2792,21 +2792,21 @@ Your tags work in every project.
 <!-- END SOURCE: settings.tags.list.footer.grammar -->
 
 #### Footer — Tags are labels you apply to research notes and documents.…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsTagsPane.body | lines: 699–700 | key: settings.tags.pane.subtitle | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsTagsPane.body | lines: 703–704 | key: settings.tags.pane.subtitle | shared: macOS only -->
 
 Tags are labels you apply to research notes and documents. They work in every project.
 
 <!-- END SOURCE: settings.tags.pane.subtitle -->
 
 #### Footer — This order is also the order of your tags in the note…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsTagsPane.body | lines: 701–702 | key: settings.tags.list.footer.order.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsTagsPane.body | lines: 705–706 | key: settings.tags.list.footer.order.mac | shared: macOS only -->
 
 This order is also the order of your tags in the note editor, the document tag picker, and Search. Right-click a tag to move it.
 
 <!-- END SOURCE: settings.tags.list.footer.order.mac -->
 
 #### Not available on this device. You can still edit your…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 781–782 | key: settings.summarization.availability.unavailable | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 785–786 | key: settings.summarization.availability.unavailable | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 
 Not available on this device. You can still edit your prompts, and use them on a device that has Apple Intelligence once they sync.
 
@@ -2814,7 +2814,7 @@ Not available on this device. You can still edit your prompts, and use them on a
 
 #### Apple Intelligence can write summaries here
 
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 771–772 | key: settings.summarization.availability.ready | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 775–776 | key: settings.summarization.availability.ready | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 
 Ready. Apple Intelligence writes summaries on this device.
 
@@ -2823,14 +2823,14 @@ Ready. Apple Intelligence writes summaries on this device.
 *L20 (#1920, HCD-5): said only where the device cannot run Apple Intelligence. Turned off, or with its model not ready yet, the row says why (`ai.availability.*`, in 08), then the block below.*
 
 #### You can still edit your prompts, and use them on a device…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 783–784 | key: settings.summarization.availability.unavailable.prompts | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 787–788 | key: settings.summarization.availability.unavailable.prompts | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 
 You can still edit your prompts, and use them on a device that has Apple Intelligence once they sync.
 
 <!-- END SOURCE: settings.summarization.availability.unavailable.prompts -->
 
 #### Footer — The prompts the app ships with. They can’t be edited…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 811–812 | key: settings.summarization.standard.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 815–816 | key: settings.summarization.standard.footer | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 The prompts the app ships with. They can’t be edited — start from one with Use as Template.
@@ -2838,7 +2838,7 @@ The prompts the app ships with. They can’t be edited — start from one with U
 <!-- END SOURCE: settings.summarization.standard.footer -->
 
 #### No prompts of your own yet. Prompts you create appear here…
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 820–821 | key: settings.summarization.user.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.body | lines: 824–825 | key: settings.summarization.user.empty.where | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 No prompts of your own yet. Prompts you create appear here and sync to your other devices via iCloud.
@@ -2847,7 +2847,7 @@ No prompts of your own yet. Prompts you create appear here and sync to your othe
 
 #### Under New Batch Run…
 
-<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.generateSection | lines: 910–911 | key: settings.summarization.newRun.detail | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
+<!-- SOURCE: FRUSExplorer/Settings/FRUSSettingsView.swift | SettingsSummarizationPane.generateSection | lines: 914–915 | key: settings.summarization.newRun.detail | same text also in: FRUSExplorer/Settings/SettingsView.swift -->
 
 Scope, prompt, and progress.
 
@@ -3486,7 +3486,7 @@ Closing this doesn’t stop a run. Progress and the result appear on the Summari
 
 *Shown whenever CloudKit reports no iCloud account: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. CloudKit reports it both for a device not signed in to iCloud and for one signed in with iCloud turned off for FRUS Explorer, which the run of 2026-11-29 measured, so the app can’t tell which, and the line names both. Until L116 it read “Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.” (`cloudkit.account.noAccount`), which told a reader who was signed in the wrong cause. The banner shows two lines of it: at 81 characters it fits on an iPhone SE, and a longer text is cut off with “…” there.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1122–1123 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1124–1125 | key: cloudkit.account.noAccount.v2 | shared: iOS+macOS (single edit point) -->
 
 This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.
 
@@ -3494,7 +3494,7 @@ This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explor
 
 #### Account Issue — iCloud is restricted on this device
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1125–1126 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1127–1128 | key: cloudkit.account.restricted | shared: iOS+macOS (single edit point) -->
 
 Screen Time or a device manager is restricting iCloud on this device.
 
@@ -3504,7 +3504,7 @@ Screen Time or a device manager is restricting iCloud on this device.
 
 *Shown when CloudKit can’t determine the iCloud account’s status: under **Account Issue** on the iPhone and iPad Settings iCloud Sync row, under **iCloud Account Issue** in the iPhone and iPad banner, and as the help of the Mac status bar’s **iCloud Account Issue** chip. The app checks the account again by itself at launch and each time it comes back to the foreground, so the line asks the reader only to be online. Until L136 it read “Could not determine iCloud account status. Check your network connection and try again.” (`cloudkit.account.couldNotDetermine`), which needed three lines on an iPhone SE and was cut off there. These are your words (answer 597). The banner shows two lines of it, and `SyncStatusBannerLineFitTests` fails a text that needs a third on an iPhone SE.*
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1128–1129 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | AppState.accountStatusDescription | lines: 1130–1131 | key: cloudkit.account.couldNotDetermine.v2 | shared: iOS+macOS (single edit point) -->
 
 The app couldn’t check your iCloud account. Make sure you’re online.
 
@@ -3758,13 +3758,13 @@ Preparing to summarize…
 
 <!-- END SOURCE: liveactivity.summarizing.preparing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5657–5657 | key: liveactivity.optimizing -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.indexingState | lines: 5681–5681 | key: liveactivity.optimizing -->
 
 Finalizing index…
 
 <!-- END SOURCE: liveactivity.optimizing -->
 
-<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5699–5700 | key: liveactivity.summarizing.title -->
+<!-- SOURCE: FRUSExplorer/App/AppState.swift | LiveActivityLifecycle.summarizationState | lines: 5723–5724 | key: liveactivity.summarizing.title -->
 
 Summarizing FRUS documents
 
@@ -3934,13 +3934,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5330–5330| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 5383–5383| key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4722–4722| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4774–4774| key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 
@@ -4027,7 +4027,7 @@ Not looked up: the app couldn’t read its index.
 #### The search index — a citation, with no index
 *Beside each citation in Add Documents, where the index wouldn’t open at all.*
 
-<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.resolveCitations | lines: 1087–1088 | key: collection.addDocs.citations.indexFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionAddDocumentsSheet.swift | CollectionAddDocumentsSheet.resolveCitations | lines: 1089–1090 | key: collection.addDocs.citations.indexFailed | shared: iOS+macOS (single edit point) -->
 
 Not looked up: the app couldn’t open its search index.
 
@@ -4114,7 +4114,7 @@ Couldn’t read the changes
 
 <!-- END SOURCE: failure.index.updateChanges.label -->
 
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.documentPickerList | lines: 424–424 | key: xref.picker.unread.title | macOS -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphWindowView.swift | CrossReferenceGraphWindowView.documentPickerList | lines: 439–439 | key: xref.picker.unread.title | macOS -->
 
 Couldn’t Read the Documents
 
@@ -4159,7 +4159,7 @@ This volume’s file is damaged. Remove the volume in Settings → Volumes & Sto
 #### The Mac’s Corpus Browser — the page’s title
 *Over one of the last two sentences above, with a **Retry** button (`settings.hub.corrections.retry`) under it.*
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.Attempt.failedTitle | lines: 1759–1759 | key: corpus.volume.failed.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.Attempt.failedTitle | lines: 1844–1844 | key: corpus.volume.failed.title | shared: macOS only -->
 
 Couldn’t Open This Volume
 
@@ -4168,7 +4168,7 @@ Couldn’t Open This Volume
 #### The Mac’s Corpus Browser — the page’s title after Index
 *When the reader chose **Index**, over whichever of the four sentences above says why it failed. **Retry** indexes it again.*
 
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.Attempt.failedTitle | lines: 1757–1757 | key: corpus.volume.notIndexed.title | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.Attempt.failedTitle | lines: 1842–1842 | key: corpus.volume.notIndexed.title | shared: macOS only -->
 
 Couldn’t Index This Volume
 

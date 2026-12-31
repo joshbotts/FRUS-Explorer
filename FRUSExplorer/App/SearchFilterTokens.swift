@@ -148,6 +148,8 @@ struct SearchFilterToken: Identifiable, Equatable, Sendable {
 ///   1.2 — 2026-12-28 (row L184, #2385): the caption says what the search on screen covers (``Coverage``). It had a keyword
 ///          search's sentence over every search, so over a Meaning search it said "front matter included, everything
 ///          indexed", which such a search never finds and isn't limited to
+///   1.3 — 2026-12-30 (row L196, the owner's answer 1035): **+ Filter** leaves *Front matter* out for a question to the whole
+///          series, and its help says what it offers
 enum SearchFilterTokens {
 
     /// The label strings the view model already computes, passed in so this stays a pure function.
@@ -187,14 +189,23 @@ enum SearchFilterTokens {
     }
 
     /// The fields with no token, which are what the + Filter menu can still add.
-    static func addableFields(parameters: SearchParameters, labels: Labels) -> [SearchFilterField] {
+    ///
+    /// - Parameters:
+    ///   - parameters: The executed search parameters.
+    ///   - labels: The view model's computed labels.
+    ///   - coverage: What the search covers. A question to the whole series never finds front matter, so there that filter would
+    ///     do nothing, and isn't offered (row L196, the owner's answer 1035). Over a held list it counts: the list may hold front
+    ///     matter.
+    /// - Returns: The fields, in `SearchFilterField.allCases` order.
+    static func addableFields(parameters: SearchParameters, labels: Labels, over coverage: Coverage) -> [SearchFilterField] {
         let active = Set(tokens(parameters: parameters, labels: labels).map(\.field))
         return SearchFilterField.allCases.filter { field in
+            if field == .frontMatter, coverage == .meaning { return false }
             // A field with no editor cannot be ADDED from here, only removed once something else
             // set it. Listing it would put a permanently disabled row in the + Filter menu, which
             // is the "promises an editor the app does not have" defect this file already names —
             // the same defect, wearing a disabled state instead of a broken one.
-            field.editor != .elsewhere && !active.contains(field)
+            return field.editor != .elsewhere && !active.contains(field)
         }
     }
 
@@ -254,6 +265,18 @@ enum SearchFilterTokens {
             return parameters.subjectName
                 ?? String(localized: "search.token.topic.unknown", defaultValue: "filtered")
         }
+    }
+
+    /// What the + Filter menu offers, at the pointer and for VoiceOver: the fields ``addableFields(parameters:labels:over:)`` has
+    /// for a search that no filter narrows yet.
+    ///
+    /// - Parameter coverage: What the search covers.
+    static func addHelp(over coverage: Coverage) -> String {
+        coverage == .meaning
+            ? String(localized: "search.token.add.help.meaning",
+                     defaultValue: "Add a filter: date, years, volume, person, tags, type, or subject area")
+            : String(localized: "search.token.add.help.v2",
+                     defaultValue: "Add a filter: date, years, volume, person, tags, type, front matter, or subject area")
     }
 
     // MARK: - Honesty

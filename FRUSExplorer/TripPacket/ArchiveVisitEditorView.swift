@@ -109,6 +109,7 @@ import SwiftData
 ///         says where they are and how to ask for them, with a link to CREST, and a target for each job number
 ///   1.24 — 2026-12-30 (row L210, the owner's answer 1069): source notes that can't be read are said, with *Retry*, where each
 ///         document was said to have none and each stored target to belong to nothing any more
+///   1.25 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac *Set tier* has one arrow
 struct ArchiveVisitEditorView: View {
 
     let plan: ArchiveVisitPlan
@@ -1332,6 +1333,8 @@ struct ArchiveVisitEditorView: View {
             }
             .font(.caption)
         }
+        // The label has an arrow, and the Mac would add its own (row L196).
+        .menuIndicator(.hidden)
     }
 
     @ViewBuilder

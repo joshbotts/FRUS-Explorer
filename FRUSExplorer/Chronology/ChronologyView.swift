@@ -10,6 +10,27 @@ import SwiftUI
 import Charts
 import Combine
 
+// MARK: - ChronologyWindowContent
+
+/// Chronology in a window of its own, an iPad's or the Mac's one, which comes back as the reader left it: on the days last
+/// shown, oldest or newest first, with the chart shown or hidden (row L196; the owner's answers 946 and 1036). The Mac's always
+/// started over until then, and an iPad's came back on the days it had been opened with.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L196): initial implementation
+struct ChronologyWindowContent: View {
+
+    /// The days an iPad's window was opened with, if it was opened with any. The Mac's one window takes none this way.
+    var initialParameters: ChronologyParameters? = nil
+
+    /// What the window keeps.
+    @SceneStorage("frus.chronology.asLeft") private var asLeft: KeptByWindow<ChronologyAsLeft>?
+
+    var body: some View {
+        ChronologyView(initialParameters: initialParameters, asLeft: $asLeft)
+    }
+}
+
 // MARK: - ChronologyView
 
 /// Corpus-wide chronological browser: pick a date range and read every document in the
@@ -78,6 +99,9 @@ import Combine
 ///          in another window
 ///   1.17 — L173 (the owner's answer 799): with no index it says that the app is starting or that the index would not
 ///          open, and no longer asks for a volume to be indexed
+///   1.18 — 2026-12-30 (row L196): in a window of its own it comes back as the reader left it (`ChronologyWindowContent`; the
+///          owner's answers 946 and 1036); *Chart colors* opens to its numbers on the Mac; and two items of *This Range* have
+///          lost the help that a Mac's menu never drew (the owner's answer 1035, #2405)
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -136,6 +160,10 @@ struct ChronologyView: View {
     /// window, which names no day when Analysis Tools opens it (`handOffRange(from:)`, #2047).
     private let initialParameters: ChronologyParameters?
 
+    /// What this window keeps for its return (row L196), or `nil` where the screen is no window of its own, as an iPhone's
+    /// sheet, which opens afresh each time.
+    private let asLeft: Binding<KeptByWindow<ChronologyAsLeft>?>?
+
     /// Rows shown in a dense section before the "Show all" expander.
     private static let denseThreshold = 25
 
@@ -145,8 +173,9 @@ struct ChronologyView: View {
     /// `id` of the overflow ("extends beyond this range") section, a scroll target from its chip.
     private static let overflowSectionID = "__chronology_overflow__"
 
-    init(initialParameters: ChronologyParameters? = nil) {
+    init(initialParameters: ChronologyParameters? = nil, asLeft: Binding<KeptByWindow<ChronologyAsLeft>?>? = nil) {
         self.initialParameters = initialParameters
+        self.asLeft = asLeft
     }
 
     // MARK: - Body
@@ -196,6 +225,7 @@ struct ChronologyView: View {
         #endif
         .task { seedDefaultsAndApply(initialParameters) }
         .onChange(of: seriesCount) { _, newCount in vm.applySeriesCount(newCount) }
+        .onChange(of: showChart) { keep() }
         // Re-seed when a new hand-off arrives while the macOS `frus.chronology` singleton is open
         // (`.macChronology`). iOS seeds via `initialParameters` (BrowserView), so on iOS this consumes
         // nothing (the hand-off targets the producing window, not `.macChronology`).
@@ -226,26 +256,35 @@ struct ChronologyView: View {
         // A value that names no day hands no range (#2047, L71): the iPad's window always passes one,
         // with no dates from Analysis Tools, and opens as the iPhone's sheet, given none, does.
         let handOff = Self.handOffRange(from: params)
-        #if DEBUG
-        // A UI test's range (#2012, L56), which the date pickers cannot be driven to, where no
-        // hand-off names one.
-        if !didSeedDefaults, handOff == nil, let seeded = UITestBrowseSeams.chronologyRange {
-            apply(seeded)
-            return
-        }
-        #endif
-        // A hand-off's range (the iOS sheet's or window's) takes priority; otherwise pick up a pending
-        // macOS-window handoff set just before `openWindow` (which won't fire `.onChange`
-        // because the value is already in place when this fresh window appears).
-        if let handOff {
-            apply(handOff)
-            return
-        }
+        // A range that the reader has just asked the Mac's window for, set just before `openWindow` (which won't fire
+        // `.onChange` because the value is already in place when this fresh window appears), comes before what the
+        // window kept.
         if let pending = appState.consumeHandoff(\.pendingChronology, for: .macChronology) {
             apply(pending)
             return
         }
         guard !didSeedDefaults else { return }
+        // Then what the window listed when the reader left it, before the range it was opened with (row L196).
+        if let left = asLeft?.wrappedValue?.value,
+           let range = Self.handOffRange(from: ChronologyParameters(startDay: left.startDay, endDay: left.endDay)) {
+            vm.ascending = left.isAscending
+            showChart = left.showsChart
+            apply(range)
+            return
+        }
+        #if DEBUG
+        // A UI test's range (#2012, L56), which the date pickers cannot be driven to, where no
+        // hand-off names one.
+        if handOff == nil, let seeded = UITestBrowseSeams.chronologyRange {
+            apply(seeded)
+            return
+        }
+        #endif
+        // Then a hand-off's range, the iOS sheet's or window's.
+        if let handOff {
+            apply(handOff)
+            return
+        }
         didSeedDefaults = true
         // Dates made now, in the zone the device is in now, whose days the range takes in that zone (L102).
         let corpus = appState.manifestStore.corpusDateRange
@@ -285,7 +324,19 @@ struct ChronologyView: View {
     /// reload through here prevents a stale volume filter persisting across a new query.
     private func reload() {
         selectedSeries = nil
-        Task { await vm.reload() }
+        Task {
+            await vm.reload()
+            keep()
+        }
+    }
+
+    /// Keeps what the window lists, for its return (row L196): the days last shown, their order and the chart. A load that
+    /// failed shows none of it, and leaves what was kept before.
+    private func keep() {
+        guard let asLeft, !vm.loadFailed, let range = vm.loadedRange, let start = range.earliest, let end = range.latest
+        else { return }
+        asLeft.wrappedValue = KeptByWindow(ChronologyAsLeft(startDay: start, endDay: end, isAscending: vm.ascending,
+                                                            showsChart: showChart))
     }
 
     /// Opens a word cloud over the documents in the currently displayed date range —
@@ -1196,6 +1247,7 @@ struct ChronologyView: View {
                     // the volumes outnumber them (`makeChart(from:maxSeries:)`).
                     Text(String(localized: "chronology.colors.count.v2", defaultValue: "Colors per chart"))
                 }
+                .listedInMacMenu()
             } label: {
                 Label(String(localized: "chronology.colors.menu", defaultValue: "Chart colors"),
                       systemImage: "paintpalette")
@@ -1228,8 +1280,6 @@ struct ChronologyView: View {
                     }
                 }
                 .disabled(!rangeHandOffsAvailable)
-                .help(String(localized: "chronology.wordcloud.help",
-                             defaultValue: "Build a word cloud from the documents in the displayed date range"))
                 Button {
                     saveRangeAsWorkingCorpus()
                 } label: {
@@ -1237,8 +1287,6 @@ struct ChronologyView: View {
                           systemImage: "tray.and.arrow.down")
                 }
                 .disabled(isPreparingSave)
-                .help(String(localized: "chronology.saveCorpus.help",
-                             defaultValue: "Save every document of the displayed date range as a working corpus"))
             } label: {
                 Label(String(localized: "chronology.rangeMenu", defaultValue: "This Range"), systemImage: "calendar")
             }

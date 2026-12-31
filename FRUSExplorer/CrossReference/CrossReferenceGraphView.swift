@@ -182,6 +182,7 @@ enum CompactGraphContent {
 ///          An opened group that needs more room is laid out on a larger sheet, shown whole. A touch or a click takes the
 ///          circle the reader sees, since no node's reach covers another's disc. Volumes go by their names, where a
 ///          document's card, the strip of documents visited and a document with no heading gave their files'
+///   2.22 — 2026-12-30 (row L196, #2423): the Mac's Document ▸ Back does what the strip's ‹ does (`centerHistory`)
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -452,7 +453,18 @@ struct CrossReferenceGraphView: View {
             .environment(appState)
         }
         .transientToast($saveOutcome)
+        #if os(macOS)
+        // Row L196: Document ▸ Back does what the strip's ‹ does, returning to the document that was at the center before.
+        .focusedSceneValue(\.windowHistory, centerHistory as WindowHistoryCommands?)
+        #endif
     }
+
+    #if os(macOS)
+    /// The Document menu's Back over a graph (row L196, #2423): what the ‹ of ``breadcrumbBar`` does. A graph keeps no way forward.
+    private var centerHistory: WindowHistoryCommands {
+        WindowHistoryCommands(of: ObjectIdentifier(vm), canGoBack: !vm.history.isEmpty, goBack: { vm.navigateBack() })
+    }
+    #endif
 
     // MARK: - Saving the graph (#1990)
 

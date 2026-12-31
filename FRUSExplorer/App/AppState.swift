@@ -32,7 +32,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///
 /// ## Network Monitoring
 /// AppState owns an `NWPathMonitor` and keeps `isOnline` accurate in real time.
-/// `FRUSExplorerApp` observes `isOnline` to enable/suspend the `DownloadManager`.
+/// The launch sets `networkChanged`, which pauses the `DownloadManager` and takes it up again.
 ///
 /// ## Download Manager
 /// `downloadManager` is set once at app launch by `FRUSExplorerApp`. Views that
@@ -241,6 +241,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.49 — 2026-12-30 (row L210): `hasLoadedSemanticFiles`, so that *Match Files* and *Meaning Search* wait for the launch to load
 ///          them, where each said that this version hasn't got them; and ``downloadQueue`` holds a volume while a failed attempt
 ///          waits for the next
+///   4.50 — 2026-12-30 (row L196, #2418, #2376): `pendingSearchField` and `openSearchField(from:)`, the Find menu's Search on
+///          an iPad; and `networkChanged`, which was the main window's to hear
 
 // MARK: - CloudKitSyncState
 
@@ -1143,6 +1145,23 @@ final class AppState {
     /// Kept accurate in real time by the private `NWPathMonitor`. Views can observe
     /// this property directly without importing Network.framework.
     var isOnline: Bool = true
+
+    /// What the app does as the network goes and comes back, which the launch sets: it pauses the downloads, and takes them up
+    /// again (row L196, #2376). Here and on no window, since an iPad can come back with a tool's window alone: the main window's
+    /// scene had it, so there the downloads went on as the network went, and weren't taken up as it returned.
+    @ObservationIgnored var networkChanged: (@MainActor (_ isOnline: Bool) -> Void)?
+
+    /// Takes the network's state from the monitor, and says so where it changed. A test calls it in the monitor's place.
+    ///
+    /// - Parameter online: Whether the device has a network path now.
+    func networkPathChanged(isOnline online: Bool) {
+        guard isOnline != online else { return }
+        isOnline = online
+        #if DEBUG
+        print("[FRUSExplorer] Network status changed: \(online ? "online" : "offline")")
+        #endif
+        networkChanged?(online)
+    }
 
     // MARK: - Download Manager
 
@@ -2162,6 +2181,13 @@ final class AppState {
     /// `pendingSearch` is also read in a first-load `.task`. The payload carries nothing; the request is the message.
     /// Set through ``openSearchTips(from:)``.
     var pendingSearchTips: Handoff<Bool>? = nil
+
+    #if os(iOS)
+    /// A request to put the cursor in Search's field, from the Find menu's Search (⌥⌘F; row L196, #2418). A hand-off, as
+    /// ``pendingSearchTips`` is and for its reasons. The Mac's one Search window follows ``searchQueryFocusToken``.
+    /// Set through ``openSearchField(from:)``.
+    var pendingSearchField: Handoff<Bool>? = nil
+    #endif
 
     /// Cross-view handoff from Search to Corpus Analytics (and vice versa).
     ///
@@ -4151,16 +4177,7 @@ final class AppState {
     private func startNetworkMonitor() {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                let wasOnline = self.isOnline
-                self.isOnline = online
-                #if DEBUG
-                if wasOnline != online {
-                    print("[FRUSExplorer] Network status changed: \(online ? "online" : "offline")")
-                }
-                #endif
-            }
+            Task { @MainActor [weak self] in self?.networkPathChanged(isOnline: online) }
         }
         pathMonitor.start(queue: pathMonitorQueue)
     }
@@ -4753,6 +4770,12 @@ extension AppState {
     }
 
     #if os(iOS)
+    /// Asks Search to go back to its results and put the cursor in its field, ready to type (row L196, #2418), addressed as
+    /// ``openSearchTips(from:)`` addresses its request. Pair it with `openTab(.search, from:)`.
+    func openSearchField(from sceneID: SceneID?) {
+        pendingSearchField = Handoff(target: sceneID ?? .anyWindow, payload: true)
+    }
+
     /// Brings a tab forward as a scene-addressed hand-off (#338 step 5, folding the old shared
     /// `pendingTab`). Addresses the producing window's `\.sceneID` (scene-less producers pass
     /// `.anyWindow`), so the tab switch lands in the SAME window as its content hand-off — the two can
@@ -5059,10 +5082,11 @@ struct AuxWindowOriginModifier: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if republishesSceneID {
-                content
+                // Row L196: the menu bar acts on this window while it's in front, and the guide has the window's own identity.
+                content.modifier(OffersMenus())
                     .environment(\.sceneID, appState.auxWindowSceneID(forOrigin: originRaw, standingIn: windowToken))
             } else {
-                content
+                content.modifier(OffersMenus())
             }
         }
         .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))

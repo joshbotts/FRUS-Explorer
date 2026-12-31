@@ -783,6 +783,16 @@ waits with `wait(for:timeout:)` now. The floating case then passed twice, on the
 still fails with the Home Screen in front. A Browse tab that reads as hittable is no sign that the app is in front: one
 does behind the Home Screen too.
 
+**A sixteenth test, since L196: Chronology comes back as it was left** (`testChronologyLeftOpenAtAQuitComesBackAsItWasLeft`, the owner's
+answer 1036). It lists the fixture's three months, turns the order round, puts the chart away, opens another app, and quits this one
+from the background. The second launch is told a year with no documents to open Chronology on (`FRUS_UI_TEST_CHRONOLOGY_RANGE`), so
+a window that had kept nothing would list nothing. **It has to leave the app
+before it quits it.** iPadOS saves what a window keeps as it goes to the background. With a window of the screen's width Home sends it
+there. With one that floats, as every window does once an earlier case has narrowed one, Home only uncovers the Home Screen: the status
+bar goes on naming the app, and its window in front stays in the foreground. Quit from there, Chronology came back on other days
+(the whole suite, 2026-12-31). It passes both ways now, with a window that floats and in Full
+Screen Apps, in 72 s each. In that whole run the other fifteen did as they should: 14 passed, and 1 was skipped.
+
 **How the teardown closes a document's own window (L153).** A document's own window has no Done, so `tearDown` swipes
 its card away in the app switcher (L125). It finds the card by scene, not by place: each case that opens such a window
 (L125's two and the rail-tool case) first reads the switcher's windows by scene, and the teardown swipes away the one
@@ -3391,5 +3401,27 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
   -only-testing FRUSExplorerUITests/NewVolumeNoteTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`IPadMenuBarUITests` (row L196, #2418, the owner's answer 1030) presses an iPad's menu keys, and its first test needs the first launch after a boot.** In that launch alone the simulator has a keyboard as the app opens, as a reader's iPad with one attached has. In every later one XCTest plugs a keyboard in for each `typeKey` and unplugs it a quarter of a second after. iPadOS has the app write its menus as it opens, when a keyboard is there, and until L196 nothing had them written again. So a run on a simulator that is already in use passes on code that is dead for a reader.
+
+- **Shut the iPad down, boot it, and let it settle** before the run: until the Mac's load is under 15, or 90 seconds at least. A busy app can miss XCTest's keyboard, and then the press stays with the system. The suite presses a key up to three times, and says in its log which press did it.
+- **The whole suite in Windowed Apps.** The Help test taps the app's name in the status bar, which only that mode has.
+- **Two of its tests in Full Screen Apps too:** the first, and the one that closes a tool's window. As a window opens or closes, iPadOS changes the windows' states, their looks and the keyboard in another order there, and more slowly. That mode has no app's name in the status bar to tap, so *Help* is tried in Windowed Apps alone.
+- **The FRUS Research Guide opens by itself** when a fresh install indexes its first volumes, and under it the tabs' keys do nothing, by this row's own rule. A test closes it first.
+- **An iPad's window comes back on the tab it was left on,** by the test before as well, whatever the launch asks for. Until this suite's helper went to Search itself, two of its tests failed there on a new simulator, twice.
+- **Ask Search's field, and not the tab bar.** An iPad hides the bar while the field is in use.
+- **Which window has the keyboard** is in the simulator's log, by UIKit: the category `KeyWindow`, "did become application key". Read it with the simulator shut: `/usr/bin/log show -D ~/Library/Developer/CoreSimulator/Devices/<id>/data/var/db/diagnostics --info --predicate '…'`.
+
+**What it measured on the code before.** On 1.1.1's menus all five of its tests of the day failed, and ⌘⇧N, ⌘F, ⌥⌘↓ and ⌘⇧R did nothing over an open document. With the five tabs and the Mac's focused value, ⌘3, ⌘2, ⌘5 and ⌘4 did nothing with a keyboard from the start. On the menus' next form, which named the window whose look had changed, ⌘3 did nothing once Chronology's window was closed. On the one after it, which asked who had the keyboard at each change but only once, the same in Full Screen Apps.
+
+**Measured on 2026-12-31,** on an iPad Pro 13-inch (M5) made for the row, iPadOS 27.2, each time on a calm fresh boot and a fresh install: in Windowed Apps the whole suite, 6 of 6, in 9, 37, 26, 18, 21 and 31 s; in Full Screen Apps the first test and the one that closes a tool's window, 2 of 2, in 11 and 31 s. There the first press of ⌘3 after *Done* was lost and the second worked: the test presses as the window comes forward, before the menus have followed.
+
+```bash
+# after a build for testing: the whole suite in Windowed Apps, on an iPad just booted and left to settle
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/IPadMenuBarUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```

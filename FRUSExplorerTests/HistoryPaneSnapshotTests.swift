@@ -45,6 +45,7 @@ import Testing
 ///          one-line label the History menu and Project Home draw. Review fixes: the identifier-pair
 ///          branch, `fetch` handed a `ManifestStore`, and the rule pinned at its three call sites
 ///   1.4 — 2026-12-28 (row L184, the owner's answer 940): the row of a question counts its closest matches
+///   1.5 — 2026-12-31 (row L196, the owner's answer 1081): a search in the Mac's History menu ends with its count
 @MainActor
 struct HistoryPaneSnapshotTests {
 
@@ -463,6 +464,36 @@ struct HistoryPaneSnapshotTests {
         #expect(code.contains("header: ReadingHistoryTitle.label(for: entry, in: appState.manifestStore)"),
                 "the menu does not reopen a visit with its label")
         #expect(!code.contains("displayTitle"), "the menu reads a visit's stored title raw")
+    }
+
+    /// The owner's answer 1081. The menu has one line for a search, so its count stands after its words, worded as the History
+    /// list words it. `CountCopyWiringTests` holds the menu to this line, which this target can't draw.
+    @Test("A search in the Mac's History menu is its words, then its count in brackets")
+    func searchMenuLineEndsWithItsCount() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let words = SearchScopeSignature.signature(for: SearchParameters(keywords: "berlin"))
+        let question = SearchScopeSignature.semanticSignature(for: SearchParameters(keywords: "berlin"), route: .meaning,
+                                                              askedOf: nil)
+        func line(_ query: String, _ count: Int, _ signature: String?, in locale: String = "en_US") -> String {
+            SearchHistoryTitle.label(for: insertSearch(context, query: query, resultCount: count, scopeSignature: signature),
+                                     locale: Locale(identifier: locale))
+        }
+        #expect(line("berlin airlift", 282, words) == "berlin airlift (282 results)")
+        #expect(line("how did Kennedy answer Khrushchev on Berlin", 93, question)
+                == "how did Kennedy answer Khrushchev on Berlin (93 closest matches)")
+
+        // One, none and thousands. The last two are of a build that recorded no signature.
+        #expect(line("U-2", 1, words) == "U-2 (1 result)")
+        #expect(line("U-2", 0, words) == "U-2 (0 results)")
+        #expect(line("berlin", 12_067, nil) == "berlin (12,067 results)")
+        #expect(line("berlin", 12_067, nil, in: "de_DE") == "berlin (12.067 results)", "the locale passed is the one that groups")
+
+        // The words go in as they were typed: whole, and never read as a format.
+        #expect(line("100% of %@ (draft)", 3, words) == "100% of %@ (draft) (3 results)")
+        let long = "how did the United States and its allies in the North Atlantic Treaty Organization answer the Soviet note "
+            + "of November 1958 on the status of West Berlin?"
+        #expect(line(long, 93, question) == long + " (93 closest matches)")
     }
 
     /// **Project Home's Recently Read draws, and reopens, each visit through the rule.** Pinned the

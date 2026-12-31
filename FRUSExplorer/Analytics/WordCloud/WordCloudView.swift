@@ -711,6 +711,7 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.23 — 2026-12-30 (row L194, the owner's answers 1016, 1017 and 1024): a word's menu searches, and charts, the cloud's own
 ///          documents too, whatever they are (`CloudWordPlace`); and every item looks for each form of the word that the cloud
 ///          counts, and for a name of several words as a phrase (`CloudWordSearch`)
+///   1.24 — 2026-12-30 (row L196, #2423): the Mac's Document ▸ Back closes a comparison, as the toolbar's ‹ does
 
 struct WordCloudView: View {
 
@@ -850,6 +851,9 @@ struct WordCloudView: View {
         }
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 520)
+        // Row L196: Document ▸ Back closes a comparison, as the toolbar's ‹ does.
+        .focusedSceneValue(\.windowHistory, WindowHistoryCommands(of: scope.signature, canGoBack: comparison != nil,
+                                                                 goBack: { comparison = nil }) as WindowHistoryCommands?)
         #endif
         .task(id: TaskKey(signature: scope.signature, exclude: excludeBoilerplate, lens: lens,
                           settings: settingsToken, language: LanguageAnalysisMonitor.shared.revision)) {

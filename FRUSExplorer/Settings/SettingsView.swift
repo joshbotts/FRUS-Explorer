@@ -2082,6 +2082,10 @@ func formattedBytes(_ bytes: Int) -> String {
 // MARK: - SettingsKeys
 
 enum SettingsKeys {
+    /// The page the Mac's Settings were last open on, a `SettingsPane` raw value (row L196, #2424). This Mac's own, as its
+    /// windows' places are.
+    static let macSettingsPane = "frus.settings.macPane"
+
     /// Settings ▸ Display's Reading Width (#1665), a `ReadingWidth` raw value. Device-local, as
     /// Document Text Size (`frus.display.textSize`) is, and NOT on `SyncedPreferences`: a stored
     /// property on a mirrored `@Model` would need a Production deploy (the #488 gate), and a width

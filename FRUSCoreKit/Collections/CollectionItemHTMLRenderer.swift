@@ -1633,8 +1633,8 @@ public struct CollectionItemHTMLRenderer {
     /// must not end a printed page, and is kept with what follows by the two rules ``printCSS`` keeps a heading by: Chrome's
     /// own, and in WebKit a clear box after its words. The box is 16rem, a section heading's: the citation, the address and most
     /// of what the volume's heading asks for itself. Of 182 documents set at random heights of a page, WebKit left the number, the
-    /// citation and the address alone at its foot in 23 with no box, in 9 with one of 12rem and in 2 with this. One of 24rem left
-    /// none, and is two fifths of a page (2026-12-31).
+    /// citation and the address alone at its foot in 22 with no box, in 8 with one of 12rem and in 1 with this. One of 20rem left
+    /// none, and is over a quarter of a page (2026-12-31).
     private static let numberCSS = """
     /* ── The collection's own numbers (L193) ───────────────────────────────── */
     .doc-number {
