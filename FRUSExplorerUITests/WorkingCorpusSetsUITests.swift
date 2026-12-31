@@ -118,9 +118,10 @@ final class WorkingCorpusSetsUITests: XCTestCase {
         // Read at once: the line stays up for four and a half seconds.
         let frame = try line.snapshot().frame, screen = app.windows.firstMatch.frame
         keepScreenshot(named: "The line at the top of the screen")
-        // Sixteen points outside the plate and sixteen inside it. On an iPad's wide screen the line doesn't wrap.
-        XCTAssertGreaterThanOrEqual(frame.minX - screen.minX, 31, "The line's plate touches the screen's edge: \(frame) in \(screen)")
-        XCTAssertGreaterThanOrEqual(screen.maxX - frame.maxX, 31, "The line's plate touches the screen's edge: \(frame) in \(screen)")
+        // The frame is the plate's, whose margin is sixteen points. A line that wraps is as wide as its longest line: on an iPhone 17 this
+        // one's plate stands 23 points from each side, and stood 9.5 before it had a margin. On an iPad's wide screen it doesn't wrap.
+        XCTAssertGreaterThanOrEqual(frame.minX - screen.minX, 15, "The line's plate is too near the screen's edge: \(frame) in \(screen)")
+        XCTAssertGreaterThanOrEqual(screen.maxX - frame.maxX, 15, "The line's plate is too near the screen's edge: \(frame) in \(screen)")
         XCTAssertFalse(app.alerts.firstMatch.exists, "A search that finds nothing asked to save it")
 
         try openWorkingCorporaInBrowse()
