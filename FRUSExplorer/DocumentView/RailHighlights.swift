@@ -139,7 +139,7 @@ struct RailHighlights: View {
 
     /// How many rows show at first.
     static let firstRows = 10
-    /// The rail's margin.
+    /// The rail's margin, as the sections around this one have it (`ResearchRailView.hInset`).
     static let margin: CGFloat = 14
 
     /// Whether the rows past the first ten show. For this document while it's open, as the subjects' chips have it.
@@ -453,6 +453,7 @@ private extension View {
     /// know a swipe in a list alone, and the rail is none (``View/letsRowsSwipe()``).
     ///
     /// VoiceOver has the removal among the row's actions, so the button of the swipe is hidden from it (#2085).
+    @ViewBuilder
     func swipesToRemoveHighlight(_ remove: @escaping () -> Void) -> some View {
         #if os(iOS)
         swipeActions(edge: .trailing, allowsFullSwipe: false) {

@@ -218,16 +218,16 @@ struct RailHighlightDrawingTests {
             return bar.upperBound - bar.lowerBound
         }
         let plain = try await height(Page(highlights: [Self.highlight("so strange", .blue)]))
-        #expect(abs(try await height(Page(highlights: [stale], notes: [note])) - plain) <= 1, "the marks take a line of their own beside a short name")
-        // The note was deleted: nothing says that there's one.
+        let marked = try await height(Page(highlights: [stale], notes: [note]))
+        #expect(abs(marked - plain) <= 1, "the marks take a line of their own beside a short name")
         let names = HighlightColorNames().naming(.blue, "What the Department asked the embassies")
         let long = try await height(Page(highlights: [stale], notes: [note], names: names))
         #expect(long > plain + 20, "a long name, a note and a review on one line, \(long) points tall")
         // Needs review is in the app's warning color, and the row of one that doesn't has none of it.
         let warning: UInt32 = 0xA84F00
-        #expect(try await DrawnView(Page(highlights: [stale]), in: Self.setting).colors(coveringAtLeast: 4).contains { DrawnView.same($0, warning) })
-        #expect(try await !DrawnView(Page(highlights: [Self.highlight("so strange", .blue)]), in: Self.setting)
-            .colors(coveringAtLeast: 1).contains { DrawnView.same($0, warning) })
+        let warned = try await DrawnView(Page(highlights: [stale]), in: Self.setting).colors(coveringAtLeast: 4)
+        let unwarned = try await DrawnView(Page(highlights: [Self.highlight("so strange", .blue)]), in: Self.setting).colors(coveringAtLeast: 1)
+        #expect(warned.contains { DrawnView.same($0, warning) } && !unwarned.contains { DrawnView.same($0, warning) })
     }
 
     @Test("The list shows ten rows and under them how many more there are, or says how to make a highlight")
@@ -240,7 +240,7 @@ struct RailHighlightDrawingTests {
             let picture = try await DrawnView(page, in: Self.setting)
             let bars = try picture.bands(in: CGRect(x: RailHighlights.margin, y: 0, width: 4, height: 640), on: Self.white)
                 .filter { $0.upperBound - $0.lowerBound > 25 }
-            let end = (bars.last?.upperBound ?? 0) + 12
+            let end = bars.last.map { $0.upperBound + 12 } ?? 0
             let under = try picture.inkRuns(along: .vertical, in: CGRect(x: 0, y: end, width: Self.width, height: 640 - end), on: Self.white)
             return Rows(bars: bars.count, isMoreUnder: !under.isEmpty)
         }

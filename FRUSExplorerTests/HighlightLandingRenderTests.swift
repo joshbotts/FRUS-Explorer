@@ -38,14 +38,16 @@ struct HighlightLandingRenderTests {
 
     /// The page of the fixture, 320 points wide and 500 high, with a highlight on each of `passages`, the oldest first.
     ///
-    /// - Parameter landed: Words that the page begins at, 40 points down the window, as one that's drawn again does (`ReaderPlace`).
-    private static func page(highlighting passages: [String],
-                             landingOn landed: String? = nil) async throws -> (harness: OffsetEngineTestHarness, made: [DocumentHighlight]) {
+    /// - Parameters:
+    ///   - landed: Words that the page begins at, 40 points down the window, as one that's drawn again does (`ReaderPlace`).
+    ///   - boxesTables: Whether each table is in a box that slides by itself, as in both readers since L201.
+    private static func page(highlighting passages: [String], landingOn landed: String? = nil,
+                             boxesTables: Bool = false) async throws -> (harness: OffsetEngineTestHarness, made: [DocumentHighlight]) {
         let model = try await ListShapeFixtures.renderModel(fixture), flat = buildFlatText(from: model) as NSString
         let harness = OffsetEngineTestHarness()
         harness.webView.frame.size = CGSize(width: 320, height: 500)
         let place = landed.map { "{ \"offset\": \(flat.range(of: $0).location), \"top\": 40 }" }
-        try await harness.load(ReaderPlace.page(HTMLTemplate.build(model: model, colorScheme: .light), landingOn: place))
+        try await harness.load(ReaderPlace.page(HTMLTemplate.build(model: model, colorScheme: .light, boxesTables: boxesTables), landingOn: place))
         let made = try passages.map { words in
             let range = flat.range(of: words)
             try #require(range.location != NSNotFound, "\"\(words)\" isn't in the text")
@@ -160,16 +162,11 @@ struct HighlightLandingRenderTests {
         #expect(place.scrollY == 0 && place.scrollX == 0 && place.washes == 0)
     }
 
-    /// A table wider than the page slides the page with it, or slides in a box of its own once the reader has them (L201).
+    /// A table wider than the page slides in a box of its own in both readers (L201), and slides the page with it where a host has
+    /// no boxes, as the web edition's page has none.
     @Test("In a table wider than the page the passage comes into sight sideways too, by whatever slides", arguments: [false, true])
     func passageInAWideTable(isBoxed: Bool) async throws {
-        let (harness, made) = try await Self.page(highlighting: ["Representatives8", "Representatives1"])
-        if isBoxed {
-            _ = try await harness.webView.evaluateJavaScript("""
-                (() => { const table = document.querySelector('.frus-table'), box = document.createElement('div');
-                  box.style.overflowX = 'auto'; table.replaceWith(box); box.append(table); })()
-                """)
-        }
+        let (harness, made) = try await Self.page(highlighting: ["Representatives8", "Representatives1"], boxesTables: isBoxed)
         let before = try await Self.place(of: made[0], in: harness)
         #expect(before.left > before.width, "the fixture's last column is in sight already: \(before)")
         let last = try await Self.goTo(made[0], in: harness).place
@@ -207,10 +204,12 @@ struct HighlightLandingRenderTests {
             return try await Self.place(of: made[0], in: harness).scrollY
         }
         _ = try await harness.webView.evaluateJavaScript("window.scrollTo(0, 0); true")
-        #expect(abs(try await imagesAreIn() - landed) <= 1, "the page no longer lands again once its images are in")
+        let again = try await imagesAreIn()
+        #expect(abs(again - landed) <= 1, "the page no longer lands again once its images are in: \(again) for \(landed)")
         let gone = try await Self.goTo(made[0], in: harness)
         #expect(gone.found && gone.place.scrollY > landed)
-        #expect(abs(try await imagesAreIn() - gone.place.scrollY) <= 1, "the reader is taken back from the highlight they chose")
+        let after = try await imagesAreIn()
+        #expect(abs(after - gone.place.scrollY) <= 1, "the reader is taken back from the highlight they chose: \(after) for \(gone.place.scrollY)")
     }
 
     @Test("With Reduce Motion on the wash stands still, and a second row's takes the place of the first's")
