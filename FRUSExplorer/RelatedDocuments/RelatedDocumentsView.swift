@@ -564,7 +564,8 @@ struct RelatedDocumentsContent: View {
                 Text(RelatedDocumentsCounts.offIndexCaption(
                     documents: offIndexLeads.documentCount,
                     volumes: offIndexLeads.volumes.count,
-                    isCapped: offIndexLeads.isCapped))
+                    isCapped: offIndexLeads.isCapped,
+                    matchesAbove: !rows.isEmpty))
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(offIndexLeads.documents) { document in

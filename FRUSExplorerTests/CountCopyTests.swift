@@ -816,7 +816,7 @@ struct CountCopyWiringTests {
         // #1618's sites, each driven by `RelatedDocumentsOffIndexCountTests`.
         Site(path: "FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift",
              declaration: "private var offIndexSection: some View",
-             needle: "Text(RelatedDocumentsCounts.offIndexCaption(\n documents: offIndexLeads.documentCount,\n volumes: offIndexLeads.volumes.count,\n isCapped: offIndexLeads.isCapped))"),
+             needle: "Text(RelatedDocumentsCounts.offIndexCaption(\n documents: offIndexLeads.documentCount,\n volumes: offIndexLeads.volumes.count,\n isCapped: offIndexLeads.isCapped,\n matchesAbove: !rows.isEmpty))"),
         Site(path: "FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift",
              declaration: "private var offIndexSection: some View",
              needle: "Text(RelatedDocumentsCounts.offIndexMoreVolumes(\n offIndexLeads.volumes.count - Self.offIndexVolumeDisplayLimit))"),
@@ -959,6 +959,25 @@ struct RelatedDocumentsOffIndexCountTests {
         // What the `%lld` form printed whenever the cap bound.
         #expect(String(format: "At least %1$lld documents in %2$lld volumes", Int64(cap), Int64(12))
                 == "At least 4096 documents in 12 volumes")
+    }
+
+    /// Row L218: the sentence compared the documents with "the matches ranked above" where there were none above, because the
+    /// library has no match for the document or its index couldn't be read.
+    @Test("With no match above, the opening sentence compares the documents with nothing")
+    @MainActor
+    func captionWithNothingAbove() {
+        let caption = { (documents: Int, volumes: Int, isCapped: Bool) in
+            RelatedDocumentsCounts.offIndexCaption(documents: documents, volumes: volumes, isCapped: isCapped, matchesAbove: false,
+                                                   locale: Self.us)
+        }
+        #expect(caption(1, 1, false) == "1 document in 1 volume you haven’t downloaded may be related to this one.")
+        #expect(caption(94, 19, false) == "94 documents in 19 volumes you haven’t downloaded may be related to this one.")
+        #expect(caption(1_204, 1, false) == "1,204 documents in 1 volume you haven’t downloaded may be related to this one.")
+        #expect(caption(SemanticSimilarityGenerator.offIndexScanCap, 312, true)
+                == "At least 4,096 documents in 312 volumes you haven’t downloaded may be related to this one.")
+        // Beside matches it says what it did.
+        #expect(RelatedDocumentsCounts.offIndexCaption(documents: 94, volumes: 19, isCapped: false, matchesAbove: true, locale: Self.us)
+                == "94 documents in 19 volumes \(Self.tail)")
     }
 
     @Test("A volume's count and the line for the volumes not named say one and group many")

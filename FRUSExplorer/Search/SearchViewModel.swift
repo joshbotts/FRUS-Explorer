@@ -162,6 +162,8 @@ import Observation
 ///   2.30 — 2026-12-31 (row L195, the owner's answer 1037): a saved search opens inside the working corpus it was saved in, or
 ///          inside the documents it was saved with, and leaves out what it left out (`leftOut`)
 ///   2.31 — 2026-12-31 (row L200): front matter left out has a chip in *Narrowed by* (`activeNarrowings`)
+///   2.32 — 2026-12-31 (row L218, the owner's answer 1100): so have a project's scope and each of the three other switches of
+///          *Search Scope*, and what no search reads doesn't light the filter glyph (`hasActiveFilters(in:)`)
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -2742,11 +2744,6 @@ final class SearchViewModel {
     /// results-count header matches the visible rows.
     var resultCount: Int { displayedResults.count }
 
-    // Note: this still checks the legacy `phrase`/`prefixWildcard`/`excludedTermsText`/
-    // `booleanMode` fields even though `SearchFilterView` no longer exposes controls for
-    // them — a restored `SavedSearch`/`pendingSearch` snapshot can still populate them via
-    // `applyParameters(_:)`, and when it does, that state genuinely affects the query, so
-    // the "Clear Filters" affordance must remain available to reset it.
     /// The search service, for tests that need to drive the count loader.
     var searchServiceForTesting: SearchService { searchService }
 
@@ -3066,6 +3063,9 @@ final class SearchViewModel {
     /// from what is actually filtering, and so it also covers filters set in the sheet.
     var activeNarrowings: [ActiveNarrowing] {
         var out: [ActiveNarrowing] = []
+        if let scope = projectScopeNarrowing {
+            out.append(ActiveNarrowing(id: "project", label: scope))
+        }
         if dateRangeEnabled {
             out.append(ActiveNarrowing(
                 id: "date",
@@ -3132,6 +3132,25 @@ final class SearchViewModel {
         if documentTypeFilter != .all {
             out.append(ActiveNarrowing(id: "type", label: documentTypeFilter.searchName))
         }
+        // What a Keywords search doesn't read, each by the switch that turned it off, and in a Keywords search alone, as the filter
+        // glyph counts it. Until row L218 the glyph alone said so once Filters was closed.
+        if searchMode == .keywords {
+            if !includeDocumentText {
+                out.append(ActiveNarrowing(
+                    id: "documentText",
+                    label: String(localized: "search.narrowing.documentText", defaultValue: "No document text")))
+            }
+            if !includeSummaries {
+                out.append(ActiveNarrowing(
+                    id: "summaries",
+                    label: String(localized: "search.narrowing.summaries", defaultValue: "No summaries")))
+            }
+            if !includeNotes {
+                out.append(ActiveNarrowing(
+                    id: "notes",
+                    label: String(localized: "search.narrowing.notes", defaultValue: "No research notes")))
+            }
+        }
         // Only where the list could hold it, by the filter glyph's own rule (``hasActiveFilters(in:)``). Until row L200 the glyph
         // alone said so once Filters was closed. The Mac has a filter of its own for it beside the field.
         if !includeFrontMatter, listCanHoldFrontMatter(in: searchMode) {
@@ -3165,10 +3184,25 @@ final class SearchViewModel {
         return out
     }
 
+    /// What the project's scope is called in *Narrowed by*, in the words of its picker in Filters, or `nil` where it's off.
+    private var projectScopeNarrowing: String? {
+        switch projectScope {
+        case .off: nil
+        case .history: String(localized: "search.narrowing.project.history", defaultValue: "Project history")
+        case .focus: projectOnlyNew
+            ? String(localized: "search.narrowing.project.focus.onlyNew", defaultValue: "Project focus, only new")
+            : String(localized: "search.narrowing.project.focus", defaultValue: "Project focus")
+        }
+    }
+
     /// Clears one active narrowing by its identifier.
     func clearNarrowing(_ id: String) {
         facetNarrowings[id] = nil
         switch id {
+        case "project": projectScope = .off; projectOnlyNew = false
+        case "documentText": includeDocumentText = true
+        case "summaries": includeSummaries = true
+        case "notes": includeNotes = true
         case "date": dateRangeEnabled = false
         case "years": facetYearKeys = nil
         case "volume": selectedVolumeIds = []
@@ -3208,6 +3242,13 @@ final class SearchViewModel {
     /// offered Clear with nothing in the panel to clear. Front matter left out counts wherever the list could hold it
     /// (``listCanHoldFrontMatter(in:)``), which is where Filters has its switch.
     ///
+    /// **Whatever lights it is said on the screen** (row L218). A chip says it (``activeNarrowings``), or the line over the
+    /// results that names a set of documents or the ones left out. A saved search can bring a phrase, a word's beginning or
+    /// excluded words that Filters has no field for: the strip that shows what's searched for says those, and **Clear** takes
+    /// them away. They count in a Keywords search alone too, since a question reads none of them. Its *any of these words*
+    /// doesn't count: no search has read it since June 2026, when the search field began to take an OR
+    /// (`FTS5InlineQueryParser`).
+    ///
     /// - Parameter mode: The engine the search runs on: the Mac's window passes its own, since the view model behind its
     ///   filter panel doesn't hold it.
     func hasActiveFilters(in mode: SearchMode) -> Bool {
@@ -3225,9 +3266,7 @@ final class SearchViewModel {
         if !selectedVolumeIds.isEmpty { return true }
         if !selectedSubseriesIds.isEmpty { return true }
         if !selectedUserTagIds.isEmpty { return true }
-        if !excludedTermsText.isEmpty { return true }
-        if !phrase.isEmpty { return true }
-        if !prefixWildcard.isEmpty { return true }
+        if mode == .keywords, !excludedTermsText.isEmpty || !phrase.isEmpty || !prefixWildcard.isEmpty { return true }
         if mode == .keywords, !includeDocumentText || !includeSummaries || !includeNotes { return true }
         if listCanHoldFrontMatter(in: mode), !includeFrontMatter { return true }
         if projectScope != .off { return true }
@@ -3235,12 +3274,7 @@ final class SearchViewModel {
         // missing here because a corpus is applied through its own field rather than through the
         // volume-checkbox field a custom volume scope writes — so it inherited none of the filter
         // vocabulary that field carries for free.
-        if appliedSet != nil { return true }
-        if leftOut != nil { return true }
-        switch booleanMode {
-        case .or: return true
-        case .and: return false
-        }
+        return appliedSet != nil || leftOut != nil
     }
 
     func makeEntry(from result: SearchResult) -> DocumentBrowserEntry {
