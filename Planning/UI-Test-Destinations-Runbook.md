@@ -2859,12 +2859,16 @@ this device*, whatever real volumes the simulator holds besides.
 - **A chart and a search kept to the corpus (row L194), two tests more.** `testAChartCountsTheCorpusAndItsLinkSearchesInsideIt`
   charts *synthetic* in Corpus Analytics, chooses the corpus in the scope's menu under *Your Research*, and reads the line
   under the chips by its identifier (`analytics.countedSet`): *Counts 3 of the working corpus’s 4 documents. The other one is
-  in a volume you haven’t indexed.* Then the link counts three and opens Search.
+  in a volume you haven’t indexed.* Then the link counts three and opens Search, and Search's *Visualize in Corpus Analytics*
+  opens a chart of the same three, with nothing left in its term field.
   `testAWordOfTheCloudIsSearchedInsideTheCorpus` opens the corpus's cloud, turns to its list, since the cloud itself is one
   drawing, and takes *Search within this corpus* from the menu of the same word. Both end in Search, which reads *Inside “UI
   Test Working Corpus”* over the corpus's three documents, and lists the fixture's others once the ✕ has left the corpus.
   Every document of the fixture has the word, three in the corpus and three out of it, so a scope that was dropped on the way
   lists six. The code before the row has neither menu item, so each fails there at its menu.
+- **The word is looked for as a button.** Until row L194 each row of the list had another accessibility element in its
+  button's place, and `app.buttons["synthetic"]` found nothing on an iPhone SE, an iPhone 17 or an iPad Pro with the word
+  on screen. So this query is also what holds the rows to being buttons.
 
 Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch (M5) `9AB3A0C9`, booted for the
 run and shut down after): **iPhone 17: 3 tests, 3 passed** (Settings 134 s, Browse 228 s, the screen 146 s, 03:12 to
