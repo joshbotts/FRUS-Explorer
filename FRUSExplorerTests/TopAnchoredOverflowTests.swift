@@ -320,3 +320,94 @@ struct SearchResultsColumnWiringTests {
         #expect(!reading.contains("resultCountHeader") && !reading.contains("checklistHiddenBanner"))
     }
 }
+
+// MARK: - SearchRowsRoomTests
+
+/// When the rows over Search's results scroll with them, by the heights the page measures (row L200, #2365).
+///
+/// The heights are an iPhone SE's, on its side and upright, and an iPhone 17's. The page itself is `SearchOnItsSideTests`'.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L200): initial implementation
+@Suite("Where the rows over Search's results stand (#2365)")
+struct SearchRowsRoomTests {
+
+    /// The height a result needs at the standard text size.
+    private static let result: CGFloat = 100
+
+    /// A page of `page` points with `rows` over the results and a count of 30.
+    private static func room(page: CGFloat, rows: CGFloat, header: CGFloat = 30) -> SearchRowsRoom {
+        var room = SearchRowsRoom()
+        room.page = page
+        room.asking = rows
+        room.header = header
+        room.settle(least: result)
+        return room
+    }
+
+    @Test("Rows that leave a result its height stay, and rows that don't scroll")
+    func aResultsRoomDecides() {
+        #expect(!Self.room(page: 440, rows: 150).scrolls, "a phone held upright")
+        #expect(!Self.room(page: 280, rows: 150).scrolls, "a result's height exactly")
+        #expect(Self.room(page: 279, rows: 150).scrolls, "a point less")
+        #expect(Self.room(page: 160, rows: 150).scrolls, "a phone on its side")
+        #expect(!Self.room(page: 279, rows: 150, header: 0).scrolls, "no count, no result: a message takes what's left")
+    }
+
+    @Test("What the search is about counts with how it is asked")
+    func theLinesUnderTheRowsCount() {
+        var room = Self.room(page: 320, rows: 150)
+        #expect(!room.scrolls)
+        room.scope = 41
+        room.settle(least: Self.result)
+        #expect(room.scrolls, "one line more, and a result has no room")
+        #expect(room.left == 99)
+    }
+
+    @Test("A height at the edge doesn't move the rows back and forth")
+    func theEdgeHolds() {
+        var room = Self.room(page: 279, rows: 150)
+        #expect(room.scrolls)
+        room.page = 280
+        room.settle(least: Self.result)
+        #expect(room.scrolls, "a result's height again, which alone doesn't bring them back")
+        room.page = 279 + SearchRowsRoom.slack
+        room.settle(least: Self.result)
+        #expect(room.scrolls)
+        room.page = 280 + SearchRowsRoom.slack
+        room.settle(least: Self.result)
+        #expect(!room.scrolls, "and the slack over it does")
+        room.page = 280
+        room.settle(least: Self.result)
+        #expect(!room.scrolls)
+    }
+
+    @Test("The rows stay as they are while the field has the keyboard, and nothing is decided before the page is measured")
+    func theKeyboardHoldsTheRows() {
+        var room = Self.room(page: 279, rows: 150)
+        room.isHeld = true
+        room.page = 420
+        room.settle(least: Self.result)
+        #expect(room.scrolls, "the banner has given way to the keyboard, so the page is taller")
+        room.isHeld = false
+        room.page = 279
+        room.settle(least: Self.result)
+        #expect(room.scrolls)
+
+        var unmeasured = SearchRowsRoom()
+        unmeasured.asking = 150
+        unmeasured.settle(least: Self.result)
+        #expect(!unmeasured.scrolls)
+    }
+
+    @Test("The selection's bar, which stays, takes its height from the results only where the rows scroll")
+    func theSelectionsBarCounts() {
+        var room = Self.room(page: 300, rows: 150)
+        room.pinned = 50
+        #expect(room.left == 120, "among the rows that stay it's counted with them")
+        room.page = 270
+        room.settle(least: Self.result)
+        #expect(room.scrolls)
+        #expect(room.left == 40)
+    }
+}
