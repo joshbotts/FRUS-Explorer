@@ -43,6 +43,8 @@ import Foundation
 ///   1.6 — 2026-12-31 (row L209, from L187's find 17): a row's identity has its era, so that the Mac's list no longer takes a class of two
 ///          eras for one row
 ///   1.7 — 2026-12-31 (row L214, the owner's answer 1102): a row has the number that its other places are filed under
+///   1.8 — 2026-12-31 (row L215, the owner's answer 1113): a row is named by the years of its own volumes within the era, since the
+///          Department's manuals of 1950 and 1955 share the section for 1950–1959 (``name(of:era:citedIn:)``)
 enum ArchivesClassAxis {
 
     // MARK: Types
@@ -242,7 +244,7 @@ enum ArchivesClassAxis {
         guard !members.isEmpty else { return [] }
         var out: [ClassRow] = []
         for key in usage.classKeys {
-            if let listed = row(forKey: key, era: era, members: members, usage: usage) { out.append(listed) }
+            if let listed = row(forKey: key, era: era, members: members, usage: usage, coverage: coverage) { out.append(listed) }
         }
         // Heaviest first, then by key: a total order, so the list is the same on every launch.
         out.sort { $0.documents == $1.documents ? $0.key < $1.key : $0.documents > $1.documents }
@@ -256,16 +258,22 @@ enum ArchivesClassAxis {
     ///   - era: The era.
     ///   - members: The era's volumes.
     ///   - usage: The bundled usage index.
+    ///   - coverage: Volume coverage spans.
     /// - Returns: The row.
-    private static func row(forKey key: String, era: FilingEra, members: Set<String>,
-                            usage: CollectionUsageIndex) -> ClassRow? {
+    private static func row(forKey key: String, era: FilingEra, members: Set<String>, usage: CollectionUsageIndex,
+                            coverage: [String: ArchivalVolumeCoverage]) -> ClassRow? {
         guard CollectionKeying.isSubjectNumericClass(key) == (era.system == .subjectNumeric) else { return nil }
         let byVolume = usage.documentsByVolume(forClassKey: key).filter { members.contains($0.key) }
         let documents = byVolume.values.reduce(0, +)
         guard documents > 0 else { return nil }
         let ordered = byVolume.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
-        return ClassRow(eraId: era.id, key: key, gloss: gloss(for: key, era: era), glossAlternates: alternates(for: key, era: era),
-                        countryNumber: countryNumber(for: key, era: era), documents: documents, volumeIds: ordered.map(\.key))
+        var years = FileYears()
+        for (volumeId, count) in byVolume {
+            if let span = coverage[volumeId] { years.add(count, in: span.firstYear...span.lastYear) }
+        }
+        let named = name(of: key, era: era, citedIn: years)
+        return ClassRow(eraId: era.id, key: key, gloss: named.name, glossAlternates: named.otherNames, countryNumber: named.countryNumber,
+                        documents: documents, volumeIds: ordered.map(\.key))
     }
 
     /// The pages a class has on this axis, one for each era with a volume that cites it, earliest first: `893.00` has one
@@ -279,7 +287,7 @@ enum ArchivesClassAxis {
     static func pages(forKey key: String, usage: CollectionUsageIndex,
                       coverage: [String: ArchivalVolumeCoverage]) -> [ClassPage] {
         eras().compactMap { era in
-            row(forKey: key, era: era, members: volumes(inEra: era, coverage: coverage), usage: usage)
+            row(forKey: key, era: era, members: volumes(inEra: era, coverage: coverage), usage: usage, coverage: coverage)
                 .map { ClassPage(era: era, row: $0) }
         }
     }
@@ -324,44 +332,27 @@ enum ArchivesClassAxis {
         return [classes, "\(placement) \(left)"]
     }
 
-    /// A key's reading under one era's schedule.
+    /// What a key is called in one era, with the other places its country's number names.
     ///
-    /// Asked with the ERA'S OWN SPAN rather than the citing volumes' — the point of the division
-    /// is that the reader is looking at this era, so the answer must be this era's schedule's,
-    /// and asking with its span is what guarantees that schedule is the one that governs.
+    /// Asked of a decimal class with the years of the ERA'S OWN volumes that cite it. The reader is looking at this era, and a volume is
+    /// in it only where the era's schedule governs all of its years (``governs(_:_:)``), so the answer is that schedule's. Its own years,
+    /// and not the era's, since two manuals share 1950–1959: `974.7301` is a file on Egypt's rivers and canals by the one of 1955 alone.
+    ///
+    /// The subject-numeric table is asked with the era's span, and names no other places: it refuses an ambiguous country outright, so a
+    /// key that it reads has one answer by construction.
     ///
     /// - Parameters:
     ///   - key: A class key.
     ///   - era: The era.
-    /// - Returns: The reading, or `nil`.
-    static func gloss(for key: String, era: FilingEra) -> String? {
+    ///   - years: The years of the era's volumes that cite it.
+    /// - Returns: The name, or none.
+    static func name(of key: String, era: FilingEra, citedIn years: FileYears) -> DecimalClassLabelTable.FileName {
         switch era.system {
         case .decimal:
-            return DecimalClassLabelStore.shared?.gloss(for: key, coveringYears: era.span)
+            return DecimalClassLabelStore.shared?.file(key, citedIn: years) ?? .init()
         case .subjectNumeric:
-            return SubjectNumericLabelStore.shared?.leafGloss(for: key, coveringYears: era.span)
+            return .init(name: SubjectNumericLabelStore.shared?.leafGloss(for: key, coveringYears: era.span))
         }
-    }
-
-    /// The other places a key's country code names, under this era's schedule.
-    ///
-    /// Asked with the ERA'S OWN SPAN for the same reason the gloss is: the reader is looking at
-    /// this era, so the list must be this era's schedule's. Decimal only — the subject-numeric
-    /// table refuses an ambiguous country reading outright, so a key that glosses there has one
-    /// answer by construction.
-    ///
-    /// - Parameters:
-    ///   - key: A class key.
-    ///   - era: The era.
-    /// - Returns: The other names, or empty.
-    static func alternates(for key: String, era: FilingEra) -> [String] {
-        guard era.system == .decimal else { return [] }
-        return DecimalClassLabelStore.shared?.alternates(for: key, coveringYears: era.span) ?? []
-    }
-
-    /// The country's number that ``alternates(for:era:)`` are filed under, or `nil` where there are none.
-    static func countryNumber(for key: String, era: FilingEra) -> String? {
-        alternates(for: key, era: era).isEmpty ? nil : DecimalClassLabelStore.shared?.countryNumber(for: key, coveringYears: era.span)
     }
 
     // MARK: Drill

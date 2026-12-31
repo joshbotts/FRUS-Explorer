@@ -220,6 +220,8 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
             public let startYear: Int
             /// Last year.
             public let endYear: Int
+            /// The manual's title.
+            public let source: String
             /// As ``Schedule/subjects``.
             public let subjects: [String: [String: String]]
             /// As ``Schedule/pairSubjects``.
@@ -230,10 +232,11 @@ public struct DecimalClassLabels: Codable, Sendable, Equatable {
             public let forms: [String: String]
 
             /// Creates an edition.
-            public init(startYear: Int, endYear: Int, subjects: [String: [String: String]], pairSubjects: [String: [String: String]],
-                        ownHeadings: [String: String], forms: [String: String]) {
+            public init(startYear: Int, endYear: Int, source: String, subjects: [String: [String: String]],
+                        pairSubjects: [String: [String: String]], ownHeadings: [String: String], forms: [String: String]) {
                 self.startYear = startYear
                 self.endYear = endYear
+                self.source = source
                 self.subjects = subjects
                 self.pairSubjects = pairSubjects
                 self.ownHeadings = ownHeadings

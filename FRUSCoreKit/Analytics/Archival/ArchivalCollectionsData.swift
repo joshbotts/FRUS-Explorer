@@ -279,6 +279,8 @@ public struct ArchivalRanking: Sendable, Equatable {
 ///          authority is built on: "NSC Institutional Files · Nixon Library"
 ///   2.3 — 2026-12-31 (row L214, the owner's answers 1100 and 1102): a file that only footnotes cite is named by the years of their
 ///          volumes (`coverageSpan(forKey:bands:)`), and a row says which number its other places are filed under
+///   2.4 — 2026-12-31 (row L215, the owner's answer 1113): each file's years keep its documents in each volume's (``FileYears``), and
+///          one call names a row with what else its number is (``name(forKey:bands:)``), where three asked by the span
 public struct ArchivalCollectionsData: Sendable {
 
     /// The authority id of the `Central Files` umbrella — the record the design hides by
@@ -327,16 +329,16 @@ public struct ArchivalCollectionsData: Sendable {
     /// The subject-numeric label table class rows and leaves are read against, asked for at each
     /// reading, as the app's lazily decoded store was read there.
     private let subjectNumericLabels: @Sendable () -> SubjectNumericLabelTable?
-    /// Per-band coverage span of the volumes citing each folded class key.
+    /// Per-band years of the volumes citing each folded class key, with its documents in each.
     ///
-    /// The evidence a class label rests on. See ``gloss(forKey:bands:)``: a decimal key means
+    /// The evidence a class label rests on. See ``name(forKey:bands:)``: a decimal key means
     /// different things either side of the 1950 renumbering, and the years that decide which
-    /// schedule may speak belong to the volumes citing the key, not to the era band the chart
+    /// manual may speak belong to the volumes citing the key, not to the era band the chart
     /// happens to be grouping by.
-    private let classSpans: [[String: ClosedRange<Int>]]
-    /// Per-band coverage span of the volumes whose footnotes cite each folded class key, for a file that no document of the band is
+    private let classYears: [[String: FileYears]]
+    /// Per-band years of the volumes whose footnotes cite each folded class key, for a file that no document of the band is
     /// from (row L214).
-    private let classPointerSpans: [[String: ClosedRange<Int>]]
+    private let classPointerYears: [[String: FileYears]]
     /// Volumes per band.
     private let bandVolumeCounts: [Int]
     /// Source notes scanned per band — the denominator every share on this surface needs.
@@ -472,7 +474,7 @@ public struct ArchivalCollectionsData: Sendable {
         var classDocuments = [[String: Int]](repeating: [:], count: bandCount)
         var classVolumes = [[String: Int]](repeating: [:], count: bandCount)
         var classLeaves = [[String: [ArchivalClassLeaf]]](repeating: [:], count: bandCount)
-        var classSpans = [[String: ClosedRange<Int>]](repeating: [:], count: bandCount)
+        var classYears = [[String: FileYears]](repeating: [:], count: bandCount)
         var bandNoteCounts = [Int](repeating: 0, count: bandCount)
         if let usage {
             // The collection lens takes its volume weight from the authority instead (see the
@@ -482,7 +484,7 @@ public struct ArchivalCollectionsData: Sendable {
             (classVolumes, classLeaves) = tallyClasses(
                 usage.classes, keys: usage.classKeys, volumes: usage.volumes,
                 bandByVolume: bandByVolume, coverage: coverage,
-                into: &classDocuments, spans: &classSpans)
+                into: &classDocuments, years: &classYears)
             for (index, volumeId) in usage.volumes.enumerated() {
                 guard let band = bandByVolume[volumeId],
                       usage.volumeNoteCounts.indices.contains(index) else { continue }
@@ -495,7 +497,7 @@ public struct ArchivalCollectionsData: Sendable {
         var collectionPointers = [[String: Int]](repeating: [:], count: bandCount)
         var classPointers = [[String: Int]](repeating: [:], count: bandCount)
         var classPointerLeaves = [[String: [String: Int]]](repeating: [:], count: bandCount)
-        var classPointerSpans = [[String: ClosedRange<Int>]](repeating: [:], count: bandCount)
+        var classPointerYears = [[String: FileYears]](repeating: [:], count: bandCount)
         if let external {
             external.forEachReference { targetId, volumeId, count in
                 guard let band = bandByVolume[volumeId] else { return }
@@ -512,9 +514,7 @@ public struct ArchivalCollectionsData: Sendable {
                 classPointers[band][group, default: 0] += count
                 classPointerLeaves[band][group, default: [:]][classKey, default: 0] += count
                 if let years = coverage[volumeId] {
-                    let existing = classPointerSpans[band][group]
-                    classPointerSpans[band][group] = min(existing?.lowerBound ?? years.firstYear, years.firstYear)
-                        ... max(existing?.upperBound ?? years.lastYear, years.lastYear)
+                    classPointerYears[band][group, default: FileYears()].add(count, in: years.firstYear...years.lastYear)
                 }
             }
         }
@@ -528,8 +528,8 @@ public struct ArchivalCollectionsData: Sendable {
             classPointerLeaves: classPointerLeaves,
             labels: labels,
             subjectNumericLabels: subjectNumericLabels,
-            classSpans: classSpans,
-            classPointerSpans: classPointerSpans,
+            classYears: classYears,
+            classPointerYears: classPointerYears,
             bandVolumeCounts: bandVolumeCounts,
             bandNoteCounts: bandNoteCounts,
             records: records,
@@ -566,7 +566,7 @@ public struct ArchivalCollectionsData: Sendable {
                                      volumes: [String], bandByVolume: [String: Int],
                                      coverage: [String: ArchivalVolumeCoverage],
                                      into documents: inout [[String: Int]],
-                                     spans: inout [[String: ClosedRange<Int>]])
+                                     years: inout [[String: FileYears]])
         -> ([[String: Int]], [[String: [ArchivalClassLeaf]]]) {
         let bandCount = documents.count
         var volumeSets = [[String: Set<String>]](repeating: [:], count: bandCount)
@@ -582,20 +582,17 @@ public struct ArchivalCollectionsData: Sendable {
                 guard let band = bandByVolume[volumeId] else { continue }
                 documents[band][group, default: 0] += row.counts[position]
                 volumeSets[band][group, default: []].insert(volumeId)
-                // The span is WIDENED across every contributor, not overwritten: a key cited from
-                // both sides of the 1950 renumbering must span it and stay unlabelled, and a rule
-                // that tracked the last volume seen would label it from whichever one the row
-                // happened to end on.
+                // Every contributor's years are kept, with its documents: a key cited from both sides
+                // of the 1950 renumbering is named by most of them (row L215), and a rule that
+                // tracked the last volume seen would label it from whichever one the row happened
+                // to end on.
                 //
                 // Keyed by the FOLDED key, matching `documents` on the line above and the grain
                 // the label is looked up at. Only subject-numeric keys fold, and none of those
                 // resolves against a decimal schedule, so today this is a choice about what the
                 // structure MEANS rather than one any output can distinguish.
-                if let years = coverage[volumeId] {
-                    let existing = spans[band][group]
-                    let low = min(existing?.lowerBound ?? years.firstYear, years.firstYear)
-                    let high = max(existing?.upperBound ?? years.lastYear, years.lastYear)
-                    spans[band][group] = low...high
+                if let span = coverage[volumeId] {
+                    years[band][group, default: FileYears()].add(row.counts[position], in: span.firstYear...span.lastYear)
                 }
                 leafDocuments[band][group, default: [:]][leaf, default: 0] += row.counts[position]
                 leafVolumes[band][group, default: [:]][leaf, default: []].insert(volumeId)
@@ -748,13 +745,11 @@ public struct ArchivalCollectionsData: Sendable {
                 // The single injection point: every surface that draws a class row — the
                 // ranking, the uncapped list, the exports, the guide card — reaches it through
                 // this call, which is what #828's "one label source" means in practice.
+                let named = name(forKey: key, bands: indices)
                 return ArchivalRankingRow(id: key, label: key, name: key,
                                           category: .stateDepartment, value: value,
                                           leaves: mergedLeaves(forKey: key, bands: indices, weight: weight),
-                                          glossAlternates: alternates(forKey: key,
-                                                                      bands: indices),
-                                          countryNumber: countryNumber(forKey: key, bands: indices),
-                                          gloss: gloss(forKey: key, bands: indices))
+                                          glossAlternates: named.otherNames, countryNumber: named.countryNumber, gloss: named.name)
             }
         }
 
@@ -794,32 +789,32 @@ public struct ArchivalCollectionsData: Sendable {
     /// **nothing** to 67,213 documents, because the union of two bands' years is covered by no
     /// schedule at all.
     ///
-    /// ## The span is a union, and more than one schedule can cover it
-    /// A key cited by volumes running 1930–1940 and 1955–1960 yields 1930...1960, which no schedule
-    /// governs. It reads what the schedules those years reach agree on, often the country alone, and stays bare where they
-    /// disagree (row L188). Until then it stayed bare either way, which left `795.00`, 1,445 documents of the 1948–1960 era,
-    /// without the word Korea.
+    /// ## More than one manual can cover the years
+    /// A key cited by volumes running 1930–1940 and 1955–1960 has no one manual. It reads what the manuals of those years agree on,
+    /// or what most of its documents' own manuals say (`DecimalClassLabelTable.file(_:citedIn:)`, rows L188 and L215). Until row L188
+    /// it stayed bare, which left `795.00`, 1,445 documents of the 1948–1960 era, without the word Korea, and until row L215 it was
+    /// "Korea" alone.
     ///
     /// - Parameters:
     ///   - key: A folded class key.
     ///   - bands: The band indices being ranked.
-    /// - Returns: The gloss, or `nil` when no schedule covers the key's coverage (``coverageSpan(forKey:bands:)``).
-    private func gloss(forKey key: String, bands: [Int]) -> String? {
-        guard let span = coverageSpan(forKey: key, bands: bands) else { return nil }
+    /// - Returns: The name, with the other places its country's number names. It has none when no manual covers the key's years
+    ///   (``years(forKey:bands:)``).
+    private func name(forKey key: String, bands: [Int]) -> DecimalClassLabelTable.FileName {
+        guard let years = years(forKey: key, bands: bands), let span = years.span else { return .init() }
         // TWO FILING SYSTEMS REACH THIS ONE CALL. The class vocabulary holds decimal file numbers
-        // and subject-numeric designators, and no decimal rule can read the latter: the digit gate
-        // and the country-arranged-class test in `DecimalClassLabelStore.gloss` both refuse a key
-        // that opens with letters, which is why they rendered bare rather than wrongly. The branch
-        // is on the shared `CollectionKeying` test, so the two tables divide the vocabulary exactly
-        // as the usage index does.
+        // and subject-numeric designators, and no decimal rule can read the latter, which is why they
+        // rendered bare rather than wrongly. The branch is on the shared `CollectionKeying` test, so the
+        // two tables divide the vocabulary exactly as the usage index does. A subject-numeric key has no
+        // other places: its table refuses an ambiguous country outright.
         if CollectionKeying.isSubjectNumericClass(key) {
-            return subjectNumericLabels()?.gloss(for: key, coveringYears: span)
+            return .init(name: subjectNumericLabels()?.gloss(for: key, coveringYears: span))
         }
-        return labels?.gloss(for: key, coveringYears: span) ?? labels?.agreedGloss(for: key, coveringYears: span)
+        return labels?.file(key, citedIn: years) ?? .init()
     }
 
-    /// The years a class key's meaning is read by: the union of the coverage spans of the volumes whose documents are from the file, or,
-    /// where no document is, of those whose footnotes cite it.
+    /// The years a class key's meaning is read by: those of the volumes whose documents are from the file, or, where no document is, of
+    /// those whose footnotes cite it.
     ///
     /// The second came with row L214. Counted by *Unprinted pointers*, 1,503 decimal files that only footnotes cite had no name, though the
     /// manual of those volumes' years gives one. Nine footnotes on Thailand cite `792.54` (`frus1955-57v21`), and no document of
@@ -828,41 +823,13 @@ public struct ArchivalCollectionsData: Sendable {
     /// - Parameters:
     ///   - key: A folded class key.
     ///   - bands: The band indices being ranked.
-    /// - Returns: The span, or `nil` when no band records one.
-    private func coverageSpan(forKey key: String, bands: [Int]) -> ClosedRange<Int>? {
-        for spans in [classSpans, classPointerSpans] {
-            let cited = bands.compactMap { spans[$0][key] }
-            if let low = cited.map(\.lowerBound).min(), let high = cited.map(\.upperBound).max() { return low...high }
+    /// - Returns: The years, or `nil` when no band records any.
+    private func years(forKey key: String, bands: [Int]) -> FileYears? {
+        for years in [classYears, classPointerYears] {
+            let cited = bands.compactMap { years[$0][key] }
+            if !cited.isEmpty { return cited.reduce(into: FileYears()) { $0.add($1) } }
         }
         return nil
-    }
-
-    /// The other places a class key's country code also names.
-    ///
-    /// Asked of the same schedule the gloss came from — through the same span — so the list can
-    /// never belong to a different era than the name beside it. Decimal only: the subject-numeric
-    /// table resolves its country element generatively and REFUSES an ambiguous reading outright,
-    /// so a key that glosses there has exactly one answer by construction.
-    ///
-    /// - Parameters:
-    ///   - key: A folded class key.
-    ///   - bands: The band indices being ranked.
-    /// - Returns: The other names, or empty.
-    private func alternates(forKey key: String, bands: [Int]) -> [String] {
-        // No subject-numeric test here, deliberately. `isSubjectNumericClass` is "the first
-        // character is not a digit" and the decimal table's own guard is "the first character
-        // is a digit", so a copy of the rule at this level can only ever agree — while giving a
-        // reader a second place to maintain it and a mutation sweep a guard nothing can kill.
-        // The table is the authority on which keys it can read.
-        guard let labels, let span = coverageSpan(forKey: key, bands: bands) else { return [] }
-        let ofOne = labels.alternates(for: key, coveringYears: span)
-        return ofOne.isEmpty ? labels.agreedAlternates(for: key, coveringYears: span) : ofOne
-    }
-
-    /// The country's number that ``alternates(forKey:bands:)`` are filed under, or `nil` where there are none.
-    private func countryNumber(forKey key: String, bands: [Int]) -> String? {
-        guard !alternates(forKey: key, bands: bands).isEmpty else { return nil }
-        return coverageSpan(forKey: key, bands: bands).flatMap { labels?.countryNumber(for: key, coveringYears: $0) }
     }
 
     /// One leaf's reading, for the subject-numeric system only.
@@ -912,7 +879,7 @@ public struct ArchivalCollectionsData: Sendable {
         // The leaf reading is attached HERE rather than where the leaves are accumulated, because
         // it needs the coverage span of the key's citing volumes — the same span the row's own
         // gloss is chosen by — and that is only known once the bands are combined.
-        let span = coverageSpan(forKey: key, bands: bands)
+        let span = years(forKey: key, bands: bands)?.span
         return counted.filter { $0.value > 0 }
             .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
             .map { leaf, _ in

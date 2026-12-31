@@ -134,15 +134,17 @@ public struct CentralFile: Identifiable, Hashable, Sendable {
 /// A file's meaning comes from the years of the volumes whose source notes cite it, as the Collections ranking's does
 /// (`ArchivalCollectionsData`), since the Department gave its numbers new meanings in 1950. The ranking asks within one era,
 /// and this asks of every volume, so many of the largest files are cited on both sides of 1950. `893.00`, the largest of
-/// those, is in volumes from 1910 to 1960. There it says what the manuals agree on
-/// (`DecimalClassLabelTable.agreedGloss(for:coveringYears:)`), which is at least the country for nearly all of them.
+/// those, is in volumes from 1910 to 1960. There it says what the manuals agree on, or what most of its documents' own manuals say
+/// (`DecimalClassLabelTable.file(_:citedIn:)`): it was "China" until row L215, and is "China — Political affairs".
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188, the owner's answer 947)
+///   1.1 — 2026-12-31 (row L215, the owner's answer 1113): a file's years carry its documents in each volume's, which decide where
+///          the manuals differ
 public struct CentralFileNames: Sendable {
 
-    /// The years of the volumes that cite each file, from the first to the last.
-    private let years: [String: ClosedRange<Int>]
+    /// The years of the volumes that cite each file, with its documents in each.
+    private let years: [String: FileYears]
     /// The decimal file's manuals.
     private let labels: DecimalClassLabelTable?
     /// The Subject-Numeric File's handbooks.
@@ -157,14 +159,16 @@ public struct CentralFileNames: Sendable {
     ///   - subjectNumericLabels: The Subject-Numeric File's, or `nil`, which leaves its files as they are cited.
     public init(usage: CollectionUsageIndex?, coverage: [String: ArchivalVolumeCoverage],
                 labels: DecimalClassLabelTable?, subjectNumericLabels: SubjectNumericLabelTable?) {
-        var years: [String: ClosedRange<Int>] = [:]
+        var years: [String: FileYears] = [:]
         if let usage {
-            let spans = usage.volumes.map { coverage[$0] }
+            let spans = usage.volumes.map { coverage[$0].map { $0.firstYear...$0.lastYear } }
             years.reserveCapacity(usage.classKeys.count)
             for row in usage.classes where usage.classKeys.indices.contains(row.key) {
-                let cited = row.volumes.compactMap { spans.indices.contains($0) ? spans[$0] : nil }
-                guard let first = cited.map(\.firstYear).min(), let last = cited.map(\.lastYear).max() else { continue }
-                years[usage.classKeys[row.key]] = first...last
+                var cited = FileYears()
+                for (volume, documents) in zip(row.volumes, row.counts) where spans.indices.contains(volume) {
+                    if let span = spans[volume] { cited.add(documents, in: span) }
+                }
+                if cited.span != nil { years[usage.classKeys[row.key]] = cited }
             }
         }
         self.years = years
@@ -177,7 +181,7 @@ public struct CentralFileNames: Sendable {
     /// - Parameter key: The file's number, as the usage index and the flow index write it.
     /// - Returns: The file.
     public func file(_ key: String) -> CentralFile {
-        guard let span = years[key] else { return CentralFile(key: key, name: nil, otherNames: []) }
+        guard let years = years[key], let span = years.span else { return CentralFile(key: key, name: nil, otherNames: []) }
         if CollectionKeying.isSubjectNumericClass(key) {
             // The country is part of the file here, so the reading is the leaf's, not the ranking's group's. A category cited
             // alone has only the group's: "Files with no subject number".
@@ -185,13 +189,9 @@ public struct CentralFileNames: Sendable {
                 ?? subjectNumericLabels?.gloss(for: key, coveringYears: span)
             return CentralFile(key: key, name: name, otherNames: [])
         }
-        let own = labels?.gloss(for: key, coveringYears: span)
-        let name = own ?? labels?.agreedGloss(for: key, coveringYears: span)
-        let others = own == nil ? labels?.agreedAlternates(for: key, coveringYears: span) : labels?.alternates(for: key, coveringYears: span)
-        let searched = labels?.searchNames(for: key, coveringYears: span) ?? []
-        return CentralFile(key: key, name: name, otherNames: others ?? [],
-                           countryNumber: others?.isEmpty ?? true ? nil : labels?.countryNumber(for: key, coveringYears: span),
-                           searchNames: searched)
+        let named = labels?.file(key, citedIn: years) ?? .init()
+        return CentralFile(key: key, name: named.name, otherNames: named.otherNames, countryNumber: named.countryNumber,
+                           searchNames: named.searchNames)
     }
 }
 

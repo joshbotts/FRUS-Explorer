@@ -71,7 +71,8 @@ enum LaterNames {
         switch id {
         case "1950-1959":
             let first = names(of: .of1950), second = names(of: .of1955), both = common(first, second)
-            return (both, [edition(1950, 1954, minus(first, both)), edition(1955, 1959, minus(second, both))])
+            return (both, [edition(1950, 1954, "adopted 1 January 1950", minus(first, both)),
+                           edition(1955, 1959, "adopted 1 January 1950, revised 1 January 1955", minus(second, both))])
         case "1960-1963": return (names(of: .of1960), [])
         default: return (Names(), [])
         }
@@ -114,9 +115,10 @@ enum LaterNames {
                      headings: keep(a.headings, b.headings), forms: keep(a.forms, b.forms))
     }
 
-    private static func edition(_ start: Int, _ end: Int, _ names: Names) -> DecimalClassLabels.Schedule.Edition {
-        .init(startYear: start, endYear: end, subjects: names.subjects, pairSubjects: names.pairSubjects,
-              ownHeadings: names.headings, forms: names.forms)
+    private static func edition(_ start: Int, _ end: Int, _ day: String, _ names: Names) -> DecimalClassLabels.Schedule.Edition {
+        .init(startYear: start, endYear: end,
+              source: "Records Codification Manual, Department of State (\(day)) (National Archives and Records Administration)",
+              subjects: names.subjects, pairSubjects: names.pairSubjects, ownHeadings: names.headings, forms: names.forms)
     }
 
     // MARK: In all three manuals

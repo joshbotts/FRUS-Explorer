@@ -59,9 +59,8 @@ public enum DecimalClassLabelRunner {
         ///
         /// So the layer is refused wholesale rather than shipped mislabelling. The class, country
         /// and relations layers are verified and DO ship, which is what makes `611.93` read
-        /// *United States and China*. A future pass that bounds the scan to the subdivision tables
-        /// can turn this back on; until then a suffix simply does not narrow a post-1950 gloss. The headings that
-        /// follow a SECOND country are another matter: ``PairedHeadings`` has them typed from the pages (row L209).
+        /// *United States and China*. The two handbooks' subjects are typed from the pages instead, in ``LaterNames`` (row L215), as the
+        /// headings that follow a SECOND country are in ``PairedHeadings`` (row L209).
         let shipsSubjects: Bool
     }
 
@@ -253,8 +252,8 @@ public enum DecimalClassLabelRunner {
             // `coverage.notShipped` records it with these counts, so nothing about it is silent.
             //
             // #1204 found the floor is sound for a REASON THIS COMMENT DID NOT STATE, and the
-            // difference matters to anyone tempted to lower it. `DecimalClassLabelTable.gloss`
-            // never reads `classes` at all — it needs a governing schedule,
+            // difference matters to anyone tempted to lower it. `DecimalClassLabelTable.file(_:citedIn:)`
+            // never names a file by `classes` — it needs a manual of the file's years,
             // `countryArrangedClasses` and `countries`, and its last line returns a BARE COUNTRY
             // NAME, shaped exactly like a complete gloss. The country table comes from a
             // different, born-digital PDF that parses cleanly for all three eras (200 and 215
@@ -373,7 +372,8 @@ public enum DecimalClassLabelRunner {
 
         let table = DecimalClassLabels(
             // 3 since row L209: `pairClasses`, `pairSubjects` and `ownHeadings`, and classes 2 to 4 among the ones arranged by country.
-            schemaVersion: 3,
+            // 4 since row L215: `forms` and `editions`, and a key of `ownHeadings` that ends in a dash or a space.
+            schemaVersion: 4,
             generated: environment["GENERATED_DATE"] ?? Self.today(),
             provenance: "Parsed from NARA's published classification manuals and the 1910–1963 "
                 + "country-number table. The manuals are not redistributed here; every vocabulary "
@@ -386,6 +386,12 @@ public enum DecimalClassLabelRunner {
                 + "country are in `pairSubjects`: `724.3415` is Bolivia (24), Paraguay (34) and "
                 + "Boundary questions (15). `pairClasses` says what the two countries of a class are to "
                 + "each other where they don't stand alike. A few long headings are shortened there. "
+                + "From 1950, `ownHeadings` has the files that aren't arranged by country, such as `320`, the General Assembly. "
+                + "A key there that ends in a dash or a space stands for the number with any initials or name after it. "
+                + "`forms` has the numbers with a country inside, `**` the first and `##` the second: `7**.563##` makes "
+                + "`711.56396` a base of the United States in the Philippines. Two manuals cover 1950–1959, and `editions` has what "
+                + "each has alone. The subjects and names of 1950 to 1963 are typed from the manuals' pages, for the numbers that "
+                + "FRUS cites, and some are shortened or worded from the documents. "
                 + "Otherwise a gloss is the manual's wording "
                 + "and is not unique — `.711` and `.731` are both Laws and regulations, of postal "
                 + "and of cable service — so it supplements the key rather than replacing it.",

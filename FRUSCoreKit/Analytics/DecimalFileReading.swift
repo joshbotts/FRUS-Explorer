@@ -46,11 +46,18 @@ extension DecimalClassLabelTable {
     struct FileName: Equatable, Sendable {
         /// The name, or `nil` where the manuals of its years give none.
         var name: String?
-        /// The other places that its country's number is, alphabetically.
+        /// The other places that its country's number is, and the country's earlier name where it was renamed, alphabetically.
+        ///
+        /// The Department filed a territory under the number of the power holding it, so one code carries a parent and its
+        /// dependencies: `44e` is the Bahamas and twenty-one of its cays, `11f` the Panama Canal Zone and four islands in it. A quarter
+        /// of the documents that a schedule can name are on a code with more than one place, measured for #1257, before which a reader
+        /// saw one name with no sign that it stood for several. They come from the manuals behind the name, so never from another era's.
         var otherNames: [String] = []
-        /// That country's number, or `nil` where there are no others.
+        /// That country's number as the key has it, or `nil` where there are no others: `61` of `861.77`, `11F` of `711F.1914`, and the
+        /// exporter's in `400.379` (row L214, the owner's answer 1102).
         var countryNumber: String?
-        /// The names a search finds it by, beside the one it has.
+        /// The names a search finds it by, beside the one it has: what *FRUS* prints for a World War's (`European War 1939`), and the two
+        /// countries where its name has neither in those words (row L209).
         var searchNames: [String] = []
     }
 
@@ -107,6 +114,10 @@ extension DecimalClassLabelTable {
     // MARK: A file's name
 
     /// What a file is called, by the manuals of the years it is cited in.
+    ///
+    /// Silence is the designed outcome for anything uncertain: a wrong name on an archival citation is worse than a bare number,
+    /// because the reader cannot tell that it is wrong. A key has none whenever no manual of its years has its class, its country or a
+    /// heading for it.
     ///
     /// ## One manual, or manuals that agree
     /// Most files are cited in the years of one manual, and have its name. Where the years reach several, a number that only one of them
@@ -184,7 +195,28 @@ extension DecimalClassLabelTable {
 
     // MARK: By one manual
 
-    /// A key's reading by one manual, or `nil` where it can't even place it.
+    /// A key's reading by one manual, or `nil` where it can't even place it: `"China and Japan"`, `"Mexico — Petroleum"`.
+    ///
+    /// ## A head of 00 names no second country (plan of record row L158)
+    /// In a relations class (7 until 1949, 6 after) a key names two countries, the second after the point. Code 00 is the World, so a
+    /// head of 00 has no country to stand beside a second: `700.00` read "The World and The World", and `600.12`, very likely a
+    /// shortened `600.0012`, "The World and Mexico". Such a key reads as its head does, "The World" (the owner's answer 710; answer 709
+    /// keeps `600` so). 00 after the point is still the second country: `711.00` reads "United States and The World".
+    ///
+    /// ## A file on export trade names the exporter (row L187, the owner's answers 934 and 957)
+    /// `400.11` is the United States' export trade. The country before the point is the importing one, which such a file has none of, so
+    /// nothing here names it (answer 708). The manuals divide the exporter's figures further, and three of those headings are its own
+    /// measures over its exports, which say more than "Export trade" does: 7, 8 and 9 (``exportSubject(_:in:)``). Where the exporter is
+    /// code 00 too, the file is on every country's trade, and reads as its heading alone: `400.009` is export controls in general.
+    ///
+    /// ## A number that gives two countries reads as both, with its subject (row L209)
+    /// `724.3415` is Bolivia, Paraguay, and *Boundary questions. Composition of differences*, the Chaco dispute's file.
+    /// `DecimalFileNames.swift` has the rule, for these, for the World Wars' files, and for the classes on claims, extradition and the
+    /// protection of citizens.
+    ///
+    /// ## From 1950, a heading of its own, a subject, or a form (row L215)
+    /// `320` is the General Assembly, `795.00` Korea's political affairs, and `711.56396` a base of the United States in the Philippines
+    /// (``NumberForm``). A country alone is the last resort, and says that the manual can't read the rest.
     static func reading(of key: String, by manual: Manual) -> Reading? {
         let schedule = manual.schedule
         let parts = key.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
