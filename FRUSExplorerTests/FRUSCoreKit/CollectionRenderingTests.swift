@@ -486,10 +486,10 @@ enum CollectionRenderingFixtures {
 ///          three new tints, and the export's own highlight rules by 7, seven tints as the reader has them and one rule for
 ///          the text over them, where there were four paler tints and a rule for links. The everything page grows by 153 more
 ///          for the bars beside a quotation, seven where there were four, each in its color at full strength. No markup
-///          moves. So the pages go from 54,479 to 54,969, 35,479 to 35,816 and 35,144 to 35,481. The package grows by 210
-///          (49,738 to 49,948): each of its two highlighted runs is shaded in the reader's color, 24 bytes more for the yellow
-///          and 26 for the blue, and each of a yellow quotation's two paragraphs names its own bar, 80 bytes. The plain
-///          package has neither, and with BibTeX and RIS its pin holds
+///          moves. So the pages go from 54,479 to 54,969, 35,479 to 35,816 and 35,144 to 35,481. The package grows by 256
+///          (49,738 to 49,994): each of its two highlighted runs is shaded in the reader's color, 24 bytes more for the yellow
+///          and 26 for the blue, and names Word's automatic color for its words, 23; and each of a yellow quotation's two
+///          paragraphs names its own bar, 80. The plain package has neither, and with BibTeX and RIS its pin holds
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -551,7 +551,8 @@ struct CollectionRenderingPinTests {
         #expect(package.contains("word/media/wordcloud.png") && package.contains("word/media/figure1.png"))
         // L207: the words are shaded in the color that the reader's page makes on white, and never by the highlighter, whose
         // blue is a cyan. A quotation's bar is its highlight's color, and one made from no highlight keeps the style's gray.
-        #expect(package.contains("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFEF99\"/></w:rPr><w:t xml:space=\"preserve\">this morning</w:t>"))
+        #expect(package.contains("<w:color w:val=\"auto\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFEF99\"/></w:rPr>"
+                                 + "<w:t xml:space=\"preserve\">this morning</w:t>"))
         #expect(package.contains("w:fill=\"99CAFF\"/>") && !package.contains("<w:highlight"))
         #expect(package.components(separatedBy: "<w:pStyle w:val=\"ExcerptQuote\"/><w:pBdr><w:left w:val=\"single\" w:sz=\"12\" "
                                    + "w:space=\"8\" w:color=\"FFD600\"/></w:pBdr></w:pPr>").count == 3)
@@ -560,6 +561,28 @@ struct CollectionRenderingPinTests {
         #expect(package.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/>")
                 && package.contains("<w:tblCaption w:val=\"Distinctive terms\"/>"))
         Self.expectPin("everything.docx", data)
+    }
+
+    /// L207 (the owner's answer 1062): the words over a tint are black in every export. Word's *Dateline* style is gray, and a
+    /// highlight there kept it, at 3.47:1 on purple, 4.19 on pink and 4.35 on blue. In 1.1.1 it was 2.38 on the pink.
+    @Test("A highlighted dateline is in Word's automatic color, and the rest of the line keeps its style's gray",
+          arguments: HighlightColor.allCases)
+    func aHighlightedDatelineInWord(color: HighlightColor) async throws {
+        let telegram = try await ListShapeFixtures.renderModel(F.telegramXML)
+        let flat = buildFlatText(from: telegram)
+        let document = CollectionExportDocument(
+            documentId: "d7", volumeId: "frus1961-63v11", sortOrder: 0, bodyDepth: .full, title: "Cuban Missile Crisis — d7",
+            bodyText: flat, renderModel: telegram, header: "7. Telegram From the Embassy in France", dateline: nil,
+            highlights: [try F.highlight("October 22, 1962", in: flat, color: color)])
+        let package = String(decoding: DocxCollectionExporter().documentData(
+            metadata: CollectionExportMetadata(name: "", note: nil, exportDate: F.exportDate), items: [.document(document)],
+            options: CollectionExportOptions(applyHighlights: true)), as: UTF8.self)
+        let line = try #require(package.components(separatedBy: "</w:p>").first {
+            $0.contains("<w:pStyle w:val=\"Dateline\"/>") && $0.contains("October 22, 1962")
+        }, "the package prints no dateline")
+        #expect(line.contains("<w:color w:val=\"auto\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"\(color.tint.onWhiteHex)\"/></w:rPr>"
+                              + "<w:t xml:space=\"preserve\">October 22, 1962</w:t>"))
+        #expect(line.components(separatedBy: "<w:color ").count == 2 && line.contains("5 p.m."))
     }
 
     /// A structured summary was printed as its stored JSON until 2026-10-31; the readers showed its

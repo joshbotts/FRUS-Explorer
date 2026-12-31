@@ -263,9 +263,9 @@ import Foundation
 ///   1.41 — 2026-12-31 (row L207; the owner's answer 1062): a highlight is the run's shading, in the color that the
 ///          reader's page makes on white (`HighlightTint.onWhiteHex`), where it was the nearest of the highlighter's
 ///          sixteen fixed colors: blue was cyan, which is the app's teal more than its blue, and none is a purple or a
-///          teal to read black text on. And the bar beside a quotation takes its highlight's color, as the web page's and
-///          the PDF's do, where it was always gray. A quotation made from no highlight, and a package with neither, are as
-///          they were to the byte
+///          teal to read black text on. The words over it are in Word's automatic color, a dateline's too, whose style is
+///          gray. And the bar beside a quotation takes its highlight's color, as the web page's and the PDF's do, where it
+///          was always gray. A quotation made from no highlight, and a package with neither, are as they were to the byte
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -2313,13 +2313,18 @@ public final class DocxCollectionExporter: CollectionExporter {
     ///
     /// Shading and not Word's highlighter (`<w:highlight>`), whose sixteen colors are fixed (row L207). Word's
     /// highlighter button doesn't take it off; its Shading button does.
+    ///
+    /// The words are in Word's automatic color, which is black on every tint, as they are on the reader's page and the web
+    /// page. The one style with a color of its own that a highlight falls in is *Dateline*, whose gray is 3.47:1 on purple.
     private func highlightedRPrXML(props: RunProps, color: HighlightColor?) -> String {
         var inner = ""
         if props.bold      { inner += "<w:b/>" }
         if props.italic    { inner += "<w:i/>" }
         if props.smallCaps { inner += "<w:smallCaps/>" }
-        if props.underline { inner += "<w:u w:val=\"single\"/>" }
+        // In the order Word's schema has them: the color after a deletion's line, and before an underline.
         if props.strike    { inner += "<w:strike/>" }
+        if color != nil    { inner += "<w:color w:val=\"auto\"/>" }
+        if props.underline { inner += "<w:u w:val=\"single\"/>" }
         if let color { inner += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"\(color.tint.onWhiteHex)\"/>" }
         return inner.isEmpty ? "" : "<w:rPr>\(inner)</w:rPr>"
     }
