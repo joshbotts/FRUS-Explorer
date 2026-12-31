@@ -138,8 +138,8 @@ holds 40 places by their number under each schedule, 77 numbers in all, each wit
 page. **53 of them are cited,** in the source notes of 3,454 documents: every number that a source note or a
 footnote cites was compared with the manual of its own years, and the other 24 are the same places' numbers
 in the periods where nothing cites them. An old name stays (*Trans-Jordan*, *Tanganyika Territory*), since the
-file is the Department's and its name is evidence. Two keep the manual's brackets: `86` *Arabia (Arab League)*
-and `73` *Tripoli (Libya or Libia)*. Three depart from the manual by name: `56c`, whose *Miscellaneous
+file is the Department's and its name is evidence. Two kept the manual's brackets: `86` *Arabia (Arab League)*,
+and `73` *Tripoli (Libya or Libia)* until row L215, *Libya* since. Three depart from the manual by name: `56c`, whose *Miscellaneous
 Islands* takes *Netherlands* from the combined table, and `70e` and `94c`, which are later than the manual of
 those years. Where both names are the place's own, the shorter stays (*Korea* for `95 Chosen (Korea)`, *Taiwan*
 for `94a Formosa. Taiwan.`). `62a`, West Germany's, reads *Federal Republic of Germany* by the same source; it
