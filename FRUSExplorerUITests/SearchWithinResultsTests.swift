@@ -965,7 +965,8 @@ final class SearchOnItsSideTests: XCTestCase {
         if onItsSide {
             let filters = screen.element("search.actions.filter").frame
             XCTAssertEqual(filters.midY, meaning.frame.midY, accuracy: 6, "\(place): the choice and the buttons don't share a line")
-            XCTAssertLessThan(bannerFrame.height, 60, "\(place): the banner is more than a line")
+            // Down to the tabs, which its background runs on under.
+            XCTAssertLessThan(app.tabBars.firstMatch.frame.minY - bannerFrame.minY, 60, "\(place): the banner is more than a line")
         }
 
         // By a finger beside the rows' controls, until a result stands under the field.

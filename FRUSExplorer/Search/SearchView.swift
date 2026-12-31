@@ -1335,8 +1335,8 @@ struct SearchView: View {
     /// system default on macOS where the field lives in the inspector toolbar.
     private var searchFieldPlacement: SearchFieldPlacement {
         #if os(iOS)
-        // On a phone on its side the field scrolls away with the rows under it, and a pull at the top brings it back (row L200, #2365).
-        .navigationBarDrawer(displayMode: isOnItsSide ? .automatic : .always)
+        // On a phone on its side the title makes way as the page scrolls, and the field takes its place and stays (row L200, #2365).
+        isOnItsSide ? .toolbarPrincipal : .navigationBarDrawer(displayMode: .always)
         #else
         .automatic
         #endif
@@ -1891,11 +1891,14 @@ struct SearchView: View {
         .pickerStyle(.segmented)
     }
 
-    /// The choice of Keywords or Meaning and the search's buttons in one line, on a phone on its side (row L200, #2365). They take
-    /// two there otherwise, of which each needs half the width.
+    /// The choice of Keywords or Meaning and the search's buttons in one line, on a phone on its side (row L200, #2365), where each
+    /// needs no more than half the width.
+    ///
+    /// The choice takes 280 points at most. The five buttons need 311 from the first accessibility size up, and an iPhone SE has 635
+    /// for the two: with half of it for each, the page ran a few points past both of its edges.
     private var modeAndActionsBar: some View {
-        HStack(spacing: 24) {
-            modeChoice.frame(maxWidth: 340)
+        HStack(spacing: 20) {
+            modeChoice.frame(maxWidth: 280)
             searchActions
         }
         .padding(.horizontal)
@@ -2125,17 +2128,13 @@ struct SearchView: View {
                 askingRows
                 scopeRows
             }
-            // To the window's edges, past the room that a phone on its side keeps for its camera.
-            .listRowBackground(Rectangle().fill(.bar))
-            if showsRows {
-                resultsFixedRows
-                    .listRowBackground(Color.clear)
-            }
+            if showsRows { resultsFixedRows }
         }
         // In a list's row a button with no style of its own would answer for the whole row.
         .buttonsAnswerAlone()
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
     }
 
     /// The page where the rows scroll: one list, whose first rows they are, or whatever else the search shows under them.

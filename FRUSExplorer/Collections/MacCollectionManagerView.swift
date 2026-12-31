@@ -1735,7 +1735,7 @@ private struct CollectionDetailPane<Banner: View>: View {
         case .document:
             let nodeKey = "\(entry.volumeId)/\(entry.documentId)"
             MacEntryRow(
-                entry: $sortedEntries[row.index],
+                entry: $sortedEntries[row.index, or: entry],
                 availableNotes: notes(for: entry),
                 volumeTitle: volumeTitle(for: entry),
                 documentHeader: documentHeaders[nodeKey],
@@ -1765,7 +1765,7 @@ private struct CollectionDetailPane<Banner: View>: View {
         case .heading:
             let range = CollectionOutline.sectionRange(of: row.index, in: outline)
             CollectionHeadingRow(
-                entry: $sortedEntries[row.index],
+                entry: $sortedEntries[row.index, or: entry],
                 onDelete: { requestDelete(at: row.index) },
                 showsInlineDelete: true,
                 depth: row.depth,
@@ -1783,7 +1783,7 @@ private struct CollectionDetailPane<Banner: View>: View {
                 focusRequest: rowPointing.reveal?.focusRequest(for: row.id)
             )
         case .prose:
-            CollectionProseRow(entry: $sortedEntries[row.index],
+            CollectionProseRow(entry: $sortedEntries[row.index, or: entry],
                                onDelete: { requestDelete(at: row.index) },
                                onMoveUp: moveUp,
                                onMoveDown: moveDown,

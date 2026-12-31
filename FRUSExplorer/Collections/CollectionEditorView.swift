@@ -1354,7 +1354,7 @@ struct CollectionEditorView: View {
                         // when the collection was opened again (`VolumesStorageHubView` met the same).
                         .swipeActions(edge: .trailing) {
                             Button {
-                                requestDelete(at: row.index)
+                                requestDelete(of: row.id)
                             } label: {
                                 Label(String(localized: "common.delete", defaultValue: "Delete"),
                                       systemImage: "trash")
@@ -1700,7 +1700,7 @@ struct CollectionEditorView: View {
         switch entry.entryKind {
         case .document:
             let key = "\(entry.volumeId)/\(entry.documentId)"
-            EntryRow(entry: $sortedEntries[row.index],
+            EntryRow(entry: $sortedEntries[row.index, or: entry],
                      availableNotes: notes(for: entry),
                      documentHeader: documentHeaders[key],
                      volumeTitle: volumeTitle(for: entry),
@@ -1719,7 +1719,7 @@ struct CollectionEditorView: View {
         case .heading:
             let range = CollectionOutline.sectionRange(of: row.index, in: outline)
             CollectionHeadingRow(
-                entry: $sortedEntries[row.index],
+                entry: $sortedEntries[row.index, or: entry],
                 onDelete: { requestDelete(at: row.index) },
                 showsInlineDelete: isMacOS,
                 depth: row.depth,
@@ -1736,7 +1736,7 @@ struct CollectionEditorView: View {
                 focusRequest: rowPointing.reveal?.focusRequest(for: row.id)
             )
         case .prose:
-            CollectionProseRow(entry: $sortedEntries[row.index],
+            CollectionProseRow(entry: $sortedEntries[row.index, or: entry],
                                onMoveUp: moveUp,
                                onMoveDown: moveDown,
                                focusRequest: rowPointing.reveal?.focusRequest(for: row.id))
@@ -1777,6 +1777,18 @@ struct CollectionEditorView: View {
         } else {
             removeEntry(at: index)
             finishOutlineMutation()
+        }
+    }
+
+    /// The delete of a row's swipe, which is Edit's as well: ``requestDelete(at:)`` for `entryId`, once the row has closed.
+    ///
+    /// The list asks the row for its swipe actions again as it closes, in the same breath as the tap. With the entry deleted by
+    /// then the row was drawn from an outline that no longer had it, and the app ended: seen with a collection's last entry, on
+    /// iOS 27.0 (row L200). So the entry goes a moment later, by its id, wherever the outline has it then.
+    private func requestDelete(of entryId: UUID) {
+        Task {
+            guard let index = sortedEntries.firstIndex(where: { $0.id == entryId }) else { return }
+            requestDelete(at: index)
         }
     }
 

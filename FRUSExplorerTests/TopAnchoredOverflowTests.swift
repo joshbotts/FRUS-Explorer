@@ -260,12 +260,14 @@ struct SearchResultsColumnWiringTests {
         let code = Self.squeezedCode(source)
         #expect(code.contains(Self.squeezed("""
             NavigationStack(path: $vm.navigationPath) {
-                TopAnchoredOverflow { resultsSection }
-                    .background {
+                TopAnchoredOverflow {
+                    if rowsScroll { scrollingPage } else { resultsSection }
+                }
+                .background {
             """)), "the results must be the layout's content, with the modifiers on the layout")
         // Every inset is attached after the layout closes, so the bars are outside it.
         let body = try Self.declaration("var body: some View {", in: source)
-        let layout = try #require(body.range(of: "TopAnchoredOverflow { resultsSection }"))
+        let layout = try #require(body.range(of: "if rowsScroll { scrollingPage } else { resultsSection }"))
         #expect(!body[..<layout.lowerBound].contains(".safeAreaInset(edge:"),
                 "an inset is attached before the layout")
         let insets = body[layout.upperBound...].components(separatedBy: ".safeAreaInset(edge:").count - 1

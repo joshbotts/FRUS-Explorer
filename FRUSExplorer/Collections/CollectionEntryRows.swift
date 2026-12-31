@@ -1573,6 +1573,25 @@ extension CollectionHeadingRow {
     }
 }
 
+// MARK: - A row's entry in the outline (row L200)
+
+extension Array {
+    /// The element at `index`, or `gone` where the array no longer has that place: what a row binds to,
+    /// `$sortedEntries[row.index, or: entry]` (row L200).
+    ///
+    /// A row's binding can be read after its entry has left the outline and before the list has been drawn again, as when the list
+    /// asks a row for its swipe actions while it deletes itself. Read as `$sortedEntries[row.index]`, the outline's last row
+    /// was past its end by then, and the app ended.
+    ///
+    /// - Parameters:
+    ///   - index: The row's place.
+    ///   - gone: The element that was there when the row was drawn. Nothing is written once the place is gone.
+    subscript(index: Int, or gone: Element) -> Element {
+        get { indices.contains(index) ? self[index] : gone }
+        set { if indices.contains(index) { self[index] = newValue } }
+    }
+}
+
 // MARK: - CollectionContentsRows (R14)
 
 /// The entries' rows in the Contents list of the Mac's Collections window: one view a row, and no tag on it, so that the

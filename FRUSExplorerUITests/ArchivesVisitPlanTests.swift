@@ -502,9 +502,15 @@ final class EditingWhileIndexingTests: XCTestCase {
                       "the tier's Delete asked nothing. Texts: \(texts())")
     }
 
-    /// A collection's document at its defaults, which **Delete** takes at once.
-    func testACollectionRowsDeleteStaysOpen() throws {
-        launch(["FRUS_UI_TEST_SEED_PROJECT": "1", "FRUS_UI_TEST_SEED_VOLUME": "frus1961-63v06"], startingOn: .collections)
+    /// A collection's document at its defaults, which **Delete** takes at once. It's the collection's only entry, and the app
+    /// ended as its row closed, since the outline had no row left by then.
+    func testACollectionRowsDeleteStaysOpen() throws { try deleteACollectionsOnlyDocument(whileIndexing: true) }
+
+    /// The same with the app at rest.
+    func testACollectionsOnlyDocumentCanBeDeletedAtRest() throws { try deleteACollectionsOnlyDocument(whileIndexing: false) }
+
+    private func deleteACollectionsOnlyDocument(whileIndexing isBusy: Bool) throws {
+        launch(["FRUS_UI_TEST_SEED_PROJECT": "1", "FRUS_UI_TEST_SEED_VOLUME": "frus1961-63v06"], startingOn: .collections, isBusy: isBusy)
         XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "no Collections tab")
         // `UITestProjectSeeder.collectionName`.
         let collection = app.collectionViews.staticTexts["UI Test Unattached Collection"].firstMatch
@@ -515,19 +521,21 @@ final class EditingWhileIndexingTests: XCTestCase {
 
         try openTheFirstDelete(in: app, named: "A document").tap()
         XCTAssertTrue(document.waitForNonExistence(timeout: Self.patience), "the document's Delete did nothing")
+        XCTAssertEqual(app.state, .runningForeground, "the app ended as the row closed")
     }
 
     // MARK: - Steps
 
-    private func launch(_ environment: [String: String], startingOn tab: TabDestination) {
+    private func launch(_ environment: [String: String], startingOn tab: TabDestination, isBusy: Bool = true) {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
-        app.launchEnvironment["FRUS_UI_TEST_BUSY_INDEX"] = "1"
+        if isBusy { app.launchEnvironment["FRUS_UI_TEST_BUSY_INDEX"] = "1" }
         for (key, value) in environment { app.launchEnvironment[key] = value }
         app.launchArguments = UITestLaunch.arguments(startingOn: tab)
         app.launch()
-        // Without this the test would pass over an app at rest.
-        let banner = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "Volume [0-9]+ of [0-9]+")).firstMatch
+        guard isBusy else { return }
+        // Without this the test would pass over an app at rest. The banner names a volume of the seam's own.
+        let banner = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "uitest-indexing")).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: Self.patience), "the app isn't indexing. Texts: \(texts())")
     }
 
