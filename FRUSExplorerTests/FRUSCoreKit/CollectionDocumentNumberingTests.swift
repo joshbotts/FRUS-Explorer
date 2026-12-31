@@ -182,6 +182,7 @@ struct CollectionDocumentNumberingTests {
 ///
 /// Version history:
 ///   1.0 — L193: initial implementation
+///   1.1 — L212: in Word it's part of the heading, so that Word's list of headings has it (the owner's answer 1112)
 @Suite("L193: the collection's number over each document")
 struct CollectionNumberedPlanTests {
 
@@ -286,24 +287,79 @@ struct CollectionNumberedPlanTests {
         #expect(renderer.itemHTML(item, number: 7).contains("<span class=\"doc-number\">Item 7</span>"))
     }
 
-    @Test("In Word the number is a line of its own over the title, in a style the file defines, where the contents row leads")
+    @Test("In Word the number is the first line of its document's heading, in a style the file defines, where the contents row leads")
     func inWord() async throws {
         let items = try await Self.items()
         let package = F.package(items, options: Self.options())
-        let numbers = F.paragraphs(in: package, holding: ">Item 1</w:t>")
-        #expect(numbers.count == 1, "\(numbers)")
-        let number = try #require(numbers.first)
-        #expect(number.contains("<w:pPr><w:pStyle w:val=\"DocumentNumber\"/><w:keepNext/></w:pPr>"), "\(number)")
-        #expect(number.contains("<w:bookmarkStart w:id=\"1\" w:name=\"frus_row_1\"/>"), "the contents row leads past the number")
-        let title = try #require(F.paragraphs(in: package, holding: ">The Long Telegram</w:t>").first { $0.contains("Heading2") })
-        #expect(title.contains("<w:keepNext/><w:spacing w:before=\"0\"/><w:outlineLvl w:val=\"1\"/>"), "\(title)")
-        #expect(!title.contains("bookmarkStart"), "one entry, one place")
-        #expect(package.contains("<w:style w:type=\"paragraph\" w:styleId=\"DocumentNumber\">"))
+        let headings = F.paragraphs(in: package, holding: ">Item 1 </w:t>")
+        #expect(headings.count == 1, "\(headings)")
+        let heading = try #require(headings.first)
+        #expect(heading.contains("<w:pPr><w:pStyle w:val=\"Heading2\"/><w:keepNext/><w:outlineLvl w:val=\"1\"/></w:pPr>"), "\(heading)")
+        // The line's end is inside the paragraph, and the row's bookmark holds the number and the title.
+        #expect(heading.contains("<w:bookmarkStart w:id=\"1\" w:name=\"frus_row_1\"/><w:r><w:rPr>"
+                                 + "<w:rStyle w:val=\"DocumentNumberInHeading\"/></w:rPr><w:t xml:space=\"preserve\">Item 1 </w:t><w:br/></w:r>"),
+                "\(heading)")
+        #expect(heading.contains(">The Long Telegram</w:t>"))
+        #expect(!package.contains("<w:pStyle w:val=\"DocumentNumber\"/>"), "the number has a paragraph beside the heading that has it")
+        // In both the heading's style and the words', bold would cancel itself.
+        let style = try #require(package.components(separatedBy: "<w:style w:type=\"character\" w:styleId=\"DocumentNumberInHeading\">").last?
+            .components(separatedBy: "</w:style>").first)
+        #expect(style.contains("<w:sz w:val=\"20\"/>") && !style.contains("<w:b/>"), "\(style)")
         // A new page for each document breaks before the number, not after it.
         var paged = Self.options()
         paged.documentBreak = .newPage
-        let last = try #require(F.paragraphs(in: F.package(items, options: paged), holding: ">Item 3</w:t>").first)
-        #expect(last.contains("<w:keepNext/><w:pageBreakBefore/></w:pPr>"), "\(last)")
+        let last = try #require(F.paragraphs(in: F.package(items, options: paged), holding: ">Item 3 </w:t>").first)
+        #expect(last.contains("<w:keepNext/><w:pageBreakBefore/><w:outlineLvl"), "\(last)")
+    }
+
+    /// What Word's list of headings shows of `package`, its Navigation pane (L212): a line for each heading, with its level, 1 for
+    /// the topmost, and its words on one line. A paragraph is one by an outline level of its own, or of its style's.
+    static func wordsHeadings(in package: String) throws -> [String] {
+        func level(in xml: String) -> Int? {
+            xml.components(separatedBy: "<w:outlineLvl w:val=\"").dropFirst().first.flatMap { Int($0.prefix { $0 != "\"" }) }
+        }
+        func value(after mark: String, in xml: String) -> String? {
+            xml.components(separatedBy: mark).dropFirst().first.map { String($0.prefix { $0 != "\"" }) }
+        }
+        var styles: [String: Int] = [:]
+        for style in package.components(separatedBy: "<w:style w:type=\"paragraph\" w:styleId=\"").dropFirst() {
+            styles[String(style.prefix { $0 != "\"" })] = level(in: style.components(separatedBy: "</w:style>")[0])
+        }
+        let body = try #require(package.components(separatedBy: "<w:body>").dropFirst().first?.components(separatedBy: "</w:body>").first)
+        return body.components(separatedBy: "<w:p>").dropFirst().compactMap { paragraph in
+            let paragraph = paragraph.components(separatedBy: "</w:p>")[0]
+            guard let level = level(in: paragraph) ?? value(after: "<w:pStyle w:val=\"", in: paragraph).flatMap({ styles[$0] }), level < 9
+            else { return nil }
+            let words = paragraph.components(separatedBy: "<w:t").dropFirst().filter { $0.hasPrefix(" ") || $0.hasPrefix(">") }
+                .compactMap { $0.components(separatedBy: "</w:t>")[0].components(separatedBy: ">").last }
+            return "\(level + 1) \(words.joined())"
+        }
+    }
+
+    @Test("Word's list of headings has the number at the start of its document's line, or on a line over the volume's own heading (L212)")
+    func inWordsListOfHeadings() async throws {
+        let items = try await Self.items()
+        var list = try Self.wordsHeadings(in: F.package(items, options: Self.options()))
+        #expect(list.filter { $0.contains("Item ") } == [
+            "2 Item 1 The Long Telegram", "3 Item 2 Foreign Relations of the United States, Volume VI, Document 1.",
+            "3 Item 3 The Long Telegram"], "\(list)")
+
+        // Where the volume's heading leads, the citation stands between it and the number.
+        let titled = items[0], untitled = items[2], leads = Self.options(volumeHeadingLeads: true)
+        list = try Self.wordsHeadings(in: F.package([untitled, titled], options: leads))
+        var number = try #require(list.firstIndex(of: "2 Item 1"), "\(list)")
+        #expect(list[number + 1].hasPrefix("3 1. Letter From President Carter"), "\(list)")
+        #expect(list.contains("4 Enclosure") && list.contains("2 Item 2 The Long Telegram"), "\(list)")
+
+        // So too where the text doesn't print, and the volume's heading is a line of the plan's.
+        let citedAlone = try await F.document(F.modern, id: "d1", depth: .index)
+        list = try Self.wordsHeadings(in: F.package([.document(citedAlone)], options: leads))
+        number = try #require(list.firstIndex(of: "2 Item 1"), "\(list)")
+        #expect(list[number + 1].hasPrefix("3 1. Letter From President Carter"), "\(list)")
+
+        // Without numbers the volume's heading is the document's, as it was.
+        list = try Self.wordsHeadings(in: F.package([untitled], options: CollectionExportOptions(volumeHeadingLeads: true)))
+        #expect(list.contains { $0.hasPrefix("2 1. Letter From President Carter") } && list.contains("3 Enclosure"), "\(list)")
     }
 
     @Test("The collection's own word prints over the document, in its region's name and in Word")
@@ -311,7 +367,7 @@ struct CollectionNumberedPlanTests {
         let items = try await Self.items()
         let labels = #"{"item":"Reading"}"#
         #expect(F.page(items, options: Self.options(labels: labels)).contains("<span class=\"doc-number\">Reading 2</span>"))
-        #expect(F.package(items, options: Self.options(labels: labels)).contains(">Reading 3</w:t>"))
+        #expect(F.package(items, options: Self.options(labels: labels)).contains(">Reading 3 </w:t>"))
         let named = CollectionExportPlan(items: [items[2]], options: Self.options(volumeHeadingLeads: true, labels: labels))
         #expect(named.items[0].document?.regionName?.hasPrefix("Reading 1, ") == true)
     }

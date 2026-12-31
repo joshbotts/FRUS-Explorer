@@ -1194,7 +1194,7 @@ As published:
 <!-- END SOURCE: collection.document.asPublished -->
 
 #### The label over a document's headnote in an export
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.headnoteLabel | lines: 722–722 | key: collection.headnote.label | same text also in: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.headnoteLabel | lines: 729–729 | key: collection.headnote.label | same text also in: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift -->
 <!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
 
 Headnote
@@ -1203,7 +1203,7 @@ Headnote
 
 #### The label over a summary printed in a document's place
 <!-- L34: a key of its own from L34; the three exporters each printed the word as written in their code. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.summaryLabel | lines: 727–727 | key: collection.summary.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.summaryLabel | lines: 734–734 | key: collection.summary.label | shared: iOS+macOS (single edit point) -->
 
 Summary
 
@@ -1211,14 +1211,14 @@ Summary
 
 #### The label before a document's source note in an export
 <!-- L34: a key of its own from L34; the three exporters each printed the word as written in their code. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.sourceLabel | lines: 732–732 | key: collection.source.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.sourceLabel | lines: 739–739 | key: collection.source.label | shared: iOS+macOS (single edit point) -->
 
 Source:
 
 <!-- END SOURCE: collection.source.label -->
 
 #### The label before the documents a document names in the collection
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.seeAlsoLabel | lines: 737–737 | key: collection.related.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.seeAlsoLabel | lines: 744–744 | key: collection.related.label | shared: iOS+macOS (single edit point) -->
 
 See also:
 
@@ -1226,7 +1226,7 @@ See also:
 
 #### The label over a research note in an export
 <!-- L34: a key of its own from L34; the three exporters each printed the words as written in their code. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.researchNoteLabel | lines: 742–742 | key: collection.researchNote.label | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.researchNoteLabel | lines: 749–749 | key: collection.researchNote.label | shared: iOS+macOS (single edit point) -->
 
 Research Note
 
@@ -1234,7 +1234,7 @@ Research Note
 
 #### A document's region, where another region shares its name (L121)
 <!-- L121 (2026-12-09), the owner's answer 355 (#2199): where the volume's heading leads, each document's section in the web page, its preview and the tagged PDF is a region named by the document's short citation, which a screen reader says as its reader moves from one landmark to the next. Until L121 a region was named "Document N" alone, which every volume repeats. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.regionName(_:entry:of:) | lines: 764–765 | key: collection.region.entry %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionDocumentPlan.swift | CollectionDocumentPlan.regionName(_:entry:of:) | lines: 771–772 | key: collection.region.entry %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The name of a document's region where two or more regions of the export would share it, as one document added twice does: `%1$@` is the document's short citation without its italics or its closing period, `%2$@` this region's place among those that share it, from 1, and `%3$@` how many share it: *FRUS, 1977–1980, vol. VI, doc. 1, entry 2 of 2*. A region whose name no other shares is named by the short citation alone.*
 
