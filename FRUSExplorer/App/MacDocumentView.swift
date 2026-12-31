@@ -1585,6 +1585,7 @@ struct MacDocumentWindowView: View {
                              defaultValue: "Research rail (⌘⇧R)"))
                 .accessibilityLabel(String(localized: "researchRail.toggle.a11y",
                                            defaultValue: "Research rail"))
+                .speaksWhetherOn(researchPanelVisible)
                 .accessibilityIdentifier("researchRailToggle")
             }
         }

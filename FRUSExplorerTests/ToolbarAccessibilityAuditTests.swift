@@ -36,6 +36,7 @@ import Foundation
 /// Version history:
 ///   1.0 — Wave R / R-8: initial implementation
 ///   1.1 — 2026-12-28 (row L186, #2421): no exception is left
+///   1.2 — 2026-12-31 (row L201, #2428): the Mac's three buttons that said by their color alone that they were on
 struct ToolbarAccessibilityAuditTests {
 
     // MARK: - Roots
@@ -58,6 +59,23 @@ struct ToolbarAccessibilityAuditTests {
     static let knownImageOnlyToolbarLabels: [String: Int] = [:]
 
     // MARK: - Test
+
+    /// The Research rail's button in the Mac's two windows, and Search's *Facets*, turned blue when they were on and told
+    /// VoiceOver nothing, beside *Checklist* and *Select*, which say "On" or "Off" (L201, #2428). Read from the source, since
+    /// nothing on the Mac runs a unit test.
+    @Test("The Mac's buttons whose color says they're on say so to VoiceOver as well", arguments: [
+        ("App/MainWindowView.swift", "researchPanelVisible"), ("App/MacDocumentView.swift", "researchPanelVisible"),
+        ("App/SearchSheet.swift", "showFacetPanel")])
+    func colorIsNotTheOnlySign(_ file: String, _ state: String) throws {
+        let code = NaturalLanguageReadinessScanTests.code(
+            try String(contentsOf: Self.sourceRoot.appendingPathComponent(file), encoding: .utf8))
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let press = try #require(code.range(of: "\(state).toggle()"), "\(file) has no button that turns \(state) on and off")
+        let button = code[press.upperBound...].prefix(1_200)
+        try #require(button.contains(".foregroundStyle(\(state) ? Color.accentColor : Color.secondary)"),
+                     "precondition: the button's color says whether it's on")
+        #expect(button.contains(".speaksWhetherOn(\(state))"), "\(file): VoiceOver isn't told whether \(state) is on")
+    }
 
     @Test("ToolbarAccessibilityAudit: no toolbar item uses a bare Image(systemName:) as its label")
     func toolbarItemsNameThemselvesInTheirLabelClosure() throws {

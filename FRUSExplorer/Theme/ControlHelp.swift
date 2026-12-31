@@ -334,6 +334,17 @@ struct MinimumHitShape: Shape {
 
 extension View {
 
+    /// Tells VoiceOver whether a button that turns something on and off is on: "On" or "Off", after its name (L201, #2428). For
+    /// a button that says so on the screen by its color alone. The words are those that Search's *Checklist* and *Select* have
+    /// had since #1576.
+    ///
+    /// - Parameter isOn: Whether what the button turns on is on.
+    /// - Returns: The button, with its state as its accessibility value.
+    func speaksWhetherOn(_ isOn: Bool) -> some View {
+        accessibilityValue(isOn ? String(localized: "search.checklist.state.on", defaultValue: "On")
+                                : String(localized: "search.checklist.state.off", defaultValue: "Off"))
+    }
+
     /// Grows this control's hit area to at least `side` points each way without moving anything (IPH-5): Apple's
     /// 44 × 44 pt on iPhone and iPad (`MinimumHitShape`). Nothing on the Mac, whose pointer is not a fingertip and
     /// where a click beside a control belongs to whatever is there.

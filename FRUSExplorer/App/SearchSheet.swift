@@ -1307,6 +1307,7 @@ struct MacSearchWindowView: View {
                            defaultValue: "Break your results down by year, volume, person, document type, archival provenance, and subject"))
             .accessibilityLabel(String(localized: "search.facets.a11y",
                                        defaultValue: "Result-set facets"))
+            .speaksWhetherOn(showFacetPanel)
         }
     }
 
