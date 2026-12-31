@@ -4332,6 +4332,7 @@ struct DocumentCommandActions: Equatable {
 ///   1.0 — UI audit gap 5: New Collection
 ///   1.1 — #1823: Manage Collections, Rename, Duplicate and Delete, with `canPresent` and
 ///          `selectedCollectionId`
+///   1.2 — 2026-12-31 (row L195): Save as Working Corpus, with `canSaveAsWorkingCorpus`
 struct CollectionManagerCommandActions: Equatable {
 
     /// Whether the window can present what the menu asks for: `false` while one of its own sheets or dialogs is up,
@@ -4341,6 +4342,9 @@ struct CollectionManagerCommandActions: Equatable {
     /// The collection the window shows, which Rename, Duplicate and Delete act on; `nil` while it shows none, or while
     /// `canPresent` is `false`.
     let selectedCollectionId: UUID?
+
+    /// Whether that collection has a document for a working corpus to keep (row L195).
+    let canSaveAsWorkingCorpus: Bool
 
     /// Opens the New Collection sheet (the picker's New Collection…).
     let newCollection: @MainActor () -> Void
@@ -4354,6 +4358,9 @@ struct CollectionManagerCommandActions: Equatable {
     /// Duplicates the shown collection and shows the copy.
     let duplicateCollection: @MainActor () -> Void
 
+    /// Asks whether to keep the shown collection's documents as a working corpus (row L195).
+    let saveAsWorkingCorpus: @MainActor () -> Void
+
     /// Asks whether to delete the shown collection.
     let deleteCollection: @MainActor () -> Void
 
@@ -4362,6 +4369,7 @@ struct CollectionManagerCommandActions: Equatable {
     /// are interchangeable.
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.canPresent == rhs.canPresent && lhs.selectedCollectionId == rhs.selectedCollectionId
+            && lhs.canSaveAsWorkingCorpus == rhs.canSaveAsWorkingCorpus
     }
 }
 
@@ -4866,6 +4874,13 @@ struct CollectionMenuContent: View {
             manager?.duplicateCollection()
         }
         .disabled(manager?.selectedCollectionId == nil)
+
+        // Row L195 (the owner's answer 1025): as the collection's row in Manage Collections has it.
+        Button(String(localized: "menu.collection.saveAsWorkingCorpus",
+                      defaultValue: "Save as Working Corpus…")) {
+            manager?.saveAsWorkingCorpus()
+        }
+        .disabled(manager?.canSaveAsWorkingCorpus != true)
 
         Button(String(localized: "menu.collection.delete",
                       defaultValue: "Delete Collection…")) {

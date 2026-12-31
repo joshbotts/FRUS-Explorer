@@ -968,13 +968,13 @@ struct ResultSetScopeNarrowingTests {
 
     @Test("A facet's narrowing is said in the method appendix's words")
     func facetsInTheAppendixWords() {
-        #expect(narrowing(SearchParameters(keywords: "long telegram", yearKeys: ["1945"])) == ["years 1945"])
+        #expect(narrowing(SearchParameters(keywords: "long telegram", yearKeys: ["1945"])) == ["year 1945"])
         #expect(narrowing(SearchParameters(keywords: "x", yearKeys: ["1946", "1945"])) == ["years 1945, 1946"])
         #expect(narrowing(SearchParameters(keywords: "x", dateRange: DateRange(earliest: "1945-01-01",
                                                                                latest: "1945-12-31")))
                 == ["dated January 1, 1945, to December 31, 1945"], "month first (row 1.1's copy pass, answer 376)")
         #expect(narrowing(SearchParameters(keywords: "x", yearKeys: ["1945"], documentTypeFilter: .documentsOnly))
-                == ["years 1945", "documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote"],
+                == ["year 1945", "documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote"],
                 "it says what the choice left out (the owner's answer 832)")
         #expect(narrowing(SearchParameters(keywords: "x", personRollupId: 77, personLabel: "Acheson, Dean"))
                 == ["filtered to one person"])
@@ -992,7 +992,7 @@ struct ResultSetScopeNarrowingTests {
         #expect(narrowing(SearchParameters(keywords: "x", documentIds: ["frus1945v05/d1"]))
                 == ["within a set of 1 document"])
         #expect(narrowing(SearchParameters(keywords: "x", yearKeys: ["1945"], volumeIds: ["frus1945v05"]))
-                == ["years 1945", "within 1 volume"], "the sets come last")
+                == ["year 1945", "within 1 volume"], "the sets come last")
         #expect(narrowing(SearchParameters(keywords: "x", documentIds: [])) == ["no documents selected"])
     }
 
@@ -1009,17 +1009,17 @@ struct ResultSetScopeNarrowingTests {
     @Test("A capture's record says what narrowed it, after what it is and before how it was cut")
     func theRecordSaysWhatNarrowedIt() {
         let five = ResultSetScope(loaded: 5, shown: 5, fetchLimit: 1_000, totalMatchCount: 5,
-                                  documentsOnPage: 5, pageCount: 1, narrowing: ["years 1945"])
-        #expect(five.captureProvenanceDescription == "Search results (years 1945)")
+                                  documentsOnPage: 5, pageCount: 1, narrowing: ["year 1945"])
+        #expect(five.captureProvenanceDescription == "Search results (year 1945)")
 
         let cut = ResultSetScope(loaded: 7_500, shown: 7_500, fetchLimit: 7_500, totalMatchCount: 195_519,
-                                 documentsOnPage: 20, pageCount: 375, narrowing: ["years 1945", "documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote"])
+                                 documentsOnPage: 20, pageCount: 375, narrowing: ["year 1945", "documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote"])
         #expect(cut.captureProvenanceDescription
-                == "Search results (years 1945; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote) — the highest-scoring 7,500 of 195,519 matches")
+                == "Search results (year 1945; documents only, leaving out editorial notes and the front matter that the volumes’ editors wrote) — the highest-scoring 7,500 of 195,519 matches")
 
         let meaning = ResultSetScope(loaded: 37, shown: 37, fetchLimit: 100, totalMatchCount: nil,
-                                     documentsOnPage: 25, pageCount: 2, route: .meaning, narrowing: ["years 1945"])
-        #expect(meaning.captureProvenanceDescription == "Meaning search — the 37 closest matches (years 1945)")
+                                     documentsOnPage: 25, pageCount: 2, route: .meaning, narrowing: ["year 1945"])
+        #expect(meaning.captureProvenanceDescription == "Meaning search — the 37 closest matches (year 1945)")
         #expect(ResultSetScope.isMeaningCaptureProvenance(meaning.captureProvenanceDescription),
                 "the corpus lists still know a Meaning capture by how its record begins")
 

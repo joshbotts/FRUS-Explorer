@@ -40,6 +40,8 @@ import SwiftData
 ///   1.7 — L174 (the owner's answer 811): under the two years, what a run over them takes
 ///   1.8 — 2026-12-22: row L172 (the owner's answer 789) — a saved search with more results than a run takes says so
 ///          (`BatchSavedSearch`)
+///   1.9 — 2026-12-31 (row L195, the owner's answer 1039): where there is no corpus to choose, the words name more places that
+///          make one than Search
 struct BackgroundSummarizationSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -364,7 +366,7 @@ struct BackgroundSummarizationSettingsView: View {
     private var corpusPicker: some View {
         if allCorpora.isEmpty {
             Text(String(localized: "bg.summarizer.scope.workingCorpus.empty",
-                        defaultValue: "No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first."))
+                        defaultValue: "No working corpora yet. Run a search, then choose “Save as Working Corpus,” or choose it in the menu of a collection, a tag, or a saved search."))
                 .foregroundStyle(.secondary)
                 .font(.callout)
         } else {

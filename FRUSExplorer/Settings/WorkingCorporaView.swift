@@ -41,6 +41,7 @@ import SwiftUI
 ///          (`WorkingCorpusActions.swift`); rename and delete through the same questions as Browse's list
 ///   1.4 — 2026-12-18 (row L139, #2229): its counts read in the singular at one, through `CountCopy.phrase`
 ///   1.5 — L174 (the owner's answer 788): every delete asks first, the row's swipe and its menu included
+///   1.6 — 2026-12-31 (row L195, the owner's answer 1039): the empty list's words are Browse's
 struct WorkingCorporaView: View {
 
     @Environment(AppState.self) private var appState
@@ -131,7 +132,7 @@ struct WorkingCorporaView: View {
                     systemImage: "tray.full",
                     description: Text(String(
                         localized: "corpora.empty.detail",
-                        defaultValue: "Run a search, then choose “Save as Working Corpus” to fix those results as a named set you can search inside later."))
+                        defaultValue: "A working corpus is a set of documents that stays as you save it, so you can search inside it later. Run a search, then choose “Save as Working Corpus,” or choose it in the menu of a collection, a tag, or a saved search."))
                 )
             }
         } else {

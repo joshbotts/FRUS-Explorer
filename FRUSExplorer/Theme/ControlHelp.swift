@@ -154,10 +154,15 @@ extension View {
 ///
 /// Version history:
 ///   1.0 — 2026-10-09: #1594 — initial implementation
+///   1.1 — 2026-12-31 (row L195): ``workingDelay``, for a line that says what the app is doing
 enum TransientToast {
 
     /// How long a toast stays up.
     static let duration: Duration = .seconds(2.6)
+
+    /// How long something runs before the screen says that it does (`View.workingLine(_:)`). Most searches are done sooner,
+    /// and a line that came and went under a closing menu would only flash.
+    static let workingDelay: Duration = .seconds(0.4)
 
     /// How long after a toast appears its announcement is posted: long enough for a closing menu
     /// or sheet to have finished moving VoiceOver's focus.
@@ -171,6 +176,23 @@ enum TransientToast {
         var announcement = AttributedString(message)
         announcement.accessibilitySpeechAnnouncementPriority = .high
         return announcement
+    }
+}
+
+// MARK: - ToastPlate
+
+/// The shape a line at the top of a view stands on: a toast's, and that of a line that says what the app is doing.
+private struct ToastPlate: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(.quaternary))
+            .shadow(radius: 8, y: 2)
+            .padding(.top, 12)
+            .transition(.move(edge: .top).combined(with: .opacity))
     }
 }
 
@@ -188,14 +210,7 @@ private struct TransientToastModifier: ViewModifier {
             .overlay(alignment: .top) {
                 if let message {
                     Text(message)
-                        .font(.callout.weight(.medium))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(.regularMaterial, in: Capsule())
-                        .overlay(Capsule().strokeBorder(.quaternary))
-                        .shadow(radius: 8, y: 2)
-                        .padding(.top, 12)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .modifier(ToastPlate())
                         .accessibilityAddTraits(.isStaticText)
                         .task(id: message) {
                             // A second toast set while this one is up cancels this task. The
@@ -213,6 +228,50 @@ private struct TransientToastModifier: ViewModifier {
                 }
             }
             .animation(.spring(duration: 0.3), value: message)
+    }
+}
+
+// MARK: - WorkingLineModifier
+
+/// A line at the top of a view that says what the app is doing for as long as it does it, on the toast's plate (row L195). It
+/// waits ``TransientToast/workingDelay`` before it's drawn, and VoiceOver is told once it is.
+private struct WorkingLineModifier: ViewModifier {
+    /// What the app is doing, or `nil`.
+    let line: String?
+    /// Whether it has been at it long enough to say so.
+    @State private var isShown = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                ZStack {
+                    if isShown, let line {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text(line)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .modifier(ToastPlate())
+                    }
+                }
+                .animation(.spring(duration: 0.3), value: isShown && line != nil)
+            }
+            .task(id: line) {
+                isShown = false
+                guard let line, (try? await Task.sleep(for: TransientToast.workingDelay)) != nil else { return }
+                isShown = true
+                AccessibilityNotification.Announcement(TransientToast.announcement(line)).post()
+            }
+    }
+}
+
+extension View {
+
+    /// Says at the top of the view what the app is doing, for as long as `line` stands, where that takes longer than a moment.
+    ///
+    /// - Parameter line: What it's doing, or `nil` for nothing.
+    func workingLine(_ line: String?) -> some View {
+        modifier(WorkingLineModifier(line: line))
     }
 }
 

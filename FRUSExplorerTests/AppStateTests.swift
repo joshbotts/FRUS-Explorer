@@ -629,13 +629,13 @@ struct CommandFocusedValueTests {
     }
 
     /// The manager's actions with every closure counting into `fired`, so a test can tell which one ran.
-    private func managerActions(canPresent: Bool = true, selectedCollectionId: UUID? = nil,
+    private func managerActions(canPresent: Bool = true, selectedCollectionId: UUID? = nil, canSaveAsWorkingCorpus: Bool = false,
                                 onFire: @escaping (String) -> Void = { _ in }) -> CollectionManagerCommandActions {
         CollectionManagerCommandActions(
-            canPresent: canPresent, selectedCollectionId: selectedCollectionId,
+            canPresent: canPresent, selectedCollectionId: selectedCollectionId, canSaveAsWorkingCorpus: canSaveAsWorkingCorpus,
             newCollection: { onFire("new") }, manageCollections: { onFire("manage") },
             renameCollection: { onFire("rename") }, duplicateCollection: { onFire("duplicate") },
-            deleteCollection: { onFire("delete") })
+            saveAsWorkingCorpus: { onFire("corpus") }, deleteCollection: { onFire("delete") })
     }
 
     /// Equal when the menu would draw the same (#1823): the closures do not take part, and the two flags the menu
@@ -650,12 +650,15 @@ struct CommandFocusedValueTests {
         #expect(managerActions(selectedCollectionId: UUID()) != a)
         #expect(managerActions(selectedCollectionId: nil) != a)
         #expect(managerActions(canPresent: false, selectedCollectionId: id) != a)
+        // Row L195: a collection given its first document lets the menu save it as a working corpus.
+        #expect(managerActions(selectedCollectionId: id, canSaveAsWorkingCorpus: true) != a)
         b.newCollection()
         b.manageCollections()
         b.renameCollection()
         b.duplicateCollection()
+        b.saveAsWorkingCorpus()
         b.deleteCollection()
-        #expect(fired == ["new", "manage", "rename", "duplicate", "delete"])
+        #expect(fired == ["new", "manage", "rename", "duplicate", "corpus", "delete"])
     }
 
     /// L96, the owner's finding of R9c: with the Collections window closed, every item in the Collection menu was
