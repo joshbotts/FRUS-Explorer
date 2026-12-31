@@ -22,8 +22,14 @@ import UIKit
 /// Version history:
 ///   1.0 — #1255: initial implementation
 ///   1.1 — 2026-12-29 (row L188): the pages of one class, which Archival Analytics' Flows opens for a central file
+///   1.2 — 2026-12-31 (row L215): the names of 1950 to 1963, each by its own volumes' years
 @Suite("Archives — central-file classes by filing era")
 struct ArchivesClassAxisTests {
+
+    /// What the axis calls a key in an era, cited over all of the era's years.
+    private func named(_ key: String, _ era: ArchivesClassAxis.FilingEra) -> DecimalClassLabelTable.FileName {
+        ArchivesClassAxis.name(of: key, era: era, citedIn: FileYears(era.span))
+    }
 
     // MARK: One class's pages (row L188)
 
@@ -38,7 +44,7 @@ struct ArchivesClassAxisTests {
         // Used before and after the Department changed what its numbers mean, so its two pages have two meanings.
         let china = pages("893.00")
         #expect(china.map(\.era.title) == ["Decimal file · 1910–1949", "Decimal file · 1950–1959"])
-        #expect(china.map(\.row.gloss) == ["China — Political affairs", "China"])
+        #expect(china.map(\.row.gloss) == ["China — Political affairs", "China — Economic matters"])
         #expect(pages("POL 27 VIET S").map(\.era.system) == [.subjectNumeric, .subjectNumeric])
         // Cited only in volumes of 1958 to 1960, which cross two eras, so no list has it and it has no page to open.
         #expect(pages("770B.2614").isEmpty && pages("no such class").isEmpty)
@@ -267,9 +273,8 @@ struct ArchivesClassAxisTests {
         })
         // The 1965 arrangement reused this designator and moved subversion to POL 23-7. A single
         // flat list would have to pick one of these and be wrong for the other era's documents.
-        #expect(ArchivesClassAxis.gloss(for: "POL 24", era: early)
-                    == "SUBVERSION. ESPIONAGE. SABOTAGE.")
-        #expect(ArchivesClassAxis.gloss(for: "POL 24", era: later) == "SANCTIONS")
+        #expect(named("POL 24", early).name == "SUBVERSION. ESPIONAGE. SABOTAGE.")
+        #expect(named("POL 24", later).name == "SANCTIONS")
 
         // The same holds across the 1950 decimal renumbering, on the class the reader is most
         // likely to meet.
@@ -277,13 +282,8 @@ struct ArchivesClassAxisTests {
         let sixties = try #require(eras.first {
             $0.system == .decimal && $0.span.lowerBound == 1960
         })
-        let before = ArchivesClassAxis.gloss(for: "748.00", era: preWar)
-        let after = ArchivesClassAxis.gloss(for: "748.00", era: sixties)
-        #expect(before != nil && after != nil)
-        #expect(before != after, """
-            Country 48 is British Africa before 1950 and Poland after it; if these agree the \
-            gloss is being asked with the wrong schedule. Got \(before ?? "nil") / \(after ?? "nil").
-            """)
+        #expect(named("748.00", preWar).name == "British Africa and The World")
+        #expect(named("748.00", sixties).name == "Poland — Political affairs")
     }
 
     @Test("The co-claimants come from the era's own schedule too")
@@ -299,10 +299,9 @@ struct ArchivesClassAxisTests {
         // places filed under it differ with the name. Asking one schedule for the gloss and
         // another for its alternates would list one era's territories beside the other era's
         // country — the #1257 counterpart of the renumbering trap the gloss test above pins.
-        #expect(ArchivesClassAxis.alternates(for: "891.00", era: preWar).contains("Persia"))
-        #expect(ArchivesClassAxis.alternates(for: "891.00", era: sixties).contains("Mahe"))
-        #expect(ArchivesClassAxis.alternates(for: "891.00", era: preWar)
-                    != ArchivesClassAxis.alternates(for: "891.00", era: sixties))
+        #expect(named("891.00", preWar).otherNames.contains("Persia"))
+        #expect(named("891.00", sixties).otherNames.contains("Mahe"))
+        #expect(named("891.00", preWar).otherNames != named("891.00", sixties).otherNames)
 
         // The subject-numeric system has its own country table and no claimant question, so the
         // decimal lookup is refused by the SYSTEM, not by the key failing to parse. The fixture
@@ -312,8 +311,8 @@ struct ArchivesClassAxisTests {
         let sixtyThree = try #require(eras.first {
             $0.system == .subjectNumeric && $0.span.upperBound == 1963
         })
-        #expect(ArchivesClassAxis.alternates(for: "891.00", era: sixtyThree).isEmpty)
-        #expect(ArchivesClassAxis.alternates(for: "POL 27 VIET S", era: subjectNumeric).isEmpty)
+        #expect(named("891.00", sixtyThree).otherNames.isEmpty)
+        #expect(named("POL 27 VIET S", subjectNumeric).otherNames.isEmpty)
     }
 
     /// Under the 1950–1959 and 1960–1963 schedules, a conference's file and a subject heading are listed with no place
@@ -322,20 +321,20 @@ struct ArchivesClassAxisTests {
     /// Both later manuals file class 3 by conference and organization, and print `601` to `603`, and in 1950
     /// `501`, as subject headings with the countries after the point. Read as a
     /// class and a country, `396.1-GE`, the Geneva Conference of 1954, was the Philippines and `601.6111`, the Soviet
-    /// Union's diplomatic representation in the United States, Outer Space. Asked with each era's own span, as the
-    /// section asks, and over the rows it lists.
-    @Test("The 1950s' and 1960s' classes list a conference's file and a subject heading with no place (L158)")
+    /// Union's diplomatic representation in the United States, Outer Space. Asked with each era's own span, and over the rows it
+    /// lists. Until row L215 they had no name, and since then they have the manuals' own.
+    @Test("The 1950s' and 1960s' classes list a conference's file and a subject heading by their own names, and no place (L158, L215)")
     func laterErasNameNoPlaceForAConferenceOrASubjectHeading() throws {
         let eras = ArchivesClassAxis.eras()
         let fifties = try #require(eras.first { $0.system == .decimal && $0.span == 1950...1959 })
         let sixties = try #require(eras.first { $0.system == .decimal && $0.span == 1960...1963 })
-        #expect(ArchivesClassAxis.gloss(for: "396.1-GE", era: fifties) == nil)
-        #expect(ArchivesClassAxis.gloss(for: "320", era: sixties) == nil)
-        #expect(ArchivesClassAxis.gloss(for: "601.6111", era: fifties) == nil)
-        #expect(ArchivesClassAxis.alternates(for: "601.6111", era: fifties).isEmpty)
-        #expect(ArchivesClassAxis.gloss(for: "702.022", era: fifties) == "Antarctic", """
+        #expect(named("396.1-GE", fifties).name == "International conferences at Geneva")
+        #expect(named("320", sixties).name == "United Nations General Assembly")
+        #expect(named("601.6111", fifties).name == "Diplomatic representation of the Soviet Union in the United States")
+        #expect(named("601.6111", fifties).otherNames.isEmpty)
+        #expect(named("702.022", fifties).name == "Antarctic — Territory", """
             In class 7 the later manuals file by country throughout, and 02 is the Antarctic: its territorial file \
-            keeps its name.
+            keeps its place.
             """)
 
         let usage = try #require(CollectionUsageIndexStore.shared)
@@ -349,12 +348,17 @@ struct ArchivesClassAxisTests {
                 let head = String(row.key.prefix { $0 != "." })
                 return row.key.hasPrefix("3") || headings[era.span.lowerBound]?.contains(head) == true
             }
-            #expect(!unread.isEmpty, "\(era.title) lists no conference's file or subject heading to check")
-            let named = unread.filter { $0.gloss != nil || !$0.glossAlternates.isEmpty }
-            #expect(named.isEmpty, """
-                \(era.title) lists \(named.count) of its \(unread.count) conference files and subject headings beside a \
-                place: \(named.prefix(5).map { "\($0.key) \($0.gloss ?? "")" })
+            let places = Set(try #require(DecimalClassLabelStore.shared).schedules.flatMap { $0.countries.values })
+            let placed = unread.filter { row in
+                !row.glossAlternates.isEmpty || row.countryNumber != nil || row.gloss.map { places.contains($0.components(separatedBy: " — ")[0]) } == true
+            }
+            #expect(placed.isEmpty, """
+                \(era.title) lists \(placed.count) of its \(unread.count) conference files and subject headings beside a \
+                place: \(placed.prefix(5).map { "\($0.key) \($0.gloss ?? "")" })
                 """)
+            let bare = unread.filter { $0.gloss == nil }
+            #expect(unread.count > 50 && bare.count * 5 < unread.count && bare.allSatisfy { $0.documents < 3 },
+                    "\(era.title) has no name for \(bare.map { "\($0.key) (\($0.documents))" })")
             // `400` is a subject heading as well, a country's export trade, and its files name the exporter (row L187).
             let exports = rows.filter { $0.key.hasPrefix("400.") }
             #expect(exports.count >= 4, "\(era.title) lists \(exports.map(\.key))")
@@ -396,7 +400,25 @@ struct ArchivesClassAxisTests {
         }
         #expect(listed > 0, "no era lists a file under a head of 00 to check")
         let early = try #require(eras.first { $0.scheduleId == "1910-1949" })
-        #expect(ArchivesClassAxis.gloss(for: "711.00", era: early) == "United States and The World")
+        #expect(named("711.00", early).name == "United States and The World")
+    }
+
+    /// The Department's manuals of 1950 and 1955 share the section for 1950–1959, and number transportation, trade and the United Nations'
+    /// commissions differently. A row is named by the years of its own volumes there.
+    @Test("The section for 1950–1959 names each class by its own volumes' years, and nearly all of them (L215)")
+    func aRowIsNamedByItsOwnVolumes() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        let fifties = try #require(ArchivesClassAxis.eras().first { $0.system == .decimal && $0.span == 1950...1959 })
+        let rows = Dictionary(uniqueKeysWithValues: ArchivesClassAxis.rows(inEra: fifties, usage: usage, coverage: coverage).map { ($0.key, $0) })
+        for (key, name) in [("795.00", "Korea — Political affairs"), ("740.5", "Europe — National defense"), ("974.7301", "Egypt — Rivers and canals"),
+                            ("974.5301", "Egypt — Rivers and canals"), ("411.0041", "United States and The World — Trade relations"),
+                            ("357.AC", "United Nations Conciliation Commission for Palestine"), ("711.56396", "United States — Bases in the Philippines"),
+                            ("110.11-DU", "Secretary of State Dulles"), ("033.4111", "Visits of officials of Great Britain to the United States")] {
+            #expect(rows[key]?.gloss == name, "\(key) reads \(rows[key]?.gloss ?? "nil")")
+        }
+        #expect(rows["795.00"]?.countryNumber == "95" && rows["795.00"]?.glossAlternates == ["Chosen"], "with the other name of Korea's number")
+        #expect(rows.count == 2_289 && rows.values.count { $0.gloss != nil } == 2_223)
     }
 
     /// The Mac's list tells its rows apart by their identities, whatever section they are in. By the file's number alone, 1950–1959

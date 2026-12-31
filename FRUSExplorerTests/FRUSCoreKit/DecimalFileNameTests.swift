@@ -25,6 +25,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L209): initial implementation
+///   1.1 — 2026-12-31 (row L215): the files whose years reach two manuals, and the figures of the series, as `file(_:citedIn:)` names them
 @Suite("Archival analytics — central files on two countries, a war, or a claim (L209)")
 struct DecimalFileNameTests {
 
@@ -47,8 +48,9 @@ struct DecimalFileNameTests {
         ("684A.85322", 1952...1959, "Israel and Jordan — Diversion of international waters"),
         ("611.5897", 1955...1957, "United States and Sweden — Peaceful uses of atomic energy"),
         ("460.509", 1950...1959, "Eastern Continental Europe and Western Continental Europe — Export controls"),
-        // The manual of the 1950s has two editions, which number this subject differently: both countries, and no subject.
-        ("411.9631", 1952...1954, "United States and Philippines"),
+        // The manual of the 1950s has two editions, which number this subject differently (row L215).
+        ("411.9631", 1952...1954, "United States and Philippines — Trade relations"),
+        ("411.9641", 1955...1957, "United States and Philippines — Trade relations"),
     ]
 
     private static let theWorld: [File] = [
@@ -57,14 +59,14 @@ struct DecimalFileNameTests {
         ("711.00111", 1933...1949, "United States and The World — Neutrality"),
         ("693.002", 1931...1949, "China and The World — Customs laws and regulations"),
         ("694.001", 1950...1954, "Japan and The World — Peace. Friendship. Alliance. Non-aggression"),
-        ("411.003", 1950...1954, "United States and The World"),
+        ("411.003", 1950...1954, "United States and The World — Import tariff"),
         // Both are 00, and it's said once.
         ("600.0012", 1951...1959, "The World — Limitation of arms"), ("600.0031", 1936...1937, "The World — Commercial treaties and trade agreements"),
         ("700.00116", 1923...1941, "The World — Illegal and inhumane warfare"),
         // One country's exports, a heading of its own: the exporter alone, as under `400` from 1950 (answers 708 and 934).
         ("600.119", 1914...1949, "United States — Export controls"), ("600.127", 1921...1922, "Mexico — Export tariff"),
         // Its import trade from every country is one too.
-        ("641.00", 1915...1915, "Great Britain — Import trade of country"), ("411.00", 1958...1959, "United States"),
+        ("641.00", 1915...1915, "Great Britain — Import trade"), ("411.00", 1958...1959, "United States"),
         // A head of 00 names no second country, with a subject as without (answer 710).
         ("600.12", 1958...1959, "The World"),
     ]
@@ -91,7 +93,7 @@ struct DecimalFileNameTests {
         // Protection in the first country, of the second's interests.
         ("312.52", 1913...1915, "Protection of Spanish interests in Mexico"),
         ("393.1163", 1926...1949, "Protection of American interests in China — Missions"),
-        ("361.1121", 1927...1948, "Protection of American interests in the Union of Soviet Socialist Republics — Arrest. Bail. Clemency. Imprisonment. Pardon"),
+        ("361.1121", 1927...1948, "Protection of American interests in the Soviet Union — Arrest. Bail. Clemency. Imprisonment. Pardon"),
         ("300.115", 1914...1940, "Protection of American interests in The World — Rights of property and engagement in trade"),
         ("393.0015", 1939...1949, "Protection of interests of The World in China — Welfare. Whereabouts. Financial assistance"),
         ("312.12", 1914...1915, "Protection of Mexican interests in Mexico"),
@@ -124,19 +126,21 @@ struct DecimalFileNameTests {
     func acrossTwoManuals() throws {
         let table = try #require(DecimalClassLabelStore.shared)
         // Trade to 1949 and political relations after it, between the same two.
-        #expect(table.agreedGloss(for: "611.61", coveringYears: 1941...1963) == "United States and Union of Soviet Socialist Republics")
-        #expect(table.agreedGloss(for: "411.4841", coveringYears: 1955...1963) == "United States and Poland")
-        #expect(table.agreedGloss(for: "440.119", coveringYears: 1955...1963) == "Europe and United States — Export controls")
-        // 56d is Indonesia's until 1959, and the Netherlands' 56 with a d after it from 1960: the two manuals share the United States.
-        #expect(table.agreedGloss(for: "611.56D", coveringYears: 1955...1963) == "United States")
+        #expect(table.gloss(for: "611.61", coveringYears: 1941...1963) == "United States and Union of Soviet Socialist Republics")
+        #expect(table.gloss(for: "411.4841", coveringYears: 1955...1963) == "United States and Poland — Trade relations")
+        #expect(table.gloss(for: "411.4831", coveringYears: 1950...1959) == "United States and Poland", "trade relations, and then the entry of goods")
+        #expect(table.gloss(for: "440.119", coveringYears: 1955...1963) == "Europe and United States — Export controls")
+        // 56d is Indonesia's until 1959, and the Netherlands' 56 with a d after it from 1960: the first reads it all (row L215).
+        #expect(table.gloss(for: "611.56D", coveringYears: 1955...1963) == "United States and Indonesia")
         // Vietnam's number was 51k from 1960, and the tables of both decades say so for the files that cross that year.
-        #expect(table.agreedGloss(for: "751K.00", coveringYears: 1955...1962) == "Vietnam")
+        #expect(table.gloss(for: "751K.00", coveringYears: 1955...1962) == "Vietnam — Political affairs")
         // The 1950s' manual has the number for France's Pacific islands, which no file cited by it is about. So it isn't said to name them (row L214).
-        #expect(table.agreedAlternates(for: "751K.00", coveringYears: 1955...1962).isEmpty)
-        #expect(table.gloss(for: "751K.13", coveringYears: 1958...1958) == "Vietnam" && table.alternates(for: "751K.13", coveringYears: 1958...1958).isEmpty)
-        #expect(table.agreedGloss(for: "611.51K", coveringYears: 1958...1962) == "United States and Vietnam")
+        #expect(table.alternates(for: "751K.00", coveringYears: 1955...1962).isEmpty)
+        #expect(table.gloss(for: "751K.13", coveringYears: 1958...1958) == "Vietnam — Cabinet. Ministry")
+        #expect(table.alternates(for: "751K.13", coveringYears: 1958...1958).isEmpty)
+        #expect(table.gloss(for: "611.51K", coveringYears: 1958...1962) == "United States and Vietnam")
         // Claims to 1949, and trade after: the first country is the one it was against, and then the one that imports.
-        #expect(table.agreedGloss(for: "493.94", coveringYears: 1945...1955) == "China")
+        #expect(table.gloss(for: "493.94", coveringYears: 1945...1955) == "China")
     }
 
     @Test("710 and 713 keep the headings the manual gives them, and what follows them is a second country only as their own number again")
@@ -190,7 +194,7 @@ struct DecimalFileNameTests {
         #expect(table.alternates(for: "763.72", coveringYears: years) == ["Austria-Hungary"])
         #expect(table.gloss(for: "740.00119", coveringYears: years) == "Europe")
         #expect(table.gloss(for: "312.52", coveringYears: years) == nil)
-        #expect(table.searchNames(for: "763.72", coveringYears: years).isEmpty)
+        #expect(table.file("763.72", citedIn: FileYears(years)).searchNames.isEmpty)
     }
 
     // MARK: The words
@@ -201,9 +205,10 @@ struct DecimalFileNameTests {
         let countries = Set(table.schedules.flatMap { $0.countries.values.map(DecimalClassLabelTable.readable) })
         let unknown = DecimalClassLabelTable.adjectives.keys.filter { !countries.contains($0) }
         #expect(DecimalClassLabelTable.adjectives.count == 39 && unknown.isEmpty, "no country is called \(unknown.sorted())")
-        let phrased = ["United States": "the United States", "Union of Soviet Socialist Republics": "the Union of Soviet Socialist Republics",
+        let phrased = ["United States": "the United States", "Union of Soviet Socialist Republics": "the Soviet Union",
                        "Federal Republic of Germany": "the Federal Republic of Germany", "Ryukyu Islands": "the Ryukyu Islands",
                        "Netherlands": "the Netherlands", "Dominican Republic": "the Dominican Republic", "Near East": "the Near East",
+                       "Azores": "the Azores", "French Zone of Morocco": "the French Zone of Morocco", "Republic of the Congo": "the Republic of the Congo",
                        "Mexico": "Mexico", "The World": "The World", "Germany": "Germany", "Korea": "Korea"]
         for (name, phrase) in phrased { #expect(DecimalClassLabelTable.inPhrase(name) == phrase) }
     }
@@ -212,7 +217,9 @@ struct DecimalFileNameTests {
     func headingsCanBeShown() throws {
         let table = try #require(DecimalClassLabelStore.shared)
         let counts = table.schedules.map { schedule in (schedule.pairSubjects ?? [:]).mapValues(\.count) }
-        #expect(counts == [["3": 34, "6": 52, "7": 50], ["2": 18, "4": 11, "6": 46], ["2": 19, "4": 8, "6": 50]])
+        #expect(counts == [["3": 34, "6": 52, "7": 50], ["2": 18, "4": 15, "6": 46], ["2": 19, "4": 12, "6": 50]])
+        // And what each half of the 1950s has alone.
+        #expect(table.schedules[1].editions?.map { $0.pairSubjects.mapValues(\.count) } == [["4": 5, "6": 1], ["4": 4, "6": 1]])
         for schedule in table.schedules {
             for (digit, headings) in schedule.pairSubjects ?? [:] {
                 for (figures, heading) in headings {
@@ -236,24 +243,30 @@ struct DecimalFileNameTests {
     }
 
     /// The figures are a model's of the rule, in another language, which gave each of the 9,158 files the same name as this code but for four
-    /// (`~/Library/Caches/FRUS-Explorer/l209/rule/`).
-    @Test("Over the series, 7,228 of the 9,158 decimal files have a name, and each kind has the number it should")
+    /// (`~/Library/Caches/FRUS-Explorer/l209/rule/`). Row L215's are this code's own, over names that the owner read: 511 more files have
+    /// one, and the documents of a second reader's count (`l215/tools/rules.py`).
+    @Test("Over the series, 7,739 of the 9,158 decimal files have a name, and each kind has the number it should")
     func theSeriesIsNamed() throws {
         let files = try Self.everyFile()
         #expect(files.count == 9_158)
         let named = files.compactMap { file in file.name.map { (key: file.key, name: $0, documents: file.documents) } }
-        #expect(named.count == 7_228 && named.reduce(0) { $0 + $1.documents } == 161_390)
+        #expect(named.count == 7_739 && named.reduce(0) { $0 + $1.documents } == 171_544)
         func kind(_ matches: (String) -> Bool) -> [Int] {
             let found = named.filter { matches($0.name) }
             return [found.count, found.reduce(0) { $0 + $1.documents }]
         }
         #expect(kind { $0.hasPrefix("World War") } == [107, 19_892])
-        #expect(kind { $0.hasPrefix("Protection of ") } == [419, 6_523])
+        #expect(kind { $0.hasPrefix("Protection of ") } == [420, 6_525])
         #expect(kind { $0.contains(" claims against ") || $0.hasPrefix("Claims against ") } == [97, 2_659])
         #expect(kind { $0.hasSuffix(" — Claims") } == [7, 226])
         #expect(kind { $0.hasPrefix("Extradition from ") } == [21, 135])
         #expect(kind { $0.hasSuffix(" — Extradition") } == [22, 114])
         #expect(kind { $0.hasSuffix(" — Reparations") } == [15, 909])
+        // The kinds that row L215 added.
+        #expect(kind { $0.hasPrefix("International conferences") || $0.hasPrefix("International economic conferences") } == [40, 1_714])
+        #expect(kind { $0.hasPrefix("United Nations") } == [56, 2_475])
+        #expect(kind { $0.contains(" — Bases") } == [57, 467])
+        #expect(kind { $0.hasSuffix(" — Mutual Security Program") } == [85, 1_435])
         // The plain file of the 1920s and 1930s keeps the manual's heading (answer 976).
         #expect(named.first { $0.key == "740.0011" }?.name == "Europe and The World — War. Peace. Friendship. Alliance. Non-aggression")
     }
@@ -287,14 +300,15 @@ struct DecimalFileNameTests {
 
     /// The filing manuals print *Roumania* and *Rumania*, and a name had both until row L214 (the owner's answer 1103). It has the one that the
     /// volumes' headings of those years print, and a reader may type the other, or today's.
-    @Test("Seven countries go by the spelling FRUS prints, and a search takes the other (L214)")
+    @Test("Seven countries go by the spelling FRUS prints, and Libya and the Soviet Union by the names it uses, and a search takes the others (L214, L215)")
     func otherSpellings() throws {
         let usage = try #require(CollectionUsageIndexStore.shared), labels = try #require(DecimalClassLabelStore.shared)
         let index = try #require(ProvenanceFlowIndexStore.shared)
         let names = CentralFileNames(usage: usage, coverage: ArchivalVolumeCoverage.map(from: try testManifestEntries()),
                                      labels: labels, subjectNumericLabels: nil)
         #expect(names.file("871.6363").name == "Rumania — Petroleum" && names.file("835.51").name == "Argentina — Financial conditions")
-        #expect(names.file("772.00").name == "Tunisia" && names.file("753E.00").name == "Macao" && names.file("851N.014").name?.hasPrefix("Tuamotu") == true)
+        #expect(names.file("772.00").name == "Tunisia — Political affairs" && names.file("753E.00").name == "Macao — Political affairs"
+                && names.file("851N.014").name?.hasPrefix("Tuamotu") == true)
         #expect(names.file("894C.77").name == "Kwantung Leased Territory — Railway")
         #expect(names.file("860N.01").name == "Baltic Provinces — Government" && names.file("611.60A").name == "United States and Baltic States",
                 "the volumes print Baltic Provinces to 1922, and Baltic States from the 1930s")
@@ -308,6 +322,12 @@ struct DecimalFileNameTests {
         #expect(found("rumania", "871.00") == "by its name")
         #expect(found("roumania", "871.00") == "Roumania" && found("romania", "871.00") == "Romania")
         #expect(found("argentine republic", "835.00") == "Argentine Republic" && found("tunis", "772.00") != nil)
+        // Libya is Tripoli in the manuals from 1950 on, and the Soviet Union has its long name in them (row L215, the owner's answer 1119).
+        #expect(names.file("773.00").name == "Libya — Political affairs" && names.file("711.56373").name == "United States — Bases in Libya")
+        #expect(found("libya", "773.00") == "by its name" && found("tripoli", "773.00") == "Tripoli" && found("libia", "711.56373") == "Libia")
+        #expect(found("soviet union", "361.1121") == "by its name")
+        #expect(found("union of soviet socialist republics", "361.1121") == "Union of Soviet Socialist Republics and United States")
+        #expect(found("union of soviet socialist republics", "737.56361") == "Union of Soviet Socialist Republics")
         // With the file's subject beside it, as its own name is found.
         #expect(found("argentina financial", "835.51") == "by its name" && found("argentine republic financial", "835.51") == "Argentine Republic")
         #expect(found("roumania petroleum", "871.6363") == "Roumania")

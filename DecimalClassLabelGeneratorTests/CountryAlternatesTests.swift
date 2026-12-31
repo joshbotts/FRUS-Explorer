@@ -74,10 +74,10 @@ struct CountryAlternatesTests {
     @Test("A name the vended one says already isn't another place")
     func aNameSaidAlreadyIsNotListed() {
         let claimants = ["51a": Set(["St. Pierre", "Miquelon"]), "73": Set(["Barca", "Libia", "Libya", "Tripoli"])]
-        let vended = ["51a": "St. Pierre and Miquelon", "73": "Tripoli (Libya or Libia)"]
+        let vended = ["51a": "St. Pierre and Miquelon", "73": "Libya"]
         let out = DecimalClassLabelRunner.alternates(
             claimants: claimants, vended: vended,
-            alreadySaid: ["51a": ["St. Pierre", "Miquelon"], "73": ["Libia", "Libya", "Tripoli"]])
+            alreadySaid: ["51a": ["St. Pierre", "Miquelon"], "73": ["Libia", "Tripoli"]])
 
         #expect(out["51a"] == nil, "nothing is left to list, so the number is absent")
         #expect(out["73"] == ["Barca"])
@@ -105,13 +105,14 @@ struct CountryAlternatesTests {
                 #expect(other == nil, "\(schedule) \(number) is \(other ?? "") and \(place.name)")
             }
         }
-        #expect(named.count == 96)
+        #expect(named.count == 97)
         // Each schedule's own list has them, beside the ones curated for other reasons.
         #expect(DecimalClassLabelRunner.corrections(for: "1910-1949")["67n"]?.name == "Palestine")
         #expect(DecimalClassLabelRunner.corrections(for: "1910-1949")["62"]?.name == "Germany")
         #expect(DecimalClassLabelRunner.corrections(for: "1950-1959")["67n"] == nil,
                 "Palestine's number is the first schedule's")
-        #expect(DecimalClassLabelRunner.namesAlreadySaid(for: "1950-1959")["73"] == ["Libia", "Libya", "Tripoli"])
+        #expect(DecimalClassLabelRunner.namesAlreadySaid(for: "1950-1959")["73"] == ["Libia", "Tripoli"])
+        #expect(DecimalClassLabelRunner.namesAlreadySaid(for: "1910-1949")["65c"] == ["Libia"], "Tripoli was a part of Libya's number then")
     }
 
     /// The combined table has both spellings of seven countries in one row, which a file's name had whole: "Roumania/ Rumania — Petroleum" (row

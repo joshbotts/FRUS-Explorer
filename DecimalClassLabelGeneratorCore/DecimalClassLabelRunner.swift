@@ -148,6 +148,13 @@ public enum DecimalClassLabelRunner {
                 where subjects["8"]?[suffix] == nil {
                     subjects["8", default: [:]][suffix] = gloss
                 }
+                for slip in Self.subjectSlips {
+                    guard subjects[slip.digit]?[slip.figures] == slip.printed else {
+                        throw GenerationError(description: "\(source.id): `\(slip.digit)**.\(slip.figures)` no longer reads "
+                            + "“\(slip.printed)”, which a correction is for")
+                    }
+                    subjects[slip.digit]?[slip.figures] = slip.reads
+                }
             }
             // The COLUMN SPAN of each claim — how many eras this row holds this code across.
             // A head entry keeps its number as the file is reissued; a redirect row takes it in
@@ -1018,10 +1025,12 @@ public enum DecimalClassLabelRunner {
         MainName(name: "Libya", numbers: ["1910-1949": "65c"],
                  evidence: "`65c Libya (Libia). Tripoli, Barca, Msurata, Bengasi, Derna.` (p. 80).",
                  alreadySaid: ["Libia"]),
-        MainName(name: "Tripoli (Libya or Libia)", numbers: ["1950-1959": "73", "1960-1963": "73"],
-                 evidence: "`73 Tripoli (Libya or Libia) Barca, Misurata, …` (p. 5; p. 67). Its brackets stay: *Tripoli* alone "
-                    + "is a city to a reader today.",
-                 alreadySaid: ["Tripoli", "Libya", "Libia"]),
+        // The manuals' own words were the name until row L215. A longer name had them inside it, "Bases in Tripoli (Libya or Libia)", so the
+        // owner gave the country its name from before 1950 (answer 1119, which amends 953). `DecimalClassLabelTable.inOtherSpellings(_:)`
+        // has the other two for a search.
+        MainName(name: "Libya", numbers: ["1950-1959": "73", "1960-1963": "73"],
+                 evidence: "`73 Tripoli (Libya or Libia) Barca, Misurata, …` (p. 5; p. 67).",
+                 alreadySaid: ["Tripoli", "Libia"]),
         MainName(name: "New Caledonia and dependencies", numbers: ["1910-1949": "51l", "1950-1959": "51m", "1960-1963": "51m"],
                  evidence: "`51L New Calendonia and dependencies.` (p. 76, so spelled); `51m New Caledonia and dependencies.` "
                     + "(p. 3; p. 65)."),
@@ -1413,6 +1422,29 @@ public enum DecimalClassLabelRunner {
                 evidence: "The scan splits the first word as `Inte rnational`; the 1950–59 manual's "
                     + "same block reads `International Informational and Educational Relations,`."),
         ],
+    ]
+
+    /// Headings for one country in the 1910–49 manual that a reader of the app can't take as they stand, with what they say (row L215).
+    ///
+    /// The manual is the National Archives' own typing of the Department's, and has slips in it: a word mistyped (*towns* for
+    /// *towers*), *ect*, a heading that breaks off where its subheadings begin (`.111 Residence, trade, travel, …`), and the marks for
+    /// the two countries where the app has put their names. `printed` is what the text gives, and the
+    /// run stops where it gives something else. The numbers are on the manual's pages 43 to 68.
+    static let subjectSlips: [(digit: String, figures: String, printed: String, reads: String)] = [
+        ("6", "00", "Import trade of country", "Import trade"),
+        ("8", "0492", "Requirements of country ** regarding authentication of documents for use therein",
+         "Requirements regarding authentication of documents for use therein"),
+        ("8", "11", "Regulations governing –", "Regulations governing residence, trade, and travel"),
+        ("8", "1243", "Hygiene of schools, ect", "Hygiene of schools"),
+        ("8", "208", "Tender of services to country ** by person, corporations, ect", "Tender of services"),
+        ("8", "2423", "Trench mortars. Bombs. Grenades. Flame throwers, ect", "Trench mortars. Bombs. Grenades. Flame throwers"),
+        ("8", "345", "Naval and coaling stations of country ** in country ††", "Naval and coaling stations"),
+        ("8", "44", "Special mention of citizens or subjects of country ** not", "Special mention of citizens or subjects"),
+        ("8", "46", "Entertainment in country **", "Entertainment"),
+        ("8", "5037", "Commercial agencies for determining and ascertaining financial standing, ect",
+         "Commercial agencies for determining and ascertaining financial standing"),
+        ("8", "7962", "Stations. Landing fields. Mooring towns. Seadromes. Fueling. Fuel stations",
+         "Stations. Landing fields. Mooring towers. Seadromes. Fueling. Fuel stations"),
     ]
 
     /// The `CLASSES OF RECORDS` block read off the PAGE, for a scan whose text layer flattens it.

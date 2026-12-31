@@ -330,13 +330,14 @@ enum LaterNames {
             "125.7141": "American consulate at Peiping — Buildings and premises", "125.7146": "American consulate at Peiping — Correspondence. Records",
             "125.824": "American consulate at Salisbury", "125.8245": "American consulate at Salisbury — Administration",
             // Class 3: pages 20 to 24. The manual's own hand has "AB Peace Observation" and "AC Collective Measures" beside `320.2`, and
-            // the documents say what AA and AK were: the relief agency for Palestine, and the committee on Korea of 1951.
+            // the documents say what AA and AK were: the relief agency for Palestine, and the committee on Korea of 1951. It prints "UN
+            // Commission on India and Pakistan" and "UN Conciliation Commission on Palestine", and the volumes the commissions' own names.
             "320.1": "United Nations General Assembly — Main committees", "320.2": "United Nations General Assembly — Other committees and commissions",
             "320.2-AA": "United Nations Relief and Works Agency for Palestine", "320.2-AB": "Peace Observation Commission",
             "320.2-AC": "Collective Measures Committee", "320.22": "International Law Commission", "330.11": "United Nations Atomic Energy Commission",
             "330.12": "Commission for Conventional Armaments", "340.1-AG": "Human Rights Commission", "340.1-AGB": "Commission on the Status of Women",
-            "357.AA": "Good Offices Committee for Indonesia", "357.AB": "United Nations Commission on India and Pakistan",
-            "357.AC": "United Nations Conciliation Commission on Palestine", "357.AD": "United Nations Commission on Korea",
+            "357.AA": "Good Offices Committee for Indonesia", "357.AB": "United Nations Commission for India and Pakistan",
+            "357.AC": "United Nations Conciliation Commission for Palestine", "357.AD": "United Nations Commission on Korea",
             "357.AE": "United Nations Special Committee on the Balkans", "357.AG": "United Nations Advisory Council for Libya",
             "357.AH": "United Nations Commission for Eritrea", "357.AK": "Good Offices Committee for Korea",
             "394.31": "General Agreement on Tariffs and Trade", "396.1-BE": "International conferences at Berlin",

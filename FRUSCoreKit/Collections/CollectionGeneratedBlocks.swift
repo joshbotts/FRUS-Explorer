@@ -1035,7 +1035,8 @@ public enum CollectionGeneratedBlocks {
         var rows: [CollectionGeneratedRow] = []
         for group in sortedGroups {
             if let file = group.centralFile {
-                let years = group.members.compactMap(\.filingYear).reduce(into: FileYears()) { $0.add(1, in: $1...$1) }
+                let years = group.members.compactMap(\.filingYear)
+                    .reduce(into: FileYears()) { $0.add(1, in: $1...$1) }
                 rows.append(CollectionGeneratedRow(text: label(for: group),
                                                    secondaryText: file.description(filedIn: years, indexes: indexes)))
             } else {

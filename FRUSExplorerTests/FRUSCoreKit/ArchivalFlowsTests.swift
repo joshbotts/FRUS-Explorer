@@ -739,19 +739,18 @@ struct ArchivalFlowsCentralFilesTests {
 
     // MARK: What the manuals agree on
 
-    @Test("Where a number's years cross 1950 the table gives what its schedules agree on: the reading, or else the country")
+    @Test("Where a number's years cross 1950 the table gives what its manuals agree on: the reading, or else the country")
     func theSchedulesAgree() throws {
         let table = try #require(DecimalClassLabelStore.shared)
         // China's political affairs until 1949, and an economic file of China's after. The subject changed.
-        #expect(table.gloss(for: "893.00", coveringYears: 1910...1960) == nil, "no one schedule covers the years")
-        #expect(table.agreedGloss(for: "893.00", coveringYears: 1910...1960) == "China")
-        // Europe's under all three, in the same words.
-        #expect(table.agreedGloss(for: "740.5", coveringYears: 1949...1963) == "Europe")
-        #expect(table.agreedGloss(for: "684A.86", coveringYears: 1951...1963) == table.gloss(for: "684A.86", coveringYears: 1951...1959))
+        #expect(table.gloss(for: "893.00", coveringYears: 1910...1960) == "China")
+        // National defense under the later ones, where the first has no such figures.
+        #expect(table.gloss(for: "740.5", coveringYears: 1949...1963) == "Europe — National defense")
+        #expect(table.gloss(for: "684A.86", coveringYears: 1951...1963) == table.gloss(for: "684A.86", coveringYears: 1951...1959))
         // Greece's until 1949 and Yugoslavia's after: nothing is true of both.
-        #expect(table.agreedGloss(for: "868.00", coveringYears: 1914...1960) == nil)
-        // A conference's file has no country in any of them.
-        #expect(table.agreedGloss(for: "396.1-GE", coveringYears: 1952...1963) == nil)
+        #expect(table.gloss(for: "868.00", coveringYears: 1914...1960) == nil)
+        // A conference's file is the same in all of the later ones.
+        #expect(table.gloss(for: "396.1-GE", coveringYears: 1952...1963) == "International conferences at Geneva")
     }
 
     @Test("A country renamed between two manuals is one country, by its later name, where either lists the other's name for it")
@@ -764,29 +763,28 @@ struct ArchivalFlowsCentralFilesTests {
                "countryAlternates": {"92": \(earlier)}, "subjects": {"8": {"00": "Political affairs"}}},
               {"id": "1950-1959", "startYear": 1950, "endYear": 1959, "source": "test", "classes": {"8": "Internal Economic Affairs"},
                "relationsClasses": ["6"], "countryArrangedClasses": ["8"], "countries": {"92": "Thailand", "68": "Yugoslavia"},
-               "countryAlternates": {"92": \(later)}, "subjects": {}}]}
+               "countryAlternates": {"92": \(later)}, "subjects": {"8": {"00": "Economic matters"}}}]}
             """.utf8))
         }
         let years = 1945...1955
         for named in [try table(#"["Thailand"]"#, #"["Siam"]"#), try table(#"["Thailand"]"#, "[]"), try table("[]", #"["Siam"]"#)] {
-            #expect(named.agreedGloss(for: "892.00", coveringYears: years) == "Thailand")
-            #expect(named.agreedAlternates(for: "892.00", coveringYears: years) == ["Siam"], "so that a search for Siam finds it")
-            #expect(named.agreedGloss(for: "868.00", coveringYears: years) == nil, "68 went to another country")
+            #expect(named.gloss(for: "892.00", coveringYears: years) == "Thailand")
+            #expect(named.alternates(for: "892.00", coveringYears: years) == ["Siam"], "so that a search for Siam finds it")
+            #expect(named.gloss(for: "868.00", coveringYears: years) == nil, "68 went to another country")
         }
         // Neither manual says that the two are one.
-        #expect(try table("[]", "[]").agreedGloss(for: "892.00", coveringYears: years) == nil)
-        #expect(try table("[]", "[]").agreedAlternates(for: "892.00", coveringYears: years).isEmpty)
+        #expect(try table("[]", "[]").gloss(for: "892.00", coveringYears: years) == nil)
+        #expect(try table("[]", "[]").alternates(for: "892.00", coveringYears: years).isEmpty)
     }
 
-    @Test("It says nothing where one schedule covers the years, where the ordinary reading answers, or past the last one")
-    func agreementIsForCrossingYearsAlone() throws {
+    @Test("It says what the one manual of a file's years does, and nothing before the first or past the last")
+    func theYearsAManualCovers() throws {
         let table = try #require(DecimalClassLabelStore.shared)
         #expect(table.gloss(for: "893.00", coveringYears: 1912...1949) == "China — Political affairs")
-        #expect(table.agreedGloss(for: "893.00", coveringYears: 1912...1949) == nil)
-        #expect(table.agreedGloss(for: "740.5", coveringYears: 1949...1968) == nil, "the decimal file closed in 1963")
-        #expect(table.agreedGloss(for: "740.5", coveringYears: 1870...1900) == nil, "and began in 1910")
-        #expect(table.agreedAlternates(for: "868.00", coveringYears: 1914...1960).isEmpty, "no name, so none beside it")
-        #expect(table.agreedAlternates(for: "861.00", coveringYears: 1914...1950).contains("Russia"))
+        #expect(table.gloss(for: "740.5", coveringYears: 1949...1968) == nil, "the decimal file closed in 1963")
+        #expect(table.gloss(for: "740.5", coveringYears: 1870...1900) == nil, "and began in 1910")
+        #expect(table.alternates(for: "868.00", coveringYears: 1914...1960).isEmpty, "no name, so none beside it")
+        #expect(table.alternates(for: "861.00", coveringYears: 1914...1950).contains("Russia"))
     }
 
     // MARK: Names
@@ -796,11 +794,14 @@ struct ArchivalFlowsCentralFilesTests {
         let names = try Self.shipped().names
         #expect(names.file("793.94").title == "793.94, China and Japan")
         #expect(names.file("893.51").name == "China — Financial conditions")
-        #expect(names.file("893.00").name == "China")
+        // The largest file on both sides of 1950, by most of its documents (row L215). It was "China".
+        #expect(names.file("893.00").name == "China — Political affairs")
+        #expect(names.file("740.5").name == "Europe — National defense" && names.file("711.56396").name == "United States — Bases in the Philippines")
         // The country is part of the file in the Subject-Numeric File, and the ranking's group leaves it out.
         #expect(names.file("POL 27 VIET S").name == "Vietnam, South — MILITARY OPERATIONS")
-        #expect(names.file("396.1-GE") == CentralFile(key: "396.1-GE", name: nil, otherNames: []))
-        #expect(names.file("396.1-GE").title == "396.1-GE", "no comma after a number with no name")
+        #expect(names.file("396.1-GE") == CentralFile(key: "396.1-GE", name: "International conferences at Geneva", otherNames: []))
+        #expect(names.file("501.BB") == CentralFile(key: "501.BB", name: nil, otherNames: []))
+        #expect(names.file("501.BB").title == "501.BB", "no comma after a number with no name")
         #expect(names.file("no such file").name == nil)
     }
 
@@ -934,7 +935,7 @@ struct ArchivalFlowsCentralFilesTests {
         let statement = ArchivalAnalyticsExport.flows(
             title: "T", axisLabel: "A",
             data: ArchivalFlowsData.focused(onFile: "893.00", direction: .incoming, index: index, names: names))
-        #expect(statement.scopeLabel == "893.00, China")
+        #expect(statement.scopeLabel == "893.00, China — Political affairs")
 
         let authority = try #require(CollectionAuthorityStore.shared)
         let collections = caveats(ArchivalFlowsData.corpusWide(index: index, authority: authority))
@@ -1094,7 +1095,7 @@ struct ArchivalFlowsCrossingTests {
     func aFile() throws {
         let shipped = try Self.shipped()
         let into = shipped.file("751J.00", .incoming), out = shipped.file("751J.00", .outgoing)
-        #expect(into.focusTitle == "751J.00, Laos" && into.focus == nil && into.focusCategory == .stateDepartment)
+        #expect(into.focusTitle == "751J.00, Laos — Political affairs" && into.focus == nil && into.focusCategory == .stateDepartment)
         #expect(into.totalReferences == 94 && into.allEndpoints.count == 18 && out.totalReferences == 53)
         #expect(!into.leadsToFiles && into.allEndpoints.allSatisfy { $0.file == nil })
         #expect(into.endpoints.first?.label == "National Security Files" && into.endpoints.first?.repository == "Kennedy Library")

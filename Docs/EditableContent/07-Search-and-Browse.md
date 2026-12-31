@@ -4456,7 +4456,7 @@ The National Archives divides its records into record groups. Collections whose 
 <!-- END SOURCE: browser.archives.accessory.share %@ %@ -->
 
 #### Over the list of classes — its first paragraph
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 316–317 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 324–325 | key: browser.archives.classes.caption | shared: iOS+macOS (single edit point) -->
 
 These are the classes of the Department of State’s central files that FRUS’s source notes cite. The meanings shown are from the Department’s filing manuals. A class can mean different things in different filing periods, so each period has its own section.
 
@@ -4464,7 +4464,7 @@ These are the classes of the Department of State’s central files that FRUS’s
 
 #### Over the list of classes — its second paragraph
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 318–319 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 326–327 | key: browser.archives.classes.placement | shared: iOS+macOS (single edit point) -->
 
 The app puts a volume in the section for the years it covers. One that runs to 1963, when the Department changed systems, can be in two.
 
@@ -4474,7 +4474,7 @@ The app puts a volume in the section for the years it covers. One that runs to 1
 
 *`%1$@` is the documents and `%2$@` the volumes, each with its noun: “14,947 documents”, “44 volumes”. The app counts both, and leaves the sentence out when there is nothing to count.*
 
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 321–322 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.caption | lines: 329–330 | key: browser.archives.classes.unlisted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Not listed: %1$@ in %2$@ whose years don’t fit inside one period.
 
@@ -4488,7 +4488,7 @@ About %@%% of FRUS’s source notes name a collection, and their documents are c
 <!-- END SOURCE: browser.archives.collections.ceiling %@ -->
 
 #### A class’s page — over its volumes
-<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 392–395 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Browser/ArchivesClassAxis.swift | ArchivesClassAxis.spec | lines: 383–386 | keys: browser.archives.class.caption.one, browser.archives.class.caption.many | shared: iOS+macOS (single edit point) -->
 
 **One:** Under %2$@, %1$@ volume cites this class in its source notes. The percentage is the share of the volume’s source notes that cite the class.
 

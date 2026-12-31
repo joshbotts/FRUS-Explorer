@@ -79,16 +79,19 @@ struct DecimalClassLabelTests {
         #expect(!table.composes("A12.00"))
     }
 
-    @Test("A span crossing the 1950 renumbering is left unlabelled")
+    @Test("A span crossing the 1950 renumbering says what its manuals share")
     func renumberingBoundary() throws {
         let table = try table()
         // 1948–1960 covers both schedules, where the same digits mean different things: class 7 is
         // Political Relations before 1950 and Internal Political Affairs after. A key from that
-        // band could be read either way.
-        #expect(table.gloss(for: "793.94", coveringYears: 1948...1960) == nil, """
+        // band could be read either way, and the country is the same in both. Where the span says how many of
+        // the documents are from each, most of them decide (`DecimalFileReadingTests`, row L215).
+        #expect(table.gloss(for: "740.00", coveringYears: 1948...1960) == "Europe", """
             Labelling across the renumbering would be a confident guess, and a wrong gloss on an \
             archival citation is worse than a bare number — the reader cannot tell it is wrong.
             """)
+        // 68 went from Greece to Yugoslavia, so there is nothing to share.
+        #expect(table.gloss(for: "868.00", coveringYears: 1948...1960) == nil)
         // But a span ending before the boundary is fine, even though it opens long before the
         // decimal file existed: there are no decimal keys in 1861–1909 to mislabel.
         #expect(table.gloss(for: "793.94", coveringYears: 1861...1947) != nil, """
@@ -97,14 +100,12 @@ struct DecimalClassLabelTests {
             """)
     }
 
-    @Test("With a second schedule in the table, a span straddling 1950 still says nothing")
+    @Test("A span straddling two schedules names no country that only its last years give the number")
     func straddlingSpansAcrossTwoSchedules() throws {
-        // The shipped table carries ONE schedule, which hides this: an upper-bound-only test
-        // labels a span whose end lands inside a schedule, however far back its evidence runs.
-        // Harmless while nothing follows 1949 and a mislabel the moment something does — 1945–1955
-        // would read against the 1951–59 table, naming countries by numbers half its documents
-        // predate. Decoded here rather than waited for, because the defect arrives with data, not
-        // with code, and nothing else in the suite would catch it.
+        // An upper-bound-only test labels a span whose end lands inside a schedule, however far back
+        // its evidence runs: 1945–1955 would read against the 1951–59 table, naming countries by
+        // numbers half its documents predate. In a table of two small schedules, so that each number's
+        // country is in plain sight.
         let json = """
         {"schemaVersion":1,"generated":"2026-08-11","provenance":"test","schedules":[
           {"id":"1910-1949","startYear":1910,"endYear":1949,"source":"test",
@@ -113,7 +114,7 @@ struct DecimalClassLabelTests {
           {"id":"1951-1959","startYear":1951,"endYear":1959,"source":"test",
            "classes":{"7":"Internal Political and National Defense Affairs"},
            "relationsClasses":["6"],"countryArrangedClasses":["3","4","5","6","7","8","9"],
-           "countries":{"88":"Iran"},"subjects":{}}]}
+           "countries":{"88":"Iran","91":"India"},"subjects":{}}]}
         """
         let table = try JSONDecoder().decode(DecimalClassLabelTable.self, from: Data(json.utf8))
 
@@ -121,14 +122,16 @@ struct DecimalClassLabelTests {
         // which is the renumbering this table exists to keep apart.
         #expect(table.gloss(for: "891.00", coveringYears: 1930...1940) == "Iran")
         #expect(table.gloss(for: "888.00", coveringYears: 1955...1958) == "Iran")
-        #expect(table.gloss(for: "891.00", coveringYears: 1955...1958) == nil)
+        #expect(table.gloss(for: "891.00", coveringYears: 1955...1958) == "India")
 
         // Straddling. The upper bound sits squarely inside the later schedule.
-        #expect(table.gloss(for: "888.00", coveringYears: 1945...1955) == nil, """
+        #expect(table.gloss(for: "891.00", coveringYears: 1945...1955) == nil, """
             Half this key's documents were filed before the renumbering. Reading it against the \
             schedule its last year falls in is exactly the confident guess era-scoping exists to \
             prevent, and only the span's LOWER bound can see it.
             """)
+        // A number that the earlier one hasn't at all is the later one's (row L215).
+        #expect(table.gloss(for: "888.00", coveringYears: 1945...1955) == "Iran")
 
         // And the clamp still holds at the bottom: 1861 is where the series opens, not the file.
         #expect(table.gloss(for: "891.00", coveringYears: 1861...1940) == "Iran", """
@@ -278,7 +281,7 @@ struct DecimalClassLabelTests {
         #expect(early["70b"] == nil)
 
         #expect(table.gloss(for: "674.84A", coveringYears: 1955...1957) == "Egypt and Israel")
-        #expect(table.gloss(for: "974.7301", coveringYears: 1955...1957) == "Egypt")
+        #expect(table.gloss(for: "974.7301", coveringYears: 1955...1957) == "Egypt — Rivers and canals")
         #expect(table.gloss(for: "641.74", coveringYears: 1955...1957) == "Great Britain and Egypt")
         // A footnote's class 9 is Egypt's alone, since only the later schedules have a class 9.
         #expect(table.composes("974.7301"))
@@ -318,7 +321,7 @@ struct DecimalClassLabelTests {
                     "\(id): not the Saar Basin — 492 documents")
             #expect(try schedule(id).countryAlternates?["62a"] == ["Saar Basin", "West Germany"], "\(id)")
         }
-        #expect(table.gloss(for: "762A.00", coveringYears: 1952...1954) == "Federal Republic of Germany")
+        #expect(table.gloss(for: "762A.00", coveringYears: 1952...1954) == "Federal Republic of Germany — Political affairs")
         #expect(table.gloss(for: "662A.62B", coveringYears: 1960...1963) == "Federal Republic of Germany and East Germany")
 
         // AND THE DISCLOSURE. The name the tie-break displaced is still reachable.
@@ -364,7 +367,7 @@ struct DecimalClassLabelTests {
         ("1950-1959", "92", "Thailand", "Siam"), ("1950-1959", "45a", "Union of South Africa", "Natal"),
         ("1950-1959", "94c", "Ryukyu Islands", "Okinawa"), ("1950-1959", "49", "Czechoslovakia", "Ruthenia"),
         ("1950-1959", "56c", "Netherlands Miscellaneous Islands", "Bali"),
-        ("1950-1959", "73", "Tripoli (Libya or Libia)", "Barca"), ("1950-1959", "40a", "Ireland", "Eire"),
+        ("1950-1959", "73", "Libya", "Barca"), ("1950-1959", "40a", "Ireland", "Eire"),
         ("1950-1959", "11c", "Puerto Rico", "Porto Rico"),
         ("1950-1959", "51t", "French West Africa and the Sahara", "Dahomey"),
         ("1950-1959", "77", "Italian Colonies in East Africa", "Galla"), ("1950-1959", "97", "Malaya", "Kedah"),
@@ -372,11 +375,11 @@ struct DecimalClassLabelTests {
         ("1950-1959", "45u", "Somaliland (protectorate)", "Somaliland (protectorate)(Brit ish)"),
         ("1950-1959", "53d", "Portuguese India", "Diu"), ("1950-1959", "78", "Tanganyika Territory", "Ruanda-Urundi"),
         ("1950-1959", "46c", "Aden (colony and protectorate)", "Perim"),
-        ("1950-1959", "51u", "French Equatorial Africa", "Chad"),
+        ("1950-1959", "51u", "French Equatorial Africa", "Chad"), ("1950-1959", "71a", "French Zone of Morocco", "Morocco. French Zone"),
         ("1960-1963", "92", "Thailand", "Siam"), ("1960-1963", "98", "Republic of Indonesia", "Java"),
         ("1960-1963", "86a", "Saudi Arabia", "Nejd"), ("1960-1963", "86", "Arabia (Arab League)", "Arabia"),
         ("1960-1963", "53d", "Portuguese India", "Diu"), ("1960-1963", "45a", "Union of South Africa", "Natal"),
-        ("1960-1963", "49", "Czechoslovakia", "Ruthenia"), ("1960-1963", "73", "Tripoli (Libya or Libia)", "Barca"),
+        ("1960-1963", "49", "Czechoslovakia", "Ruthenia"), ("1960-1963", "73", "Libya", "Barca"),
         ("1960-1963", "56c", "Netherlands Miscellaneous Islands", "Bali"),
         ("1960-1963", "70e", "Mali, Republic of or Federation of", "Dakar"),
         ("1960-1963", "94c", "Ryukyu Islands", "Okinawa"),
@@ -396,7 +399,7 @@ struct DecimalClassLabelTests {
             try #require(table.schedules.first { $0.id == id })
         }
         // What the new name says already isn't listed as another place: a part it names, or another spelling of it.
-        let saidAlready: Set<String> = ["Miquelon", "Tobago Island", "Arabia", "Porto Rico",
+        let saidAlready: Set<String> = ["Miquelon", "Tobago Island", "Arabia", "Porto Rico", "Morocco. French Zone",
                                         "Somaliland (protectorate)(Brit ish)"]
         for row in Self.manualNames {
             let named = try schedule(row.schedule)
@@ -411,8 +414,8 @@ struct DecimalClassLabelTests {
         #expect(table.gloss(for: "856D.00", coveringYears: 1945...1949)?.hasPrefix("Netherlands Indies — ") == true)
         #expect(table.gloss(for: "684A.86", coveringYears: 1955...1957) == "Israel and Arabia (Arab League)")
         #expect(table.gloss(for: "611.86A", coveringYears: 1955...1957) == "United States and Saudi Arabia")
-        #expect(table.gloss(for: "792.00", coveringYears: 1955...1957) == "Thailand")
-        #expect(table.gloss(for: "745A.00", coveringYears: 1955...1957) == "Union of South Africa")
+        #expect(table.gloss(for: "792.00", coveringYears: 1955...1957) == "Thailand — Political affairs")
+        #expect(table.gloss(for: "745A.00", coveringYears: 1955...1957) == "Union of South Africa — Political affairs")
 
         // Another period's number for a place keeps that period's name.
         #expect(try schedule("1910-1949").countries["92"] == "Siam", "the manual of 1910–49 has no other name")
@@ -581,15 +584,19 @@ struct DecimalClassLabelTests {
             one the per-key span rescued.
             """)
         #expect(band1.contains { $0.id == "862.00" && $0.gloss == "Germany — Political affairs" })
-        // And 715 whose volumes' years reach two schedules read what the two agree on (row L188, the owner's answer 970). Six
-        // of them are among the chart's twelve, and were bare numbers.
+        // And those whose volumes' years reach two manuals read what the two agree on, or what most of their documents' own say (rows L188
+        // and L215, the owner's answers 970 and 1113). Six of them are among the chart's twelve, and were bare numbers.
         let first = data.ranking(band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents, hidingUmbrella: false).rows
         #expect(first.count == ArchivalCollectionsData.rowCap)
-        #expect(first.contains { $0.id == "795.00" && $0.gloss == "Korea" } && first.contains { $0.id == "893.00" && $0.gloss == "China" },
-                "\(first.map { "\($0.id) \($0.gloss ?? "bare")" })")
-        #expect(band1.count > 2_900, "\(band1.count): 2,218 are named by one schedule, and 715 by what two agree on (2,164 and 704 until row L209)")
+        for (key, name) in [("795.00", "Korea — Political affairs"), ("893.00", "China — Political affairs"), ("740.5", "Europe — National defense"),
+                            ("396.1-GE", "International conferences at Geneva"), ("320", "United Nations General Assembly")] {
+            #expect(first.contains { $0.id == key && $0.gloss == name }, "\(first.map { "\($0.id) \($0.gloss ?? "bare")" })")
+        }
+        #expect(first.filter { $0.gloss == nil }.map(\.id) == ["501.BB", "501.BC"], "the United Nations until 1949, whose class the table hasn't")
+        #expect(band1.count > 3_300, "\(band1.count): 3,388 of the era's 3,643 decimal files, and 2,933 until row L215")
         #expect(band1.contains { $0.id == "400.116" && $0.gloss == "United States — Export trade" }, "two schedules (row L187)")
-        #expect(!band1.contains { $0.id == "868.00" }, "Greece's number until 1949, and Yugoslavia's after")
+        #expect(band1.contains { $0.id == "868.00" && $0.gloss == "Greece — Political affairs" },
+                "Greece's number until 1949 and Yugoslavia's after, and most of its documents here are from 1948 and 1949 (row L215)")
 
         // Bands 2–4 open in 1961. All three labelled nothing while the file carried one decimal
         // schedule; band 2 labelled 448 once the 1950s and 1960s decimal schedules were parsed;
@@ -624,7 +631,7 @@ struct DecimalClassLabelTests {
         // is the relations class, which it is after the renumbering and is not before it — the
         // pre-1950 table answers "United States" and stops.
         let band2 = glossed(ArchivalEraBand.all[2])
-        #expect(band2.contains { $0.id == "751J.00" && $0.gloss == "Laos" }, """
+        #expect(band2.contains { $0.id == "751J.00" && $0.gloss == "Laos — Political affairs" }, """
             Country 51J exists in the 1960–63 table and in neither earlier one, so this label \
             cannot be produced by reading the key against the wrong schedule.
             """)
@@ -689,16 +696,14 @@ struct DecimalClassLabelTests {
                   // own gloss, which is the thing being prevented.
                   // CODE ONLY, comments stripped. #834's graph node carries a doc comment
                   // explaining why it deliberately does NOT gloss — naming
-                  // `gloss(for:coveringYears:)` to say so — which a raw scan counted as a call.
+                  // `file(_:citedIn:)` to say so — which a raw scan counted as a call.
                   // A guard that reads an explanation of an absence as the thing being absent is
                   // the defect this repo keeps re-finding; the sibling scan in
                   // `HandoffVisibilityTests` strips comments for the same reason.
-                  Self.codeOnly(text).contains(".gloss(for:")
+                  Self.codeOnly(text).contains(", citedIn: ")
                       // #1254 gave the subject-numeric table its own composed reading; scanning
                       // for the decimal call alone would have left that one unguarded.
-                      || Self.codeOnly(text).contains(".leafGloss(for:")
-                      // What the schedules agree on (row L188) is a reading too.
-                      || Self.codeOnly(text).contains(".agreedGloss(for:"),
+                      || Self.codeOnly(text).contains(".gloss(for:") || Self.codeOnly(text).contains(".leafGloss(for:"),
                   url.lastPathComponent != "DecimalClassLabelTable.swift",
                   url.lastPathComponent != "SubjectNumericLabelTable.swift"
             else { continue }
@@ -883,7 +888,7 @@ struct DecimalClassLabelTests {
     ///
     /// The FIRST expectation is the one that makes this test mean anything. #1204's own wording
     /// ("composing 411.48 with a 1958 date returns no gloss") was satisfied by the app with no fix: until row
-    /// L209 `gloss(for:coveringYears:)` refused class 4 of the 1910–49 schedule outright. A test
+    /// L209 the app refused class 4 of the 1910–49 schedule outright. A test
     /// written that way passed against the unfixed artifact and proved nothing. So this drives a
     /// hand composer instead — the actual failing consumer — and shows the wrong answer exists
     /// before showing it gone.
@@ -944,7 +949,9 @@ struct DecimalClassLabelTests {
         let schedules = try #require(artifact["schedules"] as? [[String: Any]])
         let spans = try #require(coverage["glossableYears"] as? [[String: Any]])
 
-        #expect(artifact["schemaVersion"] as? Int == 3, "the coverage block came with schema 2, and the headings after a second country with 3")
+        #expect(artifact["schemaVersion"] as? Int == 4, """
+            The coverage block came with schema 2, the headings after a second country with 3, and the names of 1950 to 1963 with 4.
+            """)
         #expect(coverage["keyOutsideGlossableYears"] as? String == "no-gloss", """
             The verdict is stated in a word so a consumer need not infer it. Changing the \
             spelling silently breaks every consumer branching on it.
@@ -952,8 +959,8 @@ struct DecimalClassLabelTests {
         #expect(coverage["renumberedAt"] as? Int == 1950)
 
         // The clamp, published so a SPAN-gating consumer reproduces the app instead of
-        // undercounting it. `gloss(for:coveringYears:)` takes `floor` as the earliest schedule's
-        // start and tests `max(span.lowerBound, floor) >= startYear`, so the app DOES gloss a
+        // undercounting it. `file(_:citedIn:)` takes the earliest schedule's start as a floor and
+        // reads a span from there, so the app DOES gloss a
         // volume covering 1861–1947; a consumer applying literal containment to `glossableYears`
         // refuses that volume, and the two then disagree about the era #828 exists for.
         let opensIn = try #require(coverage["decimalFileOpensIn"] as? Int)
@@ -1192,17 +1199,23 @@ struct DecimalClassLabelTests {
 
     // MARK: - The later schedules' class 3 and subject headings (L158)
 
-    /// The keys L158 found read as places under the later schedules, each with the place it read as.
+    /// The keys L158 found read as places under the later schedules, each with the place it read as until then, and with what it has
+    /// been called since row L215. The handbook of 1960 has no 310.2, which is 303 in it.
     ///
     /// Every key is one the source notes key in documents the schedule governs, on the index at version 79: `396.1-GE`
     /// in 884 of them, `320` in 857, `310.2` in 373, `394.31` in 252, `357.AB` in 166, `399.731` in 125, `601.6111` in
     /// 23, `603.4193` in 16, `501` in 4 and `602.0093` in 2.
-    static let laterSchedulesNoPlace: [(key: String, years: ClosedRange<Int>, was: String)] = [
-        ("396.1-GE", 1950...1959, "Philippines"), ("396.1-GE", 1960...1963, "Philippines"),
-        ("320", 1950...1959, "South and Central America"), ("310.2", 1960...1963, "Western Hemisphere"),
-        ("357.AB", 1950...1959, "Norway"), ("394.31", 1950...1959, "Japan"), ("399.731", 1960...1963, "Samoa"),
-        ("601.6111", 1950...1959, "Outer Space"), ("601.6111", 1960...1963, "Outer Space"),
-        ("602.0093", 1950...1959, "Antarctic"), ("603.4193", 1950...1959, "Arctic"), ("501", 1950...1959, "Outer Space"),
+    static let laterSchedulesNoPlace: [(key: String, years: ClosedRange<Int>, was: String, reads: String?)] = [
+        ("396.1-GE", 1950...1959, "Philippines", "International conferences at Geneva"),
+        ("396.1-GE", 1960...1963, "Philippines", "International conferences at Geneva"),
+        ("320", 1950...1959, "South and Central America", "United Nations General Assembly"), ("310.2", 1960...1963, "Western Hemisphere", nil),
+        ("357.AB", 1950...1959, "Norway", "United Nations Commission for India and Pakistan"),
+        ("394.31", 1950...1959, "Japan", "General Agreement on Tariffs and Trade"), ("399.731", 1960...1963, "Samoa", "Law of the Sea"),
+        ("601.6111", 1950...1959, "Outer Space", "Diplomatic representation of the Soviet Union in the United States"),
+        ("601.6111", 1960...1963, "Outer Space", "Diplomatic representation of the Soviet Union in the United States"),
+        ("602.0093", 1950...1959, "Antarctic", "Consular body in China"),
+        ("603.4193", 1950...1959, "Arctic", "Representation of United States interests by Great Britain in China"),
+        ("501", 1950...1959, "Outer Space", "Radio bulletin. Wireless bulletin"),
     ]
 
     /// Under the later schedules, a conference's file and a subject heading name no place (plan of record row L158; the
@@ -1223,32 +1236,33 @@ struct DecimalClassLabelTests {
     /// (`exportTradeNamesTheExporter`). In classes 7 to 9 the same codes are
     /// places, and are still read as places: `702.022` is the Antarctic's territorial file (`frus1955-57v11`'s
     /// Antarctica chapter), `701.022` outer space's (`frus1958-60v02` d438) and `700.00` the World's.
-    @Test("Under the later schedules, a conference's file and a subject heading name no place (L158)")
+    ///
+    /// They had no name at all until row L215, which has the manuals' own for them.
+    @Test("Under the later schedules, a conference's file and a subject heading have their own names, and no place's (L158, L215)")
     func laterSchedulesNameNoPlaceForAConferenceOrASubjectHeading() throws {
         let table = try table()
         for row in Self.laterSchedulesNoPlace {
             let gloss = table.gloss(for: row.key, coveringYears: row.years)
-            #expect(gloss == nil, """
+            #expect(gloss == row.reads, """
                 \(row.key) over \(row.years) reads \(gloss ?? "nil"). Until L158 it read \(row.was), a place its \
                 file is not about.
                 """)
             let alternates = table.alternates(for: row.key, coveringYears: row.years)
             #expect(alternates.isEmpty, """
-                \(row.key) over \(row.years) lists other places, \(alternates), beside no name: the gloss and the \
-                alternates must agree about which keys they can read.
+                \(row.key) over \(row.years) lists other places, \(alternates), beside a name that is no one place's.
                 """)
         }
 
         // Where the same digits ARE a place, they are still read as one.
-        #expect(table.gloss(for: "702.022", coveringYears: 1950...1959) == "Antarctic")
-        #expect(table.gloss(for: "702.022", coveringYears: 1960...1963) == "Antarctic")
-        #expect(table.gloss(for: "701.022", coveringYears: 1950...1959) == "Outer Space")
-        #expect(table.gloss(for: "701.022", coveringYears: 1960...1963) == "Outer Space")
-        #expect(table.gloss(for: "700.00", coveringYears: 1960...1963) == "The World")
+        #expect(table.gloss(for: "702.022", coveringYears: 1950...1959) == "Antarctic — Territory")
+        #expect(table.gloss(for: "702.022", coveringYears: 1960...1963) == "Antarctic — Territory")
+        #expect(table.gloss(for: "701.022", coveringYears: 1950...1959) == "Outer Space — Territory")
+        #expect(table.gloss(for: "701.022", coveringYears: 1960...1963) == "Outer Space — Territory")
+        #expect(table.gloss(for: "700.00", coveringYears: 1960...1963) == "The World — Political affairs")
         // And the classes the manuals arrange by country read as before: class 6 as a pair, class 7 by its country.
         #expect(table.gloss(for: "611.61", coveringYears: 1950...1959)
                     == "United States and Union of Soviet Socialist Republics")
-        #expect(table.gloss(for: "751J.00", coveringYears: 1960...1963) == "Laos")
+        #expect(table.gloss(for: "751J.00", coveringYears: 1960...1963) == "Laos — Political affairs")
     }
 
     /// Every class under `400` that a source note or a footnote gives, with what it reads as (row L187, the owner's answer
@@ -1298,38 +1312,43 @@ struct DecimalClassLabelTests {
         #expect(table.gloss(for: "411.4131", coveringYears: 1950...1959) == "United States and Great Britain")
     }
 
-    /// Where a file's volumes reach both later manuals, the ranking of classes and Flows between files say what the two agree on
-    /// (`agreedGloss(for:coveringYears:)`, row L188), and there a file on export trade reads as it does under one of them.
+    /// Where a file's volumes reach both later schedules, the ranking of classes and Flows between files say what the two agree on
+    /// (row L188), and there a file on export trade reads as it does under one of them.
     ///
     /// `400.119` is such a file over the whole series, and `400.116` in the era from 1948 to 1960. The two rows met here: one
     /// named these files by their exporter, and the other asked two manuals for the country before the point, which they lack.
-    @Test("A file under 400 whose years reach both later manuals reads what the two agree on (rows L187 and L188)")
+    @Test("A file under 400 whose years reach both later schedules reads what the two agree on (rows L187 and L188)")
     func exportTradeUnderTwoManuals() throws {
         let table = try table(), both = 1950...1963
-        #expect(table.agreedGloss(for: "400.119", coveringYears: both) == "United States — Export controls")
-        #expect(table.agreedGloss(for: "400.116", coveringYears: 1958...1960) == "United States — Export trade")
-        #expect(table.agreedGloss(for: "400.1141", coveringYears: both) == "United States",
-                "trade relations in the later manual alone, so the two agree on the exporter and on nothing more")
-        #expect(table.agreedGloss(for: "400.009", coveringYears: both) == "Export controls", "every country's, so it names none")
-        #expect(table.agreedAlternates(for: "400.379", coveringYears: both) == ["Isle of Pines"])
-        #expect(table.agreedAlternates(for: "400.119", coveringYears: both).isEmpty)
-        #expect(table.agreedAlternates(for: "400.009", coveringYears: both).isEmpty)
+        #expect(table.gloss(for: "400.119", coveringYears: both) == "United States — Export controls")
+        #expect(table.gloss(for: "400.116", coveringYears: 1958...1960) == "United States — Export trade")
+        #expect(table.gloss(for: "400.1141", coveringYears: both) == "United States — Trade relations",
+                "the handbook of 1960 alone reads the last two figures, so the number is its (row L215)")
+        #expect(table.gloss(for: "400.009", coveringYears: both) == "Export controls", "every country's, so it names none")
+        #expect(table.alternates(for: "400.379", coveringYears: both) == ["Isle of Pines"])
+        #expect(table.alternates(for: "400.119", coveringYears: both).isEmpty)
+        #expect(table.alternates(for: "400.009", coveringYears: both).isEmpty)
         // In the manual of 1910 to 1949 class 4 is claims, so a file whose years reach that one too stays a number.
-        #expect(table.agreedGloss(for: "400.119", coveringYears: 1948...1958) == nil)
+        #expect(table.gloss(for: "400.119", coveringYears: 1948...1958) == nil)
     }
 
     /// The collection export's Sources & Archives block reads a class through the same table, over the years its
     /// group's documents were filed in (L54), so a conference's file and a subject heading print no place there either
-    /// (L158).
-    @Test("A collection's Sources & Archives block names no place for a conference's file or a subject heading (L158)")
+    /// (L158), and their own names since row L215.
+    @Test("A collection's Sources & Archives block names a conference's file and a subject heading as the table does (L158, L215)")
     func collectionClassReadingNamesNoPlaceUnderTheLaterSchedules() throws {
         let indexes = ArchivalIndexes(decimalClassLabels: try table())
         for row in Self.laterSchedulesNoPlace {
-            let reading = CollectionGeneratedBlocks.classReading(row.key, coveringYears: row.years, indexes: indexes)
-            #expect(reading == nil, "\(row.key) over \(row.years) prints \(reading ?? "nil"); it read \(row.was)")
+            let reading = CollectionGeneratedBlocks.classReading(row.key, filedIn: FileYears(row.years), indexes: indexes)
+            #expect(reading == row.reads, "\(row.key) over \(row.years) prints \(reading ?? "nil"); it read \(row.was)")
         }
-        #expect(CollectionGeneratedBlocks.classReading("702.022", coveringYears: 1955...1957, indexes: indexes)
-                    == "Antarctic")
+        #expect(CollectionGeneratedBlocks.classReading("702.022", filedIn: FileYears(1955...1957), indexes: indexes) == "Antarctic — Territory")
+        // Each document has a say, by the year it was filed in: the letters were Berlin's in 1954, and Belgrade's in 1961.
+        var years = FileYears(1961...1961)
+        years.add(2, in: 1954...1954)
+        #expect(CollectionGeneratedBlocks.classReading("396.1-BE", filedIn: years, indexes: indexes) == "International conferences at Berlin")
+        #expect(CollectionGeneratedBlocks.classReading("974.7301", filedIn: FileYears(1956...1956), indexes: indexes) == "Egypt — Rivers and canals")
+        #expect(CollectionGeneratedBlocks.classReading("974.7301", filedIn: FileYears(), indexes: indexes) == nil, "no year, no manual")
     }
 
     // MARK: - A head of 00 in a relations class (L158)
@@ -1360,7 +1379,7 @@ struct DecimalClassLabelTests {
                 \(row.key) over \(row.years) reads \(gloss ?? "nil"). Until L158 it read \(row.was): the World has \
                 no second country to stand beside.
                 """)
-            let reading = CollectionGeneratedBlocks.classReading(row.key, coveringYears: row.years, indexes: indexes)
+            let reading = CollectionGeneratedBlocks.classReading(row.key, filedIn: FileYears(row.years), indexes: indexes)
             #expect(reading == "The World",
                     "\(row.key) over \(row.years) prints \(reading ?? "nil"); it read \(row.was)")
         }

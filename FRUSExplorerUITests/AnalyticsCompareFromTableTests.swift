@@ -279,7 +279,7 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         picture("the diagram")
 
         // Its heaviest: 46 references to 893.00, whose card names both files and what the app has on the other.
-        let block = app.buttons["893.00, China"].firstMatch
+        let block = app.buttons["893.00, China — Political affairs"].firstMatch
         XCTAssertTrue(block.waitForExistence(timeout: 5), "the diagram has no block for 893.00: \(buttonsOnScreen)")
         scroll(to: block)
         block.tap()
@@ -321,7 +321,7 @@ final class ArchivalFlowsFilesTests: XCTestCase {
         XCTAssertTrue(file.waitForExistence(timeout: 20), "893.51 isn't found by its number: \(buttonsOnScreen)")
         file.tap()
 
-        let row = app.buttons["893.00, China"].firstMatch
+        let row = app.buttons["893.00, China — Political affairs"].firstMatch
         scroll(to: row)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the list has no row for 893.00: \(buttonsOnScreen)")
         row.tap()

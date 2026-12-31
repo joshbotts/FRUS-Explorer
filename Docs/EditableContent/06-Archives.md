@@ -2005,7 +2005,7 @@ A central file’s name comes from its number
 
 <!-- SOURCE: FRUSExplorer/Theme/FRUSTheme.swift | lines: 392–393 | key: archival.info.flows.files.detail -->
 
-A number such as 893.51 gives a country and a subject: China, and its financial conditions. Many give a second country as well: 724.3415 is Bolivia, Paraguay, and their boundary. The number 00 is The World, for a file that isn’t about one particular country. The app reads these meanings from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. A file used both before and after shows what its manuals agree on, which is often the country alone. The app names the files of the two World Wars for the war. It also names those on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. Most files that show a number and no name are on other subjects, such as conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree, or don’t list the file.
+A number such as 893.51 gives a country and a subject: China, and its financial conditions. Many give a second country as well: 724.3415 is Bolivia, Paraguay, and their boundary. The number 00 is The World, for a file that isn’t about one particular country. The app reads these meanings from the State Department’s filing manuals, for the years of the volumes that cite the file. The Department gave many numbers new meanings in 1950. The app names a file used both before and after by the years that most of its documents are from. It names the files of the two World Wars for the war. It also names those on countries’ political relations, trade, claims, and internal affairs, on extradition, and on the protection of citizens abroad. From 1950 on, it names those of conferences, organizations, official visits, and the Department itself, too. Most files that show a number and no name are from before 1950, on conferences, embassies, and the U.S. government’s own offices. For some, the manuals disagree, or don’t list the file.
 
 <!-- END SOURCE: archival.info.flows.files.detail -->
 
@@ -4008,31 +4008,31 @@ Files with no subject number
 #### A file on a country’s export trade
 *Added for L187 (your answers 934 and 957). From 1950 to 1963 the State Department filed a country’s export trade under 400, with the country after the point. The country’s name comes first, as in “United States — Export controls” for `400.119`. Three of the five are the exporter’s own measures, by the filing manuals’ headings, and the last two can stand alone, for a file on every country’s trade.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.gloss | lines: 273–273 | key: archival.classLabel.exportTrade -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalFileReading.swift | DecimalClassLabelTable.reading(of:by:) | lines: 233–233 | key: archival.classLabel.exportTrade -->
 
 Export trade
 
 <!-- END SOURCE: archival.classLabel.exportTrade -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 430–430 | key: archival.classLabel.exportDuties -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 245–245 | key: archival.classLabel.exportDuties -->
 
 Export duties and subsidies
 
 <!-- END SOURCE: archival.classLabel.exportDuties -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 431–431 | key: archival.classLabel.armsTraffic -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 246–246 | key: archival.classLabel.armsTraffic -->
 
 Arms traffic
 
 <!-- END SOURCE: archival.classLabel.armsTraffic -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 432–432 | key: archival.classLabel.exportControls -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 247–247 | key: archival.classLabel.exportControls -->
 
 Export controls
 
 <!-- END SOURCE: archival.classLabel.exportControls -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 434–434 | key: archival.classLabel.tradeRelations -->
+<!-- SOURCE: FRUSCoreKit/Analytics/DecimalClassLabelTable.swift | DecimalClassLabelTable.exportSubject | lines: 249–249 | key: archival.classLabel.tradeRelations -->
 
 Trade relations
 

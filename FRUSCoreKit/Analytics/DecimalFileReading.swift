@@ -257,12 +257,6 @@ extension DecimalClassLabelTable {
         if let name = manual.name(byFormOf: key) { return Reading(name: name, isWhole: true) }
         return nation.map { Reading(name: readable($0), isWhole: suffix == nil) }
     }
-
-    /// A country's name inside a form's phrase, with the article it takes. The Soviet Union has the volumes' own short name there: "Bases
-    /// of the Soviet Union".
-    static func inShortPhrase(_ name: String) -> String {
-        name == "Union of Soviet Socialist Republics" ? "the Soviet Union" : inPhrase(name)
-    }
 }
 
 // MARK: - A schedule's own headings and years
@@ -369,7 +363,7 @@ struct NumberForm: Sendable {
         for (place, code) in [("**", found.first), ("##", found.second)] {
             guard let code, let listed = countries[code] else { continue }
             let country = DecimalClassLabelTable.readable(listed)
-            out = out.replacingOccurrences(of: "the \(place)", with: DecimalClassLabelTable.inShortPhrase(country))
+            out = out.replacingOccurrences(of: "the \(place)", with: DecimalClassLabelTable.inPhrase(country))
                 .replacingOccurrences(of: place, with: country)
         }
         return out
