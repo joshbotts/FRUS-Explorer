@@ -58,8 +58,8 @@ submission did not ask (answer 917). When they were answered is not known. What 
 **Before the next version, read Apple's developer news since the last one.** Those two questions were
 announced on 2026-11-02, before 1.1 went in, and this sheet did not have them until 1.1.1.
 
-**On or after 2027-01-01,** the promotional text says *166 years* for *165* on both platforms (answer
-903). It needs no new version and no review.
+**The promotional text changed on 2026-12-31:** it says *130 years* for *165*, on both platforms (answer
+999c). You enter it on each version page. It needs no new version and no review.
 
 **Apple's review.** iPhone and iPad's was approved on the evening of 2026-12-26, the owner's time,
 with nothing asked that they have mentioned (answer 923). The Mac's was approved by 2026-12-30, when

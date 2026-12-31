@@ -115,7 +115,8 @@ does. It went up with 1.1's Home.
 Support, Privacy and the quick starts in one answer (906) and the tour with its pictures in another
 (911). `Docs/Website/README.md` has each change and what it rests on. The pages went up on
 2026-12-29, the day 1.1.1 was released for iPhone and iPad, which is the Privacy Policy's date. Home
-says 166 years, so it waits for 2027-01-01.
+went up on 2026-12-31, with *130 years*. It had waited for 2027-01-01 to say 166, which is more than
+the volumes cover (answer 999c).
 
 ## What is here
 

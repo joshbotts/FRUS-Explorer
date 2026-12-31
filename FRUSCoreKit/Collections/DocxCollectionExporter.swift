@@ -266,6 +266,9 @@ import Foundation
 ///          teal to read black text on. The words over it are in Word's automatic color, a dateline's too, whose style is
 ///          gray. And the bar beside a quotation takes its highlight's color, as the web page's and the PDF's do, where it
 ///          was always gray. A quotation made from no highlight, and a package with neither, are as they were to the byte
+///   1.42 — L212 (the owner's answer 1112): the collection's own number is in Word's list of headings, at the start of its
+///          document's line. It's the first line of the heading under it, where it was a paragraph of its own, or a heading of its
+///          own where the volume's heading leads. The page looks as it did, but for two points less under the number
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -521,8 +524,12 @@ public final class DocxCollectionExporter: CollectionExporter {
     static let footerPartName = "footer1.xml"
 
     /// The style of the collection's own number over a document (L193), which the file defines where the collection numbers its
-    /// documents.
+    /// documents: a paragraph's, where the number has one of its own.
     static let documentNumberStyle = "DocumentNumber"
+
+    /// The style of the number as the first line of its document's heading (L212): the same size and gray, for words and not for a
+    /// paragraph.
+    static let documentNumberInHeadingStyle = "DocumentNumberInHeading"
 
     /// The relationship the section's footer reference names the footer by: non-numeric, as the word cloud's is, so
     /// that no count of hyperlinks can reach it.
@@ -773,9 +780,10 @@ public final class DocxCollectionExporter: CollectionExporter {
         return result
     }
 
-    /// `word/styles.xml`. `numbersDocuments` defines the style of the collection's own numbers (L193), *Document Number*:
-    /// a small bold line over a document's title, in the gray of the export's other labels. A file without numbers keeps its
-    /// bytes.
+    /// `word/styles.xml`. `numbersDocuments` defines the styles of the collection's own numbers (L193), *Document Number* and
+    /// *Document Number in Heading* (L212): a small bold line over a document's title, in the gray of the export's other labels.
+    /// The second doesn't say that it's bold, which it takes from the heading: Word reads bold in a paragraph's style and in a
+    /// character's as one canceling the other. A file without numbers keeps its bytes.
     private func stylesXML(numbersDocuments: Bool = false) -> String {
         let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
         let documentNumber = numbersDocuments ? """
@@ -785,6 +793,11 @@ public final class DocxCollectionExporter: CollectionExporter {
             <w:basedOn w:val="Normal"/>
             <w:pPr><w:keepNext/><w:spacing w:before="240" w:after="40"/></w:pPr>
             <w:rPr><w:b/><w:color w:val="555555"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>
+          </w:style>
+          <w:style w:type="character" w:styleId="\(Self.documentNumberInHeadingStyle)">
+            <w:name w:val="Document Number in Heading"/>
+            <w:basedOn w:val="DefaultParagraphFont"/>
+            <w:rPr><w:color w:val="555555"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>
           </w:style>
         """ : ""
         return """
@@ -1190,8 +1203,10 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// a paragraph of its own where the text does not print. The lines above the text keep with what follows
     /// (J16), so that Word leaves no heading or citation at the foot of a page apart from its document.
     ///
-    /// The collection's own number is a paragraph before the rest (L193), which then carries the row's bookmark. It takes the
-    /// room a heading leaves over itself, so the heading under it leaves none.
+    /// **The collection's own number stands on a line over the rest** (L193), and Word's list of headings has it at the start of the
+    /// document's (L212; the owner's answer 1112). So where a title or the citation leads, the number is the first line of that
+    /// heading. Where the volume's heading leads, the citation stands between the two: the number is a paragraph and a heading of
+    /// its own, at the document's level, and the volume's heading and its attachments' are each one level under where they'd be.
     ///
     /// - Parameters:
     ///   - doc: The resolved document.
@@ -1207,24 +1222,28 @@ public final class DocxCollectionExporter: CollectionExporter {
             defer { pendingBookmark = nil }
             return Self.bookmarked(runs, row: pendingBookmark)
         }
-        let spaceBefore = plan.numberLine == nil ? nil : 0
+        // The number, for the heading that begins with it.
+        var number = ""
+        let numberLeads = plan.numberLine != nil && plan.opening == .volumeHeading
         for line in plan.lines {
             switch line.role {
-            case .number:
-                body += wParaXML(pPr: Self.paragraphProperties(Self.documentNumberStyle, keepNext: true),
+            case .number where numberLeads:
+                body += wParaXML(pPr: Self.paragraphProperties(Self.documentNumberStyle, level: plan.documentLevel, keepNext: true),
                                  runs: marked("<w:r><w:t xml:space=\"preserve\">\(escaped(line.text))</w:t></w:r>"))
+            case .number:
+                // The space parts the number from the heading's words where Word gives them on one line, in its list of headings.
+                number = "<w:r><w:rPr><w:rStyle w:val=\"\(Self.documentNumberInHeadingStyle)\"/></w:rPr>"
+                    + "<w:t xml:space=\"preserve\">\(escaped(line.text)) </w:t><w:br/></w:r>"
             case .title:
-                body += wParaXML(pPr: Self.paragraphProperties("Heading2", level: line.headingLevel, keepNext: true,
-                                                               spaceBefore: spaceBefore),
-                                 runs: marked(markdownItalicRunXML(line.text, baseRPr: "<w:b/>")))
+                body += wParaXML(pPr: Self.paragraphProperties("Heading2", level: line.headingLevel, keepNext: true),
+                                 runs: marked(number + markdownItalicRunXML(line.text, baseRPr: "<w:b/>")))
             case .titleDateLine:
                 // The author's date line under their title (L43), in the volume's dateline's style.
                 body += styledPara(escaped(line.text), styleId: "Dateline")
             case .citation:
                 if let level = line.headingLevel {
-                    body += wParaXML(pPr: Self.paragraphProperties("Heading2", level: level, keepNext: true,
-                                                                   spaceBefore: spaceBefore),
-                                     runs: marked(markdownItalicRunXML(line.text, baseRPr: "<w:b/>")))
+                    body += wParaXML(pPr: Self.paragraphProperties("Heading2", level: level, keepNext: true),
+                                     runs: marked(number + markdownItalicRunXML(line.text, baseRPr: "<w:b/>")))
                 } else {
                     body += wParaXML(pPr: Self.paragraphProperties("DocCitation", keepNext: true),
                                      runs: marked(markdownItalicRunXML(line.text)))
@@ -1235,7 +1254,7 @@ public final class DocxCollectionExporter: CollectionExporter {
             case .headnote:
                 body += headnoteXML(line)
             case .text:
-                if let drawing = line.drawing, let model = doc.renderModel {
+                if let drawing = numberLeads ? line.drawing?.underANumber : line.drawing, let model = doc.renderModel {
                     // Highlight offsets are flat-text positions over the render model's body nodes
                     // (see `ExportHighlight`); the plain `bodyText` fallback below uses a different
                     // extraction path, so painting only applies here.
@@ -1259,7 +1278,8 @@ public final class DocxCollectionExporter: CollectionExporter {
                     runs += "<w:r><w:rPr><w:b w:val=\"0\"/></w:rPr><w:t xml:space=\"preserve\">\(escaped(label)) </w:t></w:r>"
                 }
                 runs += "<w:r><w:t xml:space=\"preserve\">\(escaped(line.text))</w:t></w:r>"
-                body += wParaXML(pPr: Self.paragraphProperties("Heading3", level: line.headingLevel), runs: runs)
+                body += wParaXML(pPr: Self.paragraphProperties("Heading3", level: line.headingLevel.map { numberLeads ? $0 + 1 : $0 }),
+                                 runs: runs)
             case .dateline:
                 body += styledPara(escaped(line.text), styleId: "Dateline")
             case .summary:
@@ -1306,13 +1326,11 @@ public final class DocxCollectionExporter: CollectionExporter {
 
     /// A paragraph's properties (L34): its style; whether it keeps with the next paragraph; and its outline
     /// level where it is a heading, the export's `level` less one (Word's levels run 0 to 8), or the body
-    /// text's level 9 where its style's look is a heading's and it is not one. `spaceBefore`, where it is given, stands in
-    /// place of the space over it that its style asks for (L193), in twentieths of a point.
+    /// text's level 9 where its style's look is a heading's and it is not one.
     static func paragraphProperties(_ style: String, level: Int? = nil, keepNext: Bool = false,
-                                    bodyText: Bool = false, spaceBefore: Int? = nil) -> String {
+                                    bodyText: Bool = false) -> String {
         var properties = "<w:pStyle w:val=\"\(style)\"/>"
         if keepNext { properties += "<w:keepNext/>" }
-        if let spaceBefore { properties += "<w:spacing w:before=\"\(spaceBefore)\"/>" }
         if let level {
             properties += "<w:outlineLvl w:val=\"\(min(max(level - 1, 0), 8))\"/>"
         } else if bodyText {

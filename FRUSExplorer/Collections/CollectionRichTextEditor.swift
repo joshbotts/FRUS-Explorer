@@ -229,9 +229,11 @@ enum ProseRichText {
 ///          preview opens its block in Contents for editing, as a click does on the Mac
 ///   1.12 — L192 (#2366), iOS: Text Color asks for its picker again where iOS has dropped it (``RemoteSheetAsk``)
 ///   1.13 — L192: words with no color of their own, or a fixed black, can be read in the dark appearance (``RichTextOwnColor``)
-///   1.14 — L217 (the owner's answer 1128): and words in a dark color are drawn lighter there, and kept as chosen (``RichTextDarkColors``)
+///   1.14 — L212: words that change elsewhere, on another device or in another window, are loaded (``RichTextShownWords``)
+///   1.15 — L217 (the owner's answer 1128): and words in a dark color are drawn lighter there, and kept as chosen (``RichTextDarkColors``)
 struct RichTextEditor: View {
-    /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
+    /// The entry's current RTF body, or `nil` for an empty/plain prose block. Loaded once, and again where it changes and
+    /// isn't what the reader has just typed (``RichTextShownWords``).
     let initialRTF: Data?
     /// Plain-text fallback used when `initialRTF` is `nil` (e.g. a pre-3b plain prose entry).
     let plainFallback: String
@@ -263,6 +265,13 @@ struct RichTextEditor: View {
     /// Bumped when an opted-in editor's height may have changed — editing began or ended, or a line was gained or
     /// lost while editing — so that SwiftUI asks the representable for its size again (#1360).
     @State private var sizingRevision = 0
+    /// What the text view shows (L212).
+    @State private var shown = RichTextShownWords()
+    /// The text view's identity (L212): a new one loads the words the editor is given.
+    @State private var textViewRevision = 0
+    /// The request for focus the caller had made when the text view was last replaced (L212). The new one isn't given it again,
+    /// or words that came in from another device would take the keyboard.
+    @State private var pastFocusRequest: Int?
 
     #if os(macOS)
     /// Bridges the SwiftUI toolbar to the live `NSTextView` (selection state + actions).
@@ -273,24 +282,127 @@ struct RichTextEditor: View {
             if !plainText {
                 RichTextFormattingBar(controller: controller)
             }
-            RichTextPlatformEditor(initialRTF: initialRTF, plainFallback: plainFallback,
-                                   restingCap: restingCap, plainText: plainText, sizingRevision: sizingRevision,
-                                   invalidateSizing: invalidateSizing,
-                                   onChange: onChange, controller: controller, tabTypesTab: tabTypesTab,
-                                   focusRequest: focusRequest)
+            following(RichTextPlatformEditor(initialRTF: initialRTF, plainFallback: plainFallback,
+                                             restingCap: restingCap, plainText: plainText, sizingRevision: sizingRevision,
+                                             invalidateSizing: invalidateSizing,
+                                             onChange: report, onEditing: shown.opened, controller: controller,
+                                             tabTypesTab: tabTypesTab, focusRequest: textViewFocusRequest))
         }
     }
     #else
     var body: some View {
-        RichTextPlatformEditor(initialRTF: initialRTF, plainFallback: plainFallback,
-                               restingCap: restingCap, plainText: plainText, sizingRevision: sizingRevision,
-                               invalidateSizing: invalidateSizing, onChange: onChange, focusRequest: focusRequest)
+        following(RichTextPlatformEditor(initialRTF: initialRTF, plainFallback: plainFallback,
+                                         restingCap: restingCap, plainText: plainText, sizingRevision: sizingRevision,
+                                         invalidateSizing: invalidateSizing, onChange: report, onEditing: shown.opened,
+                                         focusRequest: textViewFocusRequest))
     }
     #endif
 
     /// Asks SwiftUI to size the editor again: ``sizingRevision``'s only writer.
     private func invalidateSizing() {
         sizingRevision &+= 1
+    }
+
+    // MARK: Words that change elsewhere (L212)
+
+    /// The words the editor is given.
+    private var given: RichTextShownWords.Words {
+        RichTextShownWords.Words(rich: initialRTF, plain: plainFallback)
+    }
+
+    /// `editor`, replaced by a new one when the words it's given change and aren't the ones it shows.
+    private func following(_ editor: RichTextPlatformEditor) -> some View {
+        editor
+            .id(textViewRevision)
+            .onAppear { follow() }
+            .onChange(of: given) { follow() }
+    }
+
+    /// Makes a new text view where the one in place doesn't show the words the editor is given now.
+    private func follow() {
+        guard shown.mustLoad(given) else { return }
+        pastFocusRequest = focusRequest
+        textViewRevision += 1
+    }
+
+    /// Notes what the reader has made of the text, and hands it to the caller.
+    private func report(_ rich: Data?, _ plain: String) {
+        shown.reported(RichTextShownWords.Words(rich: rich, plain: plain))
+        onChange(rich, plain)
+    }
+
+    /// The request for focus the text view has: the caller's, or one of the editor's own, below zero, where the text view took
+    /// the place of one that had the keyboard.
+    private var textViewFocusRequest: Int? {
+        if shown.keepsKeyboard { return -textViewRevision }
+        return focusRequest == pastFocusRequest ? nil : focusRequest
+    }
+}
+
+// MARK: - RichTextShownWords (L212)
+
+/// What an editor's text view shows, so that words from elsewhere can be told from the reader's own.
+///
+/// A text view loads its words once, so that drawing the view around it again takes nothing away from what the reader types.
+/// Words that another device had changed weren't shown, then, and one letter typed there saved the old text, with that letter in
+/// it, over the new. So each time the words an editor is given change, it asks here whether the text view shows them already,
+/// as it does the reader's own when they come back from where they were stored. Where it doesn't, a new text view loads them.
+///
+/// Words the reader has typed and not saved don't change under them, since ``OtherWriters`` takes nothing in over those. Once
+/// they're saved the editor follows what's stored, whichever device it came from, even where the reader has left the insertion
+/// point in the text. It never writes anything back: two devices left open on one note would then answer each other forever.
+///
+/// A plain object and not a view's own state: it's told of each letter, which needn't draw the editor again, and of focus, which
+/// can change while SwiftUI is drawing.
+///
+/// Version history:
+///   1.0 — L212: initial implementation
+@MainActor
+final class RichTextShownWords {
+
+    /// An editor's words.
+    struct Words: Equatable {
+        /// With their formatting, or `nil` where there's none to store.
+        var rich: Data?
+        /// Without it.
+        var plain: String
+
+        /// Whether a text view that shows one shows the other. Spaces at either end don't count, since a caller may store the
+        /// words without them, and formatting counts only where both have it, since a plain-text field stores none.
+        func reads(as other: Words) -> Bool {
+            let one = plain.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard one == other.plain.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
+            guard !one.isEmpty, let rich, let theirs = other.rich else { return true }
+            return rich == theirs
+        }
+    }
+
+    /// What the text view shows, or `nil` before the first is made.
+    private var words: Words?
+    /// Whether the text view has the keyboard. Only an editor with a resting cap says so.
+    private var isOpen = false
+    /// Whether the text view that loads next takes the keyboard, since the one it replaces had it.
+    private(set) var keepsKeyboard = false
+
+    /// Says what the reader has made of the text.
+    func reported(_ words: Words) { self.words = words }
+
+    /// Says that the text view has taken the keyboard, or given it up.
+    func opened(_ isOpen: Bool) {
+        self.isOpen = isOpen
+        keepsKeyboard = false
+    }
+
+    /// Whether a new text view must load `given`, now that the editor is given them.
+    func mustLoad(_ given: Words) -> Bool {
+        guard let words else {
+            self.words = given
+            return false
+        }
+        guard !words.reads(as: given) else { return false }
+        self.words = given
+        keepsKeyboard = isOpen
+        return true
     }
 }
 
@@ -970,6 +1082,8 @@ private struct RichTextPlatformEditor {
     let invalidateSizing: () -> Void
     /// Called on every edit with the new RTF and its plain-text projection.
     let onChange: (Data?, String) -> Void
+    /// Called as a capped editor is opened for editing, and as it goes back to rest (``RichTextShownWords``, L212).
+    let onEditing: ((Bool) -> Void)?
     #if os(macOS)
     /// The toolbar bridge — given the live text view once it exists.
     let controller: RichTextEditorController
@@ -1457,6 +1571,7 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         context.coordinator.controller = controller
         context.coordinator.restingCap = restingCap
         context.coordinator.invalidateSizing = invalidateSizing
+        context.coordinator.onEditing = onEditing
         context.coordinator.tabTypesTab = tabTypesTab
         context.coordinator.focusLanding = context.environment.richTextFocusLanding
         context.coordinator.takeFocus(for: focusRequest)
@@ -1472,7 +1587,7 @@ extension RichTextPlatformEditor: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator {
         Coordinator(report: report, controller: controller, restingCap: restingCap,
-                    invalidateSizing: invalidateSizing, tabTypesTab: tabTypesTab)
+                    invalidateSizing: invalidateSizing, onEditing: onEditing, tabTypesTab: tabTypesTab)
     }
 
     static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
@@ -1509,6 +1624,8 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         private weak var textView: NSTextView?
         /// Whether an undo or a redo has edited this editor's text storage since the editor last reported (#1447).
         private var textChangedByUndo = false
+        /// Told as the block is opened for editing and as it goes back to rest (L212).
+        fileprivate var onEditing: ((Bool) -> Void)?
         /// Whether Tab types a tab rather than moving focus (``RichTextEditor/tabTypesTab``, L86).
         fileprivate var tabTypesTab: Bool
         /// The last request for keyboard focus answered (``takeFocus(for:)``, L84).
@@ -1520,11 +1637,13 @@ extension RichTextPlatformEditor: NSViewRepresentable {
              controller: RichTextEditorController,
              restingCap: RichTextRestingCap?,
              invalidateSizing: @escaping () -> Void,
+             onEditing: ((Bool) -> Void)?,
              tabTypesTab: Bool) {
             self.report = report
             self.controller = controller
             self.restingCap = restingCap
             self.invalidateSizing = invalidateSizing
+            self.onEditing = onEditing
             self.tabTypesTab = tabTypesTab
         }
 
@@ -1553,6 +1672,7 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         fileprivate func focusChanged(_ focused: Bool, in scrollView: NSScrollView) {
             guard restingCap != nil else { return }
             isEditing = focused
+            onEditing?(focused)
             if focused {
                 RichTextRestingLayout.lift(scrollView)
                 reportedHeight = nil
@@ -1738,6 +1858,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         context.coordinator.report = report
         context.coordinator.restingCap = restingCap
         context.coordinator.invalidateSizing = invalidateSizing
+        context.coordinator.onEditing = onEditing
         context.coordinator.takeFocus(for: focusRequest)
     }
 
@@ -1750,7 +1871,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(report: report, restingCap: restingCap, invalidateSizing: invalidateSizing)
+        Coordinator(report: report, restingCap: restingCap, invalidateSizing: invalidateSizing, onEditing: onEditing)
     }
 
     /// Forwards `UITextView` edits back to the entry and hosts the keyboard-attached
@@ -1774,6 +1895,8 @@ extension RichTextPlatformEditor: UIViewRepresentable {
         fileprivate var restingCap: RichTextRestingCap?
         /// Asks SwiftUI to size the editor again.
         fileprivate var invalidateSizing: () -> Void
+        /// Told as the block is opened for editing and as it goes back to rest (L212).
+        fileprivate var onEditing: ((Bool) -> Void)?
         /// Whether the text view is being edited and its cap is lifted, as the delegate last heard.
         fileprivate private(set) var isEditing = false
         /// The height last asked of SwiftUI for a text change, so a change asks again only when a line comes or goes.
@@ -1794,10 +1917,12 @@ extension RichTextPlatformEditor: UIViewRepresentable {
 
         init(report: @escaping (NSAttributedString) -> Void,
              restingCap: RichTextRestingCap?,
-             invalidateSizing: @escaping () -> Void) {
+             invalidateSizing: @escaping () -> Void,
+             onEditing: ((Bool) -> Void)?) {
             self.report = report
             self.restingCap = restingCap
             self.invalidateSizing = invalidateSizing
+            self.onEditing = onEditing
         }
 
         func textViewDidChange(_ textView: UITextView) {
@@ -1846,6 +1971,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
             guard restingCap != nil, !isEditing else { return }
             RichTextRestingLayout.lift(textView)
             isEditing = true
+            onEditing?(true)
             reportedHeight = nil
             requestSizing()
         }
@@ -1864,6 +1990,7 @@ extension RichTextPlatformEditor: UIViewRepresentable {
             guard let restingCap else { return }
             RichTextRestingLayout.rest(textView, cap: restingCap)
             isEditing = false
+            onEditing?(false)
             reportedHeight = nil
             requestSizing()
         }

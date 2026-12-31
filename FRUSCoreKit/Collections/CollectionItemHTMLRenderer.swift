@@ -176,13 +176,16 @@ import Foundation
 ///          and none of its marks prints (`StructuredSummaryDisplay.pieces(_:)`)
 ///   1.33 — L193: the collection's own number over each document, where it numbers them (`numberCSS`), said once by VoiceOver:
 ///          inside the document's heading where a title or the citation leads, and in its region's name where the volume's
-///          heading does. A page without numbers is unchanged to the byte. A document's table stands in a box that scrolls by
-///          itself (`tableCSS`; L191's finding 9), where a wide one made the whole page scroll sideways on a phone
+///          heading does. A page without numbers is unchanged to the byte. A table, a document's or the word cloud's, stands in
+///          a box that scrolls by itself (`tableCSS`; L191's finding 9), where a wide one made the whole page scroll sideways
+///          on a phone
 ///   1.34 — 2026-12-31 (row L207; the owner's answer 1062): a highlight's words, and the bar beside a quotation, are in the
 ///          reader's own seven colors (`FRUSRenderNodeHTMLSerializer.highlightCSS`, `excerptCSS`), where the page had four
 ///          of its own
 ///   1.35 — 2026-12-31 (row L201): the rules of a table's box are the reader's too, so they stand in `ReaderPage.tableBoxCSS`.
 ///          No exported byte changes
+///   1.36 — L212: printed, no page ends on a document's number, title, citation and address with its text on the next, and the
+///          *Source:* line and *See also* stay with the end of the text (`printCSS`)
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -1011,8 +1014,7 @@ public struct CollectionItemHTMLRenderer {
         let breakStyles = Self.printBreakCSS(for: options.documentBreak).map { "\n" + $0 } ?? ""
         // L55: the word cloud's tables' styles, appended ONLY when the page prints its tables.
         let wordCloudStyles = cloudTables.isEmpty ? "" : "\n" + Self.wordCloudCSS
-        // L193: the collection's own numbers' style, and the box a document's table scrolls in, each appended ONLY when the page
-        // has one.
+        // L193: the collection's own numbers' style, and the box a table scrolls in, each appended ONLY when the page has one.
         let numberStyles = plan.items.contains { $0.document?.numberLine != nil } ? "\n" + Self.numberCSS : ""
         let tableStyles = body.contains("class=\"table-scroll\"") ? "\n" + Self.tableCSS : ""
         return """
@@ -1279,7 +1281,7 @@ public struct CollectionItemHTMLRenderer {
 
     /// Every stylesheet layer this renderer writes of its own, joined: the layout layer every
     /// page carries and the ten a page carries only when it uses them, the word cloud's tables' since L55, and the
-    /// collection's own numbers' and a document's tables' since L193. What
+    /// collection's own numbers' and the tables' box since L193. What
     /// `CollectionExportContrastTests` measures (#1602); no page is built from it.
     public static var ownLayersCSS: String {
         [collectionExportCSS, frameCSS, headnoteCSS, excerptCSS, relatedCSS, attributionCSS,
@@ -1632,10 +1634,8 @@ public struct CollectionItemHTMLRenderer {
     /// title, in the small capitals the other labels of the page are in (`summary-label`, `headnote-label`). #555 is 7.46:1 on
     /// the page.
     ///
-    /// Inside a heading it goes where the heading goes. As a paragraph over the citation, where the volume's heading leads, it
-    /// must not end a printed page, and is kept with what follows by the two rules ``printCSS`` keeps a heading by: Chrome's
-    /// own, and in WebKit a clear box after its words. The box is 12rem, about the citation, the address and the first line of
-    /// the volume's heading.
+    /// Inside a heading it goes where the heading goes. As a paragraph over the citation, where the volume's heading leads, it is
+    /// the document's first line, which ``printCSS`` keeps with what follows.
     private static let numberCSS = """
     /* ── The collection's own numbers (L193) ───────────────────────────────── */
     .doc-number {
@@ -1648,17 +1648,10 @@ public struct CollectionItemHTMLRenderer {
       color: #555;
       margin: 0 0 0.3rem;
     }
-    @media print {
-      p.doc-number { break-after: avoid; }
-      @supports (font: -apple-system-body) {
-        p.doc-number { break-inside: avoid; }
-        p.doc-number::after { content: ""; display: block; height: 12rem; margin-bottom: -12rem; }
-      }
-    }
     """
 
-    /// The box a document's table stands in (L193; L191's finding 9), appended by `pageHTML` **only where the page has one**:
-    /// ``ReaderPage/tableBoxCSS``, which the reader's page can have too.
+    /// The box a table stands in, a document's or the word cloud's (L193; L191's finding 9), appended by `pageHTML` **only where
+    /// the page has one**: ``ReaderPage/tableBoxCSS``, which the reader's page can have too.
     private static let tableCSS = """
     /* ── A table wider than the page (L193) ────────────────────────────────── */
     \(ReaderPage.tableBoxCSS)
@@ -1737,10 +1730,22 @@ public struct CollectionItemHTMLRenderer {
     /// **What WebKit does keep is `break-inside: avoid`**, so there each heading asks for room under itself: a clear box
     /// after its words (`::after`), whose negative margin gives its height back, so that nothing on the page moves. A
     /// heading whose words and box don't fit what is left of a page goes to the next. The box is 5rem, three lines or so. A
-    /// section's heading has 16rem, since what follows it is a document's title, citation and address and then the volume's
-    /// own heading, and a second and a third heading straight under it add 4rem each. A document that a section's heading or
-    /// a text block leads into may break across pages there, where every other is kept whole when it fits one: kept whole it
-    /// moved to the next page and left the heading behind, however much room the heading had.
+    /// section's heading has 16rem, and a second and a third heading straight under it add 4rem each. A document that a
+    /// section's heading or a text block leads into may break across pages there, where every other is kept whole when it fits
+    /// one: kept whole it moved to the next page and left the heading behind, however much room the heading had.
+    ///
+    /// **No page ends on a document's first lines** (L212): the collection's number, the title, the citation and the address,
+    /// with the volume's own heading and the text on the next. In Chromium each is kept with what follows it. In WebKit the
+    /// first of them asks for 20rem, which hold the others and what the volume's heading asks for itself, and the rest ask for
+    /// nothing. Under a section's heading the heading asks for it all, 24rem, and the document for nothing, or the heading would
+    /// stay where the document's own box didn't fit. A document that prints none of its text asks for 5rem at most, so that a list
+    /// of citations fills its pages.
+    ///
+    /// **The *Source:* line and *See also* stay with the end of the text or the notes** (L212). They had a page to themselves. In
+    /// Chromium `break-before: avoid` keeps them. In WebKit the signature or the last note does, by a box of its own, and so does
+    /// the *Source:* line for *See also*. A last paragraph is left to break where it falls: it's over 400 letters in four of ten of
+    /// these documents (57 volumes of 1861 to 1954), and kept whole it would leave half a page empty. What stood between the text and the
+    /// line was the reader's page's 48 px of padding, which WebKit keeps at a page's foot, and is a margin of half that now.
     ///
     /// **Only WebKit reads those rules.** `-apple-system-body` is a font that no other engine knows, so `@supports` is false
     /// everywhere else. L134 tried a spacer that both engines read and didn't take it, because in Chrome it pulled a
@@ -1762,6 +1767,12 @@ public struct CollectionItemHTMLRenderer {
     ///
     /// And with a heading of each kind placed at every tenth pixel of a page, 1,212 places in 12 arrangements, WebKit left
     /// 166 at a page's foot and 72 pages blank, and Chrome 3 at a page's foot. Neither leaves any now.
+    ///
+    /// And L212's, over documents set at random heights of a page, in the three forms their first lines take and at margins of half
+    /// an inch, three quarters and one inch (2026-12-31). In WebKit 49 of 936 left their first lines at a page's foot, and 2 do now,
+    /// both with the citation as the heading and half an inch of margin; and of 168 with a *Source:* line 25 left it on a page by
+    /// itself, and none does. In Chrome none of 156 did the first and 4 of 42 the second, and none does now. In WebKit the pages
+    /// come to 1% more.
     static let printCSS = """
     @media print {
       section[id^="doc-"] + * { page-break-before: always; break-before: page; }
@@ -1772,15 +1783,26 @@ public struct CollectionItemHTMLRenderer {
       section { break-inside: avoid; }
       section.footnotes-section { break-inside: auto; }
       .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading, .prose-block { page-break-after: avoid; break-after: avoid; }
+      section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-citation, .doc-url) { break-after: avoid; }
+      .source-note, .see-also { break-before: avoid; }
       section[id^="doc-"] > .frus-document:last-child, section[id^="doc-"] > .footnotes-section:last-child { padding-bottom: 0; margin-bottom: 6rem; }
+      section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) { padding-bottom: 0; margin-bottom: 1.5rem; }
       body > :last-child, body > :last-child > :last-child { margin-bottom: 0; }
       @supports (font: -apple-system-body) {
         .section-heading { --heading-room: 16rem; }
         .section-heading:has(+ .section-heading) { --heading-room: 20rem; }
         .section-heading:has(+ .section-heading + .section-heading) { --heading-room: 24rem; }
+        .section-heading:has(+ section > .frus-document) { --heading-room: 24rem; }
+        .section-heading:has(+ .section-heading + section > .frus-document) { --heading-room: 28rem; }
+        .section-heading:has(+ .section-heading + .section-heading + section > .frus-document) { --heading-room: 32rem; }
         .section-heading, .doc-lead, .doc-heading, .attachment-heading, .fn-section-heading, .generated-title, .list-heading { break-inside: avoid; }
         .section-heading::after, .doc-lead::after, .doc-heading::after, .attachment-heading::after, .fn-section-heading::after, .generated-title::after, .list-heading::after { content: ""; display: block; height: var(--heading-room, 5rem); margin-bottom: calc(-1 * var(--heading-room, 5rem)); }
         .section-heading + section, .prose-block + section { break-inside: auto; }
+        section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-lead, .doc-citation):first-child { --heading-room: 20rem; break-inside: avoid; }
+        section[id^="doc-"]:has(> .frus-document) > :is(.doc-number, .doc-citation):first-child::after { content: ""; display: block; height: var(--heading-room); margin-bottom: calc(-1 * var(--heading-room)); }
+        .section-heading + section:has(> .frus-document) > :is(.doc-number, .doc-lead, .doc-citation):first-child::after { content: none; }
+        section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) :is(.letter-closer, .fn-list-item):last-child, .source-note:has(+ .see-also) { break-inside: avoid; }
+        section[id^="doc-"] > :is(.frus-document, .footnotes-section):has(+ :is(.source-note, .see-also)) :is(.letter-closer, .fn-list-item):last-child::after, .source-note:has(+ .see-also)::after { content: ""; display: block; height: 5rem; margin-bottom: -5rem; }
       }
     }
     """
@@ -2045,8 +2067,8 @@ extension CollectionItemHTMLRenderer {
     /// The word cloud's figure, and under it the tables of its terms (L55; the Collections design's A12): the image
     /// with its description, the collection's own where the cloud has terms, and its caption; then each of the
     /// cloud's tables (`CollectionWordCloud.tables(locale:)`) as a table with a caption and a header for each column,
-    /// numbers to the right, the sentences that go with it under it; a table with no columns as its caption and
-    /// sentences alone. With no tables it is the figure 1.0 drew, byte for byte.
+    /// numbers to the right, in the box a wide table scrolls in (L193), the sentences that go with it under it; a table with no
+    /// columns as its caption and sentences alone. With no tables it is the figure 1.0 drew, byte for byte.
     ///
     /// - Parameters:
     ///   - base64: The image, as base64 PNG.
@@ -2063,21 +2085,22 @@ extension CollectionItemHTMLRenderer {
             if table.columns.isEmpty {
                 html += "<p class=\"word-cloud-caption\">\(escaped(table.caption))</p>\n"
             } else {
-                html += "<table class=\"frus-table word-cloud-table\">\n"
-                html += "  <caption class=\"table-caption\">\(escaped(table.caption))</caption>\n"
-                html += "  <thead><tr>"
+                var drawn = "<table class=\"frus-table word-cloud-table\">\n"
+                drawn += "  <caption class=\"table-caption\">\(escaped(table.caption))</caption>\n"
+                drawn += "  <thead><tr>"
                 for (index, column) in table.columns.enumerated() {
-                    html += "<th scope=\"col\"\(Self.numberClass(index, in: table))>\(escaped(column))</th>"
+                    drawn += "<th scope=\"col\"\(Self.numberClass(index, in: table))>\(escaped(column))</th>"
                 }
-                html += "</tr></thead>\n  <tbody>\n"
+                drawn += "</tr></thead>\n  <tbody>\n"
                 for row in table.rows {
-                    html += "    <tr>"
+                    drawn += "    <tr>"
                     for (index, cell) in row.enumerated() {
-                        html += "<td\(Self.numberClass(index, in: table))>\(escaped(cell))</td>"
+                        drawn += "<td\(Self.numberClass(index, in: table))>\(escaped(cell))</td>"
                     }
-                    html += "</tr>\n"
+                    drawn += "</tr>\n"
                 }
-                html += "  </tbody>\n</table>\n"
+                drawn += "  </tbody>\n</table>"
+                html += FRUSRenderNodeHTMLSerializer.tableBox(drawn) + "\n"
             }
             for note in table.notes {
                 html += "<p class=\"word-cloud-note\">\(escaped(note))</p>\n"

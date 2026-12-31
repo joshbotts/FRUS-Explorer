@@ -32,6 +32,7 @@ import SwiftData
 ///   1.1 — FRUS Explorer Light: the export test accepts a format version past 6, which carries plans too
 ///   1.2 — FRUS Explorer Light's S30b: the pinned derived id is held to its value, which FRUSCoreKit's
 ///          `ArchiveVisitDerivedIdTests` pins with five more on every platform
+///   1.3 — L212: an open visit follows another device
 @Suite("Archive Visit plan (Phase 2)")
 struct ArchiveVisitPlanTests {
 
@@ -86,6 +87,66 @@ struct ArchiveVisitPlanTests {
         let bytes = derived.uuid
         #expect(bytes.6 & 0xF0 == 0x80, "version nibble must be 8")
         #expect(bytes.8 & 0xC0 == 0x80, "variant bits must be 10xxxxxx")
+    }
+
+    // MARK: - Another device (L212)
+
+    /// The visit's screens reach its documents and its files through the plan, and no query of theirs reads them again.
+    @MainActor
+    @Test("A note that another device gives a file of an open visit is here, and a tier chosen here leaves it (L212)")
+    func anOpenVisitFollowsAnotherDevice() async throws {
+        let two = try TwoWriters([]), context = two.screens, others = OtherWriters()
+        let plan = ArchiveVisitPlan(name: "Berlin blockade")
+        context.insert(plan)
+        let file = ArchiveVisitTarget(planId: plan.id, targetKey: "lot|64D199")
+        context.insert(file)
+        file.plan = plan
+        file.userNote = "older"
+        let seed = ArchiveVisitDocument(planId: plan.id, documentKey: "frus1948v02/d3")
+        context.insert(seed)
+        seed.plan = plan
+        try context.save()
+        others.start(observing: context)
+        defer { others.stop() }
+
+        try two.elsewhere(.anotherContainer) { other, _, _ in
+            let theirs = try #require(try other.fetch(FetchDescriptor<ArchiveVisitPlan>()).first)
+            theirs.inquiryText = "The airlift's arithmetic."
+            theirs.targets?.first?.userNote = "newer"
+            let added = ArchiveVisitDocument(planId: theirs.id, documentKey: "frus1948v02/d4")
+            other.insert(added)
+            added.plan = theirs
+        }
+        #expect(await TwoWriters.settle { file.userNote == "newer" && plan.documents?.count == 2 }, """
+            the file's note is \(file.userNote ?? "none"), and the visit has \(plan.documents?.count ?? 0) documents
+            """)
+        #expect(plan.inquiryText == "The airlift's arithmetic.")
+
+        let tier = UUID()
+        file.tierId = tier
+        plan.name = "Berlin, 1948"
+        try context.save()
+        let store = ModelContext(try TwoWriters.open(two.url))
+        let stored = try #require(try store.fetch(FetchDescriptor<ArchiveVisitPlan>()).first)
+        #expect(stored.targets?.first?.userNote == "newer" && stored.targets?.first?.tierId == tier)
+        #expect(stored.name == "Berlin, 1948" && stored.inquiryText == "The airlift's arithmetic." && stored.documents?.count == 2)
+
+        // Under iOS 26.3 to 27.0 a save of a changed visit puts both of its lists back as they were last read here.
+        plan.name = "Berlin"
+        try two.elsewhere(.anotherContainer) { other, _, _ in
+            let theirs = try #require(try other.fetch(FetchDescriptor<ArchiveVisitPlan>()).first)
+            let added = ArchiveVisitDocument(planId: theirs.id, documentKey: "frus1948v02/d5")
+            let file = ArchiveVisitTarget(planId: theirs.id, targetKey: "lot|74D379")
+            other.insert(added)
+            other.insert(file)
+            added.plan = theirs
+            file.plan = theirs
+        }
+        #expect(await TwoWriters.settle { plan.documents?.count == 3 && plan.targets?.count == 2 })
+        try context.save()
+        let after = ModelContext(try TwoWriters.open(two.url))
+        #expect(try after.fetch(FetchDescriptor<ArchiveVisitDocument>()).count { $0.plan?.name == "Berlin" } == 3)
+        #expect(try after.fetch(FetchDescriptor<ArchiveVisitTarget>()).count { $0.plan?.name == "Berlin" } == 2)
     }
 
     // MARK: - Duplication (§4a)

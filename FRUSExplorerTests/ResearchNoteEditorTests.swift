@@ -255,6 +255,129 @@ struct ResearchNoteEditorTests {
         #expect(!empty.hasChanges, "an empty new note asks before closing")
     }
 
+    // MARK: - What another device changed meanwhile (L212)
+
+    /// A stored note and an editor open on it, whose note another device then changes. The app brings
+    /// such a change into the note that the editor holds (`OtherWriters`), so here it's made on the note.
+    ///
+    /// The container comes with them: a store whose container is gone ends the run.
+    private static func editorOnAChangedNote() throws -> (editor: ResearchNoteEditorViewModel, note: ResearchNote, tags: [UUID],
+                                                          container: ModelContainer) {
+        let container = try ModelContainer.makeTestContainer(), context = container.mainContext, tags = [UUID(), UUID(), UUID()]
+        let note = ResearchNote(documentId: "d1", volumeId: "frus1961-63v06", bodyText: "older", projectIds: [UUID()],
+                                userTagIds: [tags[0]])
+        note.richText = Data("older, formatted".utf8)
+        context.insert(note)
+        try context.save()
+        let editor = ResearchNoteEditorViewModel(documentId: "d1", volumeId: "frus1961-63v06", activeProjectId: nil, noteToEdit: note)
+        note.bodyText = "newer"
+        note.richText = Data("newer, formatted".utf8)
+        note.userTagIds = [tags[0], tags[1]]
+        try context.save()
+        return (editor, note, tags, container)
+    }
+
+    @Test("A tag added in the editor joins one that another device has given the note, and the words it changed stay (L212)")
+    func saveKeepsWhatWasNotChangedHere() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        editor.userTagIds.append(tags[2])
+        editor.save(context: container.mainContext)
+        #expect(note.userTagIds == tags, "a tag given on another device was taken off")
+        #expect(note.bodyText == "newer" && note.richText == Data("newer, formatted".utf8), "the note reads \(note.bodyText)")
+    }
+
+    @Test("A tag taken off in the editor goes, and the one from another device stays (L212)")
+    func saveTakesOffOneTag() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        editor.userTagIds = []
+        editor.save(context: container.mainContext)
+        #expect(note.userTagIds == [tags[1]])
+    }
+
+    @Test("Words changed in the editor are the later ones, and the note keeps the tags another device gave it (L212)")
+    func wordsChangedHereAreSaved() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        editor.bodyText = "typed here"
+        editor.richText = nil
+        editor.save(context: container.mainContext)
+        #expect(note.bodyText == "typed here" && note.richText == nil && note.userTagIds == [tags[0], tags[1]])
+    }
+
+    @Test("Save with nothing changed in the editor changes nothing, and every copy of the note is made one (L212)")
+    func saveWithNothingChanged() throws {
+        let (editor, note, _, container) = try Self.editorOnAChangedNote(), context = container.mainContext
+        editor.save(context: context)
+        #expect(!context.hasChanges, "a note that nobody changed here is written again")
+
+        let copy = ResearchNote(documentId: "d1", volumeId: "frus1961-63v06", bodyText: "older")
+        copy.id = note.id
+        context.insert(copy)
+        editor.save(context: context)
+        #expect(copy.bodyText == "newer" && copy.richText == note.richText && copy.userTagIds == note.userTagIds
+                && copy.projectIds == note.projectIds)
+    }
+
+    @Test("An open editor shows what another device made of the note, and a letter typed then goes into the newer words (L212)")
+    func anUntouchedEditorFollows() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        #expect(editor.bodyText == "older")
+        editor.follow()
+        #expect(editor.bodyText == "newer" && editor.richText == note.richText && editor.userTagIds == [tags[0], tags[1]])
+        #expect(!editor.hasChanges, "the editor would ask before it closes, over what another device did")
+        editor.bodyText += "!"
+        editor.save(context: container.mainContext)
+        #expect(note.bodyText == "newer!")
+    }
+
+    @Test("Words changed in an open editor stay in it, and the rest follows the note (L212)")
+    func whatWasChangedHereStays() throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote()
+        editor.bodyText = "typed here"
+        editor.userTagIds = [tags[2]]
+        editor.follow()
+        #expect(editor.bodyText == "typed here" && editor.userTagIds == [tags[1], tags[2]] && editor.hasChanges)
+        editor.save(context: container.mainContext)
+        #expect(note.bodyText == "typed here" && note.userTagIds == [tags[1], tags[2]])
+
+        // A note that's gone leaves the editor as it is.
+        container.mainContext.delete(note)
+        try container.mainContext.save()
+        editor.follow()
+        #expect(editor.stored == nil && editor.bodyText == "typed here")
+    }
+
+    @Test("A note deleted on another device while its editor was open is kept at Save, where something was written here (L212)",
+          arguments: [true, false])
+    func aNoteDeletedElsewhere(written: Bool) throws {
+        let (editor, note, tags, container) = try Self.editorOnAChangedNote(), id = note.id, made = note.createdAt
+        if written { editor.bodyText = "typed here" }
+        let other = ModelContext(container)
+        for theirs in try other.fetch(FetchDescriptor<ResearchNote>()) { other.delete(theirs) }
+        try other.save()
+
+        #expect(editor.save(context: container.mainContext) == (written ? id : nil))
+        try container.mainContext.save()
+        let stored = try ModelContext(container).fetch(FetchDescriptor<ResearchNote>())
+        #expect(stored.map(\.bodyText) == (written ? ["typed here"] : []), "what was typed is lost, or a deleted note came back")
+        if written {
+            #expect(stored.first?.id == id && stored.first?.createdAt == made && stored.first?.userTagIds == [tags[0]])
+        }
+    }
+
+    /// The Mac's editor is a window, beside All Notes in another. SwiftData ends the app that reads such a note's values.
+    @Test("A note deleted in another window here is kept at Save, and Delete finds nothing to do (L212)")
+    func aNoteDeletedInAnotherWindow() throws {
+        let (editor, note, _, container) = try Self.editorOnAChangedNote(), id = note.id
+        editor.bodyText = "typed here"
+        container.mainContext.delete(note)
+        try container.mainContext.save()
+        editor.follow()
+        editor.delete(context: container.mainContext)
+        #expect(editor.save(context: container.mainContext) == id)
+        try container.mainContext.save()
+        #expect(try ModelContext(container).fetch(FetchDescriptor<ResearchNote>()).map(\.bodyText) == ["typed here"])
+    }
+
     /// Inserting a summary changes the body and links the summary, and both are what Save writes.
     @Test("Inserting a summary into a new note is a change")
     func insertingASummaryIsAChange() throws {

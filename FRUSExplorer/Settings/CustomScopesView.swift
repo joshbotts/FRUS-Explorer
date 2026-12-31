@@ -192,7 +192,11 @@ struct CustomScopesView: View {
 /// richer facets (subject tags, people-mentions, coverage dates) are Phase 4.
 ///
 /// Saving replaces `volumeIds` **wholesale** (deduped, sorted) — never an in-place
-/// mutation (the `Project.swift` sync-hazard warning) — and stamps `lastModified`.
+/// mutation (the `Project.swift` sync-hazard warning) — and stamps `lastModified`. What it
+/// writes is the scope's own list with the volumes added and taken away here (``FormList``),
+/// and the name only where it was changed, since another device may have changed either while
+/// the editor stood open (L212). What nobody has changed here follows the scope, and a scope that
+/// was deleted meanwhile is kept where something was changed (``write(name:volumeIds:since:to:openedAs:in:)``).
 ///
 /// ## Platform bodies (#258 Phase 2)
 /// iOS keeps the `NavigationStack` + `.searchable` sheet. macOS gets its own explicit
@@ -223,8 +227,12 @@ struct CustomScopeEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var name: String = ""
+    @State private var name = FormText("")
     @State private var selection: Set<String> = []
+    /// The scope's volumes when the editor took them, beside which what was added and taken away here is told.
+    @State private var opening: Set<String> = []
+    /// The stored scope that the editor was opened on, by what is told of it once it's gone, or `nil` for a draft.
+    @State private var opened: (id: UUID, createdAt: Date?)?
     @State private var filterText: String = ""
 
     /// Which rich-facet picker is presented (#258 Phase 4), or `nil`.
@@ -282,6 +290,15 @@ struct CustomScopeEditorView: View {
             } message: {
                 Text(saveError ?? "")
             }
+            // L212: what another device changes in the scope comes in, where nobody has changed it here. A draft is in no context.
+            .onChange(of: scope.whileReadable?.name) { _, stored in
+                if let stored { name.follow(stored) }
+            }
+            .onChange(of: scope.whileReadable?.volumeIds) { _, stored in
+                guard let stored else { return }
+                selection = Set(FormList.applying(selection, since: opening, to: stored))
+                opening = Set(stored)
+            }
     }
 
     @ViewBuilder
@@ -323,14 +340,17 @@ struct CustomScopeEditorView: View {
     /// Whether Save is allowed: a non-blank name, at least one member, and no
     /// person-facet union still resolving (#332 review — see `pendingPersonUnions`).
     private var canSave: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty && !selection.isEmpty
+        !name.trimmed.isEmpty && !selection.isEmpty
             && pendingPersonUnions == 0
     }
 
     /// Seeds editor state from the record (both chromes' onAppear).
     private func seed() {
-        name = scope.name
-        selection = Set(scope.volumeIds)
+        let members = Set(scope.volumeIds)
+        name = FormText(scope.name)
+        selection = members
+        opening = members
+        opened = scope.whileReadable.map { ($0.id, $0.createdAt) }
     }
 
     /// The "Add Volumes By…" facet menu (#258 Phase 4): the four rich facets, each
@@ -426,7 +446,7 @@ struct CustomScopeEditorView: View {
                 Section {
                     TextField(String(localized: "settings.scopes.editor.name",
                                      defaultValue: "Scope name"),
-                              text: $name)
+                              text: $name.text)
                     addByFacetMenu
                     if let personUnread { Text(personUnread).font(.callout).foregroundStyle(.secondary) }
                 } footer: {
@@ -503,7 +523,7 @@ struct CustomScopeEditorView: View {
             HStack(spacing: 8) {
                 TextField(String(localized: "settings.scopes.editor.name",
                                  defaultValue: "Scope name"),
-                          text: $name)
+                          text: $name.text)
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 220)
                 TextField(String(localized: "settings.scopes.editor.search",
@@ -634,16 +654,24 @@ struct CustomScopeEditorView: View {
     /// Commits the edit: wholesale membership replacement (deduped, sorted), name trim,
     /// `lastModified` stamp; inserts the record when it is a draft.
     private func save() {
-        scope.name = name.trimmingCharacters(in: .whitespaces)
-        scope.volumeIds = Array(selection).sorted()   // wholesale replace — never mutate in place
-        scope.lastModified = Date()
-        // Branch on the object's OWN evidence, not on a flag that can disagree with it. A model
-        // that belongs to no context has by definition never been saved, and that is the fact
-        // worth testing — #862 skipped this insert because `isDraft` arrived false, and the save
-        // then succeeded with nothing to write. The flag is fixed at its source above; this makes
-        // the method correct even if it ever comes back wrong.
-        if scope.modelContext == nil { modelContext.insert(scope) }
         do {
+            if let opened {
+                guard try Self.write(name: name, volumeIds: selection, since: opening, to: scope, openedAs: opened,
+                                     in: modelContext) else {
+                    dismiss()
+                    return
+                }
+            } else {
+                scope.name = name.trimmed
+                scope.volumeIds = selection.sorted()   // never mutate in place
+                scope.lastModified = Date()
+                // Branch on the object's OWN evidence, not on a flag that can disagree with it. A model
+                // that belonged to no context when the editor took it has by definition never been saved,
+                // and that is the fact worth testing — #862 skipped this insert because `isDraft` arrived
+                // false, and the save then succeeded with nothing to write. The flag is fixed at its source
+                // above; this makes the method correct even if it ever comes back wrong.
+                if scope.modelContext == nil { modelContext.insert(scope) }
+            }
             try modelContext.save()
         } catch {
             // Never dismiss over a failed save (#366). Dismissing returns the user to a list
@@ -659,6 +687,30 @@ struct CustomScopeEditorView: View {
             return
         }
         dismiss()
+    }
+
+    /// Writes what was changed in the editor onto the stored scope that it was opened on.
+    ///
+    /// A scope that was deleted while the editor stood open, on another device or in another window here, is kept where something was
+    /// changed: a scope of the same id and day, with what the editor holds, so that a search that names it finds it (L212). **Save**
+    /// stored nothing then, and said nothing. Where nothing was changed it stays deleted.
+    ///
+    /// - Returns: Whether there's anything to save.
+    static func write(name: FormText, volumeIds: Set<String>, since opening: Set<String>, to scope: CustomVolumeScope,
+                      openedAs opened: (id: UUID, createdAt: Date?), in context: ModelContext) throws -> Bool {
+        let id = opened.id
+        guard let stored = try scope.stillStored(among: FetchDescriptor(predicate: #Predicate { $0.id == id }), in: context) else {
+            guard name.isChanged || volumeIds != opening else { return false }
+            let kept = CustomVolumeScope(name: name.trimmed, volumeIds: Array(volumeIds))
+            kept.id = opened.id
+            kept.createdAt = opened.createdAt
+            context.insert(kept)
+            return true
+        }
+        if name.isChanged { stored.name = name.trimmed }
+        stored.volumeIds = FormList.applying(volumeIds, since: opening, to: stored.volumeIds).sorted()   // never mutate in place
+        stored.lastModified = Date()
+        return true
     }
 }
 

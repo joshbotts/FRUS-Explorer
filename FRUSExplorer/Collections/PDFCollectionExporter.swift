@@ -218,6 +218,11 @@ import ImageIO
 ///   1.41 — 2026-12-31 (row L207; the owner's answer 1062): a highlight is painted in the reader's own seven colors, and the
 ///          bar beside a quotation has its highlight's color at its full strength, as the web page and Word have them; both
 ///          were four paler tints of the export's own
+///   1.42 — L212: no page ends on a heading. A section's asks for the room that the document or block under it needs to begin
+///          (`roomToBegin(at:)`), a document's first lines for the volume's heading too, however many lines it has
+///          (``openingHeight(of:)``), and inside a document the page ends before a heading and an attachment's label
+///          (``pageEnd(of:in:)``). The *Source:* line and *See also* never have a page to themselves. A document is set in type
+///          before it's drawn (``typeset(_:plan:)``)
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -531,19 +536,67 @@ final class PDFCollectionExporter: CollectionExporter {
             flowY = H - M
         }
 
+        // L48: run on, a document begins where the item before it ends, in the flow; otherwise on a page of its own,
+        // and what follows it on another, as 1.0 drew every document.
+        let runsOn = options.documentBreak == .runOn
+        // L212: the documents that a heading over them has asked the size of, by their place in the plan, set in type and
+        // waiting to be drawn.
+        var waiting: [Int: TypesetDocument] = [:]
+        let numbers = plan.items.reduce(into: [Int]()) { numbers, planned in
+            var number = numbers.last ?? 0
+            if case .document = planned.item { number += 1 }
+            numbers.append(number)
+        }
+
+        // The document at `index` of the plan, set in type once.
+        func document(at index: Int) -> TypesetDocument? {
+            if let ready = waiting[index] { return ready }
+            guard case .document(let doc) = plan.items[index].item, let documentPlan = plan.items[index].document else { return nil }
+            citingDocument = (doc.volumeId, doc.documentId, numbers[index])
+            defer { citingDocument = nil }
+            let ready = typeset(doc, plan: documentPlan)
+            waiting[index] = ready
+            return ready
+        }
+
+        // A section heading's level in the tree's terms, its size and its indent.
+        func headingStyle(_ level: Int) -> (level: Int, size: CGFloat, indent: CGFloat) {
+            let l = min(max(level, 1), CollectionOutline.maxLevel)
+            return (l, [17, 14, 12.5][l - 1], CGFloat(l - 1) * 18)
+        }
+
+        // The room that the item at `index` needs to begin under a heading (L212), the space over it included: a page has
+        // it or the heading goes to the next one with its item. A document on a page of its own needs none, whatever leads
+        // into it. Every other item begins under a heading with its first lines.
+        func roomToBegin(at index: Int) -> CGFloat {
+            guard index < plan.items.count else { return Self.leastUnderHeading }
+            switch plan.items[index].item {
+            case .document:
+                guard runsOn, let ready = document(at: index) else { return Self.leastUnderHeading }
+                return Self.runOnGap + ready.roomToBegin
+            case .heading(let text, let level):
+                let style = headingStyle(level)
+                let height = measureHeight(noteAttributedString(text, fontSize: style.size, gray: 0.0, bold: true), width: cw - style.indent)
+                return 12 + height + 22 + roomToBegin(at: index + 1)
+            case .generated(let block):
+                return 12 + blockOpening(block)
+            case .prose, .excerpt:
+                return 10 + Self.runOnTextRoom
+            }
+        }
+
         // Draws an authored section heading into the flow with level-stepped typography:
         // level 1 keeps the exact pre-Phase-4 rendering (17 pt bold + underline rule);
         // levels 2/3 render smaller, indented, and un-ruled sub-section headings.
-        func drawHeadingFlow(_ text: String, level: Int, destination: String) {
-            let l = min(max(level, 1), CollectionOutline.maxLevel)
-            let sizes: [CGFloat] = [17, 14, 12.5]
-            let indentX = CGFloat(l - 1) * 18
+        // `next` is the place in the plan of the item under it, which it isn't parted from (L212).
+        func drawHeadingFlow(_ text: String, level: Int, destination: String, next: Int) {
+            let (l, size, indentX) = headingStyle(level)
             if !flowOpen { beginFlow() }
             // L60: a section of level l is a heading of level l + 1, the collection's title being 1 (the plan's, J32).
-            let attr = element(.heading(l + 1)) { noteAttributedString(text, fontSize: sizes[l - 1], gray: 0.0, bold: true) }
+            let attr = element(.heading(l + 1)) { noteAttributedString(text, fontSize: size, gray: 0.0, bold: true) }
             let h = measureHeight(attr, width: cw - indentX)
-            // Need room for the heading, its rule, and a little following space.
-            if flowY - h - 22 < M + 40 { flowNewPage() }
+            // Need room for the heading, its rule, and the first lines of what it heads.
+            if flowY < H - M - 1, flowY - 12 - h - 22 - roomToBegin(at: next) < M + 20 { flowNewPage() }
             if flowY < H - M - 1 { flowY -= 12 }   // top gap unless at the very top
             // #2109 (L112): the place the section's contents row and its outline entry lead to, at the heading's top.
             place(destination, at: CGPoint(x: M + indentX, y: flowY), page: pageNumber)
@@ -642,6 +695,44 @@ final class PDFCollectionExporter: CollectionExporter {
             }
         }
 
+        // A generated block's row in type, and its indent. Its item of the tree is under `list`.
+        func rowText(_ row: CollectionGeneratedRow, in list: PDFTag) -> (text: NSAttributedString, indent: CGFloat) {
+            let link = row.url.flatMap { $0.isEmpty ? nil : URL(string: $0) }.map { PDFLink(.url($0)) }
+            let body = PDFTag(.listBody, in: PDFTag(.listItem, in: list))
+            let attr = NSMutableAttributedString(attributedString: within(body) {
+                let text = noteAttributedString(row.text, fontSize: 10, gray: 0.1)
+                return link.map { linked(text, to: $0) } ?? text
+            })
+            if let secondary = row.secondaryText, !secondary.isEmpty {
+                attr.append(NSAttributedString(string: "  ",
+                                               attributes: makeAttrs(fontSize: 10, bold: false)))
+                attr.append(noteAttributedString(secondary, fontSize: 9, gray: 0.45))
+            }
+            if let url = row.url, !url.isEmpty {
+                // Visible URL text, since paper carries no link; a link to it since L60, as the row's text is.
+                attr.append(NSAttributedString(string: "\n",
+                                               attributes: makeAttrs(fontSize: 3, bold: false)))
+                let address = NSAttributedString(string: url,
+                                                 attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45))
+                attr.append(within(body) { link.map { linked(address, to: $0) } ?? address })
+            }
+            return (tagged(attr, body), CGFloat(min(max(row.indentLevel, 0), 4)) * 16)
+        }
+
+        // The most a row can be tall and stand on one page: a taller one begins where it is and runs on.
+        let tallestRow = H - 2 * M - 20
+
+        // The room a block needs to begin (L212): its title and rule, its line of coverage and its first row, which is drawn
+        // whole, or the first lines of one that no page holds. Nothing set here is drawn, so nothing of it is in the tree.
+        func blockOpening(_ block: CollectionGeneratedBlock) -> CGFloat {
+            var room = measureHeight(noteAttributedString(block.title, fontSize: 14, gray: 0.0, bold: true), width: cw) + 18
+            if let line = block.coverageLine { room += measureHeight(noteAttributedString(line, fontSize: 9, gray: 0.45), width: cw) + 8 }
+            guard let first = block.rows.first else { return room }
+            let (text, indent) = rowText(first, in: PDFTag(.list, in: nil))
+            let height = measureHeight(text, width: cw - indent)
+            return room + (height > tallestRow ? Self.runOnTextRoom : height)
+        }
+
         // Flows a generated apparatus block into the structural flow (Authoring
         // Phase 6): a ruled 14-pt title, then the rows as plain lines — text with
         // optional gray secondary text and visible URL, stepped by indent level.
@@ -649,6 +740,7 @@ final class PDFCollectionExporter: CollectionExporter {
         // The block's line of coverage (L50) is under the rule, in the secondary text's gray 9 pt.
         func drawGeneratedFlow(_ block: CollectionGeneratedBlock, destination: String) {
             if !flowOpen { beginFlow() }
+            if flowY < H - M - 1, flowY - 12 - blockOpening(block) < M + 20 { flowNewPage() }
             if flowY < H - M - 1 { flowY -= 12 }   // top gap unless at the very top
             // L60: the block is a section of the tree, as the web page's, under its title, a heading of level 2; its rows
             // are a list, and a row's text and its printed address each a link to the address, where the row has one.
@@ -657,7 +749,6 @@ final class PDFCollectionExporter: CollectionExporter {
                 noteAttributedString(block.title, fontSize: 14, gray: 0.0, bold: true)
             }
             let titleH = measureHeight(titleAttr, width: cw)
-            if flowY - titleH - 22 < M + 40 { flowNewPage() }
             // #2109 (L112): the place the block's contents row and its outline entry lead to, at its title's top.
             place(destination, at: CGPoint(x: M, y: flowY), page: pageNumber)
             draw(titleAttr, in: ctx, rect: CGRect(x: M, y: flowY - titleH, width: cw, height: titleH))
@@ -673,30 +764,10 @@ final class PDFCollectionExporter: CollectionExporter {
             }
             let list = PDFTag(.list, in: section)
             for row in block.rows {
-                let indentX = CGFloat(min(max(row.indentLevel, 0), 4)) * 16
+                let (attr, indentX) = rowText(row, in: list)
                 let width = cw - indentX
-                let link = row.url.flatMap { $0.isEmpty ? nil : URL(string: $0) }.map { PDFLink(.url($0)) }
-                let body = PDFTag(.listBody, in: PDFTag(.listItem, in: list))
-                let attr = NSMutableAttributedString(attributedString: within(body) {
-                    let text = noteAttributedString(row.text, fontSize: 10, gray: 0.1)
-                    return link.map { linked(text, to: $0) } ?? text
-                })
-                if let secondary = row.secondaryText, !secondary.isEmpty {
-                    attr.append(NSAttributedString(string: "  ",
-                                                   attributes: makeAttrs(fontSize: 10, bold: false)))
-                    attr.append(noteAttributedString(secondary, fontSize: 9, gray: 0.45))
-                }
-                if let url = row.url, !url.isEmpty {
-                    // Visible URL text, since paper carries no link; a link to it since L60, as the row's text is.
-                    attr.append(NSAttributedString(string: "\n",
-                                                   attributes: makeAttrs(fontSize: 3, bold: false)))
-                    let address = NSAttributedString(string: url,
-                                                     attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45))
-                    attr.append(within(body) { link.map { linked(address, to: $0) } ?? address })
-                }
-                attr.setAttributedString(tagged(attr, body))
                 let h = measureHeight(attr, width: width)
-                if flowY - h < M + 20 { flowNewPage() }
+                if flowY - h < M + 20, h <= tallestRow { flowNewPage() }
                 if h <= flowY - (M + 20) {
                     draw(attr, in: ctx,
                          rect: CGRect(x: M + indentX, y: flowY - h, width: width, height: h))
@@ -737,35 +808,26 @@ final class PDFCollectionExporter: CollectionExporter {
             flowY -= 8
         }
 
-        // L48: run on, a document begins where the item before it ends, in the flow; otherwise on a page of its own,
-        // and what follows it on another, as 1.0 drew every document.
-        let runsOn = options.documentBreak == .runOn
         // L60: the documents are numbered as the contents rows number them, each row linking to its document's place.
-        var documentNumber = 0, sections = 0, blocks = 0
-        for planned in plan.items {
+        var sections = 0, blocks = 0
+        for (index, planned) in plan.items.enumerated() {
             switch planned.item {
-            case .document(let doc) where runsOn:
-                documentNumber += 1
-                if let documentPlan = planned.document {
+            case .document:
+                if runsOn {
                     if !flowOpen { beginFlow() }
-                    citingDocument = (doc.volumeId, doc.documentId, documentNumber)
-                    flowY = drawDocumentSection(ctx: ctx, doc: doc, plan: documentPlan, pageNumber: &pageNumber,
-                                                destination: Self.documentDestination(documentNumber),
-                                                runningOnFrom: flowY)
-                    citingDocument = nil
+                } else {
+                    endFlow()   // documents always start on a fresh page
                 }
-            case .document(let doc):
-                documentNumber += 1
-                endFlow()   // documents always start on a fresh page
-                if let documentPlan = planned.document {
-                    citingDocument = (doc.volumeId, doc.documentId, documentNumber)
-                    drawDocumentSection(ctx: ctx, doc: doc, plan: documentPlan, pageNumber: &pageNumber,
-                                        destination: Self.documentDestination(documentNumber))
-                    citingDocument = nil
+                if let ready = document(at: index) {
+                    let end = drawDocumentSection(ctx: ctx, ready, pageNumber: &pageNumber,
+                                                  destination: Self.documentDestination(numbers[index]),
+                                                  runningOnFrom: runsOn ? flowY : nil)
+                    if runsOn { flowY = end }
+                    waiting[index] = nil
                 }
             case .heading(let text, let level):
                 sections += 1
-                drawHeadingFlow(text, level: level, destination: Self.sectionDestination(sections))
+                drawHeadingFlow(text, level: level, destination: Self.sectionDestination(sections), next: index + 1)
             case .prose(let paragraphs):
                 drawProseFlow(paragraphs)
             case .excerpt(let excerpt):
@@ -1096,8 +1158,13 @@ final class PDFCollectionExporter: CollectionExporter {
     /// The room run on keeps under a document's heading and rule for the first lines of its text (L48): three lines of
     /// the body's 10-point type. A document whose heading and those lines do not fit where the item before it ended
     /// begins on the next page, so that no heading is left at a page's foot apart from its text, as Word keeps the same
-    /// lines with what follows (J16).
+    /// lines with what follows (J16). Where the text opens with the volume's own heading, that heading is over the three
+    /// (``openingHeight(of:)``, L212).
     static let runOnTextRoom: CGFloat = 40
+
+    /// The room a section's heading keeps under its rule where nothing under it asks for more (L212): a document that begins
+    /// a page of its own.
+    static let leastUnderHeading: CGFloat = 20
 
     /// The space run on leaves between a document and the item before it, unless the document begins a page (L48).
     static let runOnGap: CGFloat = 24
@@ -1109,9 +1176,12 @@ final class PDFCollectionExporter: CollectionExporter {
     /// note a page of its own and cut a note longer than the page (the design's §3.8).
     ///
     /// **Run on** (L48; `runningOnFrom`): the document begins on the open page where the item before it ended, below
-    /// ``runOnGap``, or at the head of the next page where its heading, its rule and ``runOnTextRoom`` do not fit, and
-    /// its last page is left open for what follows. Otherwise it begins a page of its own and ends its last, as 1.0
-    /// drew every document.
+    /// ``runOnGap``, or at the head of the next page where it hasn't the room to begin
+    /// (``TypesetDocument/roomToBegin``), and its last page is left open for what follows. Otherwise it begins a page of
+    /// its own and ends its last, as 1.0 drew every document.
+    ///
+    /// **Where its pages end** (L212): where they're full, or before a heading that would stand last, or a little before the
+    /// text's end where only its closing lines are left (``pageEnd(of:in:)``).
     ///
     /// **Tagged** (L60), the document is a section of the structure tree, named by its short citation where the volume's
     /// heading leads (`CollectionDocumentPlan.regionName`; J16, L121), and each line is the element its role makes it:
@@ -1121,25 +1191,20 @@ final class PDFCollectionExporter: CollectionExporter {
     /// row links to.
     ///
     /// - Parameters:
+    ///   - document: The document, set in type (``typeset(_:plan:)``).
     ///   - destination: The name its contents row links to (``documentDestination(_:)``).
     ///   - startY: Run on, the y on the open page where the item before the document ended; `nil` for a page
     ///     of its own.
     /// - Returns: Run on, the y the document's last line ends at, where the next item may begin; otherwise the y the
     ///   drawing stopped at, its page closed.
-    @discardableResult
     private func drawDocumentSection(
         ctx: CGContext,
-        doc: CollectionExportDocument,
-        plan: CollectionDocumentPlan,
+        _ document: TypesetDocument,
         pageNumber: inout Int,
         destination: String,
-        runningOnFrom startY: CGFloat? = nil
+        runningOnFrom startY: CGFloat?
     ) -> CGFloat {
         let H = page.height, M = page.margin, cw = page.contentWidth
-        let section = PDFTag(.section, in: tagParent, title: plan.regionName)
-        let outside = tagParent
-        tagParent = section
-        defer { tagParent = outside }
 
         /// Ends the page, with its folio, and begins the next.
         func newPage() {
@@ -1148,6 +1213,121 @@ final class PDFCollectionExporter: CollectionExporter {
             pageNumber += 1
             ctx.beginPDFPage(nil)
         }
+
+        // ── First page of document ──────────────────────────────────────────
+        var y: CGFloat
+        if let startY {
+            // Run on (L48): below the item before, unless the page is fresh, or on the next page where the document hasn't
+            // the room to begin.
+            if startY < H - M - 1, startY - Self.runOnGap - document.roomToBegin < M + 20 {
+                newPage()
+                y = H - M
+            } else {
+                y = startY >= H - M - 1 ? startY : startY - Self.runOnGap
+            }
+        } else {
+            ctx.beginPDFPage(nil)
+            y = H - M
+        }
+
+        // L60: the place the document's contents row links to, at its first line's top.
+        place(destination, at: CGPoint(x: M, y: y), page: pageNumber)
+        for line in document.head {
+            draw(line.attr, in: ctx, rect: CGRect(x: M, y: y - line.height, width: cw, height: line.height))
+            y -= line.height + line.spaceAfter
+        }
+
+        drawHRule(ctx: ctx, y: y, gray: 0.6, thickness: 0.3)
+        y -= 12
+
+        let composedBody = document.body
+        if composedBody.length > 0 {
+            let framesetter = CTFramesetterCreateWithAttributedString(composedBody)
+            var charOffset = 0
+            let totalChars = composedBody.length
+
+            /// Run on (L48): where the text drawn in the frame just laid ends, the frame's top at `y`.
+            func endOfDrawnText(from start: Int, length: Int, height availH: CGFloat) -> CGFloat {
+                let used = CTFramesetterSuggestFrameSizeWithConstraints(
+                    framesetter, CFRangeMake(start, length), nil, CGSize(width: cw, height: availH), nil)
+                return y - ceil(used.height)
+            }
+
+            while charOffset < totalChars {
+                let availH = y - (M + 20)
+                if availH < 20 {
+                    // No room on this page — start a new one
+                    newPage()
+                    y = H - M
+                    continue
+                }
+
+                let rect = CGRect(x: M, y: M + 20, width: cw, height: availH)
+                let path = CGPath(rect: rect, transform: nil)
+                var frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(charOffset, 0), path, nil)
+                var visible = CTFrameGetVisibleStringRange(frame)
+                if visible.length == 0 { break }
+                // L212: no page ends on a heading, and none begins with the lines that close the document.
+                let end = pageEnd(of: frame, in: document)
+                if end < charOffset + visible.length {
+                    frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(charOffset, end - charOffset), path, nil)
+                    visible = CFRangeMake(charOffset, end - charOffset)
+                }
+                drawFrameWithHighlights(frame, attrStr: composedBody, in: ctx)
+                let chunkStart = charOffset
+                charOffset += visible.length
+
+                if charOffset < totalChars {
+                    // #960: a whitespace-only remainder must not open a page. Trailing
+                    // newlines in a composed body could overflow onto a fresh page on
+                    // which CoreText then draws nothing — a blank page with only its
+                    // folio, which is exactly the shipped defect (p18 of the owner's
+                    // build-43 export). Whitespace left to draw is drawing done.
+                    let remainder = (composedBody.string as NSString).substring(from: charOffset)
+                    if remainder.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        charOffset = totalChars
+                        y = startY == nil ? M + 20
+                            : endOfDrawnText(from: chunkStart, length: visible.length, height: availH)
+                    } else {
+                        // Text overflowed — new page
+                        newPage()
+                        y = H - M
+                    }
+                } else {
+                    y = startY == nil ? M + 20
+                        : endOfDrawnText(from: chunkStart, length: visible.length, height: availH)
+                }
+            }
+        }
+
+        // Run on (L48): the last page stays open for what follows.
+        guard startY == nil else { return y }
+        drawPageNumber(ctx: ctx, number: pageNumber)
+        ctx.endPDFPage()
+        pageNumber += 1
+        return y
+    }
+
+    /// A document set in type and not yet drawn (L212), so that what stands over it can ask what it needs.
+    private struct TypesetDocument {
+        /// The lines above its text, each with its height and the space under it.
+        let head: [(attr: NSAttributedString, height: CGFloat, spaceAfter: CGFloat)]
+        /// Every other line, as one flow.
+        let body: NSAttributedString
+        /// Where the lines that close it begin in ``body``, the *Source:* line and *See also*, or its end where it has none.
+        let closing: Int
+        /// The room it needs to begin on a page: the lines above its text, their rule, and the text's opening
+        /// (``PDFCollectionExporter/openingHeight(of:)``).
+        let roomToBegin: CGFloat
+    }
+
+    /// Sets `doc` in type from its plan: the lines above its text, then the rest as one flow. It draws nothing, and an element
+    /// of the tree is written as it's drawn, so a document can be set before the heading over it is drawn (L212).
+    private func typeset(_ doc: CollectionExportDocument, plan: CollectionDocumentPlan) -> TypesetDocument {
+        let cw = page.contentWidth
+        let outside = tagParent
+        tagParent = PDFTag(.section, in: tagParent, title: plan.regionName)
+        defer { tagParent = outside }
 
         /// A line's element: a heading at its level where the plan makes it one, else a paragraph (L60).
         func kind(_ line: CollectionDocumentPlan.Line) -> PDFTag.Kind {
@@ -1162,7 +1342,7 @@ final class PDFCollectionExporter: CollectionExporter {
         // The lines above the text: the collection's own number (L193), a title of the author's or the citation at the
         // heading's size, the citation as a smaller line under a title or above the volume's heading, and the address.
         let headRoles: Set<CollectionDocumentPlan.Role> = [.number, .title, .titleDateLine, .citation, .address]
-        let head: [(attr: NSAttributedString, height: CGFloat, spaceAfter: CGFloat)] = plan.lines
+        let above: [(attr: NSAttributedString, height: CGFloat, spaceAfter: CGFloat)] = plan.lines
             .filter { headRoles.contains($0.role) }
             .map { line in
                 let attr = element(kind(line)) {
@@ -1186,36 +1366,9 @@ final class PDFCollectionExporter: CollectionExporter {
                 return (attr, measureHeight(attr, width: cw), line.role == .address ? 6 : 4)
             }
 
-        // ── First page of document ──────────────────────────────────────────
-        var y: CGFloat
-        if let startY {
-            // Run on (L48): below the item before, unless the page is fresh, or on the next page where the heading,
-            // its rule and the text's first lines do not fit.
-            let gap: CGFloat = startY >= H - M - 1 ? 0 : Self.runOnGap
-            let headHeight = head.reduce(0) { $0 + $1.height + $1.spaceAfter } + 12
-            if startY - gap - headHeight - Self.runOnTextRoom < M + 20 {
-                newPage()
-                y = H - M
-            } else {
-                y = startY - gap
-            }
-        } else {
-            ctx.beginPDFPage(nil)
-            y = H - M
-        }
-
-        // L60: the place the document's contents row links to, at its first line's top.
-        place(destination, at: CGPoint(x: M, y: y), page: pageNumber)
-        for line in head {
-            draw(line.attr, in: ctx, rect: CGRect(x: M, y: y - line.height, width: cw, height: line.height))
-            y -= line.height + line.spaceAfter
-        }
-
-        drawHRule(ctx: ctx, y: y, gray: 0.6, thickness: 0.3)
-        y -= 12
-
         // The flow: every other line, in the plan's order, each part the element its role makes it (L60).
         let composedBody = NSMutableAttributedString()
+        var closing: Int?
         func append(_ part: NSAttributedString) {
             guard part.length > 0 else { return }
             if composedBody.length > 0, !composedBody.string.hasSuffix("\n") {
@@ -1282,6 +1435,7 @@ final class PDFCollectionExporter: CollectionExporter {
                     NSAttributedString(string: "\(line.label ?? "") \(line.text)",
                                        attributes: makeAttrs(fontSize: 9, bold: false, gray: 0.45))
                 })
+                closing = closing ?? composedBody.length
                 append(source)
             case .seeAlso:
                 let seeAlso = NSMutableAttributedString(attributedString: gap())
@@ -1289,6 +1443,7 @@ final class PDFCollectionExporter: CollectionExporter {
                 seeAlso.append(element(.paragraph) {
                     noteAttributedString("\(line.label ?? "") \(line.text)", fontSize: 9, gray: 0.45)
                 })
+                closing = closing ?? composedBody.length
                 append(seeAlso)
             case .researchNote:
                 // A division of paragraphs (L60): the label, then the note's paragraphs.
@@ -1308,67 +1463,92 @@ final class PDFCollectionExporter: CollectionExporter {
             }
         }
 
-        if composedBody.length > 0 {
-            let framesetter = CTFramesetterCreateWithAttributedString(composedBody)
-            var charOffset = 0
-            let totalChars = composedBody.length
+        let head = above.reduce(0) { $0 + $1.height + $1.spaceAfter } + 12
+        return TypesetDocument(head: above, body: composedBody, closing: closing ?? composedBody.length,
+                               roomToBegin: head + max(Self.runOnTextRoom, openingHeight(of: composedBody)))
+    }
 
-            /// Run on (L48): where the text drawn in the frame just laid ends, the frame's top at `y`.
-            func endOfDrawnText(from start: Int, length: Int, height availH: CGFloat) -> CGFloat {
-                let used = CTFramesetterSuggestFrameSizeWithConstraints(
-                    framesetter, CFRangeMake(start, length), nil, CGSize(width: cw, height: availH), nil)
-                return y - ceil(used.height)
-            }
+    // MARK: Where a document's pages end (L212)
 
-            while charOffset < totalChars {
-                let availH = y - (M + 20)
-                if availH < 20 {
-                    // No room on this page — start a new one
-                    newPage()
-                    y = H - M
-                    continue
-                }
+    /// A drawn line that has words on it.
+    private struct WordedLine {
+        /// Its place in the text.
+        let range: NSRange
+        /// Where its first word begins: what stands before it, a tab or a space, is in no element of the tree.
+        let words: Int
+        /// Its lower edge, from the frame's top.
+        let foot: CGFloat
+    }
 
-                let rect = CGRect(x: M, y: M + 20, width: cw, height: availH)
-                let path = CGPath(rect: rect, transform: nil)
-                let cfRange = CFRangeMake(charOffset, 0)
-                let frame = CTFramesetterCreateFrame(framesetter, cfRange, path, nil)
-                drawFrameWithHighlights(frame, attrStr: composedBody, in: ctx)
+    /// The lines of `frame`, laid out from `text`, that have words on them, from the top down, where `height` is the frame's.
+    private func lines(of frame: CTFrame, in text: NSAttributedString, height: CGFloat) -> [WordedLine] {
+        let drawn = CTFrameGetLines(frame) as? [CTLine] ?? []
+        var origins = [CGPoint](repeating: .zero, count: drawn.count)
+        CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), &origins)
+        return zip(drawn, origins).compactMap { line, origin in
+            let range = CTLineGetStringRange(line), place = NSRange(location: range.location, length: range.length)
+            let words = (text.string as NSString).rangeOfCharacter(from: Self.word, range: place).location
+            guard words != NSNotFound else { return nil }
+            var descent: CGFloat = 0
+            CTLineGetTypographicBounds(line, nil, &descent, nil)
+            return WordedLine(range: place, words: words, foot: height - origin.y + descent)
+        }
+    }
 
-                let visible = CTFrameGetVisibleStringRange(frame)
-                if visible.length == 0 { break }
-                let chunkStart = charOffset
-                charOffset += visible.length
+    /// Every character but a space, a tab and a line's end.
+    private static let word = CharacterSet.whitespacesAndNewlines.inverted
 
-                if charOffset < totalChars {
-                    // #960: a whitespace-only remainder must not open a page. Trailing
-                    // newlines in a composed body could overflow onto a fresh page on
-                    // which CoreText then draws nothing — a blank page with only its
-                    // folio, which is exactly the shipped defect (p18 of the owner's
-                    // build-43 export). Whitespace left to draw is drawing done.
-                    let remainder = (composedBody.string as NSString).substring(from: charOffset)
-                    if remainder.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        charOffset = totalChars
-                        y = startY == nil ? M + 20
-                            : endOfDrawnText(from: chunkStart, length: visible.length, height: availH)
-                    } else {
-                        // Text overflowed — new page
-                        newPage()
-                        y = H - M
-                    }
-                } else {
-                    y = startY == nil ? M + 20
-                        : endOfDrawnText(from: chunkStart, length: visible.length, height: availH)
-                }
+    /// The heading that the words at `location` of `text` are in, or `nil` where they're in none.
+    private func heading(at location: Int, of text: NSAttributedString) -> PDFTag? {
+        var tag = text.attribute(Self.tagKey, at: location, effectiveRange: nil) as? PDFTag
+        while let one = tag {
+            if case .heading = one.kind { return one }
+            tag = one.parent
+        }
+        return nil
+    }
+
+    /// The height of the lines that `text` opens with and that aren't parted from what stands over them: the headings it begins
+    /// with, the volume's own and any under it, and three lines more.
+    private func openingHeight(of text: NSAttributedString) -> CGFloat {
+        guard text.length > 0 else { return 0 }
+        let size = CGSize(width: page.contentWidth, height: page.height - 2 * page.margin - 20)
+        let frame = CTFramesetterCreateFrame(CTFramesetterCreateWithAttributedString(text), CFRangeMake(0, 0),
+                                             CGPath(rect: CGRect(origin: .zero, size: size), transform: nil), nil)
+        var after = 0, foot: CGFloat = 0
+        for line in lines(of: frame, in: text, height: size.height) {
+            foot = line.foot
+            if after > 0 || heading(at: line.words, of: text) == nil { after += 1 }
+            if after == 3 { break }
+        }
+        // A picture among them can be a page tall, and a document needs no more than a page to begin.
+        return min(foot, size.height / 2)
+    }
+
+    /// Where a page of `document`'s flow ends: where `frame` filled it, or earlier, so that neither of two things happens.
+    ///
+    /// - **A heading left at the page's foot.** The page ends before it, and before an attachment's label over it.
+    /// - **The *Source:* line and *See also* alone on the next page.** The page ends two lines sooner, so that they close the text
+    ///   and don't stand by themselves.
+    ///
+    /// Never at the frame's own first line, so that every page has something on it.
+    private func pageEnd(of frame: CTFrame, in document: TypesetDocument) -> Int {
+        let visible = CTFrameGetVisibleStringRange(frame), full = visible.location + visible.length, text = document.body
+        let next = (text.string as NSString).rangeOfCharacter(from: Self.word, range: NSRange(location: full, length: text.length - full)).location
+        let drawn = lines(of: frame, in: text, height: 0)
+        guard next != NSNotFound, let first = drawn.first, let last = drawn.last else { return full }
+        var kept = drawn[...]
+        if next >= document.closing, last.words < document.closing { kept = kept.dropLast(2) }
+        while let foot = kept.last, let heading = heading(at: foot.words, of: text) {
+            kept = kept.dropLast()
+            // An attachment's label is a line of its own over its heading, in the attachment's section and in no other.
+            guard let attachment = heading.parent, attachment.kind == .section, attachment.parent?.kind == .section else { continue }
+            while let label = kept.last, (text.attribute(Self.tagKey, at: label.words, effectiveRange: nil) as? PDFTag)?.parent === attachment {
+                kept = kept.dropLast()
             }
         }
-
-        // Run on (L48): the last page stays open for what follows.
-        guard startY == nil else { return y }
-        drawPageNumber(ctx: ctx, number: pageNumber)
-        ctx.endPDFPage()
-        pageNumber += 1
-        return y
+        guard kept.count < drawn.count, let end = kept.last.map({ NSMaxRange($0.range) }), end > first.range.location else { return full }
+        return end
     }
 
     // MARK: - Headnote (Authoring Phase 5)

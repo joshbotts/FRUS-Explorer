@@ -39,6 +39,8 @@ import SwiftData
 ///          paragraph each (``GeneratedSummary/plainReaderText(separator:)``), not its stored JSON
 ///   1.3 — L19 (#1919, IPA-2): ``opening`` and ``hasChanges``; the formatted body is read in `init`,
 ///          where it is recorded, not in `load(context:)`
+///   1.4 — L212: Save writes only what the reader changed here (``save(context:)``), and the rest follows the note while the
+///          editor stands open (``follow()``). A note deleted meanwhile is kept, where something was written here
 @Observable
 @MainActor
 final class ResearchNoteEditorViewModel {
@@ -69,9 +71,17 @@ final class ResearchNoteEditorViewModel {
     }
 
     /// What the editor opened with: the note being edited, or a new note's starting state (empty,
-    /// filed under the active project). Recorded once, in `init`, and never written again, so an
+    /// filed under the active project). Recorded in `init`, and moved by ``follow()`` alone, so an
     /// appearance of the editor after a picker closes cannot move it.
-    let opening: Snapshot
+    private(set) var opening: Snapshot
+
+    /// The note as it is stored now, or `nil` for a new one, or one that is gone.
+    var stored: Snapshot? {
+        noteToEdit.flatMap(Self.readable).map {
+            Snapshot(bodyText: $0.bodyText, richText: $0.richText, projectIds: Set($0.projectIds),
+                     userTagIds: Set($0.userTagIds), selectedSummaryIds: Set($0.selectedSummaryIds))
+        }
+    }
 
     /// What the editor holds now.
     var current: Snapshot {
@@ -81,18 +91,21 @@ final class ResearchNoteEditorViewModel {
 
     /// Whether leaving without saving would lose something the reader did here.
     ///
-    /// The plain text, the projects, the tags and the inserted summaries are compared with
-    /// ``opening``. Formatting is compared only while there is text to carry it: the rich editor
-    /// serialises its whole storage on every edit, so typing a letter and deleting it leaves the
-    /// plain text as it was and a fresh formatted copy, which is counted as a change, as it would be
-    /// saved as one; an empty body has no formatting worth asking about.
+    /// The body, the projects, the tags and the inserted summaries are compared with ``opening``.
     var hasChanges: Bool {
         let now = current
-        guard now.bodyText == opening.bodyText,
-              now.projectIds == opening.projectIds,
-              now.userTagIds == opening.userTagIds,
-              now.selectedSummaryIds == opening.selectedSummaryIds else { return true }
-        return !now.bodyText.isEmpty && now.richText != opening.richText
+        return isBodyChanged || now.projectIds != opening.projectIds || now.userTagIds != opening.userTagIds
+            || now.selectedSummaryIds != opening.selectedSummaryIds
+    }
+
+    /// Whether the reader has changed the note's words here, or their formatting.
+    ///
+    /// Formatting is compared only while there is text to carry it: the rich editor serialises its
+    /// whole storage on every edit, so typing a letter and deleting it leaves the plain text as it was
+    /// and a fresh formatted copy, which is counted as a change, as it would be saved as one; an empty
+    /// body has no formatting worth asking about.
+    private var isBodyChanged: Bool {
+        bodyText != opening.bodyText || (!bodyText.isEmpty && richText != opening.richText)
     }
 
     // MARK: - New Tag Creation
@@ -110,6 +123,9 @@ final class ResearchNoteEditorViewModel {
     let documentId: String
     let volumeId: String
     let noteToEdit: ResearchNote?
+    /// The id of the note being edited and the day it was made, read while they may be: a note deleted in another window since has
+    /// values that may not.
+    private let edited: (id: UUID, createdAt: Date?)?
 
     // MARK: - Init
 
@@ -130,6 +146,7 @@ final class ResearchNoteEditorViewModel {
         // (L19, IPA-2).
         let note = noteToEdit.flatMap(Self.readable)
         self.noteToEdit = note
+        self.edited = note.map { ($0.id, $0.createdAt) }
         let startingProjects = note?.projectIds ?? activeProjectId.map { [$0] } ?? []
         self.opening = Snapshot(bodyText: note?.bodyText ?? "",
                                 richText: note?.richText,
@@ -150,13 +167,30 @@ final class ResearchNoteEditorViewModel {
         richText = note?.richText
     }
 
+    /// Brings into the editor what another device has changed in the note since, in each part that the
+    /// reader hasn't changed here (L212).
+    ///
+    /// The Mac's editor is a window, which can stand open for days. It went on showing the words it had
+    /// opened with, and one letter typed there saved them, with that letter in them, over the newer ones.
+    func follow() {
+        guard let note = noteToEdit.flatMap(Self.readable), let stored, stored != opening else { return }
+        if !isBodyChanged {
+            bodyText = stored.bodyText
+            richText = stored.richText
+        }
+        projectIds = FormList.applying(projectIds, since: opening.projectIds, to: note.projectIds)
+        userTagIds = FormList.applying(userTagIds, since: opening.userTagIds, to: note.userTagIds)
+        selectedSummaryIds = FormList.applying(selectedSummaryIds, since: opening.selectedSummaryIds, to: note.selectedSummaryIds)
+        opening = stored
+    }
+
     /// `note`, or `nil` when it has been deleted or belongs to no context, when its stored values
     /// may no longer be read (L19, IPA-2: see `init`).
     ///
     /// - Parameter note: The note an editor was asked to open.
     /// - Returns: The note, if it can be read.
     static func readable(_ note: ResearchNote) -> ResearchNote? {
-        note.isDeleted || note.modelContext == nil ? nil : note
+        note.whileReadable
     }
 
     // MARK: - Loading
@@ -201,33 +235,53 @@ final class ResearchNoteEditorViewModel {
     /// (``ResearchNote/copies(of:in:)``, #1791), so the copies keep one text and the copy a list
     /// shows is the edited one whichever that is.
     ///
+    /// **Only what the reader changed here is written** (L212): the words, or the projects, tags and
+    /// summaries that they added or took away. Save wrote all five parts, so a tag that another device
+    /// had given the note while the editor stood open was taken off again, and words that it had
+    /// changed went back.
+    ///
+    /// **A note that was deleted meanwhile,** on another device or in another window here, is kept
+    /// where the reader changed something in the editor (L212): a note of the same id and day, with
+    /// what the editor holds, so that a highlight or a collection that still names it finds it. Save
+    /// stored nothing then, and said nothing. Where nothing was changed here it stays deleted.
+    ///
     /// - Returns: The `id` of the saved note — used by callers to log a `noteSave` event.
     @discardableResult
     func save(context: ModelContext) -> UUID? {
-        if let note = noteToEdit {
-            let otherCopies = ResearchNote.copies(of: note.id, in: context)
+        if let note = noteToEdit, let edited {
+            guard Self.readable(note) != nil, ResearchNote.isStored(edited.id, in: context) else {
+                guard hasChanges else { return nil }
+                let kept = newNote()
+                kept.id = edited.id
+                kept.createdAt = edited.createdAt
+                context.insert(kept)
+                return kept.id
+            }
+            let otherCopies = ResearchNote.copies(of: edited.id, in: context)
                 .filter { $0.persistentModelID != note.persistentModelID }
-            for copy in [note] + otherCopies {
-                copy.bodyText = bodyText
-                copy.richText = richText
-                copy.projectIds = projectIds
-                copy.userTagIds = userTagIds
-                copy.selectedSummaryIds = selectedSummaryIds
+            if isBodyChanged {
+                note.bodyText = bodyText
+                note.richText = richText
+            }
+            let projects = FormList.applying(projectIds, since: opening.projectIds, to: note.projectIds)
+            if projects != note.projectIds { note.projectIds = projects }
+            let tags = FormList.applying(userTagIds, since: opening.userTagIds, to: note.userTagIds)
+            if tags != note.userTagIds { note.userTagIds = tags }
+            let summaries = FormList.applying(selectedSummaryIds, since: opening.selectedSummaryIds, to: note.selectedSummaryIds)
+            if summaries != note.selectedSummaryIds { note.selectedSummaryIds = summaries }
+            for copy in otherCopies {
+                copy.bodyText = note.bodyText
+                copy.richText = note.richText
+                copy.projectIds = note.projectIds
+                copy.userTagIds = note.userTagIds
+                copy.selectedSummaryIds = note.selectedSummaryIds
             }
             #if DEBUG
             print("[ResearchNoteEditor] Saved note for \(volumeId)/\(documentId)")
             #endif
             return note.id
         } else {
-            let note = ResearchNote(
-                documentId: documentId,
-                volumeId: volumeId,
-                bodyText: bodyText,
-                projectIds: projectIds,
-                userTagIds: userTagIds,
-                selectedSummaryIds: selectedSummaryIds
-            )
-            note.richText = richText
+            let note = newNote()
             context.insert(note)
             #if DEBUG
             print("[ResearchNoteEditor] Saved note for \(volumeId)/\(documentId)")
@@ -236,10 +290,19 @@ final class ResearchNoteEditorViewModel {
         }
     }
 
+    /// A note of what the editor holds, in no context yet.
+    private func newNote() -> ResearchNote {
+        let note = ResearchNote(documentId: documentId, volumeId: volumeId, bodyText: bodyText, projectIds: projectIds,
+                                userTagIds: userTagIds, selectedSummaryIds: selectedSummaryIds)
+        note.richText = richText
+        return note
+    }
+
     /// Deletes the note being edited from the SwiftData context, with every copy stored under its
-    /// id (#1791), so it does not come back from one that remains. No-op for new notes.
+    /// id (#1791), so it does not come back from one that remains. No-op for new notes, and for one
+    /// that another window has deleted already.
     func delete(context: ModelContext) {
-        guard let note = noteToEdit else { return }
+        guard let note = noteToEdit.flatMap(Self.readable) else { return }
         ResearchNote.deleteEveryCopy(of: note, in: context)
         #if DEBUG
         print("[ResearchNoteEditor] Deleted note \(note.id)")

@@ -473,6 +473,13 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
         public let footnotes: FootnotePrinting
         /// Whether the document's highlights are drawn.
         public let appliesHighlights: Bool
+
+        /// The same, with the volume's heading and its attachments' one level lower, for a format in which the collection's own
+        /// number is a heading over them: Word, where the volume's heading leads (L212).
+        var underANumber: TextDrawing {
+            TextDrawing(headingLabel: headingLabel, headingLevel: headingLevel + 1, attachmentHeadingLevel: attachmentHeadingLevel + 1,
+                        notesHeadingLevel: notesHeadingLevel, footnotes: footnotes, appliesHighlights: appliesHighlights)
+        }
     }
 
     /// One line the document prints.
@@ -791,7 +798,9 @@ enum CollectionPageText {
     /// reader draw the archive's mark in its place, a button, and that stays where it was.
     ///
     /// Any call over the heading moves, a numbered one too (83 documents). **A space parts it from a call that ends the heading
-    /// already,** as in 26,076 of these documents, so that the two aren't read as one.
+    /// already,** as in 26,076 of these documents, so that the two aren't read as one. A number goes before the heading's own:
+    /// the volumes number their notes in the order they stand in, so the one over the heading is the lower in each of the 46
+    /// that have both.
     ///
     /// No highlight moves: a call is no part of the flat text, and neither is that space. A document with no heading keeps its
     /// calls where they are, and so does one whose calls print nothing (`FootnotePrinting.Call.omitted`).
@@ -803,19 +812,18 @@ enum CollectionPageText {
         for (index, node) in nodes.enumerated() {
             switch node {
             case .heading(let words):
-                var heading = words
+                var moved: [FRUSRenderNode] = []
                 var result: [FRUSRenderNode] = []
                 var place = 0
                 for (at, other) in nodes.enumerated() where at != index {
                     if isDrawnCall(other, notes: notes), at < index || isUnnumberedSourceCall(other) {
-                        if endsInACall(heading) { heading.append(.elementSpace) }
-                        heading.append(other)
+                        moved.append(other)
                     } else {
                         if at < index { place += 1 }
                         result.append(other)
                     }
                 }
-                result.insert(.heading(heading), at: place)
+                result.insert(.heading(heading(words, endingIn: moved)), at: place)
                 return result
             case .editorialNoteBlock(let children):
                 // An editorial note's heading is inside its wrapper, and so is what the volume prints around it.
@@ -827,6 +835,23 @@ enum CollectionPageText {
             }
         }
         return nodes
+    }
+
+    /// A heading's `words` with `calls` at its end: the numbers, then any that ended it already, then the dots.
+    private static func heading(_ words: [FRUSRenderNode], endingIn calls: [FRUSRenderNode]) -> [FRUSRenderNode] {
+        func isNumbered(_ node: FRUSRenderNode) -> Bool {
+            if case .footnoteMarker(_, _, _, let label) = node { return label != nil }
+            return false
+        }
+        let numbers = calls.filter(isNumbered)
+        let own = numbers.isEmpty ? 0 : words.reversed().prefix(while: isNumbered).count
+        var heading = Array(words.dropLast(own))
+        for run in numbers.map({ [$0] }) + [Array(words.suffix(own))] + calls.filter({ !isNumbered($0) }).map({ [$0] })
+        where !run.isEmpty {
+            if endsInACall(heading) { heading.append(.elementSpace) }
+            heading += run
+        }
+        return heading
     }
 
     /// Whether the last thing `nodes` draw is a note's call, inside words set in italics as well.
