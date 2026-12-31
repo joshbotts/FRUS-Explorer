@@ -516,7 +516,28 @@ extension View {
     ///   - rows: The stops of each line, or of the one row of bars.
     ///   - byDecade: Whether a mark stands for a decade, and so stands at its first year.
     func chartStops(_ rows: [[ChartStop]], byDecade: Bool) -> some View {
-        modifier(ChartStopsLayout(rows: rows, byDecade: byDecade))
+        modifier(ChartStopsLayout(rows: rows.map { row in
+            row.map { stop in
+                PlacedStop(name: stop.name, value: stop.value) { proxy, width in
+                    stop.place(byDecade: byDecade, width: width) { proxy.position(forX: $0) }
+                }
+            }
+        }))
+    }
+
+    /// Gives a chart over days stops of its own too (``DatedStop``, row L217).
+    ///
+    /// - Parameters:
+    ///   - rows: The stops of each line, or of the one row of bars.
+    ///   - calendar: The calendar the marks' dates were made in.
+    func chartStops(_ rows: [[DatedStop]], in calendar: Calendar) -> some View {
+        modifier(ChartStopsLayout(rows: rows.map { row in
+            row.map { stop in
+                PlacedStop(name: stop.name, value: stop.value) { proxy, width in
+                    stop.place(width: width, in: calendar) { proxy.position(forX: $0) }
+                }
+            }
+        }))
     }
 }
 
@@ -541,23 +562,56 @@ extension ChartStop {
     }
 }
 
-/// Lays a chart's stops over the years they name, in a band for each line, so that VoiceOver's own frame, and a finger that
-/// explores the chart, find what is drawn there. Nothing here is drawn.
+extension DatedStop {
+
+    /// Where the stop begins and ends along a chart's plot: from the start of its first day to the end of its last. What is past an
+    /// end of the axis is at that end.
+    ///
+    /// - Parameters:
+    ///   - width: The plot's width.
+    ///   - calendar: The calendar the marks' dates were made in.
+    ///   - position: Where a date is along the plot, or `nil` where the axis has no place for it.
+    /// - Returns: The place, or the whole plot where the axis is a single moment.
+    func place(width: CGFloat, in calendar: Calendar, position: (Date) -> CGFloat?) -> ClosedRange<CGFloat> {
+        func edge(_ day: Int, orElse end: CGFloat) -> CGFloat {
+            guard let date = calendar.date(from: PeriodNumber.components(ofDay: day)), let place = position(date) else { return end }
+            return min(max(place, 0), width)
+        }
+        let start = edge(days.lowerBound, orElse: 0), end = edge(days.upperBound + 1, orElse: width)
+        return start < end ? start...end : 0...width
+    }
+}
+
+/// A stop as a chart has it, over years or over days: what VoiceOver says there, and where along the chart's plot it is.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L217)
+private struct PlacedStop {
+    /// What VoiceOver calls the stop.
+    let name: String
+    /// What the chart shows there.
+    let value: String
+    /// Where the stop begins and ends along a plot as wide as the number given.
+    let place: (ChartProxy, CGFloat) -> ClosedRange<CGFloat>
+}
+
+/// Lays a chart's stops over the years or the days they name, in a band for each line, so that VoiceOver's own frame, and a finger
+/// that explores the chart, find what is drawn there. Nothing here is drawn.
 ///
 /// Only a chart's overlay is told where its plot is, so the places are read there and kept. Spread over the whole chart, its
 /// numbers and its legend with it, the last stops stood a decade and more to the right of their bars.
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L188)
+///   1.1 — 2026-12-31 (row L217): over days as over years, so a stop says itself where it is (``PlacedStop``)
 private struct ChartStopsLayout: ViewModifier {
-    let rows: [[ChartStop]]
-    let byDecade: Bool
+    let rows: [[PlacedStop]]
     @State private var places = Places()
 
-    /// Where the plot is in the chart, and where each stop begins and ends along it.
+    /// Where the plot is in the chart, and where each stop of each row begins and ends along it.
     private struct Places: Equatable {
         var plot = CGRect.zero
-        var along: [ClosedRange<Int>: ClosedRange<CGFloat>] = [:]
+        var along: [[ClosedRange<CGFloat>]] = []
     }
 
     func body(content: Content) -> some View {
@@ -575,8 +629,8 @@ private struct ChartStopsLayout: ViewModifier {
             .accessibilityChildren {
                 ZStack(alignment: .topLeading) {
                     ForEach(rows.indices, id: \.self) { row in
-                        ForEach(rows[row], id: \.years) { stop in
-                            let frame = frame(of: stop, row: row, in: known)
+                        ForEach(rows[row].indices, id: \.self) { index in
+                            let stop = rows[row][index], frame = frame(of: index, row: row, in: known)
                             Rectangle()
                                 .frame(width: frame.width, height: frame.height)
                                 .offset(x: frame.minX, y: frame.minY)
@@ -595,16 +649,13 @@ private struct ChartStopsLayout: ViewModifier {
     private func found(_ proxy: ChartProxy, _ chart: GeometryProxy) -> Places {
         guard let anchor = proxy.plotFrame else { return Places() }
         let plot = chart[anchor]
-        var along: [ClosedRange<Int>: ClosedRange<CGFloat>] = [:]
-        for stop in rows.joined() where along[stop.years] == nil {
-            along[stop.years] = stop.place(byDecade: byDecade, width: plot.width) { proxy.position(forX: $0) }
-        }
-        return Places(plot: plot, along: along)
+        return Places(plot: plot, along: rows.map { row in row.map { $0.place(proxy, plot.width) } })
     }
 
     /// A stop's frame in the chart. Until the chart has said where its plot is, the stops stand at its corner.
-    private func frame(of stop: ChartStop, row: Int, in places: Places) -> CGRect {
-        guard let along = places.along[stop.years] else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
+    private func frame(of index: Int, row: Int, in places: Places) -> CGRect {
+        guard places.along.indices.contains(row), places.along[row].indices.contains(index) else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
+        let along = places.along[row][index]
         let height = places.plot.height / CGFloat(rows.count)
         return CGRect(x: places.plot.minX + along.lowerBound, y: places.plot.minY + CGFloat(row) * height,
                       width: along.upperBound - along.lowerBound, height: height)

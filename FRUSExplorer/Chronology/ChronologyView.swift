@@ -102,6 +102,7 @@ struct ChronologyWindowContent: View {
 ///   1.18 — 2026-12-30 (row L196): in a window of its own it comes back as the reader left it (`ChronologyWindowContent`; the
 ///          owner's answers 946 and 1036); *Chart colors* opens to its numbers on the Mac; and two items of *This Range* have
 ///          lost the help that a Mac's menu never drew (the owner's answer 1035, #2405)
+///   1.19 — 2026-12-31 (row L217): VoiceOver has the chart's documents by the day, the week, the month or the year (`DatedStop`)
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -802,10 +803,6 @@ struct ChronologyView: View {
                         String(localized: "chronology.chart.series", defaultValue: "Volume"),
                         segment.seriesKey
                     ))
-                    // Each stacked segment is individually described so a VoiceOver user
-                    // hears the date, volume, and count without seeing the colour.
-                    .accessibilityLabel(Text("\(bucket.label), \(seriesTitle(segment.seriesKey))"))
-                    .accessibilityValue(Text(CountCopy.documents(segment.count)))
                 }
             }
         }
@@ -862,6 +859,8 @@ struct ChronologyView: View {
                     .accessibilityHidden(true)
             }
         }
+        // The volumes are in the legend. A bar's own names were read by nothing, since Swift Charts puts bars together (L217).
+        .chartStops([vm.chartStops], in: vm.chartCalendar)
         .accessibilityLabel(Text(String(
             localized: "chronology.chart.a11y",
             defaultValue: "Document distribution over the selected dates, stacked by volume. Counts are listed in the legend and in each date section below."

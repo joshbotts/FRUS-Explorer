@@ -288,3 +288,87 @@ struct ChartStopTests {
         #expect(ChartStop.stops(over: 1950...1979, byDecade: false) { _ in nil }.isEmpty)
     }
 }
+
+// MARK: - DatedStopTests
+
+/// What VoiceOver reads along a chart over days (row L217). Swift Charts read "Apr 9, 1961 at 12 AM to Apr 23, 1961 at 12 AM" there,
+/// and one stop for all the terms compared.
+///
+/// Version history:
+///   1.0 — 2026-12-31: row L217
+@Suite("VoiceOver stops at the days, weeks, months or years of a chart over dates, by how much it shows (L217)")
+struct DatedStopTests {
+
+    /// The names of the stops from one day to another, on a chart whose every day has something.
+    private static func names(_ first: String, _ last: String, marks: DatedStop.Length = .day) throws -> [String] {
+        try stops(first, last, marks: marks) { _ in "9 documents" }.map(\.name)
+    }
+
+    /// The stops from one day to another, named as an American reader has them.
+    private static func stops(_ first: String, _ last: String, marks: DatedStop.Length = .day, series: String? = nil,
+                              value: (ClosedRange<Int>) -> String?) throws -> [DatedStop] {
+        let days = try #require(PeriodNumber.day(of: first))...#require(PeriodNumber.day(of: last))
+        return DatedStop.stops(over: days, marks: marks, series: series, locale: Locale(identifier: "en_US"), value: value)
+    }
+
+    @Test("Two weeks or fewer have a stop to each day, and three months one to each week")
+    func daysAndWeeks() throws {
+        #expect(try Self.names("1962-10-22", "1962-10-22") == ["October 22, 1962"])
+        let crisis = try Self.names("1962-10-16", "1962-10-29")
+        #expect(crisis.count == DatedStop.most && crisis.first == "October 16, 1962" && crisis.last == "October 29, 1962")
+        #expect(try Self.names("1962-10-16", "1962-10-30") == ["October 16 to 22, 1962", "October 23 to 29, 1962", "October 30, 1962"])
+        let spring = try Self.names("1961-04-01", "1961-06-30")
+        #expect(spring.count == 13 && spring.first == "April 1 to 7, 1961" && spring.last == "June 24 to 30, 1961")
+        #expect(spring[4] == "April 29 to May 5, 1961")
+    }
+
+    @Test("A year has a stop to each month, three years one to each three months, and more a year or a decade")
+    func monthsAndYears() throws {
+        let year = try Self.names("1961-01-01", "1961-12-31")
+        #expect(year.count == 12 && year.first == "January 1961" && year.last == "December 1961")
+        let three = try Self.names("1961-01-01", "1963-12-31")
+        #expect(three.count == 12 && three.first == "January to March 1961" && three.last == "October to December 1963")
+        #expect(try Self.names("1958-01-01", "1963-12-31") == ["1958", "1959", "1960", "1961", "1962", "1963"])
+        #expect(try Self.names("1945-01-01", "1960-12-31") == ["1945 to 1949", "1950s", "1960"])
+        #expect(try Self.names("1861-01-01", "1992-12-31").count == DatedStop.most, "the whole series, a decade to a stop")
+        #expect(try Self.names("1620-11-03", "1991-11-20").count == 38, "a document of 1620 leaves no decade out")
+    }
+
+    @Test("A month or a year that the chart cuts goes by the days it shows")
+    func cutPeriods() throws {
+        let names = try Self.names("1961-03-10", "1962-02-20")
+        #expect(names.count == 12 && names[0] == "March 10 to 31, 1961" && names[1] == "April 1961" && names[11] == "February 1 to 20, 1962")
+        #expect(DatedStop.name(of: try #require(PeriodNumber.day(of: "1961-11-01"))...#require(PeriodNumber.day(of: "1962-01-31")),
+                               locale: Locale(identifier: "en_US")) == "November 1961 to January 1962")
+    }
+
+    @Test("No stop is shorter than what one mark stands for")
+    func marks() throws {
+        #expect(try Self.names("1962-10-01", "1962-10-31", marks: .month) == ["October 1962"])
+        #expect(try Self.names("1961-01-01", "1963-12-31", marks: .year) == ["1961", "1962", "1963"])
+    }
+
+    @Test("A week with nothing in it is no stop, each line's stops carry its name, and every day is in one")
+    func linesAndGaps() throws {
+        let counts = [try #require(PeriodNumber.day(of: "1961-04-03")): 14, try #require(PeriodNumber.day(of: "1961-04-07")): 3,
+                      try #require(PeriodNumber.day(of: "1961-04-15")): 5]
+        let berlin = try Self.stops("1961-04-01", "1961-04-30", series: "Berlin") { days in
+            let count = counts.filter { days.contains($0.key) }.values.reduce(0, +)
+            return count == 0 ? nil : "\(count)"
+        }
+        #expect(berlin.map { "\($0.name): \($0.value)" } == ["Berlin, April 1 to 7, 1961: 17", "Berlin, April 15 to 21, 1961: 5"])
+        for (first, last) in [("1962-10-16", "1962-10-30"), ("1960-02-01", "1960-03-31"), ("1899-12-20", "1901-01-10"), ("1861-04-01", "1992-10-31")] {
+            let pieces = try Self.stops(first, last) { _ in "9 documents" }.map(\.days)
+            #expect(pieces.first?.lowerBound == PeriodNumber.day(of: first) && pieces.last?.upperBound == PeriodNumber.day(of: last))
+            #expect(zip(pieces, pieces.dropFirst()).allSatisfy { $0.upperBound + 1 == $1.lowerBound }, "\(first) to \(last)")
+        }
+    }
+
+    @Test("A day's number and its place on a chart are one day")
+    func places() throws {
+        for text in ["1620-11-03", "1861-04-12", "1900-02-28", "1960-02-29", "1970-01-01", "1991-12-31"] {
+            let day = PeriodNumber.components(ofDay: try #require(PeriodNumber.day(of: text)))
+            #expect(String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0) == text)
+        }
+    }
+}

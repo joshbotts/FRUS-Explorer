@@ -7,6 +7,10 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+// SemanticVectorsKit is a module of its own in a package; Xcode compiles its sources into the app target (project.yml).
+#if canImport(SemanticVectorsKit)
+import SemanticVectorsKit
+#endif
 
 // MARK: - WholeDecades
 
@@ -144,7 +148,106 @@ public struct ChartStop: Equatable, Sendable {
             return String(format: String(localized: "analytics.chart.stop.decade %@", defaultValue: "%@s"), first)
         }
         guard years.count > 1 else { return first }
-        return String(format: String(localized: "analytics.chart.stop.years %@ %@", defaultValue: "%1$@ to %2$@"), first, last)
+        return joined(first, last)
+    }
+
+    /// Two years by name, or two months (``DatedStop``): "1953 to 1959", "January to March 1961".
+    static func joined(_ first: String, _ last: String) -> String {
+        String(format: String(localized: "analytics.chart.stop.years %@ %@", defaultValue: "%1$@ to %2$@"), first, last)
+    }
+}
+
+// MARK: - DatedStop
+
+/// One stop that VoiceOver makes along a chart over days: a day, a week, a month, three months, a year or a decade, the shortest
+/// that leaves the chart ``most`` stops or fewer.
+///
+/// Swift Charts makes stops over dates too, of a length of its own, and names each by its moments. Along three months of days it
+/// read "Apr 9, 1961 at 12 AM to Apr 23, 1961 at 12 AM, varies between 1 and" so many, where no bar is two weeks long, the hour
+/// means nothing, and nothing says how many documents the two weeks have. And it puts every line of a chart in one stop, as it does
+/// over years (``ChartStop``).
+///
+/// Version history:
+///   1.0 — 2026-12-31: row L217
+public struct DatedStop: Equatable, Sendable {
+    /// The most stops a chart has: as many as the whole series has decades. Only a range of more decades than that has more.
+    public static let most = 14
+
+    /// How long a stop is.
+    public enum Length: Int, CaseIterable, Sendable {
+        case day, week, month, quarter, year, decade
+
+        /// The last day of the piece of this length that begins at `first`. A week is any seven days, and the others end where the
+        /// calendar's do.
+        fileprivate func end(from first: Int) -> Int {
+            let day = SeriesMapArtifacts.civil(Int32(first))
+            /// The day before a month begins, the thirteenth being next year's first.
+            func before(_ month: Int, of year: Int) -> Int {
+                Int(SeriesMapArtifacts.day(year: month > 12 ? year + 1 : year, month: month > 12 ? month - 12 : month, day: 1)) - 1
+            }
+            switch self {
+            case .day: return first
+            case .week: return first + 6
+            case .month: return before(day.month + 1, of: day.year)
+            case .quarter: return before((day.month - 1) / 3 * 3 + 4, of: day.year)
+            case .year: return before(1, of: day.year + 1)
+            case .decade: return before(1, of: day.year / 10 * 10 + 10)
+            }
+        }
+
+        /// `days` in pieces of this length, or `nil` where there are more than `limit`.
+        fileprivate func pieces(of days: ClosedRange<Int>, limit: Int) -> [ClosedRange<Int>]? {
+            var pieces: [ClosedRange<Int>] = [], first = days.lowerBound
+            while first <= days.upperBound {
+                guard pieces.count < limit else { return nil }
+                let last = min(end(from: first), days.upperBound)
+                pieces.append(first...last)
+                first = last + 1
+            }
+            return pieces
+        }
+    }
+
+    /// The days, counted from January 1, 1970, as ``PeriodNumber/day(of:)`` counts them.
+    public let days: ClosedRange<Int>
+    /// What VoiceOver calls it: "April 2 to 8, 1961", "April 1961", or "Berlin, April 1961" where the chart has several lines.
+    public let name: String
+    /// What the chart shows there: "31 documents".
+    public let value: String
+
+    /// The stops along one line or one row of bars, from the first day shown to the last.
+    ///
+    /// - Parameters:
+    ///   - days: The days the chart shows, counted from January 1, 1970.
+    ///   - marks: What one mark stands for. No stop is shorter.
+    ///   - series: The line's name, where the chart has several.
+    ///   - locale: The locale that names the days.
+    ///   - value: What the chart shows for some of its days, or `nil` where it shows nothing, which is no stop.
+    /// - Returns: The stops, in order.
+    public static func stops(over days: ClosedRange<Int>, marks: Length = .day, series: String? = nil,
+                             locale: Locale = .autoupdatingCurrent, value: (ClosedRange<Int>) -> String?) -> [DatedStop] {
+        let lengths = Length.allCases.drop { $0.rawValue < marks.rawValue }
+        let pieces = lengths.lazy.compactMap { $0.pieces(of: days, limit: most) }.first ?? Length.decade.pieces(of: days, limit: .max) ?? []
+        return pieces.compactMap { shown in
+            value(shown).map {
+                DatedStop(days: shown, name: [series, name(of: shown, locale: locale)].compactMap { $0 }.joined(separator: ", "), value: $0)
+            }
+        }
+    }
+
+    /// Some days by name: "April 5, 1961" or "April 2 to 8, 1961". Whole months and whole years have their own names, "April 1961",
+    /// "January to March 1961", "1961" and "1960s".
+    public static func name(of days: ClosedRange<Int>, locale: Locale = .autoupdatingCurrent) -> String {
+        let first = SeriesMapArtifacts.civil(Int32(days.lowerBound)), last = SeriesMapArtifacts.civil(Int32(days.upperBound))
+        let next = SeriesMapArtifacts.civil(Int32(days.upperBound + 1))
+        guard first.day == 1, next.day == 1 else {
+            return SemanticMapDateRange(Int32(days.lowerBound), Int32(days.upperBound)).name(locale: locale)
+        }
+        if first.month == 1, next.month == 1 { return ChartStop.name(of: first.year...last.year) }
+        let ending = SeriesMapsExport.monthName(year: last.year, month: last.month, locale: locale)
+        guard (first.year, first.month) != (last.year, last.month) else { return ending }
+        return ChartStop.joined(first.year == last.year ? SeriesMapsExport.monthName(first.month, locale: locale)
+                                    : SeriesMapsExport.monthName(year: first.year, month: first.month, locale: locale), ending)
     }
 }
 
@@ -246,6 +349,7 @@ public enum ChartLine {
 ///
 /// Version history:
 ///   1.0 — 2026-12-23: row L176
+///   1.1 — 2026-12-31: row L217 — a day by its number, to place a stop on a chart (``components(ofDay:)``)
 public enum PeriodNumber {
 
     /// A month's number from `yyyy-MM`, or from a day in it; `nil` for a text that names no month.
@@ -271,5 +375,11 @@ public enum PeriodNumber {
     /// The first day of a month, to place it on a chart.
     public static func components(ofMonth month: Int) -> DateComponents {
         DateComponents(year: month / 12, month: month % 12 + 1, day: 1)
+    }
+
+    /// A day by its number, to place it on a chart.
+    public static func components(ofDay day: Int) -> DateComponents {
+        let day = SeriesMapArtifacts.civil(Int32(day))
+        return DateComponents(year: day.year, month: day.month, day: day.day)
     }
 }

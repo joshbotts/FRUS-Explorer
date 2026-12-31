@@ -607,6 +607,7 @@ struct ChronologyRangeZoneTests {
 ///   1.2 — L106 (answer 214): the unit the screen draws its bars at, read from its source (`theChartDrawsAtTheLoadedUnit`),
 ///          the defect first (decision 183)
 ///   1.3 — L106 (answer 214), with the fix: the view model's unit, read by behaviour (`theChartKeepsTheLoadedUnitUntilShow`)
+///   1.4 — 2026-12-31 (row L217): what VoiceOver reads along the chart (`theStopsAreTheSameInEveryZone`)
 @Suite("Chronology's chart across a change of the device's zone (L106)")
 @MainActor
 struct ChronologyChartZoneTests {
@@ -729,6 +730,28 @@ struct ChronologyChartZoneTests {
             .addingTimeInterval(-1)
         #expect(vm.chartDomainStart == start, "the chart begins at \(vm.chartDomainStart), \(context)")
         #expect(vm.chartDomainEnd == end, "the chart ends at \(vm.chartDomainEnd), \(context)")
+    }
+
+    /// VoiceOver's stops go by days (row L217), and the bars by moments: midnight in Tokyo is the day before in New York.
+    @Test("VoiceOver hears the same days of the chart, with the same documents, in every zone",
+          arguments: SearchDateFilterZoneTests.zoneChanges)
+    func theStopsAreTheSameInEveryZone(_ fromID: String, _ toID: String) async throws {
+        let zones = [try #require(TimeZone(identifier: fromID)), try #require(TimeZone(identifier: toID))]
+        let expected = [
+            ["October 1 to 7, 1962: 1 document", "October 15 to 21, 1962: 1 document", "October 29 to 31, 1962: 1 document"],
+            ["January to March 1962: 1 document", "October to December 1962: 3 documents", "October to December 1963: 1 document"],
+            ["1950s: 1 document", "1960s: 5 documents", "1970 to 1975: 1 document"],
+        ]
+        try await withDatedIndex { pipeline in
+            for (range, stops) in zip(Self.ranges, expected) {
+                let vm = try await loaded(range, in: zones[0], pipeline: pipeline)
+                for zone in zones {
+                    vm.rangeTimeZone = zone
+                    vm.deviceTimeZoneChanged()
+                    #expect(vm.chartStops.map { "\($0.name): \($0.value)" } == stops, "\(range), read in \(zone.identifier)")
+                }
+            }
+        }
     }
 
     /// The device's zone changes under a loaded chart. A bucket's first moment differs from zone to zone, so each bar and

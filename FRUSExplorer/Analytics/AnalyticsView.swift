@@ -236,6 +236,8 @@ extension AnalyticsYears {
 ///         its documents are counted; it opens on its scope's own years, with half a year of room at each end; a chart by
 ///         year or decade with nothing in the years chosen says so; and a tapped bar opens the scope's volumes alone
 ///   1.28 — 2026-12-30 (row L196, the owner's answer 1035): on the Mac *Chart colors* opens to its numbers
+///   1.29 — 2026-12-31 (row L217): VoiceOver has stops along the charts by month and by day too, and each term's own where terms are
+///         compared (`DatedStop`)
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -2164,6 +2166,25 @@ struct AnalyticsView: View {
         }
     }
 
+    /// What VoiceOver reads along one term's marks by month or by day (row L217): its documents or occurrences in each month, or in as
+    /// many days or years as leave the chart fourteen stops or fewer (``DatedStop``). A stretch with none is no stop.
+    ///
+    /// - Parameters:
+    ///   - term: A committed term.
+    ///   - named: Whether each stop carries the term's name, where the chart has several.
+    private func datedStops(for term: String, named: Bool) -> [DatedStop] {
+        let byMonth = chartAxis == .byMonth
+        let labels = byMonth ? filteredMonthData(for: term).map { (label: $0.label + "-01", count: $0.count) }
+                             : filteredDayData(for: term).map { (label: $0.label, count: $0.count) }
+        let counts = labels.compactMap { row in PeriodNumber.day(of: row.label).map { (day: $0, count: row.count) } }
+        guard let first = PeriodNumber.day(of: "\(yearRangeStart)-01-01"), let last = PeriodNumber.day(of: "\(yearRangeEnd)-12-31"),
+              first <= last else { return [] }
+        return DatedStop.stops(over: first...last, marks: byMonth ? .month : .day, series: named ? term : nil) { days in
+            let count = counts.filter { days.contains($0.day) }.reduce(0) { $0 + $1.count }
+            return count > 0 ? valueUnit.accessibilityPhrase(count: count) : nil
+        }
+    }
+
     /// One bar of a year, or of a decade, whose width is in years (`WholeDecades.bar(_:)`).
     ///
     /// - Parameters:
@@ -2342,15 +2363,11 @@ struct AnalyticsView: View {
                         .lineStyle(by: .value(
                             String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                         .interpolationMethod(.monotone)
-                        .accessibilityLabel(Text(verbatim: series.term))
-                        .accessibilityValue(Text(verbatim: pt.point.value.formatted()))
-                        .accessibilityHidden(!pt.point.isCounted)
                     if pt.point.isAlone {
                         PointMark(x: .value(xLabel, pt.date), y: .value(valueAxisLabel, pt.point.value))
                             .foregroundStyle(by: .value(
                                 String(localized: "analytics.chart.term.series", defaultValue: "Term"), series.term))
                             .symbolSize(20)
-                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -2361,6 +2378,7 @@ struct AnalyticsView: View {
         .chartXScale(domain: xDomain)
         .chartXAxisLabel(xLabel, alignment: .center)
         .chartYAxisLabel(valueAxisLabel)
+        .chartStops(lines.map { datedStops(for: $0.term, named: true) }, in: Calendar(identifier: .gregorian))
         .frame(height: 280)
         .padding(.horizontal)
     }
@@ -2377,7 +2395,6 @@ struct AnalyticsView: View {
                      series: .value(Self.stretchLabel, pt.point.run))
                 .interpolationMethod(.monotone)
                 .foregroundStyle(color)
-                .accessibilityHidden(!pt.point.isCounted)
         }
     }
 
@@ -2575,6 +2592,7 @@ struct AnalyticsView: View {
                 .chartYAxisLabel(
                     valueAxisLabel
                 )
+                .chartStops([datedStops(for: committedTerm, named: false)], in: cal)
                 .axChartDescriptor(inspector: exportTable, title: exportFigureTitle,
                                labelColumn: 1, valueColumn: 5)
                 .frame(height: 280)
@@ -2649,6 +2667,7 @@ struct AnalyticsView: View {
                 .chartYAxisLabel(
                     valueAxisLabel
                 )
+                .chartStops([datedStops(for: committedTerm, named: false)], in: cal)
                 .axChartDescriptor(inspector: exportTable, title: exportFigureTitle,
                                labelColumn: 1, valueColumn: 5)
                 .frame(height: 280)

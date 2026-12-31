@@ -1254,6 +1254,27 @@ struct ChartStopWordsTests {
         #expect(alone.place(byDecade: false, width: 400) { _ in 0 } == 0...400, "an axis of one year has one place, the whole of it")
     }
 
+    /// Row L217: a bar stands across its day or its month, and a point at the day's start.
+    @Test("A stop over days stands from the start of its first day to the end of its last")
+    func placesOverDays() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let start = try #require(calendar.date(from: DateComponents(year: 1961, month: 4, day: 1)))
+        let days = try #require(PeriodNumber.day(of: "1961-04-01"))...#require(PeriodNumber.day(of: "1961-04-10"))
+        // Ten days over 400 points, whether or not the chart says where a moment past the end of its axis would be.
+        for past in [true, false] {
+            let places = DatedStop.stops(over: days) { _ in "1 document" }.map { stop in
+                stop.place(width: 400, in: calendar) { date in
+                    let place = date.timeIntervalSince(start) / 86_400 * 40
+                    return past || place < 400 ? place : nil
+                }
+            }
+            #expect(places.count == 10 && places.first == 0...40 && places[4] == 160...200 && places.last == 360...400)
+        }
+        let stop = DatedStop(days: days.lowerBound...days.lowerBound, name: "April 1, 1961", value: "1 document")
+        #expect(stop.place(width: 400, in: calendar) { _ in 0 } == 0...400, "an axis of one moment has one place, the whole of it")
+    }
+
     @Test("The lag chart says how many volumes and how far their lags reach, and its target when it changed")
     func lagAndTarget() {
         #expect(SeriesProductionCounts.lags([31, 3, 12]) == "3 volumes, lag 3 to 31 years")
@@ -1294,11 +1315,13 @@ struct ChartStopWordsTests {
 /// Every chart in the app has stops of its own for VoiceOver, or is on this suite's list with what its axis holds.
 ///
 /// Over years as plain numbers Swift Charts makes stops that say "1,940 to 1,960" (#2401). The charts that needed the app's own were
-/// first looked for by eye, and the timeline over a search's results was missed.
+/// first looked for by eye, and the timeline over a search's results was missed. Over days it says "Apr 9, 1961 at 12 AM to Apr 23,
+/// 1961 at 12 AM", and four charts were left so until row L217.
 ///
 /// Version history:
 ///   1.0 — 2026-12-29: row L188
-@Suite("A chart over years has stops for VoiceOver (L188, #2401)")
+///   1.1 — 2026-12-31: row L217 — the charts over days have stops too
+@Suite("A chart over years or days has stops for VoiceOver (L188, #2401; L217)")
 struct ChartsOverYearsTests {
 
     /// The charts with no stops of their own, by file and declaration, each with what is along the axis that isn't a count. An exact
@@ -1306,15 +1329,11 @@ struct ChartsOverYearsTests {
     private static let withoutStops = [
         "AdministrationProfilesDashboard.swift documentsChart": "administrations, by name",
         "AdministrationProfilesDashboard.swift volumesPerYearChart": "administrations, by name",
-        "AnalyticsView.swift compareDateChart": "dates",
-        "AnalyticsView.swift dayChartSection": "dates",
-        "AnalyticsView.swift monthChartSection": "dates",
         "AnalyticsView.swift subseriesChartSection": "subseries, by name",
         "AnalyticsView.swift volumeChartSection": "volumes, by name",
         "ArchivalAnalyticsView.swift libraryBandsCard": "filing eras, by name",
         "ArchivalAnalyticsView.swift libraryCompositionChart": "kinds of source, by name",
         "ArchivalAnalyticsView.swift rankingChart": "collections or central files, by name",
-        "ChronologyView.swift distributionChart": "dates",
         "CollectionDetailView.swift citedOverTimeSection": "eras, by name",
         "CrossReferenceAnalyticsView.swift chart": "documents, by name",
         "CrossReferenceAnalyticsView.swift distributionChart": "how many references, by ranges with names",
@@ -1324,7 +1343,7 @@ struct ChartsOverYearsTests {
         "SourceProvenanceDashboard.swift compositionChart": "kinds of source, by name",
     ]
 
-    @Test("Each chart has stops, or is on the list of those whose axes hold names or dates")
+    @Test("Each chart has stops, or is on the list of those whose axes hold names")
     func everyChart() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         var with: [String] = []
@@ -1335,8 +1354,8 @@ struct ChartsOverYearsTests {
                 if chart.modifiers.contains(".chartStops(") { with.append(name) } else { without.append(name) }
             }
         }
-        #expect(without.sorted() == Self.withoutStops.keys.sorted(), "a chart over years needs `.chartStops`; one over names or dates, a line above")
-        #expect(with.count == 11, "\(with)")
+        #expect(without.sorted() == Self.withoutStops.keys.sorted(), "a chart over years or days needs `.chartStops`; one over names, a line above")
+        #expect(with.count == 15, "\(with)")
     }
 
     /// On a Mac every stop stood in its chart's corner, a point wide, with the right words. Where a chart's plot is comes after the chart

@@ -139,6 +139,16 @@ public enum SeriesMapsExport {
                 .month(.wide).year())
     }
 
+    /// A month in words with no year: "October", as the first of two in one year's.
+    /// - Parameters:
+    ///   - month: The month, 1 to 12.
+    ///   - locale: The locale that names it.
+    /// - Returns: The month's name.
+    static func monthName(_ month: Int, locale: Locale) -> String {
+        midnight(SeriesMapArtifacts.day(year: 1970, month: month, day: 1))
+            .formatted(Date.FormatStyle(locale: locale, calendar: dayCalendar, timeZone: dayCalendar.timeZone).month(.wide))
+    }
+
     // MARK: - The chronology's labels
 
     /// The label of a decade's densest month: "Densest month: October 1962, 3,180 documents".

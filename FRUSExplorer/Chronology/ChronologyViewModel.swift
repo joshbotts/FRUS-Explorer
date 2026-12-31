@@ -82,6 +82,7 @@ import Observation
 ///   1.23 — L148 (answer 623): over the cap, `reload()` reads the two sections the list sets apart, `spanningRows` and
 ///          `overflowRows`, each whole by a query of its own (`IndexingPipeline.documentsInDateRange`'s `kind`), where
 ///          they held what of their kinds the 5,000 rows loaded held; under the cap nothing changes
+///   1.24 — 2026-12-31 (row L217): `chartStops`, what VoiceOver reads along the chart
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -143,6 +144,29 @@ final class ChronologyViewModel {
         case .day: return .day
         case .month: return .month
         case .year: return .year
+        }
+    }
+
+    /// What VoiceOver reads along the chart (row L217): how many documents its days, weeks, months or years have, by how much of the
+    /// series it shows (``DatedStop``). Swift Charts' own stops were two weeks long over a chart of days, and gave the least and the
+    /// most that a bar has. The volumes each bar is stacked by are in the legend, and in the list under it.
+    var chartStops: [DatedStop] {
+        let calendar = chartCalendar
+        func day(_ date: Date) -> Int {
+            let day = calendar.dateComponents([.year, .month, .day], from: date)
+            return Int(SeriesMapArtifacts.day(year: day.year ?? 1970, month: day.month ?? 1, day: day.day ?? 1))
+        }
+        let marks: DatedStop.Length = switch chartUnit {
+        case .day: .day
+        case .month: .month
+        default: .year
+        }
+        let bars = chartBuckets.map { (day: day($0.date), count: $0.total) }
+        let first = day(chartDomainStart), last = day(chartDomainEnd)
+        guard first <= last else { return [] }
+        return DatedStop.stops(over: first...last, marks: marks) { days in
+            let count = bars.filter { days.contains($0.day) }.reduce(0) { $0 + $1.count }
+            return count > 0 ? CountCopy.documents(count) : nil
         }
     }
 
