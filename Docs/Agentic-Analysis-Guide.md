@@ -2655,7 +2655,7 @@ Department filed centrally instead, and the bundle has those files from 1783 on:
 
 | A document dated | Its file number | What the bundle has |
 |---|---|---|
-| to August 14, 1906 | None: FRUS prints no source note. Infer the series from who wrote to whom, the country and the date | `central-files-index.json`, `countrySeries`: the roll, by country and dates |
+| to August 14, 1906 | Almost never one: of these 41,087 documents, 16 have a source note. Infer the series from who wrote to whom, the country and the date | `central-files-index.json`, `countrySeries`: the roll, by country and dates |
 | August 15, 1906, to 1910 | A case number in the source note, such as `File No. 3767/5`. The two volumes for 1906 print no source notes, so 420 of the 462 documents from the rest of 1906 give no number | `numericalFile` in the same file: the roll, by case number. `roll-scans-index.json` has scans of 1,218 of the 1,261 |
 | 1910 to January 1963 | A decimal number in the source note, such as `File No. 763.72119/1000` | `series-facts-index.json`, `302021`: extent and access. `digitized-ranges-index.json`: the 624 ranges of numbers already scanned |
 
