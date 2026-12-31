@@ -559,6 +559,49 @@ struct SearchBesideWritesTests {
         await pipeline.setStatementTraceForTesting(nil)
     }
 
+    /// The index numbers a subject by its place in the app's list of them, so with another list the old numbers mean other subjects.
+    @Test("A search sent while the documents' subjects are numbered again waits for them, as it always did")
+    func aSearchWaitsForTheSubjectsOfANewList() async throws {
+        let library = try await Library()
+        let pipeline = library.pipeline, beside = library.beside, writing = Hold()
+        let rows: @Sendable (String) -> [(documentId: String, buckets: [Int], subjects: [Int])] = { _ in
+            (1...Self.documents).map { (documentId: "d\($0)", buckets: [1], subjects: [2]) }
+        }
+        let subject = SearchParameters(keywords: "containment", subjectBucket: 1)
+        try await pipeline.applyDocumentSubjects(rows: rows, digest: "the old list", volumeIds: [Self.volume])
+        #expect(try await beside.searchCount(parameters: subject) == Self.documents, "precondition: it finds them by their subject")
+        #expect(pipeline.awaitedWrites.underWayForTesting == 0)
+        await pipeline.setStatementTraceForTesting(StatementTraceForTesting {
+            if $0.contains("INTO document_subjects (") { writing.hold() }
+        })
+        let write = Task { try await pipeline.applyDocumentSubjects(rows: rows, digest: "the new list", volumeIds: [Self.volume]) }
+        await writing.untilHeld()
+        #expect(try library.number("SELECT COUNT(*) FROM document_subjects") == 0, "the old rows are still there")
+        let search = Task { try await beside.searchCount(parameters: subject) }
+        try await until("the search waits for it") { pipeline.awaitedWrites.waitingForTesting == 1 }
+        writing.letGo()
+        #expect(try await search.value == Self.documents)
+        #expect(try await write.value == 1)
+        await pipeline.setStatementTraceForTesting(nil)
+    }
+
+    /// A volume's own subjects are written at the end of its pass, by the list the index has. No search waits for those.
+    @Test("The subjects of a volume that's indexed again come as its old ones go, and hold no search up")
+    func aVolumesSubjectsAreNeverMissing() async throws {
+        let library = try await Library()
+        let pipeline = library.pipeline
+        let rows: @Sendable (String) -> [(documentId: String, buckets: [Int], subjects: [Int])] = { _ in
+            (1...Self.documents).map { (documentId: "d\($0)", buckets: [1], subjects: [2]) }
+        }
+        try await pipeline.applyDocumentSubjects(rows: rows, digest: "the list", volumeIds: [Self.volume])
+        try DamagedIndexFile.rows("DELETE FROM document_subject_volumes", in: library.index)
+        let seen = try await watching(library, ["document_subjects", "document_subject_refs"].map { "SELECT COUNT(*) FROM \($0)" }) {
+            let populated = try await $0.applyDocumentSubjects(rows: rows, digest: "the list", volumeIds: [Self.volume])
+            #expect(populated == 1 && $0.awaitedWrites.underWayForTesting == 0)
+        }
+        #expect(Set(seen) == [[Self.documents, Self.documents]], "\(Set(seen).map(\.description).sorted())")
+    }
+
     /// What empties the write-ahead log.
     enum Emptying: String, CaseIterable, CustomTestStringConvertible {
         case pass = "a pass that has left it long"
@@ -826,22 +869,5 @@ struct SearchBesideWritesTests {
         }
         #expect(Set(seen) == [Array(repeating: Self.documents, count: 4), [0, 0, 0, 0]],
                 "documents, dates, people and sources: \(Set(seen).map(\.description).sorted())")
-    }
-
-    @Test("The subjects of a new vocabulary come as the old ones go")
-    func subjectsAreNeverMissing() async throws {
-        let library = try await Library()
-        let rows: @Sendable (String) -> [(documentId: String, buckets: [Int], subjects: [Int])] = { _ in
-            (1...Self.documents).map { (documentId: "d\($0)", buckets: [1], subjects: [2]) }
-        }
-        try await library.pipeline.applyDocumentSubjects(rows: rows, digest: "the old one", volumeIds: [Self.volume])
-        let seen = try await watching(library, ["document_subjects", "document_subject_refs"].map { "SELECT COUNT(*) FROM \($0)" }) {
-            let populated = try await $0.applyDocumentSubjects(rows: rows, digest: "the new one", volumeIds: [Self.volume])
-            #expect(populated == 1)
-        }
-        #expect(Set(seen) == [[Self.documents, Self.documents]], "\(Set(seen).map(\.description).sorted())")
-        // With no volume to write for, the old vocabulary's rows go all the same.
-        #expect(try await library.pipeline.applyDocumentSubjects(rows: rows, digest: "a third", volumeIds: []) == 0)
-        #expect(try library.number("SELECT COUNT(*) FROM document_subjects") == 0)
     }
 }

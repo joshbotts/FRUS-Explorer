@@ -770,12 +770,11 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  5.21 — 2026-12-31 (plan of record row L199, #2410): `openReader()`, a second pipeline over the same file for a
 ///         host's searches to read by, so that none waits while this one groups the index's people. A question of several
 ///         statements is then one read (`beginReading()`). What someone has just written is waited for, and so are an index
-///         being emptied and a text index being made again (`AwaitedWrites`). And no such search finds a volume half taken
-///         out: a pass puts a table's new rows in the place of its old ones in one transaction
-///         (`replacingRows(of:inVolume:with:)`), a volume is removed in one, and the subjects of a new vocabulary come as
-///         the old ones go. A pass keeps its log short though searches read beside it, and `vacuumIndex()` empties it though
-///         one is reading (`emptyTheLog(patience:)`). No statement of a search changes, nor anything stored, so no index
-///         version
+///         being emptied, a text index being made again and subjects being numbered again (`AwaitedWrites`). And no such
+///         search finds a volume half taken out: a pass puts a table's new rows in the place of its old ones in one
+///         transaction (`replacingRows(of:inVolume:with:)`), and a volume is removed in one. A pass keeps its log short
+///         though searches read beside it, and `vacuumIndex()` empties it though one is reading (`emptyTheLog(patience:)`).
+///         No statement of a search changes, nor anything stored, so no index version
 ///  5.22 — 2026-12-31 (row L199, from L186's record): a volume whose file is a link is known by the length of the file it leads
 ///         to, and is no longer indexed again at every launch. No index version
 public actor IndexingPipeline {
@@ -13548,9 +13547,20 @@ public actor IndexingPipeline {
                 staleDigest = String(cString: raw) != digest
             }
         }
+        // A search waits until the new rows are in (``AwaitedWrites``), as it did while it stood in this actor's line. The old ones
+        // are numbered by another vocabulary, so it would find other subjects' documents, and between the two there are none
+        // (row L199).
+        let renumbering = staleDigest ? awaitedWrites.begin() : nil
+        defer { if let renumbering { awaitedWrites.end(renumbering) } }
+        if staleDigest {
+            // BOTH tables, or the surviving one describes a vocabulary the markers no longer match.
+            try auxExec("DELETE FROM document_subjects")
+            try auxExec("DELETE FROM document_subject_refs")
+            try auxExec("DELETE FROM document_subject_volumes")
+        }
 
         var done = Set<String>()
-        if !staleDigest {
+        do {
             let marked = try auxPrepare("SELECT volume_id FROM document_subject_volumes")
             defer { sqlite3_finalize(marked) }
             while try auxStep(marked) {
@@ -13562,7 +13572,7 @@ public actor IndexingPipeline {
         // for a volume the reader has never downloaded would put documents in the facet that no
         // search can return.
         let wanted = volumeIds.subtracting(done).sorted()
-        guard staleDigest || !wanted.isEmpty else { return 0 }
+        guard !wanted.isEmpty else { return 0 }
 
         let insert = try auxPrepare("""
             INSERT OR IGNORE INTO document_subjects (volume_id, document_id, bucket) VALUES (?, ?, ?)
@@ -13583,14 +13593,6 @@ public actor IndexingPipeline {
         defer { sqlite3_finalize(purgeRef) }
 
         try inTransaction {
-            if staleDigest {
-                // BOTH tables, or the surviving one describes a vocabulary the markers no longer match. In this transaction
-                // since row L199: cleared before it, they left a search under a subject nothing to find for the second or two
-                // that the rows below take over a whole library, where that search now reads beside this pipeline.
-                try auxExec("DELETE FROM document_subjects")
-                try auxExec("DELETE FROM document_subject_refs")
-                try auxExec("DELETE FROM document_subject_volumes")
-            }
             for volumeId in wanted {
                 // Purge first: a volume re-indexed after a partial run would otherwise keep rows
                 // for documents the new index no longer has.
@@ -17283,8 +17285,10 @@ enum SearchStatementStop {
 /// it's sent, and for none that comes later, so a long run of them never holds it for more than one.
 ///
 /// So are an index being emptied (`removeAllVolumesFromIndex()`), which goes one table after another, and a text index being made
-/// again from the stored text (`rebuildSearchIndexFromCache()`), which is empty until it's done. And so is the log being emptied
-/// (`emptyTheLog(patience:)`), which takes a moment, and would wait for ever behind one search after another.
+/// again from the stored text (`rebuildSearchIndexFromCache()`), which is empty until it's done. So are the documents' subjects,
+/// while they're numbered again by the list that a new version of the app brings (`applyDocumentSubjects(rows:digest:volumeIds:)`).
+/// And so is the log being emptied (`emptyTheLog(patience:)`), which takes a moment, and would wait for ever behind one search
+/// after another.
 ///
 /// Nothing else is. A search during a pass finds the volumes' documents as they are stored, as it always could between two of a
 /// pass's batches; one during a grouping reads the people as they were grouped before.
