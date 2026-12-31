@@ -620,6 +620,30 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 
 1765. **The drawing is the canvas's size, however large the graph's sheet.** It scales what it draws, and the hit areas over it are scaled as views. A sheet drawn as a view of its own size came out blank on a simulated 13-inch iPad. It was 8,444 pixels wide, and the simulator allows one surface 8,192. It wasn't tried on a device, where a drawing of that size would take over 200 MB.
 
+### L208's, 2026-12-30
+
+*1766, 1768 to 1770, 1772, 1773 and 1775 rest on the owner's answers and on the page they read. The rest are this row's own. The owner can change any of them.*
+
+1766. **A document counts under the file its source note gives, and under its collection only where the note gives no number** (answer 1003, "Yes"). Chosen over counting only what no diagram had, 8,749 references, which leaves out nearly everything after 1960, when the editors wrote "Central Files" before nearly every number.
+
+1767. **The references between a collection and a file are a list of their own in `provenance-flow-index.json`, with its own collections and files,** so that the two shipped lists stay byte for byte. Chosen over adding to the shipped vocabularies the 61 collections and 412 files that they lack, which renumbers every row. The file's schema version stays 1, since an app made before the list reads the new file, and one made after it reads the old.
+
+1768. **The entry is called "Between collections and central files," and stands third, before *To unprinted material*** (answer 1011, "The full name").
+
+1769. **One list has collections and files, with one search** (answer 1012, "Yes"), which is L188's. A collection is found by its name, by who holds it, and by its lot's number, however typed. What follows a slash is cut only after a number, or "S/S" would be looked for as "S".
+
+1770. **The diagram is laid out from its words, on every layer and device** (answer 1004, "Yes / On every device, for every kind of reference"), and its numbers are the kit's, `ArchivalFlowGeometry`, since the web edition draws the same one.
+
+1771. **A name that three lines don't hold is cut in its last line's middle, by the system.** Chosen over the Network's cut, which keeps a lot's number whole: it counts characters, and the room here is in points.
+
+1772. **The info item on citations counted in neither diagram gives way to one that says a document can count in two** (answer 1013, "Yes"). It had a number typed by hand, and the page prints it from the data now.
+
+1773. **An Archives Visit asks `NamedFileSeriesRouting` before it says College Park** (answers 1066 and 1070, "Yes, all three"). Papers at a place that has no page in a visit are under *Confirm before you travel*, as a note that names that place is. Chosen over a page for the Library of Congress, for Princeton and for Yale, whose addresses and hours nobody has confirmed.
+
+1774. **"Traman Papers" is the Truman Papers in that table,** since the printed pages say "Truman". The two files of the papers that the 1948 volume cites by name, the President's Secretary's File and the Official File, are in it too. Only a bare name counts: two notes of 1950 name the Elsey Papers and their library, and they're read as before.
+
+1775. **Archival Analytics draws, saves and searches a repository's name, and groups and colors by its keyword** (answer 1071, "Full names"). The two older lists are searched by one rule in the kit, `AuthorityCollectionRecord.isFound(by:)`: each name begins with its keyword, so either form finds the same collections, and a test holds that for all 26 repositories. Chosen over giving the authority the full names as its keywords, since they're part of each record's id.
+
 ---
 
 ## 1. The rows, in landing order
@@ -1448,6 +1472,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Pictures it makes stale:** `cross-reference-graph`, `graph-save-corpus` and `graph-save-visit`, in `ipad/` and `macos/`. The first is the store's frame 06 on both, and the tour's step 12 is cut from the iPad's. Neither manual pictures Volume Connections. They're listed in `Docs/screenshots/README.md`, under *Stale since L190*.
 - **Owed:** those captures, which are the owner's to decide with T5's, and the web edition's note, after the merge.
 - **At the head (2026-12-30):** `v2` at `5f1579d21` (#2459, the note to the Office, over #2458, the release's record, and #2457, L192) merged in as `9690ebda1`, from L192's tested head, `3839bfa4f`, the last commit that both sides hold. Seven documents conflicted, all records: this branch had `v2`'s older copies, so `v2`'s were taken whole. What came in is documents and the website's page script, so the app, the kit and the tests are the landing set's.
+- **Merged** as #2460, `7aba185c`, a squash onto `5f1579d2` (#2459) at 22:41:37 UTC on 2026-12-30, by the orchestrator, from its head `a12ac077`, whose tree, `d895aaa98`, it keeps; auto-merge was off, and it closed #2384, #2427 and #2436 to #2439. A and B passed on that head. Its landing set ran at `84b02ac2`. Recorded by L208, at its head.
 
 **L206. A person's share is of the documents that could have named them** (answers 954, 960 and 961; idea 3). Small; shared code.
 - *% of documents* in Person Analytics divided by every dated document of the year, though the app can only count a name where the volume's editors tagged people. For the years before 1952 few did. Now it divides by the dated documents in volumes whose editors tagged people, and a year or a decade with fewer than 15 of those has no share.
@@ -1495,6 +1520,49 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - `provenance-flow-index.json` doesn't hold the references that cross, so its generator runs again. No National Archives quota, and no index version.
 - **It also mends where an Archives Visit sends a reader for papers that a note names without a library** (answers 1066 and 1070). A visit lists them at the National Archives in College Park, though Source Explorer says where they are, in the editors' own words. 1,203 documents: the Roosevelt, Hopkins, Truman, Hull, Clifford, Forrestal, Stimson and Elsey Papers. Papers at a place that has no page in a visit stand under *Confirm before you travel*. 1.1.1 has it too.
 - **Asks the owner:** what it counts, from both counts; the choice's name; the page, on each device; and its words.
+
+**L208's record, 2026-12-30.** Built on `claude/l208-flows-collections-and-files` from L198's pushed head (`503fb15c6`), in L188's session and worktree, with L190's head, which holds L197, L205, L211 and L192, merged in twice on December 30: `dc0dba3fb` as `0a5abf74f`, and its tested head, `84b02ac21`, as `76dad62cd`. No issue: the owner's answers 969, 1003, 1004, 1011 to 1013, 1066, 1070 and 1071. Shared code, all under `FRUSCoreKit/`: `Analytics/Archival/ArchivalFlowsData.swift`, `ArchivalNetworkData.swift` and `ArchivalCollectionsData.swift`; `Analytics/Export/ArchivalAnalyticsExport.swift`; `SourceExplorer/ProvenanceFlowIndex.swift`, `CollectionAuthority.swift` and `NamedFileSeriesRouting.swift`; and `TripPacket/ResearchFacility.swift`. The flow index's generator, too. One bundled file, `provenance-flow-index.json`. No index version, no stored property, no iCloud change and no National Archives quota.
+
+**Shown first** (decision 183):
+
+- **What runs between a collection and a central file was in no diagram,** and the ⓘ said so. From 740.00119, 418 references run to the Truman Papers and 365 run back.
+- **In a wide window a diagram's ribbons were a knot at the edge of an empty block.** The focus's block took all the width but 48 points, and each ribbon reached in 60 from both ends, so it bent back on itself. On an iPhone 17, by the fonts' own measure, 4,053 of the 6,618 names between collections were cut to one line, 61%.
+- **An Archives Visit sent a reader to College Park for papers that are held elsewhere.** A note such as "Roosevelt Papers" gives no library, and eight such sets of papers, 1,203 documents', were listed at the National Archives there.
+- **Two holders went by a keyword.** Archival Analytics said "Nixon" for the Nixon Library's 82 collections, and "Naval Historical" for the Naval Historical Center's 9. A search for "Nixon Library" found none of the 31 in the Network's list and none of the 17 in *Flows*'.
+
+**What it does now:**
+
+- ***References* ▸ *Between collections and central files*** draws them: 16,307 references over 6,714 pairs, from 322 of the 553 volumes. Until a focus is chosen, the page lists the fifteen pairs with the most. A collection leads to files, and a file to collections, both ways.
+- **A document counts under its file where its source note gives a number** (1003). From 1950 on, most notes that give one name the Department's Central Files too. *Between collections* counts such a document under the Central Files, so 7,558 of the 16,307 are in both diagrams, and the page and the ⓘ say so.
+- **One list to choose from** (1012): 723 collections and 2,105 files, the ones with the most references first, with one search over both. A lot is found however its number is typed: `54D270`, `54 D 270` and "Lot 54–D270" each find *Lot 54–D270*.
+- **The diagram is laid out from its words** (1004), on every layer and device. The focus's block is as wide as its words, up to a third of the page. Each ribbon leaves it from its own place and is as thick where it's steep as where it's flat. A name takes up to three lines.
+- **An Archives Visit lists papers at the library that holds them** (1066 and 1070), since it asks Source Explorer's table. The Roosevelt and Hopkins Papers are at the Roosevelt Library, and the Truman, Clifford and Elsey Papers at the Truman Library. The Hull Papers (the Library of Congress), the Forrestal Papers (Princeton) and the Stimson Papers (Yale) are under *Confirm before you travel*, since none of those places has a page in a visit. A saved visit's priorities and notes stay where they are.
+- **Source Explorer places four of them for the first time,** the Truman, Clifford, Elsey and Forrestal Papers, 195 documents'. It still says that the citation doesn't state the repository, which is so. Under that it has *Where This Series Is Held*, with the editors' own sentence and a link to the library's page on those papers, where it had a link to the National Archives' page on the State Department's records.
+- **Archival Analytics names both holders in full** (1071), in *Flows*' blocks and lists, the Network and its list, Your Library, the ranking where two collections share a name, *Top collections* in About the Series, and their saved tables. A collection's page and Browse have since 1.1.1. A search finds a collection by either form.
+- **The data.** `provenance-flow-index.json` has a list of its own for the new layer, `crossing`, with its own collections and files. The rest is the file that shipped, byte for byte but for its day: 704,022 → 908,358 bytes.
+
+**Checked:**
+
+- **The index,** by two programs. The generator, run at the shipped file's day, gave the shipped file byte for byte once the new list is taken away. The new list is pair for pair the one a port in Python had measured for the owner's page, and that port's own file is the generator's, byte for byte.
+- **While developing:** all of `swift test`, 7,051 tests in 817 suites, of which two failed. One was the export proof, which that suite rewrites and this row commits. The other had a wrong value in the test. Then the whole unit target at `62ac8c609`, on an iPhone 17 under iOS 27.0: 11,214 tests in 1,418 suites, 11,197 passed, none failed, 17 skipped. And the UI tests, the four of `ArchivalFlowsFilesTests`, on an iPhone 17 under iOS 27.0 and an iPad Pro 13-inch under iOS 27.2. One failed the first time on the iPad, for a fault of the test's own, and passed on both once that was mended.
+- **The pages in the app:** 294 pictures on an iPhone and 202 on an iPad, in simulators, in windows from an iPhone SE's to a full iPad's, at the usual text size, the largest ordinary one and the largest of all. The visit, Source Explorer and the holders' names are there before and after. What they found is in the session's entry, and all of it is mended. And the Mac app in a hidden copy, walked twice with nothing on the display: a wide window and a narrow one, in light and dark, with every layer, the one list, a file and a collection both ways, a card, and the Network's list, where "Nixon Library" finds its 31 collections.
+- **The landing set,** at `b0afe3847` (tree `e8d3f1825`) over `84b02ac21`, 23:14 to 23:52 UTC on December 30, all passing: `swift test`, 7,051 tests in 817 suites; the unit target on the shared iPhone 17 (iOS 27.0), 11,214 tests in 1,418 suites, 17 of them skipped; the Mac build, with the two known warnings; the kit's build; and hygiene, 8 of 8. No proof was rewritten.
+- **Not run:** CI before the pull request, a device, iOS 26, and VoiceOver by ear.
+
+**Found, and left:**
+
+- **"Traman Papers" is a slip in the Office's files,** not a misprint: page 309 of the first Potsdam volume and pages 528 and 654 of the second print "Truman Papers" (documents 250, 710a-151 and 755). It's on the plan's list for the note to the Office. The app's list of collections still has it as one of its own (L204).
+- **Four more slips of the same kind,** in notes in which the app reads no library: "Elsenhower Library" in `frus1952-54v13p1`, documents 202, 636 and 785, where pages 419, 1150 and 1381 print "Eisenhower Library"; and "Kennedy Libary" in `frus1961-63v24`, document 35, where page 94 prints "Kennedy Library". They could join the first on that list. A fifth, "Truman Libary" (`frus1952-54v11p2`, document 1013), is the printed volume's own, on page 1653. All five pages were read on their scans.
+- **The two older lists of collections are blank when a search finds nothing,** in the Network and in *Flows* between collections. The new list says that there are no results, as the list of files does. A few lines in each would mend it.
+- **The two older lists of pairs could look like the new one,** with each end's color and who holds it. *Between collections* cuts its names at one line on an iPhone. Both are as they were, since the owner was shown only the new one's.
+
+**For what comes next:**
+
+- **For testers:** "*Flows*, in Archival Analytics, draws what runs between collections and the State Department's central files, and its diagrams have room for their ribbons and their names. An Archives Visit lists the Roosevelt and Truman Papers, and others like them, at their libraries." And one fix that isn't described: the two holders' full names.
+- **For the owner's device pass:** *Archival Analytics* ▸ *Flows* ▸ **References** ▸ *Between collections and central files*. Choose **Focus**, search "laos", and choose 751J.00. Turn it to *Incoming*, and tap *National Security Files*. Then choose another focus from the same list, and turn an iPhone sideways with the diagram up. And *Network* ▸ **Focus**, with a search for "nixon library".
+- **Pictures it makes stale:** none. No manual, ledger or website picture shows *Flows*, or a visit with these papers. The two of Archival Analytics (`ipad/` and `macos/archival-analytics`) are the 1948–1960 ranking, which names neither holder.
+- **Owed:** the web edition's note, after the merge.
+- **At the head (2026-12-30):** `v2` at `7aba185cd` (#2460, L190) merged in as `380024d8d`, from L190's tested head, `84b02ac21`, the last commit that both sides hold. There was no conflict. What came in is records and the website's page script, so the app, the kit and the tests are the landing set's.
 
 **L209. What a central file on two countries, on a war, or on a claim is called** (answers 971 and 976). Medium; shared code.
 - **Two countries.** `724.3415` is Bolivia, Paraguay and boundary questions, the Chaco dispute, and the app calls it "Bolivia". 675 files, with 28,295 documents, are like it. The subjects are the Department's own, from its manual of 1910 to 1949.

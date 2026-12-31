@@ -73,6 +73,7 @@ import SourceNoteKit
 ///   2.13 — 2026-12-28 (row L182, the owner's answer 930, "By series"): a lot cited through the National Archives goes by the
 ///          series its note names and lists its boxes, where each box was a target of its own; and a label names only what
 ///          every document shares, over a series cited with its lot and without it. `ArchiveVisitSeriesTests` has the rest
+///   2.14 — 2026-12-30 (row L208, the owner's answer 1066): papers cited by name alone are listed at their library
 @Suite("Trip packet builder (#830 T-2)")
 struct TripPacketBuilderTests {
 
@@ -216,6 +217,26 @@ struct TripPacketBuilderTests {
         #expect(facilities["IO Files"] == .servedAt(facility: ResearchFacilityResolver.collegePark,
                                                     provenance: "Department of State"))
         #expect(model.needingConfirmation.map(\.label) == [inr])
+    }
+
+    /// Row L208 (the owner's answer 1066), through the real builder: papers cited by name alone are listed at the library that
+    /// holds them, and their key is still made of the note's words, so a saved visit's priorities and notes stay with them.
+    @MainActor
+    @Test("The Roosevelt Papers' group is at the Roosevelt Library, and its key is the one a saved visit has")
+    func papersGroupIsAtItsLibrary() async {
+        let stub = Stub(sources: [
+            record("v1", "d1", era: "named_series", series: "Roosevelt Papers", rg: nil, rawText: "Roosevelt Papers"),
+            record("v1", "d2", era: "named_series", series: "Hull Papers", rg: nil, rawText: "Hull Papers"),
+            record("v1", "d3", era: "named_series", series: "J.C.S. Files", rg: nil, rawText: "J.C.S. Files"),
+        ])
+        let model = await TripPacketBuilder.build(
+            documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3")], researchQuestion: nil, dataSource: stub)
+        let targets = Dictionary(uniqueKeysWithValues: model.targets.map { ($0.label, $0) })
+        #expect(targets["Roosevelt Papers"]?.facility == .curated(repository: "Franklin D. Roosevelt Presidential Library"))
+        #expect(targets["Roosevelt Papers"]?.key == "coll||Roosevelt Papers")
+        #expect(targets["J.C.S. Files"]?.facility.chapterHeading == ResearchFacilityResolver.collegePark, "Record Group 218")
+        #expect(model.targets.filter(\.isUnplaced).map(\.label) == ["Hull Papers"], "the Library of Congress has no page in a visit")
+        #expect(model.repositoryNames == ["Franklin D. Roosevelt Presidential Library", ResearchFacilityResolver.collegePark])
     }
 
     // MARK: - Form-aware keys (§2b)

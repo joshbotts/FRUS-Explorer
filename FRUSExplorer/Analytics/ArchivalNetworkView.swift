@@ -62,6 +62,8 @@ import SwiftUI
 ///          partners (`networkNothingToDraw`); and the list to choose from says where it stops
 ///   1.13 — 2026-12-29 (row L188): on the Mac *Link strength* and *Central Files* have one arrow each, and their choices at the
 ///          menu's first level
+///   1.14 — 2026-12-30 (row L208, the owner's answer 1071): a collection's holder is named in full, "Nixon Library" where it was
+///          "Nixon", and a search finds it by that name
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -929,7 +931,7 @@ struct ArchivalNetworkView: View {
                                                               defaultValue: "%2$@ · cited by %1$@ volume"),
                                                   many: String(localized: "archival.network.picker.caption.many",
                                                                defaultValue: "%2$@ · cited by %1$@ volumes"),
-                                                  then: [record.repository ?? ArchivalRepositoryCategory.from(record).displayName]))
+                                                  then: [record.repositoryName ?? ArchivalRepositoryCategory.from(record).displayName]))
                                 .font(.caption2).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -966,13 +968,8 @@ struct ArchivalNetworkView: View {
     /// Collections offered as a focus: those that enough volumes cite to have a neighbourhood at
     /// all, most widely cited first, narrowed by the search field. The list shows the first ``pickerCap``.
     private var focusCandidates: [AuthorityCollectionRecord] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return collections
-            .filter { $0.volumeIds.count >= ArchivalNetworkBuilder.minimumSharedVolumes }
-            .filter {
-                query.isEmpty || $0.name.lowercased().contains(query)
-                    || ($0.repository?.lowercased().contains(query) ?? false)
-            }
+        collections
+            .filter { $0.volumeIds.count >= ArchivalNetworkBuilder.minimumSharedVolumes && $0.isFound(by: searchText) }
             .sorted { a, b in
                 if a.volumeIds.count != b.volumeIds.count {
                     return a.volumeIds.count > b.volumeIds.count

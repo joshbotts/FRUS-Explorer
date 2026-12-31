@@ -2394,19 +2394,24 @@ xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
 ```
 
-**`ArchivalFlowsFilesTests` and `ChartStopsTests` (row L188, both in `AnalyticsCompareFromTableTests.swift`) need no
+**`ArchivalFlowsFilesTests` and `ChartStopsTests` (rows L188 and L208, both in `AnalyticsCompareFromTableTests.swift`) need no
 volume, and never skip.** They read data that ships with the app. Run both on the iPhone 17 and on the iPad Pro 13-inch
 (M5), the iPad under 27.2 (#2253).
 
-`ArchivalFlowsFilesTests` is *Flows* between the State Department's central files (the owner's answer 947), in three
-tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
+`ArchivalFlowsFilesTests` is *Flows* between the State Department's central files (the owner's answer 947), and between
+collections and those files (answers 1011 and 1012), in four tests. One goes from the References menu to a file found by its number, its diagram, the card of a file tapped there,
 and that file's page in Browse. It is the only test of the hand-off, since Browse opens the page from a value the
 analytics page leaves for it. On the iPad that page must begin with its name, since the tabs stand where the bar would
 draw its title, and *Back* is a button of its own over the page. The analytics window is in the iPad's tree too, with a
 navigation bar of its own, so a test that presses the first bar's first button presses that one. One finds a file by
 another name of its country. The third is at the largest text size, where the diagram is a list: it holds the card, its
 button and the row to the screen's two edges. With one button in the card kept at its own width, the whole page was
-wider than an iPhone, and its words ran off both sides.
+wider than an iPhone, and its words ran off both sides. The fourth chooses a file and then a collection from the one list
+that has both, the second in place of the first's search, and reads the card of each: a collection's opens the collection,
+and a file's its page in Browse.
+
+**The suite taps *Mode* until *Flows* is there** (L208). The button exists while its sheet is still coming up, and a tap then
+can be lost: it was once in L187's run on an iPhone, in the test at the largest text size.
 
 `ChartStopsTests` reads what VoiceOver is given on *About the Series*' three pages of charts over years (#2401), which it
 reaches by Archival Analytics' **?** button and the guide's **Back**. A page's stops are the elements with a name and a value

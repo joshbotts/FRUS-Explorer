@@ -561,7 +561,9 @@ struct ArchivalNetworkBuilderTests {
                           repository: "Ford Library", volumes: ["v1", "v2", "v3"])
         let g = graph(focus: focus, [ford])
         #expect(g.nodes.map(\.label) == ["NSC Institutional Files · Ford Library"])
-        #expect(g.focusLabel == "NSC Institutional Files · Nixon")
+        // Its name, where it was the keyword the authority is built on (the owner's answer 1071). The other way around too.
+        #expect(g.focusLabel == "NSC Institutional Files · Nixon Library")
+        #expect(graph(focus: ford, [focus]).nodes.map(\.label) == ["NSC Institutional Files · Nixon Library"])
     }
 
     @Test("A focus with no repository keeps its name, and a node with its name and none is qualified by its id")
@@ -1128,6 +1130,7 @@ struct ArchivalNetworkSectorZoneTests {
 ///          most widely cited foci for a node drawn like the focus or like another node; #1438 — the
 ///          laid-out cases place through the captions and the class box as obstacles, with the place
 ///          above, and an expanded-umbrella case
+///   1.4 — 2026-12-30 (row L208, the owner's answer 1071): the repositories' names, where two had their keyword
 struct ArchivalNetworkLabelTests {
 
     /// A node for the hand-made graphs below.
@@ -1304,7 +1307,7 @@ struct ArchivalNetworkLabelTests {
 
     @Test("Every repository in the bundled authority is still told from every other once drawn")
     func everyRepositoryStaysDistinctWhenDrawn() throws {
-        let repositories = Set((CollectionAuthorityStore.shared?.collections ?? []).compactMap(\.repository))
+        let repositories = Set((CollectionAuthorityStore.shared?.collections ?? []).compactMap(\.repositoryName))
         #expect(repositories.count > 20, "read \(repositories.count) repositories")
         let drawn = Set(repositories.map {
             ArchivalNetworkBuilder.markedCut($0, limit: ArchivalNetworkBuilder.labelQualifierLimit)
