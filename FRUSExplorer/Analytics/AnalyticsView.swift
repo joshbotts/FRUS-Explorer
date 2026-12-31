@@ -1584,14 +1584,9 @@ struct AnalyticsView: View {
         if !committedTerm.isEmpty, chartScope.set != nil {
             if let reading = chartScope.reading {
                 if let line = CorpusAnalyticsCopy.countedSet(reading) {
-                    Text(verbatim: line)
-                        .font(.caption2)
-                        .foregroundStyle(StatusLineStyle(isWarning: reading.notIndexed > 0))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    CountedSetLine(text: line, isWarning: reading.notIndexed > 0)
                         .padding(.horizontal)
                         .padding(.bottom, 4)
-                        .accessibilityIdentifier(Self.countedSetIdentifier)
                 }
             } else if runsASavedSearch {
                 HStack(spacing: 6) {
@@ -1606,9 +1601,6 @@ struct AnalyticsView: View {
             }
         }
     }
-
-    /// The line's identifier, which a UI test finds it by.
-    static let countedSetIdentifier = "analytics.countedSet"
 
     /// The compact year-range chip, dimmed (not hidden) on the categorical axes whose breakdowns
     /// ignore the range — `categoricalYearNote` below the row explains it (design decision, Wave B).
@@ -2036,10 +2028,12 @@ struct AnalyticsView: View {
     /// Swift Charts' framework-default formatting (locale thousands grouping, e.g.
     /// "4,187"), preserving the original document-count axis byte-for-byte — the raw
     /// path only supplies grid line + tick + a default `AxisValueLabel()`, exactly as
-    /// before this axis was made explicit for the normalized mode.
+    /// before this axis was made explicit for the normalized mode. Its marks are whole numbers
+    /// (row L194): over one or two documents, which a small set often comes to, the framework's own
+    /// counted in halves.
     @AxisContentBuilder
     private var valueAxisMarks: some AxisContent {
-        AxisMarks { value in
+        AxisMarks(values: isNormalized ? .automatic : .automatic(minimumStride: 1)) { value in
             AxisGridLine()
             AxisTick()
             if isNormalized {
@@ -3585,5 +3579,42 @@ struct AnalyticsView: View {
             }
             if token == fetchToken { isLoading = false }
         }
+    }
+}
+
+// MARK: - CountedSetLine
+
+/// The line under the chart's chips that says how many of a set's documents it counts (row L194), in amber where some are in
+/// volumes this device hasn't indexed.
+///
+/// It's whole where the screen has the room. At the largest text size it takes five rows of an iPhone SE's screen, which left
+/// the chart 13 points. So where it's taller than its share it scrolls in a strip, as the word cloud's note does
+/// (``PrintedFormsNote``).
+struct CountedSetLine: View {
+
+    /// What it says: `CorpusAnalyticsCopy.countedSet(_:)`.
+    let text: String
+    /// Whether some of the set's documents aren't indexed here.
+    let isWarning: Bool
+
+    /// The line's identifier, which a UI test finds it by.
+    static let identifier = "analytics.countedSet"
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            label.fixedSize(horizontal: false, vertical: true)
+            ScrollView { label }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: PrintedFormsNote.scrollingHeight)
+        }
+    }
+
+    /// The text, at the width the chips have.
+    private var label: some View {
+        Text(verbatim: text)
+            .font(.caption2)
+            .foregroundStyle(StatusLineStyle(isWarning: isWarning))
+            .accessibilityIdentifier(Self.identifier)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

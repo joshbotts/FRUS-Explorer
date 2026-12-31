@@ -1117,7 +1117,6 @@ struct WordCloudView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: score.term))
                 // Announced as what it IS. Reusing the frequency row's "%lld occurrences" would read
                 // a log-likelihood aloud as an occurrence count.
@@ -1457,6 +1456,9 @@ struct WordCloudView: View {
     }
 
     /// Ranked term list — also the accessibility representation of the cloud.
+    ///
+    /// Each row is its button's own element. `.accessibilityElement(children: .ignore)` had put another in its place, which
+    /// VoiceOver didn't call a button, and which on the Mac had no count and couldn't be pressed (row L194).
     private var rankedList: some View {
         let maxCount = visibleTerms.first?.count ?? 1
         return List {
@@ -1483,7 +1485,6 @@ struct WordCloudView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: term.term))
                 .accessibilityValue(Text(CountCopy.phrase(
                     term.count,
