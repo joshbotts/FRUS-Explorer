@@ -5083,10 +5083,10 @@ struct AuxWindowOriginModifier: ViewModifier {
         Group {
             if republishesSceneID {
                 // Row L196: the Help menu opens the guide over this window, which has the window's own identity.
-                content.modifier(OffersResearchGuide())
+                content.modifier(OffersResearchGuide()).modifier(RemakesMenus())
                     .environment(\.sceneID, appState.auxWindowSceneID(forOrigin: originRaw, standingIn: windowToken))
             } else {
-                content.modifier(OffersResearchGuide())
+                content.modifier(OffersResearchGuide()).modifier(RemakesMenus())
             }
         }
         .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))

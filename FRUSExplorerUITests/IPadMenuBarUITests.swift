@@ -58,43 +58,38 @@ final class IPadMenuBarUITests: XCTestCase {
 
     func testEachTabOpensByTheKeyOfItsPlace() throws {
         launch()
-        bringAKeyboard()
         // Out of order, and Browse last, so that each press leaves another tab.
         for (key, tab) in [("3", TabDestination.research), ("2", .search), ("5", .settings), ("4", .collections), ("1", .browse)] {
             XCTAssertFalse(navigator.isSelected(tab), "\(tab.label) is open already, so ⌘\(key) would show nothing")
-            app.typeKey(key, modifierFlags: .command)
-            XCTAssertTrue(waitUntil { self.navigator.isSelected(tab) }, "⌘\(key) didn't open \(tab.label).\n\(app.debugDescription)")
+            XCTAssertTrue(press(key, .command) { self.navigator.isSelected(tab) }, "⌘\(key) didn't open \(tab.label).\n\(app.debugDescription)")
         }
     }
 
     // MARK: - Find
 
     func testFindSearchOpensTheTabReadyToType() throws {
-        app = BulkActionsScreen.launch()
-        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        launchOnSearch()
         XCTAssertTrue(navigator.select(.settings).tapped, "Couldn't leave Search, so ⌥⌘F would have nothing to do.")
-        bringAKeyboard()
-        app.typeKey("f", modifierFlags: [.command, .option])
-        XCTAssertTrue(waitUntil { self.navigator.isSelected(.search) }, "⌥⌘F didn't open Search.\n\(app.debugDescription)")
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(waitUntil { self.holdsTheKeyboard(field) }, "⌥⌘F opened Search and left the cursor out of its field.")
+        XCTAssertFalse(field.exists, "Settings has a search field, so the one below could be that.")
+        // Not by the tab bar, which an iPad hides while the field is in use.
+        XCTAssertTrue(press("f", [.command, .option]) { self.holdsTheKeyboard(field) },
+                      "⌥⌘F didn't open Search with the cursor in its field.\n\(app.debugDescription)")
         app.typeText("quillwort")
         XCTAssertEqual(field.value as? String, "quillwort")
         keepScreenshot(named: "Search, after ⌥⌘F and nine letters")
     }
 
     func testFindSearchLeavesADocumentForItsResults() throws {
-        app = BulkActionsScreen.launch()
-        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        launchOnSearch()
         screen.runTheSearch()
         let row = screen.rows.firstMatch
         openTheFirstResult()
         XCTAssertTrue(waitUntil { !row.isHittable }, "The results are still on the screen, so nothing is over them.")
 
-        bringAKeyboard()
-        app.typeKey("f", modifierFlags: [.command, .option])
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(waitUntil { row.exists && row.isHittable }, "⌥⌘F didn't go back to the results.\n\(app.debugDescription)")
+        XCTAssertTrue(press("f", [.command, .option]) { row.exists && row.isHittable },
+                      "⌥⌘F didn't go back to the results.\n\(app.debugDescription)")
         XCTAssertTrue(waitUntil { self.holdsTheKeyboard(field) }, "⌥⌘F went back to the results and left the cursor out of the field.")
         // After what the field holds, so that a reader can go on with the words they had.
         app.typeText("s")
@@ -105,14 +100,12 @@ final class IPadMenuBarUITests: XCTestCase {
     // MARK: - Under a sheet
 
     func testANoteBeingWrittenStaysUnderTheKeys() throws {
-        app = BulkActionsScreen.launch()
-        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        launchOnSearch()
         screen.runTheSearch()
         openTheFirstResult()
-        bringAKeyboard()
-        app.typeKey("n", modifierFlags: [.command, .shift])
+        // Dim in the menus until the document came, which is after iPadOS first made them.
         let editor = app.navigationBars["New Research Note"].firstMatch
-        XCTAssertTrue(editor.waitForExistence(timeout: 20), "⌘⇧N opened no note over the document.\n\(app.debugDescription)")
+        XCTAssertTrue(press("n", [.command, .shift]) { editor.exists }, "⌘⇧N opened no note over the document.\n\(app.debugDescription)")
         let named = app.textViews["Research note body"].firstMatch
         let body = named.waitForExistence(timeout: 10) ? named : app.textViews.firstMatch
         body.tap()
@@ -122,9 +115,12 @@ final class IPadMenuBarUITests: XCTestCase {
         app.typeKey("1", modifierFlags: .command)
         // For longer than Search goes on asking for its cursor, which is two seconds.
         Thread.sleep(forTimeInterval: 4)
+        // A plain letter by the same keyboard, which shows that the two keys before it had come to the app.
+        app.typeKey("z", modifierFlags: [])
         keepScreenshot(named: "A note, after ⌥⌘F and ⌘1")
         XCTAssertTrue(editor.exists, "The document went from under the note, and the note with it.\n\(app.debugDescription)")
-        XCTAssertTrue((body.value as? String ?? "").contains("Half a thought"), "The note lost its words: \(body.value ?? "nothing")")
+        XCTAssertTrue(waitUntil(timeout: 5) { (body.value as? String ?? "").contains("Half a thoughtz") },
+                      "The note lost its words, or the keys never came to the app: \(body.value ?? "nothing")")
 
         editor.buttons["Discard"].firstMatch.tap()
         let discard = app.buttons["Discard Changes"].firstMatch
@@ -166,6 +162,14 @@ final class IPadMenuBarUITests: XCTestCase {
         app.launch()
         if !waitUntil(timeout: 5, { self.navigator.isSelected(tab) }) { navigator.select(tab, resolveTimeout: BulkActionsScreen.patience) }
         XCTAssertTrue(navigator.isSelected(tab), "The app isn't on \(tab.label).\n\(app.debugDescription)")
+        bringAKeyboard()
+    }
+
+    /// Launches on Search, with thirty documents to find.
+    private func launchOnSearch() {
+        app = BulkActionsScreen.launch()
+        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        bringAKeyboard()
     }
 
     /// Opens the search's first result and waits for its words. A web view is in the tree before a page is in it, and until the
@@ -175,14 +179,26 @@ final class IPadMenuBarUITests: XCTestCase {
         XCTAssertTrue(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: BulkActionsScreen.patience), "The result didn't open.")
     }
 
-    /// Presses a key that no menu has, so that the next one reaches the app.
-    ///
-    /// XCTest plugs in a keyboard for each press and unplugs it after. An app that was launched with none tells the system which keys
-    /// are its own only when it hears of the first ⌘, up to half a second later, so that press stays with the system (read in the
-    /// simulator's log, iPadOS 27.2). Its keys are known from then on. A reader's keyboard is there all along.
+    /// Presses a key that no menu has, as the app opens, so that iPadOS makes the app's menus then. It does so for a reader whose
+    /// keyboard is attached all along; XCTest plugs one in for each press and unplugs it a quarter of a second later.
     private func bringAKeyboard() {
         app.typeKey("9", modifierFlags: .command)
         Thread.sleep(forTimeInterval: 2)
+    }
+
+    /// Presses a key until `done`, three times at most, six seconds apart, and says in the log which press did it.
+    ///
+    /// A busy app can miss XCTest's keyboard, and then the press stays with the system (read in the simulator's log, iPadOS 27.2:
+    /// `KCMD: match in` SpringBoard). None of the keys pressed here undoes what it did.
+    private func press(_ key: String, _ flags: XCUIElement.KeyModifierFlags, until done: () -> Bool) -> Bool {
+        for count in 1...3 {
+            app.typeKey(key, modifierFlags: flags)
+            if waitUntil(timeout: 6, done) {
+                print("[IPadMenuBarUITests] \(key), press \(count)")
+                return true
+            }
+        }
+        return false
     }
 
     /// Whether `field` has the keyboard.

@@ -5455,7 +5455,7 @@ private struct ContinuationHost: ViewModifier {
         let sceneID = SceneID(sceneIDToken)
         content
             // Row L196: the Help menu opens the guide over this window.
-            .modifier(OffersResearchGuide())
+            .modifier(OffersResearchGuide()).modifier(RemakesMenus())
             .environment(\.sceneID, sceneID)
             .onContinueUserActivity(AppActivityTypes.document) { onDocumentActivity($0, sceneID) }
             .onContinueUserActivity(CSSearchableItemActionType) { onSpotlight($0, sceneID) }

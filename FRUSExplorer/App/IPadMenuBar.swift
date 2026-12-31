@@ -138,6 +138,30 @@ private struct GuideWindowReader: UIViewRepresentable {
     }
 }
 
+// MARK: - The menus, made again
+
+/// Has iPadOS make its menus again when what they can act on in this window changes.
+///
+/// iPadOS answers a key from the menus as they were last made. With a keyboard attached that's as the app opens, before any document
+/// is on the screen, so *Add Note…* is dim in them. SwiftUI doesn't ask for them again as a focused value changes, and an item that
+/// was dim takes its key and does nothing. Each of an iPad's windows has this, as it has `OffersResearchGuide`.
+struct RemakesMenus: ViewModifier {
+
+    /// What the Document and Find menus act on.
+    @FocusedValue(\.documentCommands) private var document
+    /// What the View and Find menus act on.
+    @FocusedValue(\.windowTabs) private var tabs
+    /// What the Help menu acts on.
+    @FocusedValue(\.guideWindow) private var guide
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: document) { UIMenuSystem.main.setNeedsRebuild() }
+            .onChange(of: tabs) { UIMenuSystem.main.setNeedsRebuild() }
+            .onChange(of: guide) { UIMenuSystem.main.setNeedsRebuild() }
+    }
+}
+
 // MARK: - Focused values
 
 /// Focused-value key for `WindowTabs` (see `FocusedValues.windowTabs`).
