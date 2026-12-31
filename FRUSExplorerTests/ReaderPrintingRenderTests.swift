@@ -88,6 +88,13 @@ struct ReaderPrintingRenderTests {
         return try JSONDecoder().decode([[String]].self, from: Data(answer.utf8))
     }
 
+    /// Adds the copy, as `DocumentPrinter` does, and answers how many marks it has.
+    @discardableResult
+    private static func addCopy(to harness: OffsetEngineTestHarness) async throws -> Int? {
+        try await harness.webView.callAsyncJavaScript("return await \(ReaderPrinting.script())",
+                                                      arguments: [:], in: nil, contentWorld: .page) as? Int
+    }
+
     /// Takes the copy away, and answers how many are left.
     private static let undo = ReaderPrinting.undoScript + "; '' + document.querySelectorAll('.frus-paper').length"
 
@@ -100,7 +107,7 @@ struct ReaderPrintingRenderTests {
         let (harness, _) = try await Self.page(marking: [
             ("October 22, 1962", .purple), ("saw Bidault this morning and spoke", .yellow), ("quarantine.\nHe asked", .teal),
             ("date of the meeting;the text", .blue), ("The allies were told of it.", .gray)], stale: ["The allies were told of it."])
-        let count = try await harness.webView.evaluateJavaScript(ReaderPrinting.script()) as? Int
+        let count = try await Self.addCopy(to: harness)
         #expect(try await Self.marks(harness) == [
             ["frus-purple", "October 22, 1962"],
             ["frus-yellow", "saw "], ["frus-yellow", "Bidault"], ["frus-yellow", " this morning"], ["frus-yellow", " and spoke"],
@@ -134,7 +141,7 @@ struct ReaderPrintingRenderTests {
              [["frus-green", "The allies "], ["frus-gray", "were told"]]),
         ] as [(String, [(String, HighlightColor)], [[String]])] {
             let (harness, _) = try await Self.page(marking: marks.map { (words: $0.0, color: $0.1) })
-            _ = try await harness.webView.evaluateJavaScript(ReaderPrinting.script())
+            try await Self.addCopy(to: harness)
             let found = try await Self.marks(harness)
             #expect(found == printed, "\(name): \(found)")
         }
@@ -175,11 +182,11 @@ struct ReaderPrintingRenderTests {
         try #require(before.contains("frus-teal: The allies were told"), "the page draws no highlights: \(before)")
         #expect(before.hasPrefix("[true,40,"), "the reader isn't partway down the page: \(before)")
 
-        _ = try await harness.webView.evaluateJavaScript(ReaderPrinting.script())
+        try await Self.addCopy(to: harness)
         #expect(try await harness.evaluateString(Self.state) == before, "the page changed when the copy came")
 
         // Run again, the script makes the one copy anew.
-        _ = try await harness.webView.evaluateJavaScript(ReaderPrinting.script())
+        try await Self.addCopy(to: harness)
         #expect(try await harness.evaluateString("'' + document.querySelectorAll('.frus-paper').length") == "1")
         #expect(try await Self.marks(harness).count == 8, "seven passages, one with a name in it")
 
@@ -264,7 +271,7 @@ struct ReaderPrintingRenderTests {
         }
         #expect(try bare.count(of: name) > 50, "the person's name has another color")
 
-        _ = try await harness.webView.evaluateJavaScript(ReaderPrinting.script())
+        try await Self.addCopy(to: harness)
         let marked = try Self.paper(harness)
         for color in HighlightColor.allCases {
             let count = try marked.count(of: color.tint.onWhiteHex)
@@ -285,11 +292,38 @@ struct ReaderPrintingRenderTests {
             let light = try await Self.page(marking: marks).harness, dark = try await Self.page(marking: marks, in: .dark).harness
             let plain = try Self.paper(light)
             #expect(try Self.paper(dark) != plain, "WebKit prints the dark page as the light one by itself")
-            for harness in [light, dark] { _ = try await harness.webView.evaluateJavaScript(ReaderPrinting.script()) }
+            for harness in [light, dark] { try await Self.addCopy(to: harness) }
             let paper = try Self.paper(light)
             #expect(try Self.paper(dark) == paper, "\(marks.count) highlights")
             // With no highlight, the light page's copy prints as the page itself does.
             if marks.isEmpty { #expect(paper == plain) }
+        }
+    }
+
+    /// A document can be printed while its images are still coming. The copy asks for each of them again, and the paper had none
+    /// of the four charts of `frus1977-80v04` d95 when it was printed the moment its text was there, from the copy or without it.
+    @Test("An image that's still coming to the page is on the paper")
+    func anImageStillComingIsPrinted() async throws {
+        try await FigureTestImages.withLibrary { library in
+            try FigureTestImages.seedVolume("frus1946v01", in: library)
+            #expect(library.store(try FigureTestImages.png(width: 200, height: 120, red: 1, green: 0, blue: 1),
+                                  volumeId: "frus1946v01", fileName: "figure_1162.png"))
+            let model = try await ListShapeFixtures.renderModel("""
+                <div type="document" n="1" xml:id="d1"><p>See the map.</p><figure><head>Map 1</head><graphic url="figure_1162"/></figure></div>
+                """, converter: ASTToRenderNodeConverter(volumeId: "frus1946v01"))
+            let harness = OffsetEngineTestHarness(figureImages: FigureImageStore(library: library))
+            try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+            // The page asks for its image again, as it does for one that has just been fetched, and the copy is made at once.
+            // The copy's images are read in the turn the script ends in: a moment later they'd have come by themselves.
+            let widths = try await harness.webView.callAsyncJavaScript("""
+                const map = document.querySelector('img');
+                map.src += '?retry=1';
+                if (map.complete) { throw new Error('the image was there already'); }
+                await \(ReaderPrinting.script());
+                return Array.from(document.querySelectorAll('.frus-paper img')).map(image => image.naturalWidth);
+                """, arguments: [:], in: nil, contentWorld: .page) as? [Int]
+            #expect(widths == [200], "the copy's image isn't there when the panel opens: \(widths ?? [])")
+            #expect(try Self.paper(harness).count(of: "FF00FF") > 10_000, "the map isn't on the paper")
         }
     }
 }

@@ -20,7 +20,9 @@ import WebKit
 /// the page for the paper before the panel opens. The copy goes once the panel has closed and the job is over, whether the
 /// reader printed, saved a PDF or canceled. The page on the screen isn't touched, and nothing is stored.
 ///
-/// Each reader's page has a printer of its own (`MacDocumentView`), so two windows can each have their panel open.
+/// Each reader's page has a printer of its own (`MacDocumentView`), so two windows can each have their panel open. The job is given
+/// no name, and then the panel names a PDF by the window's title, the volume and the document's number (`MacDocumentTitle`), which
+/// tells two telegrams with one heading apart.
 ///
 /// Version history:
 ///   1.0 — 2026-12-31 (row L207; the owner's answer 1084): from `MacDocumentView.printCurrentDocument()` (M-14), with the
@@ -42,10 +44,12 @@ final class DocumentPrinter: NSObject {
         whilePrinting = self
         self.webView = webView
         Task {
+            await untilLoaded(webView)
             // The setting is asked for now, since the menu's command can hold an older answer.
             let lines = NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor
             do {
-                _ = try await webView.evaluateJavaScript(ReaderPrinting.script(linesUnderHighlights: lines))
+                _ = try await webView.callAsyncJavaScript("return await \(ReaderPrinting.script(linesUnderHighlights: lines))",
+                                                          arguments: [:], in: nil, contentWorld: .page)
             } catch {
                 // The page prints as WebKit prints it, without the highlights.
                 #if DEBUG
@@ -56,6 +60,16 @@ final class DocumentPrinter: NSObject {
             operation(for: webView).runModal(for: window, delegate: self,
                                              didRun: #selector(printOperationDidRun(_:success:contextInfo:)), contextInfo: nil)
         }
+    }
+
+    /// Waits for a page that has just been opened, for five seconds at most. The reader paints a page's highlights once it has
+    /// loaded, and it has loaded once its images are there.
+    private func untilLoaded(_ webView: WKWebView) async {
+        guard webView.isLoading else { return }
+        let end = ContinuousClock.now + .seconds(5)
+        while webView.isLoading, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(50)) }
+        // The end of the load has asked for the highlights, and they go to the page before this does.
+        try? await Task.sleep(for: .milliseconds(50))
     }
 
     /// The operation that prints `webView`'s page, with the print panel and the progress panel.

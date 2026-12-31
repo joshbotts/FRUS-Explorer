@@ -40,12 +40,16 @@ public enum ReaderPrinting {
     /// Where two highlights overlap, the words are in the color of the one drawn on top. A footnote's number is in no highlight
     /// on the screen, and in none here.
     ///
+    /// The copy is on the page before the script first waits, so `beforeprint` has it. Then the script waits for the copy's
+    /// images: one that the page has is there at once, and one still coming to a page just opened wasn't on the paper.
+    ///
     /// - Parameter linesUnderHighlights: Whether each color but gray has its line under the words too
     ///   (`ReaderPage.highlightLinesCSS`), as the page has for a reader who turns on *Differentiate Without Color*.
-    /// - Returns: An expression whose value is the number of marks the copy has.
+    /// - Returns: An expression whose value is a promise of the number of marks the copy has, kept once each of its images has
+    ///   come or failed, or after five seconds.
     public static func script(linesUnderHighlights: Bool = false) -> String {
         """
-        (() => {
+        (async () => {
           document.querySelectorAll('.\(copyClass)').forEach(copy => copy.remove());
           const textNodes = root => {
             const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
@@ -109,6 +113,15 @@ public enum ReaderPrinting {
           style.textContent = `\(css(linesUnderHighlights: linesUnderHighlights))`;
           paper.prepend(style);
           document.body.append(paper);
+
+          const coming = Array.from(paper.querySelectorAll('img')).filter(image => !image.complete);
+          await Promise.race([
+            Promise.all(coming.map(image => new Promise(done => {
+              image.addEventListener('load', done);
+              image.addEventListener('error', done);
+            }))),
+            new Promise(done => setTimeout(done, 5000))
+          ]);
           return paper.querySelectorAll('mark').length;
         })()
         """
