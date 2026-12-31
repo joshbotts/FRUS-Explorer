@@ -71,7 +71,7 @@ struct ArchivesArrangementTests {
     // MARK: Class rows
 
     private static func classRow(_ key: String, _ documents: Int) -> ArchivesClassAxis.ClassRow {
-        ArchivesClassAxis.ClassRow(key: key, gloss: nil, glossAlternates: [],
+        ArchivesClassAxis.ClassRow(eraId: "decimal:1910-1949", key: key, gloss: nil, glossAlternates: [],
                                    documents: documents, volumeIds: ["frus1950v01"])
     }
 

@@ -225,7 +225,7 @@ struct ArchivesClassAxisTests {
         let usage = try #require(CollectionUsageIndexStore.shared)
         let era = ArchivesClassAxis.FilingEra(id: "subject:1963", scheduleId: "1963", system: .subjectNumeric, span: 1963...1963)
         func caption(_ volumes: [String]) -> String? {
-            ArchivesClassAxis.spec(for: .init(key: "SOC 14-1 S VIET", gloss: nil, glossAlternates: [], documents: 9, volumeIds: volumes),
+            ArchivesClassAxis.spec(for: .init(eraId: era.id, key: "SOC 14-1 S VIET", gloss: nil, glossAlternates: [], documents: 9, volumeIds: volumes),
                                    era: era, usage: usage).caption
         }
         #expect(caption(["frus1961-63v04", "frus1961-63v03"])
@@ -396,6 +396,21 @@ struct ArchivesClassAxisTests {
         #expect(listed > 0, "no era lists a file under a head of 00 to check")
         let early = try #require(eras.first { $0.scheduleId == "1910-1949" })
         #expect(ArchivesClassAxis.gloss(for: "711.00", era: early) == "United States and The World")
+    }
+
+    /// The Mac's list tells its rows apart by their identities, whatever section they are in. By the file's number alone, 1950–1959
+    /// showed 1960–1963's count and name for a file that stands in both, or the first period's in each (L187's find 17, in 1.1.1 too).
+    /// A pass here says the identities are right, and not what the Mac draws: `l187/tools/mac-periods.zsh` reads that.
+    @Test("No two rows of the page share an identity, though a class of two periods has a row in each (L209)")
+    func aRowIsOneOfThePage() throws {
+        let usage = try #require(CollectionUsageIndexStore.shared)
+        let coverage = ArchivalVolumeCoverage.map(from: try testManifestEntries())
+        let sections = ArchivesClassAxis.eras().map { ArchivesClassAxis.rows(inEra: $0, usage: usage, coverage: coverage) }
+        let rows = sections.flatMap { $0 }
+        #expect(rows.count > 9_000 && Set(rows.map(\.id)).count == rows.count)
+        let repeated = Dictionary(grouping: rows, by: \.key).values.filter { $0.count > 1 }
+        #expect(repeated.count > 300, "precondition: \(repeated.count) classes stand in two sections or more")
+        #expect(repeated.contains { Set($0.map(\.documents)).count > 1 && Set($0.map(\.gloss)).count > 1 }, "with other counts and other names")
     }
 
     @Test("Over the real corpus every era carries rows, and they are ordered and drillable")
