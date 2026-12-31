@@ -109,6 +109,67 @@ enum UITestResearchSeeder {
     }
 }
 
+/// Seeds thirteen highlights on the fixture volume's third document, for `ResearchRailHighlightsTests`, which finds them in the
+/// Research rail (row L216).
+///
+/// ## What they are
+/// Twelve are on the openings of the document's fifth paragraph, its tenth, and so on to its sixtieth
+/// (`UITestVolumeSeeder.paragraphOpening(_:)`), at the places those words have in the text, in the seven colors by turns. The
+/// second has a note. The third was made against an older text, so it needs review, and so was the thirteenth, whose places run
+/// past the text's end, as an update that made the document shorter leaves them.
+///
+/// ## Contract — the other seeders' own
+/// `#if DEBUG`, and inert unless `UITestVolumeSeeder.highlightsKey` is `1`, which also makes the document long enough. It reads
+/// the document as the reader does, so it runs once the volumes are on disk. The rail's section is folded again too, as a reader
+/// who is new to it finds it: the setting outlives a launch, where the store doesn't.
+///
+/// Version history:
+///   1.0 — 2026-12-31 (row L216): initial implementation
+enum UITestHighlightSeeder {
+
+    /// The document they're on.
+    static let documentId = "d3"
+    /// The note on the second of them.
+    static let noteBody = "A note on paragraph ten"
+    /// The words of the thirteenth, which the document doesn't have.
+    static let lostWords = "Words that a correction took out"
+
+    /// Seeds the highlights if requested, once per store.
+    @MainActor
+    static func seedIfRequested(context: ModelContext, volumesDirectory: URL) async {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment[UITestVolumeSeeder.highlightsKey] == "1",
+              let volumeId = environment[UITestVolumeSeeder.environmentKey], !volumeId.isEmpty else { return }
+        UserDefaults.standard.removeObject(forKey: "frus.document.researchPanel.highlights")
+        guard (try? context.fetchCount(FetchDescriptor<DocumentHighlight>())) == 0 else { return }
+        let reader = DocumentViewModel(entry: DocumentBrowserEntry(documentId: documentId, volumeId: volumeId, header: ""),
+                                       volumeEntry: nil, parser: FRUSDocumentParser())
+        await reader.load(volumeURL: volumesDirectory.appendingPathComponent("\(volumeId).xml"))
+        guard let model = reader.renderModel else {
+            print("[UITestHighlightSeeder] \(volumeId)/\(documentId) could not be read")
+            return
+        }
+        let text = buildFlatText(from: model) as NSString
+        let note = ResearchNote(documentId: documentId, volumeId: volumeId, bodyText: noteBody)
+        context.insert(note)
+        func highlight(_ words: String, at start: Int, place: Int) {
+            context.insert(DocumentHighlight(
+                volumeId: volumeId, documentId: documentId, startOffset: start, endOffset: start + words.utf16.count,
+                colorTag: HighlightColor.allCases[place % HighlightColor.allCases.count].rawValue, noteId: place == 1 ? note.id : nil,
+                selectedText: words,
+                renderingVersion: place == 2 || place == 12 ? "uitest" : ASTToRenderNodeConverter.renderingVersion(for: model)))
+        }
+        for place in 0..<12 {
+            let words = UITestVolumeSeeder.paragraphOpening((place + 1) * 5), found = text.range(of: words)
+            guard found.location != NSNotFound else { continue }
+            highlight(words, at: found.location, place: place)
+        }
+        highlight(lostWords, at: text.length + 40, place: 12)
+        try? context.save()
+        print("[UITestHighlightSeeder] Seeded thirteen highlights on \(volumeId)/\(documentId)")
+    }
+}
+
 /// Seeds two custom volume scopes with FIXED ids, so a UI test can narrow the subseries hierarchy
 /// to one of them (#1364).
 ///

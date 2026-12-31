@@ -2596,8 +2596,8 @@ final class RailAtCompactWidthTests: XCTestCase {
 
     /// How many times F8's test narrows and widens the window.
     private static let narrowings = 12
-    /// The rail's five sections, each pinned open (`ResearchRailView`'s accordion keys).
-    private static let everySectionOpen = ["subjects", "summary", "notes", "tags", "collections"]
+    /// The rail's six sections, each pinned open (`ResearchRailView`'s accordion keys).
+    private static let everySectionOpen = ["subjects", "summary", "notes", "highlights", "tags", "collections"]
         .flatMap { ["-frus.document.researchPanel.\($0)", "YES"] }
     /// How far inside the window's bottom-right corner its grip is taken.
     private static let gripInset = WindowedAppsGrip.inset
