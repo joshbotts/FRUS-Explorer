@@ -11196,7 +11196,7 @@ Row L193 of the plan of record from 2026-12-26, on `claude/l193-a-collections-ow
 
 On `claude/agentic-guide-corrections`, from `v2` at `70d8742f2`, in a session of its own. One document, `Docs/Agentic-Analysis-Guide.md`, to 1.68. No code, no build, no index version, no stored property and no iCloud change.
 
-**What was asked.** The owner asked for a review of the guide against the three things an overview has to tell a reader: what FRUS contains, what it points to in the archives, and what it can't answer. Asked then whether to correct what is false outside the agents' rules block, the owner said: "yes, make the corrections on a new branch".
+**What was asked.** The owner asked for a review of the guide against the three things an overview has to tell a reader: what FRUS contains, what it points to in the archives, and what it can't answer. Asked then whether to correct what is false outside the agents' rules block, the owner said: "yes, make the corrections on a new branch". Shown the words for four lines inside the block, they said: "yes, make those four changes, then push and open the PR".
 
 **What was wrong,** each checked on a full index at version 81 or in the bundled files:
 
@@ -11208,8 +11208,10 @@ On `claude/agentic-guide-corrections`, from `v2` at `70d8742f2`, in a session of
 **Found.**
 
 - **The gap in `external_citations` went to L204,** at the owner's word, since filling it needs index version 82. If that row fills it, §4.4's new paragraph and §8's new sentence go.
-- **Three claims in the first draft of the corrections were wrong too,** and only a look at the data showed it: that a document from August 15, 1906, on has a case number (420 of that year's last 462 have none), that all twelve of the early series are in the bundle whole (two aren't), and that the words "not declassified" follow a document's date (they follow the year its volume was published).
+- **Four claims in the first draft of the corrections were wrong too,** and only a look at the data showed it: that no document from before August 15, 1906, has a source note (16 of 41,087 do), that every later one has a case number (420 of that year's last 462 have none), that all twelve of the early series are in the bundle whole (two aren't), and that the words "not declassified" follow a document's date (they follow the year its volume was published).
 - **`LIKE` doesn't mind capitals,** so the first search for lots found *a lot of*. The printed one uses `GLOB`.
 - **A count from a web page needs its list read.** The status page has 70 lines under *Being Cleared*: 54 volumes, three more that are out in part, and 13 of their chapters.
 
-**Not done.** Four lines of §12's block are out of date, and wait for the owner, since the block is a measured instrument: the one on the years before 1940, *The full series is 553 volumes*, *This database has only what I downloaded*, and the one on `coverage.notShipped`. No test was run: `CollectionTests` reads this guide's §15.1 and §15.1a, whose blocks are byte for byte as they were.
+**The rules block (§12).** Four lines were out of date, and the guide had begun to contradict them: the one on the years before 1940, *The full series is 553 volumes*, *This database has only what I downloaded*, and the sentence on `coverage.notShipped`. The new ones change what an agent does in two cases. On a complete library, it no longer says that its counts depend on what was downloaded. On an early question, it names a likely series and labels it inferred, where it had reported that little was there. The block is still 222 lines.
+
+**Not done.** No run has tested the block's new wording. No unit test was run: `CollectionTests` reads this guide's §15.1 and §15.1a, whose blocks are byte for byte as they were, and none reads §12.

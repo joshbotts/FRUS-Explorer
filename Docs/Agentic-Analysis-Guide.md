@@ -1755,8 +1755,8 @@ COVERAGE
 - Before anything else, run the coverage query and report it:
   SELECT COUNT(DISTINCT volume_id), COUNT(*), SUM(is_front_matter > 0), SUM(is_editorial_note)
   FROM document_cache;
-- The full series is 553 volumes. This database has only what I downloaded. Every count is
-  conditional on that; say so in every summary, with the volume count.
+- FRUS has 553 volumes published and digitized; more aren't out yet. State this database's volume
+  count in every summary. Where it is below 553, say that every count is conditional on that.
 
 IDENTITY
 - Documents are keyed (volume_id, document_id). ALWAYS join on both. Never on document_id alone.
@@ -1941,8 +1941,7 @@ ARCHIVAL SCOPE — do not stop at what FRUS printed
   decimal-class-labels.json gates itself: read `coverage.glossableYears` and gloss a key ONLY
     when the DOCUMENT's own date falls inside a listed span. Outside them the file has no gloss
     (`coverage.keyOutsideGlossableYears` says so) — composing anyway returns a plausible WRONG
-    reading, not a miss, because the classification was renumbered in 1950. `coverage.notShipped`
-    names the eras it could not parse, with the counts that fell short.
+    reading, not a miss, because the classification was renumbered in 1950.
 - A CORPUS-SCOPING NEGATIVE IS NOT A RESEARCH NEGATIVE. "FRUS does not print this" is an
   invitation to answer "and here is the series that does". Never publish the first without
   having attempted the second.
@@ -1950,8 +1949,9 @@ ARCHIVAL SCOPE — do not stop at what FRUS printed
   set. Two channels over one scope are two different numbers.
 - NARA's creator attribution is a decoy surface like any other — measured at 56% precision on
   one route. Verify a series' creator heading before calling it on-topic.
-- The offline stack barely reaches before 1940 (11 of 695 bundled series). Say so rather than
-  reporting an empty pre-war roadmap as an archival absence.
+- Before 1940, look for central files and not lots. central-files-index.json has the microfilm
+  rolls of 1783–1910, and series-facts-index.json the decimal file of 1910–1963 (302021).
+  Through August 14, 1906, FRUS prints almost no source notes: infer the series, and label it so.
 - The pointed-at channel (external_citations) has no row before 1910-12-06, stores the citation
   fragment, not the sentence, and holds lot, library and central-file anchors only. Say so before
   ranking anything on it.
@@ -3692,10 +3692,10 @@ terms are here because they appear in the outputs.
   **§8**: `external_citations` reads footnotes alone, with a search for what editorial notes cite. **§14.11**: the bundle has
   the Department's central files from 1783, where the guide had said that it held little from before 1940;
   `series-facts-index.json` has 883 series; and not every artifact comes from NARA's catalog. **§14.1**: the 1981–1988 subseries
-  has thirteen volumes out. No change of version or floor. **§12's block is untouched**, since it is a measured instrument and
-  changing it is the owner's call, but four of its lines are out of date: the one on the years before 1940; *The full series is
-  553 volumes*; *This database has only what I downloaded*, where a library is complete; and the one on `coverage.notShipped`, a
-  list that is now empty.
+  has thirteen volumes out. No change of version or floor. **§12's block** has four lines corrected at the owner's word, and is
+  still 222 lines: FRUS has 553 volumes *published and digitized*, and a count is conditional only where a database has fewer; a
+  question from before 1940 starts from the central files; and the sentence on `coverage.notShipped`, a list that is now empty,
+  is gone. No run has tested the new wording.
 - 1.67 — 2026-12-30: §15.1a lists `numbersDocuments`, whether a collection numbers its own documents in its exports (plan of
   record row L193). No change of version or floor.
 - 1.66 — 2026-12-30: §14.11's row for `provenance-flow-index.json` has the references between a collection and a
