@@ -31,10 +31,16 @@ import Foundation
 ///   1.0 — 2026-12-31 (row L207): initial implementation
 ///   1.1 — L212: an attachment that fits on a page is kept whole, a chart stays with its heading and a heading with what follows
 ///          it, and no document leaves a blank page after it (``breaksCSS``)
+///   1.2 — L217: a table wider than the paper is set in type small enough for it, so that no column is lost and the text around it
+///          keeps its size (``tablesCSS``)
 public enum ReaderPrinting {
 
     /// The class of the copy that prints, the last element of the page's body while there is one.
     static let copyClass = "frus-paper"
+
+    /// How wide a table can be on an ordinary page of A4, the narrower of the two common papers, in the page's own points: the paper less
+    /// an inch at each side, at the four fifths of its size that WebKit prints a page. A wider one has narrower cells.
+    static let paperWidth = 564
 
     /// The script that adds the copy, with the highlights the page has on the screen (`window.FRUSHighlights`). Run again, it
     /// makes the copy anew.
@@ -111,6 +117,48 @@ public enum ReaderPrinting {
             }
           }
 
+          // What each table's width comes to, by its type (tablesCSS): measured out of sight, since the paper's width isn't known here.
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position: absolute; top: 0; left: 0; width: 1px; visibility: hidden';
+          document.body.append(probe);
+          const outermost = root => Array.from(root.querySelectorAll('.frus-table')).filter(table => !table.parentElement.closest('.frus-table'));
+          const tables = parts.flatMap(outermost);
+          outermost(paper).forEach((table, i) => {
+            const size = parseFloat(getComputedStyle(tables[i]).fontSize);
+            const width = type => {
+              const other = table.cloneNode(true);
+              other.style.fontSize = type + 'px';
+              probe.append(other);
+              const is = other.getBoundingClientRect().width;
+              other.remove();
+              return is;
+            };
+            if (width(size) > \(paperWidth)) {
+              table.querySelectorAll('td').forEach(cell => { cell.style.paddingInline = '0.3em'; });
+            }
+            // Small letters stand wider apart, so a table's width isn't quite in proportion to its type: it's measured near the type
+            // that an ordinary page would give it.
+            const line = (one, other) => {
+              const at = width(one), per = (one - other) / (at - width(other));
+              return [per, at - one / per];
+            };
+            let [per, rest] = line(size, size / 2);
+            const near = Math.min(size, (\(paperWidth) - rest) * per);
+            [per, rest] = line(near, near * 0.9);
+            if (!(per > 0 && isFinite(per))) return;
+            let box = table.closest('.table-scroll');
+            if (!box) {
+              box = document.createElement('div');
+              box.className = 'table-scroll';
+              table.replaceWith(box);
+              box.append(table);
+            }
+            box.style.setProperty('--frus-wants', width(size) + 'px');
+            box.style.setProperty('--frus-rest', rest + 'px');
+            box.style.setProperty('--frus-per', per);
+          });
+          probe.remove();
+
           const style = document.createElement('style');
           style.textContent = `\(css(linesUnderHighlights: linesUnderHighlights))`;
           paper.prepend(style);
@@ -165,7 +213,7 @@ public enum ReaderPrinting {
             "    padding: 0 0.5px;",
             "    print-color-adjust: exact;",
             "  }",
-        ] + tints + lines + [breaksCSS, "}"]).joined(separator: "\n")
+        ] + tints + lines + [breaksCSS, tablesCSS, "}"]).joined(separator: "\n")
     }
 
     /// Where the copy's pages may break (L212), as a collection's web page has it (`CollectionItemHTMLRenderer.printCSS`, which
@@ -193,5 +241,19 @@ public enum ReaderPrinting {
             .\(copyClass) .attachment > strong:first-child::after, .\(copyClass) .attachment-heading::after, .\(copyClass) .list-heading::after, .\(copyClass) .fn-section-heading::after { content: ""; display: block; height: var(--heading-room, 5rem); margin-bottom: calc(-1 * var(--heading-room, 5rem)); }
             .\(copyClass) .attachment > strong:first-child { --heading-room: 9rem; }
           }
+        """
+
+    /// The type of a table on paper (L217): its own, or as much smaller as the paper's width asks, by what ``script(linesUnderHighlights:)``
+    /// measured. The paper's width decides here and not in the script, since a reader can turn the paper, or take another, in the
+    /// panel.
+    ///
+    /// WebKit shrinks a page for the widest thing on it, to half its size at most, and cuts what is wider still. One wide table set the
+    /// whole document in type of 7 points, in at least 186 documents, and 51 tables, in 36 documents, lost words. A table takes the page's
+    /// side margins too, where it needs them. Of the 269 tables wider than US Letter, 258 are in type of 6 points or more,
+    /// and five in type under 5 (WebKit, margins of an inch, 2026-12-31).
+    private static let tablesCSS = """
+          .\(copyClass) > * { container-type: inline-size; }
+          .\(copyClass) .table-scroll { container-type: inline-size; margin-inline: calc(-0.5 * clamp(0px, var(--frus-wants, 0px) - 100cqi, 96px)); }
+          .\(copyClass) .table-scroll > .frus-table { font-size: min(0.92em, calc((100cqi - var(--frus-rest, 0px) - 1px) * var(--frus-per, 1))); }
         """
 }
