@@ -1860,7 +1860,7 @@ struct CrossReferenceRankingChart: View {
 ///
 /// Version history:
 ///   1.0 — #1473: initial implementation
-private struct RankingAxisLabelLayout: Layout {
+struct RankingAxisLabelLayout: Layout {
 
     /// The widest the label may be.
     let maximumWidth: CGFloat

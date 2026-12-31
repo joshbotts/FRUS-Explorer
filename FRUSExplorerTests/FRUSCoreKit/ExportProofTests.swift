@@ -391,7 +391,8 @@ struct ArchivalCountedDayTests {
             return ArchivalAnalyticsExport.ranking(
                 band: band, lens: lens, weight: weight, hiddenUmbrella: ranked.hiddenUmbrellaValue,
                 unitsReached: ranked.unitsReached, bandVolumeCount: ranked.bandVolumeCount,
-                noteCount: ranked.bandNoteCount, shownValue: ranked.shownValue, counted: ranked.seriesCount,
+                noteCount: ranked.bandNoteCount, shownValue: ranked.shownValue,
+                glossesWritten: ranked.rows.contains { $0.gloss != nil }, counted: ranked.seriesCount,
                 umbrellaFlattensScale: ranked.hiddenUmbrellaFlattensScale, locale: host.locale)
         }
         return [
@@ -981,7 +982,8 @@ struct ExportProofTests {
     /// The kit's files Archival Analytics' strings come from.
     private static let archivalFiles = statementFiles
         + ["FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift", "FRUSCoreKit/Analytics/Archival/",
-           "FRUSCoreKit/Analytics/DecimalClassLabelTable.swift", "FRUSCoreKit/Analytics/SubjectNumericLabelTable.swift"]
+           "FRUSCoreKit/Analytics/DecimalClassLabelTable.swift", "FRUSCoreKit/Analytics/DecimalFileNames.swift",
+           "FRUSCoreKit/Analytics/SubjectNumericLabelTable.swift"]
     /// The kit's files the strings of Corpus, Cross-Reference and Person Analytics' charts come from.
     private static let analyticsFiles = statementFiles
         + ["FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift", "FRUSCoreKit/Analytics/AnalyticsChartAxis.swift",
@@ -1498,6 +1500,7 @@ struct ExportProofTests {
                 hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
                 bandVolumeCount: ranking.bandVolumeCount,
                 noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: nil,
+                glossesWritten: ranking.rows.contains { $0.gloss != nil },
                 counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale,
                 locale: ExportProof.locale)
             document.export(entry.lens == .namedCollections

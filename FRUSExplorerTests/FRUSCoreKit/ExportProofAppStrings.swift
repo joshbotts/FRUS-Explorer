@@ -83,6 +83,8 @@ import CryptoKit
 //          region fewer: a president's term and a scope of volumes 11, and a range of dates 5
 //   1.14 — 2026-12-30 (row L194): one digest and two facts re-taken. Corpus Analytics keeps its years as one value, which
 //          opens on the same ones, and its statement is given the set it counts
+//   1.15 — 2026-12-31 (row L209, the owner's answer 985): one fact re-taken. The ranking's call says when its rows have what a
+//          file's number means, which its table has written since
 
 #if canImport(Darwin)
 
@@ -548,7 +550,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "let ranking = data.ranking(band: band, lens: unitLens, weight: weight, hidingUmbrella: hidesUmbrella)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-                              text: "hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached, bandVolumeCount: ranking.bandVolumeCount, noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: scopeLabel, counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale)"),
+                              text: "hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached, bandVolumeCount: ranking.bandVolumeCount, noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: scopeLabel, glossesWritten: ranking.rows.contains { $0.gloss != nil }, counted: ranking.seriesCount, umbrellaFlattensScale: ranking.hiddenUmbrellaFlattensScale)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "profile: profile, indexedVolumes: indexedVolumes)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
