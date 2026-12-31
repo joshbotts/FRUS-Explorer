@@ -32,7 +32,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///
 /// ## Network Monitoring
 /// AppState owns an `NWPathMonitor` and keeps `isOnline` accurate in real time.
-/// `FRUSExplorerApp` observes `isOnline` to enable/suspend the `DownloadManager`.
+/// The launch sets `networkChanged`, which pauses the `DownloadManager` and takes it up again.
 ///
 /// ## Download Manager
 /// `downloadManager` is set once at app launch by `FRUSExplorerApp`. Views that
@@ -235,9 +235,14 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.46 — 2026-12-29 (row L188, the owner's answer 947): `pendingBrowseArchives` and `openBrowseArchives(_:from:)`, a
 ///          central file's page in Browse, from Archival Analytics' Flows
 ///   4.47 — 2026-12-29 (row L205): `newVolumeWatch`, which looks again for what the Office of the Historian has published
-///   4.48 — 2026-12-30 (row L210): `hasLoadedSemanticFiles`, so that *Match Files* and *Meaning Search* wait for the launch to load
+///   4.48 — 2026-12-30 (row L194, the owner's answers 749 and 951): `openSearch(_:savedSearch:inside:isQuestion:from:)` takes a
+///          set of documents for the search to run inside, and says whether its words are a question; and
+///          `openLoggedSearch(_:scopeSignature:from:)` runs a search of the log again
+///   4.49 — 2026-12-30 (row L210): `hasLoadedSemanticFiles`, so that *Match Files* and *Meaning Search* wait for the launch to load
 ///          them, where each said that this version hasn't got them; and ``downloadQueue`` holds a volume while a failed attempt
 ///          waits for the next
+///   4.50 — 2026-12-30 (row L196, #2418, #2376): `pendingSearchField` and `openSearchField(from:)`, the Find menu's Search on
+///          an iPad; and `networkChanged`, which was the main window's to hear
 
 // MARK: - CloudKitSyncState
 
@@ -1140,6 +1145,23 @@ final class AppState {
     /// Kept accurate in real time by the private `NWPathMonitor`. Views can observe
     /// this property directly without importing Network.framework.
     var isOnline: Bool = true
+
+    /// What the app does as the network goes and comes back, which the launch sets: it pauses the downloads, and takes them up
+    /// again (row L196, #2376). Here and on no window, since an iPad can come back with a tool's window alone: the main window's
+    /// scene had it, so there the downloads went on as the network went, and weren't taken up as it returned.
+    @ObservationIgnored var networkChanged: (@MainActor (_ isOnline: Bool) -> Void)?
+
+    /// Takes the network's state from the monitor, and says so where it changed. A test calls it in the monitor's place.
+    ///
+    /// - Parameter online: Whether the device has a network path now.
+    func networkPathChanged(isOnline online: Bool) {
+        guard isOnline != online else { return }
+        isOnline = online
+        #if DEBUG
+        print("[FRUSExplorer] Network status changed: \(online ? "online" : "offline")")
+        #endif
+        networkChanged?(online)
+    }
 
     // MARK: - Download Manager
 
@@ -2159,6 +2181,13 @@ final class AppState {
     /// `pendingSearch` is also read in a first-load `.task`. The payload carries nothing; the request is the message.
     /// Set through ``openSearchTips(from:)``.
     var pendingSearchTips: Handoff<Bool>? = nil
+
+    #if os(iOS)
+    /// A request to put the cursor in Search's field, from the Find menu's Search (⌥⌘F; row L196, #2418). A hand-off, as
+    /// ``pendingSearchTips`` is and for its reasons. The Mac's one Search window follows ``searchQueryFocusToken``.
+    /// Set through ``openSearchField(from:)``.
+    var pendingSearchField: Handoff<Bool>? = nil
+    #endif
 
     /// Cross-view handoff from Search to Corpus Analytics (and vice versa).
     ///
@@ -4148,16 +4177,7 @@ final class AppState {
     private func startNetworkMonitor() {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                let wasOnline = self.isOnline
-                self.isOnline = online
-                #if DEBUG
-                if wasOnline != online {
-                    print("[FRUSExplorer] Network status changed: \(online ? "online" : "offline")")
-                }
-                #endif
-            }
+            Task { @MainActor [weak self] in self?.networkPathChanged(isOnline: online) }
         }
         pathMonitor.start(queue: pathMonitorQueue)
     }
@@ -4375,16 +4395,24 @@ struct Handoff<Payload: Equatable & Sendable>: Equatable, Sendable, Identifiable
     }
 }
 
-/// A search another screen opens in Search (``AppState/openSearch(_:savedSearch:from:)``).
+/// A search another screen opens in Search (``AppState/openSearch(_:savedSearch:inside:isQuestion:from:)``).
 ///
 /// Version history:
 ///   1.0 — 2026-12-12: #2210 (L124) — until then a hand-off carried its parameters alone, so a saved search opened from
 ///          the iPad's sidebar could not keep the person the reader then chose for it
+///   1.1 — 2026-12-30 (row L194): the set of documents the search runs inside, and whether it's a question
 struct SearchHandoff: Equatable, Sendable {
     /// The search.
     let parameters: SearchParameters
     /// The saved search it is, where it is one (`SavedSearch.id`).
     let savedSearch: UUID?
+    /// The set of documents it runs inside, which Search names over its results: one of the reader's own, or the documents
+    /// another search looked in. It travels beside the parameters and not in them, because an iPhone and an iPad drop a
+    /// document gate that comes with a search: a project's history can be one, and that is never handed on (#377 Phase 2a).
+    var set: NamedDocumentSet? = nil
+    /// Whether the keywords are a question, which Search asks on Meaning: a search of the log that was one (the owner's
+    /// answer 951). Every other hand-off is a search for words.
+    var isQuestion = false
 }
 
 /// A cluster on Browse's Semantic Clusters axis, as the semantic map's card hands it over (row L79):
@@ -4698,9 +4726,11 @@ extension AppState {
     /// producing window's own `\.sceneID` (so the SAME window switches to Search and runs the query — no
     /// more decoupled winners; nil scene-less producers route to `.anyWindow` first-wins). On macOS it
     /// targets the singleton `frus.search` window (`.macSearch`). On iOS, pair with `openTab(.search, from:)`.
-    /// `savedSearch` is the id of the saved search that `params` are, where it opens one.
-    func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, from sceneID: SceneID?) {
-        let search = SearchHandoff(parameters: params, savedSearch: savedSearch)
+    /// `savedSearch` is the id of the saved search that `params` are, where it opens one, `set` the set of documents the
+    /// search runs inside, where it has one, and `isQuestion` whether its words are asked on Meaning.
+    func openSearch(_ params: SearchParameters, savedSearch: UUID? = nil, inside set: NamedDocumentSet? = nil,
+                    isQuestion: Bool = false, from sceneID: SceneID?) {
+        let search = SearchHandoff(parameters: params, savedSearch: savedSearch, set: set, isQuestion: isQuestion)
         #if os(macOS)
         pendingSearch = Handoff(target: .macSearch, payload: search)
         #else
@@ -4708,10 +4738,26 @@ extension AppState {
         #endif
     }
 
+    /// Runs a search of the log again, for the two screens that list the log: History, and the Mac's History menu.
+    ///
+    /// From its words alone, without the filters or the set it first ran in. A question is asked again (the owner's answers
+    /// 951 and 1021): until row L194 its row searched for the question's words, so one that said *100 closest matches* opened
+    /// the 59 documents that have every one of them. A question that ranked a held list is asked of the whole series, since
+    /// that list has gone.
+    ///
+    /// - Parameters:
+    ///   - words: The row's words.
+    ///   - scopeSignature: Its scope signature, which says whether they were a question.
+    ///   - sceneID: The window to open it in, as ``openSearch(_:savedSearch:inside:isQuestion:from:)`` has it.
+    func openLoggedSearch(_ words: String, scopeSignature: String?, from sceneID: SceneID?) {
+        openSearch(SearchParameters(keywords: words), isQuestion: SearchScopeSignature.isMeaningRoute(scopeSignature),
+                   from: sceneID)
+    }
+
     /// Asks Search to show its tips (#1299): the Search Tips sheet in the addressed window's Search tab on iPad and
     /// iPhone, the Tips panel in the singleton `frus.search` window on macOS.
     ///
-    /// Addressed exactly as ``openSearch(_:savedSearch:from:)`` addresses a query, so a request and a search cannot disagree about
+    /// Addressed exactly as ``openSearch(_:savedSearch:inside:isQuestion:from:)`` addresses a query, so a request and a search cannot disagree about
     /// which window they reach. On iOS, pair with `openTab(.search, from:)`; on macOS, front the Search window. A
     /// `.commands` producer has no `\.sceneID` and passes `nil`, which on an iPad with two windows is the first-wins
     /// behaviour `openTab(_:from:)` documents for a nil scene.
@@ -4724,6 +4770,12 @@ extension AppState {
     }
 
     #if os(iOS)
+    /// Asks Search to go back to its results and put the cursor in its field, ready to type (row L196, #2418), addressed as
+    /// ``openSearchTips(from:)`` addresses its request. Pair it with `openTab(.search, from:)`.
+    func openSearchField(from sceneID: SceneID?) {
+        pendingSearchField = Handoff(target: sceneID ?? .anyWindow, payload: true)
+    }
+
     /// Brings a tab forward as a scene-addressed hand-off (#338 step 5, folding the old shared
     /// `pendingTab`). Addresses the producing window's `\.sceneID` (scene-less producers pass
     /// `.anyWindow`), so the tab switch lands in the SAME window as its content hand-off — the two can
@@ -5030,10 +5082,11 @@ struct AuxWindowOriginModifier: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if republishesSceneID {
-                content
+                // Row L196: the Help menu opens the guide over this window, which has the window's own identity.
+                content.modifier(OffersResearchGuide())
                     .environment(\.sceneID, appState.auxWindowSceneID(forOrigin: originRaw, standingIn: windowToken))
             } else {
-                content
+                content.modifier(OffersResearchGuide())
             }
         }
         .environment(\.auxWindowClosing, appState.auxWindowClosing(origin: originRaw, launcher: launcherRaw, windowToken: windowToken))

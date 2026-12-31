@@ -272,6 +272,8 @@ public struct ArchivalRanking: Sendable, Equatable {
 ///   2.1 — 2026-12-29 (row L188, the owner's answer 970): a class whose volumes' years reach two of the Department's manuals reads
 ///          what the two agree on, as Flows names a file (`DecimalClassLabelTable.agreedGloss(for:coveringYears:)`), where it was a
 ///          bare number: 702 of the 1948–1960 era's, six of its first twelve among them
+///   2.2 — 2026-12-30 (row L208, the owner's answer 1071): a repeated name gains its repository's name, and not the keyword the
+///          authority is built on: "NSC Institutional Files · Nixon Library"
 public struct ArchivalCollectionsData: Sendable {
 
     /// The authority id of the `Central Files` umbrella — the record the design hides by
@@ -970,7 +972,7 @@ public struct ArchivalCollectionsData: Sendable {
                 return row
             }
             var label = row.name
-            if let repository = records[row.id]?.repository {
+            if let repository = records[row.id]?.repositoryName {
                 label = "\(row.name) · \(repository)"
             }
             if used.contains(label) { label = "\(row.name) · \(row.id)" }

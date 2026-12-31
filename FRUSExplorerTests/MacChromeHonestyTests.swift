@@ -1225,6 +1225,8 @@ struct MacCollectionPopoverScanTests {
             ".collectionApparatusControl(.project)",
             ".collectionApparatusControl(.queryLog)",
             ".collectionSettingsStop(\"composition.citationStyle.picker\")",
+            // One id for the stop and for a click on a document's number, on every device (L193).
+            ".collectionSettingsStop(Self.numberingControlID,keepsID:true)",
             ".collectionSettingsStop(\"composition.wording.group\")",
             ".collectionSettingsStop(\"composition.wording.field.\\(label.rawValue)\")",
             ".collectionSettingsStop(\"composition.page.documentBreak\")",
@@ -1324,7 +1326,7 @@ struct MacCollectionPopoverScanTests {
                 "Contents does not bring the row pointed at into view")
         #expect(pane.components(separatedBy: "focusRequest:rowPointing.reveal?.focusRequest(for:row.id)").count - 1 == 2,
                 "a heading's row and a note's do not both take the request for focus")
-        // A note's words stay black on a chosen row, which is drawn in the accent color.
+        // A note's words stay black on a chosen row, which is drawn in the accent color. L192 gave them a field's ground there.
         #expect(pane.contains("ifpart.choosesItsRow{selectedEntryId=entryId}"), "pointing at a note chooses its row")
     }
 

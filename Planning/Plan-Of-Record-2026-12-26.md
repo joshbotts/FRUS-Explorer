@@ -1,6 +1,6 @@
 # Plan of record — from 2026-12-26: the version after 1.1.1
 
-**Base:** `v2` @ `c43039b7` (2026-12-26, #2434's merge: six kit members made public and two kit tests mended, by the web edition's sessions). The app is still 1.1.1's. The tree reads version 1.1.1, build 1867, which the owner submitted on both platforms on 2026-12-26 and tagged `1.1.1-release` at `4313ab3a`. Apple approved it for iPhone and iPad on the evening of 2026-12-26. The owner held that for the Mac's until 2026-12-29, and released it that day without waiting (answer 928). The Mac's was still in Apple's queue then, so readers there have 1.1 (1865) until it's approved. Index **v81**, 553 volumes, 314,616 documents. `v2`'s run at `c43039b7` (52007142121) passed A and B, and C was cancelled at its four-hour limit. No pull request was open, and 97 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04), and so does the app's copy. Its last new volume came on 2026-09-09.
+**Base:** `v2` @ `c43039b7` (2026-12-26, #2434's merge: six kit members made public and two kit tests mended, by the web edition's sessions). The app is still 1.1.1's. The tree reads version 1.1.1, build 1867, which the owner submitted on both platforms on 2026-12-26 and tagged `1.1.1-release` at `4313ab3a`. Apple approved it for iPhone and iPad on the evening of 2026-12-26. The owner held that for the Mac's until 2026-12-29, and released it that day without waiting (answer 928). The Mac's was still in Apple's queue then, and went out on 2026-12-30 (answer 996, §9). Index **v81**, 553 volumes, 314,616 documents. `v2`'s run at `c43039b7` (52007142121) passed A and B, and C was cancelled at its four-hour limit. No pull request was open, and 97 issues were (§5 places each). The Office of the Historian's corpus stands at `e971439bc` (2026-12-04), and so does the app's copy. Its last new volume came on 2026-09-09.
 
 **Status: LIVE — the plan of record from 2026-12-26.** The owner asked for it once the findings kept for after 1.1.1 were filed (decision 1549), and approved it the same day, as the page they read shows it (decision 1550).
 
@@ -567,6 +567,58 @@ Each is a choice about how the app works, so none was filed as an issue. The num
 1741. **A volume's count of documents is left out from the chapter's day,** in every row, until an app update. The volume's page gives the copy's own once it has the chapter. A subseries' total stays as it was.
 
 1742. **"Another chapter"** is for one whose title the app doesn't have, which can only be in a volume newer than the app. *Rejected:* reading the title from the reader's copy, since three sentences more would serve a case that may never come.
+
+### L192's, 2026-12-30
+
+1743. **A letter typed in the Mac's Collection settings draws the field, the window's title and the page's own text, and nothing else.** The pane's texts are in an object that its body doesn't read, it holds no query, and it's compared before it's drawn. *Rejected:* making each reading faster and leaving the drawing, since a letter drew the pane two or three times and built its toolbar and rows each time.
+
+1744. **What's typed there is saved a second after the reader pauses,** and at once when they close the popover, go to another app or quit. *Rejected:* a save at each letter, which draws everything on the screen that reads a stored model; and no save of its own, which leaves it to the system's autosave.
+
+1745. **A reading of a collection's entries is kept until something it read changes,** by the same means that SwiftUI uses to know when to draw a view. So an entry from iCloud or another window is noticed as before. *Rejected:* a count or a date of the last change, which something has to remember to move.
+
+1746. **Text Color asks for its picker again every 3.2 seconds, five times in all, while the reader waits there.** *Rejected:* asking once more, which a process held back four seconds outlasted; starting the picker's process as a text is opened, for readers who never color a word; and a line that says the picker is on its way, since most of the time it comes at once.
+
+1747. **A menu that is a row of a list answers wherever the row is tapped, on iPhone and iPad.** One view does it (`MenuRow`), for all three. *Rejected:* a button that opens the choices in a dialog, which looks and reads differently from every other menu in the app.
+
+1748. **The sheet is as the owner's answers 771 and 962 have it.** A color chooses and never hides. *Choose All* and the colors leave out what the collection has. Only colors with something to choose are offered, and where one color would choose everything, *Choose All* stands alone.
+
+1749. **A passage is in the collection already when the same words of the same document are.** Where words stand in a document twice, their places tell them apart, but only while the document's text is the one both were taken from. A color says nothing about it, since a reader can change a highlight's color after it went in.
+
+1750. **A note's words can be read whatever they stand on, and what's stored for them, and for what's typed among them, doesn't change.** On the Mac a chosen note's words stand on a text field's ground. And words with no color of their own, or a fixed black, are shown in the text's own color, which is white in the dark appearance. *Rejected:* turning a chosen note's words white, as a heading's title does, since they can have colors that the reader gave them; and AppKit's color mapping for the dark appearance, which turns the reader's own colors around as well.
+
+### L190's, 2026-12-30
+
+*1751, 1752, 1754, 1755 and 1761 rest on the owner's answers and on the page they read. 1753 is the orchestrator's, by the owner's rule on second editions. The rest are this row's own, and 1763 to 1765 come from its looks. The owner can change any of them.*
+
+1751. **Volume Connections draws every volume where it can be seen and chosen,** blue where it cites the volume at the center, orange where it's cited by it, and half of each for both, with a line for each way and a key (answer 1005, "Yes, as drawn", at 19:14 UTC on 2026-12-29). Chosen over keeping green. Circles are drawn at 18 points, and down to 9 where a sheet can't hold them.
+
+1752. **A volume that the catalog doesn't list goes by the name its id gives,** "FRUS, 1981–1988, vol. XII", and its card says "The app’s catalog doesn’t list this volume, so you can’t download it here." (answer 1006, "Yes, as drawn", at 19:18 UTC). Chosen over the charts' short form, and over a line that says why.
+
+1753. **An edition that the catalog leaves out counts as the later one it lists** (the orchestrator, at 19:14 UTC, by the owner's rule of November 2 on second editions). One rule where a volume's graph is read, for any volume whose later edition alone is listed. A first edition that a reader added from a file of their own stays a volume of its own.
+
+1754. **VoiceOver says a volume's references both ways,** "70 references to this volume, 13 from it." (answer 1007, "Yes, with the counts", at 19:19 UTC). Chosen over the direction alone.
+
+1755. **A document's graph draws in groups what its canvas has no room for,** and leaves nothing out (answer 1014, "In groups", at 19:53 UTC). Chosen over a cap of the nearest and most cited, and over leaving it. It's whole where each circle has 60 points a side, about where half the circles have room for a name, and otherwise it takes the finest of four groupings that gives each 70.
+
+1756. **A group is of one kind and one basis.** Documents that cite the center, those it cites and farther ones are never together, so a group has their color. A group of years whose documents are all of one volume is that volume's. On the network a group's line shows no footnote, since it stands for many. On the timeline it shows its documents'.
+
+1757. **An opened group may need a sheet larger than the screen,** up to four times as wide, which is as far as the graph zooms out. It's shown whole, and *Reset view* shows it whole again. That holds for the timeline too, and there for a canvas too low for the circles of one date, such as an iPhone SE's with the sheet at half height.
+
+1758. **Past one hop, only the line that leads each circle back to the center pulls it.** The center and its direct references are pushed apart twice as hard as the rest (5 to 2.5, archives at 2), chosen over 24 sets of weights on 173 drawings: the first tried, 6, 3 and 2, cost direct references their names.
+
+1759. **The list opens a group for the document chosen there, and closes it for the next.** A reader going down a list of hundreds would open them all. A group the reader opened stays open until *Close Groups*, a new depth or another document at the center.
+
+1760. **Where the three columns of a one-hop graph don't fit, or one of them holds a group, it's placed as a network.** They keep 60 points between two circles however low the canvas is, and a group's name takes two or three lines.
+
+1761. **The short key says "Further hops",** on a second row where one can't hold the words (answer 1020, "Further hops", at 20:02 UTC). Chosen over *Farther* and *Cited document* on one row. Its text, and the line's over a graph in groups, stop growing at the first accessibility size, as a bar's does (answer 671).
+
+1762. **A circle takes a touch as far as 24 points from its middle, and never over another circle.**
+
+1763. **On the timeline no circle leaves its date.** It moves up or down, and where the date is full the timeline is larger. The first mend pushed circles to the side there, as the network's step does, and measured over real graphs it put some as far as 906 points along the axis, among another year's.
+
+1764. **A group of dates is settled before any is opened,** so that opening one changes no other. An opened group's archives widen the *Undated* column. While the groups were made again for that width, in this row's own first version, a tap on NSC 68's largest group left it closed.
+
+1765. **The drawing is the canvas's size, however large the graph's sheet.** It scales what it draws, and the hit areas over it are scaled as views. A sheet drawn as a view of its own size came out blank on a simulated 13-inch iPad. It was 8,444 pixels wide, and the simulator allows one surface 8,192. It wasn't tried on a device, where a drawing of that size would take over 200 MB.
 
 ---
 
@@ -1343,6 +1395,60 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Then a design for three hops** (#2427), drawn from real documents. NSC 68 (`frus1950v01` d85) has about 3,200 pairs of circles that overlap. The choices to draw are groups, or a cap on what's shown with a line that says what was left out.
 - **Asks the owner** to choose from pictures, and to see Volume Connections' new colors and key. If neither design is wanted, #2427 stays open and the row lands with the rest.
 
+**L190's record, 2026-12-30.** Built on `claude/l190-the-two-graphs` from `v2` at `e7ec4aeee`, in L189's session and worktree, with L192's head (which holds L198, L197, L205 and L211) merged in on December 30: `c89fe0b9f` as `2f448d709`, and `3839bfa4f` as `99de2f133`. Issues 2384, 2427, 2436, 2437, 2438 and 2439, and the owner's answers 1005, 1006, 1007, 1014 and 1020. Shared code: `FRUSCoreKit/CrossReference/CrossReferenceGraphGroups.swift` (new), `CrossReferenceGraphDisplay.swift` and `CrossReferenceStore.swift`; `Analytics/GraphNodeLabels.swift`; and `Citation/CitationFormatter.swift`. No index version, no stored property, no iCloud change and no bundled file.
+
+**Shown first** (decision 183), over a full index at version 81:
+
+- **Volume Connections hid volumes (2436).** Of the 97 volumes linked to *FRUS*, 1907, pt. II, 39 lay wholly under others in the Mac's window, 89 on an iPhone as the sheet opens, and 71 with it pulled up. A tap reached the top one alone. 198 of the 601 volume graphs hid one on an iPhone, and 13 on the Mac. A circle lay under the center's name in 61 of them on an iPhone 17 as the sheet opens, and in 263 on an iPhone SE.
+- **Its colors said nothing (2437, 2438).** Blue, green and purple had no key, blue and purple are one color in Dark Mode to a reader who can't see green, and two volumes that cite each other shared one line.
+- **57 volumes went by their files' names (2439),** in the graphs of 49 volumes. Fifty are of 1977 and later, six are microfiche supplements, and one is a first edition whose second the catalog lists. None of the 1,260 references to them names a document, so none becomes a circle in a document's graph.
+- **A document's graph at three hops was a pile (2427, 2384).** NSC 68 had 1,285 circles on a 13-inch iPad. All but 3 touched another, and 9 had a name. Its timeline's *Undated* column was full of archives, and a group called "542 docs · Feb 1952" held documents of November 1950 to December 1953.
+- **Its timeline hid circles too, which no issue said.** Over the timelines of 96 real graphs, a circle stood behind the center's name 63 times on an iPhone 17, 77 in the Mac's window and 78 on an iPad. With an iPhone SE's sheet at half height, 146 ran past the top and 78 stood on the axis. A group that a reader opened was a pile: 178 of 213 on an iPhone had circles lying on one another, and 206 of 268 on the Mac.
+- **And its center was loose, which no issue said.** Above 30 direct references the graph drew folders, one for each volume, and past one hop it drew the same documents again among the farther ones, with no line to the center: 33 of NSC 68's 39. Only 14 of its 1,285 circles led back to it. That was so for 215 documents, the ones with the most references.
+
+**What it does now:**
+
+- **Every volume can be seen and chosen** (1005). Circles that would lie on one another move apart as the layout's last step, and clear of the center's name. Where a sheet can't hold them at 18 points they're drawn smaller, down to 9, until it's pulled up: 23 of the 601 graphs on an iPhone 17 as it opens, 200 on an iPhone SE, and none on the Mac.
+- **Blue cites the volume at the center, orange is cited by it, and half of each is both,** with a line for each way, side by side, and a key under the graph.
+- **A volume that the catalog doesn't list has a name** (1006): "FRUS, 1981–1988, vol. XII", read from its id, and its card says that you can't download it here. The first edition of 1977–1980, volume IX, counts with the second.
+- **VoiceOver says how often each volume cites the one at the center, and is cited by it** (1007).
+- **A document's graph is whole where each circle has 60 points a side, and in groups where it hasn't** (1014): the farther documents by volume first, then the direct references, then by their volumes' years. A line over it says how many documents and pages it holds. A tap or a click opens a group in place, and *Close Groups* closes them all, which nothing did.
+- **The list, VoiceOver and the two saves have every document,** whatever's in groups. The rule of 30 is gone. A document chosen in the list opens the group that holds it.
+- **On the timeline a group holds documents of one kind,** those that cite the center, those it cites, or farther ones, in that kind's color, and it's named for the years or months it spans. An archive goes with its document.
+- **Every circle on the timeline can be seen, at its own date.** One that would stand on another, or behind the center's name, moves up or down to the nearest free place. Where a date is full, the timeline is laid out larger and shown whole, and the documents of an opened group are drawn smaller where even that isn't enough. Over the timelines of 96 real graphs on nine canvases, none has two dated circles touching as it opens, one behind the center's name, or one past the top or on the axis. A group that's opened stays open, and changes no other. Of 275 groups opened on an iPhone 17, 259 are drawn with nothing touching. The other 16 have more documents within a few days than the largest timeline is high, as the conferences of 1943 and 1945 do.
+- **Past one hop a graph is placed by the lines that lead back to the center.** Over 173 drawings of real graphs that are drawn whole, no two circles touch, where 1,062 pairs did, and 82 names in 100 fit, where 72 did. NSC 68 at three hops on a 13-inch iPad is 137 circles, none touching another, and 85 of its 121 documents and groups have a name.
+- **At one hop,** ten or more references on one side no longer run off an iPhone's canvas at both ends, and a graph in groups gives its groups their names: the Atlantic Charter's stood in a column with room for two names of ten.
+- **A touch or a click takes the circle you see,** in both graphs.
+- **VoiceOver says how far each document is.** It said "3 hops" of every farther one at three hops: 194 of NSC 68's 902 are two away.
+- **The short key says what gray is,** *Further hops* (1020), on a second row where an iPhone's graph has archives too. It names the archives of a graph whose only ones are central files, which neither key did. It and the line over the graph stop growing at the first accessibility size, by the owner's rule for bars (671).
+- **Volumes go by their names in a document's graph too:** its cards, its list, the strip of documents visited, and Browse ▸ *Semantic Clusters*.
+
+**Checked:**
+
+- **The code that ships, over the full index's own graphs,** in a small program that compiles the kit's files and both view models: all 601 volume graphs at eight sizes of canvas, and 95 documents' graphs, with NSC 68's, Kennedy's letter's of October 27, 1962 (1961–1963, vol. XI, Doc. 95) and the Atlantic Charter's, on an iPhone's, an iPad's and the Mac's canvases. No volume is hidden on any, and every circle stands clear but on an iPhone SE at the largest text size as the sheet opens: 42 of the 601 graphs have some touching there, and none once it's pulled up.
+- **The new tests were seen to fail.** 98 rules were broken one at a time in a copy, and the suites run over each. The first time through, twelve breaks failed nothing. One of them changes nothing that a reader could see, and for the other eleven a test was sharpened or added, and seen to fail.
+- **Both graphs in the app, over the full index:** 106 pictures from an iPhone 17, an iPhone SE and a 13-inch iPad, in simulators, and 24 of the Mac app, in a hidden copy. They're at text sizes from the default to the largest, with the sheet at half height and pulled up, on the iPad with the list and without it, and in light and dark. The walks tapped and clicked groups, volumes, *Close Groups* and *Explore connections*. What they found is in the session's entry, and all of it is mended.
+- **While developing:** the 431 suites that call, name or search what this row changes, on an iPhone 17 under iOS 27.0. The first run failed 2 of 4,336 tests, both for something in the test. The last passed 4,334 of 4,346 and skipped 12. Two UI tests passed: `SeriesMapsViewsTests/testTheViewsBesideTheMap` on an iPhone 17, which opens a document's graph over the maps, and `AuxWindowCloseTests/testCrossReferenceGraphDoneReturnsToTheDocument` on an iPad Pro 13-inch under iOS 27.2.
+- **The landing set,** at `84b02ac21` (tree `ab4cb8edc`) over `3839bfa4f`, 21:03 to 21:39 UTC on December 30, all passing: `swift test`, 7,022 tests in 814 suites; the unit target on the shared iPhone 17 (iOS 27.0), 11,188 tests in 1,416 suites, 17 of them skipped; the Mac build, with the two known warnings; the kit's build; and hygiene, 8 of 8. No proof was rewritten.
+- **Not run:** CI before the pull request, a device, and VoiceOver by ear.
+
+**Found, and left:**
+
+- **On the timeline, opening a group could narrow the range to its dates.** Kennedy's letter of October 27, 1962, has a group of 93 documents of a few weeks. Opened in place on an axis of 35 years, they make one column from the top of an iPad to its foot. The strip under the graph spreads them out when the reader narrows it by hand. That would be another design than the one approved, so it's left.
+- On an iPhone, VoiceOver can't reach the card of a document chosen on the graph, with its *Recenter* and *View Document*: the graph's list stands in for the card too. In *List* it can. It was so before.
+- References to the first editions of two volumes that the catalog lists in both, `frus1951-54Iran` (2) and `frus1969-76ve15p2` (23), aren't among the unbroken links between volumes, so no volume graph draws them.
+- **In *Undated*, circles can still touch where the column holds about 40.** They do in 2 of the 96 timelines on an iPhone 17 and in the Mac's window, where they did in 29 and in 25, and in none on an iPad. The column's rule is as it was (#2081). It holds fewer, since an archive goes with its document's group: 42 at most, where NSC 68's held 351.
+
+**L192's head, merged:** six files conflicted, one of them code, and that was two lines of the graph window's version history. The graphs now take their volumes from `catalogueEntries` and `citableEntries` (L205), so a volume published since the app was made has its name in both, and what they say when they can't be read is L198's sentence.
+
+**For what comes next:**
+
+- **For testers:** "The cross-reference graphs can be read at any size. A document with hundreds of references two or three hops out is drawn in groups, by volume, by years or by date, and a tap opens one. Volume Connections shows every volume, blue if it cites the one at the center and orange if it's cited by it."
+- **For the owner's device pass:** NSC 68 (*FRUS*, 1950, vol. I, Doc. 85), *Graph*, three hops, in *Network*: tap a group, zoom in, tap *Close Groups*. Then *Timeline*. Then *Cross-Volume Connections* on *FRUS*, 1907, pt. II, on an iPhone: tap a few volumes with the sheet at half height, and pull it up.
+- **Pictures it makes stale:** `cross-reference-graph`, `graph-save-corpus` and `graph-save-visit`, in `ipad/` and `macos/`. The first is the store's frame 06 on both, and the tour's step 12 is cut from the iPad's. Neither manual pictures Volume Connections. They're listed in `Docs/screenshots/README.md`, under *Stale since L190*.
+- **Owed:** those captures, which are the owner's to decide with T5's, and the web edition's note, after the merge.
+- **At the head (2026-12-30):** `v2` at `5f1579d21` (#2459, the note to the Office, over #2458, the release's record, and #2457, L192) merged in as `9690ebda1`, from L192's tested head, `3839bfa4f`, the last commit that both sides hold. Seven documents conflicted, all records: this branch had `v2`'s older copies, so `v2`'s were taken whole. What came in is documents and the website's page script, so the app, the kit and the tests are the landing set's.
+
 **L206. A person's share is of the documents that could have named them** (answers 954, 960 and 961; idea 3). Small; shared code.
 - *% of documents* in Person Analytics divided by every dated document of the year, though the app can only count a name where the volume's editors tagged people. For the years before 1952 few did. Now it divides by the dated documents in volumes whose editors tagged people, and a year or a decade with fewer than 15 of those has no share.
 - **It mends a fault it found** (the orchestrator's choice): after the index numbered its people afresh, the page drew someone else's documents under the name the reader chose. 1.0, 1.1 and 1.1.1 have it, and #747 mended Search alone.
@@ -1470,6 +1576,62 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **#2409:** sort, fingerprint and count when an entry changes, and not when a letter does. No mend has been tried, so it's timed first on R14's collection of 307 documents.
 - ***Add Highlighted Passages…*** (answer 771) gains *Choose All* and a choice by color, on every platform (`FRUSExplorer/Collections/CollectionExcerpts.swift:219`). It offers only the colors the list holds.
 - **Asks the owner:** its words; and whether *Choose All* skips a passage already in the collection.
+
+**L192's record, 2026-12-30.** Built on `claude/l192-a-collections-editor` from L186's tested head (`7211696d1`), with L182's (`873e9ec48`), L191's (`e8c7bd006`) and L205's (`48f7f25b7`) merged in, in its own session. L205's holds L189, L206, L188, L187, L198, L197 and L211. L191's met it in seven of the app's files, where both rows had added lines in one place, and both rows' lines were kept. The other two met it in no code of the app's or the kit's. Issues 2366, 2398 and 2409, and the owner's answers 771, 962 and 963. No shared code, no index version, no stored property, no iCloud change, and no bundled file.
+
+**Shown first** (decision 183):
+
+| What | Before | After |
+|---|---|---|
+| On the Mac, a letter of the name, typed at a normal pace in a collection of 307 documents (2409) | on the screen after 240 to 271 ms, and 15 to 20 of each 20 to 24 later than the next key; the pane drawn twice | after 24 to 26 ms, and none late; the pane not drawn |
+| The same with one of the two steps open | 490 to 580 ms | 26 to 29 ms |
+| The same in a collection of 12 | 47 to 48 ms | 24 to 28 ms |
+| The app's work for a letter, at 307 documents | 217 ms | 27 to 36 ms |
+| How often a letter reads the 307 entries one by one | 18 times, 99 ms of the 217 | never |
+| *Text Color*, first tap, with the picker's process held back 4 s (2366) | nothing in 14 s | the picker, after 6.5 s |
+| A tap beside the words of *Sort by Date* (2398), *Suggested for…* and *Add Volumes By…*, at six points of each row | one of the six, on the words | all six |
+| Every yellow passage in a collection (answer 771) | a tick for each | one tap |
+| A passage the collection has already | nothing says so, and it goes in twice | *In collection*, and left out unless the reader chooses it |
+| The sheet over 1,000 highlights, in the app's own processor time: opening it, and a tick | iPhone 17: 0.43 s, 64 ms; iPad Pro 13-inch: 1.26 s, 122 ms | 0.45 s, 54 ms; 0.82 s, 83 ms |
+| On the Mac, a chosen note's words (L191's finding 10) | black on blue, 3.84 to 1 | on a text field's ground: 21 to 1 in light, 16.7 in dark |
+| In the dark appearance on a Mac, a note's words that have no color or a fixed black; and each collection's Note in ⚙ *Collection* | 1.26 to 1; 1.41 | 16.7; 14.9 |
+| On an iPhone and an iPad, in dark: the same words, and every word typed on a Mac | 1.2 to 1; in Research 1.5 | 17.0; 13.9 |
+| On the Mac, *Link to Saved Search…* once the reader has typed in the settings | the settings close, and nothing comes | the list of saved searches |
+
+- **Why a letter was slow.** The issue names three walks over the entries: the pane's sort, the preview's fingerprint and the two steps' counts. They were there. But mending them alone would have gained nothing, for a reason that nobody had seen. **While any `@Query` is on the screen, one `save()` tells everything that watches a stored model that every property of every model has changed.** The settings saved at each letter. So each letter drew every view on the screen that had read any model, and any reading that had been kept was let go. Measured on macOS 27.3 in a small program of its own, and then in the app, optimized as it ships, with letters posted as a typist's, 213 ms apart.
+- **So the mend has two halves, and each is useless alone.** A reading of the entries is kept until something it read changes (`KeptReading`), and what the reader types is saved once they pause for a second (`SaveAfterTyping`).
+- **And the pane isn't drawn at all.** Its four texts moved into an object that its body only hands on. It holds no query. And the window above it, which holds four, is drawn at each letter and compares the pane before drawing it.
+- **That took two more mends, which the first walk of the app showed.** It still drew the pane at each letter: a SwiftUI binding reads the text it's made for, and the body made four for what follows other writers. Those are made in a modifier of its own now. And each letter still sorted the entries twice, since the window makes a new pane each time it's drawn, and a new pane read every entry for the outline it starts from. The window keeps that reading now.
+- **What still draws it:** an entry that iCloud brings or another window changes. `TypingInALongCollectionTests` types letters in all five texts over 137 documents and counts the readings: none. Then it changes an entry, and another context adds one, and each is seen. With the reading not kept, in the red run, six letters read all 137 entries 48 to 180 times.
+- **That test's first run failed, and was right.** With *Apparatus* open beside the name, each letter still read every entry six times. The step works out whether the Note on the Text would say anything from a copy of the whole collection, its name included, so what it had read was let go. A copy can leave out the typed texts now. Neither the Note nor the seven settings used them.
+- **What another device changes in an entry that's here already never reaches an open window,** before this row or after it. SwiftData brings in what the screen's queries fetch, and they fetch collections. An entry added elsewhere comes through its collection (measured on macOS 27.3).
+- **What a reader could lose:** the last second of typing, and only if the app is stopped outright. Closing the popover, going to another app and quitting all save at once.
+- **A sort read two positions at each comparison,** about 5,000 reads for 307 entries. Each is read once now, before the sort. It's the same order, and iPhone and iPad gain by it too.
+- **iPhone and iPad are quick enough, and still save each letter,** as issue 1415 promised. Twenty letters in the name, in the app's own processor time, in debug builds on simulators, the middle of five:
+
+| | Before | Now |
+|---|---|---|
+| iPhone 17, 307 documents | 1.04 s | 0.61 s |
+| The same, 6 documents | 0.55 s | 0.56 s |
+| iPad Pro 13-inch, 307 documents | 1.34 s | 1.26 s |
+| The same, 6 documents | 0.69 s | 0.70 s |
+
+  So the kept readings help an iPhone, and on an iPad nothing can be told from the noise: its five runs went from 1.0 to 1.6 s on either app. That's 63 ms a letter there, where a quick typist leaves 100 or more. **A first timing had said otherwise,** 2.50 s before and 1.20 now on the iPad. It ran while the simulators were still settling, and the second didn't bear it out. In that first one, a build whose save waits too took off about a third more. It would change what issue 1415 promised, so it wasn't taken there.
+- **Text Color:** iOS gives its picker's process three seconds, then drops the picker and says nothing. The process goes on starting, so the app asks again every 3.2 seconds, five times in all, until a picker has come. It stops where the reader has moved on: typed, chosen other words, put the keyboard away, opened something else or left the app. The color goes to the words that were chosen at the tap. **Asking once more wasn't enough:** with the process held back four seconds, the simulator's log has iOS dropping the second ask half a second before the process was ready.
+- **Notes in the dark appearance** came up through the row's own pictures. AppKit and UIKit draw words that carry no color black, whatever the appearance. Letters typed in the editor carry the text's own color by its name, so typing never showed it. What did: a collection's Note, which is stored as plain text; text from a file or a script; a Research note saved without formatting; and a note typed on a Mac and changed on an iPhone since, because UIKit reads the Mac's name for the color as black. Those words are shown in the text's own color now, on every platform and in Research's note editor too, and what's stored gets back what they came with (`RichTextOwnColor`). **What's typed among them is stored as they are too.** AppKit hands a typed letter the mark of the letter before it. UIKit leaves it out, so on iPhone and iPad the editor marks the letter within the edit that brings it. Without that, a letter typed on an iPhone cut a run of words in two, and an export, which looks for a blank line within a run, could miss a new paragraph. **AppKit's own setting for it was my first mend, and I took it out:** it turns every color around, so pink fell from 11.0 to 2.3 to 1, and a light yellow picked in dark was shown as olive. 1.1.1 has the fault too, and stays as it is (the owner's answer 1073, "Next version").
+- **Closing the settings.** SwiftUI says that a popover's content has gone (`onDisappear`) only with the window's next update once the reader has typed in it. So my save as the settings close never ran, and neither did the older hook beside it, which opens the list of *Link to Saved Search…*. Both follow AppKit's word now. Seen in a hidden copy of the app, before this row and with it, and never on a screen.
+- **Three menus, one mend.** A `Menu` in a list's row answers on its label alone, and a button's row answers anywhere. The label takes the row's width, and a second menu of the same items stands behind it, for the margins that the list keeps. The issue named *Sort by Date*. *Suggested for…* and *Add Volumes By…* are the only others in the app, and were taken with it on the orchestrator's yes.
+- **The sheet** is as the owner's page has it. It asks the kit for its colors and for their names, and lists none by hand, for L207. On the Mac the line of colors was drawn with seven, with names longer than *Yellow*: they stand on two lines at the sheet's least width, and a name longer than the line is cut short with its number kept.
+- **Checked, while developing:** the compile check for the simulator and the Mac; 2,617 unit tests in 339 types on an iPhone 17 under iOS 27.0, of which three failed and were right to (the letters typed on an iPhone, above), and then 1,371 in 138 types on the code as it is; twelve faults put back in copies, each caught by the test meant for it; the two new UI suites on the app from before, where all four tests fail for the fault they name, and on this; the collection editor's other 13 UI suites on an iPhone 17 and an iPad Pro 13-inch (M5), 25 tests on each; four suites under iOS 26.5, on an iPad Air 11-inch (14 passed, 4 skipped) and three on an iPhone Air (9 passed); and the Mac app walked in hidden copies, optimized for the timing and in debug for the pictures, for each way of leaving the settings and for notes of every kind in light and in dark.
+- **The landing set,** at `3839bfa4f` over `48f7f25b7`, on December 30: 6,984 package tests in 811 suites, run since the row carries L205's patch to `FRUS-API.openapi.yaml`; 11,122 unit tests (11,105 passed, 17 skipped, none failed); both builds; hygiene 8 of 8. Nothing was run twice.
+- **Not run:** CI, a device, VoiceOver by ear, bold in a note on the Mac in dark, and iCloud bringing an entry while a letter is typed: the tests change an entry through another context.
+- **A test of L191's could fail on a fling, and is mended** (L198's finding 6, on the orchestrator's word). `CollectionSettingsColumnTests` drags the preview up to a heading before it taps it. A fast drag goes on as a fling of 300 points or more however short it is, and in one run of three that carried the heading past the page's top, where the test never dragged back. My first mend, half the distance and either way, came from a calculation and failed in 2 of 5 runs. It drags slowly now, the whole distance to the page's middle. It passed five times running on an iPad Pro 13-inch, and in its suite each time since.
+- **Found, and left:** on an iPhone each color takes a row above the passages, so L207's seven would stand ahead of the first passage (`L192-findings.md`, 4). In dark a word that the reader colored dark blue is as hard to read as before, at 1.1 to 1, since a color is shown as it was chosen. And an export can miss a new paragraph in a note where the formatting changes between two Returns, bold turned off for one: it looks for a blank line within a run of words alike (`CollectionProse.append`). That's older than this row, it's in the kit, and no issue covers it (`L192-findings.md`, 9).
+- **For testers:** "Collections: **Add Highlighted Passages…** can choose every passage at once, or every passage of one color, and says which ones the collection has already. On the Mac, typing in a long collection's settings keeps up with you. In the dark appearance, notes can be read wherever you typed them: on an iPhone or an iPad those from your Mac, and on the Mac a collection's own Note."
+- **For the owner's device pass:** restart an iPhone or an iPad, open a collection with a note, and tap **Text Color** in the first minute: the picker comes, if only after three or four seconds. Then highlight a few passages in two colors, in documents of one collection, and choose them by color.
+- **Pictures it makes stale:** none. No picture shows the sheet, and the settings and the preview look as they did.
+- **Owed:** the web edition's note, after the merge. No shared code changed, but its parity tests look for 11 strings of the app's own that are gone from six files of this row: the words of the sheet's button, and lines that they mirror.
+- **Merged** as #2457, `d627a40a`, a squash onto `d0a9d81b` (#2456) at 19:14:30 UTC on 2026-12-30, by the orchestrator, from its head `254fb5cf`, whose tree, `6a1b784ab`, it keeps; auto-merge was off, and it closed #2366, #2398 and #2409. A and B passed on that head. Its landing set ran at `3839bfa4`. Recorded by L190, at its head.
 
 **L193. A collection's own numbers** (answer 764). Medium to large; shared code.
 - A setting, off until a reader turns it on (answer 764). It changes decision 164's item 3.
@@ -1692,6 +1854,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
   4. **Its two sentences on a new chapter** (row L211, answer 1010), only where a chapter came out in a volume the Office publishes in parts. Documents added any other way keep today's words.
      - For a reader of the app, today: "*Check for Corrections* offers the new file. Once they update the volume, …" Then: "Browse names the chapter from the Office’s date, and offers the update. In 1.1.1 or earlier, *Check for Corrections* offers it. Once they update the volume, …" The rest is as today.
      - What the app owes, today: "a release that takes them in, starting now, by path A of …" Then: "first, a reading of the file as readers’ apps will show it, before the Office’s date. Then a release that takes them in, by path A of …"
+- **Merged** as #2456, `d0a9d81b`, a squash onto `99b7fc60` (#2455) at 11:41:50 UTC on 2026-12-30, by the orchestrator, from its head `b7c1738b`, whose tree, `c5d901e7b`, it keeps; auto-merge was off, and it closed no issue, since both rows came from the owner's answers, 933 and 994. A and B passed on that head. Its landing set ran at `48f7f25b`. Recorded by L192, at its head.
 
 **L207. Seven highlight colors, and a name for each** (answer 963, on the owner's own request of December 28). Medium; shared code.
 - Purple, teal and gray join yellow, green, blue and pink, and a reader can name each color.
@@ -1743,6 +1906,7 @@ The small ones, and the index's own rule, were shown by switches that put the ol
 - **Pictures it makes stale:** none.
 - **Owed:** the web edition's note, after the merge. The corpus watch's two sentences on release day, in L205's list for it.
 - **What the next release has to do** when it takes a chapter in: `manifest.json` gives the chapter its day (the generator does), and one test, `VolumeChapterParserTests.theShippedManifest`, is changed to say so. The release plan's §8 and §10b have both.
+- **Merged** with L205, in #2456 (its line has the facts).
 
 ### Wave 6: sweeps, last because they open many files
 
@@ -2015,9 +2179,10 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 
 ## 8. What only the owner does
 
-- **For 1.1.1:** releasing each platform once Apple approves it, and the website's pages (R17).
-- **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, if 1.1.1 came out before that day (answers 512 and 903).
-- **Once 1.1.1 is out:** reading, changing and filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`), with the two additions kept for it. A third could join them: three documents of the two volumes on the Potsdam conference (250, 710a-151 and 755) have "Traman Papers" in their source notes, where the printed pages have "Truman Papers" (L208, read from the scans).
+- **For 1.1.1:** done. iPhone and iPad's went out on 2026-12-29 and the Mac's on 2026-12-30, and the website has 1.1.1's words, but for Home (R17's record of the release, §9).
+- **On or after January 1, 2027:** the promotional text on both version pages, with *166 years*; and Home's paste, `8e109010` (answers 512 and 903).
+- **Now that 1.1.1 is out:** filing the note to the Office of the Historian (`OH-Note-2026-12-22.md`). It was finished on December 30, 2026. The errors found since December 22 are in it, and its open rows were read on the scanned pages (answers 997 and 998).
+  - **Merged** as #2459, `5f1579d2`, a squash onto `d29ec4f6` (#2458) at 21:32:56 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `9ef32445`, whose tree, `f045080e6`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A (answer 648). Recorded by L190, at its head.
 - **To start:** opening the new session, whenever they like (decision 1550).
 - **As rows reach them:** §1's fourth column, one at a time.
 - **For L193:** the iCloud schema deploy, with L207's field in it.
@@ -2036,7 +2201,21 @@ All 97 open at 22:36 UTC on 2026-12-27. The kinds are the owner's page's, and th
 - **Pointers updated:** `Completed/README.md`, `App-Copy-Strategy-2026-12-04.md`, and any live document that names the plan of 2026-12-12.
 - **The session log:** an entry at the end of `DEVELOPMENT-PLAN.md`.
 
-**In the same pull request:** R17's record of the submission, with decisions 1545 to 1548. **In one of its own, once 1.1.1 is out on the Mac:** R17's record of the release, the Privacy Policy's date, and what the website holds then.
+**In the same pull request:** R17's record of the submission, with decisions 1545 to 1548. **In one of its own:** R17's record of the release, below, the Privacy Policy's date, and what the website holds.
+
+**R17's record of the release: iPhone and iPad's on 2026-12-29, the Mac's on 2026-12-30.** On `claude/r17-release-records`, in R14's own session and worktree. Documents alone: no code, no build, no index version, no stored property and no iCloud change. Its record of the submission is in the plan before this one.
+
+- **iPhone and iPad's went out on 2026-12-29,** by the owner's hand and to everyone at once, ahead of the Mac's (answer 928, decision 1545). Apple's public page gives 14:32:51 UTC, and the owner said so at 14:38:56 (answer 995). Apple's lookup still gave 1.1 at 14:34:40, and gave 1.1.1 in all 21 countries asked by 14:41:15.
+- **The Mac's went out on 2026-12-30,** the same way. Apple's lookup and its public page give 18:39:37 UTC, and the owner said at 18:39:44, "mac version was approved and i released it" (answer 996). The lookup had it in all 21 countries by 18:45:54, and the US page by 18:48.
+- **Neither long text on the App Store is the approved one.** *What's New* is the owner's own edit of it, one for each platform: 2,630 characters on iPhone and iPad and 2,483 on the Mac, for 2,887. Each speaks of its own devices alone. The description is 1.1's on all three, without decision 1530's two changes, and it changes only with a new version. The name, the subtitle and the promotional text are the kit's, character for character. `Planning/Store-Listing-Draft.md` has the differences (§2 and §3).
+- **The pictures there are 1.1.1's.** The orchestrating session had looked at iPhone and iPad's by 15:03 UTC on 2026-12-29, for what only 1.1.1's show. On the iPad, the reader's rail has eight tiles, *Meanwhile* among them, Chronology's list stands at October 22, 1962, and the citation found has its document's title. On the iPhone, Chronology counts 1,155 documents. The same session looked at the Mac's ten between 18:46 and 18:48 UTC on 2026-12-30, on the page in Great Britain, whose pictures have the US page's addresses. It compared each, as it showed on the screen, with the two kept sets, where 1.1's and 1.1.1's differ: nine are 1.1.1's, and the sixth, *Keep track*, is the same picture in both. None was compared pixel for pixel, as 1.1's were.
+- **The website has 1.1.1's words since 2026-12-29, but for Home.** The orchestrating session changed 54 lines in six blocks in the Claude app's Browser pane, from 14:42 to 14:49 UTC, on the owner's word ("Yes, update them", answer 929) and with the owner signed in to Squarespace. It checked each block's whole text before the edit and again before saving. Each block was read back whole from the live page by 14:49 UTC: Privacy `465811d5`, Support `5566695a`, the quick starts `7dac3012` and `542dff20`, and the tour's two large blocks, `ee4c9e07` and `46a30e95`. The Mac's quick start went up with the rest, ahead of the Mac's 1.1.1, as the owner knew when they said yes. **Support and the quick starts changed again that day,** on the owner's word: at 19:02 UTC Support gained how to add a new volume by hand (answer 992), and by 22:52 UTC the site's 39 links to the two user manuals opened 1.1.1's own, at the tag `1.1.1-release`, since `v2`'s manuals describe the next version (answer 1040). Support is now `db035512`, and the quick starts are `0a237e3f` and `9541f676`.
+- **The Privacy Policy is dated December 29, 2026,** the day 1.1.1 went out on iPhone and iPad (decision 1541). The site and the repository have the same page.
+- **Home,** `8e109010`, says *166 years*, which is true from January 1, 2027, so it waits for that day. The site keeps 1.1's, `25a52140`, until then.
+- **`v2` opened to this plan's rows** when #2440 merged as `efde71d5f` at 15:59:55 UTC on 2026-12-29 (answer 928).
+- **R17 took no decision of its own here,** and nothing was posted.
+- **Left after this:** the promotional text's *166 years*, Home's paste, and the note to the Office (§8).
+- **Merged** as #2458, `d29ec4f6`, a squash onto `d627a40a` (#2457) at 19:32:03 UTC on 2026-12-30, by 1.1.1's orchestrator, from its head `2988f3d6`, whose tree, `9e606d304`, it keeps; auto-merge was off, and it closed no issue. A passed on that head. GitHub had no machine for B, which was cancelled after 15 minutes, so it merged on A and the Mac's text scans (answer 648). Recorded by L190, at its head.
 
 **Kept for the new session,** in the notes folder of 1.1.1's orchestrator: `Issues-filed-after-1.1.1.md` (each issue, its number and the row that found it), `After-1.1.1-findings-gathered.md` (what became of the other findings), and the handover.
 

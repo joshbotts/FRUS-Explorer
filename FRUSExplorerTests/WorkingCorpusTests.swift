@@ -241,7 +241,7 @@ struct WorkingCorpusPlatformParityTests {
         for (name, text) in [("iOS", ios), ("macOS", mac)] {
             #expect(text.contains("DocumentScopeGate.combine"),
                     "\(name) builds its own SearchParameters and must compose the corpus itself — the two surfaces share no code")
-            #expect(text.contains("appliedWorkingCorpusKeys"),
+            #expect(text.contains("DocumentScopeGate.combine(corpus: \(name == "iOS" ? "" : "fvm.")appliedSet?.documentKeys"),
                     "\(name) never reads the applied corpus")
         }
     }
@@ -264,7 +264,8 @@ struct WorkingCorpusPlatformParityTests {
         #expect(body.contains("parts.append"), "sanity: this really is the signature body")
         // The Mac copies filter state into `parameters` only when this string changes. Applying or
         // clearing a corpus without touching it left the corpus set, shown as applied, and ignored.
-        #expect(body.contains("appliedWorkingCorpusName") || body.contains("appliedWorkingCorpusKeys"),
+        // By its record since row L194: of two with one name and one size, applying the second changed nothing.
+        #expect(body.contains("appliedSet?.record?.id"),
                 "applying a working corpus must change the signature that triggers applyAdvancedFilters")
 
     }

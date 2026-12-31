@@ -211,6 +211,7 @@ import UIKit
 ///          its row in Contents for editing (`point(atRow:part:)`, `CollectionRowPointing`), and a tap on a list the app
 ///          makes, the project's lines, the query log or the colophon opens the ⚙ sheet on Apparatus, at the switch that
 ///          prints it (`point(atApparatus:)`)
+///   2026-12-28 — L192 (#2398): the whole *Sort by Date* row of *Actions* opens its menu (`MenuRow`)
 struct CollectionEditorView: View {
 
     #if DEBUG
@@ -620,7 +621,8 @@ struct CollectionEditorView: View {
         .sheet(isPresented: $showAddHighlights) {
             CollectionAddHighlightsSheet(
                 documentKeys: orderedDocumentKeys,
-                documentLabels: documentHeaders
+                documentLabels: documentHeaders,
+                held: CollectionExcerpts.captures(in: sortedEntries)
             ) { captures in
                 appendExcerpts(captures)
             }
@@ -729,7 +731,8 @@ struct CollectionEditorView: View {
         .sheet(isPresented: $showAddHighlights) {
             CollectionAddHighlightsSheet(
                 documentKeys: orderedDocumentKeys,
-                documentLabels: documentHeaders
+                documentLabels: documentHeaders,
+                held: CollectionExcerpts.captures(in: sortedEntries)
             ) { captures in
                 appendExcerpts(captures)
             }
@@ -958,7 +961,8 @@ struct CollectionEditorView: View {
                                                         onPoint: { point(at: $0, part: $1) },
                                                         onPointAtFrontMatter: { point(atFrontMatter: $0) },
                                                         onPointAtRow: { point(atRow: $0, part: $1) },
-                                                        onPointAtApparatus: { point(atApparatus: $0) })
+                                                        onPointAtApparatus: { point(atApparatus: $0) },
+                                                        onPointAtNumber: { pointAtNumber() })
                                                   : nil)
                 .frame(maxWidth: .infinity)
 
@@ -2003,7 +2007,7 @@ struct CollectionEditorView: View {
             // Left out where there is nothing to put in order: a smart collection, whose documents come from its
             // saved search when it is exported, and one with fewer than two documents (L173).
             if offersDateSort {
-                Menu {
+                MenuRow {
                     CollectionDateSortItems(sort: sortByDate)
                 } label: {
                     Label(
@@ -2263,6 +2267,15 @@ struct CollectionEditorView: View {
         settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
         showCollectionSettings = true
         AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(part: part)).post()
+    }
+
+    /// Answers a tap on the collection's own number over a document, with *Show Parts* on (L193): opens Collection settings,
+    /// the ⚙ sheet, with *Number the documents* in view, and tells VoiceOver so. A smart collection's documents are numbered
+    /// too, and it has the same switch.
+    private func pointAtNumber() {
+        settingsReveal = CollectionSettingsReveal.nextOfNumber(after: settingsReveal)
+        showCollectionSettings = true
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.openedNumberSettingsAnnouncement).post()
     }
 
     /// The name VoiceOver gives a document's settings opened by pointing: the author's title, else the document's heading

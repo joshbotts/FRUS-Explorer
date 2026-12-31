@@ -304,7 +304,7 @@ struct ResearchDataExporterTests {
     /// every field it added to the types 6 carried: a formatted note, a composed collection with
     /// an entry of each kind and every override, a project's focus, a headnote draft, and an
     /// archive visit plan, so an export from this store holds every type the app keeps; and a
-    /// value in each of the seven fields version 8 added (L43).
+    /// value in each of the seven fields version 8 added (L43), and in version 9's (L193).
     private func seedEveryType(in context: ModelContext) throws -> (project: Project, tag: UserTag) {
         let fixtures = seedFixtures(in: context)
         let project = try #require(try context.fetch(FetchDescriptor<Project>()).first)
@@ -341,6 +341,8 @@ struct ResearchDataExporterTests {
         collection.opening = "volumeHeading"
         collection.labelsJSON = #"{"researchNote":"Commentary"}"#
         collection.defaultIncludeRelatedDocuments = true
+        // Version 9 (L193).
+        collection.numbersDocuments = true
         let document = try #require(collection.documentEntries?.first)
         document.sortOrder = 1
         document.titleOverride = "The turning point"
@@ -409,7 +411,7 @@ struct ResearchDataExporterTests {
         return (project, tag)
     }
 
-    @Test("An export of every type decodes again, with every field versions 7 and 8 added")
+    @Test("An export of every type decodes again, with every field versions 7 to 9 added")
     func exportOfEveryTypeDecodesAgain() throws {
         let container = try makeContainer()
         let context = container.mainContext
@@ -421,7 +423,7 @@ struct ResearchDataExporterTests {
         #expect(data == kitData, "the app's export and FRUSCoreKit's encoder disagree")
         let decoded = try ResearchDataEnvelope.makeDecoder().decode(ResearchDataEnvelope.self, from: data)
 
-        #expect(decoded.formatVersion == 8)
+        #expect(decoded.formatVersion == 9)
         // One record of each type the store holds, the new eight with the fifteen 6 carried.
         #expect(decoded.notes.count == 1 && decoded.tags.count == 1 && decoded.tagAssignments.count == 1)
         #expect(decoded.highlights.count == 1 && decoded.collections.count == 1 && decoded.prompts.count == 1)
@@ -458,6 +460,8 @@ struct ResearchDataExporterTests {
         #expect(collection.entries.first?.headnoteDefault == true)
         #expect(collection.entries.dropFirst().first?.dateLine == "Paris, 27 January 1973")
         #expect(decoded.summaries.first(where: { $0.isHeadnoteDraft == true })?.writerName == "A. Researcher")
+        // What version 9 added (L193).
+        #expect(collection.numbersDocuments == true)
         #expect(collection.entries.map(\.kind) == ["heading", "document", "prose", "excerpt", "generated"],
                 "entries are sorted by their order, each with its kind")
         let entries = collection.entries

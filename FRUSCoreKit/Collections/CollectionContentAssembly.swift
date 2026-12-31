@@ -397,10 +397,13 @@ public struct CollectionResolvedItem: Sendable {
 ///   1.14 — L168: the blocks' data source passes the host's list of the days the presidency changed, and reads from a
 ///          document's parse the hour its own date prints, for a document of such a day that the list lacks
 ///   1.15 — L191 (#2426): a resolve can hand each item with the entry it was made from
-///   1.16 — 2026-12-30: L210 (the owner's answer 1069) — a resolve whose index couldn't be read for something it prints
-///          throws `CollectionResolveError.indexNotRead`, where it handed over what it had read (``IndexReads``)
 ///          (``resolveWithEntries(entries:introduction:purpose:printsFigureImages:)``), which the preview's page marks its
 ///          headings and notes by; `resolve` hands the items alone, as before
+///   1.16 — 2026-12-30: L210 (the owner's answer 1069) — a resolve whose index couldn't be read for something it prints
+///          throws `CollectionResolveError.indexNotRead`, where it handed over what it had read (``IndexReads``)
+///   1.17 — L193: the collection's own numbers for its documents, where it asks for them, read over the whole collection
+///          (``documentNumbering(over:options:)``) and handed to the blocks, the *See also* line and the Note on the Text;
+///          and the blocks' data source gives a volume's short form without the series' name
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -982,7 +985,8 @@ public struct CollectionContentAssembly {
 
     /// The Note on the Text's reading of `entries` (L58; the third review's J18): each document as the cascade resolves
     /// it — its title and date line, its depth, its footnotes and source note, and who wrote the headnote it prints —
-    /// numbered as the contents list numbers it, with the quoted passages and the collection's wording. The per-entry
+    /// numbered as the contents list numbers it, with the quoted passages, the collection's wording and whether it numbers
+    /// its documents itself (L193). The per-entry
     /// loop and this read the same cascade (`sectionOverrides`), so what the Note says is what the documents print; the
     /// assembly answers `headnote` from its store as a document's headnote is resolved, and the collection's settings
     /// from the app's, for their line.
@@ -1044,7 +1048,29 @@ public struct CollectionContentAssembly {
             }
         }
         return CollectionNoteOnTheText(documents: documents, quotedPassageCount: quotedPassages,
-                                       wording: options.wording)
+                                       wording: options.wording, numbersDocuments: options.numbersDocuments)
+    }
+
+    // MARK: - The collection's own numbers (L193)
+
+    /// The collection's own numbers for its documents (L193; ``CollectionDocumentNumbering``), where its options ask for
+    /// them: each document entry of `entries` in order, by the rule the export's plan counts them by, so that a list and a
+    /// document's head give one number. A document entered twice has two, which the membership the blocks list
+    /// (``documentRefs(in:)``) has already made one, so the entries are read here and not that. An entry with no ids prints
+    /// nothing and takes no number (`resolveEntry`).
+    ///
+    /// - Parameters:
+    ///   - entries: Every entry of the collection, in any order: a static collection's own, a smart one's results, never a
+    ///     capped preview's prefix.
+    ///   - options: The collection's options.
+    /// - Returns: The numbers, or `nil` where the collection doesn't number its documents.
+    static func documentNumbering(over entries: [Entry], options: CollectionExportOptions) -> CollectionDocumentNumbering? {
+        guard options.numbersDocuments else { return nil }
+        return CollectionDocumentNumbering(
+            documents: entries.sorted { $0.sortOrder < $1.sortOrder }
+                .filter { $0.kind == .document && !$0.volumeId.isEmpty && !$0.documentId.isEmpty }
+                .map { (volumeId: $0.volumeId, documentId: $0.documentId) },
+            wording: options.wording)
     }
 
     // MARK: - What each document prints (L52)
@@ -1322,6 +1348,9 @@ public struct CollectionContentAssembly {
         /// What each of the collection's documents prints (L52; `printedParts(over:collection:options:)`), read over the
         /// whole collection as the Note is, keyed `"volumeId/documentId"`; empty when it has no *Abbreviations & Terms*.
         let printedParts: [String: TermMentionParts]
+        /// The collection's own numbers for its documents (L193), read over the whole collection as the Note is; `nil` where
+        /// it doesn't number them.
+        let numbering: CollectionDocumentNumbering?
     }
 
     /// The ordered, deduplicated `(volumeId, documentId)` list of a batch's document
@@ -1368,9 +1397,9 @@ public struct CollectionContentAssembly {
     /// prints images asks for the ones it lacks once its items are resolved
     /// (`fetchAbsentFigureImages(printedBy:)`).
     ///
-    /// - Parameter noteEntries: The entries the Note on the Text reads (L58), and what each document prints is read over
-    ///   (L52): `nil`, a static collection's, reads every entry the collection has; a smart collection passes its whole
-    ///   result set.
+    /// - Parameter noteEntries: The entries the Note on the Text reads (L58), what each document prints is read over
+    ///   (L52) and the documents are numbered over (L193): `nil`, a static collection's, reads every entry the collection
+    ///   has; a smart collection passes its whole result set.
     private func loadBatchContext(
         for refs: [Entry],
         collectionDocuments: [(volumeId: String, documentId: String)],
@@ -1453,6 +1482,11 @@ public struct CollectionContentAssembly {
             ? Self.printedParts(over: noteEntries ?? collection.entries.map { Entry($0, proseParagraphs: nil) },
                                 collection: collection, options: options)
             : [:]
+        // L193: the collection's own numbers for its documents, over the same entries.
+        let numbering = options.numbersDocuments
+            ? Self.documentNumbering(over: noteEntries ?? collection.entries.map { Entry($0, proseParagraphs: nil) },
+                                     options: options)
+            : nil
 
         return BatchContext(
             options: options,
@@ -1467,7 +1501,8 @@ public struct CollectionContentAssembly {
             collectionDocuments: collectionDocuments,
             documentNumbers: documentNumbers,
             noteOnTheText: note,
-            printedParts: printedParts
+            printedParts: printedParts,
+            numbering: numbering
         )
     }
 
@@ -1720,7 +1755,9 @@ public struct CollectionContentAssembly {
                 let short = shortCitation(volumeId: $0.volumeId, documentId: $0.documentId,
                                           printedNumber: batch.documentNumbers["\($0.volumeId)/\($0.documentId)"],
                                           batch: batch)
-                return $0.citedPage.map { Self.citedByPage(short, page: $0) } ?? short
+                let citation = $0.citedPage.map { Self.citedByPage(short, page: $0) } ?? short
+                // Where the collection numbers its documents, by that number first (L193), as every list names it.
+                return batch.numbering?.named(citation, volumeId: $0.volumeId, documentId: $0.documentId) ?? citation
             }
         } else {
             relatedCitations = []
@@ -2101,6 +2138,17 @@ public struct CollectionContentAssembly {
                 .map { CitationItalics.underscored(FRUSShortCitation($0).volume(in: batch.options.citationStyle)) }
                 ?? volumeId
         }
+
+        /// A volume by its short form without the series' name, in the collection's style (L193;
+        /// `FRUSShortCitation.volume(in:namesSeries:)`), which a list across volumes names it by; its id where the catalogue
+        /// does not know it.
+        func shortVolumeName(volumeId: String) -> String {
+            batch.manifestMap[volumeId]
+                .map { FRUSShortCitation($0).volume(in: batch.options.citationStyle, namesSeries: false) } ?? volumeId
+        }
+
+        /// The collection's own numbers for its documents (L193), where it has them.
+        var documentNumbering: CollectionDocumentNumbering? { batch.numbering }
 
         /// The collection's style (L54), in whose words the Bibliography names a document under its volume.
         var citationStyle: CitationStyle { batch.options.citationStyle }

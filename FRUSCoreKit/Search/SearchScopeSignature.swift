@@ -78,6 +78,7 @@ import FTS5Store
 ///          were not recorded. A search for one subject records it (`topic=`), and a subject area is named as one
 ///   2.1 — 2026-12-28 (row L184, the owner's answer 940): ``listsClosestMatches(_:)``, which tells a question's row from
 ///          one that ranked a held list
+///   2.2 — 2026-12-30 (row L194): ``narrowingPhrases(of:resources:locale:)``, for the chart of a search
 public enum SearchScopeSignature {
 
     /// The beginning of every Meaning signature, and the whole of one that 1.0 or 1.1 recorded for a search across the
@@ -494,6 +495,27 @@ public enum SearchScopeSignature {
                                   defaultValue: "leaving out all front matter"))
         }
         return phrases
+    }
+
+    /// What narrowed which documents a search looked in, each filter in the log's own words and order. The saved files of a
+    /// chart that counts those documents say so by it (`CorpusAnalyticsExport.CountedSet`, row L194).
+    ///
+    /// The search's words aren't among them, nor where in a document it looked for them. Nor is the set of documents it ran
+    /// inside, which the caller names.
+    ///
+    /// - Parameters:
+    ///   - parameters: The search.
+    ///   - resources: The host's data files, which name a subject area.
+    ///   - locale: The locale that formats the days and the counts.
+    /// - Returns: The phrases; none for a search that nothing narrowed.
+    public static func narrowingPhrases(of parameters: SearchParameters, resources: IndexingResources,
+                                        locale: Locale) -> [String] {
+        var pairs: [String: String] = [:]
+        for part in signature(for: parameters).split(separator: ";") {
+            guard let split = part.firstIndex(of: "=") else { continue }
+            pairs[String(part[..<split])] = String(part[part.index(after: split)...])
+        }
+        return meaningFilterPhrases(pairs, resources: resources, locale: locale)
     }
 
     /// "filters applied only to the 100 closest matches" (the owner's answer 833), which ends the filters of a Meaning search

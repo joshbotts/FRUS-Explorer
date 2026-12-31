@@ -250,7 +250,7 @@ struct CollectionPageRuleTests {
     /// same, empty. Of the series' 314,616 documents about 188,000 print their source note there, and in the reader's own
     /// file 26 documents had the line. A block of the text that prints nothing makes no paragraph now, an empty `<p/>`
     /// included; a table's empty cell keeps the one Word asks of every cell; and where the note prints among the footnotes,
-    /// its mark keeps its line above the heading, as in the web page and the PDF.
+    /// its mark stands at the heading's end since L193 (the owner's answer 1050), where it had a line of its own above it.
     @Test("A source note above a document's heading leaves no empty line there in Word, and an empty cell keeps its paragraph (#2396)")
     func wordNoEmptyLineOverAHeading() async throws {
         let model = try await ListShapeFixtures.renderModel("""
@@ -293,10 +293,12 @@ struct CollectionPageRuleTests {
         #expect(sourced.filter { !$0.isACells && isEmpty($0.xml) }.isEmpty, "the document's text has an empty paragraph")
         #expect(sourced.filter { $0.isACells && isEmpty($0.xml) }.count == 1, "the table's empty cell lost its paragraph")
         #expect(sourced.contains { $0.xml.contains("851A.00/50a: Telegram") }, "the note prints nowhere")
-        // It prints among the footnotes: its mark is a line of its own above the heading.
+        // It prints among the footnotes: its mark is at the heading's end, and the address stands over the heading here too.
         let noted = try paragraphs(sourceLine: false)
-        let mark = try overTheHeading(noted)
-        #expect(mark.contains("<w:footnoteReference"), "the note's mark is gone: \(mark)")
+        let over = try overTheHeading(noted)
+        #expect(over.contains("historicaldocuments/frus1946v08/d12"), "over the heading stands \(over)")
+        let heading = try #require(noted.last { $0.xml.contains("The Consul at Saigon to the Secretary of State") }).xml
+        #expect(heading.contains("<w:footnoteReference"), "the note's mark is gone: \(heading)")
         #expect(noted.filter { !$0.isACells && isEmpty($0.xml) }.isEmpty, "the document's text has an empty paragraph")
     }
 

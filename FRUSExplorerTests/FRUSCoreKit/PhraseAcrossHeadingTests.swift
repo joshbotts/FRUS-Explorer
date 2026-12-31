@@ -304,7 +304,7 @@ struct PhraseAcrossHeadingTests {
         let bySubseries = try await fixture.analytics.termFrequencyBySubseries(term: query).reduce(0) { $0 + $1.count }
         let byYear = try await fixture.analytics.termFrequencyByYear(term: query).reduce(0) { $0 + $1.count }
         #expect(byVolume == found && bySubseries == found && byYear == found, "\(byVolume), \(bySubseries), \(byYear) of \(found)")
-        #expect(try await fixture.analytics.termFrequencyByVolume(term: query, volumeIds: ["frus1861"]).isEmpty)
+        #expect(try await fixture.analytics.termFrequencyByVolume(term: query, scope: .volumes(["frus1861"])).isEmpty)
     }
 
     // MARK: The statements

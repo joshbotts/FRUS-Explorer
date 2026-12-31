@@ -260,6 +260,126 @@ struct ProvenanceFlowIndexGeneratorTests {
     }
 }
 
+// MARK: - CrossingFlowTests
+
+/// References between a collection and one of the State Department's central files (row L208, the owner's answers 969 and
+/// 1003): a document counts under its file where its note gives the number, and under its collection where it gives none.
+///
+/// Version history:
+///   1.0 — 2026-12-30 (row L208)
+@Suite("Provenance flow index — between a collection and a central file")
+struct CrossingFlowTests {
+
+    private static let lot = "lot:64D199"
+    private static let library = "txt:johnson library|national security file"
+    private static let centralFiles = "txt:department of state|central file"
+    private static let centralFiles1967 = "txt:department of state|central files 1967-69"
+
+    /// The notes of one volume's seven documents. The third and the fourth give a number, and name the Central Files as most notes
+    /// from 1950 on do. The fifth is `frus1964-68v32` d220's, which names the Central Files of 1967–69 and has no number that the app
+    /// reads; the sixth has a number and names no collection; and the seventh has a number in the fifth's Central Files.
+    private static let notes = [
+        "Source: Department of State, Conference Files: Lot 64 D 199, CF 1.",
+        "Source: Johnson Library, National Security File, Country File, Vietnam.",
+        "Source: Department of State, Central Files, 611.41/3–553. Secret.",
+        "Source: Department of State, Central Files, 751J.00/11–261. Secret.",
+        "Source: National Archives and Records Administration, RG 59, Central Files 1967–69, POL 2 DOM Crimmins and officers of the Political and Economic sections of the Embassy.",
+        "793.94/7465: Telegram",
+        "Source: National Archives and Records Administration, RG 59, Central Files 1967–69, POL 27 VIET S. Secret.",
+    ]
+
+    /// Builds over that volume, each document with the references given by its number.
+    private func build(_ references: [Int: [Int]], namingCentralFiles: Bool = true) throws -> FlowIndex {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("flow-crossing-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let documents = Self.notes.enumerated().map { index, note in
+            let links = (references[index + 1] ?? []).map { "<ref target=\"#d\($0)\">see</ref>" }.joined()
+            return """
+            <div type="document" xml:id="d\(index + 1)"><note type="source">\(note)</note>
+            <p>Text.<note type="editorial">\(links)</note></p></div>
+            """
+        }
+        let file = folder.appendingPathComponent("frus1964-68v32.xml")
+        try Data("<TEI><text><body>\(documents.joined(separator: "\n"))</body></text></TEI>".utf8).write(to: file)
+        var collections = [
+            AuthorityCollection(id: Self.lot, name: "Conference Files", lotFileNorm: "64D199"),
+            AuthorityCollection(id: Self.library, name: "National Security File", repository: "Johnson Library"),
+        ]
+        if namingCentralFiles {
+            collections += [(Self.centralFiles, "Central Files"), (Self.centralFiles1967, "Central Files 1967–69")].map {
+                AuthorityCollection(id: $0.0, name: $0.1, repository: "Department of State")
+            }
+        }
+        return try ProvenanceFlowIndexRunner.build(files: [file], authority: AuthorityLookup(collections: collections),
+                                                   pages: CitedPagePlacements([:]), generated: "2026-12-30")
+    }
+
+    /// The rows that run one way, as `collection|file` and how many.
+    private func rows(_ links: [FlowIndex.Crossing.Link], _ index: FlowIndex) -> [String: Int] {
+        Dictionary(uniqueKeysWithValues: links.map {
+            ("\(index.crossing.collectionIds[$0.collection])|\(index.crossing.classKeys[$0.file])", $0.count)
+        })
+    }
+
+    @Test("A document counts under its file where its note gives a number, though it names the Central Files too")
+    func underItsFile() throws {
+        let index = try build([1: [3, 2], 2: [3, 4, 4], 3: [1, 2, 4], 6: [1]])
+        let crossing = index.crossing
+        #expect(rows(crossing.toFiles, index) == ["\(Self.lot)|611.41": 1, "\(Self.library)|611.41": 1, "\(Self.library)|751J.00": 2])
+        #expect(rows(crossing.fromFiles, index) == ["\(Self.lot)|611.41": 1, "\(Self.library)|611.41": 1, "\(Self.lot)|793.94": 1])
+        #expect(crossing.collectionIds == [Self.lot, Self.library], "the Central Files are at no end")
+        #expect(crossing.classKeys == ["611.41", "751J.00", "793.94"])
+        #expect(crossing.volumes == 1)
+        #expect(crossing.alsoBetweenCollections == 6, """
+            Six of the seven lead to or from a document that the collections' axis counts under the Central Files. The seventh's \
+            note, of 793.94, names no collection.
+            """)
+        // The two axes count as they did: the lot to the library, and the six that the Central Files stand at an end of; and one
+        // file to another.
+        #expect(index.coverage.collections.betweenUnitReferences == 7)
+        #expect(index.coverage.classes.betweenUnitReferences == 1)
+        #expect(index.classKeys == ["611.41", "751J.00"], "793.94 is in the crossing's own list alone")
+    }
+
+    @Test("The counts are the same where the authority has no Central Files, and none of them is between collections too")
+    func withoutTheCentralFiles() throws {
+        let references = [1: [3, 2], 2: [3, 4, 4], 3: [1, 2, 4], 6: [1]]
+        let named = try build(references), unnamed = try build(references, namingCentralFiles: false)
+        #expect(unnamed.crossing.toFiles == named.crossing.toFiles && unnamed.crossing.fromFiles == named.crossing.fromFiles)
+        #expect(unnamed.crossing.alsoBetweenCollections == 0)
+        #expect(unnamed.coverage.collections.betweenUnitReferences == 1, "the lot to the library")
+    }
+
+    @Test("A reference between two documents of one collection stays inside it, though one of them has a file's number")
+    func insideOneCollection() throws {
+        // The premise: the fifth document counts under its collection, to and from a file that isn't in it.
+        let elsewhere = try build([5: [6, 4], 6: [5], 1: [2]])
+        #expect(rows(elsewhere.crossing.toFiles, elsewhere)
+                == ["\(Self.centralFiles1967)|793.94": 1, "\(Self.centralFiles1967)|751J.00": 1])
+        #expect(rows(elsewhere.crossing.fromFiles, elsewhere) == ["\(Self.centralFiles1967)|793.94": 1])
+        let inside = try build([5: [7], 7: [5], 1: [2]])
+        #expect(inside.crossing.toFiles.isEmpty && inside.crossing.fromFiles.isEmpty && inside.crossing.volumes == 0)
+        #expect(inside.coverage.collections.sameUnitReferences == 2, "both stay inside one collection")
+    }
+
+    @Test("The file has a list of its own beside the axes, and its rows name their ends")
+    func theFile() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let object = try #require(try JSONSerialization.jsonObject(
+            with: try encoder.encode(try build([1: [3, 2]]))) as? [String: Any])
+        #expect(object.keys.sorted() == ["classFlows", "classKeys", "collectionFlows", "collectionIds", "coverage", "crossing",
+                                         "generated", "schemaVersion"])
+        let crossing = try #require(object["crossing"] as? [String: Any])
+        #expect(crossing.keys.sorted() == ["alsoBetweenCollections", "classKeys", "collectionIds", "fromFiles", "toFiles", "volumes"])
+        #expect(crossing["toFiles"] as? [[String: Int]] == [["c": 0, "f": 0, "n": 1]])
+        // The axes' own block is as it was, so that a run can be compared with the one before it.
+        #expect((object["coverage"] as? [String: Any])?.keys.contains { $0.contains("cross") } == false)
+    }
+}
+
 // MARK: - CitedPageFlowTests
 
 /// A reference that gives a printed page (row L171, the owner's answer 739): counted where the app's own index places it on

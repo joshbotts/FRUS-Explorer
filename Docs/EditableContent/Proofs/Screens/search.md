@@ -878,47 +878,55 @@ Then the last line for a search that something narrowed: “zog”, limited to t
 
 ¶13 · the last line, for a search limited to a working corpus · `search.empty.denominator.workingCorpus %@`
 
+> No results here means none in what you searched: the collection “The Long Telegram and Its Readers.”
+
+¶14 · the last line, for a search inside a collection · `search.empty.denominator.collection %@`
+
+> No results here means none in what you searched: the saved search “Berlin blockade.”
+
+¶15 · the last line, for a search inside a saved search · `search.empty.denominator.savedSearch %@`
+
 > No results here means none in what you searched: the documents that pass all of your filters.
 
-¶14 · the last line, for a search narrowed any other way, or two ways at once · `search.empty.denominator.filters`
+¶16 · the last line, for a search narrowed any other way, or two ways at once · `search.empty.denominator.filters`
 
 Then a saved search that filters by a tag deleted since: by that tag alone, then by two tags, both of them deleted, then by two of which one is. Its sentence stands under the same heading, in place of the sentences and the last line above, with a button that searches again without what was deleted.
 
 > Deleted tag
 
-¶15 · the chip over the results, 1 of 1 deleted · `search.deletedTag.filter.one`
+¶17 · the chip over the results, 1 of 1 deleted · `search.deletedTag.filter.one`
 
 > This search filters by a tag that has been deleted, here or on another device, so it finds nothing.
 
-¶16 · the sentence under the heading, 1 of 1 deleted · `search.deletedTag.empty.one`
+¶18 · the sentence under the heading, 1 of 1 deleted · `search.deletedTag.empty.one`
 
 > Search Without It
 
-¶17 · the button under it, 1 of 1 deleted · `search.deletedTag.searchWithout.one`
+¶19 · the button under it, 1 of 1 deleted · `search.deletedTag.searchWithout.one`
 
 > 2 deleted tags
 
-¶18 · the chip over the results, 2 of 2 deleted · `search.deletedTag.filter.many`
+¶20 · the chip over the results, 2 of 2 deleted · `search.deletedTag.filter.many`
 
 > This search filters by 2 tags that have been deleted, here or on another device, so it finds nothing.
 
-¶19 · the sentence under the heading, 2 of 2 deleted · `search.deletedTag.empty.many`
+¶21 · the sentence under the heading, 2 of 2 deleted · `search.deletedTag.empty.many`
 
 > Search Without Them
 
-¶20 · the button under it, 2 of 2 deleted · `search.deletedTag.searchWithout.many`
+¶22 · the button under it, 2 of 2 deleted · `search.deletedTag.searchWithout.many`
 
 > 2 tags, 1 deleted
 
-¶21 · the chip over the results, 1 of 2 deleted · `search.deletedTag.filter.some %@ %@`
+¶23 · the chip over the results, 1 of 2 deleted · `search.deletedTag.filter.some %@ %@`
 
 > This search filters by a tag that has been deleted, here or on another device, so it finds nothing.
 
-¶22 · the sentence under the heading, 1 of 2 deleted · `search.deletedTag.empty.one`
+¶24 · the sentence under the heading, 1 of 2 deleted · `search.deletedTag.empty.one`
 
 > Search Without It
 
-¶23 · the button under it, 1 of 2 deleted · `search.deletedTag.searchWithout.one`
+¶25 · the button under it, 1 of 2 deleted · `search.deletedTag.searchWithout.one`
 
 ## 11. Selecting results
 

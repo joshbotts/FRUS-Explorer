@@ -8,8 +8,35 @@
 
 import Foundation
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
-// MARK: - CrossReferenceGraphViewModel
+// MARK: - GraphTextMeasure
+
+/// The size a line of a graph's label is drawn at, for a layout that keeps its circles clear of the center's name (row L190),
+/// before there is a canvas to measure it on: the system font's, which a canvas's `.system(size:weight:)` text is drawn in.
+/// `ArchivalNetworkBuilder.measuredCaptionSize(_:)` measures the archival network's captions the same way.
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation
+enum GraphTextMeasure {
+
+    /// The size of `lines` one under another, each in the system font at its own size and weight.
+    static func size(of lines: [(text: String, pointSize: CGFloat, isSemibold: Bool)]) -> CGSize {
+        lines.reduce(into: CGSize.zero) { size, line in
+            #if canImport(UIKit)
+            let font = UIFont.systemFont(ofSize: line.pointSize, weight: line.isSemibold ? .semibold : .regular)
+            #else
+            let font = NSFont.systemFont(ofSize: line.pointSize, weight: line.isSemibold ? .semibold : .regular)
+            #endif
+            let measured = (line.text as NSString).size(withAttributes: [.font: font])
+            size = CGSize(width: max(size.width, ceil(measured.width)), height: size.height + ceil(measured.height))
+        }
+    }
+}
 
 // MARK: - NavigationHistoryEntry
 
@@ -17,31 +44,40 @@ import SwiftUI
 struct NavigationHistoryEntry: Sendable {
     let documentId: String
     let volumeId: String
-    /// Display header, if already loaded when this entry was pushed.
-    let header: String?
+    /// What the strip over the graph calls the document: its heading, or its volume and number where the device holds none
+    /// (`DisplayNode.titleWithVolume`; #2384).
+    let title: String
 }
 
 // MARK: - CrossReferenceGraphViewModel
 
 /// ViewModel for the cross-reference graph view.
 ///
-/// Loads the `CrossReferenceGraph` from `CrossReferenceStore`, computes display nodes
-/// and edges (with optional volume-based clustering for large graphs), and runs the
-/// appropriate layout algorithm:
-///   - **Standard layout** (21 nodes or fewer at one hop, none of them archival): three-column
-///     static distribution.
-///   - **Force-directed layout** (21–100): iterative spring-repulsion simulation;
-///     animated settling unless system Reduce Motion is active.
+/// Loads the `CrossReferenceGraph` from `CrossReferenceStore`, builds its nodes and edges, draws them in
+/// groups where the canvas has no room for each (row L190), and runs the appropriate layout algorithm:
+///   - **Standard layout** (21 nodes or fewer at one hop, none of them archival, where the columns fit the
+///     canvas): three-column static distribution.
+///   - **Force-directed layout** (every other network): iterative spring-repulsion simulation, then a last
+///     pass that parts any two circles still touching (`GraphDiscs`); animated settling unless system
+///     Reduce Motion is active.
+///
+/// ## Groups (row L190, #2427)
+/// `baseDisplayNodes` is the graph whole, which the reference list, VoiceOver and the graph's saves read. The canvas draws
+/// `displayNodes`, the same or in groups by volume, by the volumes' years or by date
+/// (`CrossReferenceGraphGroups.swift` in FRUSCoreKit). A tap or a click opens a group in place (`openGroup(_:)`), and
+/// `closeGroups()` closes every one. An opened group can need more room than the screen has, and so can a timeline on a low
+/// canvas: the graph is then laid out on a larger sheet (`layoutSize`) and shown whole (`fitScale`), for the reader to zoom
+/// in on.
 ///
 /// ## Degree Expansion
 /// `graphDegree` controls how many hops from the central document are loaded:
 /// - **1** (default) — direct inbound and outbound references only.
-/// - **2** — additionally loads edges for each 1st-degree node (capped at 20 nodes).
-/// - **3** — extends further from 2nd-degree nodes (capped at 15).
+/// - **2** — additionally loads edges for each 1st-degree node.
+/// - **3** — extends further from 2nd-degree nodes.
 /// Extended nodes render as `.extended` (grey) and with thinner, lighter edges.
 ///
 /// ## Interactive Re-centering
-/// Clicking a non-cluster node on macOS (or second-tapping on iOS) calls `recenterOn`,
+/// Double-clicking a document on macOS (or second-tapping it on iOS) calls `recenterOn`,
 /// which pushes the current central document onto `history`, updates the central identity,
 /// resets layout state, and re-loads the ego graph for the new centre. `navigateBack()`
 /// pops the previous entry and re-centres without pushing to history (going back).
@@ -94,6 +130,12 @@ struct NavigationHistoryEntry: Sendable {
 ///          (`timelineAxisEndX`)
 ///   1.12 — 2026-12-23 (row L176): a volume in the clusters' words, and in the name both saves give the central document,
 ///          is named by its citation, from the catalog `loadGraph(naming:)` is given
+///   1.13 — 2026-12-29 (row L190, #2427, #2384): groups in place of the clusters of a graph with more than 30 direct references
+///          and the timeline's date clusters, only where the canvas has no room for every document; every document stays
+///          joined to the center (`rebuildDisplay()`), as above 30 it didn't. Past one hop a network is placed by the line that
+///          leads each circle back to the center, and no network leaves two circles touching (`settled(_:)`). The graph is laid
+///          out again once the connection counts are in, since they size its circles. Three columns that would run off the
+///          canvas give way to the spring layout. A volume the catalog doesn't list has a name
 @Observable
 @MainActor
 final class CrossReferenceGraphViewModel {
@@ -112,30 +154,33 @@ final class CrossReferenceGraphViewModel {
 
     // MARK: - Display
 
-    /// Nodes currently rendered by the canvas. In timeline mode these may
-    /// contain `.dateCluster` placeholders standing in for groups of
-    /// `baseDisplayNodes`; in network mode they equal the base arrays.
+    /// Nodes currently rendered by the canvas: `baseDisplayNodes`, or some of them and groups that
+    /// stand for the rest.
     var displayNodes: [DisplayNode] = []
     var displayEdges: [DisplayEdge] = []
     var nodePositions: [String: CGPoint] = [:]
 
-    /// The unclustered build output: every real document node and aggregated
-    /// edge, regardless of timeline date-clustering. The reference list panel
-    /// reads these so it always lists actual documents.
+    /// The graph as built: every document, page and archival node and every aggregated edge, whatever
+    /// the canvas draws in groups. The reference list, VoiceOver and the graph's saves read these.
     private(set) var baseDisplayNodes: [DisplayNode] = []
     private(set) var baseDisplayEdges: [DisplayEdge] = []
 
+    /// The graph's documents and pages but for the central one, in the reference list's order (`precedesInReferenceList(_:_:)`),
+    /// which VoiceOver's list has too. Ordered once a build: the list is drawn again at every move of the pointer over the graph,
+    /// and three hops can hold hundreds.
+    private(set) var listedNodes: [DisplayNode] = []
+
     /// Total corpus-wide reference count per node key (inbound + outbound), loaded
     /// after the graph itself so the layout appears immediately and node sizes
-    /// refine when the counts arrive. Drives `nodeRadius(for:)`.
-    private(set) var nodeConnectionCounts: [String: Int] = [:]
+    /// refine when the counts arrive. Drives `nodeRadius(for:)`. Settable for the reason `unitsByDocument`
+    /// is: the layout reads the circles' sizes, and a test that can't seed them can't drive it.
+    var nodeConnectionCounts: [String: Int] = [:]
 
     /// Unprinted archival units the graph's documents point at (#837), by document node key.
     ///
     /// Fetched AFTER the layout is on screen, like `nodeConnectionCounts` beside it: the join
     /// decodes a ~2 MB authority, and a graph that waited for it would be blank for that long.
-    /// Nodes appear when it lands; nothing already drawn moves, because unit nodes attach to
-    /// positions the layout has already assigned.
+    /// The graph is laid out again when both land.
     /// Settable rather than `private(set)` for the same reason `graph` is: the display build
     /// that consumes it is the part with the logic, and a test that cannot seed the input
     /// cannot drive it.
@@ -173,22 +218,22 @@ final class CrossReferenceGraphViewModel {
     private(set) var timelineAxisEndX: CGFloat = 0
 
     /// `true` when the timeline layout has parked nodes in its Undated band at the trailing edge:
-    /// undated documents, volume clusters, and the archival nodes of drawn ones (the canvas draws
-    /// an "Undated" caption above it).
+    /// undated documents, and the archival nodes of drawn ones (the canvas draws an "Undated"
+    /// caption above it).
     private(set) var timelineHasParkedNodes = false
 
     /// Whether the current graph can be laid out chronologically: the central
-    /// document and at least two other non-cluster nodes need parseable dates
-    /// spanning a non-zero interval.
+    /// document and at least two other nodes need parseable dates spanning a
+    /// non-zero interval.
     ///
     /// Asked of the nodes the graph is built of (`baseDisplayNodes`), never of the
-    /// ones a timeline layout displays, whose date clusters have no date value of
-    /// their own here (#1914). Read over the displayed nodes, a graph whose dated
-    /// neighbours fold into one cluster counted fewer than two: as soon as the
-    /// timeline was drawn, the view disabled its layout picker and hid its brush,
-    /// which both read this, and the next relayout (a resize, an expanded cluster,
-    /// a brushed range) drew the network instead. Falls back to `displayNodes`
-    /// while the base is empty, as `rerunLayout` does.
+    /// ones a layout displays, whose groups have no date value of their own here
+    /// (#1914). Read over the displayed nodes, a graph whose dated neighbours stand
+    /// in one group counted fewer than two: as soon as the timeline was drawn, the
+    /// view disabled its layout picker and hid its brush, which both read this, and
+    /// the next relayout (a resize, an opened group, a brushed range) drew the
+    /// network instead. Falls back to `displayNodes` while the base is empty, as
+    /// `rerunLayout` does.
     var timelineEligible: Bool {
         CrossReferenceGraphDisplay.isTimelineEligible(centralKey: centralKey, dateValues: nodeDateValues,
                                                       nodes: baseDisplayNodes.isEmpty ? displayNodes : baseDisplayNodes)
@@ -218,8 +263,9 @@ final class CrossReferenceGraphViewModel {
     var hoveredNodeKey: String?
 
     /// Pinch-to-zoom magnification applied to the canvas, clamped to `0.25...4.0`.
-    /// `1.0` is the neutral/initial value — the layout's own coordinates (in
-    /// `nodePositions`) are rendered at their natural scale.
+    /// `1.0` renders the layout's own coordinates (in `nodePositions`) at their
+    /// natural scale, and is the neutral/initial value unless the layout is larger
+    /// than the canvas: `fitScale` then is.
     ///
     /// During a pinch this holds `steadyScale × gestureValue` (see
     /// `magnificationChanged(_:)`); `magnificationEnded()` commits it back into
@@ -282,43 +328,83 @@ final class CrossReferenceGraphViewModel {
         return hoveredNodeKey
     }
 
-    // MARK: - Cluster
+    // MARK: - Groups (row L190, #2427)
 
-    var expandedClusterKeys: Set<String> = []
+    /// How far the network is drawn in groups on this canvas; `.none` on the timeline, whose groups are of dates.
+    private(set) var grouping: GraphGrouping = .none
 
-    /// Date clusters the user has expanded in place (timeline mode). Layout-level
-    /// state: toggling re-runs the layout pass, not the data build.
-    private(set) var expandedDateClusterKeys: Set<String> = []
+    /// The groups the reader opened, by their nodes' keys, in either layout. Layout-level state: opening one re-runs the
+    /// layout, not the data build.
+    private(set) var openGroupKeys: Set<String> = []
 
-    /// Expands or collapses a timeline date cluster in place.
-    func toggleDateCluster(_ key: String) {
-        if expandedDateClusterKeys.contains(key) {
-            expandedDateClusterKeys.remove(key)
-        } else {
-            expandedDateClusterKeys.insert(key)
-        }
-        refreshLayout()
+    /// The groups opened to show the document chosen in the reference list, which close when another document is chosen there
+    /// (`showInGraph(_:)`).
+    private var groupKeysOpenedByList: Set<String> = []
+
+    /// Whether a group is open, so that there's something to close.
+    private(set) var hasOpenGroups = false
+
+    /// The documents and pages the canvas draws, alone or in a group, while the graph is in groups; `nil` while every one of
+    /// them is drawn.
+    private(set) var countsInGroups: (documents: Int, pages: Int)?
+
+    /// The line over the graph while it's in groups, or `nil`: "844 documents and 98 pages, in groups. Select one to open it."
+    var groupsNote: String? {
+        countsInGroups.map { DisplayGroup.note(documents: $0.documents, pages: $0.pages) }
     }
 
-    /// If `nodeKey` is currently hidden inside a collapsed date cluster, expands
-    /// that cluster so the node becomes visible (used when the reference list
-    /// selects a document the canvas has folded away).
-    func expandDateClusterContaining(_ nodeKey: String) {
-        guard layoutMode == .timeline,
-              !displayNodes.contains(where: { $0.id == nodeKey }) else { return }
-        let containing = displayNodes.first { node in
-            if case .dateCluster(_, _, let members) = node.kind {
-                return members.contains(nodeKey)
-            }
-            return false
-        }
-        guard let cluster = containing else { return }
-        expandedDateClusterKeys.insert(cluster.id)
+    /// The edges that lead each circle back to the center, which keep their strength while the graph is in groups and every
+    /// other gives way; `nil` while every edge is drawn at its own. A graph of groups has a line between nearly every two.
+    private(set) var leadingEdgeIds: Set<String>?
+
+    /// Opens a group in place: years into their volumes, a volume or a span of dates into its documents. The view shows the
+    /// graph whole again, since every circle has moved.
+    func openGroup(_ key: String) {
+        openGroupKeys.insert(key)
+        groupOpenedAt = ProcessInfo.processInfo.systemUptime
+        relayGroups()
+    }
+
+    /// When the last group was opened, by the system's uptime.
+    private var groupOpenedAt = -TimeInterval.infinity
+
+    /// Whether a group was opened within the half second of a double-click, whose second click lands on whatever stands there
+    /// once the circles have moved: another group, or a document. A double-click is how the Mac re-centers on a document.
+    var hasJustOpenedAGroup: Bool { ProcessInfo.processInfo.systemUptime - groupOpenedAt < 0.5 }
+
+    /// Closes every group, on both layouts.
+    func closeGroups() {
+        openGroupKeys = []
+        groupKeysOpenedByList = []
+        selectedNodeKey = nil
+        selectedEdgeKey = nil
+        relayGroups()
+    }
+
+    /// Lays the graph out after its groups changed, shown whole. A pointer that stood on a group that's gone never hears that it
+    /// left.
+    private func relayGroups() {
+        hoveredNodeKey = nil
+        hoveredEdgeKey = nil
         refreshLayout()
+        resetViewport(animated: false)
+    }
+
+    /// Draws a document chosen in the reference list, opening the groups that hold it, so that the canvas can show it chosen.
+    /// The groups opened for the document chosen before it close: a reader going down a list of hundreds would open them all.
+    func showInGraph(_ nodeKey: String) {
+        guard canvasSize.width > 0, canvasSize.height > 0 else { return }
+        let holding = layoutMode == .timeline && timelineEligible
+            ? timelineDisplay(openKeys: openGroupKeys).display.nodes.filter { $0.group?.memberKeys.contains(nodeKey) ?? false }.map(\.id)
+            : CrossReferenceGraphDisplay.groupKeys(holding: nodeKey, nodes: baseDisplayNodes, grouping: grouping,
+                                                   openKeys: openGroupKeys)
+        guard Set(holding) != groupKeysOpenedByList else { return }
+        groupKeysOpenedByList = Set(holding)
+        relayGroups()
     }
 
     /// Re-runs the current layout (without re-querying the store) when layout
-    /// inputs like date-cluster expansion or the timeline brush change.
+    /// inputs like the open groups or the timeline brush change.
     func refreshLayout() {
         if canvasSize.width > 0 && canvasSize.height > 0 {
             rerunLayout(reduceMotion: true)
@@ -367,6 +453,8 @@ final class CrossReferenceGraphViewModel {
     /// has taken manual control of the degree, then reloads.
     func degreePickerChanged() {
         userAdjustedDegree = true
+        openGroupKeys = []
+        groupKeysOpenedByList = []
         Task { await loadGraph() }
     }
 
@@ -390,6 +478,9 @@ final class CrossReferenceGraphViewModel {
     private let indexingPipeline: IndexingPipeline?
     private let downloadedVolumeIds: Set<String>
     private var canvasSize: CGSize = .zero
+    /// The canvas as it would be without the line that says the graph is in groups, and with a key of one row: what decides
+    /// whether it is in groups. By the canvas alone, the line and the key would decide it for themselves.
+    private var canvasRoom: CGSize = .zero
     private var layoutTask: Task<Void, Never>?
     /// The catalog's entry for a volume id, which names the graph's volumes, as `loadGraph(naming:)` was last given it.
     @ObservationIgnored private var catalogEntry: (String) -> VolumeManifestEntry? = { _ in nil }
@@ -489,14 +580,16 @@ final class CrossReferenceGraphViewModel {
         print("[CrossReferenceGraph] Loaded \(displayNodes.count) nodes, \(displayEdges.count) edges (degree=\(degree)) for \(centralKey)")
         #endif
 
-        // Connection counts arrive after the layout is already on screen; node
-        // radii refine in place when the dictionary updates.
+        // The connection counts, which size the circles, and the archival nodes arrive after the
+        // layout is already on screen. It's laid out again with both, or circles that grew would
+        // touch (row L190).
         if let graph {
             let keys = graph.nodeMetadata.values.map {
                 (volumeId: $0.volumeId, documentId: $0.documentId)
             }
             nodeConnectionCounts = await FailureWords.passingOver("Counting a graph’s references") { try await store.connectionCounts(forKeys: keys) } ?? [:]
             await loadUnprintedUnits(keys: keys)
+            rebuildDisplay()
         }
     }
 
@@ -505,8 +598,8 @@ final class CrossReferenceGraphViewModel {
     /// ## Why this covers "expanded nodes too" without a per-node mechanic
     /// `graph.nodeMetadata` already holds the central document, its direct neighbours, and the
     /// degree-2/3 endpoints, and a degree change is a full `loadGraph()` rather than an
-    /// incremental fetch. So one pass over that key set is the whole requirement; cluster
-    /// expansion is display-only and needs nothing.
+    /// incremental fetch. So one pass over that key set is the whole requirement; opening a
+    /// group is display-only and needs nothing.
     ///
     /// ## What is deliberately dropped
     /// A citation that does not join to an authority record becomes NO node. #837 is explicit —
@@ -533,7 +626,6 @@ final class CrossReferenceGraphViewModel {
             guard let authority = CollectionAuthorityStore.shared else { return [:] }
             return CrossReferenceGraphDisplay.unitNodes(rowsByDocument: snapshot, authority: authority)
         }.value
-        rebuildDisplay()
     }
 
     // MARK: - Node sizing
@@ -541,9 +633,9 @@ final class CrossReferenceGraphViewModel {
     /// The sizing rule itself, as a pure function of what a node is and how connected it is.
     ///
     /// **Split out of ``nodeRadius(for:)`` so it can be driven at a connection count the app has
-    /// not yet fetched.** The counts arrive asynchronously into `nodeConnectionCounts`, which is
-    /// `private(set)`, so a test going through the instance method sees every document node at the
-    /// same size and cannot reach the cap below. Measured: with the rule inline, raising that cap
+    /// not yet fetched.** The counts arrive asynchronously into `nodeConnectionCounts`, so a test
+    /// going through the instance method saw every document node at the
+    /// same size and could not reach the cap below. Measured: with the rule inline, raising that cap
     /// from 22 to 30 — above the central node's fixed 24, which would have let a well-connected
     /// document out-size the centre of its own graph — passed the suite unnoticed.
     ///
@@ -552,11 +644,13 @@ final class CrossReferenceGraphViewModel {
         switch kind {
         case .central:
             return 24
-        case .clusterInbound, .clusterOutbound:
-            return 18
-        case .dateCluster(_, let count, _):
-            // Slightly larger than a document node, growing gently with size.
-            return min(16 + 2 * log2(CGFloat(max(count, 2))), 24)
+        case .group(let group):
+            // A group of dates is slightly larger than a document, growing gently with its size.
+            // One of farther documents grows more, since a volume's or its years' can hold
+            // hundreds; one of direct references is a document's size, beside those that stand alone.
+            let count = CGFloat(max(group.count, 2))
+            if group.isOfDates { return min(16 + 2 * log2(count), 24) }
+            return group.relation == .extended ? min(14 + 2.5 * log2(count), 28) : 18
         case .inbound, .outbound, .extended, .unit, .centralFileClass:
             let count  = max(connectionCount, 1)
             let radius = 12.0 + 3.0 * log2(CGFloat(count) + 1)
@@ -573,9 +667,10 @@ final class CrossReferenceGraphViewModel {
     /// and draws the first, the central document's, whatever lies under it, on its plate.
     ///
     /// After the central document come the node the reader has selected or points at, then its
-    /// neighbours, then volume and date clusters, whose labels carry their counts, then every other
-    /// node: the most connected first, as the canvas sizes it, then the nearest in hops, then in
-    /// the reference list's order (``precedesInReferenceList(_:_:)``), which makes the order total.
+    /// neighbours, then the direct references, alone or in groups, then the groups of farther
+    /// documents, then every other node (row L190): the groups that hold most and the most connected
+    /// documents first, then the nearest in hops, then in the reference list's order
+    /// (``precedesInReferenceList(_:_:)``), which makes the order total.
     ///
     /// Until #1764 the canvas drew every node's label on a graph of 40 nodes or fewer, overlapping
     /// or not, and above 40 only the central, cluster and focused nodes' labels. A17's archival nodes
@@ -593,13 +688,13 @@ final class CrossReferenceGraphViewModel {
             if node.isCentral { return 0 }
             if node.id == selectedKey { return 1 }
             if focusKeys?.contains(node.id) ?? false { return 2 }
-            if node.isCluster || node.isDateCluster { return 3 }
-            return 4
+            if isDirect(node) { return 3 }
+            return node.group != nil ? 4 : 5
         }
         return nodes.sorted { a, b in
             let ta = tier(a), tb = tier(b)
             if ta != tb { return ta < tb }
-            let ca = connectionCounts[a.id] ?? 0, cb = connectionCounts[b.id] ?? 0
+            let ca = a.group?.count ?? connectionCounts[a.id] ?? 0, cb = b.group?.count ?? connectionCounts[b.id] ?? 0
             if ca != cb { return ca > cb }
             if a.degree != b.degree { return a.degree < b.degree }
             return precedesInReferenceList(a, b)
@@ -646,18 +741,33 @@ final class CrossReferenceGraphViewModel {
                            selectedKey: resolvedNodeKey, focusKeys: focusKeys)
     }
 
-    /// Visual radius for a node. Central and cluster nodes have fixed sizes;
-    /// document nodes scale logarithmically with their corpus-wide connection
-    /// count so heavily referenced documents read as hubs at a glance.
+    /// Visual radius for a node. The central node has a fixed size, a group's grows with its
+    /// documents, and a document's scales logarithmically with its corpus-wide connection
+    /// count so heavily referenced documents read as hubs at a glance. A timeline can draw the
+    /// documents of an opened group smaller (`openedRadius`).
     func nodeRadius(for node: DisplayNode) -> CGFloat {
-        Self.radius(for: node.kind, connectionCount: nodeConnectionCounts[node.id] ?? 1)
+        let radius = Self.radius(for: node.kind, connectionCount: nodeConnectionCounts[node.id] ?? 1)
+        return openedDocuments.contains(node.id) ? min(radius, openedRadius) : radius
     }
 
-    func onCanvasSizeChanged(_ size: CGSize, reduceMotion: Bool) {
+    /// Lays the graph out on a canvas of a new size.
+    ///
+    /// - Parameters:
+    ///   - size: The canvas.
+    ///   - room: The canvas as it would be without the line that says the graph is in groups and with a key of one row, by which
+    ///     it's decided whether it is; `nil`, the default, is the canvas itself.
+    ///   - reduceMotion: Whether to draw the settled layout at once.
+    func onCanvasSizeChanged(_ size: CGSize, room: CGSize? = nil, reduceMotion: Bool) {
+        let newRoom = room ?? size
+        // Where only the line came or went, the canvas moved by its height and nothing else: the settled layout is drawn at
+        // once, or each graph in groups would start to settle twice.
+        let isOnlyTheLine = newRoom == canvasRoom && size != canvasSize
         canvasSize = size
-        if !displayNodes.isEmpty && size.width > 0 && size.height > 0 {
-            rerunLayout(reduceMotion: reduceMotion)
-        }
+        canvasRoom = newRoom
+        guard !displayNodes.isEmpty, size.width > 0, size.height > 0 else { return }
+        rerunLayout(reduceMotion: reduceMotion || isOnlyTheLine)
+        // A document chosen in the list before the canvas was up, or drawn into a group by a smaller window, stays in sight.
+        if let key = selectedNodeKey, !displayNodes.contains(where: { $0.id == key }) { showInGraph(key) }
     }
 
     func selectNode(_ key: String?) {
@@ -667,13 +777,9 @@ final class CrossReferenceGraphViewModel {
     /// iOS: first tap selects node (shows info panel); second tap re-centres on that document.
     /// The info panel's "View Document" button remains the path for inline document navigation.
     func tapNode(_ key: String, reduceMotion: Bool) {
-        guard let node = displayNodes.first(where: { $0.id == key }) else { return }
-        if node.isDateCluster {
-            toggleDateCluster(key)
-            return
-        }
-        if node.isCluster {
-            toggleCluster(key)
+        guard let node = baseDisplayNodes.first(where: { $0.id == key }) ?? displayNodes.first(where: { $0.id == key }) else { return }
+        if node.group != nil {
+            openGroup(key)
             return
         }
         if selectedNodeKey == key {
@@ -682,19 +788,16 @@ final class CrossReferenceGraphViewModel {
             recenterOn(documentId: meta.documentId, volumeId: meta.volumeId, header: meta.header)
         } else {
             selectedNodeKey = key
+            // VoiceOver's list has the documents in groups too.
+            if !displayNodes.contains(where: { $0.id == key }) { showInGraph(key) }
         }
     }
 
-    /// macOS: click re-centres the graph on the clicked document (hover already showed the info panel).
-    /// Cluster nodes still expand/collapse rather than re-centring.
+    /// Re-centres the graph on a document, as a double-click on the Mac and the node menu do. A group opens.
     func navigateToNode(_ key: String) {
-        guard let node = displayNodes.first(where: { $0.id == key }) else { return }
-        if node.isDateCluster {
-            toggleDateCluster(key)
-            return
-        }
-        if node.isCluster {
-            toggleCluster(key)
+        guard let node = baseDisplayNodes.first(where: { $0.id == key }) ?? displayNodes.first(where: { $0.id == key }) else { return }
+        if node.group != nil {
+            openGroup(key)
             return
         }
         guard let meta = graph?.nodeMetadata[key] else { return }
@@ -707,7 +810,7 @@ final class CrossReferenceGraphViewModel {
         history.append(NavigationHistoryEntry(
             documentId: centralDocumentId,
             volumeId:   centralVolumeId,
-            header:     graph?.nodeMetadata[centralKey]?.header
+            title:      baseDisplayNodes.first(where: \.isCentral)?.titleWithVolume ?? centralKey
         ))
         resetGraphState(documentId: documentId, volumeId: volumeId)
         Task { await loadGraph() }
@@ -736,11 +839,15 @@ final class CrossReferenceGraphViewModel {
         nodeDateValues      = [:]
         baseDisplayNodes    = []
         baseDisplayEdges    = []
+        listedNodes         = []
         timelineTicks       = []
         timelineHasParkedNodes = false
         autoExpandedSparseGraph = false
-        expandedClusterKeys = []
-        expandedDateClusterKeys = []
+        openGroupKeys       = []
+        groupKeysOpenedByList = []
+        hasOpenGroups       = false
+        countsInGroups      = nil
+        leadingEdgeIds      = nil
         timelineBrushRange  = nil
         // layoutMode and userPickedLayoutMode survive re-centring, like graphDegree:
         // an explicit Timeline/Network choice is a session preference.
@@ -757,9 +864,10 @@ final class CrossReferenceGraphViewModel {
         resetViewport(animated: false)
     }
 
-    /// Restores the pan/zoom viewport to its neutral initial state — `scale = 1.0`,
+    /// Restores the pan/zoom viewport to its neutral initial state — `scale = fitScale`,
     /// `panOffset = .zero` — re-centring the canvas on the (always-pinned) central
-    /// node at its natural size.
+    /// node with the graph whole: at its natural size, unless its layout is larger than
+    /// the canvas.
     ///
     /// `magnificationChanged`/`panChanged` have no bounds-clamping or rubber-banding,
     /// so an inadvertent pinch or drag can leave the central node arbitrarily far
@@ -774,19 +882,39 @@ final class CrossReferenceGraphViewModel {
     ///   re-centring on a new document, where an additional animation would be
     ///   redundant with the graph-rebuild transition already underway).
     func resetViewport(animated: Bool) {
-        guard scale != 1.0 || panOffset != .zero
-                || steadyScale != 1.0 || steadyPanOffset != .zero else { return }
-        steadyScale = 1.0
+        guard !isShownWhole else { return }
+        steadyScale = fitScale
         steadyPanOffset = .zero
         if animated {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                scale = 1.0
+                scale = fitScale
                 panOffset = .zero
             }
         } else {
-            scale = 1.0
+            scale = fitScale
             panOffset = .zero
         }
+    }
+
+    /// Whether the viewport is neutral, with the graph whole and in the middle.
+    private var isShownWhole: Bool {
+        scale == fitScale && panOffset == .zero && steadyScale == fitScale && steadyPanOffset == .zero
+    }
+
+    /// The size of the sheet the layout is on, whose middle is the canvas's: the canvas's own, or a larger one's where a network's
+    /// circles need more room than the canvas has (row L190), as an opened group's can.
+    private(set) var layoutSize: CGSize = .zero
+
+    /// The magnification that shows the whole sheet in the canvas: 1 unless it's larger.
+    private(set) var fitScale: CGFloat = 1.0
+
+    /// Takes a new layout's sheet. A viewport that showed the last graph whole shows this one whole; one the reader zoomed or
+    /// panned stays.
+    private func laidOut(on sheet: CGSize) {
+        let wasWhole = isShownWhole
+        layoutSize = sheet
+        fitScale = canvasSize.width > 0 && sheet.width > canvasSize.width ? canvasSize.width / sheet.width : 1
+        if wasWhole { resetViewport(animated: false) }
     }
 
     // MARK: - Viewport gestures
@@ -831,15 +959,6 @@ final class CrossReferenceGraphViewModel {
         max(0.25, min(4.0, value))
     }
 
-    func toggleCluster(_ key: String) {
-        if expandedClusterKeys.contains(key) {
-            expandedClusterKeys.remove(key)
-        } else {
-            expandedClusterKeys.insert(key)
-        }
-        rebuildDisplay()
-    }
-
     /// The entry that opens a node's document, or `nil` for a node with no document to open: one
     /// with no header, and a page node (#1799), whose header is its title and whose id names a page.
     func makeEntry(for nodeKey: String) -> DocumentBrowserEntry? {
@@ -861,11 +980,11 @@ final class CrossReferenceGraphViewModel {
     /// that contained the `<ref>` pointing to the central document.
     /// For outbound nodes it is the text from the central document's footnote.
     /// For extended nodes, returns the context of any edge that connects to or from the node.
-    /// Returns `nil` for cluster nodes, the central node, or edges without context.
+    /// Returns `nil` for groups, the central node, or edges without context.
     func contextForSelectedNode() -> String? {
         guard let key = resolvedNodeKey,
               let node = displayNodes.first(where: { $0.id == key }),
-              !node.isCentral, !node.isCluster else { return nil }
+              !node.isCentral else { return nil }
         switch node.kind {
         case .inbound:
             return displayEdges.first(where: { $0.source == key && $0.target == centralKey })?.combinedContext
@@ -894,18 +1013,18 @@ final class CrossReferenceGraphViewModel {
     /// (`CrossReferenceGraphDisplay.capture(nodes:edges:graph:dateValues:dateWindow:)`), or `nil` before
     /// a graph has loaded.
     ///
-    /// Read over the graph as built (`baseDisplayNodes`), not the timeline's displayed nodes, whose date
-    /// clusters fold documents, with the dates the layout places them by and the range it draws within.
+    /// Read over the graph as built (`baseDisplayNodes`), not the nodes it displays, some of which can be
+    /// groups, with the dates the layout places them by and the range it draws within.
     func saveCapture() -> CrossReferenceGraphCapture? {
         guard let graph, !baseDisplayNodes.isEmpty else { return nil }
         return CrossReferenceGraphDisplay.capture(nodes: baseDisplayNodes, edges: baseDisplayEdges, graph: graph,
                                                   dateValues: nodeDateValues, dateWindow: drawnDateWindow)
     }
 
-    /// A volume as the reader names one, "FRUS, 1969–1976, vol. I", as the graph of volumes does (the owner's answer 838), or
-    /// `nil` where the catalog doesn't list it.
-    private func volumeName(of volumeId: String) -> String? {
-        catalogEntry(volumeId).map { ReaderCopy.volumeName(volumeId, entry: $0) }
+    /// A volume as the reader names one, "FRUS, 1969–1976, vol. I", as the graph of volumes does (the owner's answers 838 and
+    /// 1006), one the catalog doesn't list included.
+    func volumeName(of volumeId: String) -> String {
+        CrossReferenceGraphDisplay.volumeName(volumeId, entry: catalogEntry(volumeId))
     }
 
     /// The central document as both saves name it: its volume and printed number, "FRUS, 1952–1954, vol. II, pt. 1,
@@ -926,9 +1045,8 @@ final class CrossReferenceGraphViewModel {
     /// The aggregated edge that links `nodeKey` to the central document — the
     /// inbound edge first, then the outbound one, then (for extended nodes) any
     /// edge touching the node. Used by the reference list to show per-row
-    /// context snippets and reference counts. Searches the *base* (unclustered)
-    /// edges so list rows keep their context even while their node is folded
-    /// into a timeline date cluster.
+    /// context snippets and reference counts. Searches the graph's edges as built,
+    /// so a row keeps its context while its document stands in a group.
     func primaryEdge(for nodeKey: String) -> DisplayEdge? {
         let edges = baseDisplayEdges.isEmpty ? displayEdges : baseDisplayEdges
         if let edge = edges.first(where: { $0.source == nodeKey && $0.target == centralKey }) {
@@ -940,38 +1058,27 @@ final class CrossReferenceGraphViewModel {
         return edges.first { $0.source == nodeKey || $0.target == nodeKey }
     }
 
-    /// Returns the node key for the first node whose centre is within its hit radius of `point`.
-    func nodeAt(point: CGPoint) -> String? {
-        for node in displayNodes {
-            guard let pos = nodePositions[node.id] else { continue }
-            let r = nodeRadius(for: node)
-            let dx = pos.x - point.x, dy = pos.y - point.y
-            if sqrt(dx * dx + dy * dy) <= r + 4 { return node.id }
-        }
-        return nil
-    }
-
     // MARK: - Internal (accessible to tests)
 
     func rebuildDisplay() {
         guard let graph else {
             displayNodes = []; displayEdges = []; nodePositions = [:]
-            baseDisplayNodes = []; baseDisplayEdges = []
+            baseDisplayNodes = []; baseDisplayEdges = []; listedNodes = []
             nodeDateLabels = [:]
             return
         }
         let built = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph,
             centralKey: centralKey,
-            expandedClusterKeys: expandedClusterKeys,
             downloadedVolumeIds: downloadedVolumeIds,
-            volumeName: volumeName(of:)
+            volumeName: { self.volumeName(of: $0) }
         )
         // #837: the unit nodes hang off the document nodes the build kept, by citing document's key.
         let (nodes, edges) = CrossReferenceGraphDisplay.attachingUnits(unitsByDocument, to: built.nodes,
                                                                        edges: built.edges)
         baseDisplayNodes = nodes
         baseDisplayEdges = edges
+        listedNodes = nodes.filter { !$0.isCentral && !$0.terminatesWalk }.sorted(by: Self.precedesInReferenceList)
         displayNodes = nodes
         displayEdges = edges
         nodeDateLabels = CrossReferenceGraphDisplay.buildDateLabels(for: nodes)
@@ -990,120 +1097,330 @@ final class CrossReferenceGraphViewModel {
 
     // MARK: - Private layout
 
+    /// The graph's timeline on this canvas, the documents that would lie on one another in groups by date.
+    private func timelineDisplay(openKeys: Set<String>)
+        -> (display: CrossReferenceGraphDisplay.GroupedDisplay, groupDateValues: [String: TimeInterval]) {
+        CrossReferenceGraphDisplay.dateGroupedDisplay(
+            nodes: baseDisplayNodes.isEmpty ? displayNodes : baseDisplayNodes,
+            edges: baseDisplayEdges.isEmpty ? displayEdges : baseDisplayEdges,
+            dateValues: nodeDateValues,
+            canvasWidth: Double(canvasSize.width),
+            canvasHeight: Double(canvasSize.height),
+            openKeys: openKeys,
+            domain: timelineBrushRange
+        )
+    }
+
+    /// A timeline laid out on a sheet of one size.
+    private struct TimelineSheet {
+        /// Each node's place.
+        let positions: [String: CGPoint]
+        /// The axis's ticks, its height, and where its line ends.
+        let ticks: [TimelineTick], axisY: CGFloat, axisEndX: CGFloat
+        /// Whether the Undated band holds any node.
+        let hasParkedNodes: Bool
+        /// Whether every circle stands clear of the others at its own date.
+        let isClear: Bool
+    }
+
+    /// The timeline on a sheet of a size, with its last step (row L190): each circle clear of the others, of the central
+    /// document's label, of the sheet's top and of the axis, and at its own date (`GraphDiscs.stacked(…)`).
+    ///
+    /// The timeline's lanes are 58 points apart whatever stands in them. The one below the center put a circle behind the
+    /// center's label, a date with more circles than lanes put one on another, and a canvas too low for three lanes had one past
+    /// its top edge and one on its axis.
+    /// - Parameters:
+    ///   - display: What's drawn, some of it in groups.
+    ///   - dates: Each node's date value, a group's included.
+    ///   - size: The sheet's size.
+    private func timelineSheet(of display: CrossReferenceGraphDisplay.GroupedDisplay, dates: [String: TimeInterval], size: CGSize) -> TimelineSheet {
+        let laid = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: display.nodes, edges: display.edges, dateValues: dates, centralKey: centralKey,
+            canvasWidth: Double(size.width), canvasHeight: Double(size.height), domain: timelineBrushRange
+        )
+        var positions = laid.positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
+        // The dated ones: the Undated band has a place of its own, clear of the last date.
+        let nodes = display.nodes.filter { dates[$0.id] != nil && positions[$0.id] != nil }
+        let radii = nodes.map(nodeRadius(for:)), central = nodes.firstIndex(where: \.isCentral)
+        let margin = (radii.max() ?? 0) + GraphDiscs.gap
+        let plate = central.flatMap { centralPlate(for: nodes[$0], in: positions) }
+        // While every group is closed, the lowest circle has room for its name between it and the axis's years. The documents of
+        // an opened one take that room too.
+        let nameRoom: CGFloat = openedDocuments.isEmpty ? 24 : 0
+        let stacked = GraphDiscs.stacked(
+            nodes.map { positions[$0.id] ?? .zero }, radii: radii, pinned: central,
+            crowd: Set(nodes.indices.filter { openedDocuments.contains(nodes[$0].id) }),
+            between: margin...max(CGFloat(laid.axisY) - margin - 2 - nameRoom, margin), clearOf: plate)
+        for (node, center) in zip(nodes, stacked.centers) { positions[node.id] = center }
+        return TimelineSheet(positions: positions, ticks: laid.ticks, axisY: CGFloat(laid.axisY), axisEndX: CGFloat(laid.axisEndX),
+                             hasParkedNodes: laid.hasParkedNodes, isClear: stacked.isClear)
+    }
+
+    /// The documents of the groups that are open on the timeline.
+    private var openedDocuments: Set<String> = []
+
+    /// The largest radius those are drawn at, which is less than their own only where not even the largest sheet has room for
+    /// them (`rerunLayout(reduceMotion:)`).
+    private var openedRadius = CGFloat.infinity
+
     private func rerunLayout(reduceMotion: Bool) {
         layoutTask?.cancel()
         isAnimatingLayout = false
+        let openKeys = openGroupKeys.union(groupKeysOpenedByList)
 
         // Timeline mode: deterministic chronological placement, no settling
         // animation needed (and therefore Reduce Motion is trivially respected).
-        // Same-date pileups collapse into expandable date clusters first
-        // (Session 162). Falls through to the network layout when the data
-        // can't support chronology.
+        // Same-date pileups are drawn in groups first (Session 162). Falls
+        // through to the network layout when the data can't support chronology.
+        if layoutMode == .timeline && timelineEligible {
+            let (display, groupDateValues) = timelineDisplay(openKeys: openKeys)
+            grouping = .none
+            displayNodes = display.nodes
+            displayEdges = display.edges
+            let dates = nodeDateValues.merging(groupDateValues) { base, _ in base }
+            // Where a date has more circles than the canvas has height for, as an opened group's documents can and as three
+            // groups do on a low canvas, the timeline is on a larger sheet, shown whole. On the largest that can be, the
+            // documents of an opened group are drawn smaller until each has its place.
+            openedDocuments = display.openedDocuments
+            openedRadius = .infinity
+            var size = canvasSize
+            var sheet = timelineSheet(of: display, dates: dates, size: size)
+            for scale in [1.25, 1.5, 2, 2.5, 3, 3.5, 4] where !sheet.isClear {
+                size = CGSize(width: canvasSize.width * scale, height: canvasSize.height * scale)
+                sheet = timelineSheet(of: display, dates: dates, size: size)
+            }
+            for radius in [15, 12, 9] where !sheet.isClear && !openedDocuments.isEmpty {
+                openedRadius = CGFloat(radius)
+                sheet = timelineSheet(of: display, dates: dates, size: size)
+            }
+            timelineTicks          = sheet.ticks
+            timelineAxisY          = sheet.axisY
+            timelineAxisEndX       = sheet.axisEndX
+            timelineHasParkedNodes = sheet.hasParkedNodes
+            laidOut(on: size)
+            publish(sheet.positions, of: display)
+            return
+        }
+
         // Tests (and any caller that seeds `displayNodes` directly) may not have
         // populated the base arrays; fall back to the current display set so a
         // relayout never silently empties the graph.
         let sourceNodes = baseDisplayNodes.isEmpty ? displayNodes : baseDisplayNodes
         let sourceEdges = baseDisplayEdges.isEmpty ? displayEdges : baseDisplayEdges
-
-        if layoutMode == .timeline && timelineEligible {
-            let clustered = CrossReferenceGraphDisplay.dateClusteredDisplay(
-                nodes: sourceNodes,
-                edges: sourceEdges,
-                dateValues: nodeDateValues,
-                canvasWidth: Double(canvasSize.width),
-                canvasHeight: Double(canvasSize.height),
-                expandedKeys: expandedDateClusterKeys,
-                domain: timelineBrushRange
-            )
-            displayNodes = clustered.nodes
-            displayEdges = clustered.edges
-            let layoutDates = nodeDateValues.merging(clustered.clusterDateValues) { base, _ in base }
-            let result = CrossReferenceGraphDisplay.timelineLayout(
-                nodes: displayNodes,
-                edges: displayEdges,
-                dateValues: layoutDates,
-                centralKey: centralKey,
-                canvasWidth: Double(canvasSize.width),
-                canvasHeight: Double(canvasSize.height),
-                domain: timelineBrushRange
-            )
-            nodePositions          = result.positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
-            timelineTicks          = result.ticks
-            timelineAxisY          = CGFloat(result.axisY)
-            timelineAxisEndX       = CGFloat(result.axisEndX)
-            timelineHasParkedNodes = result.hasParkedNodes
-            return
-        }
-        displayNodes = sourceNodes
-        displayEdges = sourceEdges
+        grouping = CrossReferenceGraphDisplay.grouping(nodes: sourceNodes, edges: sourceEdges,
+                                                       canvasWidth: Double(canvasRoom.width),
+                                                       canvasHeight: Double(canvasRoom.height))
+        let display = CrossReferenceGraphDisplay.groupedDisplay(nodes: sourceNodes, edges: sourceEdges, grouping: grouping,
+                                                                openKeys: openKeys)
+        let nodes = display.nodes, edges = display.edges, central = centralKey
+        displayNodes = nodes
+        displayEdges = edges
+        openedDocuments = []
         timelineTicks = []
         timelineHasParkedNodes = false
+        let size = Self.layoutSize(for: nodes.count, on: canvasSize)
+        laidOut(on: size)
 
         // Use force-directed layout when the graph is large, or when it holds a node the
         // three-column `standardLayout` does not place: an extended (degree 2+) node, or an
         // archival unit or class (#2081), each of which would be invisible without this
         // override. Until L114 a network of 21 nodes or fewer at one hop drew no archival node:
         // `frus1952-54v02p1` d16 drew none of its four units there, where the timeline drew all four.
-        let hasExtended = displayNodes.contains { if case .extended = $0.kind { true } else { false } }
-        let hasArchival = displayNodes.contains(where: \.terminatesWalk)
-        let useForce = displayNodes.count > 21 || hasExtended || hasArchival
-        let nodes = displayNodes
-        let edges = displayEdges
-        let central = centralKey
-        let size = canvasSize
-
+        // And when a column would run off the canvas (row L190), as ten references did on an iPhone,
+        // or has a group in it, whose name of two or three lines has no room between two circles.
+        let hasFarther = nodes.contains(where: Self.isFarther)
+        let useForce = nodes.count > 21 || hasFarther || nodes.contains { $0.terminatesWalk || $0.group != nil }
+            || !Self.columnsFit(nodes, canvasSize: size)
         if !useForce {
-            nodePositions = Self.standardLayout(nodes: nodes, centralKey: central, canvasSize: size)
+            publish(Self.standardLayout(nodes: nodes, centralKey: central, canvasSize: size), of: display)
             return
         }
 
-        let initial = Self.initialPositions(nodes: nodes, centralKey: central, canvasSize: size)
+        // Past one hop only the line that leads each circle back to the center pulls.
+        let leads = hasFarther ? CrossReferenceGraphDisplay.leads(nodes: nodes, edges: edges, centralKey: central) : [:]
+        let pulling = leads.isEmpty ? edges : nodes.compactMap { node in
+            leads[node.id].map { DisplayEdge(source: node.id, target: $0, referenceType: .footnote, context: nil) }
+        }
+        let weights = nodes.map { hasFarther ? Self.networkWeight(for: $0.kind) : Self.layoutWeight(for: $0.kind) }
+        let initial = leads.isEmpty
+            ? Self.initialPositions(nodes: nodes, centralKey: central, canvasSize: size)
+            : Self.startingPositions(nodes: nodes, leads: leads, centralKey: central, canvasSize: size)
 
         let total = Self.layoutIterations
         if reduceMotion {
-            nodePositions = Self.forceDirectedLayout(
-                nodes: nodes, edges: edges,
+            publish(settled(Self.forceDirectedLayout(
+                nodes: nodes, edges: pulling,
                 initialPositions: initial,
-                centralKey: central, canvasSize: size, iterations: total
-            )
+                centralKey: central, canvasSize: size, iterations: total, weights: weights
+            )), of: display)
             return
         }
 
         // Animated settling: run in batches, yielding to the main thread each frame. The batches
         // take the one cooling schedule's steps in order (#1764), so the last frame is the layout
         // Reduce Motion draws at once.
-        nodePositions = initial
+        publish(initial, of: display)
         isAnimatingLayout = true
         layoutTask = Task { [weak self] in
             var current = initial
             let batches = CrossReferenceGraphViewModel.layoutBatches
             let perBatch = total / batches
             for batch in 0..<batches {
-                guard !Task.isCancelled else { break }
+                guard !Task.isCancelled else { return }
                 current = CrossReferenceGraphViewModel.forceDirectedLayout(
-                    nodes: nodes, edges: edges,
+                    nodes: nodes, edges: pulling,
                     initialPositions: current,
                     centralKey: central, canvasSize: size, iterations: perBatch,
-                    startingAt: batch * perBatch, of: total
+                    startingAt: batch * perBatch, of: total, weights: weights
                 )
-                guard !Task.isCancelled else { break }
-                await MainActor.run { [weak self] in
-                    guard let self, !Task.isCancelled else { return }
+                guard let self, !Task.isCancelled else { return }
+                if batch == batches - 1 {
+                    // The last pass comes with the flag that lets the labels in, in one change, so
+                    // they're placed once (#1434).
+                    self.publish(self.settled(current), of: display)
+                    self.isAnimatingLayout = false
+                } else {
                     self.nodePositions = current
                 }
                 try? await Task.sleep(for: .milliseconds(16))
             }
-            await MainActor.run { [weak self] in self?.isAnimatingLayout = false }
         }
     }
 
+    /// Takes a layout's positions, with what follows from them: how far each circle takes a touch, and, for a graph in groups, what
+    /// the line over it counts and which edges keep their strength.
+    private func publish(_ positions: [String: CGPoint], of display: CrossReferenceGraphDisplay.GroupedDisplay) {
+        nodePositions = positions
+        let placed = display.nodes.filter { positions[$0.id] != nil }
+        let radii = GraphDiscs.touchRadii(placed.map { positions[$0.id] ?? .zero }, radii: placed.map(nodeRadius(for:)),
+                                          reach: FRUSTheme.graphNodeHitAreaDiameter / 2)
+        nodeTouchRadii = Dictionary(zip(placed.map(\.id), radii), uniquingKeysWith: { first, _ in first })
+        hasOpenGroups = !display.openGroups.isEmpty
+        guard display.isInGroups else {
+            countsInGroups = nil
+            leadingEdgeIds = nil
+            return
+        }
+        var documents = 0, pages = 0
+        for node in placed where !node.terminatesWalk {
+            if let group = node.group {
+                documents += group.documentCount
+                pages += group.pageCount
+            } else if node.isPageNode {
+                pages += 1
+            } else {
+                documents += 1
+            }
+        }
+        countsInGroups = (documents, pages)
+        let leads = CrossReferenceGraphDisplay.leads(nodes: placed, edges: display.edges, centralKey: centralKey)
+        leadingEdgeIds = Set(leads.flatMap { ["\($0.key)->\($0.value)", "\($0.value)->\($0.key)"] })
+    }
+
+    /// How far from its center each node takes a tap, a click or the pointer, as the last layout left it
+    /// (`GraphDiscs.touchRadii(_:radii:reach:)`).
+    private(set) var nodeTouchRadii: [String: CGFloat] = [:]
+
+    /// A settled network with its last step: any two circles closer than 2 points moved apart, and all of them clear of the
+    /// central document's label (`GraphDiscs.parted(_:radii:pinned:within:clearOf:)`).
+    private func settled(_ positions: [String: CGPoint]) -> [String: CGPoint] {
+        let nodes = displayNodes.filter { positions[$0.id] != nil }
+        let bounds = CGRect(origin: .zero, size: layoutSize).insetBy(dx: Self.layoutPad, dy: Self.layoutPad)
+        guard bounds.width > 0, bounds.height > 0 else { return positions }
+        let central = nodes.firstIndex(where: \.isCentral)
+        let parted = GraphDiscs.parted(nodes.map { positions[$0.id] ?? .zero }, radii: nodes.map(nodeRadius(for:)), pinned: central,
+                                       within: bounds, clearOf: central.flatMap { centralPlate(for: nodes[$0], in: positions) })
+        return Dictionary(zip(nodes.map(\.id), parted), uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The plate the canvas draws the central document's label on, before there's a canvas to measure the label on.
+    private func centralPlate(for node: DisplayNode, in positions: [String: CGPoint]) -> CGRect? {
+        guard let center = positions[node.id] else { return nil }
+        let lines = Self.labelLines(for: node) + [nodeDateLabels[node.id]].compactMap { $0 }
+        guard !lines.isEmpty else { return nil }
+        let hasDate = nodeDateLabels[node.id] != nil
+        let size = GraphTextMeasure.size(of: lines.enumerated().map { index, line in
+            (line, Self.labelPointSize(isCentral: true) - (hasDate && index == lines.count - 1 ? 1 : 0), false)
+        })
+        let request = GraphLabelRequest(id: node.id, center: center, radius: nodeRadius(for: node), size: size)
+        return GraphNodeLabels.plateRect(behind: GraphNodeLabels.labelRect(for: request))
+    }
+
+    // MARK: - Labels
+
+    /// The size a node's label is drawn at, its date or its count a point smaller.
+    nonisolated static func labelPointSize(isCentral: Bool) -> CGFloat { isCentral ? 10 : 8 }
+
+    /// The lines of a node's label above its date: a group's name and its count, a page's number (#1799), a document's number, or
+    /// its title cut by `GraphNodeLabels.shortLabel(_:limit:)`, or for a document the device holds nothing of, the number its id
+    /// spells. None for an archival unit or a class, whose names are in their VoiceOver labels and panels.
+    nonisolated static func labelLines(for node: DisplayNode) -> [String] {
+        if let group = node.group { return group.labelLines() }
+        guard let documentId = node.documentId else { return [] }
+        func numbered(_ number: String) -> [String] {
+            [String(format: String(localized: "graph.node.docNumber %@", defaultValue: "Doc. %@"), number)]
+        }
+        if let page = node.metadata?.citedPage {
+            // A page the index left on its volume (#1799), named as a document is by its
+            // number; the panel's title names the volume too.
+            return [String(format: String(localized: "graph.node.page %lld", defaultValue: "p. %lld"), Int64(page))]
+        }
+        if let number = node.metadata?.documentNumber { return numbered(number) }
+        if let header = node.metadata?.header?.trimmingCharacters(in: .whitespaces), !header.isEmpty {
+            return [GraphNodeLabels.shortLabel(header, limit: 20)]
+        }
+        return CitableDocumentNumber.fromDocumentId(documentId).map(numbered) ?? []
+    }
+
     // MARK: - Layout algorithms (nonisolated static for testability)
+
+    /// Whether a node is one of the central document's own references, or a group of them.
+    nonisolated static func isDirect(_ node: DisplayNode) -> Bool { isInbound(node) || isOutbound(node) }
+
+    /// Whether a node cites the central document, or stands for documents that do.
+    nonisolated static func isInbound(_ node: DisplayNode) -> Bool {
+        if case .inbound = node.kind { return true }
+        return node.group?.relation == .inbound
+    }
+
+    /// Whether the central document cites a node, or documents it stands for.
+    nonisolated static func isOutbound(_ node: DisplayNode) -> Bool {
+        if case .outbound = node.kind { return true }
+        return node.group?.relation == .outbound
+    }
+
+    /// Whether a node is two hops out or more, or stands for documents that are.
+    nonisolated static func isFarther(_ node: DisplayNode) -> Bool {
+        if case .extended = node.kind { return true }
+        return node.group?.relation == .extended
+    }
+
+    /// The least space between two nodes of a column.
+    nonisolated static let columnSpacing: CGFloat = 60
+
+    /// Whether the three columns of `standardLayout` fit a canvas. Its columns keep `columnSpacing` however low the canvas is, so
+    /// until row L190 ten references on one side ran off an iPhone's at both ends.
+    nonisolated static func columnsFit(_ nodes: [DisplayNode], canvasSize: CGSize) -> Bool {
+        let longest = max(nodes.count(where: isInbound), nodes.count(where: isOutbound))
+        return CGFloat(max(longest - 1, 0)) * columnSpacing <= canvasSize.height - 2 * layoutPad
+    }
+
+    /// The size of the sheet a network of `circles` nodes is laid out on: the canvas's where each has the room to stand by itself
+    /// (`CrossReferenceGraphDisplay.roomToStandAlone`), and otherwise a larger one of the same shape on which each does, up to the
+    /// four times that the graph can be zoomed out.
+    nonisolated static func layoutSize(for circles: Int, on canvas: CGSize) -> CGSize {
+        let side = CGFloat(CrossReferenceGraphDisplay.roomToStandAlone)
+        let room = max(canvas.width - 2 * layoutPad, 1) * max(canvas.height - 2 * layoutPad, 1)
+        let scale = min(max((CGFloat(circles) * side * side / room).squareRoot(), 1), 4)
+        return CGSize(width: canvas.width * scale, height: canvas.height * scale)
+    }
 
     /// Three-column static layout for graphs of 21 nodes or fewer at one hop with no archival node.
     /// Inbound nodes fill the left column, outbound the right, central is centred.
     /// Minimum 60 pt vertical separation is enforced between nodes in each column.
     /// It places no other kind of node, so `rerunLayout` takes the force-directed layout for a
-    /// graph that holds an extended node, a unit or a central-file class (#2081).
+    /// graph that holds an extended node, a unit or a central-file class (#2081), and for one in
+    /// groups or whose columns don't fit the canvas (`columnsFit(_:canvasSize:)`).
     static func standardLayout(
         nodes: [DisplayNode],
         centralKey: String,
@@ -1113,13 +1430,9 @@ final class CrossReferenceGraphViewModel {
         let cx = canvasSize.width / 2, cy = canvasSize.height / 2
         positions[centralKey] = CGPoint(x: cx, y: cy)
 
-        let inbound  = nodes.filter { if case .inbound = $0.kind { true }
-                                      else if case .clusterInbound = $0.kind { true }
-                                      else { false } }
-        let outbound = nodes.filter { if case .outbound = $0.kind { true }
-                                      else if case .clusterOutbound = $0.kind { true }
-                                      else { false } }
-        let minSep: CGFloat = 60
+        let inbound  = nodes.filter(isInbound)
+        let outbound = nodes.filter(isOutbound)
+        let minSep = columnSpacing
 
         func placeColumn(_ col: [DisplayNode], x: CGFloat) {
             guard !col.isEmpty else { return }
@@ -1162,6 +1475,54 @@ final class CrossReferenceGraphViewModel {
         return positions
     }
 
+    /// Where a network's nodes start past one hop: out from the central document along the lines that lead back to it, each step
+    /// farther out, and each node in the middle of a slice as wide as what hangs from it needs (row L190).
+    ///
+    /// Starting in a circle in the order of their keys, as one hop does, nodes that hang together started apart, and the lines
+    /// between them crossed for good: twice as many of the lines that lead back as with this start, over 161 layouts of 95
+    /// graphs of the series (measured 2026-12-29).
+    ///
+    /// - Parameters:
+    ///   - nodes: The nodes to place.
+    ///   - leads: The node each one leads to (`CrossReferenceGraphDisplay.leads(nodes:edges:centralKey:)`).
+    ///   - centralKey: The central document's key.
+    ///   - canvasSize: The canvas.
+    /// - Returns: Every node's start. One that leads nowhere starts at the edge of the circle.
+    static func startingPositions(nodes: [DisplayNode], leads: [String: String], centralKey: String,
+                                  canvasSize: CGSize) -> [String: CGPoint] {
+        var hanging: [String: [String]] = [:]
+        for node in nodes { if let lead = leads[node.id] { hanging[lead, default: []].append(node.id) } }
+        var ends: [String: Int] = [:], deepest = 1
+        /// How many nodes with nothing hanging from them lie beyond `key`, itself counted where it's one.
+        func countEnds(_ key: String, depth: Int) -> Int {
+            deepest = max(deepest, depth)
+            let count = max((hanging[key] ?? []).reduce(0) { $0 + countEnds($1, depth: depth + 1) }, 1)
+            ends[key] = count
+            return count
+        }
+        let total = CGFloat(countEnds(centralKey, depth: 0))
+        let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
+        let reach = min(canvasSize.width, canvasSize.height) * 0.425
+        var positions = [centralKey: center]
+        func place(_ key: String, from start: CGFloat, depth: Int) {
+            var start = start
+            for node in hanging[key] ?? [] {
+                let slice = CGFloat(ends[node] ?? 1)
+                let angle = 2 * .pi * (start + slice / 2) / total, distance = reach * CGFloat(depth) / CGFloat(deepest)
+                positions[node] = CGPoint(x: center.x + distance * cos(angle), y: center.y + distance * sin(angle))
+                place(node, from: start, depth: depth + 1)
+                start += slice
+            }
+        }
+        place(centralKey, from: 0, depth: 1)
+        let loose = nodes.filter { positions[$0.id] == nil }
+        for (index, node) in loose.enumerated() {
+            let angle = 2 * CGFloat.pi * CGFloat(index) / CGFloat(loose.count)
+            positions[node.id] = CGPoint(x: center.x + reach * cos(angle), y: center.y + reach * sin(angle))
+        }
+        return positions
+    }
+
     /// How many steps the network layout takes to settle: all at once under Reduce Motion, or in
     /// `layoutBatches` batches published a frame apart.
     nonisolated static let layoutIterations = 200
@@ -1171,7 +1532,7 @@ final class CrossReferenceGraphViewModel {
     nonisolated static let layoutBatches = 10
 
     /// The space the network layout keeps between a node's centre and the canvas's edge.
-    nonisolated static let layoutPad: CGFloat = 32
+    nonisolated static let layoutPad = CGFloat(CrossReferenceGraphDisplay.networkMargin)
 
     /// The longest ideal distance the network layout gives two nodes (#1764), however much canvas
     /// each node's share of it is. See `forceDirectedLayout`'s *The model*.
@@ -1185,16 +1546,35 @@ final class CrossReferenceGraphViewModel {
     /// repulsion, against 1 for every other node (#1764). See ``layoutWeight(for:)``.
     nonisolated static let directReferenceWeight: CGFloat = 4
 
-    /// A node's weight in the network layout's repulsion (#1764): ``directReferenceWeight`` for the
-    /// central document and the documents and volume clusters it cites or is cited by, which are what
-    /// the graph is drawn around, and 1 for a node two or three hops out, an archival unit or a
-    /// central-file class.
+    /// A node's weight in the repulsion of a network at one hop (#1764): ``directReferenceWeight`` for the
+    /// central document and the documents and groups it cites or is cited by, which are what
+    /// the graph is drawn around, and 1 for every other: an archival unit, a central-file class, or a node farther out.
     /// - Parameter kind: The node's kind.
     /// - Returns: The weight.
     nonisolated static func layoutWeight(for kind: DisplayNode.Kind) -> CGFloat {
         switch kind {
-        case .central, .inbound, .outbound, .clusterInbound, .clusterOutbound: return directReferenceWeight
-        case .extended, .dateCluster, .unit, .centralFileClass: return 1
+        case .central, .inbound, .outbound: return directReferenceWeight
+        case .group(let group): return group.relation == .extended ? 1 : directReferenceWeight
+        case .extended, .unit, .centralFileClass: return 1
+        }
+    }
+
+    /// A node's weight in the repulsion of a network past one hop (row L190), where only the line that leads each circle back to
+    /// the center pulls: 5 for the central document and its direct references, 2.5 for a document farther out, more for a group
+    /// of them the more it holds, since its circle is larger and its label has three lines, and 2 for an archival node, which
+    /// has no label.
+    ///
+    /// Chosen from 24 sets by the names they leave room for (measured 2026-12-29 over 95 graphs of the series, on an iPhone's
+    /// canvas, the Mac's window and an iPad's). Of the graphs drawn whole, 82 names in 100 fit, and 95 of 100 direct references'.
+    /// As #1764 placed them it was 73 and 97, with one circle in ten touching another. Of those in groups, it's 86 and 97.
+    /// - Parameter kind: The node's kind.
+    /// - Returns: The weight.
+    nonisolated static func networkWeight(for kind: DisplayNode.Kind) -> CGFloat {
+        switch kind {
+        case .central, .inbound, .outbound: return 5
+        case .group(let group): return group.relation == .extended ? 2.5 + log2(CGFloat(max(group.count, 1))) / 3 : 5
+        case .extended: return 2.5
+        case .unit, .centralFileClass: return 2
         }
     }
 
@@ -1269,6 +1649,8 @@ final class CrossReferenceGraphViewModel {
     ///     later batches.
     ///   - totalIterations: The schedule's length, `iterations` when `nil`. Batches that take a
     ///     schedule's steps in order end where one call taking all of them would.
+    ///   - weights: Each node's weight in the repulsion, in the order of `nodes`; those of one hop when `nil`
+    ///     (``layoutWeight(for:)``).
     /// - Returns: Every node's position.
     static func forceDirectedLayout(
         nodes: [DisplayNode],
@@ -1278,7 +1660,8 @@ final class CrossReferenceGraphViewModel {
         canvasSize: CGSize,
         iterations: Int,
         startingAt firstIteration: Int = 0,
-        of totalIterations: Int? = nil
+        of totalIterations: Int? = nil,
+        weights: [CGFloat]? = nil
     ) -> [String: CGPoint] {
         let count = nodes.count
         guard count > 0 else { return [:] }
@@ -1288,7 +1671,7 @@ final class CrossReferenceGraphViewModel {
         let minY = pad, maxY = max(canvasSize.height - pad, pad)
         let k = min((max(maxX - minX, 1) * max(maxY - minY, 1) / CGFloat(count)).squareRoot(),
                     layoutMaximumDistance)
-        let weights = nodes.map { layoutWeight(for: $0.kind) }
+        let weights = weights ?? nodes.map { layoutWeight(for: $0.kind) }
         let repulsionK = k / (weights.reduce(0, +) / CGFloat(count))
         let repulsionKSquared = repulsionK * repulsionK
         let startTemperature = min(maxX - minX, maxY - minY) / 10

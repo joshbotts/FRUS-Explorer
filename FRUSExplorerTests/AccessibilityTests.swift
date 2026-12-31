@@ -25,10 +25,12 @@ struct VoiceOverLabelTests {
         let central  = DisplayNode(id: "vol1/d1", kind: .central, metadata: nil, isDownloaded: true)
         let inbound  = DisplayNode(id: "vol1/d2", kind: .inbound, metadata: nil, isDownloaded: true)
         let outbound = DisplayNode(id: "vol1/d3", kind: .outbound, metadata: nil, isDownloaded: false)
-        let clIn     = DisplayNode(id: "cluster/in/vol2",  kind: .clusterInbound(volumeId: "vol2", count: 3),  metadata: nil, isDownloaded: true)
-        let clOut    = DisplayNode(id: "cluster/out/vol3", kind: .clusterOutbound(volumeId: "vol3", count: 5), metadata: nil, isDownloaded: true)
+        let citing   = DisplayNode(id: "volume/inbound/vol2", kind: .group(DisplayGroup(relation: .inbound, basis: .volume("vol2"), members: [inbound])),
+                                   metadata: nil, isDownloaded: true)
+        let cited    = DisplayNode(id: "years/outbound/1951", kind: .group(DisplayGroup(relation: .outbound, basis: .years("1951"), members: [outbound])),
+                                   metadata: nil, isDownloaded: true)
 
-        for node in [central, inbound, outbound, clIn, clOut] {
+        for node in [central, inbound, outbound, citing, cited] {
             #expect(!node.accessibilityLabel.isEmpty,
                     "Expected non-empty label for node kind \(node.kind)")
         }
@@ -76,14 +78,15 @@ struct TapTargetTests {
     ///
     /// **Driven through the pure rule, not through the view model, and that is the whole point.**
     /// A document node's radius climbs with its corpus-wide connection count, and those counts
-    /// arrive asynchronously into a `private(set)` dictionary — so a test that asked the view model
+    /// arrive asynchronously, after the graph — so a test that asked the view model
     /// saw every document at 15pt and never reached the cap. Measured before the rule was hoisted:
     /// raising that cap from 22 to 30, above the central node's fixed 24, passed unnoticed.
     ///
-    /// **The invariant is not "central is biggest", and asserting that would be wrong.** A date
-    /// cluster's radius climbs to a cap of exactly 24, which is the central radius, so a cluster of
+    /// **The invariant is not "central is biggest", and asserting that would be wrong.** A group of
+    /// dates climbs to a cap of exactly 24, which is the central radius, so one of
     /// sixteen or more documents **ties** it. The tie is asserted rather than avoided: if either
-    /// number moves, this test names which.
+    /// number moves, this test names which. And a group of farther documents outgrows it, to 28, as in the
+    /// pictures the owner chose (row L190, answer 1014): it can stand for hundreds.
     @Test("The central node is drawn larger than every document, at any connection count")
     func centralNodeIsLargest() {
         typealias Graph = CrossReferenceGraphViewModel
@@ -107,19 +110,23 @@ struct TapTargetTests {
         // A count below the floor must not underflow the rule.
         #expect(Graph.radius(for: .inbound, connectionCount: 0) >= 12)
 
-        // Volume clusters — strictly smaller, and unmoved by their membership.
-        #expect(Graph.radius(for: .clusterInbound(volumeId: "v2", count: 3), connectionCount: 1) < central)
-        #expect(Graph.radius(for: .clusterOutbound(volumeId: "v2", count: 300), connectionCount: 1) < central)
-
-        // Date clusters — never larger, and equal once they hold sixteen documents.
-        func dateCluster(_ count: Int) -> CGFloat {
-            Graph.radius(for: .dateCluster(label: "Jun 1967", count: count, memberKeys: []),
-                         connectionCount: 1)
+        func group(_ relation: DisplayGroup.Relation, _ basis: DisplayGroup.Basis, of count: Int) -> CGFloat {
+            let members = (0..<count).map { DisplayNode(id: "v/d\($0)", kind: .extended, metadata: nil, isDownloaded: true) }
+            return Graph.radius(for: .group(DisplayGroup(relation: relation, basis: basis, members: members)), connectionCount: 1)
         }
-        #expect(dateCluster(2) < central)
-        #expect(dateCluster(15) < central)
-        #expect(dateCluster(16) == central, "the tie is reached at sixteen members")
-        #expect(dateCluster(999) == central, "the date-cluster cap and the central radius diverged")
+        // Groups of direct references — strictly smaller, and unmoved by what they hold.
+        #expect(group(.inbound, .volume("v2"), of: 3) < central)
+        #expect(group(.outbound, .years("1951"), of: 300) < central)
+
+        // Groups of dates — never larger, and equal once they hold sixteen documents.
+        #expect(group(.inbound, .dates("Jun 1967"), of: 2) < central)
+        #expect(group(.extended, .dates("Jun 1967"), of: 15) < central)
+        #expect(group(.extended, .dates("Jun 1967"), of: 16) == central, "the tie is reached at sixteen members")
+        #expect(group(.inbound, .dates("Jun 1967"), of: 999) == central, "the cap of a group of dates and the central radius diverged")
+
+        // Groups of farther documents — the more they hold the larger, to 28.
+        let farther = [2, 10, 40, 400].map { group(.extended, .volume("v2"), of: $0) }
+        #expect(farther == farther.sorted() && Set(farther).count == 4 && farther[3] == 28, "\(farther)")
     }
 
 }

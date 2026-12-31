@@ -43,6 +43,7 @@ import UIKit
 //          that a count made with the series' list carries, so that only the index's change has it counted again
 //   1.8 — 2026-12-22 (row L172, the owner's answers 740 and 786): a date range's cloud counts every document dated in it
 //          (`DateRangeCloudTests`), and a saved search's says how much of the search it counts (`SavedSearchCloudTests`)
+//   1.9 — 2026-12-30 (row L194): a collection linked to a saved search has the search's cloud
 
 // MARK: - The gap, shown first
 
@@ -583,6 +584,42 @@ struct SavedSearchCloudTests {
         }
     }
 
+    /// A collection linked to a saved search prints that search's results and nothing added to it by hand. Its cloud read the
+    /// entries, so it was empty, or was of the few documents that the collection leaves out (row L194; in 1.1.1 too).
+    @Test("A collection linked to a saved search has the search's cloud, and says as it does how much it counts")
+    func aLinkedCollection() async throws {
+        try await DateRangeCloudTests.withIndex { state, context, _ in
+            let long = SavedSearch(name: "Treaties", parameters: SearchParameters(keywords: "treaty"))
+            let short = SavedSearch(name: "Armistices", parameters: SearchParameters(keywords: "armistice"))
+            context.insert(long); context.insert(short)
+            @MainActor func linked(to search: UUID, _ name: String) -> Collection {
+                let collection = Collection(name: name)
+                collection.savedSearchId = search
+                context.insert(collection)
+                // From before it was linked: a linked collection leaves it out, and so does its cloud.
+                let entry = CollectionEntry(collectionId: collection.id, documentId: "nowhere", volumeId: "vol1", sortOrder: 0)
+                entry.collection = collection
+                context.insert(entry)
+                return collection
+            }
+            let treaties = linked(to: long.id, "Treaties, linked"), armistices = linked(to: short.id, "Armistices, linked")
+            let orphan = linked(to: UUID(), "Orphan")
+            try context.save()
+            @MainActor func cloud(_ scope: WordCloudScope) async throws -> (documents: Int, title: String, cut: SavedSearchCut?) {
+                let loaded = try await WordCloudLoader.load(
+                    scope: scope, excludeBoilerplate: true, hiddenWords: [], limit: 50,
+                    appState: state, modelContext: context)
+                return (loaded.result.documentCount, loaded.title, loaded.searchCut)
+            }
+            let whole = try await cloud(.collection(id: armistices.id))
+            #expect(whole.documents == 20, "the search's twenty results, and not the collection's own entry")
+            #expect(whole.title == "Armistices, linked"); #expect(whole.cut == nil)
+            let cut = try await cloud(.collection(id: treaties.id))
+            #expect(cut.documents == SavedSearchCut.limit); #expect(cut.cut == SavedSearchCut(counted: 1_000, total: 5_000))
+            #expect(try await cloud(.collection(id: orphan.id)).documents == 0, "its search has been deleted")
+        }
+    }
+
     /// Both hosts of a cloud draw the sentence, and the cloud's two files are given what they say it from.
     @Test("The cloud and a comparison's column draw the sentence under the count, and the exports are given the cut")
     func theSentenceIsDrawn() throws {
@@ -727,7 +764,7 @@ struct CorpusAnalyticsMemoryAfterRemovalTests {
     private func counts(_ term: String, _ state: AppState,
                         in volumeIds: Set<String>? = nil) async throws -> [String: Int] {
         let service = try #require(state.analyticsService)
-        let rows = try await service.termFrequencyByVolume(term: term, volumeIds: volumeIds)
+        let rows = try await service.termFrequencyByVolume(term: term, scope: .init(volumeIds: volumeIds ?? []))
         return Dictionary(uniqueKeysWithValues: rows.map { ($0.volumeId, $0.count) })
     }
 

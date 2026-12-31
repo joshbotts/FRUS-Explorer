@@ -1739,7 +1739,7 @@ struct CodingStandardsAuditTests {
         EmptyCanvasClaim(
             name: "the document graph",
             file: "CrossReference/CrossReferenceGraphView.swift",
-            declaration: "private var graphContentArea: some View {",
+            declaration: "private func graphContentArea(room: CGSize) -> some View {",
             pattern: #"\.offset\(vm\.panOffset\)\s*\.background\s*\{\s*GraphEmptyCanvas\(\)\s*\}\s*\.gesture\(magnificationGesture\)"#),
         EmptyCanvasClaim(
             name: "the co-mention graph",
@@ -2052,12 +2052,14 @@ struct CodingStandardsAuditTests {
             pattern: #"GraphNodeLabels\.drawPlate\("#,
             expected: 1,
             mutant: "a plate drawn behind every label, or behind a partner's"),
+        // Four since row L190: a partner's disc whole, the two halves of one that cites the central volume and is cited by it,
+        // and the central disc.
         LabelWiringClaim(
             name: "the volume canvas fills only its discs",
             file: "CrossReference/VolumeConnectionGraphView.swift",
             declaration: "private var graphCanvas: some View {",
             pattern: #"context\.fill\("#,
-            expected: 2,
+            expected: 4,
             mutant: "a plate of the canvas's own filled behind a label, where `GraphNodeLabels.drawPlate(_:in:)` draws the centre's alone"),
         LabelWiringClaim(
             name: "no volume label is drawn outside the placement",
@@ -2080,6 +2082,14 @@ struct CodingStandardsAuditTests {
             pattern: #"let\s+cr\s*=\s*vm\.nodeRadius\(for:\s*centralId\)"#,
             expected: 1,
             mutant: "the canvas draws the central volume at a literal radius, as it did before #1384"),
+        LabelWiringClaim(
+            name: "no name of a document's graph stands on its timeline's axis",
+            file: "CrossReference/CrossReferenceGraphView.swift",
+            declaration: "private func drawLabels(_ snapshot: GraphRenderSnapshot, in context: inout GraphicsContext, size: CGSize) {",
+            pattern: #"let\s+axis\s*=\s*snapshot\.isTimeline\s*\?\s*\[CGRect\(x:\s*0,\s*y:\s*snapshot\.axisY\s*-\s*5,\s*width:\s*size\.width,\s*height:\s*24\)\]\s*:\s*\[\]\s*let\s+placed\s*=\s*GraphNodeLabels\.place\(requests,\s*avoiding:\s*axis,\s*settling:\s*snapshot\.isSettling,"#,
+            expected: 1,
+            mutant: "a group's name drawn over the years under it, as at an iPhone's largest text size (row L190)",
+            minimumBody: 600),
         LabelWiringClaim(
             name: "the archival canvas draws its labels last, after the nodes and the focus",
             file: "Analytics/ArchivalNetworkView.swift",
@@ -2219,6 +2229,8 @@ struct CodingStandardsAuditTests {
     ///          `place(_:settling:)` with the flag they read in body
     ///   1.4 — 2026-10-01: #1470/#1438 review round 1 — the archival canvas draws its captions in
     ///          the rects the layout reserves, in the font it measures, and taps them as its wedges
+    ///   1.5 — row L190 — the volume canvas fills four times, since a disc that cites both ways has two halves; and a document's
+    ///          graph keeps its names off its timeline's axis
     @Test("CodingStandardsAudit: the graph canvases draw only placed labels", arguments: labelWiringClaims)
     func graphCanvasesDrawOnlyPlacedLabels(_ claim: LabelWiringClaim) throws {
         let source = try String(contentsOf: Self.sourceRoot.appendingPathComponent(claim.file),

@@ -298,6 +298,16 @@ import SwiftData
         didSet { lastModified = .now }
     }
 
+    /// Whether the collection's exports number its documents themselves, *Item 1*, *Item 2* and so on, over each document and
+    /// in every list that names one (L193; the owner's answer 764; `CollectionDocumentNumbering`). `false`, 1.1's, by default.
+    ///
+    /// Like L43's facts, a build that knows the field sends it with every save. An older build does not know it and leaves it
+    /// alone, so a collection edited on a device that hasn't been updated keeps it. A device updated while it is offline holds
+    /// `false` until iCloud re-sends the record, and an edit made there first sends that `false`.
+    var numbersDocuments: Bool = false {
+        didSet { lastModified = .now }
+    }
+
     /// A plain-language sentence of what this collection's settings export (Composer redesign 5), e.g. "Exports an AI
     /// summary of each document, with headnotes, your notes, and footnotes.": the *collection defaults*, which a document's
     /// override can differ from. It captions the iPhone editor's Collection settings row where no template matches; until
@@ -948,6 +958,9 @@ extension Collection {
         copy.documentBreak = documentBreak
         copy.pageNumbersInWord = pageNumbersInWord
 
+        // The collection's own numbers for its documents (L193)
+        copy.numbersDocuments = numbersDocuments
+
         context.insert(copy)
 
         // Deep-copy every entry in order, preserving all per-entry overrides.
@@ -1251,20 +1264,27 @@ extension CollectionExport {
     /// The collection's values with `entries`, its front matter, composition and settings each as
     /// stored, the two footnote flags `nil` where the collection has not set them: what the research data
     /// export writes and FRUSCoreKit reads a collection from.
-    init(_ collection: Collection, entries: [CollectionEntryExport]) {
+    ///
+    /// - Parameters:
+    ///   - collection: The collection.
+    ///   - entries: Its entries' values, or none where only its settings are asked for.
+    ///   - typedTexts: Whether to read what the reader types in the collection's settings: its name, note, subtitle, author line
+    ///     and introduction. `false` leaves them empty, for what a view works out from the other settings (L192). Whatever a view
+    ///     reads draws it again when it changes, so a copy with the name in it was made again at each letter of the name (#2409).
+    init(_ collection: Collection, entries: [CollectionEntryExport], typedTexts: Bool = true) {
         self.init(
             id: collection.id,
-            name: collection.name,
-            note: collection.note,
+            name: typedTexts ? collection.name : "",
+            note: typedTexts ? collection.note : nil,
             projectIds: collection.projectIds,
             savedSearchId: collection.savedSearchId,
             entries: entries,
             createdAt: collection.createdAt,
             lastModified: collection.lastModified,
-            subtitle: collection.subtitle,
-            authorLine: collection.authorLine,
-            introductionText: collection.introductionText,
-            introductionRichText: collection.introductionRichText,
+            subtitle: typedTexts ? collection.subtitle : nil,
+            authorLine: typedTexts ? collection.authorLine : nil,
+            introductionText: typedTexts ? collection.introductionText : nil,
+            introductionRichText: typedTexts ? collection.introductionRichText : nil,
             includeColophon: collection.includeColophon,
             includeProjectProvenance: collection.includeProjectProvenance,
             includeMethodAppendix: collection.includeMethodAppendix,
@@ -1283,7 +1303,8 @@ extension CollectionExport {
             labelsJSON: collection.labelsJSON,
             defaultIncludeRelatedDocuments: collection.defaultIncludeRelatedDocuments,
             documentBreak: collection.documentBreak,
-            pageNumbersInWord: collection.pageNumbersInWord
+            pageNumbersInWord: collection.pageNumbersInWord,
+            numbersDocuments: collection.numbersDocuments
         )
     }
 

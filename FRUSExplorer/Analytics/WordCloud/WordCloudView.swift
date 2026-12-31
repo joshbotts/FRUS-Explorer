@@ -708,6 +708,10 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.22 — 2026-12-29 (row L188): Compare with… opens two clouds of the kind of word and the measure on screen, without the
 ///          words hidden from either (#2369, the owner's answer 956), and a saved search's cloud says under Distinctive how
 ///          many of its results are documents (#2406)
+///   1.23 — 2026-12-30 (row L194, the owner's answers 1016, 1017 and 1024): a word's menu searches, and charts, the cloud's own
+///          documents too, whatever they are (`CloudWordPlace`); and every item looks for each form of the word that the cloud
+///          counts, and for a name of several words as a phrase (`CloudWordSearch`)
+///   1.24 — 2026-12-30 (row L196, #2423): the Mac's Document ▸ Back closes a comparison, as the toolbar's ‹ does
 
 struct WordCloudView: View {
 
@@ -769,6 +773,12 @@ struct WordCloudView: View {
     /// How much of a saved search the cloud counts, handed back with the count (L172); `nil` for every other scope, and
     /// for a search counted whole.
     @State private var searchCut: SavedSearchCut?
+    /// The documents the cloud was made of, which a word's menu can keep a chart and a search to (row L194). Taken when the
+    /// cloud is counted and not at each drawing: every word has a menu, and a volume scope's is read from its record.
+    @State private var place: CloudWordPlace?
+    /// Why *Search within this corpus* opened no search, which an alert says: the set has gone since the cloud was counted, or
+    /// its saved search couldn't run (row L194).
+    @State private var whyNoSearch: String?
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var placements: [PlacedWord] = []
@@ -841,6 +851,9 @@ struct WordCloudView: View {
         }
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 520)
+        // Row L196: Document ▸ Back closes a comparison, as the toolbar's ‹ does.
+        .focusedSceneValue(\.windowHistory, WindowHistoryCommands(of: scope.signature, canGoBack: comparison != nil,
+                                                                 goBack: { comparison = nil }) as WindowHistoryCommands?)
         #endif
         .task(id: TaskKey(signature: scope.signature, exclude: excludeBoilerplate, lens: lens,
                           settings: settingsToken, language: LanguageAnalysisMonitor.shared.revision)) {
@@ -879,6 +892,10 @@ struct WordCloudView: View {
             Button(String(localized: "common.ok", defaultValue: "OK"), role: .cancel) { exportError = nil }
         } message: {
             Text(exportError ?? "")
+        }
+        // The sentence is the whole of it, so it's the alert's title. The menu that asked has closed, and Search stays shut.
+        .alert(whyNoSearch ?? "", isPresented: Binding(get: { whyNoSearch != nil }, set: { if !$0 { whyNoSearch = nil } })) {
+            Button(String(localized: "common.ok", defaultValue: "OK"), role: .cancel) { whyNoSearch = nil }
         }
     }
 
@@ -1104,7 +1121,6 @@ struct WordCloudView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: score.term))
                 // Announced as what it IS. Reusing the frequency row's "%lld occurrences" would read
                 // a log-likelihood aloud as an occurrence count.
@@ -1119,6 +1135,7 @@ struct WordCloudView: View {
                                                         defaultValue: "Search for this term"))) {
                     search(for: score.term)
                 }
+                .accessibilityActions { withinActions(term: score.term) }
                 .contextMenu { wordContextMenu(term: score.term) }
             }
         }.measuresLastRows()
@@ -1443,6 +1460,9 @@ struct WordCloudView: View {
     }
 
     /// Ranked term list — also the accessibility representation of the cloud.
+    ///
+    /// Each row is its button's own element. `.accessibilityElement(children: .ignore)` had put another in its place, which
+    /// VoiceOver didn't call a button, and which on the Mac had no count and couldn't be pressed (row L194).
     private var rankedList: some View {
         let maxCount = visibleTerms.first?.count ?? 1
         return List {
@@ -1469,7 +1489,6 @@ struct WordCloudView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: term.term))
                 .accessibilityValue(Text(CountCopy.phrase(
                     term.count,
@@ -1491,6 +1510,7 @@ struct WordCloudView: View {
                                                         defaultValue: "Search for this term"))) {
                     search(for: term.term)
                 }
+                .accessibilityActions { withinActions(term: term.term) }
                 .contextMenu { wordContextMenu(term: term.term) }
             }
         }.measuresLastRows()
@@ -1620,8 +1640,8 @@ struct WordCloudView: View {
                                        defaultValue: "Common words like “the” and “which” are always removed. So are diplomatic words like “telegram,” markings like “secret,” and the names of months and weekdays, unless you turn those filters off in Settings → Word Cloud. A word’s own menu can hide it from this cloud until you next open it; Show hidden words, in the Options menu, brings it back sooner. A word’s menu can also hide it from every cloud, or from one lens. A word hidden that way stays hidden until you remove it from Hidden Words, in the same settings.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.tap.title", defaultValue: "Selecting a word"),
-                        detail: String(localized: "wordcloud.info.tap.detail.v2",
-                                       defaultValue: "Charts how often that term appears across all the volumes you’ve indexed, in Corpus Analytics; the word’s menu also offers a scoped chart and a direct Search.")),
+                        detail: String(localized: "wordcloud.info.tap.detail.v3",
+                                       defaultValue: "Charts how often the word appears in all the volumes you’ve indexed, in Corpus Analytics. The word’s menu can also search those volumes for it, and can chart it or search for it in this cloud’s documents alone. A cloud counts “said” under “say,” so all of these look for every form of the word that the cloud counts. Search’s field then reads: say OR said.")),
                 ]
             )
         }
@@ -1841,6 +1861,9 @@ struct WordCloudView: View {
             title = loadedTitle
             coverage = loadedCoverage
             searchCut = loadedCut
+            place = CloudWordPlace(scope, volumeIdsOfSubseries: { subseries in
+                appState.manifestStore.citableEntries.filter { $0.subseries == subseries }.map(\.volumeId)
+            }, in: modelContext, indexedVolumeIds: appState.indexedVolumeIds)
             result = computed
         } catch is CancellationError {
             return
@@ -1865,13 +1888,12 @@ struct WordCloudView: View {
             Label(String(localized: "wordcloud.word.analyze", defaultValue: "Analyze in Corpus Analytics"),
                   systemImage: "chart.bar.xaxis")
         }
-        // Optional scoped handoff — only offered for volume/subseries clouds, where
-        // Analytics can restrict the chart to the cloud's own volumes.
-        if let scopedLabel = scopedAnalyzeMenuLabel {
+        // Each of the two has a second item that stays inside the cloud's own documents (row L194).
+        if let place, let label = CloudWordPlace.analyzeLabel(for: scope) {
             Button {
-                analyze(for: term, scoped: true)
+                analyze(for: term, within: place)
             } label: {
-                Label(scopedLabel, systemImage: "chart.bar.xaxis.ascending")
+                Label(label, systemImage: "chart.bar.xaxis.ascending")
             }
         }
         Button {
@@ -1879,6 +1901,13 @@ struct WordCloudView: View {
         } label: {
             Label(String(localized: "wordcloud.word.search", defaultValue: "Search for this term"),
                   systemImage: "magnifyingglass")
+        }
+        if let place, let label = CloudWordPlace.searchLabel(for: scope) {
+            Button {
+                search(for: term, within: place)
+            } label: {
+                Label(label, systemImage: "doc.text.magnifyingglass")
+            }
         }
         // Hide actions, narrowest → broadest scope: this cloud (non-persistent, until it
         // closes) → this lens (persists) → all word clouds (persists, broadest) (#233).
@@ -1961,32 +1990,44 @@ struct WordCloudView: View {
         loadTask = Task { await load() }
     }
 
+    /// The same two items as VoiceOver's actions on a word of a list, beside *Search for this term*: the menu itself is hard to
+    /// reach with VoiceOver on.
+    @ViewBuilder
+    private func withinActions(term: String) -> some View {
+        if let place {
+            if let label = CloudWordPlace.analyzeLabel(for: scope) {
+                Button(label) { analyze(for: term, within: place) }
+            }
+            if let label = CloudWordPlace.searchLabel(for: scope) {
+                Button(label) { search(for: term, within: place) }
+            }
+        }
+    }
+
+    /// The query that finds what this cloud counts under `term`: every form of a word, and a name as a phrase (the owner's
+    /// answers 1017 and 1024).
+    private func query(for term: String) -> String {
+        CloudWordSearch.query(for: term, lens: lens,
+                              countsBaseForms: (result.languageAnalysis ?? languageHealth)?.lemmatizes ?? true)
+    }
+
     /// Primary word-tap action: hands off to Corpus Analytics seeded with `term`.
     ///
     /// By default the handoff is **corpus-wide**, regardless of the cloud's own scope —
     /// the point of the feature is to see how a term that caught the user's eye appears
     /// across the whole FRUS series, which is more revealing than a scope-local count.
-    /// Pass `scoped: true` (the volume/subseries-only context-menu action) to instead
-    /// restrict Analytics to the cloud's volumes via `analyticsScope()`. From Analytics
+    /// *Analyze within this corpus* passes the cloud's `place` to restrict the chart to its documents. From Analytics
     /// the researcher reaches the matching documents through its built-in "View in
     /// Search" gateway.
-    private func analyze(for term: String, scoped: Bool = false) {
-        let volumeIds: [String]?
-        let label: String?
-        if scoped {
-            (volumeIds, label) = analyticsScope()
-        } else {
-            (volumeIds, label) = (nil, nil)
-        }
+    private func analyze(for term: String, within place: CloudWordPlace? = nil) {
+        let query = query(for: term)
+        let chart = place?.chart(of: query, title: title.isEmpty ? nil : title) ?? AnalyticsParameters(term: query)
         // The window this close brings forward (#1368) — in the iPad window, the launcher while it
         // is open, so the same window as before; once it has closed, another main window.
         let target = closeWindow.handOffTarget(from: sceneID)
-        appState.openAnalytics(
-            AnalyticsParameters(term: term, scopeVolumeIds: volumeIds, scopeLabel: label),
-            from: target
-        )
+        appState.openAnalytics(chart, from: target)
         #if DEBUG
-        print("[WordCloudView] Handoff to Corpus Analytics — term: \"\(term)\", scope: \(label ?? "corpus"), volumes: \(volumeIds?.count ?? 0)")
+        print("[WordCloudView] Handoff to Corpus Analytics — term: \"\(query)\", scope: \(chart.scopeLabel ?? "corpus"), volumes: \(chart.scopeVolumeIds?.count ?? 0)")
         #endif
         #if os(macOS)
         // Open the Analytics window DIRECTLY (the MainWindowView relay is retired —
@@ -2001,123 +2042,37 @@ struct WordCloudView: View {
         closeWindow(frontingHandOffTo: target)
     }
 
-    /// Label for the optional scoped-analytics context-menu action, or `nil` when the
-    /// cloud's scope only supports a corpus-wide handoff. Only the volume-aligned
-    /// scopes — volume, subseries, and custom volume scopes — can meaningfully
-    /// restrict Analytics to their own volumes; corpus, document, collection, tag,
-    /// saved-search and working-corpus clouds offer just the corpus-wide handoff
-    /// (a working corpus is documents, not whole volumes, L65).
-    private var scopedAnalyzeMenuLabel: String? {
-        switch scope {
-        case .volume:
-            return String(localized: "wordcloud.word.analyze.volume",
-                          defaultValue: "Analyze within this volume")
-        case .subseries:
-            return String(localized: "wordcloud.word.analyze.subseries",
-                          defaultValue: "Analyze within this subseries")
-        case .customScope:
-            // Offered only when the handoff would be non-empty (#258 invariant:
-            // Analytics reads an empty volume set as "no filter", so handing it a
-            // bare empty set would silently invert to the whole corpus).
-            guard customScopeAnalyticsIds() != nil else { return nil }
-            return String(localized: "wordcloud.word.analyze.customScope",
-                          defaultValue: "Analyze within this scope")
-        case .subjectCategory:
-            // Volume-aligned like the others (#308 F6); same #258 empty-set guard.
-            guard subjectCategoryAnalyticsIds() != nil else { return nil }
-            return String(localized: "wordcloud.word.analyze.subject",
-                          defaultValue: "Analyze within this subject")
-        case .corpus, .document, .collection, .userTag, .savedSearch, .workingCorpus, .dateRange:
-            return nil
-        }
-    }
-
-    /// The custom scope's indexed volume ids for the scoped Analytics handoff, or
-    /// `nil` when the cloud is not a custom-scope cloud, the record is dangling, or
-    /// no member volume is indexed (`.noIndexedMembers`/`.scopeUnavailable` — never
-    /// pass an empty set through to Analytics).
-    private func customScopeAnalyticsIds() -> [String]? {
-        guard case let .customScope(id) = scope else { return nil }
-        var descriptor = FetchDescriptor<CustomVolumeScope>(
-            predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        guard let record = try? modelContext.fetch(descriptor).first else { return nil }
-        guard case let .resolved(ids) = CustomScopeResolver.indexedResolution(
-            memberVolumeIds: record.volumeIds, indexed: appState.indexedVolumeIds)
-        else { return nil }
-        return ids.sorted()
-    }
-
-    /// The subject-category cloud's volume ids for the scoped Analytics handoff, or `nil`
-    /// when the cloud isn't a subject cloud or the resolved volume set is empty (the
-    /// profiles index is unavailable, or the category/sub-category tags no volume). Never
-    /// returns a bare empty set — Analytics reads that as "no filter" (#258 invariant).
-    private func subjectCategoryAnalyticsIds() -> [String]? {
-        guard case let .subjectCategory(category, subcategory) = scope else { return nil }
-        // #308 Phase 3: the COMPLETE volume-grain map when the document index is bundled — the
-        // profile map is top-15 per volume (10.8% of memberships). Falls back to profiles.
-        let resolved = DocumentSubjectStore.shared?.subjectsByVolume
-            ?? VolumeSubjectProfilesStore.shared?.resolvedByVolume ?? [:]
-        let ids: Set<String>
-        if let subcategory {
-            ids = ScopeFacets.volumeIds(forCategory: category, subcategory: subcategory,
-                                        resolvedByVolume: resolved)
-        } else {
-            ids = ScopeFacets.volumeIds(forCategory: category, resolvedByVolume: resolved)
-        }
-        return ids.isEmpty ? nil : ids.sorted()
-    }
-
-    /// Translates `scope` into the volume-ID scope Corpus Analytics understands, for
-    /// the optional scoped context-menu handoff.
-    ///
-    /// Analytics buckets by whole volumes, so only the volume-aligned scopes carry
-    /// through: `.volume` → that volume, `.subseries` → the subseries' volumes,
-    /// `.customScope` → the scope's *indexed* members. The remaining scopes —
-    /// `.corpus`, plus the sub-volume / document-set scopes `.document`,
-    /// `.collection`, `.userTag`, `.savedSearch` and `.workingCorpus`, which Analytics cannot express
-    /// at volume granularity — return `(nil, nil)` (corpus-wide); these scopes never
-    /// reach this method because `scopedAnalyzeMenuLabel` hides the scoped action
-    /// for them.
-    ///
-    /// - Returns: The volume-ID scope and its display label, or `(nil, nil)` for a
-    ///   corpus-wide query.
-    private func analyticsScope() -> (volumeIds: [String]?, label: String?) {
-        switch scope {
-        case let .volume(volumeId):
-            return ([volumeId], title.isEmpty ? volumeId : title)
-        case let .subseries(subseriesId):
-            let volumeIds = appState.manifestStore.citableEntries
-                .filter { $0.subseries == subseriesId }
-                .map(\.volumeId)
-            guard !volumeIds.isEmpty else { return (nil, nil) }
-            return (volumeIds, title.isEmpty ? subseriesId : title)
-        case .customScope:
-            guard let ids = customScopeAnalyticsIds() else { return (nil, nil) }
-            return (ids, title.isEmpty
-                    ? String(localized: "wordcloud.scope.customScope",
-                             defaultValue: "Volume Scope")
-                    : title)
-        case .subjectCategory:
-            guard let ids = subjectCategoryAnalyticsIds() else { return (nil, nil) }
-            return (ids, title.isEmpty
-                    ? String(localized: "wordcloud.scope.subject",
-                             defaultValue: "Subject")
-                    : title)
-        case .corpus, .document, .collection, .userTag, .savedSearch, .workingCorpus, .dateRange:
-            return (nil, nil)
-        }
-    }
-
     /// Secondary action: hands off to Search pre-filled with `term`, mirroring the
     /// Analytics → Search handoff. Still offered in the word context menu for users
     /// who want to jump straight to the documents rather than via Analytics.
-    private func search(for term: String) {
-        // The window this close brings forward (#1368), as in `analyze(for:scoped:)`.
+    ///
+    /// *Search within this corpus* passes the cloud's `place`. A collection, a working corpus and a saved search are read for
+    /// their documents first, whole, as Corpus Analytics reads them, so a cloud of a search's first 1,000 results opens Search
+    /// inside all of them: the set that Search then names. One that has nothing to look in is said here, and Search isn't opened.
+    private func search(for term: String, within place: CloudWordPlace? = nil) {
+        let query = query(for: term)
+        guard let place else { return openSearch(SearchParameters(keywords: query)) }
+        let reader = CorpusAnalyticsSetReader(
+            records: SemanticMapScopeReader(modelContext: modelContext, searchService: appState.searchService,
+                                            indexedVolumeCount: appState.indexedVolumeIds.count,
+                                            personMentionStore: appState.personMentionStore),
+            indexedVolumeIds: appState.indexedVolumeIds)
+        Task {
+            switch await place.handover(of: query, reader: reader, title: title) {
+            case .search(let parameters, let set)?: openSearch(parameters, inside: set)
+            case .nothing(let why)?: whyNoSearch = why
+            case nil: break
+            }
+        }
+    }
+
+    /// Opens Search from this cloud, and closes the cloud where it's in the way.
+    private func openSearch(_ parameters: SearchParameters, inside set: NamedDocumentSet? = nil) {
+        // The window this close brings forward (#1368), as in `analyze(for:within:)`.
         let target = closeWindow.handOffTarget(from: sceneID)
-        appState.openSearch(SearchParameters(keywords: term), from: target)
+        appState.openSearch(parameters, inside: set, from: target)
         #if DEBUG
-        print("[WordCloudView] Handoff to Search — term: \"\(term)\"")
+        print("[WordCloudView] Handoff to Search — term: \"\(parameters.keywords ?? "")\", inside: \(set?.documentKeys.count ?? 0)")
         #endif
         #if os(macOS)
         // Open the Search window DIRECTLY (the MainWindowView relay is retired —
@@ -2145,7 +2100,7 @@ struct WordCloudView: View {
     /// `.dateRange` scope.
     private func viewInChronology() {
         guard case let .dateRange(startISO, endISO) = scope else { return }
-        // The window this close brings forward (#1368), as in `analyze(for:scoped:)`.
+        // The window this close brings forward (#1368), as in `analyze(for:within:)`.
         let target = closeWindow.handOffTarget(from: sceneID)
         appState.openChronology(
             ChronologyParameters(

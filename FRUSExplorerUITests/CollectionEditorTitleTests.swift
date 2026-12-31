@@ -1877,6 +1877,8 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 ///   *Apparatus* screen with *Include colophon* in view, whose Back leads to *Collection settings*, and a tap on the
 ///   Chronology opens it with *Chronology* in view. Each switch is still on, and the page still prints its colophon: a tap
 ///   opens, and changes nothing.
+/// - `testATapOnANumberOpensTheSettingsAtItsSwitch` (L193): *Number the documents* turned on in the ⚙ sheet, a tap on the
+///   number over the document opens the sheet again with that switch in view and still on.
 /// - `testTheSettingsAreASheetWhereTheColumnDoesNotFit`: in portrait, too narrow for three columns, a sheet, as before.
 /// - `testTheSettingsAreASheetAtAX3` and `…AtAX5`: in landscape at an accessibility text size, a sheet, each measured as
 ///   it opens (its width, and how many of the settings' eight choices are in view), which is the row's showing of what a
@@ -1902,6 +1904,8 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 ///   1.0 — L59: initial implementation
 ///   1.1 — L84: `testATapOnTheCollectionsTitleOpensItsSettings`
 ///   1.2 — L191: a heading, a note, a list and the colophon
+///   1.3 — L192: the page is dragged down to the words too, where a drag has carried them past its top (L198's finding)
+///   1.4 — L193: the collection's own number over a document
 @MainActor
 final class CollectionSettingsColumnTests: XCTestCase {
 
@@ -2144,6 +2148,41 @@ final class CollectionSettingsColumnTests: XCTestCase {
         attachScreenshot("L191 pointing: the Chronology, and its switch in view")
     }
 
+    /// L193: with *Show Parts* on, a tap on the collection's own number over a document opens the ⚙ sheet with *Number the
+    /// documents* in view, the collection's setting and not the document's. A collection numbers nothing until it is told to,
+    /// so the test turns the switch on first, and prints whether the sheet's first screen showed it without a drag.
+    func testATapOnANumberOpensTheSettingsAtItsSwitch() throws {
+        try openSeededCollection(.landscapeLeft)
+        XCTAssertTrue(previewText().waitForExistence(timeout: Self.patience), "The preview does not print the document's text")
+        let settings = app.navigationBars[CollectionSettingsDriver.settingsTitle]
+        driver.openSettings()
+        let toggle = driver.element("composition.numbersDocuments.toggle")
+        print("[L193 pointing] the switch on the sheet's first screen: \(toggle.exists && toggle.isHittable)")
+        driver.reveal(toggle, what: "Number the documents", under: CollectionSettingsDriver.settingsTitle)
+        XCTAssertEqual(toggle.value as? String, "0", "The seeded collection numbers its documents already")
+        flip(toggle)
+        XCTAssertTrue(driver.waitUntil { (toggle.value as? String) == "1" }, "Number the documents did not turn on")
+        attachScreenshot("L193: Number the documents, turned on")
+        settings.buttons["Done"].tap()
+        XCTAssertTrue(driver.waitUntil { !settings.exists }, "Done did not close the settings")
+
+        let showParts = driver.element("collection.preview.showParts")
+        XCTAssertTrue(showParts.waitForExistence(timeout: Self.patience), "The iPad's preview offers no Show Parts")
+        if (showParts.value as? String) != "1" { flip(showParts) }
+        XCTAssertTrue(driver.waitUntil { (showParts.value as? String) == "1" }, "Show Parts did not turn on")
+        let preview = app.webViews.containing(NSPredicate(format: "label CONTAINS %@", Self.documentText)).firstMatch
+        let number = preview.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Item 1")).firstMatch
+        XCTAssertTrue(number.waitForExistence(timeout: Self.patience), "The preview prints no number over the document")
+        attachScreenshot("L193: the number over the document, its part outlined")
+        number.tap()
+        XCTAssertTrue(driver.waitUntil { toggle.exists && toggle.isHittable }, """
+            A tap on the number did not open the collection's settings with its switch in view; the settings are open: \
+            \(settings.exists); the document's: \(driver.element("collection.inspector.titleOverride.field").exists)
+            """)
+        XCTAssertEqual(toggle.value as? String, "1", "The tap on the number turned its switch off")
+        attachScreenshot("L193 pointing: the number, and its switch in view")
+    }
+
     /// The parts collection's editor in landscape with *Show Parts* on, and its preview.
     private func openPartsCollection() throws -> XCUIElement {
         try openSeededCollection(.landscapeLeft, seed: "parts", named: Self.partsCollectionName)
@@ -2170,11 +2209,14 @@ final class CollectionSettingsColumnTests: XCTestCase {
         }
         var point = try lowest()
         var drags = 0
-        while point.y > preview.frame.maxY - 24 && drags < 8 {
-            let page = preview.frame
-            origin.withOffset(CGVector(dx: page.midX, dy: page.maxY - 40)).press(
-                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: page.midX, dy: page.minY + 60)),
-                withVelocity: .fast, thenHoldForDuration: 0.3)
+        while !(preview.frame.minY...preview.frame.maxY - 24).contains(point.y) && drags < 8 {
+            let page = preview.frame, most = page.height - 100
+            // What the words lack to the page's middle, up or down, and slowly. A fast drag goes on as a fling of 300 points or
+            // more however short it is, which carried them out at the page's top in one run of three (L198's finding, L192).
+            let drag = max(-most, min(most, point.y - page.midY))
+            origin.withOffset(CGVector(dx: page.midX, dy: page.midY + drag / 2)).press(
+                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: page.midX, dy: page.midY - drag / 2)),
+                withVelocity: XCUIGestureVelocity(rawValue: 200), thenHoldForDuration: 0.3)
             point = try lowest()
             drags += 1
         }
@@ -3129,6 +3171,284 @@ func documentRowText(in app: XCUIApplication) -> XCUIElement {
                                          "UI Test Document One", "Document d1")).firstMatch
 }
 
+// MARK: - MenuRowTouchTests (L192)
+
+/// A menu that fills a row of a list opens wherever the row is tapped, as a button's row answers anywhere (#2398). Three rows
+/// are such menus: *Sort by Date*, under *Actions* in a collection's editor; *Suggested for…*, the first of the shortcuts in
+/// step 2 of Collection settings; and *Add Volumes By…*, under the name in a volume scope's editor.
+///
+/// ## The defect it stops
+/// Each menu answered on its icon and its words alone. A tap on the rest of the row did nothing, and one beside *Export…*, the
+/// row under *Sort by Date*, opened the export sheet.
+///
+/// ## What it taps
+/// Six points of each row, by the frame of its cell: the words, beside them, the row's end, and close to its left, top and
+/// bottom edges, which are the list's margins and not the label. Each has to open the menu, one of whose choices is looked
+/// for. The menu is then closed by a tap just left of the row. It's clear of the menu whichever way it opened, and *Add Volumes
+/// By…* opens upward from the margins, over the bar. And it's inside the sheet that holds the row on an iPad, which a tap at the
+/// window's edge closes.
+///
+/// ## Devices
+/// **iPhone 17** and **iPad Pro 13-inch (M5)**, both `OS=27.0`. *Sort by Date* is a row of the narrow editor's. An iPad in Full
+/// Screen Apps has *Sort* in its bar and no such row, so that test skips there. Allow 600 s a test.
+///
+/// ## On the code before L192
+/// Each fails at its second point, beside the words.
+///
+/// Version history:
+///   1.0 — L192 (#2398): initial implementation
+@MainActor
+final class MenuRowTouchTests: XCTestCase {
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    func testTheWholeSortByDateRowOpensItsMenu() throws {
+        app = CollectionHighlightsFixture.launch()
+        CollectionHighlightsFixture.openTheCollection(in: app, by: navigator)
+        try XCTSkipIf(driver.element("collection.editor.settings.button").exists,
+                      "The wide editor has Sort in its bar, and no Sort by Date row")
+        let bar = CollectionHighlightsFixture.collectionName
+        driver.reveal(app.buttons["Sort by Date"].firstMatch, what: "Sort by Date", under: bar)
+        // The export row under it comes up with it, so the whole of this one is on the screen.
+        driver.reveal(app.buttons["Export…"].firstMatch, what: "Export…", under: bar)
+        try tapAcross("Sort by Date", opening: "Within Each Section")
+    }
+
+    func testTheWholeSuggestedForRowOpensItsMenu() throws {
+        app = CollectionHighlightsFixture.launch()
+        CollectionHighlightsFixture.openTheCollection(in: app, by: navigator)
+        driver.openSettings()
+        driver.openStep("collection.settings.apparatus.row", title: CollectionSettingsDriver.apparatusTitle)
+        // Every choice begins with the row's own words, and goes on to name a template.
+        try tapAcross("Suggested for…", opening: "Suggested for ")
+    }
+
+    func testTheWholeAddVolumesByRowOpensItsMenu() throws {
+        app = CollectionHighlightsFixture.launch(startingOn: .settings)
+        XCTAssertTrue(navigator.select(.settings, resolveTimeout: 15).tapped, "Could not open the Settings tab")
+        let scopes = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Volume Scopes")).firstMatch
+        _ = scopes.waitForExistence(timeout: 5)
+        for _ in 0..<10 where !(scopes.exists && scopes.isHittable) {
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTAssertTrue(scopes.exists, "Volume Scopes is not reachable from Settings")
+        scopes.tap()
+        let new = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "New Scope")).firstMatch
+        XCTAssertTrue(new.waitForExistence(timeout: CollectionSettingsDriver.patience), "Volume Scopes offers no New Scope…")
+        new.tap()
+        XCTAssertTrue(app.buttons["Add Volumes By…"].firstMatch.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The scope's editor has no Add Volumes By…")
+        try tapAcross("Add Volumes By…", opening: "Coverage Years")
+    }
+
+    /// Taps six points of the row that holds `label`, and requires a menu with a choice that begins with `choice` at each.
+    private func tapAcross(_ label: String, opening choice: String, line: UInt = #line) throws {
+        let cell = app.collectionViews.cells.containing(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: CollectionSettingsDriver.patience), "\(label) is in no row", line: line)
+        let row = cell.frame, words = app.buttons[label].firstMatch.frame
+        print("[L192 row] \(label): row \(row), what answers \(words)")
+        let points: [(String, CGPoint)] = [
+            ("its words", CGPoint(x: row.minX + 60, y: row.midY)),
+            ("the row beside its words", CGPoint(x: row.midX + 60, y: row.midY)),
+            ("the row's end", CGPoint(x: row.maxX - 6, y: row.midY)),
+            ("the row's left edge", CGPoint(x: row.minX + 5, y: row.midY)),
+            ("the row's top edge", CGPoint(x: row.midX + 60, y: row.minY + 3)),
+            ("the row's bottom edge", CGPoint(x: row.midX + 60, y: row.maxY - 3)),
+        ]
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        for (place, point) in points {
+            origin.withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+            let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label != %@", choice, label)).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "A tap on \(place) opened no menu: \(label), at \(point) in \(row)", line: line)
+            origin.withOffset(CGVector(dx: row.minX - 8, dy: row.midY)).tap()
+            XCTAssertTrue(item.waitForNonExistence(timeout: CollectionSettingsDriver.patience), "\(label)'s menu did not close", line: line)
+            XCTAssertTrue(app.buttons[label].firstMatch.isHittable, "The tap that closed \(label)'s menu did something else", line: line)
+        }
+    }
+}
+
+// MARK: - CollectionHighlightChoiceTests (L192)
+
+/// *Add Highlighted Passages…*: a color chooses its passages, *Choose All* chooses the rest, a passage that the collection has
+/// already is left out by both and can still be chosen, and what goes in is what the button says (the owner's answers 771
+/// and 962). `CollectionPassageListTests` has the rules over values. This taps them on the sheet, near each row's end, since
+/// the whole row answers.
+///
+/// ## Devices
+/// **iPhone 17** and **iPad Pro 13-inch (M5)**, both `OS=27.0`: the iPad shows the sheet as a form over the editor. Never
+/// skips. Allow 600 s. It needs no volume and no index.
+///
+/// ## On the code before L192
+/// The sheet has no color and no *Choose All*, so it fails at its first assertion.
+///
+/// Version history:
+///   1.0 — L192 (the owner's answers 771 and 962): initial implementation
+@MainActor
+final class CollectionHighlightChoiceTests: XCTestCase {
+
+    private static let title = "Add Highlighted Passages"
+    /// The passage of the fixture's that is in the collection already.
+    private static let ark = "I like very much your analogy of Noah’s Ark"
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    func testAColorAndChooseAllChooseWhatTheCollectionLacks() throws {
+        continueAfterFailure = false
+        app = CollectionHighlightsFixture.launch()
+        CollectionHighlightsFixture.openTheCollection(in: app, by: navigator)
+        openTheSheet()
+
+        // Three yellow, two green and two blue that the collection lacks, and one yellow that it has.
+        XCTAssertEqual(insert.label, "Insert Excerpts")
+        XCTAssertFalse(insert.isEnabled, "With nothing chosen, Insert can be tapped")
+        for (color, words) in [("yellow", "Yellow, 3 passages"), ("green", "Green, 2 passages"), ("blue", "Blue, 2 passages")] {
+            XCTAssertEqual(self.color(color).label, words)
+        }
+        XCTAssertFalse(color("pink").exists, "Pink is offered, and no passage is pink")
+        keep("The sheet as it opens")
+
+        tapTheEnd(of: color("yellow"))
+        insertSays("Insert 3 Excerpts")
+        XCTAssertEqual(state(of: color("yellow")), "1", "Yellow has all it chooses, and doesn't say so")
+        XCTAssertEqual(state(of: color("green")), "0")
+        keep("Yellow chosen")
+
+        // One of the three let go by hand: the color is partly chosen, and a tap on it chooses all three again.
+        tapTheEnd(of: passage("The term “miscalculation”"))
+        insertSays("Insert 2 Excerpts")
+        print("[L192 sheet] a color partly chosen says \(state(of: color("yellow")))")
+        XCTAssertFalse(["0", "1"].contains(state(of: color("yellow"))), "Two of Yellow's three are chosen, and it says \(state(of: color("yellow")))")
+        keep("Yellow partly chosen")
+        tapTheEnd(of: color("yellow"))
+        insertSays("Insert 3 Excerpts")
+
+        let all = driver.element("collection.addHighlights.chooseAll")
+        XCTAssertEqual(all.label, "Choose All")
+        tapTheEnd(of: all)
+        insertSays("Insert 7 Excerpts")
+        XCTAssertEqual(all.label, "Choose None")
+        keep("All chosen")
+        tapTheEnd(of: all)
+        insertSays("Insert Excerpts")
+        XCTAssertEqual(all.label, "Choose All")
+
+        // The one that the collection has says so, and the reader can still choose it.
+        tapTheEnd(of: color("green"))
+        insertSays("Insert 2 Excerpts")
+        let held = driver.reveal(passage(Self.ark), what: "The passage that the collection has", under: Self.title)
+        XCTAssertTrue(held.label.contains("In collection"), "The passage that the collection has says: \(held.label)")
+        tapTheEnd(of: held)
+        insertSays("Insert 3 Excerpts")
+        keep("One the collection has, chosen by hand")
+
+        insert.tap()
+        XCTAssertTrue(app.navigationBars[Self.title].waitForNonExistence(timeout: CollectionSettingsDriver.patience),
+                      "Insert left the sheet open")
+
+        // Opened again, green has nothing left to choose, so it isn't offered.
+        openTheSheet()
+        XCTAssertEqual(color("yellow").label, "Yellow, 3 passages")
+        XCTAssertFalse(color("green").exists, "Every green passage is in the collection, and Green is still offered")
+        tapTheEnd(of: driver.element("collection.addHighlights.chooseAll"))
+        insertSays("Insert 5 Excerpts")
+        app.navigationBars[Self.title].buttons["Cancel"].tap()
+    }
+
+    // MARK: - Steps
+
+    private func openTheSheet() {
+        CollectionEditorAddMenu.open(in: app)
+        let item = app.buttons["Add Highlighted Passages…"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: CollectionSettingsDriver.patience), "The Add menu has no Add Highlighted Passages…")
+        item.tap()
+        XCTAssertTrue(app.navigationBars[Self.title].waitForExistence(timeout: CollectionSettingsDriver.patience), "The sheet did not open")
+        XCTAssertTrue(color("yellow").waitForExistence(timeout: CollectionSettingsDriver.patience), "The sheet offers no color to choose by")
+    }
+
+    private var insert: XCUIElement { driver.element("collection.addHighlights.insert") }
+
+    private func color(_ name: String) -> XCUIElement { driver.element("collection.addHighlights.color.\(name)") }
+
+    /// The passage's row whose words begin so, after its color's name.
+    private func passage(_ words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "collection.addHighlights.passage")
+            .matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
+    /// Taps `row` close to its right end, well past its words.
+    private func tapTheEnd(of row: XCUIElement) {
+        XCTAssertTrue(row.waitForExistence(timeout: CollectionSettingsDriver.patience), "The row isn't there to tap")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+    }
+
+    private func insertSays(_ words: String, line: UInt = #line) {
+        XCTAssertTrue(driver.waitUntil { insert.label == words }, "Insert says “\(insert.label),” and not “\(words)”", line: line)
+    }
+
+    /// What a switch says it is: 0, 1, or something else where only some is chosen.
+    private func state(of element: XCUIElement) -> String { (element.value as? String) ?? "nothing" }
+
+    private func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
+/// The collection that `UITestProjectSeeder` writes with `FRUS_UI_TEST_SEED_PROJECT=highlights`, for the two suites above.
+@MainActor
+private enum CollectionHighlightsFixture {
+
+    /// `UITestProjectSeeder.highlightsCollectionName`.
+    static let collectionName = "UI Test Highlights Collection"
+
+    /// The app, launched on `tab` with that collection in its store.
+    static func launch(startingOn tab: TabDestination = .collections) -> XCUIApplication {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "highlights"
+        app.launchArguments = UITestLaunch.arguments(startingOn: tab)
+        app.launch()
+        return app
+    }
+
+    /// Opens the collection's editor from the list.
+    static func openTheCollection(in app: XCUIApplication, by navigator: TabBarNavigator) {
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+        let row = app.collectionViews.staticTexts[collectionName].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: CollectionSettingsDriver.patience), "The seeded collection is not listed")
+        row.tap()
+        XCTAssertTrue(app.navigationBars[collectionName].waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The seeded collection's editor did not open")
+    }
+}
+
 // MARK: - CollectionFactsAccessibilityTests (L43)
 
 /// Each control L43 adds speaks its name and its value (the design's §9 accessibility table, lane 3): what VoiceOver reads
@@ -3136,8 +3456,9 @@ func documentRowText(in app: XCUIApplication) -> XCUIElement {
 ///
 /// - **A new collection's settings:** *Opening*, which a new collection sets to the volume's heading leading (decision
 ///   159), and *See also*, off, in step 1 since L44; *Citation style*, in the style Settings ▸ Display holds, History at
-///   State in the UI-test store (decision 160); and *Wording*'s ten fields, each named "Contents, printed as" and valued
-///   with the word it prints, on Wording's own screen since L44.
+///   State in the UI-test store (decision 160); *Number the documents* (L193), off, whose label says what it prints; and
+///   *Wording*'s fields, each named "Contents, printed as" and valued with the word it prints, on Wording's own screen
+///   since L44, *Item* and *Items* among them once the documents are numbered.
 /// - **A section's sheet:** *Headnotes*, following the collection: *Follow the collection: Off* since L44.
 /// - **A document's settings:** *Date line*, offered once the document has a title, and not before (decision 163); and
 ///   *Title override*, named for VoiceOver, its placeholder the citation without the exporters' italic marks (L109,
@@ -3152,6 +3473,7 @@ func documentRowText(in app: XCUIApplication) -> XCUIElement {
 ///   1.0 — L43: initial implementation
 ///   1.1 — L44: Opening and See also in step 1, Wording a screen of its own, a section's Headnotes saying what it follows
 ///   1.2 — L109 (#2084): `testTheDocumentsTitleOverrideSpeaksItsNameAndAPlainPlaceholder`
+///   1.3 — L193: *Number the documents*, and the two fields it brings to Wording
 @MainActor
 final class CollectionFactsAccessibilityTests: XCTestCase {
 
@@ -3163,9 +3485,11 @@ final class CollectionFactsAccessibilityTests: XCTestCase {
     private static let newTitle = "New Collection"
     /// See `CollectionEditorTitleTests.patience`.
     private static let patience: TimeInterval = 30
-    /// The ten labels of the collection's Wording, by the name the stored map gives each, with the word the app prints.
+    /// Twelve labels of the collection's Wording, by the name the stored map gives each, with the word the app prints, in the
+    /// order the fields stand in. *Item* and *Items* (L193) show only while the collection numbers its documents, which the
+    /// test turns on before it opens Wording.
     private static let wording: [(key: String, word: String)] = [
-        ("contents", "Contents"), ("headnote", "Headnote"), ("summary", "Summary"), ("researchNote", "Research Note"),
+        ("contents", "Contents"), ("item", "Item"), ("items", "Items"), ("headnote", "Headnote"), ("summary", "Summary"), ("researchNote", "Research Note"),
         ("seeAlso", "See also:"), ("bibliography", "Bibliography"), ("chronology", "Chronology"),
         ("archivalSources", "Sources & Archives"), ("personsIndex", "Persons Index"), ("thematicIndex", "Thematic Index"),
     ]
@@ -3236,10 +3560,19 @@ final class CollectionFactsAccessibilityTests: XCTestCase {
         let style = reveal("composition.citationStyle.picker", what: "Citation style", under: Self.settingsTitle)
         assertSpeaks(style, name: "Citation style", value: "History at State",
                      what: "A new collection's Citation style, Settings ▸ Display's (decision 160)")
+        // L193: a collection numbers its documents only once it is told to, and the switch says what it prints.
+        let numbers = reveal("composition.numbersDocuments.toggle", what: "Number the documents", under: Self.settingsTitle)
+        XCTAssertTrue(numbers.label.hasPrefix("Number the documents") && numbers.label.contains("Item 1, Item 2, and so on"),
+                      "Number the documents is named \"\(numbers.label)\"")
+        XCTAssertEqual(numbers.value as? String, "0", "Number the documents does not speak Off for a new collection")
+        let knob = numbers.switches.firstMatch
+        if knob.exists { knob.tap() } else { numbers.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap() }
+        XCTAssertTrue(waitUntil { (numbers.value as? String) == "1" }, "Number the documents did not turn on")
+        attachScreenshot("Number the documents")
         let wording = reveal("composition.wording.group", what: "Wording", under: Self.settingsTitle)
         XCTAssertTrue(wording.label.contains("Wording"), "Wording is named \"\(wording.label)\"")
         wording.tap()
-        // L44: Wording is a row that opens a screen of the ten fields.
+        // L44: Wording is a row that opens a screen of the fields.
         XCTAssertTrue(app.navigationBars["Wording"].waitForExistence(timeout: Self.patience), "Wording did not open")
         for (key, word) in Self.wording {
             // By its identifier, or by the name VoiceOver reads, which is what this test is about.
@@ -4818,7 +5151,8 @@ final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
         XCTAssertTrue(waitUntil { !question.exists }, "The question did not close")
         XCTAssertTrue(app.staticTexts[Self.ownHeadnote].firstMatch.exists,
                       "Cancel did not leave the headnote as it was. Texts: \(texts())")
-        XCTAssertFalse(app.staticTexts["Generating…"].exists, "Cancel started a new draft")
+        // The line a draft shows while it's being written (L193), which was *Generating…* on the button until then.
+        XCTAssertFalse(element("summary.run.line").exists, "Cancel started a new draft")
         let chip = element("collection.inspector.headnote.writer")
         XCTAssertEqual(chip.label, Self.spokenCompiler, "The headnote is no longer captioned as the compiler's")
 

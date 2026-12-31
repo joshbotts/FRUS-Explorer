@@ -987,7 +987,9 @@ struct ExportProofTests {
         + ["FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift", "FRUSCoreKit/Analytics/AnalyticsChartAxis.swift",
            "FRUSCoreKit/Analytics/AnalyticsValueUnit.swift", "FRUSCoreKit/Analytics/OccurrenceAvailability.swift"]
     /// The kit's files Corpus Analytics' strings come from.
-    private static let corpusFiles = analyticsFiles + ["FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift"]
+    private static let corpusFiles = analyticsFiles
+        + ["FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift", "FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport+CountedSet.swift",
+           "FRUSCoreKit/Semantic/SemanticMapExport.swift", "FRUSCoreKit/Search/SearchScopeSignature.swift"]
     /// The kit's files Cross-Reference Analytics' strings come from.
     private static let crossReferenceFiles = analyticsFiles
         + ["FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift"]
@@ -1534,7 +1536,7 @@ struct ExportProofTests {
         document.export("The network's CSV")
         document.csv(ArchivalAnalyticsExport.network(graph, counted: authorityCount, locale: ExportProof.locale))
 
-        document.situation("6. The flows", ["The Flows mode across the series, on its three layers, and one central file's."])
+        document.situation("6. The flows", ["The Flows mode across the series, on its four layers, one central file's, and one collection's central files."])
         let handOffs = ArchivalAnalyticsExport.flows(
             title: app("archival.flows.top.title"), axisLabel: app("archival.export.axis.flows.top"),
             data: ArchivalFlowsData.corpusWide(index: flows, authority: authority), locale: ExportProof.locale)
@@ -1559,6 +1561,19 @@ struct ExportProofTests {
         document.variant(title, ArchivalAnalyticsExport.flows(
             title: title, axisLabel: ArchivalAnalyticsExport.centralFileAxis, data: oneFile, locale: ExportProof.locale),
             of: betweenFiles, hasFigure: false)
+        // Between collections and central files (row L208, the owner's answer 1013): the whole series' pairs, and the files that one
+        // collection's documents point to.
+        let crossing = ArchivalAnalyticsExport.flows(
+            title: app("archival.flows.top.title"), axisLabel: ArchivalAnalyticsExport.collectionAndFilePairAxis,
+            data: ArchivalFlowsData.corpusWideCrossing(index: flows, authority: authority, names: names), locale: ExportProof.locale)
+        document.export("\(app("archival.flows.top.title")), \(ArchivalFlowLayer.betweenCollectionsAndFiles.title.lowercased())")
+        document.csv(crossing)
+        let johnson = try #require(authority.collections.first { $0.id == "txt:johnson library|national security file" })
+        let itsFiles = ArchivalFlowsData.focusedCrossing(on: johnson, direction: direction, index: flows, names: names)
+        let filesTitle = "\(try #require(itsFiles.focusTitle)) — \(direction.title)"
+        document.variant(filesTitle, ArchivalAnalyticsExport.flows(
+            title: filesTitle, axisLabel: ArchivalAnalyticsExport.centralFileAxis, data: itsFiles, locale: ExportProof.locale),
+            of: crossing, hasFigure: false)
 
         document.situation("7. A collection's timeline", ["The \(whitman.name)'s page, its citations over time."])
         document.export("The timeline's CSV")
@@ -1575,15 +1590,26 @@ struct ExportProofTests {
     /// documents.
     private static func corpusStatement(terms: [String], axis: AnalyticsChartAxis,
                                         normalization: AnalyticsNormalizationMode,
-                                        scopeLabel: String?,
+                                        scopeLabel: String? = nil,
+                                        set: CorpusAnalyticsExport.CountedSet? = nil,
+                                        years: ClosedRange<Int> = analyticsYears,
                                         unit: AnalyticsValueUnit = .documents) -> AnalyticsProvenance {
         CorpusAnalyticsExport.provenance(
-            terms: terms, axis: axis, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes,
-            yearRange: analyticsYears,
+            terms: terms, axis: axis, scopeLabel: scopeLabel, set: set, indexedVolumes: indexedVolumes,
+            yearRange: years,
             isNormalized: CorpusAnalyticsExport.isNormalized(axis: axis, showsChart: true, unit: unit,
                                                              mode: normalization),
             normalizationMode: normalization, unit: unit, showsFitLine: true, locale: ExportProof.locale,
             timeZone: ExportProof.timeZone)
+    }
+
+    /// A set of `count` documents, the first `indexed` of them in a volume the device has indexed, as the chart's reader hands
+    /// it over (`CorpusChartScope.countedSet(resources:)`, row L194).
+    private static func countedSet(_ kind: ReaderSetRecord.Kind, _ name: String, _ count: Int, indexed: Int? = nil) -> CorpusAnalyticsExport.CountedSet {
+        let here = indexed ?? count
+        return CorpusAnalyticsExport.CountedSet(CorpusAnalyticsSetReading(
+            kind: kind, documentKeys: (1...count).map { $0 <= here ? "indexed/d\($0)" : "elsewhere/d\($0)" }, source: .record,
+            indexedVolumeIds: ["indexed"]), name: name)
     }
 
     @Test("Corpus Analytics: a chart's figure and CSV")
@@ -1593,18 +1619,21 @@ struct ExportProofTests {
             intro: [
                 "What a reader gets from a Corpus Analytics chart: its figure, under a short plate, and its CSV, which carries the full method. A chart by subseries or by volume exports a CSV and no figure.",
                 "Corpus Analytics builds its statement in the kit (`CorpusAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
-                "Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992.",
+                "Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992, or for a set or a search the years of its documents.",
             ],
             strings: ExportProofStrings.kit(in: Self.corpusFiles))
+        let name = ExportProofSituations.workingCorpusName
         let charts: [(title: String, description: String, statement: AnalyticsProvenance)] = [
             ("1. One term, by year", "“Berlin” by year, counting documents, as the screen opens.",
              Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, scopeLabel: nil)),
             ("2. Two terms compared, by decade", "“Berlin” and “Khrushchev” by decade; a comparison plots each decade's share of documents.",
              Self.corpusStatement(terms: ["Berlin", "Khrushchev"], axis: .byDecade, normalization: .percentOfDocuments,
                                   scopeLabel: nil)),
-            ("3. A working corpus, by month", "“Berlin” by month, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”.",
-             Self.corpusStatement(terms: ["Berlin"], axis: .byMonth, normalization: .raw,
-                                  scopeLabel: ExportProofSituations.workingCorpusName)),
+            ("3. One of the reader's volume scopes, by month", "“Berlin” by month, in the volumes of a scope named “Kennedy and Berlin”.",
+             Self.corpusStatement(terms: ["Berlin"], axis: .byMonth, normalization: .raw, scopeLabel: "Kennedy and Berlin", years: 1961...1963)),
+            ("4. A working corpus, by year", "“Berlin” by year, in the 963 documents of the working corpus “\(name)”.",
+             Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, set: Self.countedSet(.workingCorpus, name, 963),
+                                  years: 1961...1963)),
         ]
         for chart in charts {
             document.situation(chart.title, [chart.description])
@@ -1618,12 +1647,49 @@ struct ExportProofTests {
                                  of: chart.statement,
                                  note: "The same chart with Measure set to Occurrences. Its table has no column for a share of documents, so its method doesn't say what one is.")
             }
+            // Row L194: the reader's other sets, and one that isn't all indexed.
+            if chart.statement == charts[3].statement {
+                func inSet(_ set: CorpusAnalyticsExport.CountedSet) -> AnalyticsProvenance {
+                    Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, set: set, years: 1961...1963)
+                }
+                document.variant("Where the device hasn't indexed all of it", inSet(Self.countedSet(.workingCorpus, name, 963, indexed: 412)),
+                                 of: chart.statement)
+                document.variant("Where the device hasn't indexed one of its documents", inSet(Self.countedSet(.workingCorpus, name, 963, indexed: 962)),
+                                 of: chart.statement)
+                document.variant("A tag", inSet(Self.countedSet(.tag, "Containment", 41)), of: chart.statement)
+                document.variant("A tag on one document", inSet(Self.countedSet(.tag, "To read next", 1)), of: chart.statement)
+                document.variant("A collection", inSet(Self.countedSet(.collection, "The Long Telegram and Its Readers", 6)), of: chart.statement)
+                document.variant("A saved search, as a share of its documents", Self.corpusStatement(
+                    terms: ["Berlin"], axis: .byYear, normalization: .percentOfDocuments, set: Self.countedSet(.savedSearch, "Berlin blockade", 900),
+                    years: 1961...1963), of: chart.statement)
+            }
         }
+        // A chart opened from a search with other filters counts what the search looked in (the owner's answer 1019).
+        let record = NamedDocumentSet(record: ReaderSetRecord(kind: .workingCorpus, id: UUID()), name: "Berlin airlift",
+                                      documentKeys: (1...282).map { "indexed/d\($0)" })
+        let blockade = SearchParameters(keywords: "withdraw", dateRange: DateRange(earliest: "1948-06-24", latest: "1949-05-12"),
+                                        documentIds: record.documentKeys)
+        func ofASearch(_ parameters: SearchParameters, inside set: NamedDocumentSet?, _ count: Int) -> AnalyticsProvenance {
+            Self.corpusStatement(terms: ["withdraw"], axis: .byYear, normalization: .raw, set: CorpusAnalyticsExport.CountedSet(
+                search: AnalyticsSearchScope(parameters, inside: set),
+                reading: CorpusAnalyticsSetReading(kind: nil, documentKeys: (1...count).map { "indexed/d\($0)" },
+                                                   source: .search(searchedVolumes: 3, keptFirst: nil), indexedVolumeIds: ["indexed"]),
+                resources: .none, locale: ExportProof.locale), years: 1948...1949)
+        }
+        let search = ofASearch(blockade, inside: record, 35)
+        document.situation("5. A search with two filters, by year", ["“withdraw” by year, opened from a search inside the working corpus “Berlin airlift”, from June 24, 1948, to May 12, 1949, which looked in 35 documents."])
+        document.export("The figure and the CSV")
+        let searchPlate = document.plate(search)
+        document.csv(search, plate: searchPlate)
+        var held = blockade
+        held.dateRange = nil
+        held.documentIds = (1...100).map { "indexed/d\($0)" }
+        document.variant("Inside a held list", ofASearch(held, inside: nil, 100), of: search)
         // The categorical axes draw no figure (`AnalyticsView.canExportFigure`), so their statement has no plate.
         let byVolume = Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw,
-                                            scopeLabel: ExportProofSituations.workingCorpusName)
+                                            set: Self.countedSet(.workingCorpus, name, 963))
         #expect(byVolume.plate == nil)
-        document.situation("4. A working corpus, by volume", ["“Berlin” by volume, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”. This axis exports a CSV and no figure."])
+        document.situation("6. A working corpus, by volume", ["“Berlin” by volume, in the 963 documents of the working corpus “\(name)”. This axis exports a CSV and no figure."])
         document.export("The CSV")
         document.csv(byVolume)
         ExportProof.check(document.text, file: "corpus-analytics.md")
@@ -2024,6 +2090,8 @@ struct ExportProofTests {
     /// The kit's files the generated blocks' strings come from.
     private static let collectionBlockFiles = ["FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift",
                                                "FRUSCoreKit/Collections/CollectionGeneratedBlockType.swift",
+                                               "FRUSCoreKit/Collections/CollectionDocumentPlan.swift",
+                                               "FRUSCoreKit/Collections/CollectionExporter.swift",
                                                "FRUSCoreKit/Models/CountCopy.swift"]
 
     /// A generated block as an export prints it: its title, its line, and its rows, each indented by its level and
@@ -2056,8 +2124,8 @@ struct ExportProofTests {
             title: "a collection's generated blocks",
             intro: [
                 "What a reader gets from the blocks a collection's author adds after its documents, in each of its exports: a block's title, its line, and its rows, in situations where the blocks print their sentences. A row's second text follows it after two spaces, as Word prints it; the web page sets it in a smaller, gray type.",
-                "Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); in the Chronology, documents that its fixture cites as \"v1 d1.\", whose dates and presidents are the app's; and, in the Persons Index's rule, the ten people the index at version 78 tags in document 19 of 1955–1957, vol. VI.",
-                "Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives and the Persons Index, which list what the source notes and the editors' tags give.",
+                "Taken as given: the eight telegrams of 1946, vol. VI, that Run 1 of Wave 6 prep read (documents 470, 473 to 477, 480 and 486), with what the index at version 76 stores for them; the bundled file of what each volume's editors annotated (`volume-annotations-index.json`); in the Chronology, documents that its fixture cites as \"v1 d1.\", whose dates and presidents are the app's; and, in the Persons Index's rule, the ten people the index at version 78 tags in document 19 of 1955–1957, vol. VI. The last situation's collection is laid out as one of 24 documents was, and its tag is made up.",
+                "Not shown: the Bibliography, whose rows are citations alone, and the rows of Sources & Archives, which list what the source notes give. The Persons Index's rows are in the last situation.",
             ],
             strings: ExportProofStrings.kit(in: Self.collectionBlockFiles))
         let telegrams = CollectionCoverageGapTests.telegrams
@@ -2137,15 +2205,17 @@ struct ExportProofTests {
             type: .chronology, documents: (1...6).map { ("v1", "d\($0)") }, dataSource: chronology,
             locale: ExportProof.locale)))
 
-        // 7. The Note on the Text, over four of the telegrams as their author set them.
+        // 7. The Note on the Text, over four of the telegrams as their author set them. A document's number here is the
+        // contents list's, 1 to 4. Until L193 the proof gave the Note the volume's (470, 473…), which the app never does.
         typealias Note = CollectionNoteOnTheText
-        let note = Note(documents: [
-            Note.Document(number: 470, hasTitle: true, hasDateLine: true, headnote: .appleIntelligence),
-            Note.Document(number: 473, bodyDepth: .summaryOnly),
-            Note.Document(number: 474, hasTitle: true, includesFootnotes: false, headnote: .person(name: "Jane Doe")),
-            Note.Document(number: 475, bodyDepth: .index, includesSourceNote: false),
-        ], quotedPassageCount: 2,
-           wording: CollectionWording(json: #"{"bibliography":"Works Cited","researchNote":"Commentary"}"#))
+        let four = [
+            Note.Document(number: 1, hasTitle: true, hasDateLine: true, headnote: .appleIntelligence),
+            Note.Document(number: 2, bodyDepth: .summaryOnly),
+            Note.Document(number: 3, hasTitle: true, includesFootnotes: false, headnote: .person(name: "Jane Doe")),
+            Note.Document(number: 4, bodyDepth: .index, includesSourceNote: false),
+        ]
+        let note = Note(documents: four, quotedPassageCount: 2,
+                        wording: CollectionWording(json: #"{"bibliography":"Works Cited","researchNote":"Commentary"}"#))
         document.situation("7. The Note on the Text",
                            ["Four telegrams as their author set them: two retitled, one summarized, one listed by its citation, two with headnotes, two quoted passages, and two labels reworded."])
         document.export("The block")
@@ -2160,6 +2230,24 @@ struct ExportProofTests {
             dataSource: CoverageBlockSource(volumeAnnotations: shipped,
                                             mentions: CollectionBlocksPrintAndLinkGapTests.documentNineteenMentions),
             locale: ExportProof.locale)))
+
+        // 9. A collection across volumes, without numbers of its own and with them (L193; the owner's answers 1044 to 1049).
+        typealias Lists = CollectionNumberedListTests
+        var lists = try NumberedListSource.shipped()
+        lists.mentions = Lists.carter.map { NumberedListSource.mention("Carter, Jimmy", $0.volumeId, $0.documentId, "President") }
+        lists.tags = [.init(name: "Summits", documents: Array(Lists.carter.prefix(2)))]
+        document.situation("9. A collection across volumes, without numbers of its own and with them",
+                           ["A collection of 24 documents, in five of which the editors tagged Jimmy Carter: the collection's 10th to 12th, its 23rd and its 24th. Two of them carry a tag of its author's. First the lists name each document by its volume's number; then the collection numbers its documents itself, and its Note on the Text is the four telegrams' again."])
+        for numbered in [false, true] {
+            lists.documentNumbering = numbered ? CollectionDocumentNumbering(documents: Lists.collection) : nil
+            for (type, name) in [(CollectionGeneratedBlockType.personsIndex, "The Persons Index"), (.thematicIndex, "The Thematic Index")] {
+                document.export(numbered ? "\(name), the documents numbered" : name)
+                document.blocks(Self.blockText(await CollectionGeneratedBlocks.resolve(
+                    type: type, documents: Lists.collection, dataSource: lists, locale: ExportProof.locale)))
+            }
+        }
+        document.export("The Note on the Text, the documents numbered")
+        document.blocks(Self.blockText(try #require(Note(documents: four, numbersDocuments: true).block())))
         ExportProof.check(document.text, file: "collection-blocks.md")
     }
 

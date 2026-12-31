@@ -1157,6 +1157,72 @@ struct WholeVolumeReferenceRowTests {
     }
 }
 
+// MARK: - An edition the catalogue leaves out (#2439)
+
+/// Volume Connections draws an edition the catalogue leaves out as the later one it lists (row L190). The catalogue lists the second
+/// edition of 1977–1980, volume IX, and not the first (the owner's rule on second editions, #1845), and eight volumes cite the first,
+/// twelve times, each as a whole volume: two circles, and both would read "1977–1980, vol. IX".
+///
+/// Version history:
+///   1.0 — 2026-12-29 (row L190): initial implementation
+@Suite("A volume's graph counts an edition the catalogue leaves out with the one it lists (#2439)")
+@MainActor
+struct LeftOutEditionTests {
+
+    private let first = "frus1977-80v09", second = "frus1977-80v09Ed2", other = "frus1977-80v08", citing = "frus1977-80v01"
+
+    /// `other` cites the first edition twice and a document of the second once; `citing` the first once; and the second edition cites
+    /// the first once and `other` once.
+    private func makeStore(holdingTheFirst: Bool = false) throws -> (dir: URL, store: CrossReferenceStore) {
+        let (dir, dbURL, _) = try makeTempStore()
+        for volume in [second, other, citing] + (holdingTheFirst ? [first] : []) {
+            try insertDocumentCache(dbURL: dbURL, volumeId: volume, documentId: "d1")
+        }
+        for (source, target, document) in [(other, first, ""), (other, first, ""), (other, second, "d1"), (citing, first, ""), (second, first, ""),
+                                           (second, other, "d1")] {
+            try insertEdge(dbURL: dbURL, sourceVolumeId: source, sourceDocumentId: "d1", targetVolumeId: target, targetDocumentId: document)
+        }
+        return (dir, try CrossReferenceStore(databaseURL: dbURL, volumes: crossReferenceTestCatalogue()))
+    }
+
+    /// A volume's connections, each way, as `volume=count`.
+    private func connections(of volumeId: String, in store: CrossReferenceStore) async throws -> (citing: Set<String>, cited: Set<String>) {
+        let ego = try await store.volumeEgoGraph(forVolumeId: volumeId)
+        #expect(ego.inboundEdges.allSatisfy { $0.targetVolumeId == volumeId } && ego.outboundEdges.allSatisfy { $0.sourceVolumeId == volumeId })
+        return (Set(ego.inboundEdges.map { "\($0.sourceVolumeId)=\($0.count)" }), Set(ego.outboundEdges.map { "\($0.targetVolumeId)=\($0.count)" }))
+    }
+
+    @Test("Its references count with the second edition's on both sides, and the second's to the first are its own")
+    func countsWithTheSecond() async throws {
+        let (dir, store) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let ofSecond = try await connections(of: second, in: store)
+        #expect(ofSecond.citing == ["\(other)=3", "\(citing)=1"] && ofSecond.cited == ["\(other)=1"], "\(ofSecond)")
+        let ofOther = try await connections(of: other, in: store)
+        #expect(ofOther.citing == ["\(second)=1"] && ofOther.cited == ["\(second)=3"], "\(ofOther)")
+        #expect(try await connections(of: citing, in: store).cited == ["\(second)=1"])
+    }
+
+    @Test("A first edition on this device, from a reader's own file, stays a volume of its own")
+    func aFirstEditionHereStaysApart() async throws {
+        let (dir, store) = try makeStore(holdingTheFirst: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let ofSecond = try await connections(of: second, in: store)
+        #expect(ofSecond.citing == ["\(other)=1"] && ofSecond.cited == ["\(other)=1", "\(first)=1"], "\(ofSecond)")
+        #expect(try await connections(of: other, in: store).cited == ["\(first)=2", "\(second)=1"])
+        #expect(try await connections(of: first, in: store).citing == ["\(other)=2", "\(citing)=1", "\(second)=1"])
+    }
+
+    @Test("The rule reads the catalogue: one edition is left out for a later one, and the two with both stay as they are")
+    func theCatalogueLeavesOutOne() throws {
+        let ids = Set(try crossReferenceTestCatalogue().map(\.volumeId))
+        #expect(CrossReferenceStore.listedEditions(among: ids) == [first: second])
+        #expect(ids.filter { $0.hasSuffix("Ed2") }.count == 3)
+        // The latest of two it lists, and none where the first is listed.
+        #expect(CrossReferenceStore.listedEditions(among: ["aEd2", "aEd3", "b", "bEd2", "Ed2", "cEdition2"]) == ["a": "aEd3"])
+    }
+}
+
 // MARK: - Graph nodes the device holds no row for (#1799)
 
 /// A graph node the device holds no row for is dated by what the app does hold, and a page is titled.
@@ -1244,8 +1310,7 @@ struct UndatedEndpointTests {
                                            axisEndX: Double, hasParkedNodes: Bool)) {
         let centralKey = "frus1946v06/d475"
         let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
-            graph: graph, centralKey: centralKey, expandedClusterKeys: [],
-            downloadedVolumeIds: ["frus1946v06", "frus1943v03"])
+            graph: graph, centralKey: centralKey, downloadedVolumeIds: ["frus1946v06", "frus1943v03"])
         let layout = CrossReferenceGraphDisplay.timelineLayout(
             nodes: nodes, edges: edges, dateValues: CrossReferenceGraphDisplay.buildDateValues(for: nodes),
             centralKey: centralKey, canvasWidth: 800, canvasHeight: 600)
