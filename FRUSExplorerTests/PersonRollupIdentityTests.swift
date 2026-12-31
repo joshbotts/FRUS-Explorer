@@ -1060,7 +1060,7 @@ struct PersonRollupWiringTests {
     /// Fails unless the list in `path`, which holds everyone, looks through the kit's names and says the spelling that matched.
     private func looksThroughThePrintedNames(_ path: String) throws {
         let text = try source(path)
-        for call in ["spellings.matching(", "try? await store.spellings()", "printedSpelling(of: ", "filter(found.includes)",
+        for call in ["spellings.matching(", "try await store.spellings()", "printedSpelling(of: ", "filter(found.includes)",
                      "PrintedSpelling.line"] {
             #expect(text.contains(call), "\(path) no longer calls \(call)")
         }
@@ -1077,7 +1077,8 @@ struct PersonRollupWiringTests {
         #expect(analytics.contains(".modifier(PersonFieldAboveItsPeople(isListing: !searchResults.isEmpty))")
                 && analytics.contains(".id(PersonFieldAboveItsPeople.fieldID)"), "the keyboard covers the people found")
         let start = try #require(analytics.range(of: "private func runPersonSearch() async {"))
-        let lookup = analytics[start.upperBound...].prefix(700)
+        let end = try #require(analytics.range(of: "\n    }\n", range: start.upperBound..<analytics.endIndex))
+        let lookup = analytics[start.upperBound..<end.lowerBound]
         let asked = try #require(lookup.range(of: "store.peopleMatchingName(name)"))
         let written = try #require(lookup.range(of: "searchResults = found"))
         // A task is cancelled by the next letter, and by an emptied field. Its answer comes all the same.

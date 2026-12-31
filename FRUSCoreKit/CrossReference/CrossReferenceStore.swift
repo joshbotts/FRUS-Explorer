@@ -79,6 +79,8 @@ import FTS5Store
 ///          document-level figures leave out because they name no one document
 ///   1.15 — 2026-12-29 (row L190, #2439): `volumeEgoGraph(forVolumeId:)` counts references to an edition the catalogue
 ///          doesn't list with those to the later one it does (``listedEditions``)
+///   1.16 — 2026-12-30 (row L210): a node past the graph's first circle whose row can't be read throws, as one in it does,
+///          where it was drawn as a document that isn't on the device
 public actor CrossReferenceStore {
 
     // MARK: - SQLite handle
@@ -439,8 +441,9 @@ public actor CrossReferenceStore {
                 allNodeKeys.insert(nk)
                 let np = nk.split(separator: "/", maxSplits: 1).map(String.init)
                 guard np.count == 2 else { continue }
-                extendedMeta[nk] = (try? endpointMetadata(volumeId: np[0], documentId: np[1]))
-                    ?? undatedEndpoint(volumeId: np[0], documentId: np[1], pageSpan: nil)
+                // Thrown, as for the first circle of nodes (L210): a document whose row couldn't be read was drawn as one
+                // that isn't on the device, by its volume's name and span.
+                extendedMeta[nk] = try endpointMetadata(volumeId: np[0], documentId: np[1])
             }
         }
         return newEdges
@@ -680,10 +683,9 @@ public actor CrossReferenceStore {
     /// Returns every `(volumeId, documentId, userTagIds)` tuple where `document_cache`
     /// has at least one user tag stored in the `user_tag_ids` column.
     ///
-    /// Used by `FRUSExplorerApp`'s research plumbing to build the directly-tagged-documents source,
-    /// (documented as `ResearchView` until 2026-08-15, which no longer references it),
-    /// independently of whether those documents also have `ResearchNote` records in
-    /// SwiftData. This keeps user tags and research notes as separate annotation types.
+    /// Used by `DocumentTagAssignment` to carry over, once, the tags that a version before that model kept in the index
+    /// alone (`carryOverLegacyTags(from:container:defaults:)`). A tagged document needs no `ResearchNote`: tags and
+    /// research notes are separate annotation types.
     public func documentsWithUserTags() throws -> [(volumeId: String, documentId: String, userTagIds: [UUID])] {
         let sql = """
             SELECT volume_id, document_id, user_tag_ids

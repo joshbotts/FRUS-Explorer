@@ -40,6 +40,8 @@ import SwiftData
 ///   1.7 — L174 (the owner's answer 811): under the two years, what a run over them takes
 ///   1.8 — 2026-12-22: row L172 (the owner's answer 789) — a saved search with more results than a run takes says so
 ///          (`BatchSavedSearch`)
+///   1.9 — 2026-12-30: row L210 (the owner's answer 1069) — a saved search that can't be run is said, and nothing starts,
+///          where a run began over no documents and ended with "Nothing to summarize"
 struct BackgroundSummarizationSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -70,6 +72,9 @@ struct BackgroundSummarizationSettingsView: View {
     // MARK: - Prompt Selection
 
     @State private var selectedPromptId: UUID? = nil
+
+    /// Why the last tap on Start started nothing: the saved search whose documents it asked for couldn't be run (L210).
+    @State private var notStarted: String?
 
     // MARK: - Concurrency
 
@@ -545,6 +550,8 @@ struct BackgroundSummarizationSettingsView: View {
             }
             .rowIconDims()
             .disabled(!canStart && !isRunning)
+            // What was said of one search isn't said of another choice.
+            .onChange(of: [scopeType.rawValue, selectedSavedSearchId?.uuidString ?? ""]) { _, _ in notStarted = nil }
         } footer: {
             // The North Star's rule: a start-disabled state surfaces as a footer reason, not as a
             // silently dimmed button. A reader could previously see that Start was unavailable and
@@ -553,6 +560,12 @@ struct BackgroundSummarizationSettingsView: View {
                 Label(blocker.reason, systemImage: "exclamationmark.circle")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } else if !isRunning, let notStarted {
+                Label(notStarted, systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("bg.summarizer.notStarted")
             } else if !isRunning {
                 // #560: the run really does take hours on a large scope, and saying so here — at
                 // the moment of commitment — is the difference between a long wait and a wait that
@@ -751,10 +764,18 @@ struct BackgroundSummarizationSettingsView: View {
         }
 
         let promptSnapshot = SummarizationPromptSnapshot(from: prompt)
+        notStarted = nil
         Task {
             // buildScope() is async because .savedSearch must execute the search
-            // service to enumerate matching documents before the run starts.
-            let scope = await buildScope()
+            // service to enumerate matching documents before the run starts. Where it can't be
+            // executed there is no scope, and nothing starts (L210).
+            let scope: SummarizationScope
+            do {
+                scope = try await buildScope()
+            } catch {
+                notStarted = savedSearchFailure(error)
+                return
+            }
             // Persist the run so the iOS BGProcessingTask can resume it after the
             // app is suspended (no-op unless "Continue in the background" is on).
             BackgroundSummarizationRequestStore.save(
@@ -778,7 +799,16 @@ struct BackgroundSummarizationSettingsView: View {
         Task { await service.stop() }
     }
 
-    private func buildScope() async -> SummarizationScope {
+    /// What is said of a saved search that couldn't be run: what Search says of it.
+    private func savedSearchFailure(_ error: any Error) -> String {
+        let parameters = allSavedSearches.first { $0.id == selectedSavedSearchId }?.searchParameters
+        return SearchQueryRefusal.sentence(for: error, searching: parameters ?? SearchParameters(keywords: ""))
+    }
+
+    /// The documents of the chosen scope.
+    ///
+    /// - Throws: Why a saved search couldn't be run, which was a scope of no documents until row L210.
+    private func buildScope() async throws -> SummarizationScope {
         switch scopeType {
         case .volume:    return .volume(volumeId: selectedVolumeId)
         case .subseries: return .subseries(subseries: selectedSubseries)
@@ -797,17 +827,17 @@ struct BackgroundSummarizationSettingsView: View {
             // Execute the saved search now to enumerate matching documents.
             // This is the async step: the search service queries the FTS5 index.
             guard let searchId = selectedSavedSearchId,
-                  let savedSearch = allSavedSearches.first(where: { $0.id == searchId }),
-                  let searchService = appState.searchService else {
+                  let savedSearch = allSavedSearches.first(where: { $0.id == searchId }) else {
                 return .savedSearch(documentKeys: [])
             }
+            guard let searchService = appState.searchService else { throw appState.whyNoSearchService }
             // A high explicit limit, so the scope covers the documents the query matches and
             // not just the default page of 20. Where it matches more, the run takes the first,
             // and the form says so under the picker (row L172).
             // Its person is found in the index as it stands, as Search finds them (#2210).
-            let results = (try? await searchService.search(
+            let results = try await searchService.search(
                 parameters: savedSearch.searchParameters.findingPerson(using: appState.personMentionStore),
-                limit: BatchSavedSearch.limit)) ?? []
+                limit: BatchSavedSearch.limit)
             let keys = Set(results.map { "\($0.volumeId)/\($0.documentId)" })
             #if DEBUG
             print("[BgSummarizer] Saved search '\(savedSearch.name)' resolved \(keys.count) documents")

@@ -238,6 +238,9 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///   4.48 — 2026-12-30 (row L194, the owner's answers 749 and 951): `openSearch(_:savedSearch:inside:isQuestion:from:)` takes a
 ///          set of documents for the search to run inside, and says whether its words are a question; and
 ///          `openLoggedSearch(_:scopeSignature:from:)` runs a search of the log again
+///   4.49 — 2026-12-30 (row L210): `hasLoadedSemanticFiles`, so that *Match Files* and *Meaning Search* wait for the launch to load
+///          them, where each said that this version hasn't got them; and ``downloadQueue`` holds a volume while a failed attempt
+///          waits for the next
 
 // MARK: - CloudKitSyncState
 
@@ -844,6 +847,12 @@ final class AppState {
     /// this; the store stays the single source of the DATA and this is the single source of the
     /// EVENT. Set once, by `FRUSExplorerApp.finishLaunch()`, immediately after `prepareCore()` returns.
     var areCloudVectorsReady = false
+
+    /// Whether the launch has loaded what searches by meaning need, or found that this version of the app hasn't got it
+    /// (row L210). It does that after the first screen is drawn, so until then a store that isn't there says nothing yet, and
+    /// *Match Files* and *Meaning Search* show a spinner. Each said "Not available," and went on saying it for as long as
+    /// its page stayed open. Set once, at the end of `FRUSExplorerApp.finishLaunch()`.
+    var hasLoadedSemanticFiles = false
 
     /// Debounce handle for the settings pull that follows a successful CloudKit event (#665).
     ///
@@ -1808,9 +1817,9 @@ final class AppState {
 
     /// How many of each volume's downloads have been cancelled since launch, by volume id (L162, #2313).
     ///
-    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled, and while a failed attempt
-    /// waits to retry, so a volume that has left the queue may still be on its way. This count moves only for a
-    /// cancel, which ends the wait. ``recordDownloadOutcome(_:outcome:)`` moves it.
+    /// ``downloadQueue`` lets a volume go when its download lands, when it is cancelled and when it has failed for good, and
+    /// alone it doesn't say which. (Until row L210 it let one go while a failed attempt waited to retry too.) This count
+    /// moves only for a cancel. ``recordDownloadOutcome(_:outcome:)`` moves it.
     private(set) var cancelledDownloads: [String: Int] = [:]
 
     // MARK: - Person Rollup Signal
@@ -3129,7 +3138,7 @@ final class AppState {
             return
         }
         Task { @MainActor [weak self] in
-            let found = try? await pipeline.unindexedDownloadedVolumeIds()
+            let found = await FailureWords.passingOver("Counting volumes to index") { try await pipeline.unindexedDownloadedVolumeIds() }
             guard let self, let batch = self.indexingBatch else { return }
             guard let found else {
                 // A transient failure: the next volume asks again. With no next volume, nothing
@@ -3427,7 +3436,7 @@ final class AppState {
 
     /// Re-reads ``indexedVolumeIds`` from the index and waits for it to land.
     func reseedIndexedVolumeIds(pipeline: IndexingPipeline) async {
-        await reseedIndexedVolumeIds(reading: { try? pipeline.allIndexedVolumeIds() })
+        await reseedIndexedVolumeIds(reading: { await FailureWords.passingOver("Reading which volumes are indexed") { try pipeline.allIndexedVolumeIds() } })
     }
 
     /// Replaces ``indexedVolumeIds`` with what `read` finds, keeping every change made while it

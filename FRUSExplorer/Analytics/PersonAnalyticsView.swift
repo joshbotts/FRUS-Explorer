@@ -167,6 +167,9 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///   1.18 — 2026-12-30 (row L194, the owner's answer 1022): the two saved tables of people end with the address of each
 ///          person's entry in a volume's list of persons, and two people of one name are told apart on the ranking by the
 ///          volume that most documents name them by. Both were the index's number for the person
+///   1.19 — 2026-12-30 (row L210, the owner's answer 1069): people that can't be read are said, under *This Chart Didn't Load*
+///          and with *Retry*, where the ranking had no one in it and two people were never named together. Nor is a table saved
+///          without the addresses of their entries
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -207,6 +210,8 @@ struct PersonAnalyticsView: View {
     @State private var isLoadingRanking = false
     /// Whether the index lists no person at all, in any year, as of the last reading of an empty ranking.
     @State private var listsNoOne = false
+    /// What the ranking says where it couldn't be read from the index (row L210), or `nil` where it was.
+    @State private var rankingUnread: String?
     /// The grouping that the ranking was last read from (`AppState.personRollupGeneration`), or `nil` before the first
     /// reading. An empty ranking from an older one is about to be read again.
     @State private var rankedGeneration: Int?
@@ -259,6 +264,8 @@ struct PersonAnalyticsView: View {
     @State private var searchText: String = ""
     /// Whom the typed name finds, for the comparison's field and the network's, the best match first (#2350).
     @State private var searchResults: [PersonNameMatch] = []
+    /// What the field says where the name couldn't be looked up in the index (row L210), or `nil` where it was.
+    @State private var searchUnread: String?
 
     /// Decade toggle for the trajectory chart. Off → per-year.
     /// Active volume scope for every Person Analytics query (`nil` = whole corpus). Set via the
@@ -427,7 +434,8 @@ struct PersonAnalyticsView: View {
         }, personProvenance(figureTitle: title, periodGrain: nil, valueMode: nil, figure: .ranking))
     }
 
-    /// Writes a table of people, once the address of each person's entry has been read for its last column (row L194).
+    /// Writes a table of people, once the address of each person's entry has been read for its last column (row L194). Where they
+    /// can't be read, no file is made, and the reader is told why (row L210).
     ///
     /// - Parameters:
     ///   - people: The people in the table, by their numbers.
@@ -438,8 +446,13 @@ struct PersonAnalyticsView: View {
         Task {
             var entries: [Int: String] = [:]
             if let store = appState.personMentionStore {
-                entries = await PersonAnalyticsExport.entryAddresses(of: people, people: store,
-                                                                     structures: appState.indexingPipeline)
+                do {
+                    entries = try await PersonAnalyticsExport.entryAddresses(of: people, people: store,
+                                                                             structures: appState.indexingPipeline)
+                } catch {
+                    exportError = FailureWords.peopleNotRead(error, "Reading people’s entries for a saved table")
+                    return
+                }
             }
             deliver(table(entries), provenance)
         }
@@ -843,6 +856,10 @@ struct PersonAnalyticsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if let rankingUnread {
+                UnreadListView(title: CorpusAnalyticsCopy.chartNotLoaded, sentence: rankingUnread) {
+                    Task { await loadRanking() }
+                }
             } else if ranking.isEmpty, listsNoOne, appState.isGatheringPeople {
                 StillGatheringPeople()
             } else if ranking.isEmpty {
@@ -1071,6 +1088,10 @@ struct PersonAnalyticsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if let unread = comparison.documentsUnread {
+                UnreadListView(title: CorpusAnalyticsCopy.chartNotLoaded, sentence: unread) {
+                    Task { await loadTrajectories() }
+                }
             } else if trajectoryPoints.isEmpty, leavesOutShares {
                 // Everyone chosen is named, but only where there are too few documents for a share.
                 let none = PersonAnalyticsCopy.noShares(byDecade: byDecade)
@@ -1119,6 +1140,10 @@ struct PersonAnalyticsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding()
+            } else if let unread = comparison.sharedUnread {
+                UnreadListView(title: CorpusAnalyticsCopy.chartNotLoaded, sentence: unread) {
+                    Task { await loadRelationship() }
+                }
             } else if relationshipPoints.isEmpty {
                 ContentUnavailableView(
                     String(localized: "personAnalytics.relationship.empty.title", defaultValue: "No Shared Documents"),
@@ -1256,6 +1281,7 @@ struct PersonAnalyticsView: View {
                 .task(id: personSearchKey) { await runPersonSearch() }
             }
             .padding(.horizontal)
+            searchUnreadNote
 
             if !searchResults.isEmpty {
                 VStack(spacing: 0) {
@@ -1278,6 +1304,19 @@ struct PersonAnalyticsView: View {
             }
         }
         .padding(.vertical, 8)
+    }
+
+    /// That a typed name couldn't be looked up, under either field (row L210). The field listed no one.
+    @ViewBuilder
+    private var searchUnreadNote: some View {
+        if let searchUnread {
+            Text(searchUnread)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+        }
     }
 
     /// One person the typed name finds, in either field's list: their name, the spelling that matched where theirs hasn't the
@@ -1315,6 +1354,7 @@ struct PersonAnalyticsView: View {
             #if os(iOS)
             .id(PersonFieldAboveItsPeople.fieldID)
             #endif
+            searchUnreadNote
 
             if atComparisonCap {
                 Text(CountCopy.phrase(Self.maxComparisonPeople,
@@ -1615,13 +1655,19 @@ struct PersonAnalyticsView: View {
         guard let store = appState.personMentionStore else { return }
         isLoadingRanking = true
         let range = yearRange, generation = appState.personRollupGeneration
-        let found = (try? await store.topPeopleByMentions(inYearRange: range, limit: Self.rankingLimit, volumeIds: scopeVolumeIds)) ?? []
-        let volumes = await volumesOfNamesakes(among: found, in: store)
-        ranking = found
-        namesakesVolumes = volumes
-        // No one in these years and volumes, or no one yet? Asked only where the ranking is empty.
-        let anyone = ranking.isEmpty ? (try? await store.topPeopleByMentions(inYearRange: 1...9_999, limit: 1)) ?? [] : ranking
-        listsNoOne = anyone.isEmpty
+        do {
+            let ranked = try await store.topPeopleByMentions(inYearRange: range, limit: Self.rankingLimit, volumeIds: scopeVolumeIds)
+            // No one in these years and volumes, or no one yet? Asked only where the ranking is empty.
+            let anyone = ranked.isEmpty ? try await store.topPeopleByMentions(inYearRange: 1...9_999, limit: 1) : ranked
+            let volumes = await volumesOfNamesakes(among: ranked, in: store)
+            ranking = ranked
+            namesakesVolumes = volumes
+            listsNoOne = anyone.isEmpty
+            rankingUnread = nil
+        } catch {
+            ranking = []
+            rankingUnread = FailureWords.peopleNotRead(error, "Ranking people by their mentions")
+        }
         rankedGeneration = generation
         isLoadingRanking = false
     }
@@ -1631,7 +1677,7 @@ struct PersonAnalyticsView: View {
     private func volumesOfNamesakes(among people: [PersonMentionRanking], in store: PersonMentionStore) async -> [Int: String] {
         let shared = Dictionary(grouping: people, by: \.canonicalName).values.filter { $0.count > 1 }.joined().map(\.rollupId)
         guard !shared.isEmpty else { return [:] }
-        let entries = (try? await store.mainEntries(of: shared)) ?? [:]
+        let entries = await FailureWords.passingOver("Telling people of one name apart") { try await store.mainEntries(of: shared) } ?? [:]
         return entries.mapValues { entry in
             appState.manifestStore.entry(forVolumeId: entry.volumeId)
                 .map { FRUSShortCitation($0).volume(in: .historyAtState, namesSeries: false) } ?? entry.volumeId
@@ -1646,12 +1692,23 @@ struct PersonAnalyticsView: View {
     /// to an earlier letter never takes the place of a later one's, nor fills the list once the field is empty.
     private func runPersonSearch() async {
         let name = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return searchResults = [] }
+        guard !name.isEmpty else {
+            searchUnread = nil
+            return searchResults = []
+        }
         try? await Task.sleep(for: .milliseconds(150))
         guard !Task.isCancelled, let store = appState.personMentionStore else { return }
-        let found = (try? await store.peopleMatchingName(name))?.people ?? []
+        let found: [PersonNameMatch], failure: String?
+        do {
+            found = try await store.peopleMatchingName(name).people
+            failure = nil
+        } catch {
+            found = []
+            failure = FailureWords.peopleNotRead(error, "Looking up a person’s name")
+        }
         guard !Task.isCancelled else { return }
         searchResults = found
+        searchUnread = failure
     }
 
     /// Reads what the trajectories draw (``PersonComparison/readDocuments(from:volumeIds:)``).
@@ -1687,6 +1744,8 @@ struct PersonAnalyticsView: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L206): out of `PersonAnalyticsView`, which had it as eight states of its own
+///   1.1 — 2026-12-30 (row L210): `documentsUnread` and `sharedUnread`, where an index that can't be read was one that names
+///         none of them
 @Observable
 @MainActor
 final class PersonComparison {
@@ -1715,6 +1774,10 @@ final class PersonComparison {
     private(set) var isReadingDocuments = false
     /// Whether the documents that name both people are being read.
     private(set) var isReadingShared = false
+    /// What the trajectories say where the documents that name each person couldn't be read (row L210), or `nil`.
+    private(set) var documentsUnread: String?
+    /// The same, of the documents that name both.
+    private(set) var sharedUnread: String?
 
     /// How many readings of their documents have started. Only the last to start writes what it finds, so that two people
     /// added quickly don't leave the chart with what the first reading found, for one of them (finding CA-5-2).
@@ -1803,9 +1866,16 @@ final class PersonComparison {
         let asked = people, numbers = asked.map(\.rollupId)
         async let named = store.mentioningDocumentTrajectories(rollupIds: numbers, volumeIds: volumeIds)
         async let totals = store.datedDocumentsInTaggedVolumesByYear(volumeIds: volumeIds)
-        let documents = (try? await named) ?? [:]
-        let byYear = (try? await totals) ?? [:]
+        let documents: [Int: [Int: Int]], byYear: [Int: Int], failure: String?
+        do {
+            (documents, byYear) = try await (named, totals)
+            failure = nil
+        } catch {
+            (documents, byYear) = ([:], [:])
+            failure = FailureWords.peopleNotRead(error, "Reading the documents that name each person")
+        }
         guard read == readsStarted else { return }
+        documentsUnread = failure
         for index in lines.indices where asked.contains(lines[index].person) {
             lines[index].documents = documents[lines[index].person.rollupId] ?? [:]
         }
@@ -1820,19 +1890,25 @@ final class PersonComparison {
         let read = sharedReadsStarted
         guard let store, lines.count == 2 else {
             sharedDocuments = [:]
+            sharedUnread = nil
             isReadingShared = false
             return
         }
         isReadingShared = true
         await findPeopleAgain(using: store)
         let pair = people
-        var byYear: [Int: Int] = [:]
+        var byYear: [Int: Int] = [:], failure: String?
         if pair.count == 2 {
-            byYear = (try? await store.coMentionTimeline(rollupA: pair[0].rollupId, rollupB: pair[1].rollupId,
-                                                         volumeIds: volumeIds)) ?? [:]
+            do {
+                byYear = try await store.coMentionTimeline(rollupA: pair[0].rollupId, rollupB: pair[1].rollupId,
+                                                           volumeIds: volumeIds)
+            } catch {
+                failure = FailureWords.peopleNotRead(error, "Reading the documents that name two people")
+            }
         }
         guard read == sharedReadsStarted else { return }
         sharedDocuments = byYear
+        sharedUnread = failure
         isReadingShared = false
     }
 }

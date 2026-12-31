@@ -1157,7 +1157,7 @@ final class SearchViewModel {
         for page in [currentPage, currentPage + 1] {
             let waiting = lines.filling(rows(onPage: page, of: displayedResults), ofList: list).filter(\.awaitsSnippet)
             guard !waiting.isEmpty else { continue }
-            guard let cut = try? await searchService.snippets(for: waiting, parameters: search),
+            guard let cut = await FailureWords.passingOver("Cutting results’ lines", { try await searchService.snippets(for: waiting, parameters: search) }),
                   list == executedSearchVersion else { return }
             lines.keep(cut, ofList: list)
         }
@@ -1173,7 +1173,7 @@ final class SearchViewModel {
         guard let search else { return [:] }
         let waiting = self.rows(onPage: 0, of: shown(rows)).filter(\.awaitsSnippet)
         guard !waiting.isEmpty else { return [:] }
-        return (try? await searchService.snippets(for: waiting, parameters: search)) ?? [:]
+        return await FailureWords.passingOver("Cutting the first results’ lines") { try await searchService.snippets(for: waiting, parameters: search) } ?? [:]
     }
 
     // MARK: - Dependencies

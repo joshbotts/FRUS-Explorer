@@ -44,7 +44,7 @@ extension RelatedDocumentsEngine {
     ///   - includeSnippets: Whether to fetch a context snippet for the shown rows.
     ///   - includeOffIndexLeads: Whether to run the S-3 off-index scan.
     ///   - appState: Holds the live index, the stores and the semantic axis's shard store.
-    /// - Returns: The ranked result, or `.empty` when the index isn't ready or nothing matched.
+    /// - Returns: The ranked result, which names the axes that couldn't be read (`RelatedDocumentsResult.unreadAxes`).
     @MainActor
     static func rank(
         anchor: DocumentKey,

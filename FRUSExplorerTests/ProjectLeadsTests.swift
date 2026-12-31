@@ -205,7 +205,7 @@ struct ProjectLeadsServiceTests {
             header: "The Memo", dateline: "Washington, 1964", documentNumber: "42", isEditorialNote: true)]
         ProjectLeadsService.applyLeads(
             [ProjectLeadCandidate(key: "v/a", aggregateScore: 1.0, contributingSeedKeys: ["v/s"])],
-            records: records, forProject: project, in: context)
+            records: records, forProject: project, in: context, looked: Self.everything(in: "v", from: ["v/s"]))
         try context.save()
 
         let entry = try #require(try context.fetch(FetchDescriptor<ProjectLeadEntry>()).first)
@@ -224,22 +224,23 @@ struct ProjectLeadsServiceTests {
         ProjectLeadsService.applyLeads([
             ProjectLeadCandidate(key: "v/a", aggregateScore: 3.0, contributingSeedKeys: ["v/s1"]),
             ProjectLeadCandidate(key: "v/b", aggregateScore: 2.0, contributingSeedKeys: ["v/s1"]),
-        ], forProject: project, in: context, now: t0)
+            ProjectLeadCandidate(key: "v/d", aggregateScore: 1.0, contributingSeedKeys: ["v/s1"]),
+        ], forProject: project, in: context, looked: Self.everything(in: "v", from: ["v/s1", "v/s2"]), now: t0)
         try context.save()
 
         var entries = try context.fetch(FetchDescriptor<ProjectLeadEntry>())
-        #expect(entries.count == 2)
+        #expect(entries.count == 3)
 
-        // Dismiss 'a'.
-        try #require(entries.first { $0.documentKey == "v/a" }).dismissed = true
+        // Dismiss 'a' and 'd'.
+        for key in ["v/a", "v/d"] { try #require(entries.first { $0.documentKey == key }).dismissed = true }
         try context.save()
 
-        // Re-apply: 'a' still a candidate (with a new score), 'b' dropped, 'c' new.
+        // Re-apply: 'a' still a candidate (with a new score), 'b' and 'd' dropped, 'c' new.
         let t1 = Date(timeIntervalSince1970: 2000)
         ProjectLeadsService.applyLeads([
             ProjectLeadCandidate(key: "v/a", aggregateScore: 99.0, contributingSeedKeys: ["v/s2"]),
             ProjectLeadCandidate(key: "v/c", aggregateScore: 1.0, contributingSeedKeys: ["v/s1"]),
-        ], forProject: project, in: context, now: t1)
+        ], forProject: project, in: context, looked: Self.everything(in: "v", from: ["v/s1", "v/s2"]), now: t1)
         try context.save()
 
         entries = try context.fetch(FetchDescriptor<ProjectLeadEntry>())
@@ -247,6 +248,8 @@ struct ProjectLeadsServiceTests {
 
         // 'b' dropped (no longer a candidate).
         #expect(byKey["v/b"] == nil)
+        // 'd' no longer a candidate either, and dismissed: what the researcher said of it stays (row L210).
+        #expect(byKey["v/d"]?.dismissed == true, "a dismissal was forgotten, so the document would come back as a new lead")
         // 'a' dismissed → score NOT re-ranked (stays 3.0), firstSurfacedAt preserved, still dismissed.
         #expect(byKey["v/a"]?.aggregateScore == 3.0)
         #expect(byKey["v/a"]?.dismissed == true)
@@ -254,6 +257,40 @@ struct ProjectLeadsServiceTests {
         // 'c' new → stamped at t1.
         #expect(byKey["v/c"]?.aggregateScore == 1.0)
         #expect(byKey["v/c"]?.firstSurfacedAt == t1)
+    }
+
+    /// What a recompute looked at where nothing stood in its way: `volume` is in the index, whole, and each of `seeds` was read.
+    private static func everything(in volume: String, from seeds: Set<String>) -> ProjectLeadsService.Looked {
+        ProjectLeadsService.Looked(seedKeys: seeds, heldVolumes: [volume], unreadSeeds: [])
+    }
+
+    /// The rule of the owner's answer 1068, one case at a time. The lead is `lead/d`, which `a/1` and `b/2` led to.
+    @Test("A lead that wasn't found again goes only where this device could look for it, and a dismissed one never does")
+    func whatARecomputeMayTakeAway() {
+        typealias Looked = ProjectLeadsService.Looked
+        let seeds: Set<String> = ["a/1", "b/2"], all: Set<String> = ["lead", "a", "b"]
+        func goes(_ looked: Looked, dismissed: Bool = false) -> Bool {
+            looked.mayTakeAway(ProjectLeadEntry(projectId: UUID(), volumeId: "lead", documentId: "d", aggregateScore: 1,
+                                                contributingSeedKeys: ["a/1", "b/2"], dismissed: dismissed))
+        }
+        let everything = Looked(seedKeys: seeds, heldVolumes: all, unreadSeeds: [])
+        #expect(goes(everything), "it's no longer related, and this device could tell")
+        #expect(!goes(everything, dismissed: true))
+
+        // What this device couldn't look at.
+        #expect(!goes(Looked(seedKeys: seeds, heldVolumes: ["a", "b"], unreadSeeds: [])), "its own volume isn't here to be found in")
+        #expect(!goes(Looked(seedKeys: seeds, heldVolumes: ["lead", "a"], unreadSeeds: [])), "one that led to it isn't here")
+        #expect(!goes(Looked(seedKeys: seeds, heldVolumes: all, unreadSeeds: ["b/2"])), "one that led to it couldn't be read")
+        #expect(!goes(Looked(seedKeys: seeds, heldVolumes: nil, unreadSeeds: [])), "the index couldn't say what it holds")
+
+        // A document that has left the project has no more say, and one that never led to this lead has none.
+        #expect(goes(Looked(seedKeys: ["a/1"], heldVolumes: ["lead", "a"], unreadSeeds: [])))
+        #expect(goes(Looked(seedKeys: ["a/1", "b/2", "c/3"], heldVolumes: all, unreadSeeds: ["c/3"])))
+
+        // In the project now, it's no suggestion any more, wherever its volume is.
+        let within = Looked(seedKeys: ["a/1", "b/2", "lead/d"], heldVolumes: nil, unreadSeeds: ["a/1"])
+        #expect(goes(within))
+        #expect(!goes(within, dismissed: true), "it's kept hidden for when it leaves the project again")
     }
 }
 
@@ -336,6 +373,8 @@ struct ProjectHomeEngagedSetTests {
 ///
 /// Version history:
 ///   1.0 — row L172 (the owner's answers 739 and 747): the filing period of each seed, and the two editions of a volume
+///   1.1 — 2026-12-30 (row L210, the owner's answer 1068): what a recompute takes away on a device without the volumes, or
+///         with an index that can't be read
 @MainActor
 struct ProjectLeadsRecomputeTests {
 
@@ -347,49 +386,136 @@ struct ProjectLeadsRecomputeTests {
 
     /// The leads *Suggested Next* saves for a project whose notes are on `noted`, over an index of `documents`.
     private func leads(notedOn noted: [String], over documents: [Filed]) async throws -> Set<String> {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("FRUSProjectLeads-\(UUID().uuidString)", isDirectory: true)
-        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
-        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        for (volume, filed) in Dictionary(grouping: documents, by: \.volume) {
-            let divisions = filed.map { document in
-                """
-                <div type="document" xml:id="\(document.id)" frus:doc-dateTime-min="\(document.date)" \
-                frus:doc-dateTime-max="\(document.date)"><head>Memorandum \(document.id)</head>\
-                <note rend="inline" type="source">\(document.note)</note>\
-                \(document.isWithheld ? "" : "<p>The matter was discussed at length.</p>")</div>
-                """
-            }.joined(separator: "\n")
-            try Data("""
-                <?xml version="1.0" encoding="UTF-8"?>
-                <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
-                  <teiHeader><fileDesc><titleStmt><title>\(volume)</title></titleStmt>
-                  <publicationStmt><date>1965</date></publicationStmt>
-                  <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
-                  <text><body>\(divisions)</body></text></TEI>
-                """.utf8).write(to: volumes.appendingPathComponent("\(volume).xml"))
-        }
-        let database = dir.appendingPathComponent("test.sqlite")
-        let suite = "FRUSTests.ProjectLeads.\(UUID().uuidString)"
-        let stamps = try #require(UserDefaults(suiteName: suite))
-        defer { stamps.removePersistentDomain(forName: suite) }
-        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
-                                            volumesDirectory: volumes, defaults: stamps)
-        for volume in Set(documents.map(\.volume)).sorted() { try await pipeline.indexVolume(volume) }
-        let appState = AppState()
-        appState.indexingPipeline = pipeline
+        let library = try await Library(documents, notedOn: noted)
+        defer { library.remove() }
+        await library.recompute()
+        return Set(try library.leads().filter { !$0.dismissed }.map(\.documentKey))
+    }
 
-        let container = try ModelContainer.makeTestContainer()
-        let context = ModelContext(container)
+    /// A device's library: `documents` indexed, and a project whose notes are on some of them, or on documents it hasn't got.
+    @MainActor
+    private final class Library {
+        let appState = AppState()
+        let context: ModelContext
         let project = UUID()
-        for key in noted {
-            let document = try #require(DocumentKey(compositeString: key))
-            context.insert(ResearchNote(documentId: document.documentId, volumeId: document.volumeId, projectIds: [project]))
+        /// The index's file.
+        let database: URL
+        private let dir: URL
+        private let volumes: URL
+        private let suite = "FRUSTests.ProjectLeads.\(UUID().uuidString)"
+
+        init(_ documents: [Filed], notedOn noted: [String]) async throws {
+            dir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("FRUSProjectLeads-\(UUID().uuidString)", isDirectory: true)
+            volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+            database = dir.appendingPathComponent("test.sqlite")
+            context = ModelContext(try ModelContainer.makeTestContainer())
+            try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+            for (volume, filed) in Dictionary(grouping: documents, by: \.volume) {
+                let divisions = filed.map { document in
+                    """
+                    <div type="document" xml:id="\(document.id)" frus:doc-dateTime-min="\(document.date)" \
+                    frus:doc-dateTime-max="\(document.date)"><head>Memorandum \(document.id)</head>\
+                    <note rend="inline" type="source">\(document.note)</note>\
+                    \(document.isWithheld ? "" : "<p>The matter was discussed at length.</p>")</div>
+                    """
+                }.joined(separator: "\n")
+                try Data("""
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+                      <teiHeader><fileDesc><titleStmt><title>\(volume)</title></titleStmt>
+                      <publicationStmt><date>1965</date></publicationStmt>
+                      <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+                      <text><body>\(divisions)</body></text></TEI>
+                    """.utf8).write(to: volumes.appendingPathComponent("\(volume).xml"))
+            }
+            let stamps = try #require(UserDefaults(suiteName: suite))
+            let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: database), databaseURL: database,
+                                                volumesDirectory: volumes, defaults: stamps)
+            for volume in Set(documents.map(\.volume)).sorted() { try await pipeline.indexVolume(volume) }
+            appState.indexingPipeline = pipeline
+
+            for key in noted {
+                let document = try #require(DocumentKey(compositeString: key))
+                context.insert(ResearchNote(documentId: document.documentId, volumeId: document.volumeId, projectIds: [project]))
+            }
         }
-        await ProjectLeadsService.recompute(forProject: project, appState: appState, in: context)
-        let saved = try context.fetch(FetchDescriptor<ProjectLeadEntry>(predicate: #Predicate { $0.projectId == project }))
-        return Set(saved.filter { !$0.dismissed }.map(\.documentKey))
+
+        func remove() {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: dir)
+        }
+
+        /// Works out the project's leads again, as opening the project does.
+        func recompute() async { await ProjectLeadsService.recompute(forProject: project, appState: appState, in: context) }
+
+        /// The project's leads, dismissed ones too.
+        func leads() throws -> [ProjectLeadEntry] {
+            let project = project
+            return try context.fetch(FetchDescriptor<ProjectLeadEntry>(predicate: #Predicate { $0.projectId == project }))
+        }
+
+        /// Their keys, in order, a dismissed one in brackets.
+        func keys() throws -> [String] { try leads().map { $0.dismissed ? "(\($0.documentKey))" : $0.documentKey }.sorted() }
+
+        /// Adds a lead that another of the researcher's devices found and synced.
+        func sync(_ key: String, from seeds: [String], dismissed: Bool = false) throws {
+            let document = try #require(DocumentKey(compositeString: key))
+            context.insert(ProjectLeadEntry(projectId: project, volumeId: document.volumeId, documentId: document.documentId,
+                                            aggregateScore: 3, contributingSeedKeys: seeds, dismissed: dismissed))
+            try context.save()
+        }
+
+        /// Opens the index again with `table` ruined, as a disk that is failing leaves it.
+        func ruin(_ table: String) throws {
+            let damaged = dir.appendingPathComponent("damaged.sqlite")
+            try DamagedIndexFile.make(from: database, at: damaged, ruining: table, withItsIndexes: true)
+            appState.indexingPipeline = try IndexingPipeline(readingIndexAt: damaged, fts5Store: try FTS5Store(readingDatabaseAt: damaged),
+                                                             resources: .none, volumesDirectory: volumes)
+        }
+    }
+
+    // MARK: What one device takes from the others (row L210; the owner's answer 1068)
+
+    /// 611.61 in the same filing period as the project's own document, and in a later one, when the number was given again.
+    private static let trade = [
+        Filed(volume: "frus1941v01", id: "d877", note: "611.61/27b: Telegram", date: "1941-05-23"),
+        Filed(volume: "frus1940v03", id: "d210", note: "611.61/24: Telegram", date: "1940-11-02"),
+        Filed(volume: "frus1950v04", id: "d592", note: "611.61/1–2450: Telegram", date: "1950-01-24"),
+    ]
+
+    @Test("A device without the volumes keeps the leads another found in them, and one with them takes away what isn't related")
+    func aPhoneKeepsWhatTheMacFound() async throws {
+        let library = try await Library(Self.trade, notedOn: ["frus1941v01/d877", "frus1961-63v05/d10"])
+        defer { library.remove() }
+        // Found on a Mac: two in a volume that isn't here, one of them dismissed since, and one in a volume that is, which a
+        // document whose own volume isn't here led to.
+        try library.sync("frus1942v03/d12", from: ["frus1941v01/d877"])
+        try library.sync("frus1942v03/d13", from: ["frus1941v01/d877"], dismissed: true)
+        try library.sync("frus1950v04/d592", from: ["frus1961-63v05/d10"])
+        await library.recompute()
+        #expect(try library.keys() == ["(frus1942v03/d13)", "frus1940v03/d210", "frus1942v03/d12", "frus1950v04/d592"],
+                "a device that couldn't look for a lead took it away from every device")
+
+        // The document whose volume isn't here leaves the project, so what it led to can be judged here now.
+        for note in try library.context.fetch(FetchDescriptor<ResearchNote>()) where note.volumeId == "frus1961-63v05" {
+            library.context.delete(note)
+        }
+        await library.recompute()
+        #expect(try library.keys() == ["(frus1942v03/d13)", "frus1940v03/d210", "frus1942v03/d12"])
+    }
+
+    @Test("An index that can't be read, or isn't there, takes no lead away and forgets no dismissal", arguments: ["document_sources", "document_cache", nil])
+    func aFailingIndexTakesNothing(_ table: String?) async throws {
+        let library = try await Library(Self.trade, notedOn: ["frus1941v01/d877"])
+        defer { library.remove() }
+        await library.recompute()
+        try #require(try library.keys() == ["frus1940v03/d210"], "precondition: the sound index finds the lead")
+        try library.sync("frus1950v04/d592", from: ["frus1941v01/d877"], dismissed: true)
+
+        if let table { try library.ruin(table) } else { library.appState.indexingPipeline = nil }
+        await library.recompute()
+        #expect(try library.keys() == ["(frus1950v04/d592)", "frus1940v03/d210"])
     }
 
     @Test("A document's file number leads to its own filing period, and not to a later one that used the number again")

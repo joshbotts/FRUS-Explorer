@@ -38,13 +38,14 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L198, issue 2403): initial implementation
+///   1.1 — 2026-12-31 (row L210): the index's log line about a volume's subjects gives the error's code, not its text
 @Suite("No screen shows an error's own text (row L198, issue 2403)")
 struct SystemErrorTextTests {
 
     /// The places that may read it, by file: how many, and why no reader meets the text. **Only shrinks.**
     static let allowed: [String: (count: Int, why: String)] = [
         "../FRUSCoreKit/Search/IndexingPipeline.swift":
-            (4, "log lines of the index's own errors, whose text is SQLite's and names a table, and no file"),
+            (3, "log lines of the index's own errors, whose text is SQLite's and names a table, and no file"),
         "App/CSUserQueryEvalRunner.swift": (1, "a developer's measurement, which writes a file of its own"),
         "App/SemanticEncoderFootprintRunner.swift": (1, "a developer's measurement, which writes a file of its own"),
         "Diagnostics/CloudKitErrorInspector.swift": (1, "looks for a schema's identifiers in iCloud's text, and keeps those alone"),

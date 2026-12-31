@@ -7,7 +7,6 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
-import OSLog
 
 // MARK: - FailureWords
 
@@ -25,20 +24,35 @@ import OSLog
 ///
 /// Version history:
 ///   1.0 — 2026-12-29 (row L198): initial implementation
+///   1.1 — 2026-12-30 (row L210): the words for what can't be read from the index, on the screens that said there was nothing
+///         there. `note(_:_:during:)` is the kit's, which answers some failures by itself, and forwards to it
 enum FailureWords {
 
-    /// The log's own category. In Console: subsystem `bottsywattsy.FRUS-Explorer`, category *Failures*.
-    private static let log = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Failures")
+    /// Writes in the log that `what` failed, with the error's domain and code: the kit's `FailureCause.note(_:_:during:)`.
+    static func note(_ error: any Error, _ what: StaticString, during step: String? = nil) {
+        FailureCause.note(error, what, during: step)
+    }
 
-    /// Writes in the log that `what` failed, with the error's domain and code.
+    /// What `read` found, or `nil` where it couldn't be read, which goes in the log (row L210).
+    ///
+    /// For what a screen does without, and says nothing untrue for it: a row's second line, the sizes of a graph's dots. Where
+    /// a reader would take the gap for an answer, the screen says that it couldn't be read. Work that was stopped hasn't
+    /// failed, and isn't written.
     ///
     /// - Parameters:
-    ///   - error: What stopped it.
     ///   - what: What the app was doing: a literal, so that nothing of the reader's can stand in it.
-    ///   - step: Which step of it, by the app's own name for the step, and never by anything of the reader's.
-    static func note(_ error: any Error, _ what: StaticString, during step: String? = nil) {
-        let doing = [String(describing: what), step].compactMap { $0 }.joined(separator: ", ")
-        log.error("\(doing, privacy: .public) failed: \(FailureCause.trace(of: error), privacy: .public)")
+    ///   - isolation: Where it's read: the caller's own actor.
+    ///   - read: The read.
+    static func passingOver<Answer>(_ what: StaticString, isolation: isolated (any Actor)? = #isolation,
+                                    _ read: () async throws -> Answer?) async -> Answer? {
+        do {
+            return try await read()
+        } catch is CancellationError {
+            return nil
+        } catch {
+            note(error, what)
+            return nil
+        }
     }
 
     /// The sentence a reader is shown for `error`: the app's own where it has one, and else the one given here. Either
@@ -88,6 +102,62 @@ enum FailureWords {
     static var volumeDocumentsNotRead: String {
         String(localized: "failure.index.volumeDocuments",
                defaultValue: "The app couldn’t read this volume’s documents from this device’s index. Try again in a moment, or index the volume again if this keeps happening.")
+    }
+
+    // MARK: Lists that the index couldn't give (row L210; the owner's answer 1069)
+
+    // Each of these stood empty until then, and said that there was nothing there: that no volume had been indexed, that a
+    // volume's editors published no list, that nothing had changed.
+
+    /// The title over a list that couldn't be read. It doesn't say that there's nothing in it.
+    static var listNotLoaded: String {
+        String(localized: "failure.list.title", defaultValue: "This List Didn’t Load")
+    }
+
+    /// The button under it, which reads the list again.
+    static var retry: String {
+        String(localized: "failure.list.retry", defaultValue: "Retry")
+    }
+
+    /// The people in the index: the store's own sentence, for an error that isn't the store's as well.
+    static func peopleNotRead(_ error: any Error, _ what: StaticString) -> String {
+        sentence(for: error, what) { _ in PersonMentionError.noPeople.errorDescription ?? "" }
+    }
+
+    /// A volume's list of sources.
+    static var volumeSourcesNotRead: String {
+        String(localized: "failure.index.volumeSources",
+               defaultValue: "The app couldn’t read this volume’s list of sources from this device’s index. Try again in a moment, or index the volume again if this keeps happening.")
+    }
+
+    /// The abbreviations that the volumes explain.
+    static var abbreviationsNotRead: String {
+        String(localized: "failure.index.abbreviations",
+               defaultValue: "The app couldn’t read the abbreviations in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
+    }
+
+    /// The dates of the documents a search found, which its Timeline draws. Its title is Chronology's, *These Dates Didn’t
+    /// Load*.
+    static var documentDatesNotRead: String {
+        String(localized: "failure.index.documentDates",
+               defaultValue: "The app couldn’t read these documents’ dates from this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
+    }
+
+    /// The documents related to one.
+    static var relatedDocumentsNotLookedFor: String {
+        String(localized: "failure.index.relatedDocuments",
+               defaultValue: "The app couldn’t look for related documents in this device’s index. Try again in a moment, or index the volumes again if this keeps happening.")
+    }
+
+    /// What volume updates changed. It doesn't say to index the volumes again, which wouldn't bring this list back.
+    static var updateChangesNotRead: String {
+        String(localized: "failure.index.updateChanges",
+               defaultValue: "The app couldn’t read what volume updates changed. Try again in a moment. If this keeps happening, choose Check Integrity in Settings → Volumes & Storage.")
+    }
+
+    /// The label over it, in Settings, as the same page has *Couldn’t read the published list*.
+    static var updateChangesNotReadLabel: String {
+        String(localized: "failure.index.updateChanges.label", defaultValue: "Couldn’t read the changes")
     }
 
     // MARK: Spotlight

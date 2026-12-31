@@ -31,12 +31,15 @@ import AppKit
 /// Version history:
 ///   1.0 — V-5 s2
 ///   1.1 — B4 (#1659): the consent sheet retires, and the button downloads EmbeddingGemma 2
+///   1.2 — 2026-12-30 (row L210): a spinner until the launch has loaded the model's store, as *Match Files* has
 struct SemanticModelSection: View {
 
     @Environment(AppState.self) private var appState
 
     /// The model's current state. Reloaded on appearance and after any action that changes it.
     @State private var status: AppState.SemanticModelStatus = .unavailable
+    /// Whether ``status`` was read once the launch had loaded the app's files, so that *Not available* means what it says.
+    @State private var isRead = false
     /// Set while removal runs, so the button cannot be pressed twice.
     @State private var busy = false
     /// Bumped to re-run the loader after an action.
@@ -59,8 +62,10 @@ struct SemanticModelSection: View {
                     modelPathRow
                     removeButton
                 }
-            } else {
+            } else if isRead {
                 unavailableRow
+            } else {
+                HStack { ProgressView(); Spacer() }
             }
         } header: {
             Text(String(localized: "settings.model.header",
@@ -74,6 +79,7 @@ struct SemanticModelSection: View {
                 defaultValue: "Meaning searches rank documents by what an AI model detects your question to mean. The model, Google’s EmbeddingGemma 2, is an optional 310 MB download that runs entirely on this device. The feature is experimental."))
         }
         .task(id: reloadToken) { await reload() }
+        .onChange(of: isLoading) { Task { await reload() } }
     }
 
     // MARK: - Rows
@@ -231,8 +237,13 @@ struct SemanticModelSection: View {
 
     // MARK: - Loading
 
+    /// Whether the launch hasn't loaded the model's store yet, or found that this version can't have one.
+    private var isLoading: Bool { appState.semanticModelStore == nil && !appState.hasLoadedSemanticFiles }
+
     private func reload() async {
+        let isLoading = isLoading
         status = await appState.semanticModelStatus()
+        isRead = !isLoading
     }
 
     /// Human byte sizes, one formatter for every figure in this section.

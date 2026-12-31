@@ -687,7 +687,7 @@ final class MacSearchViewModel {
         for page in [currentPage, currentPage + 1] {
             let waiting = lines.filling(rows(onPage: page, of: displayedResults), ofList: list).filter(\.awaitsSnippet)
             guard !waiting.isEmpty else { continue }
-            guard let cut = try? await service.snippets(for: waiting, parameters: search),
+            guard let cut = await FailureWords.passingOver("Cutting results’ lines", { try await service.snippets(for: waiting, parameters: search) }),
                   list == executedSearchVersion else { return }
             lines.keep(cut, ofList: list)
         }
@@ -703,7 +703,7 @@ final class MacSearchViewModel {
         guard let search, let service = searchService else { return [:] }
         let waiting = self.rows(onPage: 0, of: shown(rows)).filter(\.awaitsSnippet)
         guard !waiting.isEmpty else { return [:] }
-        return (try? await service.snippets(for: waiting, parameters: search)) ?? [:]
+        return await FailureWords.passingOver("Cutting the first results’ lines") { try await service.snippets(for: waiting, parameters: search) } ?? [:]
     }
 
     // MARK: - Checklist Mode (#189-D)
