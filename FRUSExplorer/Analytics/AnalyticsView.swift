@@ -373,7 +373,7 @@ struct AnalyticsView: View {
     @State private var compareNormalizationMode: AnalyticsNormalizationMode = .percentOfDocuments
 
     /// Corpus document totals per year — the `% of documents` denominator (CA-4),
-    /// fetched (in ``chartScope``) alongside the term data in `runSearch()`.
+    /// fetched (in ``chartScope``) alongside the term data in `reloadData()`.
     @State private var documentTotalsByYear: [Int: Int] = [:]
 
     /// Corpus document totals per decade bucket — the By-Decade `% of documents`
@@ -451,7 +451,7 @@ struct AnalyticsView: View {
     /// range carried over from another view (currently: Search's over-cap
     /// handoff — see `AnalyticsParameters`).
     ///
-    /// - Parameter initialParameters: When non-nil, `termInput`/`committedTerm`
+    /// - Parameter initialParameters: When non-nil, `committedTerm`
     ///   and the year-range bounds are seeded from it and a search is run
     ///   automatically as soon as the view appears, so the chart is already
     ///   populated — mirroring how `SearchView(initialParameters:)` immediately
@@ -1195,14 +1195,14 @@ struct AnalyticsView: View {
         guard let params else { return }
         let term = params.term.trimmingCharacters(in: .whitespaces)
         guard !term.isEmpty else { return }
-        termInput = term
+        termInput = ""   // The word has its chip. Left in the field, it began the next one that the reader typed.
         // Always assign the years and the scope (including none) so a later corpus-wide handoff
         // clears those left over from a previous one on the long-lived macOS window. Until row L194 the years
         // stayed, so a search with no dates opened a chart of an earlier search's.
         years.open(params)
         chartScope = CorpusChartScope(volumeIds: params.scopeVolumeIds, label: params.scopeLabel, record: params.scopeRecord,
                                       search: params.scopeSearch)
-        runSearch()
+        runSearch(term: term)
     }
 
     /// Opens the `Analytics → Search` hand-off: ``handoffDestination``, the search whose count
@@ -1975,7 +1975,7 @@ struct AnalyticsView: View {
     ///
     /// `totals` is `documentTotalsByYear` for the By-Year axis and
     /// `documentTotalsByDecade` for the By-Decade axis — the scoped corpus denominator
-    /// fetched in `runSearch()`, keyed the same way the chart buckets its periods.
+    /// fetched in `reloadData()`, keyed the same way the chart buckets its periods.
     private func normalizedValue(count: Int, period: Int, totals: [Int: Int]) -> Double? {
         guard isNormalized else { return Double(count) }
         guard let total = totals[period], total > 0 else { return nil }
@@ -3403,15 +3403,9 @@ struct AnalyticsView: View {
 
     // MARK: - Search Action
 
-    /// Commits a search term and loads its data. Defaults to the live text field (`termInput`) for
-    /// the user-typed Search / Return path; callers re-running for a state change (e.g. a scope
-    /// change) call `reloadData()` directly so they never depend on the field's current contents.
-    ///
-    /// D1 Phase 1: a Search press commits exactly one term (a later phase lets the user add up to
-    /// five). The fan-out over `committedTerms` in `reloadData()` already handles a multi-term set.
-    private func runSearch(term explicitTerm: String? = nil) {
-        let term = (explicitTerm ?? termInput).trimmingCharacters(in: .whitespaces)
-        guard !term.isEmpty else { return }
+    /// Charts one term in place of those on screen, for a chart that another screen opens. Return in the field adds a term to
+    /// them instead (``addTerm()``), and a change of state, such as the scope's, calls `reloadData()`.
+    private func runSearch(term: String) {
         committedTerms = [term]
         reloadData()
     }
