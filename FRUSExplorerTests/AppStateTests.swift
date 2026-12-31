@@ -521,6 +521,8 @@ struct CommandFocusedValueTests {
         canGoPrevious: Bool = true,
         canGoNext: Bool = true,
         canHighlight: Bool = false,
+        highlightNames: HighlightColorNames = HighlightColorNames(),
+        highlightColorUsedLast: DocumentHighlight.Color = .yellow,
         isResearchPanelVisible: Bool = true,
         canFindInDocument: Bool = true
     ) -> DocumentCommandActions {
@@ -529,6 +531,8 @@ struct CommandFocusedValueTests {
             canGoPrevious: canGoPrevious,
             canGoNext: canGoNext,
             canHighlight: canHighlight,
+            highlightNames: highlightNames,
+            highlightColorUsedLast: highlightColorUsedLast,
             isResearchPanelVisible: isResearchPanelVisible,
             goPrevious: {}, goNext: {}, addNote: {},
             highlightSelection: { _ in }, toggleResearchPanel: {},
@@ -570,7 +574,8 @@ struct CommandFocusedValueTests {
         let b = DocumentCommandActions(
             documentKey: "frus1969-76v01/d1",
             canGoPrevious: true, canGoNext: true,
-            canHighlight: false, isResearchPanelVisible: true,
+            canHighlight: false, highlightNames: HighlightColorNames(), highlightColorUsedLast: .yellow,
+            isResearchPanelVisible: true,
             goPrevious: { sideEffect += 1 }, goNext: { sideEffect += 1 },
             addNote: { sideEffect += 1 },
             highlightSelection: { _ in sideEffect += 1 },
@@ -592,6 +597,9 @@ struct CommandFocusedValueTests {
         #expect(documentActions(canGoPrevious: false) != base)
         #expect(documentActions(canGoNext: false) != base)
         #expect(documentActions(canHighlight: true) != base)
+        // L207: what the Highlight Selection menu calls a color, and which color has ⇧⌘H.
+        #expect(documentActions(highlightNames: HighlightColorNames().naming(.blue, "Policy")) != base)
+        #expect(documentActions(highlightColorUsedLast: .teal) != base)
         #expect(documentActions(isResearchPanelVisible: false) != base)
         #expect(documentActions(canFindInDocument: false) != base)
     }

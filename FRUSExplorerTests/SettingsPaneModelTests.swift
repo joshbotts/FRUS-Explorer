@@ -86,6 +86,21 @@ struct SettingsPaneModelTests {
         #expect(SettingsPane.dataRecovery.group == .system)
     }
 
+    /// Where the reader names the highlight colors (L207, the owner's answer 1061). A color's own name finds it too.
+    @Test("Highlight Colors stands under Tags on both platforms, and a color's name finds it")
+    func highlightColors() throws {
+        for platform in [SettingsPlatform.iOS, .macOS] {
+            let research = SettingsPane.panes(in: .research, on: platform)
+            let tags = try #require(research.firstIndex(of: .tags))
+            #expect(research.dropFirst(tags + 1).first == .highlightColors)
+        }
+        #expect(SettingsPane.highlightColors.label == "Highlight Colors")
+        for query in ["highlighter", "highlights", "highlighting", "names", "rename"]
+            + DocumentHighlight.Color.allCases.map(\.displayName) {
+            #expect(SettingsPane.highlightColors.matches(query), "no match for \(query)")
+        }
+    }
+
     /// The asymmetries are deliberate and documented; pinning them means a future change to one
     /// renderer has to change the model — which is the whole point.
     ///

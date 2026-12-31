@@ -36,6 +36,7 @@ import Foundation
 ///   1.4 — L48: version 8's collection with its page's two choices, which L48 adds to version 8
 ///   1.5 — L47: version 8's saved template (`collectionTemplates`), which L47 adds to version 8
 ///   1.6 — L193: version 9, and version 8 among the earlier versions
+///   1.7 — L207: version 9's names of the highlight colors, which L207 adds to version 9
 enum ResearchDataFixtures {
 
     /// The fixtures' ids: `id(1)` is the project, 2 the tag, 3 the note, 4 the highlight, 5 the
@@ -73,12 +74,15 @@ enum ResearchDataFixtures {
         (8, version8),
     ]
 
-    /// A version-9 file (L193): version 8's, with the one field version 9 added, whether the collection numbers its documents,
-    /// where the encoder's sorted keys put it.
+    /// A version-9 file (L193): version 8's, with the two fields version 9 added, whether the collection numbers its documents
+    /// and the names of the highlight colors (L207), each where the encoder's sorted keys put it.
     static let version9 = version8
         .replacingOccurrences(of: "\n  \"formatVersion\" : 8,\n", with: "\n  \"formatVersion\" : 9,\n")
         .replacingOccurrences(of: "\n      \"opening\" : \"volumeHeading\",\n",
                               with: "\n      \"numbersDocuments\" : true,\n      \"opening\" : \"volumeHeading\",\n")
+        .replacingOccurrences(of: "\n      \"listOrderJSON\" : \"\",\n",
+                              with: "\n" + #"      "highlightNamesJSON" : "{\"blue\":\"Policy\"}","#
+                                  + "\n      \"listOrderJSON\" : \"\",\n")
 
     /// A version-1 file.
     static let version1 = #"""
